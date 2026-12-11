@@ -375,8 +375,8 @@ class EndpointGenerator {
     const needsTurbopackIgnore = (p: string): boolean =>
       NFT_IGNORE_PATTERNS.some((re) => re.test(p));
 
-    // Generate static-import cases (bundler-traceable) and hot-paths map entries
-    const cases: string[] = [];
+    // Generate static-import loaders (bundler-traceable) and hot-paths map entries
+    const loaders: string[] = [];
     const hotPathEntries: string[] = [];
     // One canonical path per unique module — enough to warm every import.
     const prewarmSeen = new Set<string>();
@@ -391,42 +391,10 @@ class EndpointGenerator {
       const ignoreComment = needsTurbopackIgnore(importPath)
         ? "/* webpackIgnore: true */ /* turbopackIgnore: true */ "
         : "";
-      // Static import strings for bundler tracing
-      const returnWithDefault = `      return (await import(${ignoreComment}"${importPath}")).default`;
-      const returnWithParen = `      return (await import(${ignoreComment}"${importPath}"))`;
-      const fullLine = `      return (await import(${ignoreComment}"${importPath}")).default.${method};`;
-
-      if (fullLine.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}")).default.${method};`);
-      } else if (returnWithDefault.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}")).default
-        .${method};`);
-      } else if (returnWithParen.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}"))
-        .default.${method};`);
-      } else if (ignoreComment) {
-        // turbopack/webpack ignore comments force the import onto its own line
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (
-        await import(
-          ${ignoreComment}"${importPath}"
-        )
-      ).default.${method};`);
-      } else {
-        // prettier/prettier is disabled in this file — emit compact form
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (
-        await import("${importPath}")
-      ).default.${method};`);
-      }
+      // One small loader per path (static import string for bundler tracing).
+      // eslint-disable-next-line i18next/no-literal-string
+      loaders.push(`  ${JSON.stringify(path)}: async () =>
+    (await import(${ignoreComment}"${importPath}")).default.${method},`);
 
       // eslint-disable-next-line i18next/no-literal-string
       const hotPathNeedsQuotes = /[^a-zA-Z0-9_$]|^[0-9]/.test(path);
@@ -535,14 +503,25 @@ export async function getEndpoint(
   return run;
 }
 
+/**
+ * One small async loader per path, never one function with a case per path:
+ * Bun (JavaScriptCore) compiles an async function on its first call, and a
+ * 2195-case async switch took 8.2 s of main-thread CPU to compile on Bun 1.4.4
+ * (prod 2026-12-11: the first chat message after every deploy froze the
+ * renderer 7.7-14 s and the edge shed requests). Each loader below compiles
+ * on its own first call in well under a millisecond.
+ */
+const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
+${loaders.join("\n")}
+};
+
 async function importEndpoint(
   path: string,
 ): Promise<CreateApiEndpointAny | null> {
-  switch (path) {
-${cases.join("\n")}
-    default:
-      return null;
-  }
+  const load = Object.hasOwn(endpointLoaders, path)
+    ? endpointLoaders[path]
+    : undefined;
+  return load ? await load() : null;
 }
 
 /**

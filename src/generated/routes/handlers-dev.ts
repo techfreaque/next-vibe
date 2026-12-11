@@ -120,7666 +120,4725 @@ async function importRouteHandler(
   return null;
 }
 
+/**
+ * One small async loader per path, never a function with a case per path:
+ * Bun (JavaScriptCore) compiles an async function on its first call. The
+ * endpoint registry's 2195-case async switch took 8.2 s of main-thread CPU to
+ * compile on Bun 1.4.4 (prod 2026-12-11: the first chat message after every
+ * deploy froze the renderer 7.7-14 s); the 96-case ranges this file used
+ * before still cost a few hundred ms per range. Each loader below compiles
+ * on its own first call in well under a millisecond.
+ */
+const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
+  "2fa": async () =>
+    (await import("@/user/private/me/two-factor/route")).tools.POST as GenericHandlerBase,
+  "abuse-report": async () =>
+    (await import("@/leads/analytics/abuse/route")).tools.GET as GenericHandlerBase,
+  "accounting-dashboard": async () =>
+    (await import("@/chart-of-accounts/dashboard/route")).tools.GET as GenericHandlerBase,
+  "accounting-firm-dashboard": async () =>
+    (await import("@/companies/clients/route")).tools.GET as GenericHandlerBase,
+  "accounting-import-apply": async () =>
+    (await import("@/finance/accounting-import/apply/route")).tools.POST as GenericHandlerBase,
+  "accounting-import-review": async () =>
+    (await import("@/finance/accounting-import/route")).tools.POST as GenericHandlerBase,
+  "acquisition-report": async () =>
+    (await import("@/leads/analytics/acquisition/route")).tools.GET as GenericHandlerBase,
+  "agent-chat-threads": async () =>
+    (await import("@/vibe/agent/chat/threads/route")).tools.GET as GenericHandlerBase,
+  "agent-interrupt": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/route")).tools.POST as GenericHandlerBase,
+  "agent-list": async () =>
+    (await import("@/vibe/agent/coding-agent/list/route")).tools.POST as GenericHandlerBase,
+  "agent-run": async () =>
+    (await import("@/vibe/agent/ai-stream/run/route")).tools.POST as GenericHandlerBase,
+  "agent-say": async () =>
+    (await import("@/vibe/agent/coding-agent/say/route")).tools.POST as GenericHandlerBase,
+  "agent-search-messages": async () =>
+    (await import("@/vibe/agent/chat/threads/search-messages/route")).tools.GET as GenericHandlerBase,
+  "agent-search-threads": async () =>
+    (await import("@/vibe/agent/chat/threads/search-threads/route")).tools.GET as GenericHandlerBase,
+  "agent-status": async () =>
+    (await import("@/vibe/agent/coding-agent/list/route")).tools.POST as GenericHandlerBase,
+  "agent-view-image": async () =>
+    (await import("@/vibe/agent/view-image/route")).tools.POST as GenericHandlerBase,
+  "ai-admin-summary": async () =>
+    (await import("@/vibe/agent/summary/route")).tools.GET as GenericHandlerBase,
+  "ai-run": async () =>
+    (await import("@/vibe/agent/ai-stream/run/route")).tools.POST as GenericHandlerBase,
+  "ai-stream": async () =>
+    (await import("@/vibe/agent/ai-stream/stream/route")).tools.POST as GenericHandlerBase,
+  "ai-tools": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "analytics_api-reliability_GET": async () =>
+    (await import("@/analytics/api-reliability/route")).tools.GET as GenericHandlerBase,
+  "analytics_api-reliability_cleanup_POST": async () =>
+    (await import("@/analytics/api-reliability/cleanup/route")).tools.POST as GenericHandlerBase,
+  "analytics_api-reliability_provider-cap-alert_POST": async () =>
+    (await import("@/analytics/api-reliability/provider-cap-alert/route")).tools.POST as GenericHandlerBase,
+  "analytics_business_overview_GET": async () =>
+    (await import("@/analytics/business/overview/route")).tools.GET as GenericHandlerBase,
+  "analytics_business_summary_GET": async () =>
+    (await import("@/analytics/business/summary/route")).tools.GET as GenericHandlerBase,
+  "analytics_evaluators_and_POST": async () =>
+    (await import("@/analytics/evaluators/and/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_crossover_POST": async () =>
+    (await import("@/analytics/evaluators/crossover/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_drop_POST": async () =>
+    (await import("@/analytics/evaluators/drop/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_not_POST": async () =>
+    (await import("@/analytics/evaluators/not/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_or_POST": async () =>
+    (await import("@/analytics/evaluators/or/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_script_POST": async () =>
+    (await import("@/analytics/evaluators/script/route")).tools.POST as GenericHandlerBase,
+  "analytics_evaluators_threshold_POST": async () =>
+    (await import("@/analytics/evaluators/threshold/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_bollinger_POST": async () =>
+    (await import("@/analytics/indicators/bollinger/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_clamp_POST": async () =>
+    (await import("@/analytics/indicators/clamp/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_delta_POST": async () =>
+    (await import("@/analytics/indicators/delta/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_ema_POST": async () =>
+    (await import("@/analytics/indicators/ema/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_macd_POST": async () =>
+    (await import("@/analytics/indicators/macd/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_rsi_POST": async () =>
+    (await import("@/analytics/indicators/rsi/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_window-avg_POST": async () =>
+    (await import("@/analytics/indicators/window-avg/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_window-max_POST": async () =>
+    (await import("@/analytics/indicators/window-max/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_window-min_POST": async () =>
+    (await import("@/analytics/indicators/window-min/route")).tools.POST as GenericHandlerBase,
+  "analytics_indicators_window-sum_POST": async () =>
+    (await import("@/analytics/indicators/window-sum/route")).tools.POST as GenericHandlerBase,
+  "analytics_transformers_field-pick_POST": async () =>
+    (await import("@/analytics/transformers/field-pick/route")).tools.POST as GenericHandlerBase,
+  "analytics_transformers_json-path_POST": async () =>
+    (await import("@/analytics/transformers/json-path/route")).tools.POST as GenericHandlerBase,
+  "analytics_transformers_merge_POST": async () =>
+    (await import("@/analytics/transformers/merge/route")).tools.POST as GenericHandlerBase,
+  "analytics_transformers_ratio_POST": async () =>
+    (await import("@/analytics/transformers/ratio/route")).tools.POST as GenericHandlerBase,
+  "analytics_transformers_script_POST": async () =>
+    (await import("@/analytics/transformers/script/route")).tools.POST as GenericHandlerBase,
+  "analytics_web-vitals_GET": async () =>
+    (await import("@/analytics/web-vitals/route")).tools.GET as GenericHandlerBase,
+  "analytics_web-vitals_POST": async () =>
+    (await import("@/analytics/web-vitals/route")).tools.POST as GenericHandlerBase,
+  "anti-farming-report": async () =>
+    (await import("@/credits/anti-farming/report/route")).tools.GET as GenericHandlerBase,
+  "antigravity": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "api-keys": async () =>
+    (await import("@/api-keys/route")).tools.GET as GenericHandlerBase,
+  "api-keys_GET": async () =>
+    (await import("@/api-keys/route")).tools.GET as GenericHandlerBase,
+  "api-keys_POST": async () =>
+    (await import("@/api-keys/route")).tools.POST as GenericHandlerBase,
+  "api-keys_id_DELETE": async () =>
+    (await import("@/api-keys/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "api-keys_id_PATCH": async () =>
+    (await import("@/api-keys/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "api-keys_review_GET": async () =>
+    (await import("@/api-keys/review/route")).tools.GET as GenericHandlerBase,
+  "api-keys_unlock_GET": async () =>
+    (await import("@/api-keys/unlock/route")).tools.GET as GenericHandlerBase,
+  "api-keys_unlock_POST": async () =>
+    (await import("@/api-keys/unlock/route")).tools.POST as GenericHandlerBase,
+  "api-keys_unlock_appeal_POST": async () =>
+    (await import("@/api-keys/unlock/appeal/route")).tools.POST as GenericHandlerBase,
+  "api-keys_unlock_review_GET": async () =>
+    (await import("@/api-keys/unlock/review/route")).tools.GET as GenericHandlerBase,
+  "api-keys_unlock_review_POST": async () =>
+    (await import("@/api-keys/unlock/review/route")).tools.POST as GenericHandlerBase,
+  "api-reliability": async () =>
+    (await import("@/analytics/api-reliability/route")).tools.GET as GenericHandlerBase,
+  "api-reliability-cleanup": async () =>
+    (await import("@/analytics/api-reliability/cleanup/route")).tools.POST as GenericHandlerBase,
+  "api-unlock": async () =>
+    (await import("@/api-keys/unlock/route")).tools.GET as GenericHandlerBase,
+  "api-unlock-appeal": async () =>
+    (await import("@/api-keys/unlock/appeal/route")).tools.POST as GenericHandlerBase,
+  "api-unlock-decide": async () =>
+    (await import("@/api-keys/unlock/review/route")).tools.POST as GenericHandlerBase,
+  "api-unlock-review": async () =>
+    (await import("@/api-keys/unlock/review/route")).tools.GET as GenericHandlerBase,
+  "api-unlock-submit": async () =>
+    (await import("@/api-keys/unlock/route")).tools.POST as GenericHandlerBase,
+  "archive-legal-hold": async () =>
+    (await import("@/finance/document-archive/hold/route")).tools.POST as GenericHandlerBase,
+  "archive-original": async () =>
+    (await import("@/finance/document-archive/original/route")).tools.POST as GenericHandlerBase,
+  "archive-register-original": async () =>
+    (await import("@/finance/document-archive/route")).tools.POST as GenericHandlerBase,
+  "archive-year-export": async () =>
+    (await import("@/finance/document-archive/export/route")).tools.POST as GenericHandlerBase,
+  "assets-commission": async () =>
+    (await import("@/assets/[assetId]/commission/route")).tools.POST as GenericHandlerBase,
+  "assets-count": async () =>
+    (await import("@/assets/register/counts/[countId]/route")).tools.GET as GenericHandlerBase,
+  "assets-count-approve": async () =>
+    (await import("@/assets/register/counts/[countId]/approve/route")).tools.POST as GenericHandlerBase,
+  "assets-count-create": async () =>
+    (await import("@/assets/register/counts/create/route")).tools.POST as GenericHandlerBase,
+  "assets-count-record": async () =>
+    (await import("@/assets/register/counts/[countId]/record/route")).tools.POST as GenericHandlerBase,
+  "assets-counts": async () =>
+    (await import("@/assets/register/counts/list/route")).tools.GET as GenericHandlerBase,
+  "assets-create": async () =>
+    (await import("@/assets/create/route")).tools.POST as GenericHandlerBase,
+  "assets-depreciation-post": async () =>
+    (await import("@/assets/post-depreciation/route")).tools.POST as GenericHandlerBase,
+  "assets-depreciation-review": async () =>
+    (await import("@/assets/post-depreciation/route")).tools.GET as GenericHandlerBase,
+  "assets-detail": async () =>
+    (await import("@/assets/[assetId]/route")).tools.GET as GenericHandlerBase,
+  "assets-edit": async () =>
+    (await import("@/assets/[assetId]/route")).tools.PATCH as GenericHandlerBase,
+  "assets-lifecycle-list": async () =>
+    (await import("@/assets/lifecycle/list/route")).tools.GET as GenericHandlerBase,
+  "assets-lifecycle-post": async () =>
+    (await import("@/assets/lifecycle/post/route")).tools.POST as GenericHandlerBase,
+  "assets-list": async () =>
+    (await import("@/assets/list/route")).tools.GET as GenericHandlerBase,
+  "assets-low-value": async () =>
+    (await import("@/assets/register/low-value/list/route")).tools.GET as GenericHandlerBase,
+  "assets-low-value-expense": async () =>
+    (await import("@/assets/register/low-value/expense/route")).tools.POST as GenericHandlerBase,
+  "assets-low-value-policy": async () =>
+    (await import("@/assets/register/low-value/policy/route")).tools.POST as GenericHandlerBase,
+  "assets-retire": async () =>
+    (await import("@/assets/[assetId]/retire/route")).tools.POST as GenericHandlerBase,
+  "assets-tax-plan-configure": async () =>
+    (await import("@/assets/tax-plan/configure/route")).tools.POST as GenericHandlerBase,
+  "assets-tax-plan-list": async () =>
+    (await import("@/assets/tax-plan/list/route")).tools.GET as GenericHandlerBase,
+  "assets-transfer": async () =>
+    (await import("@/assets/register/transfers/create/route")).tools.POST as GenericHandlerBase,
+  "assets-transfers": async () =>
+    (await import("@/assets/register/transfers/list/route")).tools.GET as GenericHandlerBase,
+  "assets_assetId_GET": async () =>
+    (await import("@/assets/[assetId]/route")).tools.GET as GenericHandlerBase,
+  "assets_assetId_PATCH": async () =>
+    (await import("@/assets/[assetId]/route")).tools.PATCH as GenericHandlerBase,
+  "assets_assetId_commission_POST": async () =>
+    (await import("@/assets/[assetId]/commission/route")).tools.POST as GenericHandlerBase,
+  "assets_assetId_retire_POST": async () =>
+    (await import("@/assets/[assetId]/retire/route")).tools.POST as GenericHandlerBase,
+  "assets_create_POST": async () =>
+    (await import("@/assets/create/route")).tools.POST as GenericHandlerBase,
+  "assets_lifecycle_list_GET": async () =>
+    (await import("@/assets/lifecycle/list/route")).tools.GET as GenericHandlerBase,
+  "assets_lifecycle_post_POST": async () =>
+    (await import("@/assets/lifecycle/post/route")).tools.POST as GenericHandlerBase,
+  "assets_list_GET": async () =>
+    (await import("@/assets/list/route")).tools.GET as GenericHandlerBase,
+  "assets_post-depreciation_GET": async () =>
+    (await import("@/assets/post-depreciation/route")).tools.GET as GenericHandlerBase,
+  "assets_post-depreciation_POST": async () =>
+    (await import("@/assets/post-depreciation/route")).tools.POST as GenericHandlerBase,
+  "assets_register_counts_countId_GET": async () =>
+    (await import("@/assets/register/counts/[countId]/route")).tools.GET as GenericHandlerBase,
+  "assets_register_counts_countId_approve_POST": async () =>
+    (await import("@/assets/register/counts/[countId]/approve/route")).tools.POST as GenericHandlerBase,
+  "assets_register_counts_countId_record_POST": async () =>
+    (await import("@/assets/register/counts/[countId]/record/route")).tools.POST as GenericHandlerBase,
+  "assets_register_counts_create_POST": async () =>
+    (await import("@/assets/register/counts/create/route")).tools.POST as GenericHandlerBase,
+  "assets_register_counts_list_GET": async () =>
+    (await import("@/assets/register/counts/list/route")).tools.GET as GenericHandlerBase,
+  "assets_register_low-value_expense_POST": async () =>
+    (await import("@/assets/register/low-value/expense/route")).tools.POST as GenericHandlerBase,
+  "assets_register_low-value_list_GET": async () =>
+    (await import("@/assets/register/low-value/list/route")).tools.GET as GenericHandlerBase,
+  "assets_register_low-value_policy_POST": async () =>
+    (await import("@/assets/register/low-value/policy/route")).tools.POST as GenericHandlerBase,
+  "assets_register_transfers_create_POST": async () =>
+    (await import("@/assets/register/transfers/create/route")).tools.POST as GenericHandlerBase,
+  "assets_register_transfers_list_GET": async () =>
+    (await import("@/assets/register/transfers/list/route")).tools.GET as GenericHandlerBase,
+  "assets_tax-plan_configure_POST": async () =>
+    (await import("@/assets/tax-plan/configure/route")).tools.POST as GenericHandlerBase,
+  "assets_tax-plan_list_GET": async () =>
+    (await import("@/assets/tax-plan/list/route")).tools.GET as GenericHandlerBase,
+  "attachment-delete": async () =>
+    (await import("@/documents/attachment/[attachmentId]/delete/route")).tools.POST as GenericHandlerBase,
+  "attachment-download": async () =>
+    (await import("@/documents/attachment/[attachmentId]/download/route")).tools.GET as GenericHandlerBase,
+  "attachment-upload": async () =>
+    (await import("@/documents/attachment/upload/route")).tools.POST as GenericHandlerBase,
+  "attachments": async () =>
+    (await import("@/documents/attachment/list/route")).tools.GET as GenericHandlerBase,
+  "audio-concat": async () =>
+    (await import("@/vibe/agent/audio-concat/route")).tools.POST as GenericHandlerBase,
+  "audit-controls-list": async () =>
+    (await import("@/finance/audit-controls/list/route")).tools.GET as GenericHandlerBase,
+  "audit-controls-resolve": async () =>
+    (await import("@/finance/audit-controls/[findingId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "audit-controls-scan": async () =>
+    (await import("@/finance/audit-controls/scan/route")).tools.POST as GenericHandlerBase,
+  "await-task": async () =>
+    (await import("@/vibe/execute-tool/await-task/route")).tools.POST as GenericHandlerBase,
+  "b": async () =>
+    (await import("@/vibe/platforms/web/build/route")).tools.POST as GenericHandlerBase,
+  "bank-auto-match": async () =>
+    (await import("@/finance/bank/auto-match/route")).tools.POST as GenericHandlerBase,
+  "bank-balance-check": async () =>
+    (await import("@/finance/bank-connections/balances/route")).tools.GET as GenericHandlerBase,
+  "bank-confirm-match": async () =>
+    (await import("@/finance/bank/match/route")).tools.POST as GenericHandlerBase,
+  "bank-connection-sync": async () =>
+    (await import("@/finance/bank-connections/route")).tools.POST as GenericHandlerBase,
+  "bank-connections": async () =>
+    (await import("@/finance/bank-connections/route")).tools.GET as GenericHandlerBase,
+  "bank-feed-maintenance": async () =>
+    (await import("@/finance/bank-connections/maintenance/route")).tools.POST as GenericHandlerBase,
+  "bank-match-candidates": async () =>
+    (await import("@/finance/bank/candidates/route")).tools.GET as GenericHandlerBase,
+  "bank-privacy": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.GET as GenericHandlerBase,
+  "bank-privacy-decide": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.POST as GenericHandlerBase,
+  "bank-privacy-policy": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.PATCH as GenericHandlerBase,
+  "bank-reconciliation-settings": async () =>
+    (await import("@/finance/bank/settings/route")).tools.POST as GenericHandlerBase,
+  "bank-split-match": async () =>
+    (await import("@/finance/bank/split/route")).tools.POST as GenericHandlerBase,
+  "bank-statement-followup": async () =>
+    (await import("@/finance/bank/followup/route")).tools.POST as GenericHandlerBase,
+  "bank-statement-import": async () =>
+    (await import("@/finance/bank/import/route")).tools.POST as GenericHandlerBase,
+  "bank-statement-lines": async () =>
+    (await import("@/finance/bank/list/route")).tools.GET as GenericHandlerBase,
+  "bill-advance": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/route")).tools.GET as GenericHandlerBase,
+  "bill-apply-advance": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/route")).tools.POST as GenericHandlerBase,
+  "bill-reverse-payment": async () =>
+    (await import("@/payment/bill/[billId]/reverse-payment/route")).tools.POST as GenericHandlerBase,
+  "bill-void": async () =>
+    (await import("@/payment/bill/[billId]/void/route")).tools.POST as GenericHandlerBase,
+  "bounce-processor": async () =>
+    (await import("@/leads/campaigns/bounce-processor/route")).tools.POST as GenericHandlerBase,
+  "brave-search": async () =>
+    (await import("@/vibe/agent/web-search/brave/route")).tools.GET as GenericHandlerBase,
+  "break-even": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/route")).tools.POST as GenericHandlerBase,
+  "browser-click": async () =>
+    (await import("@/vibe/agent/browser/click/route")).tools.POST as GenericHandlerBase,
+  "browser-close-page": async () =>
+    (await import("@/vibe/agent/browser/close-page/route")).tools.POST as GenericHandlerBase,
+  "browser-drag": async () =>
+    (await import("@/vibe/agent/browser/drag/route")).tools.POST as GenericHandlerBase,
+  "browser-emulate": async () =>
+    (await import("@/vibe/agent/browser/emulate/route")).tools.POST as GenericHandlerBase,
+  "browser-eval": async () =>
+    (await import("@/vibe/agent/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
+  "browser-fill": async () =>
+    (await import("@/vibe/agent/browser/fill/route")).tools.POST as GenericHandlerBase,
+  "browser-fill-form": async () =>
+    (await import("@/vibe/agent/browser/fill-form/route")).tools.POST as GenericHandlerBase,
+  "browser-get-console-message": async () =>
+    (await import("@/vibe/agent/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
+  "browser-get-network-request": async () =>
+    (await import("@/vibe/agent/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
+  "browser-handle-dialog": async () =>
+    (await import("@/vibe/agent/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
+  "browser-hover": async () =>
+    (await import("@/vibe/agent/browser/hover/route")).tools.POST as GenericHandlerBase,
+  "browser-list-console-messages": async () =>
+    (await import("@/vibe/agent/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
+  "browser-list-network-requests": async () =>
+    (await import("@/vibe/agent/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
+  "browser-list-pages": async () =>
+    (await import("@/vibe/agent/browser/list-pages/route")).tools.POST as GenericHandlerBase,
+  "browser-navigate-page": async () =>
+    (await import("@/vibe/agent/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
+  "browser-new-page": async () =>
+    (await import("@/vibe/agent/browser/new-page/route")).tools.POST as GenericHandlerBase,
+  "browser-performance-analyze-insight": async () =>
+    (await import("@/vibe/agent/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
+  "browser-performance-start-trace": async () =>
+    (await import("@/vibe/agent/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
+  "browser-performance-stop-trace": async () =>
+    (await import("@/vibe/agent/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
+  "browser-press-key": async () =>
+    (await import("@/vibe/agent/browser/press-key/route")).tools.POST as GenericHandlerBase,
+  "browser-resize-page": async () =>
+    (await import("@/vibe/agent/browser/resize-page/route")).tools.POST as GenericHandlerBase,
+  "browser-screenshot": async () =>
+    (await import("@/vibe/agent/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
+  "browser-select-page": async () =>
+    (await import("@/vibe/agent/browser/select-page/route")).tools.POST as GenericHandlerBase,
+  "browser-take-snapshot": async () =>
+    (await import("@/vibe/agent/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
+  "browser-upload-file": async () =>
+    (await import("@/vibe/agent/browser/upload-file/route")).tools.POST as GenericHandlerBase,
+  "browser-wait-for": async () =>
+    (await import("@/vibe/agent/browser/wait-for/route")).tools.POST as GenericHandlerBase,
+  "browser_click_POST": async () =>
+    (await import("@/vibe/agent/browser/click/route")).tools.POST as GenericHandlerBase,
+  "browser_close-page_POST": async () =>
+    (await import("@/vibe/agent/browser/close-page/route")).tools.POST as GenericHandlerBase,
+  "browser_drag_POST": async () =>
+    (await import("@/vibe/agent/browser/drag/route")).tools.POST as GenericHandlerBase,
+  "browser_emulate_POST": async () =>
+    (await import("@/vibe/agent/browser/emulate/route")).tools.POST as GenericHandlerBase,
+  "browser_evaluate-script_POST": async () =>
+    (await import("@/vibe/agent/browser/evaluate-script/route")).tools.POST as GenericHandlerBase,
+  "browser_fill-form_POST": async () =>
+    (await import("@/vibe/agent/browser/fill-form/route")).tools.POST as GenericHandlerBase,
+  "browser_fill_POST": async () =>
+    (await import("@/vibe/agent/browser/fill/route")).tools.POST as GenericHandlerBase,
+  "browser_get-console-message_POST": async () =>
+    (await import("@/vibe/agent/browser/get-console-message/route")).tools.POST as GenericHandlerBase,
+  "browser_get-network-request_POST": async () =>
+    (await import("@/vibe/agent/browser/get-network-request/route")).tools.POST as GenericHandlerBase,
+  "browser_handle-dialog_POST": async () =>
+    (await import("@/vibe/agent/browser/handle-dialog/route")).tools.POST as GenericHandlerBase,
+  "browser_hover_POST": async () =>
+    (await import("@/vibe/agent/browser/hover/route")).tools.POST as GenericHandlerBase,
+  "browser_list-console-messages_POST": async () =>
+    (await import("@/vibe/agent/browser/list-console-messages/route")).tools.POST as GenericHandlerBase,
+  "browser_list-network-requests_POST": async () =>
+    (await import("@/vibe/agent/browser/list-network-requests/route")).tools.POST as GenericHandlerBase,
+  "browser_list-pages_POST": async () =>
+    (await import("@/vibe/agent/browser/list-pages/route")).tools.POST as GenericHandlerBase,
+  "browser_navigate-page_POST": async () =>
+    (await import("@/vibe/agent/browser/navigate-page/route")).tools.POST as GenericHandlerBase,
+  "browser_new-page_POST": async () =>
+    (await import("@/vibe/agent/browser/new-page/route")).tools.POST as GenericHandlerBase,
+  "browser_performance-analyze-insight_POST": async () =>
+    (await import("@/vibe/agent/browser/performance-analyze-insight/route")).tools.POST as GenericHandlerBase,
+  "browser_performance-start-trace_POST": async () =>
+    (await import("@/vibe/agent/browser/performance-start-trace/route")).tools.POST as GenericHandlerBase,
+  "browser_performance-stop-trace_POST": async () =>
+    (await import("@/vibe/agent/browser/performance-stop-trace/route")).tools.POST as GenericHandlerBase,
+  "browser_press-key_POST": async () =>
+    (await import("@/vibe/agent/browser/press-key/route")).tools.POST as GenericHandlerBase,
+  "browser_resize-page_POST": async () =>
+    (await import("@/vibe/agent/browser/resize-page/route")).tools.POST as GenericHandlerBase,
+  "browser_select-page_POST": async () =>
+    (await import("@/vibe/agent/browser/select-page/route")).tools.POST as GenericHandlerBase,
+  "browser_take-screenshot_POST": async () =>
+    (await import("@/vibe/agent/browser/take-screenshot/route")).tools.POST as GenericHandlerBase,
+  "browser_take-snapshot_POST": async () =>
+    (await import("@/vibe/agent/browser/take-snapshot/route")).tools.POST as GenericHandlerBase,
+  "browser_upload-file_POST": async () =>
+    (await import("@/vibe/agent/browser/upload-file/route")).tools.POST as GenericHandlerBase,
+  "browser_wait-for_POST": async () =>
+    (await import("@/vibe/agent/browser/wait-for/route")).tools.POST as GenericHandlerBase,
+  "build": async () =>
+    (await import("@/vibe/platforms/web/build/route")).tools.POST as GenericHandlerBase,
+  "builder": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
+  "business-overview": async () =>
+    (await import("@/analytics/business/overview/route")).tools.GET as GenericHandlerBase,
+  "c": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+  "campaign-journey-variants": async () =>
+    (await import("@/leads/campaigns/journey-variants/route")).tools.GET as GenericHandlerBase,
+  "campaign-queue": async () =>
+    (await import("@/leads/campaigns/queue/route")).tools.GET as GenericHandlerBase,
+  "campaign-starter": async () =>
+    (await import("@/leads/campaigns/campaign-starter/route")).tools.POST as GenericHandlerBase,
+  "campaign-stats": async () =>
+    (await import("@/leads/campaigns/stats/route")).tools.GET as GenericHandlerBase,
+  "cancel": async () =>
+    (await import("@/vibe/execute-tool/call-control/cancel/route")).tools.POST as GenericHandlerBase,
+  "cancel-crypto-invoice": async () =>
+    (await import("@/payment/providers/nowpayments/cancel-invoice/route")).tools.POST as GenericHandlerBase,
+  "cancel-subscription": async () =>
+    (await import("@/subscription/cancel/route")).tools.DELETE as GenericHandlerBase,
+  "cash-book": async () =>
+    (await import("@/finance/cash-book/route")).tools.GET as GenericHandlerBase,
+  "cash-book-record": async () =>
+    (await import("@/finance/cash-book/route")).tools.POST as GenericHandlerBase,
+  "cash-flow-forecast": async () =>
+    (await import("@/finance/cash-forecast/route")).tools.GET as GenericHandlerBase,
+  "cash-reserve": async () =>
+    (await import("@/finance/cash-reserve/route")).tools.GET as GenericHandlerBase,
+  "cash-reserve-policy": async () =>
+    (await import("@/finance/cash-reserve/policy/route")).tools.POST as GenericHandlerBase,
+  "catalog-product-get": async () =>
+    (await import("@/products/catalog/[productId]/get/route")).tools.GET as GenericHandlerBase,
+  "cc": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_account_accountId_deactivate_POST": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/deactivate/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_account_accountId_get_GET": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/get/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_account_accountId_update_PATCH": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "chart-of-accounts_account_create_POST": async () =>
+    (await import("@/chart-of-accounts/account/create/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_account_list_GET": async () =>
+    (await import("@/chart-of-accounts/account/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_cost-behavior_classify_POST": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_cost-behavior_report_POST": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_dashboard_GET": async () =>
+    (await import("@/chart-of-accounts/dashboard/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_dimensions_allocate_POST": async () =>
+    (await import("@/chart-of-accounts/dimensions/allocate/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_dimensions_manage_GET": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_dimensions_manage_POST": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_dimensions_report_GET": async () =>
+    (await import("@/chart-of-accounts/dimensions/report/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_exchange-rates_list_GET": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_exchange-rates_set_POST": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/set/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_exchange-rates_sync-ecb_POST": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/sync-ecb/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_intercompany_elimination_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_intercompany_links_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_intercompany_links_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_intercompany_list_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_intercompany_post_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/post/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_intercompany_reverse_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/reverse/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_accruals_create_POST": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/create/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_accruals_list_GET": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_accruals_run_POST": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/run/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_create_POST": async () =>
+    (await import("@/chart-of-accounts/journal/create/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_create_context_GET": async () =>
+    (await import("@/chart-of-accounts/journal/create/context/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_entryId_get_GET": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/get/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_entryId_post_POST": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/post/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_entryId_reverse_POST": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_internal-voucher_GET": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_internal-voucher_POST": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_list_GET": async () =>
+    (await import("@/chart-of-accounts/journal/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_templates_GET": async () =>
+    (await import("@/chart-of-accounts/journal/templates/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_journal_templates_POST": async () =>
+    (await import("@/chart-of-accounts/journal/templates/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_journal_templates_templateId_GET": async () =>
+    (await import("@/chart-of-accounts/journal/templates/[templateId]/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_ledger_accountId_GET": async () =>
+    (await import("@/chart-of-accounts/ledger/[accountId]/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_nonprofit_settings_POST": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_nonprofit_statements_POST": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_period_create_POST": async () =>
+    (await import("@/chart-of-accounts/period/create/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_period_list_GET": async () =>
+    (await import("@/chart-of-accounts/period/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_period_periodId_close_POST": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/close/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_period_periodId_get_GET": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/get/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_period_periodId_reopen_POST": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/reopen/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_provisions_create_POST": async () =>
+    (await import("@/chart-of-accounts/provisions/create/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_provisions_list_GET": async () =>
+    (await import("@/chart-of-accounts/provisions/list/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_provisions_provisionId_action_POST": async () =>
+    (await import("@/chart-of-accounts/provisions/[provisionId]/action/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_reports_balance-sheet_GET": async () =>
+    (await import("@/chart-of-accounts/reports/balance-sheet/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_cash-flow_GET": async () =>
+    (await import("@/chart-of-accounts/reports/cash-flow/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_equity-changes_GET": async () =>
+    (await import("@/chart-of-accounts/reports/equity-changes/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_financial-analysis_GET": async () =>
+    (await import("@/chart-of-accounts/reports/financial-analysis/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_general-ledger_GET": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_journal-export_GET": async () =>
+    (await import("@/chart-of-accounts/reports/journal-export/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_payables-aging_GET": async () =>
+    (await import("@/chart-of-accounts/reports/payables-aging/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_posting-review_GET": async () =>
+    (await import("@/chart-of-accounts/reports/posting-review/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_profit-loss_GET": async () =>
+    (await import("@/chart-of-accounts/reports/profit-loss/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_ratio-history_GET": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_ratio-history_snapshot_POST": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/snapshot/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_reports_receivables-aging_GET": async () =>
+    (await import("@/chart-of-accounts/reports/receivables-aging/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_statutory-statements_GET": async () =>
+    (await import("@/chart-of-accounts/reports/statutory-statements/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_tax-report_GET": async () =>
+    (await import("@/chart-of-accounts/reports/tax-report/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_reports_trial-balance_GET": async () =>
+    (await import("@/chart-of-accounts/reports/trial-balance/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_revaluation_POST": async () =>
+    (await import("@/chart-of-accounts/revaluation/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_setup_POST": async () =>
+    (await import("@/chart-of-accounts/setup/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_statements_GET": async () =>
+    (await import("@/chart-of-accounts/statements/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_statements_POST": async () =>
+    (await import("@/chart-of-accounts/statements/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_statements_notes_GET": async () =>
+    (await import("@/chart-of-accounts/statements/notes/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_statements_notes_POST": async () =>
+    (await import("@/chart-of-accounts/statements/notes/route")).tools.POST as GenericHandlerBase,
+  "chart-of-accounts_year-end_GET": async () =>
+    (await import("@/chart-of-accounts/year-end/route")).tools.GET as GenericHandlerBase,
+  "chart-of-accounts_year-end_POST": async () =>
+    (await import("@/chart-of-accounts/year-end/route")).tools.POST as GenericHandlerBase,
+  "chat-downvotes-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/route")).tools.POST as GenericHandlerBase,
+  "chat-errors-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-errors-total/route")).tools.POST as GenericHandlerBase,
+  "chat-import": async () =>
+    (await import("@/vibe/agent/chat/threads/import/route")).tools.POST as GenericHandlerBase,
+  "chat-memories-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-memories-created/route")).tools.POST as GenericHandlerBase,
+  "chat-messages-by-ai": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/route")).tools.POST as GenericHandlerBase,
+  "chat-messages-by-user": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/route")).tools.POST as GenericHandlerBase,
+  "chat-messages-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-total/route")).tools.POST as GenericHandlerBase,
+  "chat-messages-with-attachments": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/route")).tools.POST as GenericHandlerBase,
+  "chat-moderation": async () =>
+    (await import("@/vibe/agent/chat/moderation/route")).tools.GET as GenericHandlerBase,
+  "chat-settings": async () =>
+    (await import("@/vibe/agent/chat/settings/route")).tools.GET as GenericHandlerBase,
+  "chat-settings-update": async () =>
+    (await import("@/vibe/agent/chat/settings/route")).tools.POST as GenericHandlerBase,
+  "chat-share-links-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-share-links-created/route")).tools.POST as GenericHandlerBase,
+  "chat-threads-active-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/route")).tools.POST as GenericHandlerBase,
+  "chat-threads-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-created/route")).tools.POST as GenericHandlerBase,
+  "chat-tool-calls-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/route")).tools.POST as GenericHandlerBase,
+  "chat-unique-users": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-unique-users/route")).tools.POST as GenericHandlerBase,
+  "chat-upvotes-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/route")).tools.POST as GenericHandlerBase,
+  "check": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+  "claude": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "claude-code": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "click-tracking": async () =>
+    (await import("@/leads/tracking/route")).tools.GET as GenericHandlerBase,
+  "client-overview": async () =>
+    (await import("@/companies/clients/route")).tools.GET as GenericHandlerBase,
+  "cluster-init": async () =>
+    (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
+  "cluster-status": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/route")).tools.GET as GenericHandlerBase,
+  "coa-account-create": async () =>
+    (await import("@/chart-of-accounts/account/create/route")).tools.POST as GenericHandlerBase,
+  "coa-account-deactivate": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/deactivate/route")).tools.POST as GenericHandlerBase,
+  "coa-account-get": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/get/route")).tools.GET as GenericHandlerBase,
+  "coa-account-list": async () =>
+    (await import("@/chart-of-accounts/account/list/route")).tools.GET as GenericHandlerBase,
+  "coa-account-update": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "coa-balance-sheet": async () =>
+    (await import("@/chart-of-accounts/reports/balance-sheet/route")).tools.GET as GenericHandlerBase,
+  "coa-break-even": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/route")).tools.POST as GenericHandlerBase,
+  "coa-cash-flow": async () =>
+    (await import("@/chart-of-accounts/reports/cash-flow/route")).tools.GET as GenericHandlerBase,
+  "coa-cost-classify": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/route")).tools.POST as GenericHandlerBase,
+  "coa-dimensions-allocate": async () =>
+    (await import("@/chart-of-accounts/dimensions/allocate/route")).tools.POST as GenericHandlerBase,
+  "coa-dimensions-manage": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/route")).tools.GET as GenericHandlerBase,
+  "coa-dimensions-report": async () =>
+    (await import("@/chart-of-accounts/dimensions/report/route")).tools.GET as GenericHandlerBase,
+  "coa-dimensions-save": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/route")).tools.POST as GenericHandlerBase,
+  "coa-equity-changes": async () =>
+    (await import("@/chart-of-accounts/reports/equity-changes/route")).tools.GET as GenericHandlerBase,
+  "coa-exchange-rate-set": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/set/route")).tools.POST as GenericHandlerBase,
+  "coa-exchange-rates": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/list/route")).tools.GET as GenericHandlerBase,
+  "coa-exchange-rates-sync": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/sync-ecb/route")).tools.POST as GenericHandlerBase,
+  "coa-financial-analysis": async () =>
+    (await import("@/chart-of-accounts/reports/financial-analysis/route")).tools.GET as GenericHandlerBase,
+  "coa-fx-revaluation": async () =>
+    (await import("@/chart-of-accounts/revaluation/route")).tools.POST as GenericHandlerBase,
+  "coa-general-ledger": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/route")).tools.GET as GenericHandlerBase,
+  "coa-internal-voucher-create": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/route")).tools.POST as GenericHandlerBase,
+  "coa-internal-vouchers-list": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-accruals-create": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/create/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-accruals-list": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/list/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-accruals-run": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/run/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-create": async () =>
+    (await import("@/chart-of-accounts/journal/create/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-draft-context": async () =>
+    (await import("@/chart-of-accounts/journal/create/context/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-entry-get": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/get/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-export": async () =>
+    (await import("@/chart-of-accounts/reports/journal-export/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-list": async () =>
+    (await import("@/chart-of-accounts/journal/list/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-post": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/post/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-reverse": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-template": async () =>
+    (await import("@/chart-of-accounts/journal/templates/[templateId]/route")).tools.GET as GenericHandlerBase,
+  "coa-journal-template-save": async () =>
+    (await import("@/chart-of-accounts/journal/templates/route")).tools.POST as GenericHandlerBase,
+  "coa-journal-templates": async () =>
+    (await import("@/chart-of-accounts/journal/templates/route")).tools.GET as GenericHandlerBase,
+  "coa-ledger": async () =>
+    (await import("@/chart-of-accounts/ledger/[accountId]/route")).tools.GET as GenericHandlerBase,
+  "coa-nonprofit-settings": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/route")).tools.POST as GenericHandlerBase,
+  "coa-nonprofit-statements": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/route")).tools.POST as GenericHandlerBase,
+  "coa-payables-aging": async () =>
+    (await import("@/chart-of-accounts/reports/payables-aging/route")).tools.GET as GenericHandlerBase,
+  "coa-period-close": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/close/route")).tools.POST as GenericHandlerBase,
+  "coa-period-create": async () =>
+    (await import("@/chart-of-accounts/period/create/route")).tools.POST as GenericHandlerBase,
+  "coa-period-get": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/get/route")).tools.GET as GenericHandlerBase,
+  "coa-period-list": async () =>
+    (await import("@/chart-of-accounts/period/list/route")).tools.GET as GenericHandlerBase,
+  "coa-period-reopen": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/reopen/route")).tools.POST as GenericHandlerBase,
+  "coa-posting-review": async () =>
+    (await import("@/chart-of-accounts/reports/posting-review/route")).tools.GET as GenericHandlerBase,
+  "coa-profit-loss": async () =>
+    (await import("@/chart-of-accounts/reports/profit-loss/route")).tools.GET as GenericHandlerBase,
+  "coa-provisions-action": async () =>
+    (await import("@/chart-of-accounts/provisions/[provisionId]/action/route")).tools.POST as GenericHandlerBase,
+  "coa-provisions-create": async () =>
+    (await import("@/chart-of-accounts/provisions/create/route")).tools.POST as GenericHandlerBase,
+  "coa-provisions-list": async () =>
+    (await import("@/chart-of-accounts/provisions/list/route")).tools.GET as GenericHandlerBase,
+  "coa-receivables-aging": async () =>
+    (await import("@/chart-of-accounts/reports/receivables-aging/route")).tools.GET as GenericHandlerBase,
+  "coa-setup": async () =>
+    (await import("@/chart-of-accounts/setup/route")).tools.POST as GenericHandlerBase,
+  "coa-statement-notes": async () =>
+    (await import("@/chart-of-accounts/statements/notes/route")).tools.GET as GenericHandlerBase,
+  "coa-statement-notes-save": async () =>
+    (await import("@/chart-of-accounts/statements/notes/route")).tools.POST as GenericHandlerBase,
+  "coa-statements-export": async () =>
+    (await import("@/chart-of-accounts/statements/route")).tools.POST as GenericHandlerBase,
+  "coa-statements-prepare": async () =>
+    (await import("@/chart-of-accounts/statements/route")).tools.GET as GenericHandlerBase,
+  "coa-statutory-statements": async () =>
+    (await import("@/chart-of-accounts/reports/statutory-statements/route")).tools.GET as GenericHandlerBase,
+  "coa-tax-report": async () =>
+    (await import("@/chart-of-accounts/reports/tax-report/route")).tools.GET as GenericHandlerBase,
+  "coa-trial-balance": async () =>
+    (await import("@/chart-of-accounts/reports/trial-balance/route")).tools.GET as GenericHandlerBase,
+  "coa-year-end": async () =>
+    (await import("@/chart-of-accounts/year-end/route")).tools.GET as GenericHandlerBase,
+  "coa-year-end-confirm": async () =>
+    (await import("@/chart-of-accounts/year-end/route")).tools.POST as GenericHandlerBase,
+  "codex": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "coding-agent": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "coding-agent-follow": async () =>
+    (await import("@/vibe/agent/coding-agent/follow/route")).tools.POST as GenericHandlerBase,
+  "coding-agent-interrupt": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/route")).tools.POST as GenericHandlerBase,
+  "coding-agent-list": async () =>
+    (await import("@/vibe/agent/coding-agent/list/route")).tools.POST as GenericHandlerBase,
+  "coding-agent-say": async () =>
+    (await import("@/vibe/agent/coding-agent/say/route")).tools.POST as GenericHandlerBase,
+  "coding-agent-usage": async () =>
+    (await import("@/vibe/agent/coding-agent/usage/route")).tools.POST as GenericHandlerBase,
+  "commission-plan": async () =>
+    (await import("@/sales/commission/plan/route")).tools.POST as GenericHandlerBase,
+  "commission-report": async () =>
+    (await import("@/sales/commission/report/route")).tools.POST as GenericHandlerBase,
+  "companies-list": async () =>
+    (await import("@/companies/list/route")).tools.GET as GenericHandlerBase,
+  "companies_attention_GET": async () =>
+    (await import("@/companies/attention/route")).tools.GET as GenericHandlerBase,
+  "companies_clients_GET": async () =>
+    (await import("@/companies/clients/route")).tools.GET as GenericHandlerBase,
+  "companies_companyId_get_GET": async () =>
+    (await import("@/companies/[companyId]/get/route")).tools.GET as GenericHandlerBase,
+  "companies_companyId_members_invite_POST": async () =>
+    (await import("@/companies/[companyId]/members/invite/route")).tools.POST as GenericHandlerBase,
+  "companies_companyId_members_list_GET": async () =>
+    (await import("@/companies/[companyId]/members/list/route")).tools.GET as GenericHandlerBase,
+  "companies_companyId_members_memberId_remove_POST": async () =>
+    (await import("@/companies/[companyId]/members/[memberId]/remove/route")).tools.POST as GenericHandlerBase,
+  "companies_companyId_members_memberId_update-role_PATCH": async () =>
+    (await import("@/companies/[companyId]/members/[memberId]/update-role/route")).tools.PATCH as GenericHandlerBase,
+  "companies_companyId_onboard_POST": async () =>
+    (await import("@/companies/[companyId]/onboard/route")).tools.POST as GenericHandlerBase,
+  "companies_companyId_update_PATCH": async () =>
+    (await import("@/companies/[companyId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "companies_create_POST": async () =>
+    (await import("@/companies/create/route")).tools.POST as GenericHandlerBase,
+  "companies_custom-fields_create_POST": async () =>
+    (await import("@/companies/custom-fields/create/route")).tools.POST as GenericHandlerBase,
+  "companies_custom-fields_fieldId_update_PATCH": async () =>
+    (await import("@/companies/custom-fields/[fieldId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "companies_custom-fields_list_GET": async () =>
+    (await import("@/companies/custom-fields/list/route")).tools.GET as GenericHandlerBase,
+  "companies_custom-fields_values_GET": async () =>
+    (await import("@/companies/custom-fields/values/route")).tools.GET as GenericHandlerBase,
+  "companies_custom-fields_values_save_PUT": async () =>
+    (await import("@/companies/custom-fields/values/save/route")).tools.PUT as GenericHandlerBase,
+  "companies_list_GET": async () =>
+    (await import("@/companies/list/route")).tools.GET as GenericHandlerBase,
+  "company-members-list": async () =>
+    (await import("@/companies/[companyId]/members/list/route")).tools.GET as GenericHandlerBase,
+  "company-payment-settings": async () =>
+    (await import("@/payment/company-settings/route")).tools.GET as GenericHandlerBase,
+  "company-payment-settings-save": async () =>
+    (await import("@/payment/company-settings/route")).tools.POST as GenericHandlerBase,
+  "company-tax-regime": async () =>
+    (await import("@/tax/regime/route")).tools.POST as GenericHandlerBase,
+  "company-tax-regime-view": async () =>
+    (await import("@/tax/regime/route")).tools.GET as GenericHandlerBase,
+  "complete-task": async () =>
+    (await import("@/vibe/execute-tool/complete/route")).tools.POST as GenericHandlerBase,
+  "concat_audio": async () =>
+    (await import("@/vibe/agent/audio-concat/route")).tools.POST as GenericHandlerBase,
+  "concat_image": async () =>
+    (await import("@/vibe/agent/image-concat/route")).tools.POST as GenericHandlerBase,
+  "concat_video": async () =>
+    (await import("@/vibe/agent/video-concat/route")).tools.POST as GenericHandlerBase,
+  "config": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+  "config-create": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+  "connect-bank": async () =>
+    (await import("@/finance/bank-connections/enable-banking/connect/route")).tools.POST as GenericHandlerBase,
+  "connect-remote": async () =>
+    (await import("@/vibe/remote-connection/connect/route")).tools.POST as GenericHandlerBase,
+  "connection-status": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.GET as GenericHandlerBase,
+  "consolidation-elimination": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/route")).tools.GET as GenericHandlerBase,
+  "contact-form": async () =>
+    (await import("@/contact/route")).tools.POST as GenericHandlerBase,
+  "contact_POST": async () =>
+    (await import("@/contact/route")).tools.POST as GenericHandlerBase,
+  "contact_thread-attachment_GET": async () =>
+    (await import("@/contact/thread-attachment/route")).tools.GET as GenericHandlerBase,
+  "contact_thread-attachment_cleanup_POST": async () =>
+    (await import("@/contact/thread-attachment/cleanup/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_admin_list_GET": async () =>
+    (await import("@/contact/tickets/admin/list/route")).tools.GET as GenericHandlerBase,
+  "contact_tickets_admin_ticketId_GET": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/route")).tools.GET as GenericHandlerBase,
+  "contact_tickets_admin_ticketId_PATCH": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/route")).tools.PATCH as GenericHandlerBase,
+  "contact_tickets_admin_ticketId_reply_POST": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/reply/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_auto-resolve_POST": async () =>
+    (await import("@/contact/tickets/auto-resolve/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_list_GET": async () =>
+    (await import("@/contact/tickets/list/route")).tools.GET as GenericHandlerBase,
+  "contact_tickets_mail-intake_POST": async () =>
+    (await import("@/contact/tickets/mail-intake/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_mail-sync_POST": async () =>
+    (await import("@/contact/tickets/mail-sync/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_ticketId_GET": async () =>
+    (await import("@/contact/tickets/[ticketId]/route")).tools.GET as GenericHandlerBase,
+  "contact_tickets_ticketId_reply_POST": async () =>
+    (await import("@/contact/tickets/[ticketId]/reply/route")).tools.POST as GenericHandlerBase,
+  "contact_tickets_ticketId_resolve_POST": async () =>
+    (await import("@/contact/tickets/[ticketId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "contacts-partner": async () =>
+    (await import("@/contacts/partner/[partnerId]/get/route")).tools.GET as GenericHandlerBase,
+  "contacts-partner-archive": async () =>
+    (await import("@/contacts/partner/[partnerId]/archive/route")).tools.POST as GenericHandlerBase,
+  "contacts-partner-bulk-update": async () =>
+    (await import("@/contacts/partner/bulk-update/route")).tools.PATCH as GenericHandlerBase,
+  "contacts-partner-create": async () =>
+    (await import("@/contacts/partner/create/route")).tools.POST as GenericHandlerBase,
+  "contacts-partner-update": async () =>
+    (await import("@/contacts/partner/[partnerId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "contacts-partners": async () =>
+    (await import("@/contacts/partner/list/route")).tools.GET as GenericHandlerBase,
+  "contacts-verifications": async () =>
+    (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
+  "contacts-verify": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+  "contacts-verify-recheck": async () =>
+    (await import("@/contacts/verification/recheck/route")).tools.POST as GenericHandlerBase,
+  "contacts_partner_bulk-update_PATCH": async () =>
+    (await import("@/contacts/partner/bulk-update/route")).tools.PATCH as GenericHandlerBase,
+  "contacts_partner_create_POST": async () =>
+    (await import("@/contacts/partner/create/route")).tools.POST as GenericHandlerBase,
+  "contacts_partner_list_GET": async () =>
+    (await import("@/contacts/partner/list/route")).tools.GET as GenericHandlerBase,
+  "contacts_partner_partnerId_archive_POST": async () =>
+    (await import("@/contacts/partner/[partnerId]/archive/route")).tools.POST as GenericHandlerBase,
+  "contacts_partner_partnerId_get_GET": async () =>
+    (await import("@/contacts/partner/[partnerId]/get/route")).tools.GET as GenericHandlerBase,
+  "contacts_partner_partnerId_update_PATCH": async () =>
+    (await import("@/contacts/partner/[partnerId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "contacts_verification_check_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route")).tools.POST as GenericHandlerBase,
+  "contacts_verification_list_GET": async () =>
+    (await import("@/contacts/verification/list/route")).tools.GET as GenericHandlerBase,
+  "contacts_verification_recheck_POST": async () =>
+    (await import("@/contacts/verification/recheck/route")).tools.POST as GenericHandlerBase,
+  "contract": async () =>
+    (await import("@/contracts/[contractId]/route")).tools.GET as GenericHandlerBase,
+  "contract-create": async () =>
+    (await import("@/contracts/create/route")).tools.POST as GenericHandlerBase,
+  "contract-document": async () =>
+    (await import("@/contracts/[contractId]/documents/route")).tools.POST as GenericHandlerBase,
+  "contract-milestone": async () =>
+    (await import("@/contracts/[contractId]/milestones/[milestoneId]/route")).tools.POST as GenericHandlerBase,
+  "contract-milestone-add": async () =>
+    (await import("@/contracts/[contractId]/milestones/add/route")).tools.POST as GenericHandlerBase,
+  "contract-status": async () =>
+    (await import("@/contracts/[contractId]/status/route")).tools.POST as GenericHandlerBase,
+  "contract-terms": async () =>
+    (await import("@/contracts/[contractId]/terms/route")).tools.POST as GenericHandlerBase,
+  "contracts": async () =>
+    (await import("@/contracts/list/route")).tools.GET as GenericHandlerBase,
+  "contracts-expiry-run": async () =>
+    (await import("@/contracts/expiry/route")).tools.POST as GenericHandlerBase,
+  "contracts-price-check": async () =>
+    (await import("@/contracts/price-check/route")).tools.GET as GenericHandlerBase,
+  "contracts-profitability": async () =>
+    (await import("@/contracts/profitability/route")).tools.GET as GenericHandlerBase,
+  "contracts_contractId_GET": async () =>
+    (await import("@/contracts/[contractId]/route")).tools.GET as GenericHandlerBase,
+  "contracts_contractId_documents_POST": async () =>
+    (await import("@/contracts/[contractId]/documents/route")).tools.POST as GenericHandlerBase,
+  "contracts_contractId_milestones_add_POST": async () =>
+    (await import("@/contracts/[contractId]/milestones/add/route")).tools.POST as GenericHandlerBase,
+  "contracts_contractId_milestones_milestoneId_POST": async () =>
+    (await import("@/contracts/[contractId]/milestones/[milestoneId]/route")).tools.POST as GenericHandlerBase,
+  "contracts_contractId_status_POST": async () =>
+    (await import("@/contracts/[contractId]/status/route")).tools.POST as GenericHandlerBase,
+  "contracts_contractId_terms_POST": async () =>
+    (await import("@/contracts/[contractId]/terms/route")).tools.POST as GenericHandlerBase,
+  "contracts_create_POST": async () =>
+    (await import("@/contracts/create/route")).tools.POST as GenericHandlerBase,
+  "contracts_expiry_POST": async () =>
+    (await import("@/contracts/expiry/route")).tools.POST as GenericHandlerBase,
+  "contracts_list_GET": async () =>
+    (await import("@/contracts/list/route")).tools.GET as GenericHandlerBase,
+  "contracts_price-check_GET": async () =>
+    (await import("@/contracts/price-check/route")).tools.GET as GenericHandlerBase,
+  "contracts_profitability_GET": async () =>
+    (await import("@/contracts/profitability/route")).tools.GET as GenericHandlerBase,
+  "cortex-delete": async () =>
+    (await import("@/vibe/agent/cortex/delete/route")).tools.DELETE as GenericHandlerBase,
+  "cortex-edit": async () =>
+    (await import("@/vibe/agent/cortex/edit/route")).tools.PATCH as GenericHandlerBase,
+  "cortex-embed-backfill": async () =>
+    (await import("@/vibe/agent/cortex/embeddings/backfill/route")).tools.POST as GenericHandlerBase,
+  "cortex-exec": async () =>
+    (await import("@/vibe/agent/cortex/exec/route")).tools.POST as GenericHandlerBase,
+  "cortex-history": async () =>
+    (await import("@/vibe/agent/cortex/revisions/route")).tools.GET as GenericHandlerBase,
+  "cortex-list": async () =>
+    (await import("@/vibe/agent/cortex/list/route")).tools.GET as GenericHandlerBase,
+  "cortex-mkdir": async () =>
+    (await import("@/vibe/agent/cortex/mkdir/route")).tools.POST as GenericHandlerBase,
+  "cortex-move": async () =>
+    (await import("@/vibe/agent/cortex/move/route")).tools.POST as GenericHandlerBase,
+  "cortex-read": async () =>
+    (await import("@/vibe/agent/cortex/read/route")).tools.GET as GenericHandlerBase,
+  "cortex-restore": async () =>
+    (await import("@/vibe/agent/cortex/revisions/restore/route")).tools.POST as GenericHandlerBase,
+  "cortex-revert": async () =>
+    (await import("@/vibe/agent/cortex/revert/route")).tools.POST as GenericHandlerBase,
+  "cortex-revision": async () =>
+    (await import("@/vibe/agent/cortex/revisions/view/route")).tools.GET as GenericHandlerBase,
+  "cortex-save-media": async () =>
+    (await import("@/vibe/agent/cortex/save-media/route")).tools.POST as GenericHandlerBase,
+  "cortex-search": async () =>
+    (await import("@/vibe/agent/cortex/search/route")).tools.GET as GenericHandlerBase,
+  "cortex-terminals": async () =>
+    (await import("@/vibe/agent/cortex/terminals/route")).tools.GET as GenericHandlerBase,
+  "cortex-tree": async () =>
+    (await import("@/vibe/agent/cortex/tree/route")).tools.GET as GenericHandlerBase,
+  "cortex-write": async () =>
+    (await import("@/vibe/agent/cortex/write/route")).tools.POST as GenericHandlerBase,
+  "cost-classify": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/route")).tools.POST as GenericHandlerBase,
+  "create-config": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+  "creator-referral-cost-history": async () =>
+    (await import("@/payment/cost-backfill/route")).tools.POST as GenericHandlerBase,
+  "credit-control-instalments": async () =>
+    (await import("@/payment/credit-control/instalments/route")).tools.GET as GenericHandlerBase,
+  "credit-control-instalments-save": async () =>
+    (await import("@/payment/credit-control/instalments/route")).tools.POST as GenericHandlerBase,
+  "credit-control-late-charges": async () =>
+    (await import("@/payment/credit-control/late-charges/route")).tools.GET as GenericHandlerBase,
+  "credit-control-late-charges-save": async () =>
+    (await import("@/payment/credit-control/late-charges/route")).tools.POST as GenericHandlerBase,
+  "credit-control-limits": async () =>
+    (await import("@/payment/credit-control/limits/route")).tools.GET as GenericHandlerBase,
+  "credit-control-limits-save": async () =>
+    (await import("@/payment/credit-control/limits/route")).tools.POST as GenericHandlerBase,
+  "credit-usage-report": async () =>
+    (await import("@/credits/analytics/usage/route")).tools.GET as GenericHandlerBase,
+  "credits": async () =>
+    (await import("@/credits/route")).tools.GET as GenericHandlerBase,
+  "credits-active-spenders": async () =>
+    (await import("@/credits/data-sources/credits-active-spenders/route")).tools.POST as GenericHandlerBase,
+  "credits-avg-transaction": async () =>
+    (await import("@/credits/data-sources/credits-avg-transaction/route")).tools.POST as GenericHandlerBase,
+  "credits-balance": async () =>
+    (await import("@/credits/route")).tools.GET as GenericHandlerBase,
+  "credits-balance-total": async () =>
+    (await import("@/credits/data-sources/credits-balance-total/route")).tools.POST as GenericHandlerBase,
+  "credits-earned": async () =>
+    (await import("@/credits/data-sources/credits-earned/route")).tools.POST as GenericHandlerBase,
+  "credits-expired": async () =>
+    (await import("@/credits/data-sources/credits-expired/route")).tools.POST as GenericHandlerBase,
+  "credits-export": async () =>
+    (await import("@/credits/history/export/route")).tools.GET as GenericHandlerBase,
+  "credits-farming-blocked": async () =>
+    (await import("@/credits/data-sources/credits-farming-blocked/route")).tools.POST as GenericHandlerBase,
+  "credits-free-grants": async () =>
+    (await import("@/credits/data-sources/credits-free-grants/route")).tools.POST as GenericHandlerBase,
+  "credits-free-pool-utilization": async () =>
+    (await import("@/credits/data-sources/credits-free-pool-utilization/route")).tools.POST as GenericHandlerBase,
+  "credits-free-tier-spend": async () =>
+    (await import("@/credits/data-sources/credits-free-tier-spend/route")).tools.POST as GenericHandlerBase,
+  "credits-history": async () =>
+    (await import("@/credits/history/route")).tools.GET as GenericHandlerBase,
+  "credits-packs-created": async () =>
+    (await import("@/credits/data-sources/credits-packs-created/route")).tools.POST as GenericHandlerBase,
+  "credits-public-cap": async () =>
+    (await import("@/credits/public-cap/route")).tools.GET as GenericHandlerBase,
+  "credits-purchased": async () =>
+    (await import("@/credits/data-sources/credits-purchased/route")).tools.POST as GenericHandlerBase,
+  "credits-refunded": async () =>
+    (await import("@/credits/data-sources/credits-refunded/route")).tools.POST as GenericHandlerBase,
+  "credits-spent-by-leads": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-leads/route")).tools.POST as GenericHandlerBase,
+  "credits-spent-by-model": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-model/route")).tools.POST as GenericHandlerBase,
+  "credits-spent-by-source": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-source/route")).tools.POST as GenericHandlerBase,
+  "credits-spent-by-users": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-users/route")).tools.POST as GenericHandlerBase,
+  "credits-spent-total": async () =>
+    (await import("@/credits/data-sources/credits-spent-total/route")).tools.POST as GenericHandlerBase,
+  "credits-subscription-revenue": async () =>
+    (await import("@/credits/data-sources/credits-subscription-revenue/route")).tools.POST as GenericHandlerBase,
+  "credits-transactions-count": async () =>
+    (await import("@/credits/data-sources/credits-transactions-count/route")).tools.POST as GenericHandlerBase,
+  "credits-transfer-volume": async () =>
+    (await import("@/credits/data-sources/credits-transfer-volume/route")).tools.POST as GenericHandlerBase,
+  "credits-usage-with-feature": async () =>
+    (await import("@/credits/data-sources/credits-usage-with-feature/route")).tools.POST as GenericHandlerBase,
+  "credits-wallets-total": async () =>
+    (await import("@/credits/data-sources/credits-wallets-total/route")).tools.POST as GenericHandlerBase,
+  "credits_GET": async () =>
+    (await import("@/credits/route")).tools.GET as GenericHandlerBase,
+  "credits_admin-add_GET": async () =>
+    (await import("@/credits/admin-add/route")).tools.GET as GenericHandlerBase,
+  "credits_admin-add_POST": async () =>
+    (await import("@/credits/admin-add/route")).tools.POST as GenericHandlerBase,
+  "credits_admin-revoke_POST": async () =>
+    (await import("@/credits/admin-revoke/route")).tools.POST as GenericHandlerBase,
+  "credits_analytics_usage_GET": async () =>
+    (await import("@/credits/analytics/usage/route")).tools.GET as GenericHandlerBase,
+  "credits_anti-farming_report_GET": async () =>
+    (await import("@/credits/anti-farming/report/route")).tools.GET as GenericHandlerBase,
+  "credits_data-sources_credits-active-spenders_POST": async () =>
+    (await import("@/credits/data-sources/credits-active-spenders/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-avg-transaction_POST": async () =>
+    (await import("@/credits/data-sources/credits-avg-transaction/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-balance-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-balance-total/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-earned_POST": async () =>
+    (await import("@/credits/data-sources/credits-earned/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-expired_POST": async () =>
+    (await import("@/credits/data-sources/credits-expired/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-farming-blocked_POST": async () =>
+    (await import("@/credits/data-sources/credits-farming-blocked/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-free-grants_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-grants/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-free-pool-utilization_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-pool-utilization/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-free-tier-spend_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-tier-spend/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-packs-created_POST": async () =>
+    (await import("@/credits/data-sources/credits-packs-created/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-purchased_POST": async () =>
+    (await import("@/credits/data-sources/credits-purchased/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-refunded_POST": async () =>
+    (await import("@/credits/data-sources/credits-refunded/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-spent-by-leads_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-leads/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-spent-by-model_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-model/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-spent-by-source_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-source/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-spent-by-users_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-users/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-spent-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-total/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-subscription-revenue_POST": async () =>
+    (await import("@/credits/data-sources/credits-subscription-revenue/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-transactions-count_POST": async () =>
+    (await import("@/credits/data-sources/credits-transactions-count/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-transfer-volume_POST": async () =>
+    (await import("@/credits/data-sources/credits-transfer-volume/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-usage-with-feature_POST": async () =>
+    (await import("@/credits/data-sources/credits-usage-with-feature/route")).tools.POST as GenericHandlerBase,
+  "credits_data-sources_credits-wallets-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-wallets-total/route")).tools.POST as GenericHandlerBase,
+  "credits_expire_POST": async () =>
+    (await import("@/credits/expire/route")).tools.POST as GenericHandlerBase,
+  "credits_history_GET": async () =>
+    (await import("@/credits/history/route")).tools.GET as GenericHandlerBase,
+  "credits_history_export_GET": async () =>
+    (await import("@/credits/history/export/route")).tools.GET as GenericHandlerBase,
+  "credits_public-cap_GET": async () =>
+    (await import("@/credits/public-cap/route")).tools.GET as GenericHandlerBase,
+  "credits_public-cap_POST": async () =>
+    (await import("@/credits/public-cap/route")).tools.POST as GenericHandlerBase,
+  "credits_public-cap_alert_POST": async () =>
+    (await import("@/credits/public-cap/alert/route")).tools.POST as GenericHandlerBase,
+  "credits_purchase_POST": async () =>
+    (await import("@/credits/purchase/route")).tools.POST as GenericHandlerBase,
+  "crm-activities": async () =>
+    (await import("@/crm/activity/list/route")).tools.GET as GenericHandlerBase,
+  "crm-activity-create": async () =>
+    (await import("@/crm/activity/create/route")).tools.POST as GenericHandlerBase,
+  "crm-activity-done": async () =>
+    (await import("@/crm/activity/[activityId]/done/route")).tools.POST as GenericHandlerBase,
+  "crm-activity-update": async () =>
+    (await import("@/crm/activity/[activityId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "crm-opportunity": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/get/route")).tools.GET as GenericHandlerBase,
+  "crm-opportunity-create": async () =>
+    (await import("@/crm/opportunity/create/route")).tools.POST as GenericHandlerBase,
+  "crm-opportunity-lost": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/lost/route")).tools.POST as GenericHandlerBase,
+  "crm-opportunity-move": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/move/route")).tools.POST as GenericHandlerBase,
+  "crm-opportunity-quote": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/quote/route")).tools.POST as GenericHandlerBase,
+  "crm-opportunity-reopen": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/reopen/route")).tools.POST as GenericHandlerBase,
+  "crm-opportunity-update": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "crm-opportunity-won": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/won/route")).tools.POST as GenericHandlerBase,
+  "crm-pipeline": async () =>
+    (await import("@/crm/opportunity/list/route")).tools.GET as GenericHandlerBase,
+  "crm-pipeline-report": async () =>
+    (await import("@/crm/report/pipeline/route")).tools.GET as GenericHandlerBase,
+  "crm-stage-archive": async () =>
+    (await import("@/crm/stage/[stageId]/archive/route")).tools.POST as GenericHandlerBase,
+  "crm-stage-create": async () =>
+    (await import("@/crm/stage/create/route")).tools.POST as GenericHandlerBase,
+  "crm-stage-reorder": async () =>
+    (await import("@/crm/stage/reorder/route")).tools.POST as GenericHandlerBase,
+  "crm-stage-update": async () =>
+    (await import("@/crm/stage/[stageId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "crm-stages": async () =>
+    (await import("@/crm/stage/list/route")).tools.GET as GenericHandlerBase,
+  "crm_activity_activityId_done_POST": async () =>
+    (await import("@/crm/activity/[activityId]/done/route")).tools.POST as GenericHandlerBase,
+  "crm_activity_activityId_update_PATCH": async () =>
+    (await import("@/crm/activity/[activityId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "crm_activity_create_POST": async () =>
+    (await import("@/crm/activity/create/route")).tools.POST as GenericHandlerBase,
+  "crm_activity_list_GET": async () =>
+    (await import("@/crm/activity/list/route")).tools.GET as GenericHandlerBase,
+  "crm_opportunity_create_POST": async () =>
+    (await import("@/crm/opportunity/create/route")).tools.POST as GenericHandlerBase,
+  "crm_opportunity_list_GET": async () =>
+    (await import("@/crm/opportunity/list/route")).tools.GET as GenericHandlerBase,
+  "crm_opportunity_opportunityId_get_GET": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/get/route")).tools.GET as GenericHandlerBase,
+  "crm_opportunity_opportunityId_lost_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/lost/route")).tools.POST as GenericHandlerBase,
+  "crm_opportunity_opportunityId_move_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/move/route")).tools.POST as GenericHandlerBase,
+  "crm_opportunity_opportunityId_quote_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/quote/route")).tools.POST as GenericHandlerBase,
+  "crm_opportunity_opportunityId_reopen_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/reopen/route")).tools.POST as GenericHandlerBase,
+  "crm_opportunity_opportunityId_update_PATCH": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "crm_opportunity_opportunityId_won_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/won/route")).tools.POST as GenericHandlerBase,
+  "crm_report_pipeline_GET": async () =>
+    (await import("@/crm/report/pipeline/route")).tools.GET as GenericHandlerBase,
+  "crm_stage_create_POST": async () =>
+    (await import("@/crm/stage/create/route")).tools.POST as GenericHandlerBase,
+  "crm_stage_list_GET": async () =>
+    (await import("@/crm/stage/list/route")).tools.GET as GenericHandlerBase,
+  "crm_stage_reorder_POST": async () =>
+    (await import("@/crm/stage/reorder/route")).tools.POST as GenericHandlerBase,
+  "crm_stage_stageId_archive_POST": async () =>
+    (await import("@/crm/stage/[stageId]/archive/route")).tools.POST as GenericHandlerBase,
+  "crm_stage_stageId_update_PATCH": async () =>
+    (await import("@/crm/stage/[stageId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "cron-create": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.POST as GenericHandlerBase,
+  "cron-delete": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "cron-executions-failed": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-failed/route")).tools.POST as GenericHandlerBase,
+  "cron-executions-succeeded": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-succeeded/route")).tools.POST as GenericHandlerBase,
+  "cron-executions-total": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-total/route")).tools.POST as GenericHandlerBase,
+  "cron-get": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.GET as GenericHandlerBase,
+  "cron-history": async () =>
+    (await import("@/vibe/tasks/cron/history/route")).tools.GET as GenericHandlerBase,
+  "cron-list": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.GET as GenericHandlerBase,
+  "cron-queue": async () =>
+    (await import("@/vibe/tasks/cron/queue/route")).tools.GET as GenericHandlerBase,
+  "cron-stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/route")).tools.GET as GenericHandlerBase,
+  "cron-tasks": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.GET as GenericHandlerBase,
+  "cron-update": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.PUT as GenericHandlerBase,
+  "cron:stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/route")).tools.GET as GenericHandlerBase,
+  "crop_image": async () =>
+    (await import("@/vibe/agent/image-crop/route")).tools.POST as GenericHandlerBase,
+  "custom-field-create": async () =>
+    (await import("@/companies/custom-fields/create/route")).tools.POST as GenericHandlerBase,
+  "custom-field-update": async () =>
+    (await import("@/companies/custom-fields/[fieldId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "custom-field-values": async () =>
+    (await import("@/companies/custom-fields/values/route")).tools.GET as GenericHandlerBase,
+  "custom-field-values-save": async () =>
+    (await import("@/companies/custom-fields/values/save/route")).tools.PUT as GenericHandlerBase,
+  "custom-fields": async () =>
+    (await import("@/companies/custom-fields/list/route")).tools.GET as GenericHandlerBase,
+  "customer-find": async () =>
+    (await import("@/users/list/route")).tools.GET as GenericHandlerBase,
+  "d": async () =>
+    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
+  "db-health": async () =>
+    (await import("@/vibe/database/health/route")).tools.POST as GenericHandlerBase,
+  "db-ping": async () =>
+    (await import("@/vibe/database/health/route")).tools.POST as GenericHandlerBase,
+  "db:migrate": async () =>
+    (await import("@/vibe/database/migrate/route")).tools.POST as GenericHandlerBase,
+  "db:ping": async () =>
+    (await import("@/vibe/database/ping/route")).tools.POST as GenericHandlerBase,
+  "db:seed": async () =>
+    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
+  "db:studio": async () =>
+    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
+  "db:utils": async () =>
+    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
+  "dbutils": async () =>
+    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
+  "deploy": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/route")).tools.POST as GenericHandlerBase,
+  "deploy-preview": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/route")).tools.POST as GenericHandlerBase,
+  "deps": async () =>
+    (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
+  "describe_audio": async () =>
+    (await import("@/vibe/agent/describe-audio/route")).tools.POST as GenericHandlerBase,
+  "describe_image": async () =>
+    (await import("@/vibe/agent/describe-image/route")).tools.POST as GenericHandlerBase,
+  "describe_video": async () =>
+    (await import("@/vibe/agent/describe-video/route")).tools.POST as GenericHandlerBase,
+  "desktop-accessibility": async () =>
+    (await import("@/vibe/agent/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
+  "desktop-click": async () =>
+    (await import("@/vibe/agent/desktop/click/route")).tools.POST as GenericHandlerBase,
+  "desktop-focus-window": async () =>
+    (await import("@/vibe/agent/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
+  "desktop-get-focused-window": async () =>
+    (await import("@/vibe/agent/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
+  "desktop-list-monitors": async () =>
+    (await import("@/vibe/agent/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
+  "desktop-list-windows": async () =>
+    (await import("@/vibe/agent/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
+  "desktop-move-mouse": async () =>
+    (await import("@/vibe/agent/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
+  "desktop-move-window-to-monitor": async () =>
+    (await import("@/vibe/agent/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
+  "desktop-press-key": async () =>
+    (await import("@/vibe/agent/desktop/press-key/route")).tools.POST as GenericHandlerBase,
+  "desktop-screenshot": async () =>
+    (await import("@/vibe/agent/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
+  "desktop-scroll": async () =>
+    (await import("@/vibe/agent/desktop/scroll/route")).tools.POST as GenericHandlerBase,
+  "desktop-type-text": async () =>
+    (await import("@/vibe/agent/desktop/type-text/route")).tools.POST as GenericHandlerBase,
+  "desktop_click_POST": async () =>
+    (await import("@/vibe/agent/desktop/click/route")).tools.POST as GenericHandlerBase,
+  "desktop_focus-window_POST": async () =>
+    (await import("@/vibe/agent/desktop/focus-window/route")).tools.POST as GenericHandlerBase,
+  "desktop_get-accessibility-tree_POST": async () =>
+    (await import("@/vibe/agent/desktop/get-accessibility-tree/route")).tools.POST as GenericHandlerBase,
+  "desktop_get-focused-window_POST": async () =>
+    (await import("@/vibe/agent/desktop/get-focused-window/route")).tools.POST as GenericHandlerBase,
+  "desktop_list-monitors_POST": async () =>
+    (await import("@/vibe/agent/desktop/list-monitors/route")).tools.POST as GenericHandlerBase,
+  "desktop_list-windows_POST": async () =>
+    (await import("@/vibe/agent/desktop/list-windows/route")).tools.POST as GenericHandlerBase,
+  "desktop_move-mouse_POST": async () =>
+    (await import("@/vibe/agent/desktop/move-mouse/route")).tools.POST as GenericHandlerBase,
+  "desktop_move-window-to-monitor_POST": async () =>
+    (await import("@/vibe/agent/desktop/move-window-to-monitor/route")).tools.POST as GenericHandlerBase,
+  "desktop_press-key_POST": async () =>
+    (await import("@/vibe/agent/desktop/press-key/route")).tools.POST as GenericHandlerBase,
+  "desktop_scroll_POST": async () =>
+    (await import("@/vibe/agent/desktop/scroll/route")).tools.POST as GenericHandlerBase,
+  "desktop_take-screenshot_POST": async () =>
+    (await import("@/vibe/agent/desktop/take-screenshot/route")).tools.POST as GenericHandlerBase,
+  "desktop_type-text_POST": async () =>
+    (await import("@/vibe/agent/desktop/type-text/route")).tools.POST as GenericHandlerBase,
+  "detach": async () =>
+    (await import("@/vibe/execute-tool/call-control/detach/route")).tools.POST as GenericHandlerBase,
+  "dev": async () =>
+    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
+  "dgen": async () =>
+    (await import("@/vibe/database/generate/route")).tools.POST as GenericHandlerBase,
+  "direct-debit": async () =>
+    (await import("@/payment/direct-debit/route")).tools.GET as GenericHandlerBase,
+  "direct-debit-collection": async () =>
+    (await import("@/payment/direct-debit/collection/route")).tools.POST as GenericHandlerBase,
+  "direct-debit-mandate": async () =>
+    (await import("@/payment/direct-debit/mandate/route")).tools.POST as GenericHandlerBase,
+  "direct-debit-return": async () =>
+    (await import("@/payment/direct-debit/return/route")).tools.POST as GenericHandlerBase,
+  "direct-debit-settings": async () =>
+    (await import("@/payment/direct-debit/settings/route")).tools.POST as GenericHandlerBase,
+  "docker": async () =>
+    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
+  "docker-utils": async () =>
+    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
+  "document-archive": async () =>
+    (await import("@/finance/document-archive/route")).tools.GET as GenericHandlerBase,
+  "documents_attachment_attachmentId_delete_POST": async () =>
+    (await import("@/documents/attachment/[attachmentId]/delete/route")).tools.POST as GenericHandlerBase,
+  "documents_attachment_attachmentId_download_GET": async () =>
+    (await import("@/documents/attachment/[attachmentId]/download/route")).tools.GET as GenericHandlerBase,
+  "documents_attachment_list_GET": async () =>
+    (await import("@/documents/attachment/list/route")).tools.GET as GenericHandlerBase,
+  "documents_attachment_upload_POST": async () =>
+    (await import("@/documents/attachment/upload/route")).tools.POST as GenericHandlerBase,
+  "electron": async () =>
+    (await import("@/vibe/platforms/electron/start/route")).tools.POST as GenericHandlerBase,
+  "electron:build": async () =>
+    (await import("@/vibe/platforms/electron/build/route")).tools.POST as GenericHandlerBase,
+  "electron:dev": async () =>
+    (await import("@/vibe/platforms/electron/start/route")).tools.POST as GenericHandlerBase,
+  "electron:start": async () =>
+    (await import("@/vibe/platforms/electron/start/route")).tools.POST as GenericHandlerBase,
+  "email-campaigns": async () =>
+    (await import("@/leads/campaigns/email-campaigns/route")).tools.POST as GenericHandlerBase,
+  "email-stats": async () =>
+    (await import("@/messenger/messages/stats/route")).tools.GET as GenericHandlerBase,
+  "error-logs": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/route")).tools.GET as GenericHandlerBase,
+  "error-logs-cleanup": async () =>
+    (await import("@/vibe/logger/error-monitor/cleanup/route")).tools.POST as GenericHandlerBase,
+  "error-logs-series": async () =>
+    (await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/route")).tools.POST as GenericHandlerBase,
+  "estimate-pdf": async () =>
+    (await import("@/payment/estimate/[estimateId]/pdf/route")).tools.GET as GenericHandlerBase,
+  "execute-task": async () =>
+    (await import("@/vibe/tasks/execute/route")).tools.POST as GenericHandlerBase,
+  "execute-tool": async () =>
+    (await import("@/vibe/execute-tool/route")).tools.POST as GenericHandlerBase,
+  "expense-line-add": async () =>
+    (await import("@/expenses/report/[reportId]/line/add/route")).tools.POST as GenericHandlerBase,
+  "expense-line-remove": async () =>
+    (await import("@/expenses/report/[reportId]/line/[lineId]/remove/route")).tools.POST as GenericHandlerBase,
+  "expense-report-approve": async () =>
+    (await import("@/expenses/report/[reportId]/approve/route")).tools.POST as GenericHandlerBase,
+  "expense-report-cancel": async () =>
+    (await import("@/expenses/report/[reportId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "expense-report-create": async () =>
+    (await import("@/expenses/report/create/route")).tools.POST as GenericHandlerBase,
+  "expense-report-get": async () =>
+    (await import("@/expenses/report/[reportId]/get/route")).tools.GET as GenericHandlerBase,
+  "expense-report-post": async () =>
+    (await import("@/expenses/report/[reportId]/post/route")).tools.POST as GenericHandlerBase,
+  "expense-report-refuse": async () =>
+    (await import("@/expenses/report/[reportId]/refuse/route")).tools.POST as GenericHandlerBase,
+  "expense-report-reimburse": async () =>
+    (await import("@/expenses/report/[reportId]/reimburse/route")).tools.POST as GenericHandlerBase,
+  "expense-report-submit": async () =>
+    (await import("@/expenses/report/[reportId]/submit/route")).tools.POST as GenericHandlerBase,
+  "expense-report-update": async () =>
+    (await import("@/expenses/report/[reportId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "expense-reports": async () =>
+    (await import("@/expenses/report/list/route")).tools.GET as GenericHandlerBase,
+  "expenses_report_create_POST": async () =>
+    (await import("@/expenses/report/create/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_list_GET": async () =>
+    (await import("@/expenses/report/list/route")).tools.GET as GenericHandlerBase,
+  "expenses_report_reportId_approve_POST": async () =>
+    (await import("@/expenses/report/[reportId]/approve/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_cancel_POST": async () =>
+    (await import("@/expenses/report/[reportId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_get_GET": async () =>
+    (await import("@/expenses/report/[reportId]/get/route")).tools.GET as GenericHandlerBase,
+  "expenses_report_reportId_line_add_POST": async () =>
+    (await import("@/expenses/report/[reportId]/line/add/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_line_lineId_remove_POST": async () =>
+    (await import("@/expenses/report/[reportId]/line/[lineId]/remove/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_post_POST": async () =>
+    (await import("@/expenses/report/[reportId]/post/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_refuse_POST": async () =>
+    (await import("@/expenses/report/[reportId]/refuse/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_reimburse_POST": async () =>
+    (await import("@/expenses/report/[reportId]/reimburse/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_submit_POST": async () =>
+    (await import("@/expenses/report/[reportId]/submit/route")).tools.POST as GenericHandlerBase,
+  "expenses_report_reportId_update_PATCH": async () =>
+    (await import("@/expenses/report/[reportId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "expenses_travel_logbook_add_POST": async () =>
+    (await import("@/expenses/travel/logbook/add/route")).tools.POST as GenericHandlerBase,
+  "expenses_travel_logbook_list_GET": async () =>
+    (await import("@/expenses/travel/logbook/list/route")).tools.GET as GenericHandlerBase,
+  "expenses_travel_motor-tax_POST": async () =>
+    (await import("@/expenses/travel/motor-tax/route")).tools.POST as GenericHandlerBase,
+  "expenses_travel_orders_create_POST": async () =>
+    (await import("@/expenses/travel/orders/create/route")).tools.POST as GenericHandlerBase,
+  "expenses_travel_orders_list_GET": async () =>
+    (await import("@/expenses/travel/orders/list/route")).tools.GET as GenericHandlerBase,
+  "expenses_travel_orders_orderId_decide_POST": async () =>
+    (await import("@/expenses/travel/orders/[orderId]/decide/route")).tools.POST as GenericHandlerBase,
+  "expenses_travel_orders_orderId_settle_POST": async () =>
+    (await import("@/expenses/travel/orders/[orderId]/settle/route")).tools.POST as GenericHandlerBase,
+  "expenses_travel_vehicles_POST": async () =>
+    (await import("@/expenses/travel/vehicles/route")).tools.POST as GenericHandlerBase,
+  "experiments-report": async () =>
+    (await import("@/leads/analytics/experiments/route")).tools.GET as GenericHandlerBase,
+  "favorite-create": async () =>
+    (await import("@/vibe/agent/skills/favorites/create/route")).tools.POST as GenericHandlerBase,
+  "favorite-delete": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "favorite-get": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.GET as GenericHandlerBase,
+  "favorite-update": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "favorites": async () =>
+    (await import("@/vibe/agent/skills/favorites/route")).tools.GET as GenericHandlerBase,
+  "favorites-delete-batch": async () =>
+    (await import("@/vibe/agent/skills/favorites/delete-batch/route")).tools.POST as GenericHandlerBase,
+  "favorites-reorder": async () =>
+    (await import("@/vibe/agent/skills/favorites/reorder/route")).tools.POST as GenericHandlerBase,
+  "fetch": async () =>
+    (await import("@/vibe/agent/fetch-url-content/route")).tools.GET as GenericHandlerBase,
+  "fetch-url": async () =>
+    (await import("@/vibe/agent/fetch-url-content/route")).tools.GET as GenericHandlerBase,
+  "fetch-url-cache-cleanup": async () =>
+    (await import("@/vibe/agent/fetch-url-content/cleanup/route")).tools.POST as GenericHandlerBase,
+  "fetch-url-content": async () =>
+    (await import("@/vibe/agent/fetch-url-content/route")).tools.GET as GenericHandlerBase,
+  "finance-absorbed-costs": async () =>
+    (await import("@/finance/absorbed-costs/route")).tools.GET as GenericHandlerBase,
+  "finance-budget-variance": async () =>
+    (await import("@/finance/budgets/variance/route")).tools.GET as GenericHandlerBase,
+  "finance-budgets-manage": async () =>
+    (await import("@/finance/budgets/manage/route")).tools.GET as GenericHandlerBase,
+  "finance-budgets-save": async () =>
+    (await import("@/finance/budgets/manage/route")).tools.POST as GenericHandlerBase,
+  "finance-credit-liabilities": async () =>
+    (await import("@/finance/credit-liabilities/route")).tools.GET as GenericHandlerBase,
+  "finance-forecast": async () =>
+    (await import("@/finance/ledger-trends/forecast/route")).tools.POST as GenericHandlerBase,
+  "finance-ingest": async () =>
+    (await import("@/finance/ingest/route")).tools.POST as GenericHandlerBase,
+  "finance-margin-guard": async () =>
+    (await import("@/finance/margin-guard/route")).tools.POST as GenericHandlerBase,
+  "finance-monthly-profit": async () =>
+    (await import("@/finance/monthly-profit/route")).tools.GET as GenericHandlerBase,
+  "finance-payroll-import": async () =>
+    (await import("@/finance/payroll-import/import/route")).tools.POST as GenericHandlerBase,
+  "finance-payroll-import-list": async () =>
+    (await import("@/finance/payroll-import/list/route")).tools.GET as GenericHandlerBase,
+  "finance-payroll-import-post": async () =>
+    (await import("@/finance/payroll-import/[batchId]/post/route")).tools.POST as GenericHandlerBase,
+  "finance-payroll-mapping-save": async () =>
+    (await import("@/finance/payroll-import/list/route")).tools.POST as GenericHandlerBase,
+  "finance-series": async () =>
+    (await import("@/finance/data-sources/finance-series/route")).tools.POST as GenericHandlerBase,
+  "finance-status": async () =>
+    (await import("@/finance/status/route")).tools.GET as GenericHandlerBase,
+  "finance-threshold-set": async () =>
+    (await import("@/finance/thresholds/route")).tools.POST as GenericHandlerBase,
+  "finance-trends": async () =>
+    (await import("@/finance/ledger-trends/trend/route")).tools.POST as GenericHandlerBase,
+  "finance_absorbed-costs_GET": async () =>
+    (await import("@/finance/absorbed-costs/route")).tools.GET as GenericHandlerBase,
+  "finance_accounting-import_POST": async () =>
+    (await import("@/finance/accounting-import/route")).tools.POST as GenericHandlerBase,
+  "finance_accounting-import_apply_POST": async () =>
+    (await import("@/finance/accounting-import/apply/route")).tools.POST as GenericHandlerBase,
+  "finance_audit-controls_findingId_resolve_POST": async () =>
+    (await import("@/finance/audit-controls/[findingId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "finance_audit-controls_list_GET": async () =>
+    (await import("@/finance/audit-controls/list/route")).tools.GET as GenericHandlerBase,
+  "finance_audit-controls_scan_POST": async () =>
+    (await import("@/finance/audit-controls/scan/route")).tools.POST as GenericHandlerBase,
+  "finance_bank-connections_GET": async () =>
+    (await import("@/finance/bank-connections/route")).tools.GET as GenericHandlerBase,
+  "finance_bank-connections_POST": async () =>
+    (await import("@/finance/bank-connections/route")).tools.POST as GenericHandlerBase,
+  "finance_bank-connections_balances_GET": async () =>
+    (await import("@/finance/bank-connections/balances/route")).tools.GET as GenericHandlerBase,
+  "finance_bank-connections_enable-banking_connect_POST": async () =>
+    (await import("@/finance/bank-connections/enable-banking/connect/route")).tools.POST as GenericHandlerBase,
+  "finance_bank-connections_maintenance_POST": async () =>
+    (await import("@/finance/bank-connections/maintenance/route")).tools.POST as GenericHandlerBase,
+  "finance_bank-connections_privacy_GET": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.GET as GenericHandlerBase,
+  "finance_bank-connections_privacy_PATCH": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.PATCH as GenericHandlerBase,
+  "finance_bank-connections_privacy_POST": async () =>
+    (await import("@/finance/bank-connections/privacy/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_auto-match_POST": async () =>
+    (await import("@/finance/bank/auto-match/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_candidates_GET": async () =>
+    (await import("@/finance/bank/candidates/route")).tools.GET as GenericHandlerBase,
+  "finance_bank_followup_POST": async () =>
+    (await import("@/finance/bank/followup/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_import_POST": async () =>
+    (await import("@/finance/bank/import/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_list_GET": async () =>
+    (await import("@/finance/bank/list/route")).tools.GET as GenericHandlerBase,
+  "finance_bank_match_POST": async () =>
+    (await import("@/finance/bank/match/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_settings_POST": async () =>
+    (await import("@/finance/bank/settings/route")).tools.POST as GenericHandlerBase,
+  "finance_bank_split_POST": async () =>
+    (await import("@/finance/bank/split/route")).tools.POST as GenericHandlerBase,
+  "finance_budgets_manage_GET": async () =>
+    (await import("@/finance/budgets/manage/route")).tools.GET as GenericHandlerBase,
+  "finance_budgets_manage_POST": async () =>
+    (await import("@/finance/budgets/manage/route")).tools.POST as GenericHandlerBase,
+  "finance_budgets_variance_GET": async () =>
+    (await import("@/finance/budgets/variance/route")).tools.GET as GenericHandlerBase,
+  "finance_cash-book_GET": async () =>
+    (await import("@/finance/cash-book/route")).tools.GET as GenericHandlerBase,
+  "finance_cash-book_POST": async () =>
+    (await import("@/finance/cash-book/route")).tools.POST as GenericHandlerBase,
+  "finance_cash-forecast_GET": async () =>
+    (await import("@/finance/cash-forecast/route")).tools.GET as GenericHandlerBase,
+  "finance_cash-reserve_GET": async () =>
+    (await import("@/finance/cash-reserve/route")).tools.GET as GenericHandlerBase,
+  "finance_cash-reserve_policy_POST": async () =>
+    (await import("@/finance/cash-reserve/policy/route")).tools.POST as GenericHandlerBase,
+  "finance_credit-liabilities_GET": async () =>
+    (await import("@/finance/credit-liabilities/route")).tools.GET as GenericHandlerBase,
+  "finance_data-sources_finance-series_POST": async () =>
+    (await import("@/finance/data-sources/finance-series/route")).tools.POST as GenericHandlerBase,
+  "finance_document-archive_GET": async () =>
+    (await import("@/finance/document-archive/route")).tools.GET as GenericHandlerBase,
+  "finance_document-archive_POST": async () =>
+    (await import("@/finance/document-archive/route")).tools.POST as GenericHandlerBase,
+  "finance_document-archive_export_POST": async () =>
+    (await import("@/finance/document-archive/export/route")).tools.POST as GenericHandlerBase,
+  "finance_document-archive_hold_POST": async () =>
+    (await import("@/finance/document-archive/hold/route")).tools.POST as GenericHandlerBase,
+  "finance_document-archive_original_POST": async () =>
+    (await import("@/finance/document-archive/original/route")).tools.POST as GenericHandlerBase,
+  "finance_ingest_POST": async () =>
+    (await import("@/finance/ingest/route")).tools.POST as GenericHandlerBase,
+  "finance_ledger-trends_forecast_POST": async () =>
+    (await import("@/finance/ledger-trends/forecast/route")).tools.POST as GenericHandlerBase,
+  "finance_ledger-trends_trend_POST": async () =>
+    (await import("@/finance/ledger-trends/trend/route")).tools.POST as GenericHandlerBase,
+  "finance_margin-guard_POST": async () =>
+    (await import("@/finance/margin-guard/route")).tools.POST as GenericHandlerBase,
+  "finance_monthly-profit_GET": async () =>
+    (await import("@/finance/monthly-profit/route")).tools.GET as GenericHandlerBase,
+  "finance_opening-balance_GET": async () =>
+    (await import("@/finance/opening-balance/route")).tools.GET as GenericHandlerBase,
+  "finance_opening-balance_apply_POST": async () =>
+    (await import("@/finance/opening-balance/apply/route")).tools.POST as GenericHandlerBase,
+  "finance_opening-balance_importId_reverse_POST": async () =>
+    (await import("@/finance/opening-balance/[importId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "finance_opening-balance_preview_POST": async () =>
+    (await import("@/finance/opening-balance/preview/route")).tools.POST as GenericHandlerBase,
+  "finance_payroll-import_batchId_post_POST": async () =>
+    (await import("@/finance/payroll-import/[batchId]/post/route")).tools.POST as GenericHandlerBase,
+  "finance_payroll-import_import_POST": async () =>
+    (await import("@/finance/payroll-import/import/route")).tools.POST as GenericHandlerBase,
+  "finance_payroll-import_list_GET": async () =>
+    (await import("@/finance/payroll-import/list/route")).tools.GET as GenericHandlerBase,
+  "finance_payroll-import_list_POST": async () =>
+    (await import("@/finance/payroll-import/list/route")).tools.POST as GenericHandlerBase,
+  "finance_status_GET": async () =>
+    (await import("@/finance/status/route")).tools.GET as GenericHandlerBase,
+  "finance_storage-usage_POST": async () =>
+    (await import("@/finance/storage-usage/route")).tools.POST as GenericHandlerBase,
+  "finance_supplier-evidence_GET": async () =>
+    (await import("@/finance/supplier-evidence/route")).tools.GET as GenericHandlerBase,
+  "finance_supplier-evidence_POST": async () =>
+    (await import("@/finance/supplier-evidence/route")).tools.POST as GenericHandlerBase,
+  "finance_supplier-evidence_automation_POST": async () =>
+    (await import("@/finance/supplier-evidence/automation/route")).tools.POST as GenericHandlerBase,
+  "finance_supplier-evidence_review_intake_POST": async () =>
+    (await import("@/finance/supplier-evidence/review/intake/route")).tools.POST as GenericHandlerBase,
+  "finance_supplier-evidence_review_list_GET": async () =>
+    (await import("@/finance/supplier-evidence/review/list/route")).tools.GET as GenericHandlerBase,
+  "finance_supplier-evidence_review_reviewId_resolve_GET": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")).tools.GET as GenericHandlerBase,
+  "finance_supplier-evidence_review_reviewId_resolve_POST": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "finance_supplier-evidence_upload_POST": async () =>
+    (await import("@/finance/supplier-evidence/upload/route")).tools.POST as GenericHandlerBase,
+  "finance_thresholds_POST": async () =>
+    (await import("@/finance/thresholds/route")).tools.POST as GenericHandlerBase,
+  "finance_treasury_debt_create_POST": async () =>
+    (await import("@/finance/treasury/debt/create/route")).tools.POST as GenericHandlerBase,
+  "finance_treasury_debt_facilityId_post-instalment_POST": async () =>
+    (await import("@/finance/treasury/debt/[facilityId]/post-instalment/route")).tools.POST as GenericHandlerBase,
+  "finance_treasury_debt_list_GET": async () =>
+    (await import("@/finance/treasury/debt/list/route")).tools.GET as GenericHandlerBase,
+  "financial-ratio-history": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/route")).tools.GET as GenericHandlerBase,
+  "fleet-vehicle": async () =>
+    (await import("@/expenses/travel/vehicles/route")).tools.POST as GenericHandlerBase,
+  "folder-contents": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "folder-create": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/create/route")).tools.POST as GenericHandlerBase,
+  "folder-delete": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")).tools.DELETE as GenericHandlerBase,
+  "folder-get": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")).tools.GET as GenericHandlerBase,
+  "folder-move": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/route")).tools.PATCH as GenericHandlerBase,
+  "folder-permissions": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/route")).tools.GET as GenericHandlerBase,
+  "folder-project": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")).tools.GET as GenericHandlerBase,
+  "folder-project-add-file": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/route")).tools.POST as GenericHandlerBase,
+  "folder-project-remove-file": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/route")).tools.DELETE as GenericHandlerBase,
+  "folder-project-update": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")).tools.PATCH as GenericHandlerBase,
+  "folder-rename": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/route")).tools.PATCH as GenericHandlerBase,
+  "folder-update": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "folders": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "folders-list": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "forum-post": async () =>
+    (await import("@/vibe/agent/chat/public-feed/post/route")).tools.POST as GenericHandlerBase,
+  "forum-threads": async () =>
+    (await import("@/vibe/agent/chat/public-feed/route")).tools.GET as GenericHandlerBase,
+  "free-tier-quota-alert": async () =>
+    (await import("@/credits/public-cap/alert/route")).tools.POST as GenericHandlerBase,
+  "funnel-report": async () =>
+    (await import("@/leads/analytics/funnel/route")).tools.GET as GenericHandlerBase,
+  "gen": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+  "gen-key": async () =>
+    (await import("@/vibe/env/settings/generate-key/route")).tools.GET as GenericHandlerBase,
+  "general-ledger": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/route")).tools.GET as GenericHandlerBase,
+  "generate": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+  "generate-all": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+  "generate-key": async () =>
+    (await import("@/vibe/env/settings/generate-key/route")).tools.GET as GenericHandlerBase,
+  "generate_image": async () =>
+    (await import("@/vibe/agent/image-generation/route")).tools.POST as GenericHandlerBase,
+  "generate_music": async () =>
+    (await import("@/vibe/agent/music-generation/route")).tools.POST as GenericHandlerBase,
+  "generate_sound_effect": async () =>
+    (await import("@/vibe/agent/sound-effects/route")).tools.POST as GenericHandlerBase,
+  "generate_video": async () =>
+    (await import("@/vibe/agent/video-generation/route")).tools.POST as GenericHandlerBase,
+  "geo-ip-update": async () =>
+    (await import("@/leads/geo/update/route")).tools.POST as GenericHandlerBase,
+  "get-folder": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "grant-credits": async () =>
+    (await import("@/credits/admin-add/route")).tools.POST as GenericHandlerBase,
+  "growth-acquisition": async () =>
+    (await import("@/leads/growth/data-sources/acquisition/route")).tools.POST as GenericHandlerBase,
+  "growth-campaign-link-create": async () =>
+    (await import("@/leads/growth/links/route")).tools.POST as GenericHandlerBase,
+  "growth-campaign-links": async () =>
+    (await import("@/leads/growth/links/route")).tools.GET as GenericHandlerBase,
+  "growth-channel-spend": async () =>
+    (await import("@/leads/growth/data-sources/channel-spend/route")).tools.POST as GenericHandlerBase,
+  "growth-channel-spend-list": async () =>
+    (await import("@/leads/growth/spend/route")).tools.GET as GenericHandlerBase,
+  "growth-channel-spend-log": async () =>
+    (await import("@/leads/growth/spend/route")).tools.POST as GenericHandlerBase,
+  "growth-funnel-step": async () =>
+    (await import("@/leads/growth/data-sources/funnel-step/route")).tools.POST as GenericHandlerBase,
+  "guard": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+  "guard-destroy": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+  "guard-start": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+  "guard-stop": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+  "guard:destroy": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+  "guard:remove": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+  "guard:start": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+  "guard:status": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
+  "guard:stop": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+  "guest-media-cleanup": async () =>
+    (await import("@/vibe/agent/chat/storage/guest-media-cleanup/route")).tools.POST as GenericHandlerBase,
+  "h": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "headless-client": async () =>
+    (await import("@/vibe/platforms/headless-client/route")).tools.POST as GenericHandlerBase,
+  "health": async () =>
+    (await import("@/vibe/platforms/web/health/route")).tools.GET as GenericHandlerBase,
+  "help": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "hr-department-archive": async () =>
+    (await import("@/hr/department/[departmentId]/archive/route")).tools.POST as GenericHandlerBase,
+  "hr-department-create": async () =>
+    (await import("@/hr/department/create/route")).tools.POST as GenericHandlerBase,
+  "hr-department-update": async () =>
+    (await import("@/hr/department/[departmentId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "hr-departments": async () =>
+    (await import("@/hr/department/list/route")).tools.GET as GenericHandlerBase,
+  "hr-employee": async () =>
+    (await import("@/hr/employee/[employeeId]/get/route")).tools.GET as GenericHandlerBase,
+  "hr-employee-archive": async () =>
+    (await import("@/hr/employee/[employeeId]/archive/route")).tools.POST as GenericHandlerBase,
+  "hr-employee-create": async () =>
+    (await import("@/hr/employee/create/route")).tools.POST as GenericHandlerBase,
+  "hr-employee-update": async () =>
+    (await import("@/hr/employee/[employeeId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "hr-employees": async () =>
+    (await import("@/hr/employee/list/route")).tools.GET as GenericHandlerBase,
+  "hr-time-off": async () =>
+    (await import("@/hr/time-off/request/list/route")).tools.GET as GenericHandlerBase,
+  "hr-time-off-allocate": async () =>
+    (await import("@/hr/time-off/allocation/create/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-allocations": async () =>
+    (await import("@/hr/time-off/allocation/list/route")).tools.GET as GenericHandlerBase,
+  "hr-time-off-approve": async () =>
+    (await import("@/hr/time-off/request/[requestId]/approve/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-balance": async () =>
+    (await import("@/hr/time-off/balance/route")).tools.GET as GenericHandlerBase,
+  "hr-time-off-cancel": async () =>
+    (await import("@/hr/time-off/request/[requestId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-refuse": async () =>
+    (await import("@/hr/time-off/request/[requestId]/refuse/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-request": async () =>
+    (await import("@/hr/time-off/request/create/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-submit": async () =>
+    (await import("@/hr/time-off/request/[requestId]/submit/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-type-create": async () =>
+    (await import("@/hr/time-off/type/create/route")).tools.POST as GenericHandlerBase,
+  "hr-time-off-type-update": async () =>
+    (await import("@/hr/time-off/type/[typeId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "hr-time-off-types": async () =>
+    (await import("@/hr/time-off/type/list/route")).tools.GET as GenericHandlerBase,
+  "hr_department_create_POST": async () =>
+    (await import("@/hr/department/create/route")).tools.POST as GenericHandlerBase,
+  "hr_department_departmentId_archive_POST": async () =>
+    (await import("@/hr/department/[departmentId]/archive/route")).tools.POST as GenericHandlerBase,
+  "hr_department_departmentId_update_PATCH": async () =>
+    (await import("@/hr/department/[departmentId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "hr_department_list_GET": async () =>
+    (await import("@/hr/department/list/route")).tools.GET as GenericHandlerBase,
+  "hr_employee_create_POST": async () =>
+    (await import("@/hr/employee/create/route")).tools.POST as GenericHandlerBase,
+  "hr_employee_employeeId_archive_POST": async () =>
+    (await import("@/hr/employee/[employeeId]/archive/route")).tools.POST as GenericHandlerBase,
+  "hr_employee_employeeId_get_GET": async () =>
+    (await import("@/hr/employee/[employeeId]/get/route")).tools.GET as GenericHandlerBase,
+  "hr_employee_employeeId_update_PATCH": async () =>
+    (await import("@/hr/employee/[employeeId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "hr_employee_list_GET": async () =>
+    (await import("@/hr/employee/list/route")).tools.GET as GenericHandlerBase,
+  "hr_time-off_allocation_create_POST": async () =>
+    (await import("@/hr/time-off/allocation/create/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_allocation_list_GET": async () =>
+    (await import("@/hr/time-off/allocation/list/route")).tools.GET as GenericHandlerBase,
+  "hr_time-off_balance_GET": async () =>
+    (await import("@/hr/time-off/balance/route")).tools.GET as GenericHandlerBase,
+  "hr_time-off_request_create_POST": async () =>
+    (await import("@/hr/time-off/request/create/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_request_list_GET": async () =>
+    (await import("@/hr/time-off/request/list/route")).tools.GET as GenericHandlerBase,
+  "hr_time-off_request_requestId_approve_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/approve/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_request_requestId_cancel_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_request_requestId_refuse_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/refuse/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_request_requestId_submit_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/submit/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_type_create_POST": async () =>
+    (await import("@/hr/time-off/type/create/route")).tools.POST as GenericHandlerBase,
+  "hr_time-off_type_list_GET": async () =>
+    (await import("@/hr/time-off/type/list/route")).tools.GET as GenericHandlerBase,
+  "hr_time-off_type_typeId_update_PATCH": async () =>
+    (await import("@/hr/time-off/type/[typeId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "image-audio-to-video": async () =>
+    (await import("@/vibe/agent/image-audio-video/route")).tools.POST as GenericHandlerBase,
+  "image-concat": async () =>
+    (await import("@/vibe/agent/image-concat/route")).tools.POST as GenericHandlerBase,
+  "image-crop": async () =>
+    (await import("@/vibe/agent/image-crop/route")).tools.POST as GenericHandlerBase,
+  "image-push": async () =>
+    (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
+  "image_audio_to_video": async () =>
+    (await import("@/vibe/agent/image-audio-video/route")).tools.POST as GenericHandlerBase,
+  "import-leads": async () =>
+    (await import("@/leads/import/route")).tools.POST as GenericHandlerBase,
+  "indexnow-submit": async () =>
+    (await import("@/seo/indexnow/route")).tools.POST as GenericHandlerBase,
+  "infra-deploy": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/route")).tools.POST as GenericHandlerBase,
+  "infra-init": async () =>
+    (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
+  "infra-preview": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/route")).tools.POST as GenericHandlerBase,
+  "infra-scale": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/route")).tools.POST as GenericHandlerBase,
+  "infra-status": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/route")).tools.GET as GenericHandlerBase,
+  "init": async () =>
+    (await import("@/vibe/env/settings/route")).tools.PATCH as GenericHandlerBase,
+  "init-cluster": async () =>
+    (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
+  "install": async () =>
+    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
+  "installer-action": async () =>
+    (await import("@/vibe/env/installer/route")).tools.POST as GenericHandlerBase,
+  "installer-status": async () =>
+    (await import("@/vibe/env/installer/route")).tools.GET as GenericHandlerBase,
+  "interactive-capture": async () =>
+    (await import("@/vibe/platforms/cli/interactive/capture/route")).tools.POST as GenericHandlerBase,
+  "interactive-send-keys": async () =>
+    (await import("@/vibe/platforms/cli/interactive/send-keys/route")).tools.POST as GenericHandlerBase,
+  "intercompany-elimination": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/route")).tools.GET as GenericHandlerBase,
+  "intercompany-link-save": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/route")).tools.POST as GenericHandlerBase,
+  "intercompany-links": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/route")).tools.GET as GenericHandlerBase,
+  "intercompany-partners": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/route")).tools.GET as GenericHandlerBase,
+  "intercompany-post": async () =>
+    (await import("@/chart-of-accounts/intercompany/post/route")).tools.POST as GenericHandlerBase,
+  "intercompany-reverse": async () =>
+    (await import("@/chart-of-accounts/intercompany/reverse/route")).tools.POST as GenericHandlerBase,
+  "intercompany-transactions": async () =>
+    (await import("@/chart-of-accounts/intercompany/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-bins-create": async () =>
+    (await import("@/inventory/bins/create/route")).tools.POST as GenericHandlerBase,
+  "inventory-bins-list": async () =>
+    (await import("@/inventory/bins/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-dashboard": async () =>
+    (await import("@/inventory/dashboard/route")).tools.GET as GenericHandlerBase,
+  "inventory-digital-stock": async () =>
+    (await import("@/inventory/digital-stock/route")).tools.GET as GenericHandlerBase,
+  "inventory-landed-cost-allocate": async () =>
+    (await import("@/inventory/landed-costs/allocate/route")).tools.POST as GenericHandlerBase,
+  "inventory-landed-costs": async () =>
+    (await import("@/inventory/landed-costs/route")).tools.GET as GenericHandlerBase,
+  "inventory-lots-consume-fifo": async () =>
+    (await import("@/inventory/lots/consume-fifo/route")).tools.POST as GenericHandlerBase,
+  "inventory-lots-list": async () =>
+    (await import("@/inventory/lots/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-lots-receive": async () =>
+    (await import("@/inventory/lots/receive/route")).tools.POST as GenericHandlerBase,
+  "inventory-reorder-rule-set": async () =>
+    (await import("@/inventory/reorder-rule/set/route")).tools.POST as GenericHandlerBase,
+  "inventory-reorder-rules": async () =>
+    (await import("@/inventory/reorder-rule/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-replenishment": async () =>
+    (await import("@/inventory/replenishment/route")).tools.GET as GenericHandlerBase,
+  "inventory-replenishment-order": async () =>
+    (await import("@/inventory/replenishment/order/route")).tools.POST as GenericHandlerBase,
+  "inventory-stock": async () =>
+    (await import("@/inventory/stock/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-stocktake-create": async () =>
+    (await import("@/inventory/stocktake/create/route")).tools.POST as GenericHandlerBase,
+  "inventory-stocktake-list": async () =>
+    (await import("@/inventory/stocktake/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-stocktake-post": async () =>
+    (await import("@/inventory/stocktake/[sessionId]/post/route")).tools.POST as GenericHandlerBase,
+  "inventory-transfers": async () =>
+    (await import("@/inventory/transfer/list/route")).tools.GET as GenericHandlerBase,
+  "inventory-valuation": async () =>
+    (await import("@/inventory/valuation/route")).tools.GET as GenericHandlerBase,
+  "inventory-warehouses": async () =>
+    (await import("@/inventory/warehouse/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_bins_create_POST": async () =>
+    (await import("@/inventory/bins/create/route")).tools.POST as GenericHandlerBase,
+  "inventory_bins_list_GET": async () =>
+    (await import("@/inventory/bins/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_dashboard_GET": async () =>
+    (await import("@/inventory/dashboard/route")).tools.GET as GenericHandlerBase,
+  "inventory_digital-stock_GET": async () =>
+    (await import("@/inventory/digital-stock/route")).tools.GET as GenericHandlerBase,
+  "inventory_landed-costs_GET": async () =>
+    (await import("@/inventory/landed-costs/route")).tools.GET as GenericHandlerBase,
+  "inventory_landed-costs_allocate_POST": async () =>
+    (await import("@/inventory/landed-costs/allocate/route")).tools.POST as GenericHandlerBase,
+  "inventory_lots_consume-fifo_POST": async () =>
+    (await import("@/inventory/lots/consume-fifo/route")).tools.POST as GenericHandlerBase,
+  "inventory_lots_list_GET": async () =>
+    (await import("@/inventory/lots/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_lots_receive_POST": async () =>
+    (await import("@/inventory/lots/receive/route")).tools.POST as GenericHandlerBase,
+  "inventory_reorder-rule_list_GET": async () =>
+    (await import("@/inventory/reorder-rule/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_reorder-rule_set_POST": async () =>
+    (await import("@/inventory/reorder-rule/set/route")).tools.POST as GenericHandlerBase,
+  "inventory_replenishment_GET": async () =>
+    (await import("@/inventory/replenishment/route")).tools.GET as GenericHandlerBase,
+  "inventory_replenishment_order_POST": async () =>
+    (await import("@/inventory/replenishment/order/route")).tools.POST as GenericHandlerBase,
+  "inventory_stock_adjust_POST": async () =>
+    (await import("@/inventory/stock/adjust/route")).tools.POST as GenericHandlerBase,
+  "inventory_stock_issue_POST": async () =>
+    (await import("@/inventory/stock/issue/route")).tools.POST as GenericHandlerBase,
+  "inventory_stock_list_GET": async () =>
+    (await import("@/inventory/stock/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_stock_receive_POST": async () =>
+    (await import("@/inventory/stock/receive/route")).tools.POST as GenericHandlerBase,
+  "inventory_stocktake_create_POST": async () =>
+    (await import("@/inventory/stocktake/create/route")).tools.POST as GenericHandlerBase,
+  "inventory_stocktake_list_GET": async () =>
+    (await import("@/inventory/stocktake/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_stocktake_sessionId_post_POST": async () =>
+    (await import("@/inventory/stocktake/[sessionId]/post/route")).tools.POST as GenericHandlerBase,
+  "inventory_transfer_create_POST": async () =>
+    (await import("@/inventory/transfer/create/route")).tools.POST as GenericHandlerBase,
+  "inventory_transfer_list_GET": async () =>
+    (await import("@/inventory/transfer/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_transfer_transferId_cancel_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "inventory_transfer_transferId_dispatch_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/dispatch/route")).tools.POST as GenericHandlerBase,
+  "inventory_transfer_transferId_get_GET": async () =>
+    (await import("@/inventory/transfer/[transferId]/get/route")).tools.GET as GenericHandlerBase,
+  "inventory_transfer_transferId_receive_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/receive/route")).tools.POST as GenericHandlerBase,
+  "inventory_valuation_GET": async () =>
+    (await import("@/inventory/valuation/route")).tools.GET as GenericHandlerBase,
+  "inventory_warehouse_create_POST": async () =>
+    (await import("@/inventory/warehouse/create/route")).tools.POST as GenericHandlerBase,
+  "inventory_warehouse_list_GET": async () =>
+    (await import("@/inventory/warehouse/list/route")).tools.GET as GenericHandlerBase,
+  "inventory_warehouse_warehouseId_get_GET": async () =>
+    (await import("@/inventory/warehouse/[warehouseId]/get/route")).tools.GET as GenericHandlerBase,
+  "inventory_warehouse_warehouseId_update_PATCH": async () =>
+    (await import("@/inventory/warehouse/[warehouseId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "invoice-advance": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/route")).tools.GET as GenericHandlerBase,
+  "invoice-apply-advance": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/route")).tools.POST as GenericHandlerBase,
+  "invoice-deliver-email": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools.POST as GenericHandlerBase,
+  "invoice-delivery-log": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools.GET as GenericHandlerBase,
+  "invoice-e-invoice": async () =>
+    (await import("@/payment/invoice/[invoiceId]/e-invoice/route")).tools.GET as GenericHandlerBase,
+  "invoice-email": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/route")).tools.PATCH as GenericHandlerBase,
+  "invoice-payment-link": async () =>
+    (await import("@/payment/invoice/[invoiceId]/checkout/route")).tools.POST as GenericHandlerBase,
+  "invoice-pdf": async () =>
+    (await import("@/payment/invoice/[invoiceId]/pdf/route")).tools.GET as GenericHandlerBase,
+  "invoice-reminder-policy": async () =>
+    (await import("@/payment/invoice/reminders/policy/route")).tools.GET as GenericHandlerBase,
+  "invoice-reminder-policy-save": async () =>
+    (await import("@/payment/invoice/reminders/policy/route")).tools.POST as GenericHandlerBase,
+  "invoice-reminders-run": async () =>
+    (await import("@/payment/invoice/reminders/run/route")).tools.POST as GenericHandlerBase,
+  "invoice-reverse-payment": async () =>
+    (await import("@/payment/invoice/[invoiceId]/reverse-payment/route")).tools.POST as GenericHandlerBase,
+  "invoice-share": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/route")).tools.GET as GenericHandlerBase,
+  "ip-match-linking": async () =>
+    (await import("@/leads/attribution/route")).tools.POST as GenericHandlerBase,
+  "kagi-search": async () =>
+    (await import("@/vibe/agent/web-search/kagi/route")).tools.GET as GenericHandlerBase,
+  "landed-cost-allocate": async () =>
+    (await import("@/inventory/landed-costs/allocate/route")).tools.POST as GenericHandlerBase,
+  "landed-costs": async () =>
+    (await import("@/inventory/landed-costs/route")).tools.GET as GenericHandlerBase,
+  "landing-pages-report": async () =>
+    (await import("@/leads/analytics/landing-pages/route")).tools.GET as GenericHandlerBase,
+  "lead-magnet_capture_POST": async () =>
+    (await import("@/lead-magnet/capture/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_captures_GET": async () =>
+    (await import("@/lead-magnet/captures/route")).tools.GET as GenericHandlerBase,
+  "lead-magnet_config_DELETE": async () =>
+    (await import("@/lead-magnet/config/route")).tools.DELETE as GenericHandlerBase,
+  "lead-magnet_config_GET": async () =>
+    (await import("@/lead-magnet/config/route")).tools.GET as GenericHandlerBase,
+  "lead-magnet_providers_acumbamail_POST": async () =>
+    (await import("@/lead-magnet/providers/acumbamail/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_adobecampaign_POST": async () =>
+    (await import("@/lead-magnet/providers/adobecampaign/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_cleverreach_POST": async () =>
+    (await import("@/lead-magnet/providers/cleverreach/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_connectif_POST": async () =>
+    (await import("@/lead-magnet/providers/connectif/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_datanext_POST": async () =>
+    (await import("@/lead-magnet/providers/datanext/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_edrone_POST": async () =>
+    (await import("@/lead-magnet/providers/edrone/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_emarsys_POST": async () =>
+    (await import("@/lead-magnet/providers/emarsys/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_expertsender_POST": async () =>
+    (await import("@/lead-magnet/providers/expertsender/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_freshmail_POST": async () =>
+    (await import("@/lead-magnet/providers/freshmail/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_getresponse_POST": async () =>
+    (await import("@/lead-magnet/providers/getresponse/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_google-sheets_POST": async () =>
+    (await import("@/lead-magnet/providers/google-sheets/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_google-sheets_sheets-list_GET": async () =>
+    (await import("@/lead-magnet/providers/google-sheets/sheets-list/route")).tools.GET as GenericHandlerBase,
+  "lead-magnet_providers_klaviyo_POST": async () =>
+    (await import("@/lead-magnet/providers/klaviyo/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_mailup_POST": async () =>
+    (await import("@/lead-magnet/providers/mailup/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_mapp_POST": async () =>
+    (await import("@/lead-magnet/providers/mapp/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_platform-email_POST": async () =>
+    (await import("@/lead-magnet/providers/platform-email/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_sailthru_POST": async () =>
+    (await import("@/lead-magnet/providers/sailthru/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_salesmanago_POST": async () =>
+    (await import("@/lead-magnet/providers/salesmanago/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_shopify_POST": async () =>
+    (await import("@/lead-magnet/providers/shopify/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_spotler_POST": async () =>
+    (await import("@/lead-magnet/providers/spotler/route")).tools.POST as GenericHandlerBase,
+  "lead-magnet_providers_youlead_POST": async () =>
+    (await import("@/lead-magnet/providers/youlead/route")).tools.POST as GenericHandlerBase,
+  "lead-retention-cleanup": async () =>
+    (await import("@/leads/retention-cleanup/route")).tools.POST as GenericHandlerBase,
+  "leads-active": async () =>
+    (await import("@/leads/data-sources/leads-active/route")).tools.POST as GenericHandlerBase,
+  "leads-bounced": async () =>
+    (await import("@/leads/data-sources/leads-bounced/route")).tools.POST as GenericHandlerBase,
+  "leads-campaign-running": async () =>
+    (await import("@/leads/data-sources/leads-campaign-running/route")).tools.POST as GenericHandlerBase,
+  "leads-converted": async () =>
+    (await import("@/leads/data-sources/leads-converted/route")).tools.POST as GenericHandlerBase,
+  "leads-created": async () =>
+    (await import("@/leads/data-sources/leads-created/route")).tools.POST as GenericHandlerBase,
+  "leads-dashboard": async () =>
+    (await import("@/leads/dashboard/route")).tools.GET as GenericHandlerBase,
+  "leads-email-clicks": async () =>
+    (await import("@/leads/data-sources/leads-email-clicks/route")).tools.POST as GenericHandlerBase,
+  "leads-email-opens": async () =>
+    (await import("@/leads/data-sources/leads-email-opens/route")).tools.POST as GenericHandlerBase,
+  "leads-emails-sent": async () =>
+    (await import("@/leads/data-sources/leads-emails-sent/route")).tools.POST as GenericHandlerBase,
+  "leads-engagements": async () =>
+    (await import("@/leads/data-sources/leads-engagements/route")).tools.POST as GenericHandlerBase,
+  "leads-form-submits": async () =>
+    (await import("@/leads/data-sources/leads-form-submits/route")).tools.POST as GenericHandlerBase,
+  "leads-funnel-stage": async () =>
+    (await import("@/leads/data-sources/leads-funnel-stage/route")).tools.POST as GenericHandlerBase,
+  "leads-import": async () =>
+    (await import("@/leads/import/route")).tools.POST as GenericHandlerBase,
+  "leads-import-status": async () =>
+    (await import("@/leads/import/status/route")).tools.GET as GenericHandlerBase,
+  "leads-in-contact": async () =>
+    (await import("@/leads/data-sources/leads-in-contact/route")).tools.POST as GenericHandlerBase,
+  "leads-list": async () =>
+    (await import("@/leads/list/route")).tools.GET as GenericHandlerBase,
+  "leads-newsletter-subscribers": async () =>
+    (await import("@/leads/data-sources/leads-newsletter-subscribers/route")).tools.POST as GenericHandlerBase,
+  "leads-search": async () =>
+    (await import("@/leads/search/route")).tools.GET as GenericHandlerBase,
+  "leads-silent-engagement-types": async () =>
+    (await import("@/leads/data-sources/leads-silent-engagement-types/route")).tools.POST as GenericHandlerBase,
+  "leads-stats": async () =>
+    (await import("@/leads/stats/route")).tools.GET as GenericHandlerBase,
+  "leads-unsubscribed": async () =>
+    (await import("@/leads/data-sources/leads-unsubscribed/route")).tools.POST as GenericHandlerBase,
+  "leads-website-users": async () =>
+    (await import("@/leads/data-sources/leads-website-users/route")).tools.POST as GenericHandlerBase,
+  "leads-website-visits": async () =>
+    (await import("@/leads/data-sources/leads-website-visits/route")).tools.POST as GenericHandlerBase,
+  "leads_analytics_abuse_GET": async () =>
+    (await import("@/leads/analytics/abuse/route")).tools.GET as GenericHandlerBase,
+  "leads_analytics_acquisition_GET": async () =>
+    (await import("@/leads/analytics/acquisition/route")).tools.GET as GenericHandlerBase,
+  "leads_analytics_experiments_GET": async () =>
+    (await import("@/leads/analytics/experiments/route")).tools.GET as GenericHandlerBase,
+  "leads_analytics_funnel_GET": async () =>
+    (await import("@/leads/analytics/funnel/route")).tools.GET as GenericHandlerBase,
+  "leads_analytics_landing-pages_GET": async () =>
+    (await import("@/leads/analytics/landing-pages/route")).tools.GET as GenericHandlerBase,
+  "leads_attribution_POST": async () =>
+    (await import("@/leads/attribution/route")).tools.POST as GenericHandlerBase,
+  "leads_batch_DELETE": async () =>
+    (await import("@/leads/batch/route")).tools.DELETE as GenericHandlerBase,
+  "leads_batch_PATCH": async () =>
+    (await import("@/leads/batch/route")).tools.PATCH as GenericHandlerBase,
+  "leads_campaigns_bounce-processor_GET": async () =>
+    (await import("@/leads/campaigns/bounce-processor/route")).tools.GET as GenericHandlerBase,
+  "leads_campaigns_bounce-processor_POST": async () =>
+    (await import("@/leads/campaigns/bounce-processor/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_campaign-starter_GET": async () =>
+    (await import("@/leads/campaigns/campaign-starter/route")).tools.GET as GenericHandlerBase,
+  "leads_campaigns_campaign-starter_POST": async () =>
+    (await import("@/leads/campaigns/campaign-starter/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_email-campaigns_GET": async () =>
+    (await import("@/leads/campaigns/email-campaigns/route")).tools.GET as GenericHandlerBase,
+  "leads_campaigns_email-campaigns_POST": async () =>
+    (await import("@/leads/campaigns/email-campaigns/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_emails_test-mail_POST": async () =>
+    (await import("@/leads/campaigns/emails/test-mail/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_halt-all_POST": async () =>
+    (await import("@/leads/campaigns/halt-all/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_journey-variants_GET": async () =>
+    (await import("@/leads/campaigns/journey-variants/route")).tools.GET as GenericHandlerBase,
+  "leads_campaigns_journey-variants_PATCH": async () =>
+    (await import("@/leads/campaigns/journey-variants/route")).tools.PATCH as GenericHandlerBase,
+  "leads_campaigns_journey-variants_POST": async () =>
+    (await import("@/leads/campaigns/journey-variants/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_newsletter-blast_POST": async () =>
+    (await import("@/leads/campaigns/newsletter-blast/route")).tools.POST as GenericHandlerBase,
+  "leads_campaigns_queue_GET": async () =>
+    (await import("@/leads/campaigns/queue/route")).tools.GET as GenericHandlerBase,
+  "leads_campaigns_stats_GET": async () =>
+    (await import("@/leads/campaigns/stats/route")).tools.GET as GenericHandlerBase,
+  "leads_create_POST": async () =>
+    (await import("@/leads/create/route")).tools.POST as GenericHandlerBase,
+  "leads_dashboard_GET": async () =>
+    (await import("@/leads/dashboard/route")).tools.GET as GenericHandlerBase,
+  "leads_data-sources_leads-active_POST": async () =>
+    (await import("@/leads/data-sources/leads-active/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-bounced_POST": async () =>
+    (await import("@/leads/data-sources/leads-bounced/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-campaign-running_POST": async () =>
+    (await import("@/leads/data-sources/leads-campaign-running/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-converted_POST": async () =>
+    (await import("@/leads/data-sources/leads-converted/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-created_POST": async () =>
+    (await import("@/leads/data-sources/leads-created/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-email-clicks_POST": async () =>
+    (await import("@/leads/data-sources/leads-email-clicks/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-email-opens_POST": async () =>
+    (await import("@/leads/data-sources/leads-email-opens/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-emails-sent_POST": async () =>
+    (await import("@/leads/data-sources/leads-emails-sent/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-engagements_POST": async () =>
+    (await import("@/leads/data-sources/leads-engagements/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-form-submits_POST": async () =>
+    (await import("@/leads/data-sources/leads-form-submits/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-funnel-stage_POST": async () =>
+    (await import("@/leads/data-sources/leads-funnel-stage/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-in-contact_POST": async () =>
+    (await import("@/leads/data-sources/leads-in-contact/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-newsletter-subscribers_POST": async () =>
+    (await import("@/leads/data-sources/leads-newsletter-subscribers/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-silent-engagement-types_POST": async () =>
+    (await import("@/leads/data-sources/leads-silent-engagement-types/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-unsubscribed_POST": async () =>
+    (await import("@/leads/data-sources/leads-unsubscribed/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-website-users_POST": async () =>
+    (await import("@/leads/data-sources/leads-website-users/route")).tools.POST as GenericHandlerBase,
+  "leads_data-sources_leads-website-visits_POST": async () =>
+    (await import("@/leads/data-sources/leads-website-visits/route")).tools.POST as GenericHandlerBase,
+  "leads_export_GET": async () =>
+    (await import("@/leads/export/route")).tools.GET as GenericHandlerBase,
+  "leads_geo_update_POST": async () =>
+    (await import("@/leads/geo/update/route")).tools.POST as GenericHandlerBase,
+  "leads_growth_data-sources_acquisition_POST": async () =>
+    (await import("@/leads/growth/data-sources/acquisition/route")).tools.POST as GenericHandlerBase,
+  "leads_growth_data-sources_channel-spend_POST": async () =>
+    (await import("@/leads/growth/data-sources/channel-spend/route")).tools.POST as GenericHandlerBase,
+  "leads_growth_data-sources_funnel-step_POST": async () =>
+    (await import("@/leads/growth/data-sources/funnel-step/route")).tools.POST as GenericHandlerBase,
+  "leads_growth_links_GET": async () =>
+    (await import("@/leads/growth/links/route")).tools.GET as GenericHandlerBase,
+  "leads_growth_links_POST": async () =>
+    (await import("@/leads/growth/links/route")).tools.POST as GenericHandlerBase,
+  "leads_growth_spend_GET": async () =>
+    (await import("@/leads/growth/spend/route")).tools.GET as GenericHandlerBase,
+  "leads_growth_spend_POST": async () =>
+    (await import("@/leads/growth/spend/route")).tools.POST as GenericHandlerBase,
+  "leads_id_DELETE": async () =>
+    (await import("@/leads/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "leads_id_GET": async () =>
+    (await import("@/leads/[id]/route")).tools.GET as GenericHandlerBase,
+  "leads_id_PATCH": async () =>
+    (await import("@/leads/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "leads_import_POST": async () =>
+    (await import("@/leads/import/route")).tools.POST as GenericHandlerBase,
+  "leads_import_jobs_jobId_DELETE": async () =>
+    (await import("@/leads/import/jobs/[jobId]/route")).tools.DELETE as GenericHandlerBase,
+  "leads_import_jobs_jobId_GET": async () =>
+    (await import("@/leads/import/jobs/[jobId]/route")).tools.GET as GenericHandlerBase,
+  "leads_import_jobs_jobId_PATCH": async () =>
+    (await import("@/leads/import/jobs/[jobId]/route")).tools.PATCH as GenericHandlerBase,
+  "leads_import_jobs_jobId_retry_POST": async () =>
+    (await import("@/leads/import/jobs/[jobId]/retry/route")).tools.POST as GenericHandlerBase,
+  "leads_import_jobs_jobId_stop_POST": async () =>
+    (await import("@/leads/import/jobs/[jobId]/stop/route")).tools.POST as GenericHandlerBase,
+  "leads_import_process_POST": async () =>
+    (await import("@/leads/import/process/route")).tools.POST as GenericHandlerBase,
+  "leads_import_status_GET": async () =>
+    (await import("@/leads/import/status/route")).tools.GET as GenericHandlerBase,
+  "leads_lifecycle_backfill_POST": async () =>
+    (await import("@/leads/lifecycle/backfill/route")).tools.POST as GenericHandlerBase,
+  "leads_lifecycle_overview_GET": async () =>
+    (await import("@/leads/lifecycle/overview/route")).tools.GET as GenericHandlerBase,
+  "leads_lifecycle_run_POST": async () =>
+    (await import("@/leads/lifecycle/run/route")).tools.POST as GenericHandlerBase,
+  "leads_lifecycle_settings_POST": async () =>
+    (await import("@/leads/lifecycle/settings/route")).tools.POST as GenericHandlerBase,
+  "leads_list_GET": async () =>
+    (await import("@/leads/list/route")).tools.GET as GenericHandlerBase,
+  "leads_outreach_contact_POST": async () =>
+    (await import("@/leads/outreach/contact/route")).tools.POST as GenericHandlerBase,
+  "leads_outreach_crm_GET": async () =>
+    (await import("@/leads/outreach/crm/route")).tools.GET as GenericHandlerBase,
+  "leads_outreach_deal_POST": async () =>
+    (await import("@/leads/outreach/deal/route")).tools.POST as GenericHandlerBase,
+  "leads_outreach_import_POST": async () =>
+    (await import("@/leads/outreach/import/route")).tools.POST as GenericHandlerBase,
+  "leads_retention-cleanup_POST": async () =>
+    (await import("@/leads/retention-cleanup/route")).tools.POST as GenericHandlerBase,
+  "leads_search_GET": async () =>
+    (await import("@/leads/search/route")).tools.GET as GenericHandlerBase,
+  "leads_skill_PATCH": async () =>
+    (await import("@/leads/skill/route")).tools.PATCH as GenericHandlerBase,
+  "leads_stats_GET": async () =>
+    (await import("@/leads/stats/route")).tools.GET as GenericHandlerBase,
+  "leads_tracking_GET": async () =>
+    (await import("@/leads/tracking/route")).tools.GET as GenericHandlerBase,
+  "leads_tracking_POST": async () =>
+    (await import("@/leads/tracking/route")).tools.POST as GenericHandlerBase,
+  "ledger-trends": async () =>
+    (await import("@/finance/ledger-trends/trend/route")).tools.POST as GenericHandlerBase,
+  "lifecycle": async () =>
+    (await import("@/leads/lifecycle/overview/route")).tools.GET as GenericHandlerBase,
+  "lifecycle-backfill": async () =>
+    (await import("@/leads/lifecycle/backfill/route")).tools.POST as GenericHandlerBase,
+  "lifecycle-settings": async () =>
+    (await import("@/leads/lifecycle/settings/route")).tools.POST as GenericHandlerBase,
+  "list": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "list-models": async () =>
+    (await import("@/vibe/agent/models/list/route")).tools.GET as GenericHandlerBase,
+  "log-time": async () =>
+    (await import("@/projects/timesheet/create/route")).tools.POST as GenericHandlerBase,
+  "login": async () =>
+    (await import("@/user/public/login/route")).tools.POST as GenericHandlerBase,
+  "logout": async () =>
+    (await import("@/user/private/logout/route")).tools.POST as GenericHandlerBase,
+  "ls": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "m": async () =>
+    (await import("@/vibe/database/migrate/route")).tools.POST as GenericHandlerBase,
+  "mail-bill-approve": async () =>
+    (await import("@/messenger/system-mailbox/bills/route")).tools.POST as GenericHandlerBase,
+  "mail-bill-evidence": async () =>
+    (await import("@/messenger/system-mailbox/bills/attachment/route")).tools.GET as GenericHandlerBase,
+  "mail-bill-reviews": async () =>
+    (await import("@/messenger/system-mailbox/bills/route")).tools.GET as GenericHandlerBase,
+  "mail-bill-scan": async () =>
+    (await import("@/messenger/system-mailbox/bills/sync/route")).tools.POST as GenericHandlerBase,
+  "mail-inbox": async () =>
+    (await import("@/messenger/system-mailbox/inbox/route")).tools.GET as GenericHandlerBase,
+  "mail-mark-seen": async () =>
+    (await import("@/messenger/system-mailbox/mark-seen/route")).tools.POST as GenericHandlerBase,
+  "mail-read": async () =>
+    (await import("@/messenger/system-mailbox/message/route")).tools.GET as GenericHandlerBase,
+  "mail-reply": async () =>
+    (await import("@/messenger/system-mailbox/reply/route")).tools.POST as GenericHandlerBase,
+  "mail-send": async () =>
+    (await import("@/messenger/system-mailbox/send-markdown/route")).tools.POST as GenericHandlerBase,
+  "mail-suppression-import": async () =>
+    (await import("@/messenger/system-mailbox/suppression/route")).tools.POST as GenericHandlerBase,
+  "mcp": async () =>
+    (await import("@/vibe/platforms/mcp/serve/route")).tools.POST as GenericHandlerBase,
+  "media-delete": async () =>
+    (await import("@/vibe/agent/media-studio/history/route")).tools.DELETE as GenericHandlerBase,
+  "media-history": async () =>
+    (await import("@/vibe/agent/media-studio/history/route")).tools.GET as GenericHandlerBase,
+  "messenger-accounts": async () =>
+    (await import("@/messenger/accounts/list/route")).tools.GET as GenericHandlerBase,
+  "messenger-bounced": async () =>
+    (await import("@/messenger/data-sources/messenger-bounced/route")).tools.POST as GenericHandlerBase,
+  "messenger-clicked": async () =>
+    (await import("@/messenger/data-sources/messenger-clicked/route")).tools.POST as GenericHandlerBase,
+  "messenger-delivered": async () =>
+    (await import("@/messenger/data-sources/messenger-delivered/route")).tools.POST as GenericHandlerBase,
+  "messenger-imap-sync": async () =>
+    (await import("@/messenger/providers/email/imap-client/sync/route")).tools.POST as GenericHandlerBase,
+  "messenger-inbox": async () =>
+    (await import("@/messenger/inbox/list/route")).tools.GET as GenericHandlerBase,
+  "messenger-messages": async () =>
+    (await import("@/messenger/messages/list/route")).tools.GET as GenericHandlerBase,
+  "messenger-opened": async () =>
+    (await import("@/messenger/data-sources/messenger-opened/route")).tools.POST as GenericHandlerBase,
+  "messenger-sent": async () =>
+    (await import("@/messenger/data-sources/messenger-sent/route")).tools.POST as GenericHandlerBase,
+  "messenger-total": async () =>
+    (await import("@/messenger/data-sources/messenger-total/route")).tools.POST as GenericHandlerBase,
+  "messenger_accounts_create_POST": async () =>
+    (await import("@/messenger/accounts/create/route")).tools.POST as GenericHandlerBase,
+  "messenger_accounts_edit_id_DELETE": async () =>
+    (await import("@/messenger/accounts/edit/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "messenger_accounts_edit_id_GET": async () =>
+    (await import("@/messenger/accounts/edit/[id]/route")).tools.GET as GenericHandlerBase,
+  "messenger_accounts_edit_id_PUT": async () =>
+    (await import("@/messenger/accounts/edit/[id]/route")).tools.PUT as GenericHandlerBase,
+  "messenger_accounts_list_GET": async () =>
+    (await import("@/messenger/accounts/list/route")).tools.GET as GenericHandlerBase,
+  "messenger_data-sources_messenger-bounced_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-bounced/route")).tools.POST as GenericHandlerBase,
+  "messenger_data-sources_messenger-clicked_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-clicked/route")).tools.POST as GenericHandlerBase,
+  "messenger_data-sources_messenger-delivered_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-delivered/route")).tools.POST as GenericHandlerBase,
+  "messenger_data-sources_messenger-opened_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-opened/route")).tools.POST as GenericHandlerBase,
+  "messenger_data-sources_messenger-sent_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-sent/route")).tools.POST as GenericHandlerBase,
+  "messenger_data-sources_messenger-total_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-total/route")).tools.POST as GenericHandlerBase,
+  "messenger_inbox_folders_GET": async () =>
+    (await import("@/messenger/inbox/folders/route")).tools.GET as GenericHandlerBase,
+  "messenger_inbox_list_GET": async () =>
+    (await import("@/messenger/inbox/list/route")).tools.GET as GenericHandlerBase,
+  "messenger_inbox_mark-read_POST": async () =>
+    (await import("@/messenger/inbox/mark-read/route")).tools.POST as GenericHandlerBase,
+  "messenger_inbox_move_POST": async () =>
+    (await import("@/messenger/inbox/move/route")).tools.POST as GenericHandlerBase,
+  "messenger_messages_id_GET": async () =>
+    (await import("@/messenger/messages/[id]/route")).tools.GET as GenericHandlerBase,
+  "messenger_messages_list_GET": async () =>
+    (await import("@/messenger/messages/list/route")).tools.GET as GenericHandlerBase,
+  "messenger_messages_stats_GET": async () =>
+    (await import("@/messenger/messages/stats/route")).tools.GET as GenericHandlerBase,
+  "messenger_preview_render_POST": async () =>
+    (await import("@/messenger/preview/render/route")).tools.POST as GenericHandlerBase,
+  "messenger_preview_send-test_POST": async () =>
+    (await import("@/messenger/preview/send-test/route")).tools.POST as GenericHandlerBase,
+  "messenger_providers_email_imap-client_sync_POST": async () =>
+    (await import("@/messenger/providers/email/imap-client/sync/route")).tools.POST as GenericHandlerBase,
+  "messenger_send_POST": async () =>
+    (await import("@/messenger/send/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_bills_GET": async () =>
+    (await import("@/messenger/system-mailbox/bills/route")).tools.GET as GenericHandlerBase,
+  "messenger_system-mailbox_bills_POST": async () =>
+    (await import("@/messenger/system-mailbox/bills/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_bills_attachment_GET": async () =>
+    (await import("@/messenger/system-mailbox/bills/attachment/route")).tools.GET as GenericHandlerBase,
+  "messenger_system-mailbox_bills_sync_POST": async () =>
+    (await import("@/messenger/system-mailbox/bills/sync/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_inbox_GET": async () =>
+    (await import("@/messenger/system-mailbox/inbox/route")).tools.GET as GenericHandlerBase,
+  "messenger_system-mailbox_mark-seen_POST": async () =>
+    (await import("@/messenger/system-mailbox/mark-seen/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_message_GET": async () =>
+    (await import("@/messenger/system-mailbox/message/route")).tools.GET as GenericHandlerBase,
+  "messenger_system-mailbox_reply_POST": async () =>
+    (await import("@/messenger/system-mailbox/reply/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_report_POST": async () =>
+    (await import("@/messenger/system-mailbox/report/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_send-markdown_POST": async () =>
+    (await import("@/messenger/system-mailbox/send-markdown/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_send_POST": async () =>
+    (await import("@/messenger/system-mailbox/send/route")).tools.POST as GenericHandlerBase,
+  "messenger_system-mailbox_suppression_POST": async () =>
+    (await import("@/messenger/system-mailbox/suppression/route")).tools.POST as GenericHandlerBase,
+  "migrate": async () =>
+    (await import("@/vibe/database/migrate/route")).tools.POST as GenericHandlerBase,
+  "minimum-cash-reserve": async () =>
+    (await import("@/finance/cash-reserve/route")).tools.GET as GenericHandlerBase,
+  "model-catalog-scan": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/route")).tools.GET as GenericHandlerBase,
+  "model-catalog-scan-run": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/route")).tools.POST as GenericHandlerBase,
+  "models": async () =>
+    (await import("@/vibe/agent/models/list/route")).tools.GET as GenericHandlerBase,
+  "mojeek-search": async () =>
+    (await import("@/vibe/agent/web-search/mojeek/route")).tools.GET as GenericHandlerBase,
+  "motor-vehicle-tax": async () =>
+    (await import("@/expenses/travel/motor-tax/route")).tools.POST as GenericHandlerBase,
+  "my-instance-id": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/route")).tools.GET as GenericHandlerBase,
+  "newsletter-blast": async () =>
+    (await import("@/leads/campaigns/newsletter-blast/route")).tools.POST as GenericHandlerBase,
+  "newsletter-campaigns-sent": async () =>
+    (await import("@/newsletter/data-sources/newsletter-campaigns-sent/route")).tools.POST as GenericHandlerBase,
+  "newsletter-confirm": async () =>
+    (await import("@/newsletter/confirm/route")).tools.POST as GenericHandlerBase,
+  "newsletter-credit-bonus": async () =>
+    (await import("@/newsletter/credit-bonus/route")).tools.GET as GenericHandlerBase,
+  "newsletter-credit-bonus-claim": async () =>
+    (await import("@/newsletter/credit-bonus/route")).tools.POST as GenericHandlerBase,
+  "newsletter-events-total": async () =>
+    (await import("@/newsletter/data-sources/newsletter-events-total/route")).tools.POST as GenericHandlerBase,
+  "newsletter-status": async () =>
+    (await import("@/newsletter/status/route")).tools.GET as GenericHandlerBase,
+  "newsletter-subscribe": async () =>
+    (await import("@/newsletter/subscribe/route")).tools.POST as GenericHandlerBase,
+  "newsletter-subscriptions-new": async () =>
+    (await import("@/newsletter/data-sources/newsletter-subscriptions-new/route")).tools.POST as GenericHandlerBase,
+  "newsletter-unsubscribe": async () =>
+    (await import("@/newsletter/unsubscribe/route")).tools.POST as GenericHandlerBase,
+  "newsletter-unsubscribe-oneclick": async () =>
+    (await import("@/newsletter/unsubscribe/oneclick/[token]/route")).tools.POST as GenericHandlerBase,
+  "newsletter-unsubscribes": async () =>
+    (await import("@/newsletter/data-sources/newsletter-unsubscribes/route")).tools.POST as GenericHandlerBase,
+  "newsletter_confirm_POST": async () =>
+    (await import("@/newsletter/confirm/route")).tools.POST as GenericHandlerBase,
+  "newsletter_credit-bonus_GET": async () =>
+    (await import("@/newsletter/credit-bonus/route")).tools.GET as GenericHandlerBase,
+  "newsletter_credit-bonus_POST": async () =>
+    (await import("@/newsletter/credit-bonus/route")).tools.POST as GenericHandlerBase,
+  "newsletter_data-sources_newsletter-campaigns-sent_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-campaigns-sent/route")).tools.POST as GenericHandlerBase,
+  "newsletter_data-sources_newsletter-events-total_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-events-total/route")).tools.POST as GenericHandlerBase,
+  "newsletter_data-sources_newsletter-subscriptions-new_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-subscriptions-new/route")).tools.POST as GenericHandlerBase,
+  "newsletter_data-sources_newsletter-unsubscribes_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-unsubscribes/route")).tools.POST as GenericHandlerBase,
+  "newsletter_status_GET": async () =>
+    (await import("@/newsletter/status/route")).tools.GET as GenericHandlerBase,
+  "newsletter_subscribe_POST": async () =>
+    (await import("@/newsletter/subscribe/route")).tools.POST as GenericHandlerBase,
+  "newsletter_unsubscribe_POST": async () =>
+    (await import("@/newsletter/unsubscribe/route")).tools.POST as GenericHandlerBase,
+  "newsletter_unsubscribe_oneclick_token_POST": async () =>
+    (await import("@/newsletter/unsubscribe/oneclick/[token]/route")).tools.POST as GenericHandlerBase,
+  "newsletter_unsubscribe_sync_POST": async () =>
+    (await import("@/newsletter/unsubscribe/sync/route")).tools.POST as GenericHandlerBase,
+  "nonprofit-settings": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/route")).tools.POST as GenericHandlerBase,
+  "nonprofit-statements": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/route")).tools.POST as GenericHandlerBase,
+  "notifications": async () =>
+    (await import("@/notifications/list/route")).tools.GET as GenericHandlerBase,
+  "notifications-read": async () =>
+    (await import("@/notifications/read/route")).tools.POST as GenericHandlerBase,
+  "notifications-unread": async () =>
+    (await import("@/notifications/unread-count/route")).tools.GET as GenericHandlerBase,
+  "notifications_list_GET": async () =>
+    (await import("@/notifications/list/route")).tools.GET as GenericHandlerBase,
+  "notifications_read_POST": async () =>
+    (await import("@/notifications/read/route")).tools.POST as GenericHandlerBase,
+  "notifications_unread-count_GET": async () =>
+    (await import("@/notifications/unread-count/route")).tools.GET as GenericHandlerBase,
+  "nowpayments": async () =>
+    (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
+  "open-code": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "opening-balance": async () =>
+    (await import("@/finance/opening-balance/route")).tools.GET as GenericHandlerBase,
+  "opening-balance-apply": async () =>
+    (await import("@/finance/opening-balance/apply/route")).tools.POST as GenericHandlerBase,
+  "opening-balance-preview": async () =>
+    (await import("@/finance/opening-balance/preview/route")).tools.POST as GenericHandlerBase,
+  "opening-balance-reverse": async () =>
+    (await import("@/finance/opening-balance/[importId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "operations-summary": async () =>
+    (await import("@/vibe/logger/operations-summary/route")).tools.GET as GenericHandlerBase,
+  "outreach-contact-upsert": async () =>
+    (await import("@/leads/outreach/contact/route")).tools.POST as GenericHandlerBase,
+  "outreach-crm": async () =>
+    (await import("@/leads/outreach/crm/route")).tools.GET as GenericHandlerBase,
+  "outreach-deal-upsert": async () =>
+    (await import("@/leads/outreach/deal/route")).tools.POST as GenericHandlerBase,
+  "outreach-import": async () =>
+    (await import("@/leads/outreach/import/route")).tools.POST as GenericHandlerBase,
+  "payment-accounting-capture-retry": async () =>
+    (await import("@/payment/accounting/capture-retry/route")).tools.POST as GenericHandlerBase,
+  "payment-batch-approve": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/approve/route")).tools.POST as GenericHandlerBase,
+  "payment-batch-create": async () =>
+    (await import("@/payment/bill/payment-batch/create/route")).tools.POST as GenericHandlerBase,
+  "payment-batch-export": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/export/route")).tools.POST as GenericHandlerBase,
+  "payment-batch-get": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment-batch-list": async () =>
+    (await import("@/payment/bill/payment-batch/list/route")).tools.GET as GenericHandlerBase,
+  "payment-bill-get": async () =>
+    (await import("@/payment/bill/[billId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment-bill-list": async () =>
+    (await import("@/payment/bill/list/route")).tools.GET as GenericHandlerBase,
+  "payment-dashboard": async () =>
+    (await import("@/payment/dashboard/route")).tools.GET as GenericHandlerBase,
+  "payment-estimate-get": async () =>
+    (await import("@/payment/estimate/[estimateId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment-estimate-list": async () =>
+    (await import("@/payment/estimate/list/route")).tools.GET as GenericHandlerBase,
+  "payment-invoice-get": async () =>
+    (await import("@/payment/invoice/[invoiceId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment-invoice-list": async () =>
+    (await import("@/payment/invoice/list/route")).tools.GET as GenericHandlerBase,
+  "payment-offsetting-create": async () =>
+    (await import("@/payment/offsetting/create/route")).tools.POST as GenericHandlerBase,
+  "payment-offsetting-list": async () =>
+    (await import("@/payment/offsetting/list/route")).tools.GET as GenericHandlerBase,
+  "payment-offsetting-post": async () =>
+    (await import("@/payment/offsetting/[offsetId]/post/route")).tools.POST as GenericHandlerBase,
+  "payment-plan": async () =>
+    (await import("@/payment/bill/payment-plan/route")).tools.GET as GenericHandlerBase,
+  "payment-plan-release": async () =>
+    (await import("@/payment/bill/payment-plan/release/route")).tools.POST as GenericHandlerBase,
+  "payment-plan-schedule": async () =>
+    (await import("@/payment/bill/payment-plan/schedule/route")).tools.POST as GenericHandlerBase,
+  "payment-processor": async () =>
+    (await import("@/payment/processor/route")).tools.GET as GenericHandlerBase,
+  "payment-terms": async () =>
+    (await import("@/payment/payment-terms/list/route")).tools.GET as GenericHandlerBase,
+  "payment-terms-archive": async () =>
+    (await import("@/payment/payment-terms/[termId]/archive/route")).tools.POST as GenericHandlerBase,
+  "payment-terms-create": async () =>
+    (await import("@/payment/payment-terms/create/route")).tools.POST as GenericHandlerBase,
+  "payment-terms-update": async () =>
+    (await import("@/payment/payment-terms/[termId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "payment_GET": async () =>
+    (await import("@/payment/route")).tools.GET as GenericHandlerBase,
+  "payment_POST": async () =>
+    (await import("@/payment/route")).tools.POST as GenericHandlerBase,
+  "payment_accounting_GET": async () =>
+    (await import("@/payment/accounting/route")).tools.GET as GenericHandlerBase,
+  "payment_accounting_POST": async () =>
+    (await import("@/payment/accounting/route")).tools.POST as GenericHandlerBase,
+  "payment_accounting_capture-retry_POST": async () =>
+    (await import("@/payment/accounting/capture-retry/route")).tools.POST as GenericHandlerBase,
+  "payment_accounting_mapping_POST": async () =>
+    (await import("@/payment/accounting/mapping/route")).tools.POST as GenericHandlerBase,
+  "payment_accounting_recognition_POST": async () =>
+    (await import("@/payment/accounting/recognition/route")).tools.POST as GenericHandlerBase,
+  "payment_analytics_revenue_GET": async () =>
+    (await import("@/payment/analytics/revenue/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_billId_apply-advance_GET": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_billId_apply-advance_POST": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_billId_approve_POST": async () =>
+    (await import("@/payment/bill/[billId]/approve/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_billId_get_GET": async () =>
+    (await import("@/payment/bill/[billId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_billId_pay_POST": async () =>
+    (await import("@/payment/bill/[billId]/pay/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_billId_reverse-payment_POST": async () =>
+    (await import("@/payment/bill/[billId]/reverse-payment/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_billId_void_POST": async () =>
+    (await import("@/payment/bill/[billId]/void/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_create_POST": async () =>
+    (await import("@/payment/bill/create/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_duplicate-review_POST": async () =>
+    (await import("@/payment/bill/duplicate-review/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_line_add_POST": async () =>
+    (await import("@/payment/bill/line/add/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_line_billId_lineId_remove_POST": async () =>
+    (await import("@/payment/bill/line/[billId]/[lineId]/remove/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_list_GET": async () =>
+    (await import("@/payment/bill/list/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_payment-batch_batchId_approve_POST": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/approve/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_payment-batch_batchId_export_POST": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/export/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_payment-batch_batchId_get_GET": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_payment-batch_create_POST": async () =>
+    (await import("@/payment/bill/payment-batch/create/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_payment-batch_list_GET": async () =>
+    (await import("@/payment/bill/payment-batch/list/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_payment-plan_GET": async () =>
+    (await import("@/payment/bill/payment-plan/route")).tools.GET as GenericHandlerBase,
+  "payment_bill_payment-plan_release_POST": async () =>
+    (await import("@/payment/bill/payment-plan/release/route")).tools.POST as GenericHandlerBase,
+  "payment_bill_payment-plan_schedule_POST": async () =>
+    (await import("@/payment/bill/payment-plan/schedule/route")).tools.POST as GenericHandlerBase,
+  "payment_checkout-health_POST": async () =>
+    (await import("@/payment/checkout-health/route")).tools.POST as GenericHandlerBase,
+  "payment_checkout_POST": async () =>
+    (await import("@/payment/checkout/route")).tools.POST as GenericHandlerBase,
+  "payment_company-settings_GET": async () =>
+    (await import("@/payment/company-settings/route")).tools.GET as GenericHandlerBase,
+  "payment_company-settings_POST": async () =>
+    (await import("@/payment/company-settings/route")).tools.POST as GenericHandlerBase,
+  "payment_cost-backfill_POST": async () =>
+    (await import("@/payment/cost-backfill/route")).tools.POST as GenericHandlerBase,
+  "payment_credit-control_instalments_GET": async () =>
+    (await import("@/payment/credit-control/instalments/route")).tools.GET as GenericHandlerBase,
+  "payment_credit-control_instalments_POST": async () =>
+    (await import("@/payment/credit-control/instalments/route")).tools.POST as GenericHandlerBase,
+  "payment_credit-control_late-charges_GET": async () =>
+    (await import("@/payment/credit-control/late-charges/route")).tools.GET as GenericHandlerBase,
+  "payment_credit-control_late-charges_POST": async () =>
+    (await import("@/payment/credit-control/late-charges/route")).tools.POST as GenericHandlerBase,
+  "payment_credit-control_limits_GET": async () =>
+    (await import("@/payment/credit-control/limits/route")).tools.GET as GenericHandlerBase,
+  "payment_credit-control_limits_POST": async () =>
+    (await import("@/payment/credit-control/limits/route")).tools.POST as GenericHandlerBase,
+  "payment_credit-note_create_POST": async () =>
+    (await import("@/payment/credit-note/create/route")).tools.POST as GenericHandlerBase,
+  "payment_dashboard_GET": async () =>
+    (await import("@/payment/dashboard/route")).tools.GET as GenericHandlerBase,
+  "payment_data-sources_payments-checkouts_POST": async () =>
+    (await import("@/payment/data-sources/payments-checkouts/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-count/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-disputes-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-disputes-count/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-failed_POST": async () =>
+    (await import("@/payment/data-sources/payments-failed/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-invoices-paid_POST": async () =>
+    (await import("@/payment/data-sources/payments-invoices-paid/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-methods-added_POST": async () =>
+    (await import("@/payment/data-sources/payments-methods-added/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-new-customers_POST": async () =>
+    (await import("@/payment/data-sources/payments-new-customers/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-refund-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-refund-count/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-refund-volume_POST": async () =>
+    (await import("@/payment/data-sources/payments-refund-volume/route")).tools.POST as GenericHandlerBase,
+  "payment_data-sources_payments-revenue_POST": async () =>
+    (await import("@/payment/data-sources/payments-revenue/route")).tools.POST as GenericHandlerBase,
+  "payment_direct-debit_GET": async () =>
+    (await import("@/payment/direct-debit/route")).tools.GET as GenericHandlerBase,
+  "payment_direct-debit_collection_POST": async () =>
+    (await import("@/payment/direct-debit/collection/route")).tools.POST as GenericHandlerBase,
+  "payment_direct-debit_mandate_POST": async () =>
+    (await import("@/payment/direct-debit/mandate/route")).tools.POST as GenericHandlerBase,
+  "payment_direct-debit_return_POST": async () =>
+    (await import("@/payment/direct-debit/return/route")).tools.POST as GenericHandlerBase,
+  "payment_direct-debit_settings_POST": async () =>
+    (await import("@/payment/direct-debit/settings/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_create_POST": async () =>
+    (await import("@/payment/estimate/create/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_accept_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/accept/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_convert-to-invoice_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/convert-to-invoice/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_decline_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/decline/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_duplicate_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/duplicate/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_get_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment_estimate_estimateId_pdf_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/pdf/route")).tools.GET as GenericHandlerBase,
+  "payment_estimate_estimateId_public-accept_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-accept/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_public-decline_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-decline/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_estimateId_public-view_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-view/route")).tools.GET as GenericHandlerBase,
+  "payment_estimate_estimateId_send_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/send/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_line_add_POST": async () =>
+    (await import("@/payment/estimate/line/add/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_line_lineId_remove_POST": async () =>
+    (await import("@/payment/estimate/line/[lineId]/remove/route")).tools.POST as GenericHandlerBase,
+  "payment_estimate_list_GET": async () =>
+    (await import("@/payment/estimate/list/route")).tools.GET as GenericHandlerBase,
+  "payment_expire-pending_POST": async () =>
+    (await import("@/payment/expire-pending/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_POST": async () =>
+    (await import("@/payment/invoice/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_create_POST": async () =>
+    (await import("@/payment/invoice/create/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_apply-advance_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_apply-advance_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_checkout_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/checkout/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_deliver_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_deliver_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_duplicate_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/duplicate/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_e-invoice_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/e-invoice/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_get_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_pdf_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/pdf/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_public-view_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/public-view/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_record-payment_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/record-payment/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_reverse-payment_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/reverse-payment/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_send-reminder_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send-reminder/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_send_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_invoiceId_send_PATCH": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/route")).tools.PATCH as GenericHandlerBase,
+  "payment_invoice_invoiceId_send_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_invoiceId_void_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/void/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_line_add_POST": async () =>
+    (await import("@/payment/invoice/line/add/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_line_lineId_remove_POST": async () =>
+    (await import("@/payment/invoice/line/[lineId]/remove/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_list_GET": async () =>
+    (await import("@/payment/invoice/list/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_recurring_create_POST": async () =>
+    (await import("@/payment/invoice/recurring/create/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_recurring_list_GET": async () =>
+    (await import("@/payment/invoice/recurring/list/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_recurring_run_POST": async () =>
+    (await import("@/payment/invoice/recurring/run/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_recurring_scheduleId_toggle_POST": async () =>
+    (await import("@/payment/invoice/recurring/[scheduleId]/toggle/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_reminders_policy_GET": async () =>
+    (await import("@/payment/invoice/reminders/policy/route")).tools.GET as GenericHandlerBase,
+  "payment_invoice_reminders_policy_POST": async () =>
+    (await import("@/payment/invoice/reminders/policy/route")).tools.POST as GenericHandlerBase,
+  "payment_invoice_reminders_run_POST": async () =>
+    (await import("@/payment/invoice/reminders/run/route")).tools.POST as GenericHandlerBase,
+  "payment_offsetting_create_POST": async () =>
+    (await import("@/payment/offsetting/create/route")).tools.POST as GenericHandlerBase,
+  "payment_offsetting_list_GET": async () =>
+    (await import("@/payment/offsetting/list/route")).tools.GET as GenericHandlerBase,
+  "payment_offsetting_offsetId_post_POST": async () =>
+    (await import("@/payment/offsetting/[offsetId]/post/route")).tools.POST as GenericHandlerBase,
+  "payment_payment-terms_create_POST": async () =>
+    (await import("@/payment/payment-terms/create/route")).tools.POST as GenericHandlerBase,
+  "payment_payment-terms_list_GET": async () =>
+    (await import("@/payment/payment-terms/list/route")).tools.GET as GenericHandlerBase,
+  "payment_payment-terms_termId_archive_POST": async () =>
+    (await import("@/payment/payment-terms/[termId]/archive/route")).tools.POST as GenericHandlerBase,
+  "payment_payment-terms_termId_update_PATCH": async () =>
+    (await import("@/payment/payment-terms/[termId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "payment_portal_POST": async () =>
+    (await import("@/payment/portal/route")).tools.POST as GenericHandlerBase,
+  "payment_processor_GET": async () =>
+    (await import("@/payment/processor/route")).tools.GET as GenericHandlerBase,
+  "payment_providers_nowpayments_cancel-invoice_POST": async () =>
+    (await import("@/payment/providers/nowpayments/cancel-invoice/route")).tools.POST as GenericHandlerBase,
+  "payment_providers_nowpayments_cli_POST": async () =>
+    (await import("@/payment/providers/nowpayments/cli/route")).tools.POST as GenericHandlerBase,
+  "payment_providers_nowpayments_reconcile_POST": async () =>
+    (await import("@/payment/providers/nowpayments/reconcile/route")).tools.POST as GenericHandlerBase,
+  "payment_providers_stripe_cli_POST": async () =>
+    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
+  "payment_refund_POST": async () =>
+    (await import("@/payment/refund/route")).tools.POST as GenericHandlerBase,
+  "payment_stripe-prices_POST": async () =>
+    (await import("@/payment/stripe-prices/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_allocation_allocationId_reverse_POST": async () =>
+    (await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_create_POST": async () =>
+    (await import("@/payment/vendor-credit/create/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_allocate_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/allocate/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_get_GET": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/get/route")).tools.GET as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_lines_add_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/add/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_lines_remove_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_post_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/post/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_refund_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/refund/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_update_PATCH": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "payment_vendor-credit_creditNoteId_void_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/void/route")).tools.POST as GenericHandlerBase,
+  "payment_vendor-credit_list_GET": async () =>
+    (await import("@/payment/vendor-credit/list/route")).tools.GET as GenericHandlerBase,
+  "payment_whop-catalog_POST": async () =>
+    (await import("@/payment/whop-catalog/route")).tools.POST as GenericHandlerBase,
+  "payments-checkouts": async () =>
+    (await import("@/payment/data-sources/payments-checkouts/route")).tools.POST as GenericHandlerBase,
+  "payments-count": async () =>
+    (await import("@/payment/data-sources/payments-count/route")).tools.POST as GenericHandlerBase,
+  "payments-disputes-count": async () =>
+    (await import("@/payment/data-sources/payments-disputes-count/route")).tools.POST as GenericHandlerBase,
+  "payments-failed": async () =>
+    (await import("@/payment/data-sources/payments-failed/route")).tools.POST as GenericHandlerBase,
+  "payments-invoices-paid": async () =>
+    (await import("@/payment/data-sources/payments-invoices-paid/route")).tools.POST as GenericHandlerBase,
+  "payments-methods-added": async () =>
+    (await import("@/payment/data-sources/payments-methods-added/route")).tools.POST as GenericHandlerBase,
+  "payments-new-customers": async () =>
+    (await import("@/payment/data-sources/payments-new-customers/route")).tools.POST as GenericHandlerBase,
+  "payments-refund-count": async () =>
+    (await import("@/payment/data-sources/payments-refund-count/route")).tools.POST as GenericHandlerBase,
+  "payments-refund-volume": async () =>
+    (await import("@/payment/data-sources/payments-refund-volume/route")).tools.POST as GenericHandlerBase,
+  "payments-revenue": async () =>
+    (await import("@/payment/data-sources/payments-revenue/route")).tools.POST as GenericHandlerBase,
+  "ping": async () =>
+    (await import("@/vibe/database/ping/route")).tools.POST as GenericHandlerBase,
+  "platform-summary": async () =>
+    (await import("@/analytics/business/summary/route")).tools.GET as GenericHandlerBase,
+  "pos-dashboard": async () =>
+    (await import("@/pos/dashboard/route")).tools.GET as GenericHandlerBase,
+  "pos-fiscal-settings": async () =>
+    (await import("@/pos/fiscal/settings/route")).tools.GET as GenericHandlerBase,
+  "pos-fiscal-settings-save": async () =>
+    (await import("@/pos/fiscal/settings/route")).tools.POST as GenericHandlerBase,
+  "pos-order-get": async () =>
+    (await import("@/pos/order/[orderId]/get/route")).tools.GET as GenericHandlerBase,
+  "pos-order-list": async () =>
+    (await import("@/pos/order/list/route")).tools.GET as GenericHandlerBase,
+  "pos-order-refund": async () =>
+    (await import("@/pos/order/[orderId]/refund/route")).tools.POST as GenericHandlerBase,
+  "pos-order-refunds": async () =>
+    (await import("@/pos/order/[orderId]/refund/route")).tools.GET as GenericHandlerBase,
+  "pos-order-remove-payment": async () =>
+    (await import("@/pos/order/[orderId]/remove-payment/route")).tools.POST as GenericHandlerBase,
+  "pos-product-lookup": async () =>
+    (await import("@/pos/product-lookup/route")).tools.GET as GenericHandlerBase,
+  "pos-register": async () =>
+    (await import("@/pos/session/[sessionId]/register/route")).tools.GET as GenericHandlerBase,
+  "pos-session-open": async () =>
+    (await import("@/pos/session/open/route")).tools.POST as GenericHandlerBase,
+  "pos-terminals": async () =>
+    (await import("@/pos/terminal/list/route")).tools.GET as GenericHandlerBase,
+  "pos_dashboard_GET": async () =>
+    (await import("@/pos/dashboard/route")).tools.GET as GenericHandlerBase,
+  "pos_fiscal_settings_GET": async () =>
+    (await import("@/pos/fiscal/settings/route")).tools.GET as GenericHandlerBase,
+  "pos_fiscal_settings_POST": async () =>
+    (await import("@/pos/fiscal/settings/route")).tools.POST as GenericHandlerBase,
+  "pos_order_create_POST": async () =>
+    (await import("@/pos/order/create/route")).tools.POST as GenericHandlerBase,
+  "pos_order_list_GET": async () =>
+    (await import("@/pos/order/list/route")).tools.GET as GenericHandlerBase,
+  "pos_order_orderId_add-item_POST": async () =>
+    (await import("@/pos/order/[orderId]/add-item/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_add-payment_POST": async () =>
+    (await import("@/pos/order/[orderId]/add-payment/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_complete_POST": async () =>
+    (await import("@/pos/order/[orderId]/complete/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_get_GET": async () =>
+    (await import("@/pos/order/[orderId]/get/route")).tools.GET as GenericHandlerBase,
+  "pos_order_orderId_refund_GET": async () =>
+    (await import("@/pos/order/[orderId]/refund/route")).tools.GET as GenericHandlerBase,
+  "pos_order_orderId_refund_POST": async () =>
+    (await import("@/pos/order/[orderId]/refund/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_remove-item_POST": async () =>
+    (await import("@/pos/order/[orderId]/remove-item/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_remove-payment_POST": async () =>
+    (await import("@/pos/order/[orderId]/remove-payment/route")).tools.POST as GenericHandlerBase,
+  "pos_order_orderId_void_POST": async () =>
+    (await import("@/pos/order/[orderId]/void/route")).tools.POST as GenericHandlerBase,
+  "pos_product-lookup_GET": async () =>
+    (await import("@/pos/product-lookup/route")).tools.GET as GenericHandlerBase,
+  "pos_session_close_POST": async () =>
+    (await import("@/pos/session/close/route")).tools.POST as GenericHandlerBase,
+  "pos_session_open_POST": async () =>
+    (await import("@/pos/session/open/route")).tools.POST as GenericHandlerBase,
+  "pos_session_sessionId_get_GET": async () =>
+    (await import("@/pos/session/[sessionId]/get/route")).tools.GET as GenericHandlerBase,
+  "pos_session_sessionId_register_GET": async () =>
+    (await import("@/pos/session/[sessionId]/register/route")).tools.GET as GenericHandlerBase,
+  "pos_terminal_create_POST": async () =>
+    (await import("@/pos/terminal/create/route")).tools.POST as GenericHandlerBase,
+  "pos_terminal_list_GET": async () =>
+    (await import("@/pos/terminal/list/route")).tools.GET as GenericHandlerBase,
+  "processor-accounting": async () =>
+    (await import("@/payment/accounting/route")).tools.GET as GenericHandlerBase,
+  "processor-accounting-map": async () =>
+    (await import("@/payment/accounting/mapping/route")).tools.POST as GenericHandlerBase,
+  "processor-accounting-reconcile": async () =>
+    (await import("@/payment/accounting/route")).tools.POST as GenericHandlerBase,
+  "processor-revenue-recognition": async () =>
+    (await import("@/payment/accounting/recognition/route")).tools.POST as GenericHandlerBase,
+  "products-catalog-bulk-update": async () =>
+    (await import("@/products/catalog/bulk-update/route")).tools.PATCH as GenericHandlerBase,
+  "products-catalog-list": async () =>
+    (await import("@/products/catalog/list/route")).tools.GET as GenericHandlerBase,
+  "products-category-list": async () =>
+    (await import("@/products/category/list/route")).tools.GET as GenericHandlerBase,
+  "products-platform-sync": async () =>
+    (await import("@/products/catalog/platform-sync/route")).tools.POST as GenericHandlerBase,
+  "products_catalog_bulk-update_PATCH": async () =>
+    (await import("@/products/catalog/bulk-update/route")).tools.PATCH as GenericHandlerBase,
+  "products_catalog_create_POST": async () =>
+    (await import("@/products/catalog/create/route")).tools.POST as GenericHandlerBase,
+  "products_catalog_list_GET": async () =>
+    (await import("@/products/catalog/list/route")).tools.GET as GenericHandlerBase,
+  "products_catalog_platform-sync_POST": async () =>
+    (await import("@/products/catalog/platform-sync/route")).tools.POST as GenericHandlerBase,
+  "products_catalog_productId_deactivate_POST": async () =>
+    (await import("@/products/catalog/[productId]/deactivate/route")).tools.POST as GenericHandlerBase,
+  "products_catalog_productId_get_GET": async () =>
+    (await import("@/products/catalog/[productId]/get/route")).tools.GET as GenericHandlerBase,
+  "products_catalog_productId_update_PATCH": async () =>
+    (await import("@/products/catalog/[productId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "products_category_create_POST": async () =>
+    (await import("@/products/category/create/route")).tools.POST as GenericHandlerBase,
+  "products_category_list_GET": async () =>
+    (await import("@/products/category/list/route")).tools.GET as GenericHandlerBase,
+  "project-task-comment": async () =>
+    (await import("@/projects/task/[taskId]/comment/route")).tools.POST as GenericHandlerBase,
+  "project-task-create": async () =>
+    (await import("@/projects/task/create/route")).tools.POST as GenericHandlerBase,
+  "project-task-get": async () =>
+    (await import("@/projects/task/[taskId]/get/route")).tools.GET as GenericHandlerBase,
+  "project-task-list": async () =>
+    (await import("@/projects/task/list/route")).tools.GET as GenericHandlerBase,
+  "project-task-move": async () =>
+    (await import("@/projects/task/[taskId]/move/route")).tools.POST as GenericHandlerBase,
+  "project-task-update": async () =>
+    (await import("@/projects/task/[taskId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects": async () =>
+    (await import("@/projects/project/list/route")).tools.GET as GenericHandlerBase,
+  "projects-project": async () =>
+    (await import("@/projects/project/[projectId]/get/route")).tools.GET as GenericHandlerBase,
+  "projects-project-archive": async () =>
+    (await import("@/projects/project/[projectId]/archive/route")).tools.POST as GenericHandlerBase,
+  "projects-project-create": async () =>
+    (await import("@/projects/project/create/route")).tools.POST as GenericHandlerBase,
+  "projects-project-invoice": async () =>
+    (await import("@/projects/project/[projectId]/invoice/route")).tools.POST as GenericHandlerBase,
+  "projects-project-update": async () =>
+    (await import("@/projects/project/[projectId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects-task": async () =>
+    (await import("@/projects/task/[taskId]/get/route")).tools.GET as GenericHandlerBase,
+  "projects-task-comment": async () =>
+    (await import("@/projects/task/[taskId]/comment/route")).tools.POST as GenericHandlerBase,
+  "projects-task-create": async () =>
+    (await import("@/projects/task/create/route")).tools.POST as GenericHandlerBase,
+  "projects-task-move": async () =>
+    (await import("@/projects/task/[taskId]/move/route")).tools.POST as GenericHandlerBase,
+  "projects-task-update": async () =>
+    (await import("@/projects/task/[taskId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects-tasks": async () =>
+    (await import("@/projects/task/list/route")).tools.GET as GenericHandlerBase,
+  "projects-timesheet-create": async () =>
+    (await import("@/projects/timesheet/create/route")).tools.POST as GenericHandlerBase,
+  "projects-timesheet-delete": async () =>
+    (await import("@/projects/timesheet/[entryId]/delete/route")).tools.DELETE as GenericHandlerBase,
+  "projects-timesheet-update": async () =>
+    (await import("@/projects/timesheet/[entryId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects_project_create_POST": async () =>
+    (await import("@/projects/project/create/route")).tools.POST as GenericHandlerBase,
+  "projects_project_list_GET": async () =>
+    (await import("@/projects/project/list/route")).tools.GET as GenericHandlerBase,
+  "projects_project_projectId_archive_POST": async () =>
+    (await import("@/projects/project/[projectId]/archive/route")).tools.POST as GenericHandlerBase,
+  "projects_project_projectId_get_GET": async () =>
+    (await import("@/projects/project/[projectId]/get/route")).tools.GET as GenericHandlerBase,
+  "projects_project_projectId_invoice_POST": async () =>
+    (await import("@/projects/project/[projectId]/invoice/route")).tools.POST as GenericHandlerBase,
+  "projects_project_projectId_update_PATCH": async () =>
+    (await import("@/projects/project/[projectId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects_task_create_POST": async () =>
+    (await import("@/projects/task/create/route")).tools.POST as GenericHandlerBase,
+  "projects_task_list_GET": async () =>
+    (await import("@/projects/task/list/route")).tools.GET as GenericHandlerBase,
+  "projects_task_taskId_comment_POST": async () =>
+    (await import("@/projects/task/[taskId]/comment/route")).tools.POST as GenericHandlerBase,
+  "projects_task_taskId_get_GET": async () =>
+    (await import("@/projects/task/[taskId]/get/route")).tools.GET as GenericHandlerBase,
+  "projects_task_taskId_move_POST": async () =>
+    (await import("@/projects/task/[taskId]/move/route")).tools.POST as GenericHandlerBase,
+  "projects_task_taskId_update_PATCH": async () =>
+    (await import("@/projects/task/[taskId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects_timesheet_create_POST": async () =>
+    (await import("@/projects/timesheet/create/route")).tools.POST as GenericHandlerBase,
+  "projects_timesheet_entryId_delete_DELETE": async () =>
+    (await import("@/projects/timesheet/[entryId]/delete/route")).tools.DELETE as GenericHandlerBase,
+  "projects_timesheet_entryId_update_PATCH": async () =>
+    (await import("@/projects/timesheet/[entryId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "projects_timesheet_list_GET": async () =>
+    (await import("@/projects/timesheet/list/route")).tools.GET as GenericHandlerBase,
+  "provider-cap-alert": async () =>
+    (await import("@/analytics/api-reliability/provider-cap-alert/route")).tools.POST as GenericHandlerBase,
+  "provider-cost-settle": async () =>
+    (await import("@/vibe/agent/ai-stream/provider-costs/route")).tools.POST as GenericHandlerBase,
+  "pub": async () =>
+    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
+  "publish": async () =>
+    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
+  "publishing-summary": async () =>
+    (await import("@/seo/summary/route")).tools.GET as GenericHandlerBase,
+  "pulse-execute": async () =>
+    (await import("@/vibe/tasks/pulse/execute/route")).tools.POST as GenericHandlerBase,
+  "pulse-history": async () =>
+    (await import("@/vibe/tasks/pulse/history/route")).tools.GET as GenericHandlerBase,
+  "pulse-status": async () =>
+    (await import("@/vibe/tasks/pulse/status/route")).tools.GET as GenericHandlerBase,
+  "pulse:execute": async () =>
+    (await import("@/vibe/tasks/pulse/execute/route")).tools.POST as GenericHandlerBase,
+  "pulse:history": async () =>
+    (await import("@/vibe/tasks/pulse/history/route")).tools.GET as GenericHandlerBase,
+  "pulse:status": async () =>
+    (await import("@/vibe/tasks/pulse/status/route")).tools.GET as GenericHandlerBase,
+  "purchasing-dashboard": async () =>
+    (await import("@/purchasing/dashboard/route")).tools.GET as GenericHandlerBase,
+  "purchasing-orders": async () =>
+    (await import("@/purchasing/order/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing-requisition": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/route")).tools.GET as GenericHandlerBase,
+  "purchasing-requisition-convert": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/route")).tools.POST as GenericHandlerBase,
+  "purchasing-requisition-create": async () =>
+    (await import("@/purchasing/sourcing/requisitions/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing-requisition-decide": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/route")).tools.POST as GenericHandlerBase,
+  "purchasing-requisitions": async () =>
+    (await import("@/purchasing/sourcing/requisitions/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing-rfq": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/route")).tools.GET as GenericHandlerBase,
+  "purchasing-rfq-award": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/route")).tools.POST as GenericHandlerBase,
+  "purchasing-rfq-compare": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/route")).tools.GET as GenericHandlerBase,
+  "purchasing-rfq-create": async () =>
+    (await import("@/purchasing/sourcing/rfqs/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing-rfq-invite": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/route")).tools.POST as GenericHandlerBase,
+  "purchasing-rfq-quote": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/route")).tools.POST as GenericHandlerBase,
+  "purchasing-rfqs": async () =>
+    (await import("@/purchasing/sourcing/rfqs/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing-vendor-get": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/get/route")).tools.GET as GenericHandlerBase,
+  "purchasing-vendor-mail-binding-add": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")).tools.POST as GenericHandlerBase,
+  "purchasing-vendor-mail-binding-remove": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")).tools.DELETE as GenericHandlerBase,
+  "purchasing-vendor-mail-binding-update": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")).tools.PATCH as GenericHandlerBase,
+  "purchasing-vendor-mail-bindings": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")).tools.GET as GenericHandlerBase,
+  "purchasing-vendor-performance": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/route")).tools.GET as GenericHandlerBase,
+  "purchasing-vendor-price-archive": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/archive/route")).tools.POST as GenericHandlerBase,
+  "purchasing-vendor-price-create": async () =>
+    (await import("@/purchasing/vendor-price/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing-vendor-price-update": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "purchasing-vendor-prices": async () =>
+    (await import("@/purchasing/vendor-price/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing-vendor-score-rules": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/rules/route")).tools.POST as GenericHandlerBase,
+  "purchasing-vendors": async () =>
+    (await import("@/purchasing/vendor/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_dashboard_GET": async () =>
+    (await import("@/purchasing/dashboard/route")).tools.GET as GenericHandlerBase,
+  "purchasing_order_create_POST": async () =>
+    (await import("@/purchasing/order/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_line_add_POST": async () =>
+    (await import("@/purchasing/order/line/add/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_line_remove_POST": async () =>
+    (await import("@/purchasing/order/line/remove/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_list_GET": async () =>
+    (await import("@/purchasing/order/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_order_poId_cancel_POST": async () =>
+    (await import("@/purchasing/order/[poId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_poId_confirm_POST": async () =>
+    (await import("@/purchasing/order/[poId]/confirm/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_poId_convert-to-bill_POST": async () =>
+    (await import("@/purchasing/order/[poId]/convert-to-bill/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_poId_get_GET": async () =>
+    (await import("@/purchasing/order/[poId]/get/route")).tools.GET as GenericHandlerBase,
+  "purchasing_order_poId_receive_POST": async () =>
+    (await import("@/purchasing/order/[poId]/receive/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_poId_send_POST": async () =>
+    (await import("@/purchasing/order/[poId]/send/route")).tools.POST as GenericHandlerBase,
+  "purchasing_order_poId_update_PATCH": async () =>
+    (await import("@/purchasing/order/[poId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "purchasing_sourcing_requisitions_create_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_requisitions_list_GET": async () =>
+    (await import("@/purchasing/sourcing/requisitions/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_requisitions_requisitionId_GET": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_requisitions_requisitionId_convert_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_requisitions_requisitionId_decide_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_create_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_list_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_rfqId_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_rfqId_award_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_rfqId_compare_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_rfqId_invite_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_rfqs_rfqId_quote_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/route")).tools.POST as GenericHandlerBase,
+  "purchasing_sourcing_vendor-performance_GET": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/route")).tools.GET as GenericHandlerBase,
+  "purchasing_sourcing_vendor-performance_rules_POST": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/rules/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor-price_create_POST": async () =>
+    (await import("@/purchasing/vendor-price/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor-price_list_GET": async () =>
+    (await import("@/purchasing/vendor-price/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_vendor-price_priceId_archive_POST": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/archive/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor-price_priceId_update_PATCH": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "purchasing_vendor_create_POST": async () =>
+    (await import("@/purchasing/vendor/create/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor_list_GET": async () =>
+    (await import("@/purchasing/vendor/list/route")).tools.GET as GenericHandlerBase,
+  "purchasing_vendor_vendorId_deactivate_POST": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/deactivate/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor_vendorId_get_GET": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/get/route")).tools.GET as GenericHandlerBase,
+  "purchasing_vendor_vendorId_mail-bindings_GET": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")).tools.GET as GenericHandlerBase,
+  "purchasing_vendor_vendorId_mail-bindings_POST": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")).tools.POST as GenericHandlerBase,
+  "purchasing_vendor_vendorId_mail-bindings_bindingId_DELETE": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")).tools.DELETE as GenericHandlerBase,
+  "purchasing_vendor_vendorId_mail-bindings_bindingId_PATCH": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")).tools.PATCH as GenericHandlerBase,
+  "purchasing_vendor_vendorId_update_PATCH": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "push": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/route")).tools.POST as GenericHandlerBase,
+  "ratio-history": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/route")).tools.GET as GenericHandlerBase,
+  "ratio-history-snapshot": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/snapshot/route")).tools.POST as GenericHandlerBase,
+  "re": async () =>
+    (await import("@/vibe/platforms/web/rebuild/route")).tools.POST as GenericHandlerBase,
+  "rebuild": async () =>
+    (await import("@/vibe/platforms/web/rebuild/route")).tools.POST as GenericHandlerBase,
+  "record-engagement": async () =>
+    (await import("@/leads/tracking/route")).tools.POST as GenericHandlerBase,
+  "record-referral-payout": async () =>
+    (await import("@/referral/admin/payouts/manual/route")).tools.POST as GenericHandlerBase,
+  "recurring-invoice-create": async () =>
+    (await import("@/payment/invoice/recurring/create/route")).tools.POST as GenericHandlerBase,
+  "recurring-invoice-toggle": async () =>
+    (await import("@/payment/invoice/recurring/[scheduleId]/toggle/route")).tools.POST as GenericHandlerBase,
+  "recurring-invoices": async () =>
+    (await import("@/payment/invoice/recurring/list/route")).tools.GET as GenericHandlerBase,
+  "recurring-invoices-run": async () =>
+    (await import("@/payment/invoice/recurring/run/route")).tools.POST as GenericHandlerBase,
+  "referral-code-bonus": async () =>
+    (await import("@/referral/admin/code-bonus/route")).tools.POST as GenericHandlerBase,
+  "referral-code-reassign": async () =>
+    (await import("@/referral/admin/code-reassign/route")).tools.POST as GenericHandlerBase,
+  "referral-code-report": async () =>
+    (await import("@/referral/admin/code/route")).tools.GET as GenericHandlerBase,
+  "referral-link-create": async () =>
+    (await import("@/referral/links/route")).tools.POST as GenericHandlerBase,
+  "referral-links": async () =>
+    (await import("@/referral/links/route")).tools.GET as GenericHandlerBase,
+  "referral-overview": async () =>
+    (await import("@/referral/admin/overview/route")).tools.GET as GenericHandlerBase,
+  "referral-stats": async () =>
+    (await import("@/referral/stats/route")).tools.GET as GenericHandlerBase,
+  "referral_POST": async () =>
+    (await import("@/referral/route")).tools.POST as GenericHandlerBase,
+  "referral_admin_code-bonus_POST": async () =>
+    (await import("@/referral/admin/code-bonus/route")).tools.POST as GenericHandlerBase,
+  "referral_admin_code-reassign_POST": async () =>
+    (await import("@/referral/admin/code-reassign/route")).tools.POST as GenericHandlerBase,
+  "referral_admin_code_GET": async () =>
+    (await import("@/referral/admin/code/route")).tools.GET as GenericHandlerBase,
+  "referral_admin_overview_GET": async () =>
+    (await import("@/referral/admin/overview/route")).tools.GET as GenericHandlerBase,
+  "referral_admin_payouts_GET": async () =>
+    (await import("@/referral/admin/payouts/route")).tools.GET as GenericHandlerBase,
+  "referral_admin_payouts_POST": async () =>
+    (await import("@/referral/admin/payouts/route")).tools.POST as GenericHandlerBase,
+  "referral_admin_payouts_manual_POST": async () =>
+    (await import("@/referral/admin/payouts/manual/route")).tools.POST as GenericHandlerBase,
+  "referral_codes_list_GET": async () =>
+    (await import("@/referral/codes/list/route")).tools.GET as GenericHandlerBase,
+  "referral_data-sources_referrals-codes-created_POST": async () =>
+    (await import("@/referral/data-sources/referrals-codes-created/route")).tools.POST as GenericHandlerBase,
+  "referral_data-sources_referrals-conversion-rate_POST": async () =>
+    (await import("@/referral/data-sources/referrals-conversion-rate/route")).tools.POST as GenericHandlerBase,
+  "referral_data-sources_referrals-earnings-volume_POST": async () =>
+    (await import("@/referral/data-sources/referrals-earnings-volume/route")).tools.POST as GenericHandlerBase,
+  "referral_data-sources_referrals-lead-clicks_POST": async () =>
+    (await import("@/referral/data-sources/referrals-lead-clicks/route")).tools.POST as GenericHandlerBase,
+  "referral_data-sources_referrals-payouts_POST": async () =>
+    (await import("@/referral/data-sources/referrals-payouts/route")).tools.POST as GenericHandlerBase,
+  "referral_data-sources_referrals-signups_POST": async () =>
+    (await import("@/referral/data-sources/referrals-signups/route")).tools.POST as GenericHandlerBase,
+  "referral_earnings_confirm_POST": async () =>
+    (await import("@/referral/earnings/confirm/route")).tools.POST as GenericHandlerBase,
+  "referral_earnings_list_GET": async () =>
+    (await import("@/referral/earnings/list/route")).tools.GET as GenericHandlerBase,
+  "referral_lead_current_GET": async () =>
+    (await import("@/referral/lead/current/route")).tools.GET as GenericHandlerBase,
+  "referral_links_GET": async () =>
+    (await import("@/referral/links/route")).tools.GET as GenericHandlerBase,
+  "referral_links_POST": async () =>
+    (await import("@/referral/links/route")).tools.POST as GenericHandlerBase,
+  "referral_payout_GET": async () =>
+    (await import("@/referral/payout/route")).tools.GET as GenericHandlerBase,
+  "referral_payout_POST": async () =>
+    (await import("@/referral/payout/route")).tools.POST as GenericHandlerBase,
+  "referral_stats_GET": async () =>
+    (await import("@/referral/stats/route")).tools.GET as GenericHandlerBase,
+  "referrals-codes-created": async () =>
+    (await import("@/referral/data-sources/referrals-codes-created/route")).tools.POST as GenericHandlerBase,
+  "referrals-conversion-rate": async () =>
+    (await import("@/referral/data-sources/referrals-conversion-rate/route")).tools.POST as GenericHandlerBase,
+  "referrals-earnings-volume": async () =>
+    (await import("@/referral/data-sources/referrals-earnings-volume/route")).tools.POST as GenericHandlerBase,
+  "referrals-lead-clicks": async () =>
+    (await import("@/referral/data-sources/referrals-lead-clicks/route")).tools.POST as GenericHandlerBase,
+  "referrals-payouts": async () =>
+    (await import("@/referral/data-sources/referrals-payouts/route")).tools.POST as GenericHandlerBase,
+  "referrals-signups": async () =>
+    (await import("@/referral/data-sources/referrals-signups/route")).tools.POST as GenericHandlerBase,
+  "refusal-index-leaderboard": async () =>
+    (await import("@/vibe/agent/refusal-index/leaderboard/route")).tools.GET as GenericHandlerBase,
+  "refusal-index-questions": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/route")).tools.GET as GenericHandlerBase,
+  "refusal-index-run": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/start/route")).tools.POST as GenericHandlerBase,
+  "refusal-index-runs": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/route")).tools.GET as GenericHandlerBase,
+  "release": async () =>
+    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
+  "remote-connect": async () =>
+    (await import("@/vibe/remote-connection/connect/route")).tools.POST as GenericHandlerBase,
+  "remote-connections": async () =>
+    (await import("@/vibe/remote-connection/list/route")).tools.GET as GenericHandlerBase,
+  "remote-disconnect": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.DELETE as GenericHandlerBase,
+  "remote-event-bridge": async () =>
+    (await import("@/vibe/realtime/remote-event-bridge/route")).tools.POST as GenericHandlerBase,
+  "remote-status": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.GET as GenericHandlerBase,
+  "rename-instance": async () =>
+    (await import("@/vibe/remote-connection/self/rename/route")).tools.PATCH as GenericHandlerBase,
+  "rename-self": async () =>
+    (await import("@/vibe/remote-connection/self/rename/route")).tools.PATCH as GenericHandlerBase,
+  "rename-thread": async () =>
+    (await import("@/vibe/agent/chat/threads/rename/route")).tools.PATCH as GenericHandlerBase,
+  "report-client-error": async () =>
+    (await import("@/vibe/logger/error-monitor/client-log/route")).tools.POST as GenericHandlerBase,
+  "report-web-vitals": async () =>
+    (await import("@/analytics/web-vitals/route")).tools.POST as GenericHandlerBase,
+  "resume-stream": async () =>
+    (await import("@/vibe/execute-tool/revival/route")).tools.POST as GenericHandlerBase,
+  "resume-when-done": async () =>
+    (await import("@/vibe/execute-tool/call-control/resume-when-done/route")).tools.POST as GenericHandlerBase,
+  "revenue-expense-forecast": async () =>
+    (await import("@/finance/ledger-trends/forecast/route")).tools.POST as GenericHandlerBase,
+  "revenue-report": async () =>
+    (await import("@/payment/analytics/revenue/route")).tools.GET as GenericHandlerBase,
+  "review-api-key-action": async () =>
+    (await import("@/api-keys/review/route")).tools.GET as GenericHandlerBase,
+  "revoke-credits": async () =>
+    (await import("@/credits/admin-revoke/route")).tools.POST as GenericHandlerBase,
+  "run-ai": async () =>
+    (await import("@/vibe/agent/ai-stream/run/route")).tools.POST as GenericHandlerBase,
+  "runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/route")).tools.POST as GenericHandlerBase,
+  "s": async () =>
+    (await import("@/vibe/platforms/web/start/route")).tools.POST as GenericHandlerBase,
+  "sales-commission-plan": async () =>
+    (await import("@/sales/commission/plan/route")).tools.POST as GenericHandlerBase,
+  "sales-commissions": async () =>
+    (await import("@/sales/commission/report/route")).tools.POST as GenericHandlerBase,
+  "sales-dashboard": async () =>
+    (await import("@/sales/dashboard/route")).tools.GET as GenericHandlerBase,
+  "sales-order": async () =>
+    (await import("@/sales/order/[orderId]/get/route")).tools.GET as GenericHandlerBase,
+  "sales-order-cancel": async () =>
+    (await import("@/sales/order/[orderId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "sales-order-confirm": async () =>
+    (await import("@/sales/order/[orderId]/confirm/route")).tools.POST as GenericHandlerBase,
+  "sales-order-create": async () =>
+    (await import("@/sales/order/create/route")).tools.POST as GenericHandlerBase,
+  "sales-order-deliver": async () =>
+    (await import("@/sales/order/[orderId]/deliver/route")).tools.POST as GenericHandlerBase,
+  "sales-order-invoice": async () =>
+    (await import("@/sales/order/[orderId]/invoice/route")).tools.POST as GenericHandlerBase,
+  "sales-order-line-add": async () =>
+    (await import("@/sales/order/[orderId]/lines/add/route")).tools.POST as GenericHandlerBase,
+  "sales-order-line-remove": async () =>
+    (await import("@/sales/order/[orderId]/lines/remove/route")).tools.POST as GenericHandlerBase,
+  "sales-order-update": async () =>
+    (await import("@/sales/order/[orderId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "sales-orders": async () =>
+    (await import("@/sales/order/list/route")).tools.GET as GenericHandlerBase,
+  "sales-pricelist": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/get/route")).tools.GET as GenericHandlerBase,
+  "sales-pricelist-archive": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/archive/route")).tools.POST as GenericHandlerBase,
+  "sales-pricelist-create": async () =>
+    (await import("@/sales/pricelist/create/route")).tools.POST as GenericHandlerBase,
+  "sales-pricelist-item-add": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/add/route")).tools.POST as GenericHandlerBase,
+  "sales-pricelist-item-remove": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/route")).tools.POST as GenericHandlerBase,
+  "sales-pricelist-update": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "sales-pricelists": async () =>
+    (await import("@/sales/pricelist/list/route")).tools.GET as GenericHandlerBase,
+  "sales-register": async () =>
+    (await import("@/sales/sale/list/route")).tools.GET as GenericHandlerBase,
+  "sales_commission_plan_POST": async () =>
+    (await import("@/sales/commission/plan/route")).tools.POST as GenericHandlerBase,
+  "sales_commission_report_POST": async () =>
+    (await import("@/sales/commission/report/route")).tools.POST as GenericHandlerBase,
+  "sales_dashboard_GET": async () =>
+    (await import("@/sales/dashboard/route")).tools.GET as GenericHandlerBase,
+  "sales_order_create_POST": async () =>
+    (await import("@/sales/order/create/route")).tools.POST as GenericHandlerBase,
+  "sales_order_list_GET": async () =>
+    (await import("@/sales/order/list/route")).tools.GET as GenericHandlerBase,
+  "sales_order_orderId_cancel_POST": async () =>
+    (await import("@/sales/order/[orderId]/cancel/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_confirm_POST": async () =>
+    (await import("@/sales/order/[orderId]/confirm/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_deliver_POST": async () =>
+    (await import("@/sales/order/[orderId]/deliver/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_get_GET": async () =>
+    (await import("@/sales/order/[orderId]/get/route")).tools.GET as GenericHandlerBase,
+  "sales_order_orderId_invoice_POST": async () =>
+    (await import("@/sales/order/[orderId]/invoice/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_lines_add_POST": async () =>
+    (await import("@/sales/order/[orderId]/lines/add/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_lines_remove_POST": async () =>
+    (await import("@/sales/order/[orderId]/lines/remove/route")).tools.POST as GenericHandlerBase,
+  "sales_order_orderId_update_PATCH": async () =>
+    (await import("@/sales/order/[orderId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "sales_pricelist_create_POST": async () =>
+    (await import("@/sales/pricelist/create/route")).tools.POST as GenericHandlerBase,
+  "sales_pricelist_list_GET": async () =>
+    (await import("@/sales/pricelist/list/route")).tools.GET as GenericHandlerBase,
+  "sales_pricelist_pricelistId_archive_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/archive/route")).tools.POST as GenericHandlerBase,
+  "sales_pricelist_pricelistId_get_GET": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/get/route")).tools.GET as GenericHandlerBase,
+  "sales_pricelist_pricelistId_item_add_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/add/route")).tools.POST as GenericHandlerBase,
+  "sales_pricelist_pricelistId_item_itemId_remove_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/route")).tools.POST as GenericHandlerBase,
+  "sales_pricelist_pricelistId_update_PATCH": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "sales_sale_list_GET": async () =>
+    (await import("@/sales/sale/list/route")).tools.GET as GenericHandlerBase,
+  "scale": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/route")).tools.POST as GenericHandlerBase,
+  "scale-replicas": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/route")).tools.POST as GenericHandlerBase,
+  "seed": async () =>
+    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
+  "self-instance-id": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/route")).tools.GET as GenericHandlerBase,
+  "seo_indexnow_POST": async () =>
+    (await import("@/seo/indexnow/route")).tools.POST as GenericHandlerBase,
+  "seo_summary_GET": async () =>
+    (await import("@/seo/summary/route")).tools.GET as GenericHandlerBase,
+  "sepa-collection": async () =>
+    (await import("@/payment/direct-debit/collection/route")).tools.POST as GenericHandlerBase,
+  "sepa-direct-debit": async () =>
+    (await import("@/payment/direct-debit/route")).tools.GET as GenericHandlerBase,
+  "sepa-mandate": async () =>
+    (await import("@/payment/direct-debit/mandate/route")).tools.POST as GenericHandlerBase,
+  "set-setting": async () =>
+    (await import("@/vibe/env/settings/route")).tools.PATCH as GenericHandlerBase,
+  "setup": async () =>
+    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
+  "setup:uninstall": async () =>
+    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
+  "setup:update": async () =>
+    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
+  "signup-bounce-sync": async () =>
+    (await import("@/user/public/signup/bounces/route")).tools.POST as GenericHandlerBase,
+  "signup-confirm": async () =>
+    (await import("@/user/public/signup/route")).tools.PATCH as GenericHandlerBase,
+  "skill-create": async () =>
+    (await import("@/vibe/agent/skills/create/route")).tools.POST as GenericHandlerBase,
+  "skill-delete": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "skill-export": async () =>
+    (await import("@/vibe/agent/skills/[id]/export/route")).tools.GET as GenericHandlerBase,
+  "skill-get": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.GET as GenericHandlerBase,
+  "skill-import": async () =>
+    (await import("@/vibe/agent/skills/import/route")).tools.POST as GenericHandlerBase,
+  "skill-import-card": async () =>
+    (await import("@/vibe/agent/skills/import/card/route")).tools.POST as GenericHandlerBase,
+  "skill-moderation": async () =>
+    (await import("@/vibe/agent/skills/moderation/route")).tools.GET as GenericHandlerBase,
+  "skill-publish": async () =>
+    (await import("@/vibe/agent/skills/[id]/publish/route")).tools.PATCH as GenericHandlerBase,
+  "skill-report": async () =>
+    (await import("@/vibe/agent/skills/[id]/report/route")).tools.POST as GenericHandlerBase,
+  "skill-update": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "skill-vote": async () =>
+    (await import("@/vibe/agent/skills/[id]/vote/route")).tools.POST as GenericHandlerBase,
+  "skills": async () =>
+    (await import("@/vibe/agent/skills/route")).tools.GET as GenericHandlerBase,
+  "sql": async () =>
+    (await import("@/vibe/database/sql/route")).tools.POST as GenericHandlerBase,
+  "ssh-connections-list": async () =>
+    (await import("@/ssh/connections/list/route")).tools.GET as GenericHandlerBase,
+  "ssh-mount": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.GET as GenericHandlerBase,
+  "ssh-mount-create": async () =>
+    (await import("@/ssh/connections/[id]/mounts/create/route")).tools.POST as GenericHandlerBase,
+  "ssh-mount-delete": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.DELETE as GenericHandlerBase,
+  "ssh-mount-list": async () =>
+    (await import("@/ssh/connections/[id]/mounts/list/route")).tools.GET as GenericHandlerBase,
+  "ssh-mount-update": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.PATCH as GenericHandlerBase,
+  "ssh_connections_create_POST": async () =>
+    (await import("@/ssh/connections/create/route")).tools.POST as GenericHandlerBase,
+  "ssh_connections_id_DELETE": async () =>
+    (await import("@/ssh/connections/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "ssh_connections_id_GET": async () =>
+    (await import("@/ssh/connections/[id]/route")).tools.GET as GenericHandlerBase,
+  "ssh_connections_id_PATCH": async () =>
+    (await import("@/ssh/connections/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "ssh_connections_id_mounts_create_POST": async () =>
+    (await import("@/ssh/connections/[id]/mounts/create/route")).tools.POST as GenericHandlerBase,
+  "ssh_connections_id_mounts_list_GET": async () =>
+    (await import("@/ssh/connections/[id]/mounts/list/route")).tools.GET as GenericHandlerBase,
+  "ssh_connections_id_mounts_mountId_DELETE": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.DELETE as GenericHandlerBase,
+  "ssh_connections_id_mounts_mountId_GET": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.GET as GenericHandlerBase,
+  "ssh_connections_id_mounts_mountId_PATCH": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/route")).tools.PATCH as GenericHandlerBase,
+  "ssh_connections_list_GET": async () =>
+    (await import("@/ssh/connections/list/route")).tools.GET as GenericHandlerBase,
+  "ssh_linux_users_create_POST": async () =>
+    (await import("@/ssh/linux/users/create/route")).tools.POST as GenericHandlerBase,
+  "ssh_linux_users_list_GET": async () =>
+    (await import("@/ssh/linux/users/list/route")).tools.GET as GenericHandlerBase,
+  "ssh_linux_users_username_DELETE": async () =>
+    (await import("@/ssh/linux/users/[username]/route")).tools.DELETE as GenericHandlerBase,
+  "stage": async () =>
+    (await import("@/vibe/tooling/vibe-stage/route")).tools.POST as GenericHandlerBase,
+  "stale-run-reaper": async () =>
+    (await import("@/vibe/agent/ai-stream/stale-runs/route")).tools.POST as GenericHandlerBase,
+  "start": async () =>
+    (await import("@/vibe/platforms/web/start/route")).tools.POST as GenericHandlerBase,
+  "status": async () =>
+    (await import("@/status/route")).tools.GET as GenericHandlerBase,
+  "status-incident-create": async () =>
+    (await import("@/status/incidents/route")).tools.POST as GenericHandlerBase,
+  "status-incident-update": async () =>
+    (await import("@/status/incidents/[incidentId]/route")).tools.POST as GenericHandlerBase,
+  "status-probe": async () =>
+    (await import("@/status/probe/route")).tools.POST as GenericHandlerBase,
+  "status_GET": async () =>
+    (await import("@/status/route")).tools.GET as GenericHandlerBase,
+  "status_incidents_POST": async () =>
+    (await import("@/status/incidents/route")).tools.POST as GenericHandlerBase,
+  "status_incidents_incidentId_POST": async () =>
+    (await import("@/status/incidents/[incidentId]/route")).tools.POST as GenericHandlerBase,
+  "status_probe_POST": async () =>
+    (await import("@/status/probe/route")).tools.POST as GenericHandlerBase,
+  "storage-cost": async () =>
+    (await import("@/finance/storage-usage/route")).tools.POST as GenericHandlerBase,
+  "storage-purge": async () =>
+    (await import("@/vibe/agent/chat/storage/storage-purge/route")).tools.POST as GenericHandlerBase,
+  "storage-usage": async () =>
+    (await import("@/finance/storage-usage/route")).tools.POST as GenericHandlerBase,
+  "stripe": async () =>
+    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
+  "stripe-cli": async () =>
+    (await import("@/payment/providers/stripe/cli/route")).tools.POST as GenericHandlerBase,
+  "stripe-prices-ensure": async () =>
+    (await import("@/payment/stripe-prices/route")).tools.POST as GenericHandlerBase,
+  "stt": async () =>
+    (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
+  "studio": async () =>
+    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
+  "studio-defaults": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/route")).tools.GET as GenericHandlerBase,
+  "studio-defaults-save": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/route")).tools.POST as GenericHandlerBase,
+  "subagent-run": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "subscribe": async () =>
+    (await import("@/newsletter/subscribe/route")).tools.POST as GenericHandlerBase,
+  "subscription-admin-list": async () =>
+    (await import("@/subscription/admin/list/route")).tools.GET as GenericHandlerBase,
+  "subscription-admin-purchases": async () =>
+    (await import("@/subscription/admin/purchases/route")).tools.GET as GenericHandlerBase,
+  "subscription-admin-referrals": async () =>
+    (await import("@/subscription/admin/referrals/route")).tools.GET as GenericHandlerBase,
+  "subscription-admin-stats": async () =>
+    (await import("@/subscription/admin/stats/route")).tools.GET as GenericHandlerBase,
+  "subscription-cancel": async () =>
+    (await import("@/subscription/cancel/route")).tools.DELETE as GenericHandlerBase,
+  "subscription-dashboard": async () =>
+    (await import("@/subscription/dashboard/route")).tools.GET as GenericHandlerBase,
+  "subscription-provider-switch": async () =>
+    (await import("@/subscription/provider-switch/route")).tools.GET as GenericHandlerBase,
+  "subscription-provider-switch-notify": async () =>
+    (await import("@/subscription/provider-switch/notify/route")).tools.POST as GenericHandlerBase,
+  "subscription-provider-switch-start": async () =>
+    (await import("@/subscription/provider-switch/route")).tools.POST as GenericHandlerBase,
+  "subscription-sync-stripe": async () =>
+    (await import("@/subscription/admin/sync-stripe/route")).tools.POST as GenericHandlerBase,
+  "subscription-update": async () =>
+    (await import("@/subscription/update/route")).tools.PUT as GenericHandlerBase,
+  "subscription_GET": async () =>
+    (await import("@/subscription/route")).tools.GET as GenericHandlerBase,
+  "subscription_admin_list_GET": async () =>
+    (await import("@/subscription/admin/list/route")).tools.GET as GenericHandlerBase,
+  "subscription_admin_purchases_GET": async () =>
+    (await import("@/subscription/admin/purchases/route")).tools.GET as GenericHandlerBase,
+  "subscription_admin_referrals_GET": async () =>
+    (await import("@/subscription/admin/referrals/route")).tools.GET as GenericHandlerBase,
+  "subscription_admin_referrals_POST": async () =>
+    (await import("@/subscription/admin/referrals/route")).tools.POST as GenericHandlerBase,
+  "subscription_admin_stats_GET": async () =>
+    (await import("@/subscription/admin/stats/route")).tools.GET as GenericHandlerBase,
+  "subscription_admin_sync-stripe_POST": async () =>
+    (await import("@/subscription/admin/sync-stripe/route")).tools.POST as GenericHandlerBase,
+  "subscription_cancel_DELETE": async () =>
+    (await import("@/subscription/cancel/route")).tools.DELETE as GenericHandlerBase,
+  "subscription_company_companyId_get_GET": async () =>
+    (await import("@/subscription/company/[companyId]/get/route")).tools.GET as GenericHandlerBase,
+  "subscription_company_companyId_list_GET": async () =>
+    (await import("@/subscription/company/[companyId]/list/route")).tools.GET as GenericHandlerBase,
+  "subscription_create_POST": async () =>
+    (await import("@/subscription/create/route")).tools.POST as GenericHandlerBase,
+  "subscription_dashboard_GET": async () =>
+    (await import("@/subscription/dashboard/route")).tools.GET as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-active_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-active/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-cancelled_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-cancelled/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-churned_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-churned/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-mrr_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-mrr/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-new_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-new/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-payment-failed_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-payment-failed/route")).tools.POST as GenericHandlerBase,
+  "subscription_data-sources_subscriptions-trialing_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-trialing/route")).tools.POST as GenericHandlerBase,
+  "subscription_provider-reconcile_POST": async () =>
+    (await import("@/subscription/provider-reconcile/route")).tools.POST as GenericHandlerBase,
+  "subscription_provider-switch_GET": async () =>
+    (await import("@/subscription/provider-switch/route")).tools.GET as GenericHandlerBase,
+  "subscription_provider-switch_POST": async () =>
+    (await import("@/subscription/provider-switch/route")).tools.POST as GenericHandlerBase,
+  "subscription_provider-switch_notify_POST": async () =>
+    (await import("@/subscription/provider-switch/notify/route")).tools.POST as GenericHandlerBase,
+  "subscription_update_PUT": async () =>
+    (await import("@/subscription/update/route")).tools.PUT as GenericHandlerBase,
+  "subscription_yearly-credits_POST": async () =>
+    (await import("@/subscription/yearly-credits/route")).tools.POST as GenericHandlerBase,
+  "subscription_yearly-credits_backfill_POST": async () =>
+    (await import("@/subscription/yearly-credits/backfill/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-active": async () =>
+    (await import("@/subscription/data-sources/subscriptions-active/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-cancelled": async () =>
+    (await import("@/subscription/data-sources/subscriptions-cancelled/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-churned": async () =>
+    (await import("@/subscription/data-sources/subscriptions-churned/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-mrr": async () =>
+    (await import("@/subscription/data-sources/subscriptions-mrr/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-new": async () =>
+    (await import("@/subscription/data-sources/subscriptions-new/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-payment-failed": async () =>
+    (await import("@/subscription/data-sources/subscriptions-payment-failed/route")).tools.POST as GenericHandlerBase,
+  "subscriptions-trialing": async () =>
+    (await import("@/subscription/data-sources/subscriptions-trialing/route")).tools.POST as GenericHandlerBase,
+  "supplier-costs-run": async () =>
+    (await import("@/finance/supplier-evidence/automation/route")).tools.POST as GenericHandlerBase,
+  "supplier-document-review-detail": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")).tools.GET as GenericHandlerBase,
+  "supplier-document-review-inbox": async () =>
+    (await import("@/finance/supplier-evidence/review/list/route")).tools.GET as GenericHandlerBase,
+  "supplier-document-review-intake": async () =>
+    (await import("@/finance/supplier-evidence/review/intake/route")).tools.POST as GenericHandlerBase,
+  "supplier-document-review-resolve": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "supplier-evidence": async () =>
+    (await import("@/finance/supplier-evidence/route")).tools.GET as GenericHandlerBase,
+  "supplier-evidence-record": async () =>
+    (await import("@/finance/supplier-evidence/route")).tools.POST as GenericHandlerBase,
+  "supplier-invoice-upload": async () =>
+    (await import("@/finance/supplier-evidence/upload/route")).tools.POST as GenericHandlerBase,
+  "support-thread": async () =>
+    (await import("@/contact/thread-attachment/route")).tools.GET as GenericHandlerBase,
+  "support-thread-cleanup": async () =>
+    (await import("@/contact/thread-attachment/cleanup/route")).tools.POST as GenericHandlerBase,
+  "support-ticket": async () =>
+    (await import("@/contact/tickets/[ticketId]/route")).tools.GET as GenericHandlerBase,
+  "support-ticket-admin": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/route")).tools.GET as GenericHandlerBase,
+  "support-ticket-admin-reply": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/reply/route")).tools.POST as GenericHandlerBase,
+  "support-ticket-admin-update": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/route")).tools.PATCH as GenericHandlerBase,
+  "support-ticket-reply": async () =>
+    (await import("@/contact/tickets/[ticketId]/reply/route")).tools.POST as GenericHandlerBase,
+  "support-ticket-resolve": async () =>
+    (await import("@/contact/tickets/[ticketId]/resolve/route")).tools.POST as GenericHandlerBase,
+  "support-tickets": async () =>
+    (await import("@/contact/tickets/list/route")).tools.GET as GenericHandlerBase,
+  "support-tickets-admin": async () =>
+    (await import("@/contact/tickets/admin/list/route")).tools.GET as GenericHandlerBase,
+  "support-tickets-auto-resolve": async () =>
+    (await import("@/contact/tickets/auto-resolve/route")).tools.POST as GenericHandlerBase,
+  "support-tickets-mail-intake": async () =>
+    (await import("@/contact/tickets/mail-intake/route")).tools.POST as GenericHandlerBase,
+  "support-tickets-mail-sync": async () =>
+    (await import("@/contact/tickets/mail-sync/route")).tools.POST as GenericHandlerBase,
+  "sync": async () =>
+    (await import("@/vibe/remote-connection/sync/route")).tools.POST as GenericHandlerBase,
+  "system-mail-inbox": async () =>
+    (await import("@/messenger/system-mailbox/inbox/route")).tools.GET as GenericHandlerBase,
+  "system-mail-read": async () =>
+    (await import("@/messenger/system-mailbox/message/route")).tools.GET as GenericHandlerBase,
+  "system-mail-report": async () =>
+    (await import("@/messenger/system-mailbox/report/route")).tools.POST as GenericHandlerBase,
+  "system-mail-send": async () =>
+    (await import("@/messenger/system-mailbox/send/route")).tools.POST as GenericHandlerBase,
+  "system-prompt-debug": async () =>
+    (await import("@/vibe/agent/ai-stream/system-prompt/debug/route")).tools.GET as GenericHandlerBase,
+  "system-settings": async () =>
+    (await import("@/vibe/env/settings/route")).tools.GET as GenericHandlerBase,
+  "system-status": async () =>
+    (await import("@/status/route")).tools.GET as GenericHandlerBase,
+  "t": async () =>
+    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
+  "task-budget-cap-set": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools.POST as GenericHandlerBase,
+  "task-budget-caps": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools.GET as GenericHandlerBase,
+  "task-cancel": async () =>
+    (await import("@/vibe/tasks/watchdog/cancel/route")).tools.POST as GenericHandlerBase,
+  "task-execute": async () =>
+    (await import("@/vibe/tasks/execute/route")).tools.POST as GenericHandlerBase,
+  "task-health": async () =>
+    (await import("@/vibe/tasks/watchdog/health/route")).tools.GET as GenericHandlerBase,
+  "task-health-series": async () =>
+    (await import("@/vibe/tasks/watchdog/data-sources/task-health/route")).tools.POST as GenericHandlerBase,
+  "task-list": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.GET as GenericHandlerBase,
+  "task-queue": async () =>
+    (await import("@/vibe/tasks/cron/queue/route")).tools.GET as GenericHandlerBase,
+  "task-runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/route")).tools.POST as GenericHandlerBase,
+  "task-watchdog-sweep": async () =>
+    (await import("@/vibe/tasks/watchdog/sweep/route")).tools.POST as GenericHandlerBase,
+  "tasks": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.GET as GenericHandlerBase,
+  "tasks:cron:stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/route")).tools.GET as GenericHandlerBase,
+  "tax-advances": async () =>
+    (await import("@/tax/advanced/advances/route")).tools.POST as GenericHandlerBase,
+  "tax-calendar": async () =>
+    (await import("@/tax/calendar/route")).tools.GET as GenericHandlerBase,
+  "tax-capital-goods-vat": async () =>
+    (await import("@/tax/advanced/capital-goods/route")).tools.POST as GenericHandlerBase,
+  "tax-compliance": async () =>
+    (await import("@/tax/compliance/route")).tools.GET as GenericHandlerBase,
+  "tax-ec-sales": async () =>
+    (await import("@/tax/ec-sales/route")).tools.GET as GenericHandlerBase,
+  "tax-ec-sales-xml": async () =>
+    (await import("@/tax/ec-sales/route")).tools.POST as GenericHandlerBase,
+  "tax-filing-action": async () =>
+    (await import("@/tax/filings/route")).tools.PATCH as GenericHandlerBase,
+  "tax-filing-draft": async () =>
+    (await import("@/tax/filings/route")).tools.POST as GenericHandlerBase,
+  "tax-filing-receipt": async () =>
+    (await import("@/tax/filings/original/route")).tools.GET as GenericHandlerBase,
+  "tax-filings": async () =>
+    (await import("@/tax/filings/route")).tools.GET as GenericHandlerBase,
+  "tax-income-return": async () =>
+    (await import("@/tax/income-return/route")).tools.POST as GenericHandlerBase,
+  "tax-oss": async () =>
+    (await import("@/tax/international/oss/route")).tools.POST as GenericHandlerBase,
+  "tax-rate-list": async () =>
+    (await import("@/tax/rate/list/route")).tools.GET as GenericHandlerBase,
+  "tax-record-add": async () =>
+    (await import("@/tax-records/route")).tools.POST as GenericHandlerBase,
+  "tax-record-method": async () =>
+    (await import("@/tax-records/method/route")).tools.POST as GenericHandlerBase,
+  "tax-records": async () =>
+    (await import("@/tax-records/route")).tools.GET as GenericHandlerBase,
+  "tax-records_GET": async () =>
+    (await import("@/tax-records/route")).tools.GET as GenericHandlerBase,
+  "tax-records_POST": async () =>
+    (await import("@/tax-records/route")).tools.POST as GenericHandlerBase,
+  "tax-records_method_POST": async () =>
+    (await import("@/tax-records/method/route")).tools.POST as GenericHandlerBase,
+  "tax-vat-coefficient": async () =>
+    (await import("@/tax/advanced/vat-coefficient/route")).tools.POST as GenericHandlerBase,
+  "tax-vat-return": async () =>
+    (await import("@/tax/vat-return/route")).tools.GET as GenericHandlerBase,
+  "tax-withholding": async () =>
+    (await import("@/tax/international/withholding/list/route")).tools.GET as GenericHandlerBase,
+  "tax-withholding-create": async () =>
+    (await import("@/tax/international/withholding/create/route")).tools.POST as GenericHandlerBase,
+  "tax_advanced_advances_POST": async () =>
+    (await import("@/tax/advanced/advances/route")).tools.POST as GenericHandlerBase,
+  "tax_advanced_capital-goods_POST": async () =>
+    (await import("@/tax/advanced/capital-goods/route")).tools.POST as GenericHandlerBase,
+  "tax_advanced_vat-coefficient_POST": async () =>
+    (await import("@/tax/advanced/vat-coefficient/route")).tools.POST as GenericHandlerBase,
+  "tax_calendar_GET": async () =>
+    (await import("@/tax/calendar/route")).tools.GET as GenericHandlerBase,
+  "tax_compliance_GET": async () =>
+    (await import("@/tax/compliance/route")).tools.GET as GenericHandlerBase,
+  "tax_ec-sales_GET": async () =>
+    (await import("@/tax/ec-sales/route")).tools.GET as GenericHandlerBase,
+  "tax_ec-sales_POST": async () =>
+    (await import("@/tax/ec-sales/route")).tools.POST as GenericHandlerBase,
+  "tax_filings_GET": async () =>
+    (await import("@/tax/filings/route")).tools.GET as GenericHandlerBase,
+  "tax_filings_PATCH": async () =>
+    (await import("@/tax/filings/route")).tools.PATCH as GenericHandlerBase,
+  "tax_filings_POST": async () =>
+    (await import("@/tax/filings/route")).tools.POST as GenericHandlerBase,
+  "tax_filings_original_GET": async () =>
+    (await import("@/tax/filings/original/route")).tools.GET as GenericHandlerBase,
+  "tax_income-return_POST": async () =>
+    (await import("@/tax/income-return/route")).tools.POST as GenericHandlerBase,
+  "tax_international_oss_POST": async () =>
+    (await import("@/tax/international/oss/route")).tools.POST as GenericHandlerBase,
+  "tax_international_withholding_create_POST": async () =>
+    (await import("@/tax/international/withholding/create/route")).tools.POST as GenericHandlerBase,
+  "tax_international_withholding_list_GET": async () =>
+    (await import("@/tax/international/withholding/list/route")).tools.GET as GenericHandlerBase,
+  "tax_international_withholding_recordId_remit_POST": async () =>
+    (await import("@/tax/international/withholding/[recordId]/remit/route")).tools.POST as GenericHandlerBase,
+  "tax_rate_create_POST": async () =>
+    (await import("@/tax/rate/create/route")).tools.POST as GenericHandlerBase,
+  "tax_rate_list_GET": async () =>
+    (await import("@/tax/rate/list/route")).tools.GET as GenericHandlerBase,
+  "tax_rate_rateId_delete_POST": async () =>
+    (await import("@/tax/rate/[rateId]/delete/route")).tools.POST as GenericHandlerBase,
+  "tax_rate_rateId_update_PATCH": async () =>
+    (await import("@/tax/rate/[rateId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "tax_regime_GET": async () =>
+    (await import("@/tax/regime/route")).tools.GET as GenericHandlerBase,
+  "tax_regime_POST": async () =>
+    (await import("@/tax/regime/route")).tools.POST as GenericHandlerBase,
+  "tax_report_GET": async () =>
+    (await import("@/tax/report/route")).tools.GET as GenericHandlerBase,
+  "tax_vat-return_GET": async () =>
+    (await import("@/tax/vat-return/route")).tools.GET as GenericHandlerBase,
+  "test": async () =>
+    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
+  "text-to-speech": async () =>
+    (await import("@/vibe/agent/text-to-speech/route")).tools.POST as GenericHandlerBase,
+  "thread-export": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/export/route")).tools.GET as GenericHandlerBase,
+  "thread-files": async () =>
+    (await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/route")).tools.GET as GenericHandlerBase,
+  "thread-media-list": async () =>
+    (await import("@/vibe/agent/chat/threads/media/route")).tools.GET as GenericHandlerBase,
+  "thread-messages": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/route")).tools.GET as GenericHandlerBase,
+  "thread-orphan-sweep": async () =>
+    (await import("@/vibe/agent/chat/storage/thread-orphan-sweep/route")).tools.POST as GenericHandlerBase,
+  "thread-report": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/report/route")).tools.POST as GenericHandlerBase,
+  "thread-share-links": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")).tools.GET as GenericHandlerBase,
+  "timesheets": async () =>
+    (await import("@/projects/timesheet/list/route")).tools.GET as GenericHandlerBase,
+  "tool-help": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "tools:list": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "track-click": async () =>
+    (await import("@/leads/tracking/route")).tools.GET as GenericHandlerBase,
+  "track-engagement": async () =>
+    (await import("@/leads/tracking/route")).tools.POST as GenericHandlerBase,
+  "transcribe_audio": async () =>
+    (await import("@/vibe/agent/speech-to-text/route")).tools.POST as GenericHandlerBase,
+  "travel-order-create": async () =>
+    (await import("@/expenses/travel/orders/create/route")).tools.POST as GenericHandlerBase,
+  "travel-orders": async () =>
+    (await import("@/expenses/travel/orders/list/route")).tools.GET as GenericHandlerBase,
+  "treasury-debt-create": async () =>
+    (await import("@/finance/treasury/debt/create/route")).tools.POST as GenericHandlerBase,
+  "treasury-debt-list": async () =>
+    (await import("@/finance/treasury/debt/list/route")).tools.GET as GenericHandlerBase,
+  "treasury-debt-post-instalment": async () =>
+    (await import("@/finance/treasury/debt/[facilityId]/post-instalment/route")).tools.POST as GenericHandlerBase,
+  "two-factor": async () =>
+    (await import("@/user/private/me/two-factor/route")).tools.POST as GenericHandlerBase,
+  "unbottled-login": async () =>
+    (await import("@/vibe/env/settings/route")).tools.POST as GenericHandlerBase,
+  "uncensored-consent": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.GET as GenericHandlerBase,
+  "uncensored-consent-agree": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.POST as GenericHandlerBase,
+  "uncensored-consent-withdraw": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.DELETE as GenericHandlerBase,
+  "unified-runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/route")).tools.POST as GenericHandlerBase,
+  "uninstall": async () =>
+    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
+  "unsubscribe": async () =>
+    (await import("@/newsletter/unsubscribe/route")).tools.POST as GenericHandlerBase,
+  "update": async () =>
+    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
+  "update-error-log": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/route")).tools.PATCH as GenericHandlerBase,
+  "update-model-prices": async () =>
+    (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
+  "update-subscription": async () =>
+    (await import("@/subscription/update/route")).tools.PUT as GenericHandlerBase,
+  "upscale_image": async () =>
+    (await import("@/vibe/agent/image-upscale/route")).tools.POST as GenericHandlerBase,
+  "user-delete": async () =>
+    (await import("@/users/user/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "user-export": async () =>
+    (await import("@/user/private/me/export/route")).tools.GET as GenericHandlerBase,
+  "user-me": async () =>
+    (await import("@/user/private/me/route")).tools.GET as GenericHandlerBase,
+  "user-role-add": async () =>
+    (await import("@/users/user/[id]/roles/route")).tools.POST as GenericHandlerBase,
+  "user-role-remove": async () =>
+    (await import("@/users/user/[id]/roles/route")).tools.DELETE as GenericHandlerBase,
+  "user-sessions": async () =>
+    (await import("@/user/private/sessions/route")).tools.GET as GenericHandlerBase,
+  "user-update": async () =>
+    (await import("@/users/user/[id]/route")).tools.PUT as GenericHandlerBase,
+  "user-view": async () =>
+    (await import("@/users/user/[id]/route")).tools.GET as GenericHandlerBase,
+  "user_data-sources_users-active-total_POST": async () =>
+    (await import("@/user/data-sources/users-active-total/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-banned_POST": async () =>
+    (await import("@/user/data-sources/users-banned/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-email-verified_POST": async () =>
+    (await import("@/user/data-sources/users-email-verified/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-login-attempts-failed_POST": async () =>
+    (await import("@/user/data-sources/users-login-attempts-failed/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-login-attempts-total_POST": async () =>
+    (await import("@/user/data-sources/users-login-attempts-total/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-marketing-consent_POST": async () =>
+    (await import("@/user/data-sources/users-marketing-consent/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-registered_POST": async () =>
+    (await import("@/user/data-sources/users-registered/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-two-fa-enabled_POST": async () =>
+    (await import("@/user/data-sources/users-two-fa-enabled/route")).tools.POST as GenericHandlerBase,
+  "user_data-sources_users-with-stripe_POST": async () =>
+    (await import("@/user/data-sources/users-with-stripe/route")).tools.POST as GenericHandlerBase,
+  "user_private_logout_POST": async () =>
+    (await import("@/user/private/logout/route")).tools.POST as GenericHandlerBase,
+  "user_private_me_DELETE": async () =>
+    (await import("@/user/private/me/route")).tools.DELETE as GenericHandlerBase,
+  "user_private_me_GET": async () =>
+    (await import("@/user/private/me/route")).tools.GET as GenericHandlerBase,
+  "user_private_me_POST": async () =>
+    (await import("@/user/private/me/route")).tools.POST as GenericHandlerBase,
+  "user_private_me_addresses_GET": async () =>
+    (await import("@/user/private/me/addresses/route")).tools.GET as GenericHandlerBase,
+  "user_private_me_addresses_POST": async () =>
+    (await import("@/user/private/me/addresses/route")).tools.POST as GenericHandlerBase,
+  "user_private_me_addresses_addressId_DELETE": async () =>
+    (await import("@/user/private/me/addresses/[addressId]/route")).tools.DELETE as GenericHandlerBase,
+  "user_private_me_addresses_addressId_PATCH": async () =>
+    (await import("@/user/private/me/addresses/[addressId]/route")).tools.PATCH as GenericHandlerBase,
+  "user_private_me_avatar_DELETE": async () =>
+    (await import("@/user/private/me/avatar/route")).tools.DELETE as GenericHandlerBase,
+  "user_private_me_avatar_POST": async () =>
+    (await import("@/user/private/me/avatar/route")).tools.POST as GenericHandlerBase,
+  "user_private_me_export_GET": async () =>
+    (await import("@/user/private/me/export/route")).tools.GET as GenericHandlerBase,
+  "user_private_me_password_POST": async () =>
+    (await import("@/user/private/me/password/route")).tools.POST as GenericHandlerBase,
+  "user_private_me_two-factor_POST": async () =>
+    (await import("@/user/private/me/two-factor/route")).tools.POST as GenericHandlerBase,
+  "user_private_sessions_GET": async () =>
+    (await import("@/user/private/sessions/route")).tools.GET as GenericHandlerBase,
+  "user_private_sessions_POST": async () =>
+    (await import("@/user/private/sessions/route")).tools.POST as GenericHandlerBase,
+  "user_private_sessions_id_DELETE": async () =>
+    (await import("@/user/private/sessions/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "user_public_creator_userId_GET": async () =>
+    (await import("@/user/public/creator/[userId]/route")).tools.GET as GenericHandlerBase,
+  "user_public_login_POST": async () =>
+    (await import("@/user/public/login/route")).tools.POST as GenericHandlerBase,
+  "user_public_login_options_GET": async () =>
+    (await import("@/user/public/login/options/route")).tools.GET as GenericHandlerBase,
+  "user_public_reset-password_confirm_POST": async () =>
+    (await import("@/user/public/reset-password/confirm/route")).tools.POST as GenericHandlerBase,
+  "user_public_reset-password_request_POST": async () =>
+    (await import("@/user/public/reset-password/request/route")).tools.POST as GenericHandlerBase,
+  "user_public_reset-password_validate_GET": async () =>
+    (await import("@/user/public/reset-password/validate/route")).tools.GET as GenericHandlerBase,
+  "user_public_signup_PATCH": async () =>
+    (await import("@/user/public/signup/route")).tools.PATCH as GenericHandlerBase,
+  "user_public_signup_POST": async () =>
+    (await import("@/user/public/signup/route")).tools.POST as GenericHandlerBase,
+  "user_public_signup_bounces_POST": async () =>
+    (await import("@/user/public/signup/bounces/route")).tools.POST as GenericHandlerBase,
+  "user_public_verify-email_POST": async () =>
+    (await import("@/user/public/verify-email/route")).tools.POST as GenericHandlerBase,
+  "user_session-cleanup_POST": async () =>
+    (await import("@/user/session-cleanup/route")).tools.POST as GenericHandlerBase,
+  "user_signup-reminder_POST": async () =>
+    (await import("@/user/signup-reminder/route")).tools.POST as GenericHandlerBase,
+  "user_verify-email-reminder_POST": async () =>
+    (await import("@/user/verify-email-reminder/route")).tools.POST as GenericHandlerBase,
+  "users-active-total": async () =>
+    (await import("@/user/data-sources/users-active-total/route")).tools.POST as GenericHandlerBase,
+  "users-admin-summary": async () =>
+    (await import("@/users/summary/route")).tools.GET as GenericHandlerBase,
+  "users-banned": async () =>
+    (await import("@/user/data-sources/users-banned/route")).tools.POST as GenericHandlerBase,
+  "users-create": async () =>
+    (await import("@/users/create/route")).tools.POST as GenericHandlerBase,
+  "users-email-verified": async () =>
+    (await import("@/user/data-sources/users-email-verified/route")).tools.POST as GenericHandlerBase,
+  "users-list": async () =>
+    (await import("@/users/list/route")).tools.GET as GenericHandlerBase,
+  "users-login-attempts-failed": async () =>
+    (await import("@/user/data-sources/users-login-attempts-failed/route")).tools.POST as GenericHandlerBase,
+  "users-login-attempts-total": async () =>
+    (await import("@/user/data-sources/users-login-attempts-total/route")).tools.POST as GenericHandlerBase,
+  "users-marketing-consent": async () =>
+    (await import("@/user/data-sources/users-marketing-consent/route")).tools.POST as GenericHandlerBase,
+  "users-registered": async () =>
+    (await import("@/user/data-sources/users-registered/route")).tools.POST as GenericHandlerBase,
+  "users-stats": async () =>
+    (await import("@/users/stats/route")).tools.GET as GenericHandlerBase,
+  "users-two-fa-enabled": async () =>
+    (await import("@/user/data-sources/users-two-fa-enabled/route")).tools.POST as GenericHandlerBase,
+  "users-view": async () =>
+    (await import("@/users/view/route")).tools.GET as GenericHandlerBase,
+  "users-with-stripe": async () =>
+    (await import("@/user/data-sources/users-with-stripe/route")).tools.POST as GenericHandlerBase,
+  "users_create_POST": async () =>
+    (await import("@/users/create/route")).tools.POST as GenericHandlerBase,
+  "users_list_GET": async () =>
+    (await import("@/users/list/route")).tools.GET as GenericHandlerBase,
+  "users_stats_GET": async () =>
+    (await import("@/users/stats/route")).tools.GET as GenericHandlerBase,
+  "users_summary_GET": async () =>
+    (await import("@/users/summary/route")).tools.GET as GenericHandlerBase,
+  "users_user_id_DELETE": async () =>
+    (await import("@/users/user/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "users_user_id_GET": async () =>
+    (await import("@/users/user/[id]/route")).tools.GET as GenericHandlerBase,
+  "users_user_id_PUT": async () =>
+    (await import("@/users/user/[id]/route")).tools.PUT as GenericHandlerBase,
+  "users_user_id_roles_DELETE": async () =>
+    (await import("@/users/user/[id]/roles/route")).tools.DELETE as GenericHandlerBase,
+  "users_user_id_roles_POST": async () =>
+    (await import("@/users/user/[id]/roles/route")).tools.POST as GenericHandlerBase,
+  "users_view_GET": async () =>
+    (await import("@/users/view/route")).tools.GET as GenericHandlerBase,
+  "v1-audio-speech": async () =>
+    (await import("@/v1/audio/speech/route")).tools.POST as GenericHandlerBase,
+  "v1-audio-transcriptions": async () =>
+    (await import("@/v1/audio/transcriptions/route")).tools.POST as GenericHandlerBase,
+  "v1-audio-translations": async () =>
+    (await import("@/v1/audio/translations/route")).tools.POST as GenericHandlerBase,
+  "v1-chat-completions": async () =>
+    (await import("@/v1/chat/completions/route")).tools.POST as GenericHandlerBase,
+  "v1-embeddings": async () =>
+    (await import("@/v1/embeddings/route")).tools.POST as GenericHandlerBase,
+  "v1-images-edits": async () =>
+    (await import("@/v1/images/edits/route")).tools.POST as GenericHandlerBase,
+  "v1-images-generations": async () =>
+    (await import("@/v1/images/generations/route")).tools.POST as GenericHandlerBase,
+  "v1-media-file": async () =>
+    (await import("@/v1/media/[threadId]/[filename]/route")).tools.GET as GenericHandlerBase,
+  "v1-messages": async () =>
+    (await import("@/v1/messages/route")).tools.POST as GenericHandlerBase,
+  "v1-messages-count-tokens": async () =>
+    (await import("@/v1/messages/[action]/route")).tools.POST as GenericHandlerBase,
+  "v1-models": async () =>
+    (await import("@/v1/models/route")).tools.GET as GenericHandlerBase,
+  "v1-music": async () =>
+    (await import("@/v1/music/route")).tools.POST as GenericHandlerBase,
+  "v1-music-content": async () =>
+    (await import("@/v1/music/[id]/content/route")).tools.GET as GenericHandlerBase,
+  "v1-music-job": async () =>
+    (await import("@/v1/music/[id]/route")).tools.GET as GenericHandlerBase,
+  "v1-request-outcomes": async () =>
+    (await import("@/analytics/api-reliability/route")).tools.GET as GenericHandlerBase,
+  "v1-responses": async () =>
+    (await import("@/v1/responses/route")).tools.POST as GenericHandlerBase,
+  "v1-video": async () =>
+    (await import("@/v1/videos/[id]/route")).tools.GET as GenericHandlerBase,
+  "v1-video-content": async () =>
+    (await import("@/v1/videos/[id]/content/route")).tools.GET as GenericHandlerBase,
+  "v1-videos": async () =>
+    (await import("@/v1/videos/route")).tools.POST as GenericHandlerBase,
+  "v1_audio_speech_POST": async () =>
+    (await import("@/v1/audio/speech/route")).tools.POST as GenericHandlerBase,
+  "v1_audio_transcriptions_POST": async () =>
+    (await import("@/v1/audio/transcriptions/route")).tools.POST as GenericHandlerBase,
+  "v1_audio_translations_POST": async () =>
+    (await import("@/v1/audio/translations/route")).tools.POST as GenericHandlerBase,
+  "v1_chat_completions_POST": async () =>
+    (await import("@/v1/chat/completions/route")).tools.POST as GenericHandlerBase,
+  "v1_embeddings_POST": async () =>
+    (await import("@/v1/embeddings/route")).tools.POST as GenericHandlerBase,
+  "v1_images_edits_POST": async () =>
+    (await import("@/v1/images/edits/route")).tools.POST as GenericHandlerBase,
+  "v1_images_generations_POST": async () =>
+    (await import("@/v1/images/generations/route")).tools.POST as GenericHandlerBase,
+  "v1_media_threadId_filename_GET": async () =>
+    (await import("@/v1/media/[threadId]/[filename]/route")).tools.GET as GenericHandlerBase,
+  "v1_messages_POST": async () =>
+    (await import("@/v1/messages/route")).tools.POST as GenericHandlerBase,
+  "v1_messages_action_POST": async () =>
+    (await import("@/v1/messages/[action]/route")).tools.POST as GenericHandlerBase,
+  "v1_models_GET": async () =>
+    (await import("@/v1/models/route")).tools.GET as GenericHandlerBase,
+  "v1_music_POST": async () =>
+    (await import("@/v1/music/route")).tools.POST as GenericHandlerBase,
+  "v1_music_id_GET": async () =>
+    (await import("@/v1/music/[id]/route")).tools.GET as GenericHandlerBase,
+  "v1_music_id_content_GET": async () =>
+    (await import("@/v1/music/[id]/content/route")).tools.GET as GenericHandlerBase,
+  "v1_responses_POST": async () =>
+    (await import("@/v1/responses/route")).tools.POST as GenericHandlerBase,
+  "v1_videos_POST": async () =>
+    (await import("@/v1/videos/route")).tools.POST as GenericHandlerBase,
+  "v1_videos_id_GET": async () =>
+    (await import("@/v1/videos/[id]/route")).tools.GET as GenericHandlerBase,
+  "v1_videos_id_content_GET": async () =>
+    (await import("@/v1/videos/[id]/content/route")).tools.GET as GenericHandlerBase,
+  "vehicle-logbook": async () =>
+    (await import("@/expenses/travel/logbook/list/route")).tools.GET as GenericHandlerBase,
+  "vehicle-trip-add": async () =>
+    (await import("@/expenses/travel/logbook/add/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-allocate": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/allocate/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-allocation-reverse": async () =>
+    (await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-create": async () =>
+    (await import("@/payment/vendor-credit/create/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-get": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/get/route")).tools.GET as GenericHandlerBase,
+  "vendor-credit-line-add": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/add/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-line-remove": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-notes": async () =>
+    (await import("@/payment/vendor-credit/list/route")).tools.GET as GenericHandlerBase,
+  "vendor-credit-post": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/post/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-refund": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/refund/route")).tools.POST as GenericHandlerBase,
+  "vendor-credit-update": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "vendor-credit-void": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/void/route")).tools.POST as GenericHandlerBase,
+  "verify-credit-grant": async () =>
+    (await import("@/credits/admin-add/route")).tools.GET as GenericHandlerBase,
+  "verify-email": async () =>
+    (await import("@/user/public/verify-email/route")).tools.POST as GenericHandlerBase,
+  "vibe-frame-mount": async () =>
+    (await import("@/vibe/platforms/vibe-frame/mount/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-bollinger": async () =>
+    (await import("@/analytics/indicators/bollinger/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-clamp": async () =>
+    (await import("@/analytics/indicators/clamp/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-delta": async () =>
+    (await import("@/analytics/indicators/delta/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-ema": async () =>
+    (await import("@/analytics/indicators/ema/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-and": async () =>
+    (await import("@/analytics/evaluators/and/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-crossover": async () =>
+    (await import("@/analytics/evaluators/crossover/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-drop": async () =>
+    (await import("@/analytics/evaluators/drop/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-not": async () =>
+    (await import("@/analytics/evaluators/not/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-or": async () =>
+    (await import("@/analytics/evaluators/or/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-script": async () =>
+    (await import("@/analytics/evaluators/script/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-evaluator-threshold": async () =>
+    (await import("@/analytics/evaluators/threshold/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-graphs": async () =>
+    (await import("@/vibe/dataflow/graphs/route")).tools.GET as GenericHandlerBase,
+  "vibe-sense-macd": async () =>
+    (await import("@/analytics/indicators/macd/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-rsi": async () =>
+    (await import("@/analytics/indicators/rsi/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-run-config": async () =>
+    (await import("@/vibe/dataflow/run-config/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-transformer-field-pick": async () =>
+    (await import("@/analytics/transformers/field-pick/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-transformer-json-path": async () =>
+    (await import("@/analytics/transformers/json-path/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-transformer-merge": async () =>
+    (await import("@/analytics/transformers/merge/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-transformer-ratio": async () =>
+    (await import("@/analytics/transformers/ratio/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-transformer-script": async () =>
+    (await import("@/analytics/transformers/script/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-window-avg": async () =>
+    (await import("@/analytics/indicators/window-avg/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-window-max": async () =>
+    (await import("@/analytics/indicators/window-max/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-window-min": async () =>
+    (await import("@/analytics/indicators/window-min/route")).tools.POST as GenericHandlerBase,
+  "vibe-sense-window-sum": async () =>
+    (await import("@/analytics/indicators/window-sum/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_cancel_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/cancel/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_provider-costs_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/provider-costs/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_run_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/run/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_stale-runs_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/stale-runs/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_stream_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/stream/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_ai-stream_system-prompt_debug_GET": async () =>
+    (await import("@/vibe/agent/ai-stream/system-prompt/debug/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_ai-stream_ws-provider_models_GET": async () =>
+    (await import("@/vibe/agent/ai-stream/ws-provider/models/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_audio-concat_POST": async () =>
+    (await import("@/vibe/agent/audio-concat/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-downvotes-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-errors-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-errors-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-memories-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-memories-created/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-messages-by-ai_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-messages-by-user_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-messages-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-messages-with-attachments_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-share-links-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-share-links-created/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-threads-active-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-threads-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-created/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-tool-calls-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-unique-users_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-unique-users/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_data-sources_chat-upvotes-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_folder-contents_rootFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_rootFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_rootFolderId_create_POST": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/create/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_folders_rootFolderId_root-permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_move_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_permissions_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_files_POST": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_files_fileId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_rename_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_folders_subfolders_subFolderId_update_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_moderation_GET": async () =>
+    (await import("@/vibe/agent/chat/moderation/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_moderation_PATCH": async () =>
+    (await import("@/vibe/agent/chat/moderation/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_public-feed_GET": async () =>
+    (await import("@/vibe/agent/chat/public-feed/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_public-feed_post_POST": async () =>
+    (await import("@/vibe/agent/chat/public-feed/post/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_settings_GET": async () =>
+    (await import("@/vibe/agent/chat/settings/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_settings_POST": async () =>
+    (await import("@/vibe/agent/chat/settings/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_storage_guest-media-cleanup_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/guest-media-cleanup/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_storage_storage-purge_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/storage-purge/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_storage_thread-orphan-sweep_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/thread-orphan-sweep/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_files_threadId_filename_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_import_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/import/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_media_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/media/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_rename_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/rename/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_threads_search-messages_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/search-messages/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_search-threads_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/search-threads/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_export_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/export/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_messageId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_messageId_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_messageId_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/vote/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_path_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/path/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_messages_search_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/search/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/permissions/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_permissions_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/permissions/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_report_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/report/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_share-links_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_share-links_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_share-links_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_chat_threads_threadId_share-links_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_follow_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/follow/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_interrupt_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_list_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/list/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_say_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/say/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_coding-agent_usage_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/usage/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_delete_DELETE": async () =>
+    (await import("@/vibe/agent/cortex/delete/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_cortex_edit_PATCH": async () =>
+    (await import("@/vibe/agent/cortex/edit/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_cortex_embeddings_backfill_POST": async () =>
+    (await import("@/vibe/agent/cortex/embeddings/backfill/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_exec_POST": async () =>
+    (await import("@/vibe/agent/cortex/exec/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_list_GET": async () =>
+    (await import("@/vibe/agent/cortex/list/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_mkdir_POST": async () =>
+    (await import("@/vibe/agent/cortex/mkdir/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_move_POST": async () =>
+    (await import("@/vibe/agent/cortex/move/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_read_GET": async () =>
+    (await import("@/vibe/agent/cortex/read/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_revert_POST": async () =>
+    (await import("@/vibe/agent/cortex/revert/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_revisions_GET": async () =>
+    (await import("@/vibe/agent/cortex/revisions/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_revisions_restore_POST": async () =>
+    (await import("@/vibe/agent/cortex/revisions/restore/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_revisions_view_GET": async () =>
+    (await import("@/vibe/agent/cortex/revisions/view/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_save-media_POST": async () =>
+    (await import("@/vibe/agent/cortex/save-media/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_cortex_search_GET": async () =>
+    (await import("@/vibe/agent/cortex/search/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_terminals_GET": async () =>
+    (await import("@/vibe/agent/cortex/terminals/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_tree_GET": async () =>
+    (await import("@/vibe/agent/cortex/tree/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_cortex_write_POST": async () =>
+    (await import("@/vibe/agent/cortex/write/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_describe-audio_POST": async () =>
+    (await import("@/vibe/agent/describe-audio/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_describe-image_POST": async () =>
+    (await import("@/vibe/agent/describe-image/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_describe-video_POST": async () =>
+    (await import("@/vibe/agent/describe-video/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_fetch-url-content_GET": async () =>
+    (await import("@/vibe/agent/fetch-url-content/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_fetch-url-content_cleanup_POST": async () =>
+    (await import("@/vibe/agent/fetch-url-content/cleanup/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_image-audio-video_POST": async () =>
+    (await import("@/vibe/agent/image-audio-video/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_image-concat_POST": async () =>
+    (await import("@/vibe/agent/image-concat/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_image-crop_POST": async () =>
+    (await import("@/vibe/agent/image-crop/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_image-generation_POST": async () =>
+    (await import("@/vibe/agent/image-generation/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_image-upscale_POST": async () =>
+    (await import("@/vibe/agent/image-upscale/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_media-studio_defaults_GET": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_media-studio_defaults_POST": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_media-studio_history_DELETE": async () =>
+    (await import("@/vibe/agent/media-studio/history/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_media-studio_history_GET": async () =>
+    (await import("@/vibe/agent/media-studio/history/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_models_list_GET": async () =>
+    (await import("@/vibe/agent/models/list/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_models_model-catalog-scan_GET": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_models_model-catalog-scan_POST": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_models_model-prices_GET": async () =>
+    (await import("@/vibe/agent/models/model-prices/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_models_uncensored-consent_DELETE": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_models_uncensored-consent_GET": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_models_uncensored-consent_POST": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_music-generation_POST": async () =>
+    (await import("@/vibe/agent/music-generation/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_refusal-index_leaderboard_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/leaderboard/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_refusal-index_model_modelId_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/model/[modelId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_refusal-index_questions_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_refusal-index_questions_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_refusal-index_questions_id_DELETE": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_refusal-index_questions_id_PATCH": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_refusal-index_runs_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_refusal-index_runs_id_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/[id]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_refusal-index_runs_start_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/start/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_refusal-index_samples_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/samples/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_GET": async () =>
+    (await import("@/vibe/agent/skills/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_create_POST": async () =>
+    (await import("@/vibe/agent/skills/create/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_favorites_GET": async () =>
+    (await import("@/vibe/agent/skills/favorites/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_favorites_create_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/create/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_favorites_delete-batch_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/delete-batch/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_favorites_id_DELETE": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_skills_favorites_id_GET": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_favorites_id_PATCH": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_skills_favorites_reorder_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/reorder/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_id_DELETE": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_skills_id_GET": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_id_PATCH": async () =>
+    (await import("@/vibe/agent/skills/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_skills_id_export_GET": async () =>
+    (await import("@/vibe/agent/skills/[id]/export/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_id_publish_PATCH": async () =>
+    (await import("@/vibe/agent/skills/[id]/publish/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_skills_id_report_POST": async () =>
+    (await import("@/vibe/agent/skills/[id]/report/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_id_vote_POST": async () =>
+    (await import("@/vibe/agent/skills/[id]/vote/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_import_POST": async () =>
+    (await import("@/vibe/agent/skills/import/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_import_card_POST": async () =>
+    (await import("@/vibe/agent/skills/import/card/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_skills_moderation_GET": async () =>
+    (await import("@/vibe/agent/skills/moderation/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_skills_moderation_PATCH": async () =>
+    (await import("@/vibe/agent/skills/moderation/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_sound-effects_POST": async () =>
+    (await import("@/vibe/agent/sound-effects/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_speech-to-text_POST": async () =>
+    (await import("@/vibe/agent/speech-to-text/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_speech-to-text_hotkey_POST": async () =>
+    (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_summary_GET": async () =>
+    (await import("@/vibe/agent/summary/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_text-to-speech_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_text-to-speech_voices_GET": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_text-to-speech_voices_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_text-to-speech_voices_id_DELETE": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_agent_text-to-speech_voices_id_PATCH": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_agent_text-to-speech_voices_id_block_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/block/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_video-concat_POST": async () =>
+    (await import("@/vibe/agent/video-concat/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_video-generation_POST": async () =>
+    (await import("@/vibe/agent/video-generation/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_view-image_POST": async () =>
+    (await import("@/vibe/agent/view-image/route")).tools.POST as GenericHandlerBase,
+  "vibe_agent_web-search_GET": async () =>
+    (await import("@/vibe/agent/web-search/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_web-search_brave_GET": async () =>
+    (await import("@/vibe/agent/web-search/brave/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_web-search_kagi_GET": async () =>
+    (await import("@/vibe/agent/web-search/kagi/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_web-search_mojeek_GET": async () =>
+    (await import("@/vibe/agent/web-search/mojeek/route")).tools.GET as GenericHandlerBase,
+  "vibe_agent_web-search_yep_GET": async () =>
+    (await import("@/vibe/agent/web-search/yep/route")).tools.GET as GenericHandlerBase,
+  "vibe_core_generators_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route")).tools.POST as GenericHandlerBase,
+  "vibe_core_setup_install_POST": async () =>
+    (await import("@/vibe/core/setup/install/route")).tools.POST as GenericHandlerBase,
+  "vibe_core_setup_uninstall_POST": async () =>
+    (await import("@/vibe/core/setup/uninstall/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_generate_POST": async () =>
+    (await import("@/vibe/database/generate/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_health_POST": async () =>
+    (await import("@/vibe/database/health/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_migrate_POST": async () =>
+    (await import("@/vibe/database/migrate/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_ping_POST": async () =>
+    (await import("@/vibe/database/ping/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_seed_POST": async () =>
+    (await import("@/vibe/database/seed/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_sql_POST": async () =>
+    (await import("@/vibe/database/sql/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_studio_POST": async () =>
+    (await import("@/vibe/database/studio/route")).tools.POST as GenericHandlerBase,
+  "vibe_database_utils_GET": async () =>
+    (await import("@/vibe/database/utils/route")).tools.GET as GenericHandlerBase,
+  "vibe_database_utils_docker-operations_POST": async () =>
+    (await import("@/vibe/database/utils/docker-operations/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_cleanup_POST": async () =>
+    (await import("@/vibe/dataflow/cleanup/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/route")).tools.GET as GenericHandlerBase,
+  "vibe_dataflow_graphs_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_archive_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/archive/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_backtest_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/backtest/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_data_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/data/route")).tools.GET as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_delete_DELETE": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/delete/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_edit_PUT": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/edit/route")).tools.PUT as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_promote_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/promote/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_trigger_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/trigger/route")).tools.POST as GenericHandlerBase,
+  "vibe_dataflow_graphs_id_versions_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/versions/route")).tools.GET as GenericHandlerBase,
+  "vibe_dataflow_run-config_POST": async () =>
+    (await import("@/vibe/dataflow/run-config/route")).tools.POST as GenericHandlerBase,
+  "vibe_env_installer_GET": async () =>
+    (await import("@/vibe/env/installer/route")).tools.GET as GenericHandlerBase,
+  "vibe_env_installer_POST": async () =>
+    (await import("@/vibe/env/installer/route")).tools.POST as GenericHandlerBase,
+  "vibe_env_settings_GET": async () =>
+    (await import("@/vibe/env/settings/route")).tools.GET as GenericHandlerBase,
+  "vibe_env_settings_PATCH": async () =>
+    (await import("@/vibe/env/settings/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_env_settings_POST": async () =>
+    (await import("@/vibe/env/settings/route")).tools.POST as GenericHandlerBase,
+  "vibe_env_settings_export-env_GET": async () =>
+    (await import("@/vibe/env/settings/export-env/route")).tools.GET as GenericHandlerBase,
+  "vibe_env_settings_generate-key_GET": async () =>
+    (await import("@/vibe/env/settings/generate-key/route")).tools.GET as GenericHandlerBase,
+  "vibe_execute-tool_POST": async () =>
+    (await import("@/vibe/execute-tool/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_await-task_POST": async () =>
+    (await import("@/vibe/execute-tool/await-task/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_call-control_cancel_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/cancel/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_call-control_detach_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/detach/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_call-control_resume-when-done_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/resume-when-done/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_complete_POST": async () =>
+    (await import("@/vibe/execute-tool/complete/route")).tools.POST as GenericHandlerBase,
+  "vibe_execute-tool_revival_POST": async () =>
+    (await import("@/vibe/execute-tool/revival/route")).tools.POST as GenericHandlerBase,
+  "vibe_help-tool_GET": async () =>
+    (await import("@/vibe/help-tool/route")).tools.GET as GenericHandlerBase,
+  "vibe_logger_error-monitor_cleanup_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/cleanup/route")).tools.POST as GenericHandlerBase,
+  "vibe_logger_error-monitor_client-log_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/client-log/route")).tools.POST as GenericHandlerBase,
+  "vibe_logger_error-monitor_data-sources_error-logs-series_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/route")).tools.POST as GenericHandlerBase,
+  "vibe_logger_error-monitor_logs_GET": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/route")).tools.GET as GenericHandlerBase,
+  "vibe_logger_error-monitor_logs_PATCH": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_logger_operations-summary_GET": async () =>
+    (await import("@/vibe/logger/operations-summary/route")).tools.GET as GenericHandlerBase,
+  "vibe_platforms_cli_interactive_capture_POST": async () =>
+    (await import("@/vibe/platforms/cli/interactive/capture/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_cli_interactive_send-keys_POST": async () =>
+    (await import("@/vibe/platforms/cli/interactive/send-keys/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_electron_build_POST": async () =>
+    (await import("@/vibe/platforms/electron/build/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_electron_start_POST": async () =>
+    (await import("@/vibe/platforms/electron/start/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_headless-client_POST": async () =>
+    (await import("@/vibe/platforms/headless-client/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_mcp_serve_POST": async () =>
+    (await import("@/vibe/platforms/mcp/serve/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_vibe-frame_mount_POST": async () =>
+    (await import("@/vibe/platforms/vibe-frame/mount/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_web_build_POST": async () =>
+    (await import("@/vibe/platforms/web/build/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_web_dev_POST": async () =>
+    (await import("@/vibe/platforms/web/dev/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_web_health_GET": async () =>
+    (await import("@/vibe/platforms/web/health/route")).tools.GET as GenericHandlerBase,
+  "vibe_platforms_web_rebuild_POST": async () =>
+    (await import("@/vibe/platforms/web/rebuild/route")).tools.POST as GenericHandlerBase,
+  "vibe_platforms_web_start_POST": async () =>
+    (await import("@/vibe/platforms/web/start/route")).tools.POST as GenericHandlerBase,
+  "vibe_realtime_remote-event-bridge_POST": async () =>
+    (await import("@/vibe/realtime/remote-event-bridge/route")).tools.POST as GenericHandlerBase,
+  "vibe_remote-connection_connect-reverse_POST": async () =>
+    (await import("@/vibe/remote-connection/connect-reverse/route")).tools.POST as GenericHandlerBase,
+  "vibe_remote-connection_connect-reverse_update_PATCH": async () =>
+    (await import("@/vibe/remote-connection/connect-reverse/update/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_remote-connection_connect_POST": async () =>
+    (await import("@/vibe/remote-connection/connect/route")).tools.POST as GenericHandlerBase,
+  "vibe_remote-connection_instanceId_DELETE": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_remote-connection_instanceId_GET": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.GET as GenericHandlerBase,
+  "vibe_remote-connection_instanceId_PATCH": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_remote-connection_list_GET": async () =>
+    (await import("@/vibe/remote-connection/list/route")).tools.GET as GenericHandlerBase,
+  "vibe_remote-connection_self_instanceId_GET": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/route")).tools.GET as GenericHandlerBase,
+  "vibe_remote-connection_self_rename_PATCH": async () =>
+    (await import("@/vibe/remote-connection/self/rename/route")).tools.PATCH as GenericHandlerBase,
+  "vibe_remote-connection_sync_POST": async () =>
+    (await import("@/vibe/remote-connection/sync/route")).tools.POST as GenericHandlerBase,
+  "vibe_remote-connection_sync_providers_GET": async () =>
+    (await import("@/vibe/remote-connection/sync/providers/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_bulk_POST": async () =>
+    (await import("@/vibe/tasks/cron/bulk/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_cron_history_GET": async () =>
+    (await import("@/vibe/tasks/cron/history/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_id_DELETE": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "vibe_tasks_cron_id_GET": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_id_PUT": async () =>
+    (await import("@/vibe/tasks/cron/[id]/route")).tools.PUT as GenericHandlerBase,
+  "vibe_tasks_cron_queue_GET": async () =>
+    (await import("@/vibe/tasks/cron/queue/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_stats_GET": async () =>
+    (await import("@/vibe/tasks/cron/stats/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_tasks_GET": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_cron_tasks_POST": async () =>
+    (await import("@/vibe/tasks/cron/tasks/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_data-sources_cron-executions-failed_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-failed/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_data-sources_cron-executions-succeeded_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-succeeded/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_data-sources_cron-executions-total_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-total/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_execute_POST": async () =>
+    (await import("@/vibe/tasks/execute/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_pulse_execute_POST": async () =>
+    (await import("@/vibe/tasks/pulse/execute/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_pulse_history_GET": async () =>
+    (await import("@/vibe/tasks/pulse/history/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_pulse_status_GET": async () =>
+    (await import("@/vibe/tasks/pulse/status/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_unified-runner_POST": async () =>
+    (await import("@/vibe/tasks/unified-runner/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_watchdog_budget-caps_GET": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_watchdog_budget-caps_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_watchdog_cancel_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/cancel/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_watchdog_data-sources_task-health_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/data-sources/task-health/route")).tools.POST as GenericHandlerBase,
+  "vibe_tasks_watchdog_health_GET": async () =>
+    (await import("@/vibe/tasks/watchdog/health/route")).tools.GET as GenericHandlerBase,
+  "vibe_tasks_watchdog_sweep_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/sweep/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_builder_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_check_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_check_config_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_guard_destroy_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_guard_start_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_guard_status_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_guard_stop_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_image-push_POST": async () =>
+    (await import("@/vibe/tooling/image-push/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_infra_cluster_init_POST": async () =>
+    (await import("@/vibe/tooling/infra/cluster/init/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_infra_cluster_status_GET": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/route")).tools.GET as GenericHandlerBase,
+  "vibe_tooling_infra_deploy_preview_POST": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_infra_deploy_push_POST": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_infra_scale_replicas_POST": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_release_POST": async () =>
+    (await import("@/vibe/tooling/release/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_testing_test_POST": async () =>
+    (await import("@/vibe/tooling/testing/test/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_vibe-deps_POST": async () =>
+    (await import("@/vibe/tooling/vibe-deps/route")).tools.POST as GenericHandlerBase,
+  "vibe_tooling_vibe-stage_POST": async () =>
+    (await import("@/vibe/tooling/vibe-stage/route")).tools.POST as GenericHandlerBase,
+  "video-concat": async () =>
+    (await import("@/vibe/agent/video-concat/route")).tools.POST as GenericHandlerBase,
+  "voice-block": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/block/route")).tools.POST as GenericHandlerBase,
+  "voice-delete": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/route")).tools.DELETE as GenericHandlerBase,
+  "voice-update": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/route")).tools.PATCH as GenericHandlerBase,
+  "voice-upload": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/route")).tools.POST as GenericHandlerBase,
+  "voices": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/route")).tools.GET as GenericHandlerBase,
+  "wait-for-task": async () =>
+    (await import("@/vibe/execute-tool/await-task/route")).tools.POST as GenericHandlerBase,
+  "web-search": async () =>
+    (await import("@/vibe/agent/web-search/route")).tools.GET as GenericHandlerBase,
+  "web-vitals": async () =>
+    (await import("@/analytics/web-vitals/route")).tools.GET as GenericHandlerBase,
+  "whop-catalog-sync": async () =>
+    (await import("@/payment/whop-catalog/route")).tools.POST as GenericHandlerBase,
+  "workspace-attention": async () =>
+    (await import("@/companies/attention/route")).tools.GET as GenericHandlerBase,
+  "yearly-credits-backfill": async () =>
+    (await import("@/subscription/yearly-credits/backfill/route")).tools.POST as GenericHandlerBase,
+  "yearly-credits-grant": async () =>
+    (await import("@/subscription/yearly-credits/route")).tools.POST as GenericHandlerBase,
+  "yep-search": async () =>
+    (await import("@/vibe/agent/web-search/yep/route")).tools.GET as GenericHandlerBase,
+};
+
 function importKnownRouteHandler(
   path: string,
 ): Promise<GenericHandlerBase | null> | null {
-  if (path <= "assets_assetId_GET") {
-    return importRouteRange0(path);
-  }
-  if (path <= "browser_performance-analyze-insight_POST") {
-    return importRouteRange1(path);
-  }
-  if (path <= "chart-of-accounts_year-end_POST") {
-    return importRouteRange2(path);
-  }
-  if (path <= "companies_clients_GET") {
-    return importRouteRange3(path);
-  }
-  if (path <= "cortex-revision") {
-    return importRouteRange4(path);
-  }
-  if (path <= "crm-stages") {
-    return importRouteRange5(path);
-  }
-  if (path <= "electron:dev") {
-    return importRouteRange6(path);
-  }
-  if (path <= "finance_cash-book_GET") {
-    return importRouteRange7(path);
-  }
-  if (path <= "hr-departments") {
-    return importRouteRange8(path);
-  }
-  if (path <= "inventory_replenishment_GET") {
-    return importRouteRange9(path);
-  }
-  if (path <= "leads_campaigns_bounce-processor_POST") {
-    return importRouteRange10(path);
-  }
-  if (path <= "messenger-inbox") {
-    return importRouteRange11(path);
-  }
-  if (path <= "payment-bill-get") {
-    return importRouteRange12(path);
-  }
-  if (path <= "payment_invoice_invoiceId_duplicate_POST") {
-    return importRouteRange13(path);
-  }
-  if (path <= "processor-accounting-reconcile") {
-    return importRouteRange14(path);
-  }
-  if (path <= "purchasing_order_poId_convert-to-bill_POST") {
-    return importRouteRange15(path);
-  }
-  if (path <= "revenue-expense-forecast") {
-    return importRouteRange16(path);
-  }
-  if (path <= "stage") {
-    return importRouteRange17(path);
-  }
-  if (path <= "t") {
-    return importRouteRange18(path);
-  }
-  if (path <= "user-role-add") {
-    return importRouteRange19(path);
-  }
-  if (path <= "v1_models_GET") {
-    return importRouteRange20(path);
-  }
-  if (path <= "vibe_agent_chat_threads_import_POST") {
-    return importRouteRange21(path);
-  }
-  if (path <= "vibe_agent_skills_import_card_POST") {
-    return importRouteRange22(path);
-  }
-  if (path <= "vibe_tasks_cron_stats_GET") {
-    return importRouteRange23(path);
-  }
-  if (path <= "yep-search") {
-    return importRouteRange24(path);
-  }
-  return null;
-}
-
-async function importRouteRange0(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "2fa":
-      return (await import("@/user/private/me/two-factor/route")).tools
-        .POST as GenericHandlerBase;
-    case "abuse-report":
-      return (await import("@/leads/analytics/abuse/route")).tools
-        .GET as GenericHandlerBase;
-    case "accounting-dashboard":
-      return (await import("@/chart-of-accounts/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "accounting-firm-dashboard":
-      return (await import("@/companies/clients/route")).tools
-        .GET as GenericHandlerBase;
-    case "accounting-import-apply":
-      return (await import("@/finance/accounting-import/apply/route")).tools
-        .POST as GenericHandlerBase;
-    case "accounting-import-review":
-      return (await import("@/finance/accounting-import/route")).tools
-        .POST as GenericHandlerBase;
-    case "acquisition-report":
-      return (await import("@/leads/analytics/acquisition/route")).tools
-        .GET as GenericHandlerBase;
-    case "agent-chat-threads":
-      return (await import("@/vibe/agent/chat/threads/route")).tools
-        .GET as GenericHandlerBase;
-    case "agent-interrupt":
-      return (await import("@/vibe/agent/coding-agent/interrupt/route")).tools
-        .POST as GenericHandlerBase;
-    case "agent-list":
-      return (await import("@/vibe/agent/coding-agent/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "agent-run":
-      return (await import("@/vibe/agent/ai-stream/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "agent-say":
-      return (await import("@/vibe/agent/coding-agent/say/route")).tools
-        .POST as GenericHandlerBase;
-    case "agent-search-messages":
-      return (await import("@/vibe/agent/chat/threads/search-messages/route"))
-        .tools.GET as GenericHandlerBase;
-    case "agent-search-threads":
-      return (await import("@/vibe/agent/chat/threads/search-threads/route"))
-        .tools.GET as GenericHandlerBase;
-    case "agent-status":
-      return (await import("@/vibe/agent/coding-agent/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "agent-view-image":
-      return (await import("@/vibe/agent/view-image/route")).tools
-        .POST as GenericHandlerBase;
-    case "ai-admin-summary":
-      return (await import("@/vibe/agent/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "ai-run":
-      return (await import("@/vibe/agent/ai-stream/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "ai-stream":
-      return (await import("@/vibe/agent/ai-stream/stream/route")).tools
-        .POST as GenericHandlerBase;
-    case "ai-tools":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "analytics_api-reliability_GET":
-      return (await import("@/analytics/api-reliability/route")).tools
-        .GET as GenericHandlerBase;
-    case "analytics_api-reliability_cleanup_POST":
-      return (await import("@/analytics/api-reliability/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_api-reliability_provider-cap-alert_POST":
-      return (
-        await import("@/analytics/api-reliability/provider-cap-alert/route")
-      ).tools.POST as GenericHandlerBase;
-    case "analytics_business_overview_GET":
-      return (await import("@/analytics/business/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "analytics_business_summary_GET":
-      return (await import("@/analytics/business/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "analytics_evaluators_and_POST":
-      return (await import("@/analytics/evaluators/and/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_crossover_POST":
-      return (await import("@/analytics/evaluators/crossover/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_drop_POST":
-      return (await import("@/analytics/evaluators/drop/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_not_POST":
-      return (await import("@/analytics/evaluators/not/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_or_POST":
-      return (await import("@/analytics/evaluators/or/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_script_POST":
-      return (await import("@/analytics/evaluators/script/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_evaluators_threshold_POST":
-      return (await import("@/analytics/evaluators/threshold/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_bollinger_POST":
-      return (await import("@/analytics/indicators/bollinger/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_clamp_POST":
-      return (await import("@/analytics/indicators/clamp/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_delta_POST":
-      return (await import("@/analytics/indicators/delta/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_ema_POST":
-      return (await import("@/analytics/indicators/ema/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_macd_POST":
-      return (await import("@/analytics/indicators/macd/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_rsi_POST":
-      return (await import("@/analytics/indicators/rsi/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_window-avg_POST":
-      return (await import("@/analytics/indicators/window-avg/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_window-max_POST":
-      return (await import("@/analytics/indicators/window-max/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_window-min_POST":
-      return (await import("@/analytics/indicators/window-min/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_indicators_window-sum_POST":
-      return (await import("@/analytics/indicators/window-sum/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_transformers_field-pick_POST":
-      return (await import("@/analytics/transformers/field-pick/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_transformers_json-path_POST":
-      return (await import("@/analytics/transformers/json-path/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_transformers_merge_POST":
-      return (await import("@/analytics/transformers/merge/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_transformers_ratio_POST":
-      return (await import("@/analytics/transformers/ratio/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_transformers_script_POST":
-      return (await import("@/analytics/transformers/script/route")).tools
-        .POST as GenericHandlerBase;
-    case "analytics_web-vitals_GET":
-      return (await import("@/analytics/web-vitals/route")).tools
-        .GET as GenericHandlerBase;
-    case "analytics_web-vitals_POST":
-      return (await import("@/analytics/web-vitals/route")).tools
-        .POST as GenericHandlerBase;
-    case "anti-farming-report":
-      return (await import("@/credits/anti-farming/report/route")).tools
-        .GET as GenericHandlerBase;
-    case "antigravity":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-keys":
-      return (await import("@/api-keys/route")).tools.GET as GenericHandlerBase;
-    case "api-keys_GET":
-      return (await import("@/api-keys/route")).tools.GET as GenericHandlerBase;
-    case "api-keys_POST":
-      return (await import("@/api-keys/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-keys_id_DELETE":
-      return (await import("@/api-keys/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "api-keys_id_PATCH":
-      return (await import("@/api-keys/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "api-keys_review_GET":
-      return (await import("@/api-keys/review/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-keys_unlock_GET":
-      return (await import("@/api-keys/unlock/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-keys_unlock_POST":
-      return (await import("@/api-keys/unlock/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-keys_unlock_appeal_POST":
-      return (await import("@/api-keys/unlock/appeal/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-keys_unlock_review_GET":
-      return (await import("@/api-keys/unlock/review/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-keys_unlock_review_POST":
-      return (await import("@/api-keys/unlock/review/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-reliability":
-      return (await import("@/analytics/api-reliability/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-reliability-cleanup":
-      return (await import("@/analytics/api-reliability/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-unlock":
-      return (await import("@/api-keys/unlock/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-unlock-appeal":
-      return (await import("@/api-keys/unlock/appeal/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-unlock-decide":
-      return (await import("@/api-keys/unlock/review/route")).tools
-        .POST as GenericHandlerBase;
-    case "api-unlock-review":
-      return (await import("@/api-keys/unlock/review/route")).tools
-        .GET as GenericHandlerBase;
-    case "api-unlock-submit":
-      return (await import("@/api-keys/unlock/route")).tools
-        .POST as GenericHandlerBase;
-    case "archive-legal-hold":
-      return (await import("@/finance/document-archive/hold/route")).tools
-        .POST as GenericHandlerBase;
-    case "archive-original":
-      return (await import("@/finance/document-archive/original/route")).tools
-        .POST as GenericHandlerBase;
-    case "archive-register-original":
-      return (await import("@/finance/document-archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "archive-year-export":
-      return (await import("@/finance/document-archive/export/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-commission":
-      return (await import("@/assets/[assetId]/commission/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-count":
-      return (await import("@/assets/register/counts/[countId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-count-approve":
-      return (await import("@/assets/register/counts/[countId]/approve/route"))
-        .tools.POST as GenericHandlerBase;
-    case "assets-count-create":
-      return (await import("@/assets/register/counts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-count-record":
-      return (await import("@/assets/register/counts/[countId]/record/route"))
-        .tools.POST as GenericHandlerBase;
-    case "assets-counts":
-      return (await import("@/assets/register/counts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-create":
-      return (await import("@/assets/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-depreciation-post":
-      return (await import("@/assets/post-depreciation/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-depreciation-review":
-      return (await import("@/assets/post-depreciation/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-detail":
-      return (await import("@/assets/[assetId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-edit":
-      return (await import("@/assets/[assetId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "assets-lifecycle-list":
-      return (await import("@/assets/lifecycle/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-lifecycle-post":
-      return (await import("@/assets/lifecycle/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-list":
-      return (await import("@/assets/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-low-value":
-      return (await import("@/assets/register/low-value/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-low-value-expense":
-      return (await import("@/assets/register/low-value/expense/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-low-value-policy":
-      return (await import("@/assets/register/low-value/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-retire":
-      return (await import("@/assets/[assetId]/retire/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-tax-plan-configure":
-      return (await import("@/assets/tax-plan/configure/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-tax-plan-list":
-      return (await import("@/assets/tax-plan/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets-transfer":
-      return (await import("@/assets/register/transfers/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets-transfers":
-      return (await import("@/assets/register/transfers/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_assetId_GET":
-      return (await import("@/assets/[assetId]/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange1(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "assets_assetId_PATCH":
-      return (await import("@/assets/[assetId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "assets_assetId_commission_POST":
-      return (await import("@/assets/[assetId]/commission/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_assetId_retire_POST":
-      return (await import("@/assets/[assetId]/retire/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_create_POST":
-      return (await import("@/assets/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_lifecycle_list_GET":
-      return (await import("@/assets/lifecycle/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_lifecycle_post_POST":
-      return (await import("@/assets/lifecycle/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_list_GET":
-      return (await import("@/assets/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_post-depreciation_GET":
-      return (await import("@/assets/post-depreciation/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_post-depreciation_POST":
-      return (await import("@/assets/post-depreciation/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_register_counts_countId_GET":
-      return (await import("@/assets/register/counts/[countId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_register_counts_countId_approve_POST":
-      return (await import("@/assets/register/counts/[countId]/approve/route"))
-        .tools.POST as GenericHandlerBase;
-    case "assets_register_counts_countId_record_POST":
-      return (await import("@/assets/register/counts/[countId]/record/route"))
-        .tools.POST as GenericHandlerBase;
-    case "assets_register_counts_create_POST":
-      return (await import("@/assets/register/counts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_register_counts_list_GET":
-      return (await import("@/assets/register/counts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_register_low-value_expense_POST":
-      return (await import("@/assets/register/low-value/expense/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_register_low-value_list_GET":
-      return (await import("@/assets/register/low-value/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_register_low-value_policy_POST":
-      return (await import("@/assets/register/low-value/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_register_transfers_create_POST":
-      return (await import("@/assets/register/transfers/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_register_transfers_list_GET":
-      return (await import("@/assets/register/transfers/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "assets_tax-plan_configure_POST":
-      return (await import("@/assets/tax-plan/configure/route")).tools
-        .POST as GenericHandlerBase;
-    case "assets_tax-plan_list_GET":
-      return (await import("@/assets/tax-plan/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "attachment-delete":
-      return (
-        await import("@/documents/attachment/[attachmentId]/delete/route")
-      ).tools.POST as GenericHandlerBase;
-    case "attachment-download":
-      return (
-        await import("@/documents/attachment/[attachmentId]/download/route")
-      ).tools.GET as GenericHandlerBase;
-    case "attachment-upload":
-      return (await import("@/documents/attachment/upload/route")).tools
-        .POST as GenericHandlerBase;
-    case "attachments":
-      return (await import("@/documents/attachment/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "audio-concat":
-      return (await import("@/vibe/agent/audio-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "audit-controls-list":
-      return (await import("@/finance/audit-controls/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "audit-controls-resolve":
-      return (
-        await import("@/finance/audit-controls/[findingId]/resolve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "audit-controls-scan":
-      return (await import("@/finance/audit-controls/scan/route")).tools
-        .POST as GenericHandlerBase;
-    case "await-task":
-      return (await import("@/vibe/execute-tool/await-task/route")).tools
-        .POST as GenericHandlerBase;
-    case "b":
-      return (await import("@/vibe/platforms/web/build/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-auto-match":
-      return (await import("@/finance/bank/auto-match/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-balance-check":
-      return (await import("@/finance/bank-connections/balances/route")).tools
-        .GET as GenericHandlerBase;
-    case "bank-confirm-match":
-      return (await import("@/finance/bank/match/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-connection-sync":
-      return (await import("@/finance/bank-connections/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-connections":
-      return (await import("@/finance/bank-connections/route")).tools
-        .GET as GenericHandlerBase;
-    case "bank-feed-maintenance":
-      return (await import("@/finance/bank-connections/maintenance/route"))
-        .tools.POST as GenericHandlerBase;
-    case "bank-match-candidates":
-      return (await import("@/finance/bank/candidates/route")).tools
-        .GET as GenericHandlerBase;
-    case "bank-privacy":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .GET as GenericHandlerBase;
-    case "bank-privacy-decide":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-privacy-policy":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "bank-reconciliation-settings":
-      return (await import("@/finance/bank/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-split-match":
-      return (await import("@/finance/bank/split/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-statement-followup":
-      return (await import("@/finance/bank/followup/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-statement-import":
-      return (await import("@/finance/bank/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "bank-statement-lines":
-      return (await import("@/finance/bank/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "bill-advance":
-      return (await import("@/payment/bill/[billId]/apply-advance/route")).tools
-        .GET as GenericHandlerBase;
-    case "bill-apply-advance":
-      return (await import("@/payment/bill/[billId]/apply-advance/route")).tools
-        .POST as GenericHandlerBase;
-    case "bill-reverse-payment":
-      return (await import("@/payment/bill/[billId]/reverse-payment/route"))
-        .tools.POST as GenericHandlerBase;
-    case "bill-void":
-      return (await import("@/payment/bill/[billId]/void/route")).tools
-        .POST as GenericHandlerBase;
-    case "bounce-processor":
-      return (await import("@/leads/campaigns/bounce-processor/route")).tools
-        .POST as GenericHandlerBase;
-    case "brave-search":
-      return (await import("@/vibe/agent/web-search/brave/route")).tools
-        .GET as GenericHandlerBase;
-    case "break-even":
-      return (await import("@/chart-of-accounts/cost-behavior/report/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-click":
-      return (await import("@/vibe/agent/browser/click/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-close-page":
-      return (await import("@/vibe/agent/browser/close-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-drag":
-      return (await import("@/vibe/agent/browser/drag/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-emulate":
-      return (await import("@/vibe/agent/browser/emulate/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-eval":
-      return (await import("@/vibe/agent/browser/evaluate-script/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-fill":
-      return (await import("@/vibe/agent/browser/fill/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-fill-form":
-      return (await import("@/vibe/agent/browser/fill-form/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-get-console-message":
-      return (await import("@/vibe/agent/browser/get-console-message/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-get-network-request":
-      return (await import("@/vibe/agent/browser/get-network-request/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-handle-dialog":
-      return (await import("@/vibe/agent/browser/handle-dialog/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-hover":
-      return (await import("@/vibe/agent/browser/hover/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-list-console-messages":
-      return (await import("@/vibe/agent/browser/list-console-messages/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-list-network-requests":
-      return (await import("@/vibe/agent/browser/list-network-requests/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-list-pages":
-      return (await import("@/vibe/agent/browser/list-pages/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-navigate-page":
-      return (await import("@/vibe/agent/browser/navigate-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-new-page":
-      return (await import("@/vibe/agent/browser/new-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-performance-analyze-insight":
-      return (
-        await import("@/vibe/agent/browser/performance-analyze-insight/route")
-      ).tools.POST as GenericHandlerBase;
-    case "browser-performance-start-trace":
-      return (
-        await import("@/vibe/agent/browser/performance-start-trace/route")
-      ).tools.POST as GenericHandlerBase;
-    case "browser-performance-stop-trace":
-      return (await import("@/vibe/agent/browser/performance-stop-trace/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser-press-key":
-      return (await import("@/vibe/agent/browser/press-key/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-resize-page":
-      return (await import("@/vibe/agent/browser/resize-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-screenshot":
-      return (await import("@/vibe/agent/browser/take-screenshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-select-page":
-      return (await import("@/vibe/agent/browser/select-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-take-snapshot":
-      return (await import("@/vibe/agent/browser/take-snapshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-upload-file":
-      return (await import("@/vibe/agent/browser/upload-file/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser-wait-for":
-      return (await import("@/vibe/agent/browser/wait-for/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_click_POST":
-      return (await import("@/vibe/agent/browser/click/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_close-page_POST":
-      return (await import("@/vibe/agent/browser/close-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_drag_POST":
-      return (await import("@/vibe/agent/browser/drag/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_emulate_POST":
-      return (await import("@/vibe/agent/browser/emulate/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_evaluate-script_POST":
-      return (await import("@/vibe/agent/browser/evaluate-script/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_fill-form_POST":
-      return (await import("@/vibe/agent/browser/fill-form/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_fill_POST":
-      return (await import("@/vibe/agent/browser/fill/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_get-console-message_POST":
-      return (await import("@/vibe/agent/browser/get-console-message/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser_get-network-request_POST":
-      return (await import("@/vibe/agent/browser/get-network-request/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser_handle-dialog_POST":
-      return (await import("@/vibe/agent/browser/handle-dialog/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_hover_POST":
-      return (await import("@/vibe/agent/browser/hover/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_list-console-messages_POST":
-      return (await import("@/vibe/agent/browser/list-console-messages/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser_list-network-requests_POST":
-      return (await import("@/vibe/agent/browser/list-network-requests/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser_list-pages_POST":
-      return (await import("@/vibe/agent/browser/list-pages/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_navigate-page_POST":
-      return (await import("@/vibe/agent/browser/navigate-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_new-page_POST":
-      return (await import("@/vibe/agent/browser/new-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_performance-analyze-insight_POST":
-      return (
-        await import("@/vibe/agent/browser/performance-analyze-insight/route")
-      ).tools.POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange2(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "browser_performance-start-trace_POST":
-      return (
-        await import("@/vibe/agent/browser/performance-start-trace/route")
-      ).tools.POST as GenericHandlerBase;
-    case "browser_performance-stop-trace_POST":
-      return (await import("@/vibe/agent/browser/performance-stop-trace/route"))
-        .tools.POST as GenericHandlerBase;
-    case "browser_press-key_POST":
-      return (await import("@/vibe/agent/browser/press-key/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_resize-page_POST":
-      return (await import("@/vibe/agent/browser/resize-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_select-page_POST":
-      return (await import("@/vibe/agent/browser/select-page/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_take-screenshot_POST":
-      return (await import("@/vibe/agent/browser/take-screenshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_take-snapshot_POST":
-      return (await import("@/vibe/agent/browser/take-snapshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_upload-file_POST":
-      return (await import("@/vibe/agent/browser/upload-file/route")).tools
-        .POST as GenericHandlerBase;
-    case "browser_wait-for_POST":
-      return (await import("@/vibe/agent/browser/wait-for/route")).tools
-        .POST as GenericHandlerBase;
-    case "build":
-      return (await import("@/vibe/platforms/web/build/route")).tools
-        .POST as GenericHandlerBase;
-    case "builder":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "business-overview":
-      return (await import("@/analytics/business/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "c":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "campaign-journey-variants":
-      return (await import("@/leads/campaigns/journey-variants/route")).tools
-        .GET as GenericHandlerBase;
-    case "campaign-queue":
-      return (await import("@/leads/campaigns/queue/route")).tools
-        .GET as GenericHandlerBase;
-    case "campaign-starter":
-      return (await import("@/leads/campaigns/campaign-starter/route")).tools
-        .POST as GenericHandlerBase;
-    case "campaign-stats":
-      return (await import("@/leads/campaigns/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "cancel":
-      return (await import("@/vibe/execute-tool/call-control/cancel/route"))
-        .tools.POST as GenericHandlerBase;
-    case "cancel-crypto-invoice":
-      return (
-        await import("@/payment/providers/nowpayments/cancel-invoice/route")
-      ).tools.POST as GenericHandlerBase;
-    case "cancel-subscription":
-      return (await import("@/subscription/cancel/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "cash-book":
-      return (await import("@/finance/cash-book/route")).tools
-        .GET as GenericHandlerBase;
-    case "cash-book-record":
-      return (await import("@/finance/cash-book/route")).tools
-        .POST as GenericHandlerBase;
-    case "cash-flow-forecast":
-      return (await import("@/finance/cash-forecast/route")).tools
-        .GET as GenericHandlerBase;
-    case "cash-reserve":
-      return (await import("@/finance/cash-reserve/route")).tools
-        .GET as GenericHandlerBase;
-    case "cash-reserve-policy":
-      return (await import("@/finance/cash-reserve/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "catalog-product-get":
-      return (await import("@/products/catalog/[productId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "cc":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_account_accountId_deactivate_POST":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/deactivate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_account_accountId_get_GET":
-      return (await import("@/chart-of-accounts/account/[accountId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_account_accountId_update_PATCH":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "chart-of-accounts_account_create_POST":
-      return (await import("@/chart-of-accounts/account/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_account_list_GET":
-      return (await import("@/chart-of-accounts/account/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_cost-behavior_classify_POST":
-      return (await import("@/chart-of-accounts/cost-behavior/classify/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_cost-behavior_report_POST":
-      return (await import("@/chart-of-accounts/cost-behavior/report/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_dashboard_GET":
-      return (await import("@/chart-of-accounts/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_dimensions_allocate_POST":
-      return (await import("@/chart-of-accounts/dimensions/allocate/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_dimensions_manage_GET":
-      return (await import("@/chart-of-accounts/dimensions/manage/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_dimensions_manage_POST":
-      return (await import("@/chart-of-accounts/dimensions/manage/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_dimensions_report_GET":
-      return (await import("@/chart-of-accounts/dimensions/report/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_exchange-rates_list_GET":
-      return (await import("@/chart-of-accounts/exchange-rates/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_exchange-rates_set_POST":
-      return (await import("@/chart-of-accounts/exchange-rates/set/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_exchange-rates_sync-ecb_POST":
-      return (await import("@/chart-of-accounts/exchange-rates/sync-ecb/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_elimination_GET":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_links_GET":
-      return (await import("@/chart-of-accounts/intercompany/links/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_links_POST":
-      return (await import("@/chart-of-accounts/intercompany/links/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_list_GET":
-      return (await import("@/chart-of-accounts/intercompany/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_post_POST":
-      return (await import("@/chart-of-accounts/intercompany/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_intercompany_reverse_POST":
-      return (await import("@/chart-of-accounts/intercompany/reverse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_accruals_create_POST":
-      return (await import("@/chart-of-accounts/journal/accruals/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_accruals_list_GET":
-      return (await import("@/chart-of-accounts/journal/accruals/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_accruals_run_POST":
-      return (await import("@/chart-of-accounts/journal/accruals/run/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_create_POST":
-      return (await import("@/chart-of-accounts/journal/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_create_context_GET":
-      return (await import("@/chart-of-accounts/journal/create/context/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_entryId_get_GET":
-      return (await import("@/chart-of-accounts/journal/[entryId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_entryId_post_POST":
-      return (await import("@/chart-of-accounts/journal/[entryId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_entryId_reverse_POST":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_internal-voucher_GET":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_internal-voucher_POST":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_list_GET":
-      return (await import("@/chart-of-accounts/journal/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_templates_GET":
-      return (await import("@/chart-of-accounts/journal/templates/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_journal_templates_POST":
-      return (await import("@/chart-of-accounts/journal/templates/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_journal_templates_templateId_GET":
-      return (
-        await import("@/chart-of-accounts/journal/templates/[templateId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_ledger_accountId_GET":
-      return (await import("@/chart-of-accounts/ledger/[accountId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_nonprofit_settings_POST":
-      return (await import("@/chart-of-accounts/nonprofit/settings/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_nonprofit_statements_POST":
-      return (await import("@/chart-of-accounts/nonprofit/statements/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_period_create_POST":
-      return (await import("@/chart-of-accounts/period/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_period_list_GET":
-      return (await import("@/chart-of-accounts/period/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_period_periodId_close_POST":
-      return (await import("@/chart-of-accounts/period/[periodId]/close/route"))
-        .tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_period_periodId_get_GET":
-      return (await import("@/chart-of-accounts/period/[periodId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_period_periodId_reopen_POST":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/reopen/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_provisions_create_POST":
-      return (await import("@/chart-of-accounts/provisions/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_provisions_list_GET":
-      return (await import("@/chart-of-accounts/provisions/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_provisions_provisionId_action_POST":
-      return (
-        await import("@/chart-of-accounts/provisions/[provisionId]/action/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_reports_balance-sheet_GET":
-      return (await import("@/chart-of-accounts/reports/balance-sheet/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_cash-flow_GET":
-      return (await import("@/chart-of-accounts/reports/cash-flow/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_equity-changes_GET":
-      return (await import("@/chart-of-accounts/reports/equity-changes/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_financial-analysis_GET":
-      return (
-        await import("@/chart-of-accounts/reports/financial-analysis/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_general-ledger_GET":
-      return (await import("@/chart-of-accounts/reports/general-ledger/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_journal-export_GET":
-      return (await import("@/chart-of-accounts/reports/journal-export/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_payables-aging_GET":
-      return (await import("@/chart-of-accounts/reports/payables-aging/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_posting-review_GET":
-      return (await import("@/chart-of-accounts/reports/posting-review/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_profit-loss_GET":
-      return (await import("@/chart-of-accounts/reports/profit-loss/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_ratio-history_GET":
-      return (await import("@/chart-of-accounts/reports/ratio-history/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_ratio-history_snapshot_POST":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/snapshot/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chart-of-accounts_reports_receivables-aging_GET":
-      return (
-        await import("@/chart-of-accounts/reports/receivables-aging/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_statutory-statements_GET":
-      return (
-        await import("@/chart-of-accounts/reports/statutory-statements/route")
-      ).tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_tax-report_GET":
-      return (await import("@/chart-of-accounts/reports/tax-report/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_reports_trial-balance_GET":
-      return (await import("@/chart-of-accounts/reports/trial-balance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "chart-of-accounts_revaluation_POST":
-      return (await import("@/chart-of-accounts/revaluation/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_setup_POST":
-      return (await import("@/chart-of-accounts/setup/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_statements_GET":
-      return (await import("@/chart-of-accounts/statements/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_statements_POST":
-      return (await import("@/chart-of-accounts/statements/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_statements_notes_GET":
-      return (await import("@/chart-of-accounts/statements/notes/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_statements_notes_POST":
-      return (await import("@/chart-of-accounts/statements/notes/route")).tools
-        .POST as GenericHandlerBase;
-    case "chart-of-accounts_year-end_GET":
-      return (await import("@/chart-of-accounts/year-end/route")).tools
-        .GET as GenericHandlerBase;
-    case "chart-of-accounts_year-end_POST":
-      return (await import("@/chart-of-accounts/year-end/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange3(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "chat-downvotes-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-errors-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-errors-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-import":
-      return (await import("@/vibe/agent/chat/threads/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "chat-memories-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-memories-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-messages-by-ai":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-messages-by-user":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-messages-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-messages-with-attachments":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-moderation":
-      return (await import("@/vibe/agent/chat/moderation/route")).tools
-        .GET as GenericHandlerBase;
-    case "chat-settings":
-      return (await import("@/vibe/agent/chat/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "chat-settings-update":
-      return (await import("@/vibe/agent/chat/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "chat-share-links-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-share-links-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-threads-active-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-threads-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-tool-calls-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-unique-users":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-unique-users/route")
-      ).tools.POST as GenericHandlerBase;
-    case "chat-upvotes-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "check":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "claude":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "claude-code":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "click-tracking":
-      return (await import("@/leads/tracking/route")).tools
-        .GET as GenericHandlerBase;
-    case "client-overview":
-      return (await import("@/companies/clients/route")).tools
-        .GET as GenericHandlerBase;
-    case "cluster-init":
-      return (await import("@/vibe/tooling/infra/cluster/init/route")).tools
-        .POST as GenericHandlerBase;
-    case "cluster-status":
-      return (await import("@/vibe/tooling/infra/cluster/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-account-create":
-      return (await import("@/chart-of-accounts/account/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-account-deactivate":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/deactivate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "coa-account-get":
-      return (await import("@/chart-of-accounts/account/[accountId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-account-list":
-      return (await import("@/chart-of-accounts/account/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-account-update":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "coa-balance-sheet":
-      return (await import("@/chart-of-accounts/reports/balance-sheet/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-break-even":
-      return (await import("@/chart-of-accounts/cost-behavior/report/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-cash-flow":
-      return (await import("@/chart-of-accounts/reports/cash-flow/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-cost-classify":
-      return (await import("@/chart-of-accounts/cost-behavior/classify/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-dimensions-allocate":
-      return (await import("@/chart-of-accounts/dimensions/allocate/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-dimensions-manage":
-      return (await import("@/chart-of-accounts/dimensions/manage/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-dimensions-report":
-      return (await import("@/chart-of-accounts/dimensions/report/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-dimensions-save":
-      return (await import("@/chart-of-accounts/dimensions/manage/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-equity-changes":
-      return (await import("@/chart-of-accounts/reports/equity-changes/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-exchange-rate-set":
-      return (await import("@/chart-of-accounts/exchange-rates/set/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-exchange-rates":
-      return (await import("@/chart-of-accounts/exchange-rates/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-exchange-rates-sync":
-      return (await import("@/chart-of-accounts/exchange-rates/sync-ecb/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-financial-analysis":
-      return (
-        await import("@/chart-of-accounts/reports/financial-analysis/route")
-      ).tools.GET as GenericHandlerBase;
-    case "coa-fx-revaluation":
-      return (await import("@/chart-of-accounts/revaluation/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-general-ledger":
-      return (await import("@/chart-of-accounts/reports/general-ledger/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-internal-voucher-create":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/route")
-      ).tools.POST as GenericHandlerBase;
-    case "coa-internal-vouchers-list":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/route")
-      ).tools.GET as GenericHandlerBase;
-    case "coa-journal-accruals-create":
-      return (await import("@/chart-of-accounts/journal/accruals/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-journal-accruals-list":
-      return (await import("@/chart-of-accounts/journal/accruals/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-journal-accruals-run":
-      return (await import("@/chart-of-accounts/journal/accruals/run/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-journal-create":
-      return (await import("@/chart-of-accounts/journal/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-journal-draft-context":
-      return (await import("@/chart-of-accounts/journal/create/context/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-journal-entry-get":
-      return (await import("@/chart-of-accounts/journal/[entryId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-journal-export":
-      return (await import("@/chart-of-accounts/reports/journal-export/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-journal-list":
-      return (await import("@/chart-of-accounts/journal/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-journal-post":
-      return (await import("@/chart-of-accounts/journal/[entryId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-journal-reverse":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "coa-journal-template":
-      return (
-        await import("@/chart-of-accounts/journal/templates/[templateId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "coa-journal-template-save":
-      return (await import("@/chart-of-accounts/journal/templates/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-journal-templates":
-      return (await import("@/chart-of-accounts/journal/templates/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-ledger":
-      return (await import("@/chart-of-accounts/ledger/[accountId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-nonprofit-settings":
-      return (await import("@/chart-of-accounts/nonprofit/settings/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-nonprofit-statements":
-      return (await import("@/chart-of-accounts/nonprofit/statements/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-payables-aging":
-      return (await import("@/chart-of-accounts/reports/payables-aging/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-period-close":
-      return (await import("@/chart-of-accounts/period/[periodId]/close/route"))
-        .tools.POST as GenericHandlerBase;
-    case "coa-period-create":
-      return (await import("@/chart-of-accounts/period/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-period-get":
-      return (await import("@/chart-of-accounts/period/[periodId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-period-list":
-      return (await import("@/chart-of-accounts/period/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-period-reopen":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/reopen/route")
-      ).tools.POST as GenericHandlerBase;
-    case "coa-posting-review":
-      return (await import("@/chart-of-accounts/reports/posting-review/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-profit-loss":
-      return (await import("@/chart-of-accounts/reports/profit-loss/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-provisions-action":
-      return (
-        await import("@/chart-of-accounts/provisions/[provisionId]/action/route")
-      ).tools.POST as GenericHandlerBase;
-    case "coa-provisions-create":
-      return (await import("@/chart-of-accounts/provisions/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-provisions-list":
-      return (await import("@/chart-of-accounts/provisions/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-receivables-aging":
-      return (
-        await import("@/chart-of-accounts/reports/receivables-aging/route")
-      ).tools.GET as GenericHandlerBase;
-    case "coa-setup":
-      return (await import("@/chart-of-accounts/setup/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-statement-notes":
-      return (await import("@/chart-of-accounts/statements/notes/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-statement-notes-save":
-      return (await import("@/chart-of-accounts/statements/notes/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-statements-export":
-      return (await import("@/chart-of-accounts/statements/route")).tools
-        .POST as GenericHandlerBase;
-    case "coa-statements-prepare":
-      return (await import("@/chart-of-accounts/statements/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-statutory-statements":
-      return (
-        await import("@/chart-of-accounts/reports/statutory-statements/route")
-      ).tools.GET as GenericHandlerBase;
-    case "coa-tax-report":
-      return (await import("@/chart-of-accounts/reports/tax-report/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-trial-balance":
-      return (await import("@/chart-of-accounts/reports/trial-balance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "coa-year-end":
-      return (await import("@/chart-of-accounts/year-end/route")).tools
-        .GET as GenericHandlerBase;
-    case "coa-year-end-confirm":
-      return (await import("@/chart-of-accounts/year-end/route")).tools
-        .POST as GenericHandlerBase;
-    case "codex":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent-follow":
-      return (await import("@/vibe/agent/coding-agent/follow/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent-interrupt":
-      return (await import("@/vibe/agent/coding-agent/interrupt/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent-list":
-      return (await import("@/vibe/agent/coding-agent/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent-say":
-      return (await import("@/vibe/agent/coding-agent/say/route")).tools
-        .POST as GenericHandlerBase;
-    case "coding-agent-usage":
-      return (await import("@/vibe/agent/coding-agent/usage/route")).tools
-        .POST as GenericHandlerBase;
-    case "commission-plan":
-      return (await import("@/sales/commission/plan/route")).tools
-        .POST as GenericHandlerBase;
-    case "commission-report":
-      return (await import("@/sales/commission/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "companies-list":
-      return (await import("@/companies/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_attention_GET":
-      return (await import("@/companies/attention/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_clients_GET":
-      return (await import("@/companies/clients/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange4(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "companies_companyId_get_GET":
-      return (await import("@/companies/[companyId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_companyId_members_invite_POST":
-      return (await import("@/companies/[companyId]/members/invite/route"))
-        .tools.POST as GenericHandlerBase;
-    case "companies_companyId_members_list_GET":
-      return (await import("@/companies/[companyId]/members/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_companyId_members_memberId_remove_POST":
-      return (
-        await import("@/companies/[companyId]/members/[memberId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "companies_companyId_members_memberId_update-role_PATCH":
-      return (
-        await import("@/companies/[companyId]/members/[memberId]/update-role/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "companies_companyId_onboard_POST":
-      return (await import("@/companies/[companyId]/onboard/route")).tools
-        .POST as GenericHandlerBase;
-    case "companies_companyId_update_PATCH":
-      return (await import("@/companies/[companyId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "companies_create_POST":
-      return (await import("@/companies/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "companies_custom-fields_create_POST":
-      return (await import("@/companies/custom-fields/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "companies_custom-fields_fieldId_update_PATCH":
-      return (await import("@/companies/custom-fields/[fieldId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "companies_custom-fields_list_GET":
-      return (await import("@/companies/custom-fields/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_custom-fields_values_GET":
-      return (await import("@/companies/custom-fields/values/route")).tools
-        .GET as GenericHandlerBase;
-    case "companies_custom-fields_values_save_PUT":
-      return (await import("@/companies/custom-fields/values/save/route")).tools
-        .PUT as GenericHandlerBase;
-    case "companies_list_GET":
-      return (await import("@/companies/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "company-members-list":
-      return (await import("@/companies/[companyId]/members/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "company-payment-settings":
-      return (await import("@/payment/company-settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "company-payment-settings-save":
-      return (await import("@/payment/company-settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "company-tax-regime":
-      return (await import("@/tax/regime/route")).tools
-        .POST as GenericHandlerBase;
-    case "company-tax-regime-view":
-      return (await import("@/tax/regime/route")).tools
-        .GET as GenericHandlerBase;
-    case "complete-task":
-      return (await import("@/vibe/execute-tool/complete/route")).tools
-        .POST as GenericHandlerBase;
-    case "concat_audio":
-      return (await import("@/vibe/agent/audio-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "concat_image":
-      return (await import("@/vibe/agent/image-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "concat_video":
-      return (await import("@/vibe/agent/video-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "config":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "config-create":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "connect-bank":
-      return (
-        await import("@/finance/bank-connections/enable-banking/connect/route")
-      ).tools.POST as GenericHandlerBase;
-    case "connect-remote":
-      return (await import("@/vibe/remote-connection/connect/route")).tools
-        .POST as GenericHandlerBase;
-    case "connection-status":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "consolidation-elimination":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/route")
-      ).tools.GET as GenericHandlerBase;
-    case "contact-form":
-      return (await import("@/contact/route")).tools.POST as GenericHandlerBase;
-    case "contact_POST":
-      return (await import("@/contact/route")).tools.POST as GenericHandlerBase;
-    case "contact_thread-attachment_GET":
-      return (await import("@/contact/thread-attachment/route")).tools
-        .GET as GenericHandlerBase;
-    case "contact_thread-attachment_cleanup_POST":
-      return (await import("@/contact/thread-attachment/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "contact_tickets_admin_list_GET":
-      return (await import("@/contact/tickets/admin/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contact_tickets_admin_ticketId_GET":
-      return (await import("@/contact/tickets/admin/[ticketId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "contact_tickets_admin_ticketId_PATCH":
-      return (await import("@/contact/tickets/admin/[ticketId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "contact_tickets_admin_ticketId_reply_POST":
-      return (await import("@/contact/tickets/admin/[ticketId]/reply/route"))
-        .tools.POST as GenericHandlerBase;
-    case "contact_tickets_auto-resolve_POST":
-      return (await import("@/contact/tickets/auto-resolve/route")).tools
-        .POST as GenericHandlerBase;
-    case "contact_tickets_list_GET":
-      return (await import("@/contact/tickets/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contact_tickets_mail-intake_POST":
-      return (await import("@/contact/tickets/mail-intake/route")).tools
-        .POST as GenericHandlerBase;
-    case "contact_tickets_mail-sync_POST":
-      return (await import("@/contact/tickets/mail-sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "contact_tickets_ticketId_GET":
-      return (await import("@/contact/tickets/[ticketId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "contact_tickets_ticketId_reply_POST":
-      return (await import("@/contact/tickets/[ticketId]/reply/route")).tools
-        .POST as GenericHandlerBase;
-    case "contact_tickets_ticketId_resolve_POST":
-      return (await import("@/contact/tickets/[ticketId]/resolve/route")).tools
-        .POST as GenericHandlerBase;
-    case "contacts-partner":
-      return (await import("@/contacts/partner/[partnerId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts-partner-archive":
-      return (await import("@/contacts/partner/[partnerId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "contacts-partner-bulk-update":
-      return (await import("@/contacts/partner/bulk-update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "contacts-partner-create":
-      return (await import("@/contacts/partner/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "contacts-partner-update":
-      return (await import("@/contacts/partner/[partnerId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "contacts-partners":
-      return (await import("@/contacts/partner/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts-verifications":
-      return (await import("@/contacts/verification/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts-verify":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "contacts-verify-recheck":
-      return (await import("@/contacts/verification/recheck/route")).tools
-        .POST as GenericHandlerBase;
-    case "contacts_partner_bulk-update_PATCH":
-      return (await import("@/contacts/partner/bulk-update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "contacts_partner_create_POST":
-      return (await import("@/contacts/partner/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "contacts_partner_list_GET":
-      return (await import("@/contacts/partner/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts_partner_partnerId_archive_POST":
-      return (await import("@/contacts/partner/[partnerId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "contacts_partner_partnerId_get_GET":
-      return (await import("@/contacts/partner/[partnerId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts_partner_partnerId_update_PATCH":
-      return (await import("@/contacts/partner/[partnerId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "contacts_verification_check_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "contacts_verification_list_GET":
-      return (await import("@/contacts/verification/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contacts_verification_recheck_POST":
-      return (await import("@/contacts/verification/recheck/route")).tools
-        .POST as GenericHandlerBase;
-    case "contract":
-      return (await import("@/contracts/[contractId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "contract-create":
-      return (await import("@/contracts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "contract-document":
-      return (await import("@/contracts/[contractId]/documents/route")).tools
-        .POST as GenericHandlerBase;
-    case "contract-milestone":
-      return (
-        await import("@/contracts/[contractId]/milestones/[milestoneId]/route")
-      ).tools.POST as GenericHandlerBase;
-    case "contract-milestone-add":
-      return (await import("@/contracts/[contractId]/milestones/add/route"))
-        .tools.POST as GenericHandlerBase;
-    case "contract-status":
-      return (await import("@/contracts/[contractId]/status/route")).tools
-        .POST as GenericHandlerBase;
-    case "contract-terms":
-      return (await import("@/contracts/[contractId]/terms/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts":
-      return (await import("@/contracts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts-expiry-run":
-      return (await import("@/contracts/expiry/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts-price-check":
-      return (await import("@/contracts/price-check/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts-profitability":
-      return (await import("@/contracts/profitability/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts_contractId_GET":
-      return (await import("@/contracts/[contractId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts_contractId_documents_POST":
-      return (await import("@/contracts/[contractId]/documents/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts_contractId_milestones_add_POST":
-      return (await import("@/contracts/[contractId]/milestones/add/route"))
-        .tools.POST as GenericHandlerBase;
-    case "contracts_contractId_milestones_milestoneId_POST":
-      return (
-        await import("@/contracts/[contractId]/milestones/[milestoneId]/route")
-      ).tools.POST as GenericHandlerBase;
-    case "contracts_contractId_status_POST":
-      return (await import("@/contracts/[contractId]/status/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts_contractId_terms_POST":
-      return (await import("@/contracts/[contractId]/terms/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts_create_POST":
-      return (await import("@/contracts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts_expiry_POST":
-      return (await import("@/contracts/expiry/route")).tools
-        .POST as GenericHandlerBase;
-    case "contracts_list_GET":
-      return (await import("@/contracts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts_price-check_GET":
-      return (await import("@/contracts/price-check/route")).tools
-        .GET as GenericHandlerBase;
-    case "contracts_profitability_GET":
-      return (await import("@/contracts/profitability/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-delete":
-      return (await import("@/vibe/agent/cortex/delete/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "cortex-edit":
-      return (await import("@/vibe/agent/cortex/edit/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "cortex-embed-backfill":
-      return (await import("@/vibe/agent/cortex/embeddings/backfill/route"))
-        .tools.POST as GenericHandlerBase;
-    case "cortex-exec":
-      return (await import("@/vibe/agent/cortex/exec/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-history":
-      return (await import("@/vibe/agent/cortex/revisions/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-list":
-      return (await import("@/vibe/agent/cortex/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-mkdir":
-      return (await import("@/vibe/agent/cortex/mkdir/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-move":
-      return (await import("@/vibe/agent/cortex/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-read":
-      return (await import("@/vibe/agent/cortex/read/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-restore":
-      return (await import("@/vibe/agent/cortex/revisions/restore/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-revert":
-      return (await import("@/vibe/agent/cortex/revert/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-revision":
-      return (await import("@/vibe/agent/cortex/revisions/view/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange5(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "cortex-save-media":
-      return (await import("@/vibe/agent/cortex/save-media/route")).tools
-        .POST as GenericHandlerBase;
-    case "cortex-search":
-      return (await import("@/vibe/agent/cortex/search/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-terminals":
-      return (await import("@/vibe/agent/cortex/terminals/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-tree":
-      return (await import("@/vibe/agent/cortex/tree/route")).tools
-        .GET as GenericHandlerBase;
-    case "cortex-write":
-      return (await import("@/vibe/agent/cortex/write/route")).tools
-        .POST as GenericHandlerBase;
-    case "cost-classify":
-      return (await import("@/chart-of-accounts/cost-behavior/classify/route"))
-        .tools.POST as GenericHandlerBase;
-    case "create-config":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "creator-referral-cost-history":
-      return (await import("@/payment/cost-backfill/route")).tools
-        .POST as GenericHandlerBase;
-    case "credit-control-instalments":
-      return (await import("@/payment/credit-control/instalments/route")).tools
-        .GET as GenericHandlerBase;
-    case "credit-control-instalments-save":
-      return (await import("@/payment/credit-control/instalments/route")).tools
-        .POST as GenericHandlerBase;
-    case "credit-control-late-charges":
-      return (await import("@/payment/credit-control/late-charges/route")).tools
-        .GET as GenericHandlerBase;
-    case "credit-control-late-charges-save":
-      return (await import("@/payment/credit-control/late-charges/route")).tools
-        .POST as GenericHandlerBase;
-    case "credit-control-limits":
-      return (await import("@/payment/credit-control/limits/route")).tools
-        .GET as GenericHandlerBase;
-    case "credit-control-limits-save":
-      return (await import("@/payment/credit-control/limits/route")).tools
-        .POST as GenericHandlerBase;
-    case "credit-usage-report":
-      return (await import("@/credits/analytics/usage/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits":
-      return (await import("@/credits/route")).tools.GET as GenericHandlerBase;
-    case "credits-active-spenders":
-      return (
-        await import("@/credits/data-sources/credits-active-spenders/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-avg-transaction":
-      return (
-        await import("@/credits/data-sources/credits-avg-transaction/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-balance":
-      return (await import("@/credits/route")).tools.GET as GenericHandlerBase;
-    case "credits-balance-total":
-      return (
-        await import("@/credits/data-sources/credits-balance-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-earned":
-      return (await import("@/credits/data-sources/credits-earned/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits-expired":
-      return (await import("@/credits/data-sources/credits-expired/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits-export":
-      return (await import("@/credits/history/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits-farming-blocked":
-      return (
-        await import("@/credits/data-sources/credits-farming-blocked/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-free-grants":
-      return (await import("@/credits/data-sources/credits-free-grants/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits-free-pool-utilization":
-      return (
-        await import("@/credits/data-sources/credits-free-pool-utilization/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-free-tier-spend":
-      return (
-        await import("@/credits/data-sources/credits-free-tier-spend/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-history":
-      return (await import("@/credits/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits-packs-created":
-      return (
-        await import("@/credits/data-sources/credits-packs-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-public-cap":
-      return (await import("@/credits/public-cap/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits-purchased":
-      return (await import("@/credits/data-sources/credits-purchased/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits-refunded":
-      return (await import("@/credits/data-sources/credits-refunded/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits-spent-by-leads":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-leads/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-spent-by-model":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-model/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-spent-by-source":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-source/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-spent-by-users":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-users/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-spent-total":
-      return (await import("@/credits/data-sources/credits-spent-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits-subscription-revenue":
-      return (
-        await import("@/credits/data-sources/credits-subscription-revenue/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-transactions-count":
-      return (
-        await import("@/credits/data-sources/credits-transactions-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-transfer-volume":
-      return (
-        await import("@/credits/data-sources/credits-transfer-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-usage-with-feature":
-      return (
-        await import("@/credits/data-sources/credits-usage-with-feature/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits-wallets-total":
-      return (
-        await import("@/credits/data-sources/credits-wallets-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_GET":
-      return (await import("@/credits/route")).tools.GET as GenericHandlerBase;
-    case "credits_admin-add_GET":
-      return (await import("@/credits/admin-add/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_admin-add_POST":
-      return (await import("@/credits/admin-add/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_admin-revoke_POST":
-      return (await import("@/credits/admin-revoke/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_analytics_usage_GET":
-      return (await import("@/credits/analytics/usage/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_anti-farming_report_GET":
-      return (await import("@/credits/anti-farming/report/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_data-sources_credits-active-spenders_POST":
-      return (
-        await import("@/credits/data-sources/credits-active-spenders/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-avg-transaction_POST":
-      return (
-        await import("@/credits/data-sources/credits-avg-transaction/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-balance-total_POST":
-      return (
-        await import("@/credits/data-sources/credits-balance-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-earned_POST":
-      return (await import("@/credits/data-sources/credits-earned/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_data-sources_credits-expired_POST":
-      return (await import("@/credits/data-sources/credits-expired/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-farming-blocked_POST":
-      return (
-        await import("@/credits/data-sources/credits-farming-blocked/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-free-grants_POST":
-      return (await import("@/credits/data-sources/credits-free-grants/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-free-pool-utilization_POST":
-      return (
-        await import("@/credits/data-sources/credits-free-pool-utilization/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-free-tier-spend_POST":
-      return (
-        await import("@/credits/data-sources/credits-free-tier-spend/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-packs-created_POST":
-      return (
-        await import("@/credits/data-sources/credits-packs-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-purchased_POST":
-      return (await import("@/credits/data-sources/credits-purchased/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-refunded_POST":
-      return (await import("@/credits/data-sources/credits-refunded/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-spent-by-leads_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-leads/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-spent-by-model_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-model/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-spent-by-source_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-source/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-spent-by-users_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-users/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-spent-total_POST":
-      return (await import("@/credits/data-sources/credits-spent-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-subscription-revenue_POST":
-      return (
-        await import("@/credits/data-sources/credits-subscription-revenue/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-transactions-count_POST":
-      return (
-        await import("@/credits/data-sources/credits-transactions-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-transfer-volume_POST":
-      return (
-        await import("@/credits/data-sources/credits-transfer-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-usage-with-feature_POST":
-      return (
-        await import("@/credits/data-sources/credits-usage-with-feature/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_data-sources_credits-wallets-total_POST":
-      return (
-        await import("@/credits/data-sources/credits-wallets-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "credits_expire_POST":
-      return (await import("@/credits/expire/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_history_GET":
-      return (await import("@/credits/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_history_export_GET":
-      return (await import("@/credits/history/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_public-cap_GET":
-      return (await import("@/credits/public-cap/route")).tools
-        .GET as GenericHandlerBase;
-    case "credits_public-cap_POST":
-      return (await import("@/credits/public-cap/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_public-cap_alert_POST":
-      return (await import("@/credits/public-cap/alert/route")).tools
-        .POST as GenericHandlerBase;
-    case "credits_purchase_POST":
-      return (await import("@/credits/purchase/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-activities":
-      return (await import("@/crm/activity/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm-activity-create":
-      return (await import("@/crm/activity/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-activity-done":
-      return (await import("@/crm/activity/[activityId]/done/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-activity-update":
-      return (await import("@/crm/activity/[activityId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "crm-opportunity":
-      return (await import("@/crm/opportunity/[opportunityId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm-opportunity-create":
-      return (await import("@/crm/opportunity/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-opportunity-lost":
-      return (await import("@/crm/opportunity/[opportunityId]/lost/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm-opportunity-move":
-      return (await import("@/crm/opportunity/[opportunityId]/move/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm-opportunity-quote":
-      return (await import("@/crm/opportunity/[opportunityId]/quote/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm-opportunity-reopen":
-      return (await import("@/crm/opportunity/[opportunityId]/reopen/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm-opportunity-update":
-      return (await import("@/crm/opportunity/[opportunityId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "crm-opportunity-won":
-      return (await import("@/crm/opportunity/[opportunityId]/won/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-pipeline":
-      return (await import("@/crm/opportunity/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm-pipeline-report":
-      return (await import("@/crm/report/pipeline/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm-stage-archive":
-      return (await import("@/crm/stage/[stageId]/archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-stage-create":
-      return (await import("@/crm/stage/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-stage-reorder":
-      return (await import("@/crm/stage/reorder/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm-stage-update":
-      return (await import("@/crm/stage/[stageId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "crm-stages":
-      return (await import("@/crm/stage/list/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange6(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "crm_activity_activityId_done_POST":
-      return (await import("@/crm/activity/[activityId]/done/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_activity_activityId_update_PATCH":
-      return (await import("@/crm/activity/[activityId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "crm_activity_create_POST":
-      return (await import("@/crm/activity/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_activity_list_GET":
-      return (await import("@/crm/activity/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm_opportunity_create_POST":
-      return (await import("@/crm/opportunity/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_opportunity_list_GET":
-      return (await import("@/crm/opportunity/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_get_GET":
-      return (await import("@/crm/opportunity/[opportunityId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_lost_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/lost/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_move_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/move/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_quote_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/quote/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_reopen_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/reopen/route"))
-        .tools.POST as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_update_PATCH":
-      return (await import("@/crm/opportunity/[opportunityId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "crm_opportunity_opportunityId_won_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/won/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_report_pipeline_GET":
-      return (await import("@/crm/report/pipeline/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm_stage_create_POST":
-      return (await import("@/crm/stage/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_stage_list_GET":
-      return (await import("@/crm/stage/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "crm_stage_reorder_POST":
-      return (await import("@/crm/stage/reorder/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_stage_stageId_archive_POST":
-      return (await import("@/crm/stage/[stageId]/archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "crm_stage_stageId_update_PATCH":
-      return (await import("@/crm/stage/[stageId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "cron-create":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .POST as GenericHandlerBase;
-    case "cron-delete":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "cron-executions-failed":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "cron-executions-succeeded":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-succeeded/route")
-      ).tools.POST as GenericHandlerBase;
-    case "cron-executions-total":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "cron-get":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-history":
-      return (await import("@/vibe/tasks/cron/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-list":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-queue":
-      return (await import("@/vibe/tasks/cron/queue/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-stats":
-      return (await import("@/vibe/tasks/cron/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-tasks":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .GET as GenericHandlerBase;
-    case "cron-update":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .PUT as GenericHandlerBase;
-    case "cron:stats":
-      return (await import("@/vibe/tasks/cron/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "crop_image":
-      return (await import("@/vibe/agent/image-crop/route")).tools
-        .POST as GenericHandlerBase;
-    case "custom-field-create":
-      return (await import("@/companies/custom-fields/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "custom-field-update":
-      return (await import("@/companies/custom-fields/[fieldId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "custom-field-values":
-      return (await import("@/companies/custom-fields/values/route")).tools
-        .GET as GenericHandlerBase;
-    case "custom-field-values-save":
-      return (await import("@/companies/custom-fields/values/save/route")).tools
-        .PUT as GenericHandlerBase;
-    case "custom-fields":
-      return (await import("@/companies/custom-fields/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "customer-find":
-      return (await import("@/users/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "d":
-      return (await import("@/vibe/platforms/web/dev/route")).tools
-        .POST as GenericHandlerBase;
-    case "db-health":
-      return (await import("@/vibe/database/health/route")).tools
-        .POST as GenericHandlerBase;
-    case "db-ping":
-      return (await import("@/vibe/database/health/route")).tools
-        .POST as GenericHandlerBase;
-    case "db:migrate":
-      return (await import("@/vibe/database/migrate/route")).tools
-        .POST as GenericHandlerBase;
-    case "db:ping":
-      return (await import("@/vibe/database/ping/route")).tools
-        .POST as GenericHandlerBase;
-    case "db:seed":
-      return (await import("@/vibe/database/seed/route")).tools
-        .POST as GenericHandlerBase;
-    case "db:studio":
-      return (await import("@/vibe/database/studio/route")).tools
-        .POST as GenericHandlerBase;
-    case "db:utils":
-      return (await import("@/vibe/database/utils/route")).tools
-        .GET as GenericHandlerBase;
-    case "dbutils":
-      return (await import("@/vibe/database/utils/route")).tools
-        .GET as GenericHandlerBase;
-    case "deploy":
-      return (await import("@/vibe/tooling/infra/deploy/push/route")).tools
-        .POST as GenericHandlerBase;
-    case "deploy-preview":
-      return (await import("@/vibe/tooling/infra/deploy/preview/route")).tools
-        .POST as GenericHandlerBase;
-    case "deps":
-      return (await import("@/vibe/tooling/vibe-deps/route")).tools
-        .POST as GenericHandlerBase;
-    case "describe_audio":
-      return (await import("@/vibe/agent/describe-audio/route")).tools
-        .POST as GenericHandlerBase;
-    case "describe_image":
-      return (await import("@/vibe/agent/describe-image/route")).tools
-        .POST as GenericHandlerBase;
-    case "describe_video":
-      return (await import("@/vibe/agent/describe-video/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-accessibility":
-      return (await import("@/vibe/agent/desktop/get-accessibility-tree/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop-click":
-      return (await import("@/vibe/agent/desktop/click/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-focus-window":
-      return (await import("@/vibe/agent/desktop/focus-window/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-get-focused-window":
-      return (await import("@/vibe/agent/desktop/get-focused-window/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop-list-monitors":
-      return (await import("@/vibe/agent/desktop/list-monitors/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-list-windows":
-      return (await import("@/vibe/agent/desktop/list-windows/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-move-mouse":
-      return (await import("@/vibe/agent/desktop/move-mouse/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-move-window-to-monitor":
-      return (await import("@/vibe/agent/desktop/move-window-to-monitor/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop-press-key":
-      return (await import("@/vibe/agent/desktop/press-key/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-screenshot":
-      return (await import("@/vibe/agent/desktop/take-screenshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-scroll":
-      return (await import("@/vibe/agent/desktop/scroll/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop-type-text":
-      return (await import("@/vibe/agent/desktop/type-text/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_click_POST":
-      return (await import("@/vibe/agent/desktop/click/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_focus-window_POST":
-      return (await import("@/vibe/agent/desktop/focus-window/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_get-accessibility-tree_POST":
-      return (await import("@/vibe/agent/desktop/get-accessibility-tree/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop_get-focused-window_POST":
-      return (await import("@/vibe/agent/desktop/get-focused-window/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop_list-monitors_POST":
-      return (await import("@/vibe/agent/desktop/list-monitors/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_list-windows_POST":
-      return (await import("@/vibe/agent/desktop/list-windows/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_move-mouse_POST":
-      return (await import("@/vibe/agent/desktop/move-mouse/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_move-window-to-monitor_POST":
-      return (await import("@/vibe/agent/desktop/move-window-to-monitor/route"))
-        .tools.POST as GenericHandlerBase;
-    case "desktop_press-key_POST":
-      return (await import("@/vibe/agent/desktop/press-key/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_scroll_POST":
-      return (await import("@/vibe/agent/desktop/scroll/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_take-screenshot_POST":
-      return (await import("@/vibe/agent/desktop/take-screenshot/route")).tools
-        .POST as GenericHandlerBase;
-    case "desktop_type-text_POST":
-      return (await import("@/vibe/agent/desktop/type-text/route")).tools
-        .POST as GenericHandlerBase;
-    case "detach":
-      return (await import("@/vibe/execute-tool/call-control/detach/route"))
-        .tools.POST as GenericHandlerBase;
-    case "dev":
-      return (await import("@/vibe/platforms/web/dev/route")).tools
-        .POST as GenericHandlerBase;
-    case "dgen":
-      return (await import("@/vibe/database/generate/route")).tools
-        .POST as GenericHandlerBase;
-    case "direct-debit":
-      return (await import("@/payment/direct-debit/route")).tools
-        .GET as GenericHandlerBase;
-    case "direct-debit-collection":
-      return (await import("@/payment/direct-debit/collection/route")).tools
-        .POST as GenericHandlerBase;
-    case "direct-debit-mandate":
-      return (await import("@/payment/direct-debit/mandate/route")).tools
-        .POST as GenericHandlerBase;
-    case "direct-debit-return":
-      return (await import("@/payment/direct-debit/return/route")).tools
-        .POST as GenericHandlerBase;
-    case "direct-debit-settings":
-      return (await import("@/payment/direct-debit/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "docker":
-      return (await import("@/vibe/database/utils/docker-operations/route"))
-        .tools.POST as GenericHandlerBase;
-    case "docker-utils":
-      return (await import("@/vibe/database/utils/docker-operations/route"))
-        .tools.POST as GenericHandlerBase;
-    case "document-archive":
-      return (await import("@/finance/document-archive/route")).tools
-        .GET as GenericHandlerBase;
-    case "documents_attachment_attachmentId_delete_POST":
-      return (
-        await import("@/documents/attachment/[attachmentId]/delete/route")
-      ).tools.POST as GenericHandlerBase;
-    case "documents_attachment_attachmentId_download_GET":
-      return (
-        await import("@/documents/attachment/[attachmentId]/download/route")
-      ).tools.GET as GenericHandlerBase;
-    case "documents_attachment_list_GET":
-      return (await import("@/documents/attachment/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "documents_attachment_upload_POST":
-      return (await import("@/documents/attachment/upload/route")).tools
-        .POST as GenericHandlerBase;
-    case "electron":
-      return (await import("@/vibe/platforms/electron/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "electron:build":
-      return (await import("@/vibe/platforms/electron/build/route")).tools
-        .POST as GenericHandlerBase;
-    case "electron:dev":
-      return (await import("@/vibe/platforms/electron/start/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange7(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "electron:start":
-      return (await import("@/vibe/platforms/electron/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "email-campaigns":
-      return (await import("@/leads/campaigns/email-campaigns/route")).tools
-        .POST as GenericHandlerBase;
-    case "email-stats":
-      return (await import("@/messenger/messages/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "error-logs":
-      return (await import("@/vibe/logger/error-monitor/logs/route")).tools
-        .GET as GenericHandlerBase;
-    case "error-logs-cleanup":
-      return (await import("@/vibe/logger/error-monitor/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "error-logs-series":
-      return (
-        await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/route")
-      ).tools.POST as GenericHandlerBase;
-    case "estimate-pdf":
-      return (await import("@/payment/estimate/[estimateId]/pdf/route")).tools
-        .GET as GenericHandlerBase;
-    case "execute-task":
-      return (await import("@/vibe/tasks/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "execute-tool":
-      return (await import("@/vibe/execute-tool/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-line-add":
-      return (await import("@/expenses/report/[reportId]/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-line-remove":
-      return (
-        await import("@/expenses/report/[reportId]/line/[lineId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "expense-report-approve":
-      return (await import("@/expenses/report/[reportId]/approve/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-cancel":
-      return (await import("@/expenses/report/[reportId]/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-create":
-      return (await import("@/expenses/report/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-get":
-      return (await import("@/expenses/report/[reportId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "expense-report-post":
-      return (await import("@/expenses/report/[reportId]/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-refuse":
-      return (await import("@/expenses/report/[reportId]/refuse/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-reimburse":
-      return (await import("@/expenses/report/[reportId]/reimburse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "expense-report-submit":
-      return (await import("@/expenses/report/[reportId]/submit/route")).tools
-        .POST as GenericHandlerBase;
-    case "expense-report-update":
-      return (await import("@/expenses/report/[reportId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "expense-reports":
-      return (await import("@/expenses/report/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "expenses_report_create_POST":
-      return (await import("@/expenses/report/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_list_GET":
-      return (await import("@/expenses/report/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "expenses_report_reportId_approve_POST":
-      return (await import("@/expenses/report/[reportId]/approve/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_cancel_POST":
-      return (await import("@/expenses/report/[reportId]/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_get_GET":
-      return (await import("@/expenses/report/[reportId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "expenses_report_reportId_line_add_POST":
-      return (await import("@/expenses/report/[reportId]/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_line_lineId_remove_POST":
-      return (
-        await import("@/expenses/report/[reportId]/line/[lineId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "expenses_report_reportId_post_POST":
-      return (await import("@/expenses/report/[reportId]/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_refuse_POST":
-      return (await import("@/expenses/report/[reportId]/refuse/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_reimburse_POST":
-      return (await import("@/expenses/report/[reportId]/reimburse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "expenses_report_reportId_submit_POST":
-      return (await import("@/expenses/report/[reportId]/submit/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_report_reportId_update_PATCH":
-      return (await import("@/expenses/report/[reportId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "expenses_travel_logbook_add_POST":
-      return (await import("@/expenses/travel/logbook/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_travel_logbook_list_GET":
-      return (await import("@/expenses/travel/logbook/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "expenses_travel_motor-tax_POST":
-      return (await import("@/expenses/travel/motor-tax/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_travel_orders_create_POST":
-      return (await import("@/expenses/travel/orders/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "expenses_travel_orders_list_GET":
-      return (await import("@/expenses/travel/orders/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "expenses_travel_orders_orderId_decide_POST":
-      return (await import("@/expenses/travel/orders/[orderId]/decide/route"))
-        .tools.POST as GenericHandlerBase;
-    case "expenses_travel_orders_orderId_settle_POST":
-      return (await import("@/expenses/travel/orders/[orderId]/settle/route"))
-        .tools.POST as GenericHandlerBase;
-    case "expenses_travel_vehicles_POST":
-      return (await import("@/expenses/travel/vehicles/route")).tools
-        .POST as GenericHandlerBase;
-    case "experiments-report":
-      return (await import("@/leads/analytics/experiments/route")).tools
-        .GET as GenericHandlerBase;
-    case "favorite-create":
-      return (await import("@/vibe/agent/skills/favorites/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "favorite-delete":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "favorite-get":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "favorite-update":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "favorites":
-      return (await import("@/vibe/agent/skills/favorites/route")).tools
-        .GET as GenericHandlerBase;
-    case "favorites-delete-batch":
-      return (await import("@/vibe/agent/skills/favorites/delete-batch/route"))
-        .tools.POST as GenericHandlerBase;
-    case "favorites-reorder":
-      return (await import("@/vibe/agent/skills/favorites/reorder/route")).tools
-        .POST as GenericHandlerBase;
-    case "fetch":
-      return (await import("@/vibe/agent/fetch-url-content/route")).tools
-        .GET as GenericHandlerBase;
-    case "fetch-url":
-      return (await import("@/vibe/agent/fetch-url-content/route")).tools
-        .GET as GenericHandlerBase;
-    case "fetch-url-cache-cleanup":
-      return (await import("@/vibe/agent/fetch-url-content/cleanup/route"))
-        .tools.POST as GenericHandlerBase;
-    case "fetch-url-content":
-      return (await import("@/vibe/agent/fetch-url-content/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-absorbed-costs":
-      return (await import("@/finance/absorbed-costs/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-budget-variance":
-      return (await import("@/finance/budgets/variance/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-budgets-manage":
-      return (await import("@/finance/budgets/manage/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-budgets-save":
-      return (await import("@/finance/budgets/manage/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-credit-liabilities":
-      return (await import("@/finance/credit-liabilities/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-forecast":
-      return (await import("@/finance/ledger-trends/forecast/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-ingest":
-      return (await import("@/finance/ingest/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-margin-guard":
-      return (await import("@/finance/margin-guard/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-monthly-profit":
-      return (await import("@/finance/monthly-profit/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-payroll-import":
-      return (await import("@/finance/payroll-import/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-payroll-import-list":
-      return (await import("@/finance/payroll-import/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-payroll-import-post":
-      return (await import("@/finance/payroll-import/[batchId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "finance-payroll-mapping-save":
-      return (await import("@/finance/payroll-import/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-series":
-      return (await import("@/finance/data-sources/finance-series/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-status":
-      return (await import("@/finance/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance-threshold-set":
-      return (await import("@/finance/thresholds/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance-trends":
-      return (await import("@/finance/ledger-trends/trend/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_absorbed-costs_GET":
-      return (await import("@/finance/absorbed-costs/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_accounting-import_POST":
-      return (await import("@/finance/accounting-import/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_accounting-import_apply_POST":
-      return (await import("@/finance/accounting-import/apply/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_audit-controls_findingId_resolve_POST":
-      return (
-        await import("@/finance/audit-controls/[findingId]/resolve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "finance_audit-controls_list_GET":
-      return (await import("@/finance/audit-controls/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_audit-controls_scan_POST":
-      return (await import("@/finance/audit-controls/scan/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank-connections_GET":
-      return (await import("@/finance/bank-connections/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_bank-connections_POST":
-      return (await import("@/finance/bank-connections/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank-connections_balances_GET":
-      return (await import("@/finance/bank-connections/balances/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_bank-connections_enable-banking_connect_POST":
-      return (
-        await import("@/finance/bank-connections/enable-banking/connect/route")
-      ).tools.POST as GenericHandlerBase;
-    case "finance_bank-connections_maintenance_POST":
-      return (await import("@/finance/bank-connections/maintenance/route"))
-        .tools.POST as GenericHandlerBase;
-    case "finance_bank-connections_privacy_GET":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_bank-connections_privacy_PATCH":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "finance_bank-connections_privacy_POST":
-      return (await import("@/finance/bank-connections/privacy/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_auto-match_POST":
-      return (await import("@/finance/bank/auto-match/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_candidates_GET":
-      return (await import("@/finance/bank/candidates/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_bank_followup_POST":
-      return (await import("@/finance/bank/followup/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_import_POST":
-      return (await import("@/finance/bank/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_list_GET":
-      return (await import("@/finance/bank/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_bank_match_POST":
-      return (await import("@/finance/bank/match/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_settings_POST":
-      return (await import("@/finance/bank/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_bank_split_POST":
-      return (await import("@/finance/bank/split/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_budgets_manage_GET":
-      return (await import("@/finance/budgets/manage/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_budgets_manage_POST":
-      return (await import("@/finance/budgets/manage/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_budgets_variance_GET":
-      return (await import("@/finance/budgets/variance/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_cash-book_GET":
-      return (await import("@/finance/cash-book/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange8(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "finance_cash-book_POST":
-      return (await import("@/finance/cash-book/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_cash-forecast_GET":
-      return (await import("@/finance/cash-forecast/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_cash-reserve_GET":
-      return (await import("@/finance/cash-reserve/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_cash-reserve_policy_POST":
-      return (await import("@/finance/cash-reserve/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_credit-liabilities_GET":
-      return (await import("@/finance/credit-liabilities/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_data-sources_finance-series_POST":
-      return (await import("@/finance/data-sources/finance-series/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_document-archive_GET":
-      return (await import("@/finance/document-archive/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_document-archive_POST":
-      return (await import("@/finance/document-archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_document-archive_export_POST":
-      return (await import("@/finance/document-archive/export/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_document-archive_hold_POST":
-      return (await import("@/finance/document-archive/hold/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_document-archive_original_POST":
-      return (await import("@/finance/document-archive/original/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_ingest_POST":
-      return (await import("@/finance/ingest/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_ledger-trends_forecast_POST":
-      return (await import("@/finance/ledger-trends/forecast/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_ledger-trends_trend_POST":
-      return (await import("@/finance/ledger-trends/trend/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_margin-guard_POST":
-      return (await import("@/finance/margin-guard/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_monthly-profit_GET":
-      return (await import("@/finance/monthly-profit/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_opening-balance_GET":
-      return (await import("@/finance/opening-balance/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_opening-balance_apply_POST":
-      return (await import("@/finance/opening-balance/apply/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_opening-balance_importId_reverse_POST":
-      return (
-        await import("@/finance/opening-balance/[importId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "finance_opening-balance_preview_POST":
-      return (await import("@/finance/opening-balance/preview/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_payroll-import_batchId_post_POST":
-      return (await import("@/finance/payroll-import/[batchId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "finance_payroll-import_import_POST":
-      return (await import("@/finance/payroll-import/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_payroll-import_list_GET":
-      return (await import("@/finance/payroll-import/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_payroll-import_list_POST":
-      return (await import("@/finance/payroll-import/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_status_GET":
-      return (await import("@/finance/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_storage-usage_POST":
-      return (await import("@/finance/storage-usage/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_supplier-evidence_GET":
-      return (await import("@/finance/supplier-evidence/route")).tools
-        .GET as GenericHandlerBase;
-    case "finance_supplier-evidence_POST":
-      return (await import("@/finance/supplier-evidence/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_supplier-evidence_automation_POST":
-      return (await import("@/finance/supplier-evidence/automation/route"))
-        .tools.POST as GenericHandlerBase;
-    case "finance_supplier-evidence_review_intake_POST":
-      return (await import("@/finance/supplier-evidence/review/intake/route"))
-        .tools.POST as GenericHandlerBase;
-    case "finance_supplier-evidence_review_list_GET":
-      return (await import("@/finance/supplier-evidence/review/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "finance_supplier-evidence_review_reviewId_resolve_GET":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")
-      ).tools.GET as GenericHandlerBase;
-    case "finance_supplier-evidence_review_reviewId_resolve_POST":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "finance_supplier-evidence_upload_POST":
-      return (await import("@/finance/supplier-evidence/upload/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_thresholds_POST":
-      return (await import("@/finance/thresholds/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_treasury_debt_create_POST":
-      return (await import("@/finance/treasury/debt/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "finance_treasury_debt_facilityId_post-instalment_POST":
-      return (
-        await import("@/finance/treasury/debt/[facilityId]/post-instalment/route")
-      ).tools.POST as GenericHandlerBase;
-    case "finance_treasury_debt_list_GET":
-      return (await import("@/finance/treasury/debt/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "financial-ratio-history":
-      return (await import("@/chart-of-accounts/reports/ratio-history/route"))
-        .tools.GET as GenericHandlerBase;
-    case "fleet-vehicle":
-      return (await import("@/expenses/travel/vehicles/route")).tools
-        .POST as GenericHandlerBase;
-    case "folder-contents":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "folder-create":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/create/route")
-      ).tools.POST as GenericHandlerBase;
-    case "folder-delete":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "folder-get":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "folder-move":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "folder-permissions":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/route")
-      ).tools.GET as GenericHandlerBase;
-    case "folder-project":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")
-      ).tools.GET as GenericHandlerBase;
-    case "folder-project-add-file":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/route")
-      ).tools.POST as GenericHandlerBase;
-    case "folder-project-remove-file":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "folder-project-update":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "folder-rename":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "folder-update":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "folders":
-      return (await import("@/vibe/agent/chat/folders/[rootFolderId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "folders-list":
-      return (await import("@/vibe/agent/chat/folders/[rootFolderId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "forum-post":
-      return (await import("@/vibe/agent/chat/public-feed/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "forum-threads":
-      return (await import("@/vibe/agent/chat/public-feed/route")).tools
-        .GET as GenericHandlerBase;
-    case "free-tier-quota-alert":
-      return (await import("@/credits/public-cap/alert/route")).tools
-        .POST as GenericHandlerBase;
-    case "funnel-report":
-      return (await import("@/leads/analytics/funnel/route")).tools
-        .GET as GenericHandlerBase;
-    case "gen":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "gen-key":
-      return (await import("@/vibe/env/settings/generate-key/route")).tools
-        .GET as GenericHandlerBase;
-    case "general-ledger":
-      return (await import("@/chart-of-accounts/reports/general-ledger/route"))
-        .tools.GET as GenericHandlerBase;
-    case "generate":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "generate-all":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "generate-key":
-      return (await import("@/vibe/env/settings/generate-key/route")).tools
-        .GET as GenericHandlerBase;
-    case "generate_image":
-      return (await import("@/vibe/agent/image-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "generate_music":
-      return (await import("@/vibe/agent/music-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "generate_sound_effect":
-      return (await import("@/vibe/agent/sound-effects/route")).tools
-        .POST as GenericHandlerBase;
-    case "generate_video":
-      return (await import("@/vibe/agent/video-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "geo-ip-update":
-      return (await import("@/leads/geo/update/route")).tools
-        .POST as GenericHandlerBase;
-    case "get-folder":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "grant-credits":
-      return (await import("@/credits/admin-add/route")).tools
-        .POST as GenericHandlerBase;
-    case "growth-acquisition":
-      return (await import("@/leads/growth/data-sources/acquisition/route"))
-        .tools.POST as GenericHandlerBase;
-    case "growth-campaign-link-create":
-      return (await import("@/leads/growth/links/route")).tools
-        .POST as GenericHandlerBase;
-    case "growth-campaign-links":
-      return (await import("@/leads/growth/links/route")).tools
-        .GET as GenericHandlerBase;
-    case "growth-channel-spend":
-      return (await import("@/leads/growth/data-sources/channel-spend/route"))
-        .tools.POST as GenericHandlerBase;
-    case "growth-channel-spend-list":
-      return (await import("@/leads/growth/spend/route")).tools
-        .GET as GenericHandlerBase;
-    case "growth-channel-spend-log":
-      return (await import("@/leads/growth/spend/route")).tools
-        .POST as GenericHandlerBase;
-    case "growth-funnel-step":
-      return (await import("@/leads/growth/data-sources/funnel-step/route"))
-        .tools.POST as GenericHandlerBase;
-    case "guard":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard-destroy":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard-start":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard-stop":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard:destroy":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard:remove":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard:start":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard:status":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guard:stop":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "guest-media-cleanup":
-      return (
-        await import("@/vibe/agent/chat/storage/guest-media-cleanup/route")
-      ).tools.POST as GenericHandlerBase;
-    case "h":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "headless-client":
-      return (await import("@/vibe/platforms/headless-client/route")).tools
-        .POST as GenericHandlerBase;
-    case "health":
-      return (await import("@/vibe/platforms/web/health/route")).tools
-        .GET as GenericHandlerBase;
-    case "help":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-department-archive":
-      return (await import("@/hr/department/[departmentId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr-department-create":
-      return (await import("@/hr/department/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-department-update":
-      return (await import("@/hr/department/[departmentId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "hr-departments":
-      return (await import("@/hr/department/list/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange9(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "hr-employee":
-      return (await import("@/hr/employee/[employeeId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-employee-archive":
-      return (await import("@/hr/employee/[employeeId]/archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-employee-create":
-      return (await import("@/hr/employee/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-employee-update":
-      return (await import("@/hr/employee/[employeeId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "hr-employees":
-      return (await import("@/hr/employee/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-time-off":
-      return (await import("@/hr/time-off/request/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-time-off-allocate":
-      return (await import("@/hr/time-off/allocation/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-time-off-allocations":
-      return (await import("@/hr/time-off/allocation/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-time-off-approve":
-      return (await import("@/hr/time-off/request/[requestId]/approve/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr-time-off-balance":
-      return (await import("@/hr/time-off/balance/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr-time-off-cancel":
-      return (await import("@/hr/time-off/request/[requestId]/cancel/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr-time-off-refuse":
-      return (await import("@/hr/time-off/request/[requestId]/refuse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr-time-off-request":
-      return (await import("@/hr/time-off/request/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-time-off-submit":
-      return (await import("@/hr/time-off/request/[requestId]/submit/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr-time-off-type-create":
-      return (await import("@/hr/time-off/type/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr-time-off-type-update":
-      return (await import("@/hr/time-off/type/[typeId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "hr-time-off-types":
-      return (await import("@/hr/time-off/type/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_department_create_POST":
-      return (await import("@/hr/department/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_department_departmentId_archive_POST":
-      return (await import("@/hr/department/[departmentId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr_department_departmentId_update_PATCH":
-      return (await import("@/hr/department/[departmentId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "hr_department_list_GET":
-      return (await import("@/hr/department/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_employee_create_POST":
-      return (await import("@/hr/employee/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_employee_employeeId_archive_POST":
-      return (await import("@/hr/employee/[employeeId]/archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_employee_employeeId_get_GET":
-      return (await import("@/hr/employee/[employeeId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_employee_employeeId_update_PATCH":
-      return (await import("@/hr/employee/[employeeId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "hr_employee_list_GET":
-      return (await import("@/hr/employee/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_time-off_allocation_create_POST":
-      return (await import("@/hr/time-off/allocation/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_time-off_allocation_list_GET":
-      return (await import("@/hr/time-off/allocation/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_time-off_balance_GET":
-      return (await import("@/hr/time-off/balance/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_time-off_request_create_POST":
-      return (await import("@/hr/time-off/request/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_time-off_request_list_GET":
-      return (await import("@/hr/time-off/request/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_time-off_request_requestId_approve_POST":
-      return (await import("@/hr/time-off/request/[requestId]/approve/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr_time-off_request_requestId_cancel_POST":
-      return (await import("@/hr/time-off/request/[requestId]/cancel/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr_time-off_request_requestId_refuse_POST":
-      return (await import("@/hr/time-off/request/[requestId]/refuse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr_time-off_request_requestId_submit_POST":
-      return (await import("@/hr/time-off/request/[requestId]/submit/route"))
-        .tools.POST as GenericHandlerBase;
-    case "hr_time-off_type_create_POST":
-      return (await import("@/hr/time-off/type/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "hr_time-off_type_list_GET":
-      return (await import("@/hr/time-off/type/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "hr_time-off_type_typeId_update_PATCH":
-      return (await import("@/hr/time-off/type/[typeId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "image-audio-to-video":
-      return (await import("@/vibe/agent/image-audio-video/route")).tools
-        .POST as GenericHandlerBase;
-    case "image-concat":
-      return (await import("@/vibe/agent/image-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "image-crop":
-      return (await import("@/vibe/agent/image-crop/route")).tools
-        .POST as GenericHandlerBase;
-    case "image-push":
-      return (await import("@/vibe/tooling/image-push/route")).tools
-        .POST as GenericHandlerBase;
-    case "image_audio_to_video":
-      return (await import("@/vibe/agent/image-audio-video/route")).tools
-        .POST as GenericHandlerBase;
-    case "import-leads":
-      return (await import("@/leads/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "indexnow-submit":
-      return (await import("@/seo/indexnow/route")).tools
-        .POST as GenericHandlerBase;
-    case "infra-deploy":
-      return (await import("@/vibe/tooling/infra/deploy/push/route")).tools
-        .POST as GenericHandlerBase;
-    case "infra-init":
-      return (await import("@/vibe/tooling/infra/cluster/init/route")).tools
-        .POST as GenericHandlerBase;
-    case "infra-preview":
-      return (await import("@/vibe/tooling/infra/deploy/preview/route")).tools
-        .POST as GenericHandlerBase;
-    case "infra-scale":
-      return (await import("@/vibe/tooling/infra/scale/replicas/route")).tools
-        .POST as GenericHandlerBase;
-    case "infra-status":
-      return (await import("@/vibe/tooling/infra/cluster/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "init":
-      return (await import("@/vibe/env/settings/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "init-cluster":
-      return (await import("@/vibe/tooling/infra/cluster/init/route")).tools
-        .POST as GenericHandlerBase;
-    case "install":
-      return (await import("@/vibe/core/setup/install/route")).tools
-        .POST as GenericHandlerBase;
-    case "installer-action":
-      return (await import("@/vibe/env/installer/route")).tools
-        .POST as GenericHandlerBase;
-    case "installer-status":
-      return (await import("@/vibe/env/installer/route")).tools
-        .GET as GenericHandlerBase;
-    case "interactive-capture":
-      return (await import("@/vibe/platforms/cli/interactive/capture/route"))
-        .tools.POST as GenericHandlerBase;
-    case "interactive-send-keys":
-      return (await import("@/vibe/platforms/cli/interactive/send-keys/route"))
-        .tools.POST as GenericHandlerBase;
-    case "intercompany-elimination":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/route")
-      ).tools.GET as GenericHandlerBase;
-    case "intercompany-link-save":
-      return (await import("@/chart-of-accounts/intercompany/links/route"))
-        .tools.POST as GenericHandlerBase;
-    case "intercompany-links":
-      return (await import("@/chart-of-accounts/intercompany/links/route"))
-        .tools.GET as GenericHandlerBase;
-    case "intercompany-partners":
-      return (await import("@/chart-of-accounts/intercompany/links/route"))
-        .tools.GET as GenericHandlerBase;
-    case "intercompany-post":
-      return (await import("@/chart-of-accounts/intercompany/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "intercompany-reverse":
-      return (await import("@/chart-of-accounts/intercompany/reverse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "intercompany-transactions":
-      return (await import("@/chart-of-accounts/intercompany/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-bins-create":
-      return (await import("@/inventory/bins/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-bins-list":
-      return (await import("@/inventory/bins/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-dashboard":
-      return (await import("@/inventory/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-digital-stock":
-      return (await import("@/inventory/digital-stock/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-landed-cost-allocate":
-      return (await import("@/inventory/landed-costs/allocate/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-landed-costs":
-      return (await import("@/inventory/landed-costs/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-lots-consume-fifo":
-      return (await import("@/inventory/lots/consume-fifo/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-lots-list":
-      return (await import("@/inventory/lots/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-lots-receive":
-      return (await import("@/inventory/lots/receive/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-reorder-rule-set":
-      return (await import("@/inventory/reorder-rule/set/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-reorder-rules":
-      return (await import("@/inventory/reorder-rule/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-replenishment":
-      return (await import("@/inventory/replenishment/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-replenishment-order":
-      return (await import("@/inventory/replenishment/order/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-stock":
-      return (await import("@/inventory/stock/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-stocktake-create":
-      return (await import("@/inventory/stocktake/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory-stocktake-list":
-      return (await import("@/inventory/stocktake/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-stocktake-post":
-      return (await import("@/inventory/stocktake/[sessionId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "inventory-transfers":
-      return (await import("@/inventory/transfer/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-valuation":
-      return (await import("@/inventory/valuation/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory-warehouses":
-      return (await import("@/inventory/warehouse/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_bins_create_POST":
-      return (await import("@/inventory/bins/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_bins_list_GET":
-      return (await import("@/inventory/bins/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_dashboard_GET":
-      return (await import("@/inventory/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_digital-stock_GET":
-      return (await import("@/inventory/digital-stock/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_landed-costs_GET":
-      return (await import("@/inventory/landed-costs/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_landed-costs_allocate_POST":
-      return (await import("@/inventory/landed-costs/allocate/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_lots_consume-fifo_POST":
-      return (await import("@/inventory/lots/consume-fifo/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_lots_list_GET":
-      return (await import("@/inventory/lots/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_lots_receive_POST":
-      return (await import("@/inventory/lots/receive/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_reorder-rule_list_GET":
-      return (await import("@/inventory/reorder-rule/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_reorder-rule_set_POST":
-      return (await import("@/inventory/reorder-rule/set/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_replenishment_GET":
-      return (await import("@/inventory/replenishment/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange10(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "inventory_replenishment_order_POST":
-      return (await import("@/inventory/replenishment/order/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_stock_adjust_POST":
-      return (await import("@/inventory/stock/adjust/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_stock_issue_POST":
-      return (await import("@/inventory/stock/issue/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_stock_list_GET":
-      return (await import("@/inventory/stock/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_stock_receive_POST":
-      return (await import("@/inventory/stock/receive/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_stocktake_create_POST":
-      return (await import("@/inventory/stocktake/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_stocktake_list_GET":
-      return (await import("@/inventory/stocktake/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_stocktake_sessionId_post_POST":
-      return (await import("@/inventory/stocktake/[sessionId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "inventory_transfer_create_POST":
-      return (await import("@/inventory/transfer/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_transfer_list_GET":
-      return (await import("@/inventory/transfer/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_transfer_transferId_cancel_POST":
-      return (await import("@/inventory/transfer/[transferId]/cancel/route"))
-        .tools.POST as GenericHandlerBase;
-    case "inventory_transfer_transferId_dispatch_POST":
-      return (await import("@/inventory/transfer/[transferId]/dispatch/route"))
-        .tools.POST as GenericHandlerBase;
-    case "inventory_transfer_transferId_get_GET":
-      return (await import("@/inventory/transfer/[transferId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_transfer_transferId_receive_POST":
-      return (await import("@/inventory/transfer/[transferId]/receive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "inventory_valuation_GET":
-      return (await import("@/inventory/valuation/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_warehouse_create_POST":
-      return (await import("@/inventory/warehouse/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "inventory_warehouse_list_GET":
-      return (await import("@/inventory/warehouse/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "inventory_warehouse_warehouseId_get_GET":
-      return (await import("@/inventory/warehouse/[warehouseId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "inventory_warehouse_warehouseId_update_PATCH":
-      return (await import("@/inventory/warehouse/[warehouseId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "invoice-advance":
-      return (await import("@/payment/invoice/[invoiceId]/apply-advance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "invoice-apply-advance":
-      return (await import("@/payment/invoice/[invoiceId]/apply-advance/route"))
-        .tools.POST as GenericHandlerBase;
-    case "invoice-deliver-email":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools
-        .POST as GenericHandlerBase;
-    case "invoice-delivery-log":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools
-        .GET as GenericHandlerBase;
-    case "invoice-e-invoice":
-      return (await import("@/payment/invoice/[invoiceId]/e-invoice/route"))
-        .tools.GET as GenericHandlerBase;
-    case "invoice-email":
-      return (await import("@/payment/invoice/[invoiceId]/send/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "invoice-payment-link":
-      return (await import("@/payment/invoice/[invoiceId]/checkout/route"))
-        .tools.POST as GenericHandlerBase;
-    case "invoice-pdf":
-      return (await import("@/payment/invoice/[invoiceId]/pdf/route")).tools
-        .GET as GenericHandlerBase;
-    case "invoice-reminder-policy":
-      return (await import("@/payment/invoice/reminders/policy/route")).tools
-        .GET as GenericHandlerBase;
-    case "invoice-reminder-policy-save":
-      return (await import("@/payment/invoice/reminders/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "invoice-reminders-run":
-      return (await import("@/payment/invoice/reminders/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "invoice-reverse-payment":
-      return (
-        await import("@/payment/invoice/[invoiceId]/reverse-payment/route")
-      ).tools.POST as GenericHandlerBase;
-    case "invoice-share":
-      return (await import("@/payment/invoice/[invoiceId]/send/route")).tools
-        .GET as GenericHandlerBase;
-    case "ip-match-linking":
-      return (await import("@/leads/attribution/route")).tools
-        .POST as GenericHandlerBase;
-    case "kagi-search":
-      return (await import("@/vibe/agent/web-search/kagi/route")).tools
-        .GET as GenericHandlerBase;
-    case "landed-cost-allocate":
-      return (await import("@/inventory/landed-costs/allocate/route")).tools
-        .POST as GenericHandlerBase;
-    case "landed-costs":
-      return (await import("@/inventory/landed-costs/route")).tools
-        .GET as GenericHandlerBase;
-    case "landing-pages-report":
-      return (await import("@/leads/analytics/landing-pages/route")).tools
-        .GET as GenericHandlerBase;
-    case "lead-magnet_capture_POST":
-      return (await import("@/lead-magnet/capture/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_captures_GET":
-      return (await import("@/lead-magnet/captures/route")).tools
-        .GET as GenericHandlerBase;
-    case "lead-magnet_config_DELETE":
-      return (await import("@/lead-magnet/config/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "lead-magnet_config_GET":
-      return (await import("@/lead-magnet/config/route")).tools
-        .GET as GenericHandlerBase;
-    case "lead-magnet_providers_acumbamail_POST":
-      return (await import("@/lead-magnet/providers/acumbamail/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_adobecampaign_POST":
-      return (await import("@/lead-magnet/providers/adobecampaign/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_cleverreach_POST":
-      return (await import("@/lead-magnet/providers/cleverreach/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_connectif_POST":
-      return (await import("@/lead-magnet/providers/connectif/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_datanext_POST":
-      return (await import("@/lead-magnet/providers/datanext/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_edrone_POST":
-      return (await import("@/lead-magnet/providers/edrone/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_emarsys_POST":
-      return (await import("@/lead-magnet/providers/emarsys/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_expertsender_POST":
-      return (await import("@/lead-magnet/providers/expertsender/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_freshmail_POST":
-      return (await import("@/lead-magnet/providers/freshmail/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_getresponse_POST":
-      return (await import("@/lead-magnet/providers/getresponse/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_google-sheets_POST":
-      return (await import("@/lead-magnet/providers/google-sheets/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_google-sheets_sheets-list_GET":
-      return (
-        await import("@/lead-magnet/providers/google-sheets/sheets-list/route")
-      ).tools.GET as GenericHandlerBase;
-    case "lead-magnet_providers_klaviyo_POST":
-      return (await import("@/lead-magnet/providers/klaviyo/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_mailup_POST":
-      return (await import("@/lead-magnet/providers/mailup/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_mapp_POST":
-      return (await import("@/lead-magnet/providers/mapp/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_platform-email_POST":
-      return (await import("@/lead-magnet/providers/platform-email/route"))
-        .tools.POST as GenericHandlerBase;
-    case "lead-magnet_providers_sailthru_POST":
-      return (await import("@/lead-magnet/providers/sailthru/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_salesmanago_POST":
-      return (await import("@/lead-magnet/providers/salesmanago/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_shopify_POST":
-      return (await import("@/lead-magnet/providers/shopify/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_spotler_POST":
-      return (await import("@/lead-magnet/providers/spotler/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-magnet_providers_youlead_POST":
-      return (await import("@/lead-magnet/providers/youlead/route")).tools
-        .POST as GenericHandlerBase;
-    case "lead-retention-cleanup":
-      return (await import("@/leads/retention-cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-active":
-      return (await import("@/leads/data-sources/leads-active/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-bounced":
-      return (await import("@/leads/data-sources/leads-bounced/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-campaign-running":
-      return (await import("@/leads/data-sources/leads-campaign-running/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-converted":
-      return (await import("@/leads/data-sources/leads-converted/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-created":
-      return (await import("@/leads/data-sources/leads-created/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-dashboard":
-      return (await import("@/leads/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads-email-clicks":
-      return (await import("@/leads/data-sources/leads-email-clicks/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-email-opens":
-      return (await import("@/leads/data-sources/leads-email-opens/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-emails-sent":
-      return (await import("@/leads/data-sources/leads-emails-sent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-engagements":
-      return (await import("@/leads/data-sources/leads-engagements/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-form-submits":
-      return (await import("@/leads/data-sources/leads-form-submits/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-funnel-stage":
-      return (await import("@/leads/data-sources/leads-funnel-stage/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-import":
-      return (await import("@/leads/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-import-status":
-      return (await import("@/leads/import/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads-in-contact":
-      return (await import("@/leads/data-sources/leads-in-contact/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads-list":
-      return (await import("@/leads/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads-newsletter-subscribers":
-      return (
-        await import("@/leads/data-sources/leads-newsletter-subscribers/route")
-      ).tools.POST as GenericHandlerBase;
-    case "leads-search":
-      return (await import("@/leads/search/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads-silent-engagement-types":
-      return (
-        await import("@/leads/data-sources/leads-silent-engagement-types/route")
-      ).tools.POST as GenericHandlerBase;
-    case "leads-stats":
-      return (await import("@/leads/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads-unsubscribed":
-      return (await import("@/leads/data-sources/leads-unsubscribed/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-website-users":
-      return (await import("@/leads/data-sources/leads-website-users/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads-website-visits":
-      return (await import("@/leads/data-sources/leads-website-visits/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_analytics_abuse_GET":
-      return (await import("@/leads/analytics/abuse/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_analytics_acquisition_GET":
-      return (await import("@/leads/analytics/acquisition/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_analytics_experiments_GET":
-      return (await import("@/leads/analytics/experiments/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_analytics_funnel_GET":
-      return (await import("@/leads/analytics/funnel/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_analytics_landing-pages_GET":
-      return (await import("@/leads/analytics/landing-pages/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_attribution_POST":
-      return (await import("@/leads/attribution/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_batch_DELETE":
-      return (await import("@/leads/batch/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "leads_batch_PATCH":
-      return (await import("@/leads/batch/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "leads_campaigns_bounce-processor_GET":
-      return (await import("@/leads/campaigns/bounce-processor/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_campaigns_bounce-processor_POST":
-      return (await import("@/leads/campaigns/bounce-processor/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange11(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "leads_campaigns_campaign-starter_GET":
-      return (await import("@/leads/campaigns/campaign-starter/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_campaigns_campaign-starter_POST":
-      return (await import("@/leads/campaigns/campaign-starter/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_email-campaigns_GET":
-      return (await import("@/leads/campaigns/email-campaigns/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_campaigns_email-campaigns_POST":
-      return (await import("@/leads/campaigns/email-campaigns/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_emails_test-mail_POST":
-      return (await import("@/leads/campaigns/emails/test-mail/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_halt-all_POST":
-      return (await import("@/leads/campaigns/halt-all/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_journey-variants_GET":
-      return (await import("@/leads/campaigns/journey-variants/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_campaigns_journey-variants_PATCH":
-      return (await import("@/leads/campaigns/journey-variants/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "leads_campaigns_journey-variants_POST":
-      return (await import("@/leads/campaigns/journey-variants/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_newsletter-blast_POST":
-      return (await import("@/leads/campaigns/newsletter-blast/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_campaigns_queue_GET":
-      return (await import("@/leads/campaigns/queue/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_campaigns_stats_GET":
-      return (await import("@/leads/campaigns/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_create_POST":
-      return (await import("@/leads/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_dashboard_GET":
-      return (await import("@/leads/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_data-sources_leads-active_POST":
-      return (await import("@/leads/data-sources/leads-active/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_data-sources_leads-bounced_POST":
-      return (await import("@/leads/data-sources/leads-bounced/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_data-sources_leads-campaign-running_POST":
-      return (await import("@/leads/data-sources/leads-campaign-running/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-converted_POST":
-      return (await import("@/leads/data-sources/leads-converted/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_data-sources_leads-created_POST":
-      return (await import("@/leads/data-sources/leads-created/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_data-sources_leads-email-clicks_POST":
-      return (await import("@/leads/data-sources/leads-email-clicks/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-email-opens_POST":
-      return (await import("@/leads/data-sources/leads-email-opens/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-emails-sent_POST":
-      return (await import("@/leads/data-sources/leads-emails-sent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-engagements_POST":
-      return (await import("@/leads/data-sources/leads-engagements/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-form-submits_POST":
-      return (await import("@/leads/data-sources/leads-form-submits/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-funnel-stage_POST":
-      return (await import("@/leads/data-sources/leads-funnel-stage/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-in-contact_POST":
-      return (await import("@/leads/data-sources/leads-in-contact/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_data-sources_leads-newsletter-subscribers_POST":
-      return (
-        await import("@/leads/data-sources/leads-newsletter-subscribers/route")
-      ).tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-silent-engagement-types_POST":
-      return (
-        await import("@/leads/data-sources/leads-silent-engagement-types/route")
-      ).tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-unsubscribed_POST":
-      return (await import("@/leads/data-sources/leads-unsubscribed/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-website-users_POST":
-      return (await import("@/leads/data-sources/leads-website-users/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_data-sources_leads-website-visits_POST":
-      return (await import("@/leads/data-sources/leads-website-visits/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_export_GET":
-      return (await import("@/leads/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_geo_update_POST":
-      return (await import("@/leads/geo/update/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_growth_data-sources_acquisition_POST":
-      return (await import("@/leads/growth/data-sources/acquisition/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_growth_data-sources_channel-spend_POST":
-      return (await import("@/leads/growth/data-sources/channel-spend/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_growth_data-sources_funnel-step_POST":
-      return (await import("@/leads/growth/data-sources/funnel-step/route"))
-        .tools.POST as GenericHandlerBase;
-    case "leads_growth_links_GET":
-      return (await import("@/leads/growth/links/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_growth_links_POST":
-      return (await import("@/leads/growth/links/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_growth_spend_GET":
-      return (await import("@/leads/growth/spend/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_growth_spend_POST":
-      return (await import("@/leads/growth/spend/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_id_DELETE":
-      return (await import("@/leads/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "leads_id_GET":
-      return (await import("@/leads/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_id_PATCH":
-      return (await import("@/leads/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "leads_import_POST":
-      return (await import("@/leads/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_import_jobs_jobId_DELETE":
-      return (await import("@/leads/import/jobs/[jobId]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "leads_import_jobs_jobId_GET":
-      return (await import("@/leads/import/jobs/[jobId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_import_jobs_jobId_PATCH":
-      return (await import("@/leads/import/jobs/[jobId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "leads_import_jobs_jobId_retry_POST":
-      return (await import("@/leads/import/jobs/[jobId]/retry/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_import_jobs_jobId_stop_POST":
-      return (await import("@/leads/import/jobs/[jobId]/stop/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_import_process_POST":
-      return (await import("@/leads/import/process/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_import_status_GET":
-      return (await import("@/leads/import/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_lifecycle_backfill_POST":
-      return (await import("@/leads/lifecycle/backfill/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_lifecycle_overview_GET":
-      return (await import("@/leads/lifecycle/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_lifecycle_run_POST":
-      return (await import("@/leads/lifecycle/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_lifecycle_settings_POST":
-      return (await import("@/leads/lifecycle/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_list_GET":
-      return (await import("@/leads/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_outreach_contact_POST":
-      return (await import("@/leads/outreach/contact/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_outreach_crm_GET":
-      return (await import("@/leads/outreach/crm/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_outreach_deal_POST":
-      return (await import("@/leads/outreach/deal/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_outreach_import_POST":
-      return (await import("@/leads/outreach/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_retention-cleanup_POST":
-      return (await import("@/leads/retention-cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "leads_search_GET":
-      return (await import("@/leads/search/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_skill_PATCH":
-      return (await import("@/leads/skill/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "leads_stats_GET":
-      return (await import("@/leads/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_tracking_GET":
-      return (await import("@/leads/tracking/route")).tools
-        .GET as GenericHandlerBase;
-    case "leads_tracking_POST":
-      return (await import("@/leads/tracking/route")).tools
-        .POST as GenericHandlerBase;
-    case "ledger-trends":
-      return (await import("@/finance/ledger-trends/trend/route")).tools
-        .POST as GenericHandlerBase;
-    case "lifecycle":
-      return (await import("@/leads/lifecycle/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "lifecycle-backfill":
-      return (await import("@/leads/lifecycle/backfill/route")).tools
-        .POST as GenericHandlerBase;
-    case "lifecycle-settings":
-      return (await import("@/leads/lifecycle/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "list":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "list-models":
-      return (await import("@/vibe/agent/models/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "log-time":
-      return (await import("@/projects/timesheet/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "login":
-      return (await import("@/user/public/login/route")).tools
-        .POST as GenericHandlerBase;
-    case "logout":
-      return (await import("@/user/private/logout/route")).tools
-        .POST as GenericHandlerBase;
-    case "ls":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "m":
-      return (await import("@/vibe/database/migrate/route")).tools
-        .POST as GenericHandlerBase;
-    case "mail-bill-approve":
-      return (await import("@/messenger/system-mailbox/bills/route")).tools
-        .POST as GenericHandlerBase;
-    case "mail-bill-evidence":
-      return (await import("@/messenger/system-mailbox/bills/attachment/route"))
-        .tools.GET as GenericHandlerBase;
-    case "mail-bill-reviews":
-      return (await import("@/messenger/system-mailbox/bills/route")).tools
-        .GET as GenericHandlerBase;
-    case "mail-bill-scan":
-      return (await import("@/messenger/system-mailbox/bills/sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "mail-inbox":
-      return (await import("@/messenger/system-mailbox/inbox/route")).tools
-        .GET as GenericHandlerBase;
-    case "mail-mark-seen":
-      return (await import("@/messenger/system-mailbox/mark-seen/route")).tools
-        .POST as GenericHandlerBase;
-    case "mail-read":
-      return (await import("@/messenger/system-mailbox/message/route")).tools
-        .GET as GenericHandlerBase;
-    case "mail-reply":
-      return (await import("@/messenger/system-mailbox/reply/route")).tools
-        .POST as GenericHandlerBase;
-    case "mail-send":
-      return (await import("@/messenger/system-mailbox/send-markdown/route"))
-        .tools.POST as GenericHandlerBase;
-    case "mail-suppression-import":
-      return (await import("@/messenger/system-mailbox/suppression/route"))
-        .tools.POST as GenericHandlerBase;
-    case "mcp":
-      return (await import("@/vibe/platforms/mcp/serve/route")).tools
-        .POST as GenericHandlerBase;
-    case "media-delete":
-      return (await import("@/vibe/agent/media-studio/history/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "media-history":
-      return (await import("@/vibe/agent/media-studio/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger-accounts":
-      return (await import("@/messenger/accounts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger-bounced":
-      return (await import("@/messenger/data-sources/messenger-bounced/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger-clicked":
-      return (await import("@/messenger/data-sources/messenger-clicked/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger-delivered":
-      return (
-        await import("@/messenger/data-sources/messenger-delivered/route")
-      ).tools.POST as GenericHandlerBase;
-    case "messenger-imap-sync":
-      return (
-        await import("@/messenger/providers/email/imap-client/sync/route")
-      ).tools.POST as GenericHandlerBase;
-    case "messenger-inbox":
-      return (await import("@/messenger/inbox/list/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange12(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "messenger-messages":
-      return (await import("@/messenger/messages/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger-opened":
-      return (await import("@/messenger/data-sources/messenger-opened/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger-sent":
-      return (await import("@/messenger/data-sources/messenger-sent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger-total":
-      return (await import("@/messenger/data-sources/messenger-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_accounts_create_POST":
-      return (await import("@/messenger/accounts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_accounts_edit_id_DELETE":
-      return (await import("@/messenger/accounts/edit/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "messenger_accounts_edit_id_GET":
-      return (await import("@/messenger/accounts/edit/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_accounts_edit_id_PUT":
-      return (await import("@/messenger/accounts/edit/[id]/route")).tools
-        .PUT as GenericHandlerBase;
-    case "messenger_accounts_list_GET":
-      return (await import("@/messenger/accounts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_data-sources_messenger-bounced_POST":
-      return (await import("@/messenger/data-sources/messenger-bounced/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_data-sources_messenger-clicked_POST":
-      return (await import("@/messenger/data-sources/messenger-clicked/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_data-sources_messenger-delivered_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-delivered/route")
-      ).tools.POST as GenericHandlerBase;
-    case "messenger_data-sources_messenger-opened_POST":
-      return (await import("@/messenger/data-sources/messenger-opened/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_data-sources_messenger-sent_POST":
-      return (await import("@/messenger/data-sources/messenger-sent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_data-sources_messenger-total_POST":
-      return (await import("@/messenger/data-sources/messenger-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_inbox_folders_GET":
-      return (await import("@/messenger/inbox/folders/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_inbox_list_GET":
-      return (await import("@/messenger/inbox/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_inbox_mark-read_POST":
-      return (await import("@/messenger/inbox/mark-read/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_inbox_move_POST":
-      return (await import("@/messenger/inbox/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_messages_id_GET":
-      return (await import("@/messenger/messages/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_messages_list_GET":
-      return (await import("@/messenger/messages/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_messages_stats_GET":
-      return (await import("@/messenger/messages/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_preview_render_POST":
-      return (await import("@/messenger/preview/render/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_preview_send-test_POST":
-      return (await import("@/messenger/preview/send-test/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_providers_email_imap-client_sync_POST":
-      return (
-        await import("@/messenger/providers/email/imap-client/sync/route")
-      ).tools.POST as GenericHandlerBase;
-    case "messenger_send_POST":
-      return (await import("@/messenger/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_bills_GET":
-      return (await import("@/messenger/system-mailbox/bills/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_system-mailbox_bills_POST":
-      return (await import("@/messenger/system-mailbox/bills/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_bills_attachment_GET":
-      return (await import("@/messenger/system-mailbox/bills/attachment/route"))
-        .tools.GET as GenericHandlerBase;
-    case "messenger_system-mailbox_bills_sync_POST":
-      return (await import("@/messenger/system-mailbox/bills/sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_inbox_GET":
-      return (await import("@/messenger/system-mailbox/inbox/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_system-mailbox_mark-seen_POST":
-      return (await import("@/messenger/system-mailbox/mark-seen/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_message_GET":
-      return (await import("@/messenger/system-mailbox/message/route")).tools
-        .GET as GenericHandlerBase;
-    case "messenger_system-mailbox_reply_POST":
-      return (await import("@/messenger/system-mailbox/reply/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_report_POST":
-      return (await import("@/messenger/system-mailbox/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_send-markdown_POST":
-      return (await import("@/messenger/system-mailbox/send-markdown/route"))
-        .tools.POST as GenericHandlerBase;
-    case "messenger_system-mailbox_send_POST":
-      return (await import("@/messenger/system-mailbox/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "messenger_system-mailbox_suppression_POST":
-      return (await import("@/messenger/system-mailbox/suppression/route"))
-        .tools.POST as GenericHandlerBase;
-    case "migrate":
-      return (await import("@/vibe/database/migrate/route")).tools
-        .POST as GenericHandlerBase;
-    case "minimum-cash-reserve":
-      return (await import("@/finance/cash-reserve/route")).tools
-        .GET as GenericHandlerBase;
-    case "model-catalog-scan":
-      return (await import("@/vibe/agent/models/model-catalog-scan/route"))
-        .tools.GET as GenericHandlerBase;
-    case "model-catalog-scan-run":
-      return (await import("@/vibe/agent/models/model-catalog-scan/route"))
-        .tools.POST as GenericHandlerBase;
-    case "models":
-      return (await import("@/vibe/agent/models/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "mojeek-search":
-      return (await import("@/vibe/agent/web-search/mojeek/route")).tools
-        .GET as GenericHandlerBase;
-    case "motor-vehicle-tax":
-      return (await import("@/expenses/travel/motor-tax/route")).tools
-        .POST as GenericHandlerBase;
-    case "my-instance-id":
-      return (await import("@/vibe/remote-connection/self/instanceId/route"))
-        .tools.GET as GenericHandlerBase;
-    case "newsletter-blast":
-      return (await import("@/leads/campaigns/newsletter-blast/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter-campaigns-sent":
-      return (
-        await import("@/newsletter/data-sources/newsletter-campaigns-sent/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter-confirm":
-      return (await import("@/newsletter/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter-credit-bonus":
-      return (await import("@/newsletter/credit-bonus/route")).tools
-        .GET as GenericHandlerBase;
-    case "newsletter-credit-bonus-claim":
-      return (await import("@/newsletter/credit-bonus/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter-events-total":
-      return (
-        await import("@/newsletter/data-sources/newsletter-events-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter-status":
-      return (await import("@/newsletter/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "newsletter-subscribe":
-      return (await import("@/newsletter/subscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter-subscriptions-new":
-      return (
-        await import("@/newsletter/data-sources/newsletter-subscriptions-new/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter-unsubscribe":
-      return (await import("@/newsletter/unsubscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter-unsubscribe-oneclick":
-      return (await import("@/newsletter/unsubscribe/oneclick/[token]/route"))
-        .tools.POST as GenericHandlerBase;
-    case "newsletter-unsubscribes":
-      return (
-        await import("@/newsletter/data-sources/newsletter-unsubscribes/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter_confirm_POST":
-      return (await import("@/newsletter/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter_credit-bonus_GET":
-      return (await import("@/newsletter/credit-bonus/route")).tools
-        .GET as GenericHandlerBase;
-    case "newsletter_credit-bonus_POST":
-      return (await import("@/newsletter/credit-bonus/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter_data-sources_newsletter-campaigns-sent_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-campaigns-sent/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter_data-sources_newsletter-events-total_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-events-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter_data-sources_newsletter-subscriptions-new_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-subscriptions-new/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter_data-sources_newsletter-unsubscribes_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-unsubscribes/route")
-      ).tools.POST as GenericHandlerBase;
-    case "newsletter_status_GET":
-      return (await import("@/newsletter/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "newsletter_subscribe_POST":
-      return (await import("@/newsletter/subscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter_unsubscribe_POST":
-      return (await import("@/newsletter/unsubscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "newsletter_unsubscribe_oneclick_token_POST":
-      return (await import("@/newsletter/unsubscribe/oneclick/[token]/route"))
-        .tools.POST as GenericHandlerBase;
-    case "newsletter_unsubscribe_sync_POST":
-      return (await import("@/newsletter/unsubscribe/sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "nonprofit-settings":
-      return (await import("@/chart-of-accounts/nonprofit/settings/route"))
-        .tools.POST as GenericHandlerBase;
-    case "nonprofit-statements":
-      return (await import("@/chart-of-accounts/nonprofit/statements/route"))
-        .tools.POST as GenericHandlerBase;
-    case "notifications":
-      return (await import("@/notifications/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "notifications-read":
-      return (await import("@/notifications/read/route")).tools
-        .POST as GenericHandlerBase;
-    case "notifications-unread":
-      return (await import("@/notifications/unread-count/route")).tools
-        .GET as GenericHandlerBase;
-    case "notifications_list_GET":
-      return (await import("@/notifications/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "notifications_read_POST":
-      return (await import("@/notifications/read/route")).tools
-        .POST as GenericHandlerBase;
-    case "notifications_unread-count_GET":
-      return (await import("@/notifications/unread-count/route")).tools
-        .GET as GenericHandlerBase;
-    case "nowpayments":
-      return (await import("@/payment/providers/nowpayments/cli/route")).tools
-        .POST as GenericHandlerBase;
-    case "open-code":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "opening-balance":
-      return (await import("@/finance/opening-balance/route")).tools
-        .GET as GenericHandlerBase;
-    case "opening-balance-apply":
-      return (await import("@/finance/opening-balance/apply/route")).tools
-        .POST as GenericHandlerBase;
-    case "opening-balance-preview":
-      return (await import("@/finance/opening-balance/preview/route")).tools
-        .POST as GenericHandlerBase;
-    case "opening-balance-reverse":
-      return (
-        await import("@/finance/opening-balance/[importId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "operations-summary":
-      return (await import("@/vibe/logger/operations-summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "outreach-contact-upsert":
-      return (await import("@/leads/outreach/contact/route")).tools
-        .POST as GenericHandlerBase;
-    case "outreach-crm":
-      return (await import("@/leads/outreach/crm/route")).tools
-        .GET as GenericHandlerBase;
-    case "outreach-deal-upsert":
-      return (await import("@/leads/outreach/deal/route")).tools
-        .POST as GenericHandlerBase;
-    case "outreach-import":
-      return (await import("@/leads/outreach/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-accounting-capture-retry":
-      return (await import("@/payment/accounting/capture-retry/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-batch-approve":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/approve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment-batch-create":
-      return (await import("@/payment/bill/payment-batch/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-batch-export":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/export/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment-batch-get":
-      return (await import("@/payment/bill/payment-batch/[batchId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment-batch-list":
-      return (await import("@/payment/bill/payment-batch/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-bill-get":
-      return (await import("@/payment/bill/[billId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange13(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "payment-bill-list":
-      return (await import("@/payment/bill/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-dashboard":
-      return (await import("@/payment/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-estimate-get":
-      return (await import("@/payment/estimate/[estimateId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-estimate-list":
-      return (await import("@/payment/estimate/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-invoice-get":
-      return (await import("@/payment/invoice/[invoiceId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-invoice-list":
-      return (await import("@/payment/invoice/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-offsetting-create":
-      return (await import("@/payment/offsetting/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-offsetting-list":
-      return (await import("@/payment/offsetting/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-offsetting-post":
-      return (await import("@/payment/offsetting/[offsetId]/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-plan":
-      return (await import("@/payment/bill/payment-plan/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-plan-release":
-      return (await import("@/payment/bill/payment-plan/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-plan-schedule":
-      return (await import("@/payment/bill/payment-plan/schedule/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-processor":
-      return (await import("@/payment/processor/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-terms":
-      return (await import("@/payment/payment-terms/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment-terms-archive":
-      return (await import("@/payment/payment-terms/[termId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment-terms-create":
-      return (await import("@/payment/payment-terms/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment-terms-update":
-      return (await import("@/payment/payment-terms/[termId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "payment_GET":
-      return (await import("@/payment/route")).tools.GET as GenericHandlerBase;
-    case "payment_POST":
-      return (await import("@/payment/route")).tools.POST as GenericHandlerBase;
-    case "payment_accounting_GET":
-      return (await import("@/payment/accounting/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_accounting_POST":
-      return (await import("@/payment/accounting/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_accounting_capture-retry_POST":
-      return (await import("@/payment/accounting/capture-retry/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_accounting_mapping_POST":
-      return (await import("@/payment/accounting/mapping/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_accounting_recognition_POST":
-      return (await import("@/payment/accounting/recognition/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_analytics_revenue_GET":
-      return (await import("@/payment/analytics/revenue/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_billId_apply-advance_GET":
-      return (await import("@/payment/bill/[billId]/apply-advance/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_billId_apply-advance_POST":
-      return (await import("@/payment/bill/[billId]/apply-advance/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_billId_approve_POST":
-      return (await import("@/payment/bill/[billId]/approve/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_billId_get_GET":
-      return (await import("@/payment/bill/[billId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_billId_pay_POST":
-      return (await import("@/payment/bill/[billId]/pay/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_billId_reverse-payment_POST":
-      return (await import("@/payment/bill/[billId]/reverse-payment/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_bill_billId_void_POST":
-      return (await import("@/payment/bill/[billId]/void/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_create_POST":
-      return (await import("@/payment/bill/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_duplicate-review_POST":
-      return (await import("@/payment/bill/duplicate-review/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_line_add_POST":
-      return (await import("@/payment/bill/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_line_billId_lineId_remove_POST":
-      return (
-        await import("@/payment/bill/line/[billId]/[lineId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_bill_list_GET":
-      return (await import("@/payment/bill/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_payment-batch_batchId_approve_POST":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/approve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_bill_payment-batch_batchId_export_POST":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/export/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_bill_payment-batch_batchId_get_GET":
-      return (await import("@/payment/bill/payment-batch/[batchId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_bill_payment-batch_create_POST":
-      return (await import("@/payment/bill/payment-batch/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_payment-batch_list_GET":
-      return (await import("@/payment/bill/payment-batch/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_payment-plan_GET":
-      return (await import("@/payment/bill/payment-plan/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_bill_payment-plan_release_POST":
-      return (await import("@/payment/bill/payment-plan/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_bill_payment-plan_schedule_POST":
-      return (await import("@/payment/bill/payment-plan/schedule/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_checkout-health_POST":
-      return (await import("@/payment/checkout-health/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_checkout_POST":
-      return (await import("@/payment/checkout/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_company-settings_GET":
-      return (await import("@/payment/company-settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_company-settings_POST":
-      return (await import("@/payment/company-settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_cost-backfill_POST":
-      return (await import("@/payment/cost-backfill/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_credit-control_instalments_GET":
-      return (await import("@/payment/credit-control/instalments/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_credit-control_instalments_POST":
-      return (await import("@/payment/credit-control/instalments/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_credit-control_late-charges_GET":
-      return (await import("@/payment/credit-control/late-charges/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_credit-control_late-charges_POST":
-      return (await import("@/payment/credit-control/late-charges/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_credit-control_limits_GET":
-      return (await import("@/payment/credit-control/limits/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_credit-control_limits_POST":
-      return (await import("@/payment/credit-control/limits/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_credit-note_create_POST":
-      return (await import("@/payment/credit-note/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_dashboard_GET":
-      return (await import("@/payment/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_data-sources_payments-checkouts_POST":
-      return (await import("@/payment/data-sources/payments-checkouts/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-count_POST":
-      return (await import("@/payment/data-sources/payments-count/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_data-sources_payments-disputes-count_POST":
-      return (
-        await import("@/payment/data-sources/payments-disputes-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-failed_POST":
-      return (await import("@/payment/data-sources/payments-failed/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-invoices-paid_POST":
-      return (
-        await import("@/payment/data-sources/payments-invoices-paid/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-methods-added_POST":
-      return (
-        await import("@/payment/data-sources/payments-methods-added/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-new-customers_POST":
-      return (
-        await import("@/payment/data-sources/payments-new-customers/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-refund-count_POST":
-      return (
-        await import("@/payment/data-sources/payments-refund-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-refund-volume_POST":
-      return (
-        await import("@/payment/data-sources/payments-refund-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_data-sources_payments-revenue_POST":
-      return (await import("@/payment/data-sources/payments-revenue/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_direct-debit_GET":
-      return (await import("@/payment/direct-debit/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_direct-debit_collection_POST":
-      return (await import("@/payment/direct-debit/collection/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_direct-debit_mandate_POST":
-      return (await import("@/payment/direct-debit/mandate/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_direct-debit_return_POST":
-      return (await import("@/payment/direct-debit/return/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_direct-debit_settings_POST":
-      return (await import("@/payment/direct-debit/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_estimate_create_POST":
-      return (await import("@/payment/estimate/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_accept_POST":
-      return (await import("@/payment/estimate/[estimateId]/accept/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_convert-to-invoice_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/convert-to-invoice/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_decline_POST":
-      return (await import("@/payment/estimate/[estimateId]/decline/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_duplicate_POST":
-      return (await import("@/payment/estimate/[estimateId]/duplicate/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_get_GET":
-      return (await import("@/payment/estimate/[estimateId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_estimate_estimateId_pdf_GET":
-      return (await import("@/payment/estimate/[estimateId]/pdf/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_estimate_estimateId_public-accept_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/public-accept/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_public-decline_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/public-decline/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_estimate_estimateId_public-view_GET":
-      return (await import("@/payment/estimate/[estimateId]/public-view/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_estimate_estimateId_send_POST":
-      return (await import("@/payment/estimate/[estimateId]/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_estimate_line_add_POST":
-      return (await import("@/payment/estimate/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_estimate_line_lineId_remove_POST":
-      return (await import("@/payment/estimate/line/[lineId]/remove/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_estimate_list_GET":
-      return (await import("@/payment/estimate/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_expire-pending_POST":
-      return (await import("@/payment/expire-pending/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_POST":
-      return (await import("@/payment/invoice/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_create_POST":
-      return (await import("@/payment/invoice/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_apply-advance_GET":
-      return (await import("@/payment/invoice/[invoiceId]/apply-advance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_apply-advance_POST":
-      return (await import("@/payment/invoice/[invoiceId]/apply-advance/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_checkout_POST":
-      return (await import("@/payment/invoice/[invoiceId]/checkout/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_deliver_GET":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_deliver_POST":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_duplicate_POST":
-      return (await import("@/payment/invoice/[invoiceId]/duplicate/route"))
-        .tools.POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange14(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "payment_invoice_invoiceId_e-invoice_GET":
-      return (await import("@/payment/invoice/[invoiceId]/e-invoice/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_get_GET":
-      return (await import("@/payment/invoice/[invoiceId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_pdf_GET":
-      return (await import("@/payment/invoice/[invoiceId]/pdf/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_public-view_GET":
-      return (await import("@/payment/invoice/[invoiceId]/public-view/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_record-payment_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/record-payment/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_reverse-payment_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/reverse-payment/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_send-reminder_POST":
-      return (await import("@/payment/invoice/[invoiceId]/send-reminder/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_send_GET":
-      return (await import("@/payment/invoice/[invoiceId]/send/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_invoiceId_send_PATCH":
-      return (await import("@/payment/invoice/[invoiceId]/send/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "payment_invoice_invoiceId_send_POST":
-      return (await import("@/payment/invoice/[invoiceId]/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_invoiceId_void_POST":
-      return (await import("@/payment/invoice/[invoiceId]/void/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_line_add_POST":
-      return (await import("@/payment/invoice/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_line_lineId_remove_POST":
-      return (await import("@/payment/invoice/line/[lineId]/remove/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_invoice_list_GET":
-      return (await import("@/payment/invoice/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_recurring_create_POST":
-      return (await import("@/payment/invoice/recurring/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_recurring_list_GET":
-      return (await import("@/payment/invoice/recurring/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_recurring_run_POST":
-      return (await import("@/payment/invoice/recurring/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_recurring_scheduleId_toggle_POST":
-      return (
-        await import("@/payment/invoice/recurring/[scheduleId]/toggle/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_invoice_reminders_policy_GET":
-      return (await import("@/payment/invoice/reminders/policy/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_invoice_reminders_policy_POST":
-      return (await import("@/payment/invoice/reminders/policy/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_invoice_reminders_run_POST":
-      return (await import("@/payment/invoice/reminders/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_offsetting_create_POST":
-      return (await import("@/payment/offsetting/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_offsetting_list_GET":
-      return (await import("@/payment/offsetting/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_offsetting_offsetId_post_POST":
-      return (await import("@/payment/offsetting/[offsetId]/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_payment-terms_create_POST":
-      return (await import("@/payment/payment-terms/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_payment-terms_list_GET":
-      return (await import("@/payment/payment-terms/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_payment-terms_termId_archive_POST":
-      return (await import("@/payment/payment-terms/[termId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_payment-terms_termId_update_PATCH":
-      return (await import("@/payment/payment-terms/[termId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "payment_portal_POST":
-      return (await import("@/payment/portal/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_processor_GET":
-      return (await import("@/payment/processor/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_providers_nowpayments_cancel-invoice_POST":
-      return (
-        await import("@/payment/providers/nowpayments/cancel-invoice/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_providers_nowpayments_cli_POST":
-      return (await import("@/payment/providers/nowpayments/cli/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_providers_nowpayments_reconcile_POST":
-      return (await import("@/payment/providers/nowpayments/reconcile/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_providers_stripe_cli_POST":
-      return (await import("@/payment/providers/stripe/cli/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_refund_POST":
-      return (await import("@/payment/refund/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_stripe-prices_POST":
-      return (await import("@/payment/stripe-prices/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_vendor-credit_allocation_allocationId_reverse_POST":
-      return (
-        await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_create_POST":
-      return (await import("@/payment/vendor-credit/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_allocate_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/allocate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_get_GET":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_lines_add_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/add/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_lines_remove_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_post_POST":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_refund_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/refund/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_update_PATCH":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "payment_vendor-credit_creditNoteId_void_POST":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/void/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payment_vendor-credit_list_GET":
-      return (await import("@/payment/vendor-credit/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "payment_whop-catalog_POST":
-      return (await import("@/payment/whop-catalog/route")).tools
-        .POST as GenericHandlerBase;
-    case "payments-checkouts":
-      return (await import("@/payment/data-sources/payments-checkouts/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payments-count":
-      return (await import("@/payment/data-sources/payments-count/route")).tools
-        .POST as GenericHandlerBase;
-    case "payments-disputes-count":
-      return (
-        await import("@/payment/data-sources/payments-disputes-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-failed":
-      return (await import("@/payment/data-sources/payments-failed/route"))
-        .tools.POST as GenericHandlerBase;
-    case "payments-invoices-paid":
-      return (
-        await import("@/payment/data-sources/payments-invoices-paid/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-methods-added":
-      return (
-        await import("@/payment/data-sources/payments-methods-added/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-new-customers":
-      return (
-        await import("@/payment/data-sources/payments-new-customers/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-refund-count":
-      return (
-        await import("@/payment/data-sources/payments-refund-count/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-refund-volume":
-      return (
-        await import("@/payment/data-sources/payments-refund-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "payments-revenue":
-      return (await import("@/payment/data-sources/payments-revenue/route"))
-        .tools.POST as GenericHandlerBase;
-    case "ping":
-      return (await import("@/vibe/database/ping/route")).tools
-        .POST as GenericHandlerBase;
-    case "platform-summary":
-      return (await import("@/analytics/business/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-dashboard":
-      return (await import("@/pos/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-fiscal-settings":
-      return (await import("@/pos/fiscal/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-fiscal-settings-save":
-      return (await import("@/pos/fiscal/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos-order-get":
-      return (await import("@/pos/order/[orderId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-order-list":
-      return (await import("@/pos/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-order-refund":
-      return (await import("@/pos/order/[orderId]/refund/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos-order-refunds":
-      return (await import("@/pos/order/[orderId]/refund/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-order-remove-payment":
-      return (await import("@/pos/order/[orderId]/remove-payment/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos-product-lookup":
-      return (await import("@/pos/product-lookup/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-register":
-      return (await import("@/pos/session/[sessionId]/register/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos-session-open":
-      return (await import("@/pos/session/open/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos-terminals":
-      return (await import("@/pos/terminal/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_dashboard_GET":
-      return (await import("@/pos/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_fiscal_settings_GET":
-      return (await import("@/pos/fiscal/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_fiscal_settings_POST":
-      return (await import("@/pos/fiscal/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_create_POST":
-      return (await import("@/pos/order/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_list_GET":
-      return (await import("@/pos/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_order_orderId_add-item_POST":
-      return (await import("@/pos/order/[orderId]/add-item/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_add-payment_POST":
-      return (await import("@/pos/order/[orderId]/add-payment/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_complete_POST":
-      return (await import("@/pos/order/[orderId]/complete/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_get_GET":
-      return (await import("@/pos/order/[orderId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_order_orderId_refund_GET":
-      return (await import("@/pos/order/[orderId]/refund/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_order_orderId_refund_POST":
-      return (await import("@/pos/order/[orderId]/refund/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_remove-item_POST":
-      return (await import("@/pos/order/[orderId]/remove-item/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_remove-payment_POST":
-      return (await import("@/pos/order/[orderId]/remove-payment/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_order_orderId_void_POST":
-      return (await import("@/pos/order/[orderId]/void/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_product-lookup_GET":
-      return (await import("@/pos/product-lookup/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_session_close_POST":
-      return (await import("@/pos/session/close/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_session_open_POST":
-      return (await import("@/pos/session/open/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_session_sessionId_get_GET":
-      return (await import("@/pos/session/[sessionId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_session_sessionId_register_GET":
-      return (await import("@/pos/session/[sessionId]/register/route")).tools
-        .GET as GenericHandlerBase;
-    case "pos_terminal_create_POST":
-      return (await import("@/pos/terminal/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "pos_terminal_list_GET":
-      return (await import("@/pos/terminal/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "processor-accounting":
-      return (await import("@/payment/accounting/route")).tools
-        .GET as GenericHandlerBase;
-    case "processor-accounting-map":
-      return (await import("@/payment/accounting/mapping/route")).tools
-        .POST as GenericHandlerBase;
-    case "processor-accounting-reconcile":
-      return (await import("@/payment/accounting/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange15(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "processor-revenue-recognition":
-      return (await import("@/payment/accounting/recognition/route")).tools
-        .POST as GenericHandlerBase;
-    case "products-catalog-bulk-update":
-      return (await import("@/products/catalog/bulk-update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "products-catalog-list":
-      return (await import("@/products/catalog/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "products-category-list":
-      return (await import("@/products/category/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "products-platform-sync":
-      return (await import("@/products/catalog/platform-sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "products_catalog_bulk-update_PATCH":
-      return (await import("@/products/catalog/bulk-update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "products_catalog_create_POST":
-      return (await import("@/products/catalog/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "products_catalog_list_GET":
-      return (await import("@/products/catalog/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "products_catalog_platform-sync_POST":
-      return (await import("@/products/catalog/platform-sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "products_catalog_productId_deactivate_POST":
-      return (await import("@/products/catalog/[productId]/deactivate/route"))
-        .tools.POST as GenericHandlerBase;
-    case "products_catalog_productId_get_GET":
-      return (await import("@/products/catalog/[productId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "products_catalog_productId_update_PATCH":
-      return (await import("@/products/catalog/[productId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "products_category_create_POST":
-      return (await import("@/products/category/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "products_category_list_GET":
-      return (await import("@/products/category/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "project-task-comment":
-      return (await import("@/projects/task/[taskId]/comment/route")).tools
-        .POST as GenericHandlerBase;
-    case "project-task-create":
-      return (await import("@/projects/task/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "project-task-get":
-      return (await import("@/projects/task/[taskId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "project-task-list":
-      return (await import("@/projects/task/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "project-task-move":
-      return (await import("@/projects/task/[taskId]/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "project-task-update":
-      return (await import("@/projects/task/[taskId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects":
-      return (await import("@/projects/project/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects-project":
-      return (await import("@/projects/project/[projectId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects-project-archive":
-      return (await import("@/projects/project/[projectId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "projects-project-create":
-      return (await import("@/projects/project/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects-project-invoice":
-      return (await import("@/projects/project/[projectId]/invoice/route"))
-        .tools.POST as GenericHandlerBase;
-    case "projects-project-update":
-      return (await import("@/projects/project/[projectId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects-task":
-      return (await import("@/projects/task/[taskId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects-task-comment":
-      return (await import("@/projects/task/[taskId]/comment/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects-task-create":
-      return (await import("@/projects/task/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects-task-move":
-      return (await import("@/projects/task/[taskId]/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects-task-update":
-      return (await import("@/projects/task/[taskId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects-tasks":
-      return (await import("@/projects/task/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects-timesheet-create":
-      return (await import("@/projects/timesheet/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects-timesheet-delete":
-      return (await import("@/projects/timesheet/[entryId]/delete/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "projects-timesheet-update":
-      return (await import("@/projects/timesheet/[entryId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects_project_create_POST":
-      return (await import("@/projects/project/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects_project_list_GET":
-      return (await import("@/projects/project/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects_project_projectId_archive_POST":
-      return (await import("@/projects/project/[projectId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "projects_project_projectId_get_GET":
-      return (await import("@/projects/project/[projectId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects_project_projectId_invoice_POST":
-      return (await import("@/projects/project/[projectId]/invoice/route"))
-        .tools.POST as GenericHandlerBase;
-    case "projects_project_projectId_update_PATCH":
-      return (await import("@/projects/project/[projectId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects_task_create_POST":
-      return (await import("@/projects/task/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects_task_list_GET":
-      return (await import("@/projects/task/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects_task_taskId_comment_POST":
-      return (await import("@/projects/task/[taskId]/comment/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects_task_taskId_get_GET":
-      return (await import("@/projects/task/[taskId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "projects_task_taskId_move_POST":
-      return (await import("@/projects/task/[taskId]/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects_task_taskId_update_PATCH":
-      return (await import("@/projects/task/[taskId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects_timesheet_create_POST":
-      return (await import("@/projects/timesheet/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "projects_timesheet_entryId_delete_DELETE":
-      return (await import("@/projects/timesheet/[entryId]/delete/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "projects_timesheet_entryId_update_PATCH":
-      return (await import("@/projects/timesheet/[entryId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "projects_timesheet_list_GET":
-      return (await import("@/projects/timesheet/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "provider-cap-alert":
-      return (
-        await import("@/analytics/api-reliability/provider-cap-alert/route")
-      ).tools.POST as GenericHandlerBase;
-    case "provider-cost-settle":
-      return (await import("@/vibe/agent/ai-stream/provider-costs/route")).tools
-        .POST as GenericHandlerBase;
-    case "pub":
-      return (await import("@/vibe/tooling/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "publish":
-      return (await import("@/vibe/tooling/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "publishing-summary":
-      return (await import("@/seo/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "pulse-execute":
-      return (await import("@/vibe/tasks/pulse/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "pulse-history":
-      return (await import("@/vibe/tasks/pulse/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "pulse-status":
-      return (await import("@/vibe/tasks/pulse/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "pulse:execute":
-      return (await import("@/vibe/tasks/pulse/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "pulse:history":
-      return (await import("@/vibe/tasks/pulse/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "pulse:status":
-      return (await import("@/vibe/tasks/pulse/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-dashboard":
-      return (await import("@/purchasing/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-orders":
-      return (await import("@/purchasing/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-requisition":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "purchasing-requisition-convert":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing-requisition-create":
-      return (await import("@/purchasing/sourcing/requisitions/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing-requisition-decide":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing-requisitions":
-      return (await import("@/purchasing/sourcing/requisitions/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing-rfq":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-rfq-award":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing-rfq-compare":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing-rfq-create":
-      return (await import("@/purchasing/sourcing/rfqs/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing-rfq-invite":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing-rfq-quote":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing-rfqs":
-      return (await import("@/purchasing/sourcing/rfqs/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-vendor-get":
-      return (await import("@/purchasing/vendor/[vendorId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-vendor-mail-binding-add":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing-vendor-mail-binding-remove":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "purchasing-vendor-mail-binding-update":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "purchasing-vendor-mail-bindings":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")
-      ).tools.GET as GenericHandlerBase;
-    case "purchasing-vendor-performance":
-      return (await import("@/purchasing/sourcing/vendor-performance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing-vendor-price-archive":
-      return (await import("@/purchasing/vendor-price/[priceId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing-vendor-price-create":
-      return (await import("@/purchasing/vendor-price/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing-vendor-price-update":
-      return (await import("@/purchasing/vendor-price/[priceId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "purchasing-vendor-prices":
-      return (await import("@/purchasing/vendor-price/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing-vendor-score-rules":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/rules/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing-vendors":
-      return (await import("@/purchasing/vendor/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_dashboard_GET":
-      return (await import("@/purchasing/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_order_create_POST":
-      return (await import("@/purchasing/order/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_line_add_POST":
-      return (await import("@/purchasing/order/line/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_line_remove_POST":
-      return (await import("@/purchasing/order/line/remove/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_list_GET":
-      return (await import("@/purchasing/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_order_poId_cancel_POST":
-      return (await import("@/purchasing/order/[poId]/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_poId_confirm_POST":
-      return (await import("@/purchasing/order/[poId]/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_poId_convert-to-bill_POST":
-      return (await import("@/purchasing/order/[poId]/convert-to-bill/route"))
-        .tools.POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange16(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "purchasing_order_poId_get_GET":
-      return (await import("@/purchasing/order/[poId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_order_poId_receive_POST":
-      return (await import("@/purchasing/order/[poId]/receive/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_poId_send_POST":
-      return (await import("@/purchasing/order/[poId]/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_order_poId_update_PATCH":
-      return (await import("@/purchasing/order/[poId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "purchasing_sourcing_requisitions_create_POST":
-      return (await import("@/purchasing/sourcing/requisitions/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_requisitions_list_GET":
-      return (await import("@/purchasing/sourcing/requisitions/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing_sourcing_requisitions_requisitionId_GET":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "purchasing_sourcing_requisitions_requisitionId_convert_POST":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_requisitions_requisitionId_decide_POST":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_create_POST":
-      return (await import("@/purchasing/sourcing/rfqs/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_list_GET":
-      return (await import("@/purchasing/sourcing/rfqs/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_rfqId_GET":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_rfqId_award_POST":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_rfqId_compare_GET":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_rfqId_invite_POST":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_rfqs_rfqId_quote_POST":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_sourcing_vendor-performance_GET":
-      return (await import("@/purchasing/sourcing/vendor-performance/route"))
-        .tools.GET as GenericHandlerBase;
-    case "purchasing_sourcing_vendor-performance_rules_POST":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/rules/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing_vendor-price_create_POST":
-      return (await import("@/purchasing/vendor-price/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_vendor-price_list_GET":
-      return (await import("@/purchasing/vendor-price/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_vendor-price_priceId_archive_POST":
-      return (await import("@/purchasing/vendor-price/[priceId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_vendor-price_priceId_update_PATCH":
-      return (await import("@/purchasing/vendor-price/[priceId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "purchasing_vendor_create_POST":
-      return (await import("@/purchasing/vendor/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "purchasing_vendor_list_GET":
-      return (await import("@/purchasing/vendor/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_deactivate_POST":
-      return (await import("@/purchasing/vendor/[vendorId]/deactivate/route"))
-        .tools.POST as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_get_GET":
-      return (await import("@/purchasing/vendor/[vendorId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_mail-bindings_GET":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")
-      ).tools.GET as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_mail-bindings_POST":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/route")
-      ).tools.POST as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_mail-bindings_bindingId_DELETE":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_mail-bindings_bindingId_PATCH":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "purchasing_vendor_vendorId_update_PATCH":
-      return (await import("@/purchasing/vendor/[vendorId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "push":
-      return (await import("@/vibe/tooling/infra/deploy/push/route")).tools
-        .POST as GenericHandlerBase;
-    case "ratio-history":
-      return (await import("@/chart-of-accounts/reports/ratio-history/route"))
-        .tools.GET as GenericHandlerBase;
-    case "ratio-history-snapshot":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/snapshot/route")
-      ).tools.POST as GenericHandlerBase;
-    case "re":
-      return (await import("@/vibe/platforms/web/rebuild/route")).tools
-        .POST as GenericHandlerBase;
-    case "rebuild":
-      return (await import("@/vibe/platforms/web/rebuild/route")).tools
-        .POST as GenericHandlerBase;
-    case "record-engagement":
-      return (await import("@/leads/tracking/route")).tools
-        .POST as GenericHandlerBase;
-    case "record-referral-payout":
-      return (await import("@/referral/admin/payouts/manual/route")).tools
-        .POST as GenericHandlerBase;
-    case "recurring-invoice-create":
-      return (await import("@/payment/invoice/recurring/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "recurring-invoice-toggle":
-      return (
-        await import("@/payment/invoice/recurring/[scheduleId]/toggle/route")
-      ).tools.POST as GenericHandlerBase;
-    case "recurring-invoices":
-      return (await import("@/payment/invoice/recurring/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "recurring-invoices-run":
-      return (await import("@/payment/invoice/recurring/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral-code-bonus":
-      return (await import("@/referral/admin/code-bonus/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral-code-reassign":
-      return (await import("@/referral/admin/code-reassign/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral-code-report":
-      return (await import("@/referral/admin/code/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral-link-create":
-      return (await import("@/referral/links/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral-links":
-      return (await import("@/referral/links/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral-overview":
-      return (await import("@/referral/admin/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral-stats":
-      return (await import("@/referral/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_POST":
-      return (await import("@/referral/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_admin_code-bonus_POST":
-      return (await import("@/referral/admin/code-bonus/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_admin_code-reassign_POST":
-      return (await import("@/referral/admin/code-reassign/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_admin_code_GET":
-      return (await import("@/referral/admin/code/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_admin_overview_GET":
-      return (await import("@/referral/admin/overview/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_admin_payouts_GET":
-      return (await import("@/referral/admin/payouts/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_admin_payouts_POST":
-      return (await import("@/referral/admin/payouts/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_admin_payouts_manual_POST":
-      return (await import("@/referral/admin/payouts/manual/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_codes_list_GET":
-      return (await import("@/referral/codes/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_data-sources_referrals-codes-created_POST":
-      return (
-        await import("@/referral/data-sources/referrals-codes-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referral_data-sources_referrals-conversion-rate_POST":
-      return (
-        await import("@/referral/data-sources/referrals-conversion-rate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referral_data-sources_referrals-earnings-volume_POST":
-      return (
-        await import("@/referral/data-sources/referrals-earnings-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referral_data-sources_referrals-lead-clicks_POST":
-      return (
-        await import("@/referral/data-sources/referrals-lead-clicks/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referral_data-sources_referrals-payouts_POST":
-      return (await import("@/referral/data-sources/referrals-payouts/route"))
-        .tools.POST as GenericHandlerBase;
-    case "referral_data-sources_referrals-signups_POST":
-      return (await import("@/referral/data-sources/referrals-signups/route"))
-        .tools.POST as GenericHandlerBase;
-    case "referral_earnings_confirm_POST":
-      return (await import("@/referral/earnings/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_earnings_list_GET":
-      return (await import("@/referral/earnings/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_lead_current_GET":
-      return (await import("@/referral/lead/current/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_links_GET":
-      return (await import("@/referral/links/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_links_POST":
-      return (await import("@/referral/links/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_payout_GET":
-      return (await import("@/referral/payout/route")).tools
-        .GET as GenericHandlerBase;
-    case "referral_payout_POST":
-      return (await import("@/referral/payout/route")).tools
-        .POST as GenericHandlerBase;
-    case "referral_stats_GET":
-      return (await import("@/referral/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "referrals-codes-created":
-      return (
-        await import("@/referral/data-sources/referrals-codes-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referrals-conversion-rate":
-      return (
-        await import("@/referral/data-sources/referrals-conversion-rate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referrals-earnings-volume":
-      return (
-        await import("@/referral/data-sources/referrals-earnings-volume/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referrals-lead-clicks":
-      return (
-        await import("@/referral/data-sources/referrals-lead-clicks/route")
-      ).tools.POST as GenericHandlerBase;
-    case "referrals-payouts":
-      return (await import("@/referral/data-sources/referrals-payouts/route"))
-        .tools.POST as GenericHandlerBase;
-    case "referrals-signups":
-      return (await import("@/referral/data-sources/referrals-signups/route"))
-        .tools.POST as GenericHandlerBase;
-    case "refusal-index-leaderboard":
-      return (await import("@/vibe/agent/refusal-index/leaderboard/route"))
-        .tools.GET as GenericHandlerBase;
-    case "refusal-index-questions":
-      return (await import("@/vibe/agent/refusal-index/questions/route")).tools
-        .GET as GenericHandlerBase;
-    case "refusal-index-run":
-      return (await import("@/vibe/agent/refusal-index/runs/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "refusal-index-runs":
-      return (await import("@/vibe/agent/refusal-index/runs/route")).tools
-        .GET as GenericHandlerBase;
-    case "release":
-      return (await import("@/vibe/tooling/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "remote-connect":
-      return (await import("@/vibe/remote-connection/connect/route")).tools
-        .POST as GenericHandlerBase;
-    case "remote-connections":
-      return (await import("@/vibe/remote-connection/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "remote-disconnect":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "remote-event-bridge":
-      return (await import("@/vibe/realtime/remote-event-bridge/route")).tools
-        .POST as GenericHandlerBase;
-    case "remote-status":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "rename-instance":
-      return (await import("@/vibe/remote-connection/self/rename/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "rename-self":
-      return (await import("@/vibe/remote-connection/self/rename/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "rename-thread":
-      return (await import("@/vibe/agent/chat/threads/rename/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "report-client-error":
-      return (await import("@/vibe/logger/error-monitor/client-log/route"))
-        .tools.POST as GenericHandlerBase;
-    case "report-web-vitals":
-      return (await import("@/analytics/web-vitals/route")).tools
-        .POST as GenericHandlerBase;
-    case "resume-stream":
-      return (await import("@/vibe/execute-tool/revival/route")).tools
-        .POST as GenericHandlerBase;
-    case "resume-when-done":
-      return (
-        await import("@/vibe/execute-tool/call-control/resume-when-done/route")
-      ).tools.POST as GenericHandlerBase;
-    case "revenue-expense-forecast":
-      return (await import("@/finance/ledger-trends/forecast/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange17(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "revenue-report":
-      return (await import("@/payment/analytics/revenue/route")).tools
-        .GET as GenericHandlerBase;
-    case "review-api-key-action":
-      return (await import("@/api-keys/review/route")).tools
-        .GET as GenericHandlerBase;
-    case "revoke-credits":
-      return (await import("@/credits/admin-revoke/route")).tools
-        .POST as GenericHandlerBase;
-    case "run-ai":
-      return (await import("@/vibe/agent/ai-stream/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "runner":
-      return (await import("@/vibe/tasks/unified-runner/route")).tools
-        .POST as GenericHandlerBase;
-    case "s":
-      return (await import("@/vibe/platforms/web/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-commission-plan":
-      return (await import("@/sales/commission/plan/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-commissions":
-      return (await import("@/sales/commission/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-dashboard":
-      return (await import("@/sales/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales-order":
-      return (await import("@/sales/order/[orderId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales-order-cancel":
-      return (await import("@/sales/order/[orderId]/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-confirm":
-      return (await import("@/sales/order/[orderId]/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-create":
-      return (await import("@/sales/order/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-deliver":
-      return (await import("@/sales/order/[orderId]/deliver/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-invoice":
-      return (await import("@/sales/order/[orderId]/invoice/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-line-add":
-      return (await import("@/sales/order/[orderId]/lines/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-line-remove":
-      return (await import("@/sales/order/[orderId]/lines/remove/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-order-update":
-      return (await import("@/sales/order/[orderId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "sales-orders":
-      return (await import("@/sales/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales-pricelist":
-      return (await import("@/sales/pricelist/[pricelistId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales-pricelist-archive":
-      return (await import("@/sales/pricelist/[pricelistId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "sales-pricelist-create":
-      return (await import("@/sales/pricelist/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales-pricelist-item-add":
-      return (await import("@/sales/pricelist/[pricelistId]/item/add/route"))
-        .tools.POST as GenericHandlerBase;
-    case "sales-pricelist-item-remove":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "sales-pricelist-update":
-      return (await import("@/sales/pricelist/[pricelistId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "sales-pricelists":
-      return (await import("@/sales/pricelist/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales-register":
-      return (await import("@/sales/sale/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_commission_plan_POST":
-      return (await import("@/sales/commission/plan/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_commission_report_POST":
-      return (await import("@/sales/commission/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_dashboard_GET":
-      return (await import("@/sales/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_order_create_POST":
-      return (await import("@/sales/order/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_list_GET":
-      return (await import("@/sales/order/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_order_orderId_cancel_POST":
-      return (await import("@/sales/order/[orderId]/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_confirm_POST":
-      return (await import("@/sales/order/[orderId]/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_deliver_POST":
-      return (await import("@/sales/order/[orderId]/deliver/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_get_GET":
-      return (await import("@/sales/order/[orderId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_order_orderId_invoice_POST":
-      return (await import("@/sales/order/[orderId]/invoice/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_lines_add_POST":
-      return (await import("@/sales/order/[orderId]/lines/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_lines_remove_POST":
-      return (await import("@/sales/order/[orderId]/lines/remove/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_order_orderId_update_PATCH":
-      return (await import("@/sales/order/[orderId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "sales_pricelist_create_POST":
-      return (await import("@/sales/pricelist/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "sales_pricelist_list_GET":
-      return (await import("@/sales/pricelist/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_pricelist_pricelistId_archive_POST":
-      return (await import("@/sales/pricelist/[pricelistId]/archive/route"))
-        .tools.POST as GenericHandlerBase;
-    case "sales_pricelist_pricelistId_get_GET":
-      return (await import("@/sales/pricelist/[pricelistId]/get/route")).tools
-        .GET as GenericHandlerBase;
-    case "sales_pricelist_pricelistId_item_add_POST":
-      return (await import("@/sales/pricelist/[pricelistId]/item/add/route"))
-        .tools.POST as GenericHandlerBase;
-    case "sales_pricelist_pricelistId_item_itemId_remove_POST":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "sales_pricelist_pricelistId_update_PATCH":
-      return (await import("@/sales/pricelist/[pricelistId]/update/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "sales_sale_list_GET":
-      return (await import("@/sales/sale/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "scale":
-      return (await import("@/vibe/tooling/infra/scale/replicas/route")).tools
-        .POST as GenericHandlerBase;
-    case "scale-replicas":
-      return (await import("@/vibe/tooling/infra/scale/replicas/route")).tools
-        .POST as GenericHandlerBase;
-    case "seed":
-      return (await import("@/vibe/database/seed/route")).tools
-        .POST as GenericHandlerBase;
-    case "self-instance-id":
-      return (await import("@/vibe/remote-connection/self/instanceId/route"))
-        .tools.GET as GenericHandlerBase;
-    case "seo_indexnow_POST":
-      return (await import("@/seo/indexnow/route")).tools
-        .POST as GenericHandlerBase;
-    case "seo_summary_GET":
-      return (await import("@/seo/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "sepa-collection":
-      return (await import("@/payment/direct-debit/collection/route")).tools
-        .POST as GenericHandlerBase;
-    case "sepa-direct-debit":
-      return (await import("@/payment/direct-debit/route")).tools
-        .GET as GenericHandlerBase;
-    case "sepa-mandate":
-      return (await import("@/payment/direct-debit/mandate/route")).tools
-        .POST as GenericHandlerBase;
-    case "set-setting":
-      return (await import("@/vibe/env/settings/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "setup":
-      return (await import("@/vibe/core/setup/install/route")).tools
-        .POST as GenericHandlerBase;
-    case "setup:uninstall":
-      return (await import("@/vibe/core/setup/uninstall/route")).tools
-        .POST as GenericHandlerBase;
-    case "setup:update":
-      return (await import("@/vibe/core/setup/install/route")).tools
-        .POST as GenericHandlerBase;
-    case "signup-bounce-sync":
-      return (await import("@/user/public/signup/bounces/route")).tools
-        .POST as GenericHandlerBase;
-    case "signup-confirm":
-      return (await import("@/user/public/signup/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "skill-create":
-      return (await import("@/vibe/agent/skills/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "skill-delete":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "skill-export":
-      return (await import("@/vibe/agent/skills/[id]/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "skill-get":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "skill-import":
-      return (await import("@/vibe/agent/skills/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "skill-import-card":
-      return (await import("@/vibe/agent/skills/import/card/route")).tools
-        .POST as GenericHandlerBase;
-    case "skill-moderation":
-      return (await import("@/vibe/agent/skills/moderation/route")).tools
-        .GET as GenericHandlerBase;
-    case "skill-publish":
-      return (await import("@/vibe/agent/skills/[id]/publish/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "skill-report":
-      return (await import("@/vibe/agent/skills/[id]/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "skill-update":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "skill-vote":
-      return (await import("@/vibe/agent/skills/[id]/vote/route")).tools
-        .POST as GenericHandlerBase;
-    case "skills":
-      return (await import("@/vibe/agent/skills/route")).tools
-        .GET as GenericHandlerBase;
-    case "sql":
-      return (await import("@/vibe/database/sql/route")).tools
-        .POST as GenericHandlerBase;
-    case "ssh-connections-list":
-      return (await import("@/ssh/connections/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh-mount":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "ssh-mount-create":
-      return (await import("@/ssh/connections/[id]/mounts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "ssh-mount-delete":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "ssh-mount-list":
-      return (await import("@/ssh/connections/[id]/mounts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh-mount-update":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "ssh_connections_create_POST":
-      return (await import("@/ssh/connections/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "ssh_connections_id_DELETE":
-      return (await import("@/ssh/connections/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "ssh_connections_id_GET":
-      return (await import("@/ssh/connections/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh_connections_id_PATCH":
-      return (await import("@/ssh/connections/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "ssh_connections_id_mounts_create_POST":
-      return (await import("@/ssh/connections/[id]/mounts/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "ssh_connections_id_mounts_list_GET":
-      return (await import("@/ssh/connections/[id]/mounts/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh_connections_id_mounts_mountId_DELETE":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "ssh_connections_id_mounts_mountId_GET":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "ssh_connections_id_mounts_mountId_PATCH":
-      return (await import("@/ssh/connections/[id]/mounts/[mountId]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "ssh_connections_list_GET":
-      return (await import("@/ssh/connections/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh_linux_users_create_POST":
-      return (await import("@/ssh/linux/users/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "ssh_linux_users_list_GET":
-      return (await import("@/ssh/linux/users/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "ssh_linux_users_username_DELETE":
-      return (await import("@/ssh/linux/users/[username]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "stage":
-      return (await import("@/vibe/tooling/vibe-stage/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange18(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "stale-run-reaper":
-      return (await import("@/vibe/agent/ai-stream/stale-runs/route")).tools
-        .POST as GenericHandlerBase;
-    case "start":
-      return (await import("@/vibe/platforms/web/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "status":
-      return (await import("@/status/route")).tools.GET as GenericHandlerBase;
-    case "status-incident-create":
-      return (await import("@/status/incidents/route")).tools
-        .POST as GenericHandlerBase;
-    case "status-incident-update":
-      return (await import("@/status/incidents/[incidentId]/route")).tools
-        .POST as GenericHandlerBase;
-    case "status-probe":
-      return (await import("@/status/probe/route")).tools
-        .POST as GenericHandlerBase;
-    case "status_GET":
-      return (await import("@/status/route")).tools.GET as GenericHandlerBase;
-    case "status_incidents_POST":
-      return (await import("@/status/incidents/route")).tools
-        .POST as GenericHandlerBase;
-    case "status_incidents_incidentId_POST":
-      return (await import("@/status/incidents/[incidentId]/route")).tools
-        .POST as GenericHandlerBase;
-    case "status_probe_POST":
-      return (await import("@/status/probe/route")).tools
-        .POST as GenericHandlerBase;
-    case "storage-cost":
-      return (await import("@/finance/storage-usage/route")).tools
-        .POST as GenericHandlerBase;
-    case "storage-purge":
-      return (await import("@/vibe/agent/chat/storage/storage-purge/route"))
-        .tools.POST as GenericHandlerBase;
-    case "storage-usage":
-      return (await import("@/finance/storage-usage/route")).tools
-        .POST as GenericHandlerBase;
-    case "stripe":
-      return (await import("@/payment/providers/stripe/cli/route")).tools
-        .POST as GenericHandlerBase;
-    case "stripe-cli":
-      return (await import("@/payment/providers/stripe/cli/route")).tools
-        .POST as GenericHandlerBase;
-    case "stripe-prices-ensure":
-      return (await import("@/payment/stripe-prices/route")).tools
-        .POST as GenericHandlerBase;
-    case "stt":
-      return (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools
-        .POST as GenericHandlerBase;
-    case "studio":
-      return (await import("@/vibe/database/studio/route")).tools
-        .POST as GenericHandlerBase;
-    case "studio-defaults":
-      return (await import("@/vibe/agent/media-studio/defaults/route")).tools
-        .GET as GenericHandlerBase;
-    case "studio-defaults-save":
-      return (await import("@/vibe/agent/media-studio/defaults/route")).tools
-        .POST as GenericHandlerBase;
-    case "subagent-run":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscribe":
-      return (await import("@/newsletter/subscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription-admin-list":
-      return (await import("@/subscription/admin/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-admin-purchases":
-      return (await import("@/subscription/admin/purchases/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-admin-referrals":
-      return (await import("@/subscription/admin/referrals/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-admin-stats":
-      return (await import("@/subscription/admin/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-cancel":
-      return (await import("@/subscription/cancel/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "subscription-dashboard":
-      return (await import("@/subscription/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-provider-switch":
-      return (await import("@/subscription/provider-switch/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription-provider-switch-notify":
-      return (await import("@/subscription/provider-switch/notify/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription-provider-switch-start":
-      return (await import("@/subscription/provider-switch/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription-sync-stripe":
-      return (await import("@/subscription/admin/sync-stripe/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription-update":
-      return (await import("@/subscription/update/route")).tools
-        .PUT as GenericHandlerBase;
-    case "subscription_GET":
-      return (await import("@/subscription/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_admin_list_GET":
-      return (await import("@/subscription/admin/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_admin_purchases_GET":
-      return (await import("@/subscription/admin/purchases/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_admin_referrals_GET":
-      return (await import("@/subscription/admin/referrals/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_admin_referrals_POST":
-      return (await import("@/subscription/admin/referrals/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_admin_stats_GET":
-      return (await import("@/subscription/admin/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_admin_sync-stripe_POST":
-      return (await import("@/subscription/admin/sync-stripe/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_cancel_DELETE":
-      return (await import("@/subscription/cancel/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "subscription_company_companyId_get_GET":
-      return (await import("@/subscription/company/[companyId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "subscription_company_companyId_list_GET":
-      return (await import("@/subscription/company/[companyId]/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "subscription_create_POST":
-      return (await import("@/subscription/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_dashboard_GET":
-      return (await import("@/subscription/dashboard/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-active_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-active/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-cancelled_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-cancelled/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-churned_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-churned/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-mrr_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-mrr/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-new_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-new/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-payment-failed_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-payment-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_data-sources_subscriptions-trialing_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-trialing/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscription_provider-reconcile_POST":
-      return (await import("@/subscription/provider-reconcile/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_provider-switch_GET":
-      return (await import("@/subscription/provider-switch/route")).tools
-        .GET as GenericHandlerBase;
-    case "subscription_provider-switch_POST":
-      return (await import("@/subscription/provider-switch/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_provider-switch_notify_POST":
-      return (await import("@/subscription/provider-switch/notify/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_update_PUT":
-      return (await import("@/subscription/update/route")).tools
-        .PUT as GenericHandlerBase;
-    case "subscription_yearly-credits_POST":
-      return (await import("@/subscription/yearly-credits/route")).tools
-        .POST as GenericHandlerBase;
-    case "subscription_yearly-credits_backfill_POST":
-      return (await import("@/subscription/yearly-credits/backfill/route"))
-        .tools.POST as GenericHandlerBase;
-    case "subscriptions-active":
-      return (
-        await import("@/subscription/data-sources/subscriptions-active/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-cancelled":
-      return (
-        await import("@/subscription/data-sources/subscriptions-cancelled/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-churned":
-      return (
-        await import("@/subscription/data-sources/subscriptions-churned/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-mrr":
-      return (
-        await import("@/subscription/data-sources/subscriptions-mrr/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-new":
-      return (
-        await import("@/subscription/data-sources/subscriptions-new/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-payment-failed":
-      return (
-        await import("@/subscription/data-sources/subscriptions-payment-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "subscriptions-trialing":
-      return (
-        await import("@/subscription/data-sources/subscriptions-trialing/route")
-      ).tools.POST as GenericHandlerBase;
-    case "supplier-costs-run":
-      return (await import("@/finance/supplier-evidence/automation/route"))
-        .tools.POST as GenericHandlerBase;
-    case "supplier-document-review-detail":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")
-      ).tools.GET as GenericHandlerBase;
-    case "supplier-document-review-inbox":
-      return (await import("@/finance/supplier-evidence/review/list/route"))
-        .tools.GET as GenericHandlerBase;
-    case "supplier-document-review-intake":
-      return (await import("@/finance/supplier-evidence/review/intake/route"))
-        .tools.POST as GenericHandlerBase;
-    case "supplier-document-review-resolve":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/route")
-      ).tools.POST as GenericHandlerBase;
-    case "supplier-evidence":
-      return (await import("@/finance/supplier-evidence/route")).tools
-        .GET as GenericHandlerBase;
-    case "supplier-evidence-record":
-      return (await import("@/finance/supplier-evidence/route")).tools
-        .POST as GenericHandlerBase;
-    case "supplier-invoice-upload":
-      return (await import("@/finance/supplier-evidence/upload/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-thread":
-      return (await import("@/contact/thread-attachment/route")).tools
-        .GET as GenericHandlerBase;
-    case "support-thread-cleanup":
-      return (await import("@/contact/thread-attachment/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-ticket":
-      return (await import("@/contact/tickets/[ticketId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "support-ticket-admin":
-      return (await import("@/contact/tickets/admin/[ticketId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "support-ticket-admin-reply":
-      return (await import("@/contact/tickets/admin/[ticketId]/reply/route"))
-        .tools.POST as GenericHandlerBase;
-    case "support-ticket-admin-update":
-      return (await import("@/contact/tickets/admin/[ticketId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "support-ticket-reply":
-      return (await import("@/contact/tickets/[ticketId]/reply/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-ticket-resolve":
-      return (await import("@/contact/tickets/[ticketId]/resolve/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-tickets":
-      return (await import("@/contact/tickets/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "support-tickets-admin":
-      return (await import("@/contact/tickets/admin/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "support-tickets-auto-resolve":
-      return (await import("@/contact/tickets/auto-resolve/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-tickets-mail-intake":
-      return (await import("@/contact/tickets/mail-intake/route")).tools
-        .POST as GenericHandlerBase;
-    case "support-tickets-mail-sync":
-      return (await import("@/contact/tickets/mail-sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "sync":
-      return (await import("@/vibe/remote-connection/sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "system-mail-inbox":
-      return (await import("@/messenger/system-mailbox/inbox/route")).tools
-        .GET as GenericHandlerBase;
-    case "system-mail-read":
-      return (await import("@/messenger/system-mailbox/message/route")).tools
-        .GET as GenericHandlerBase;
-    case "system-mail-report":
-      return (await import("@/messenger/system-mailbox/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "system-mail-send":
-      return (await import("@/messenger/system-mailbox/send/route")).tools
-        .POST as GenericHandlerBase;
-    case "system-prompt-debug":
-      return (await import("@/vibe/agent/ai-stream/system-prompt/debug/route"))
-        .tools.GET as GenericHandlerBase;
-    case "system-settings":
-      return (await import("@/vibe/env/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "system-status":
-      return (await import("@/status/route")).tools.GET as GenericHandlerBase;
-    case "t":
-      return (await import("@/vibe/tooling/testing/test/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange19(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "task-budget-cap-set":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools
-        .POST as GenericHandlerBase;
-    case "task-budget-caps":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools
-        .GET as GenericHandlerBase;
-    case "task-cancel":
-      return (await import("@/vibe/tasks/watchdog/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "task-execute":
-      return (await import("@/vibe/tasks/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "task-health":
-      return (await import("@/vibe/tasks/watchdog/health/route")).tools
-        .GET as GenericHandlerBase;
-    case "task-health-series":
-      return (
-        await import("@/vibe/tasks/watchdog/data-sources/task-health/route")
-      ).tools.POST as GenericHandlerBase;
-    case "task-list":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .GET as GenericHandlerBase;
-    case "task-queue":
-      return (await import("@/vibe/tasks/cron/queue/route")).tools
-        .GET as GenericHandlerBase;
-    case "task-runner":
-      return (await import("@/vibe/tasks/unified-runner/route")).tools
-        .POST as GenericHandlerBase;
-    case "task-watchdog-sweep":
-      return (await import("@/vibe/tasks/watchdog/sweep/route")).tools
-        .POST as GenericHandlerBase;
-    case "tasks":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .GET as GenericHandlerBase;
-    case "tasks:cron:stats":
-      return (await import("@/vibe/tasks/cron/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-advances":
-      return (await import("@/tax/advanced/advances/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-calendar":
-      return (await import("@/tax/calendar/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-capital-goods-vat":
-      return (await import("@/tax/advanced/capital-goods/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-compliance":
-      return (await import("@/tax/compliance/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-ec-sales":
-      return (await import("@/tax/ec-sales/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-ec-sales-xml":
-      return (await import("@/tax/ec-sales/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-filing-action":
-      return (await import("@/tax/filings/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "tax-filing-draft":
-      return (await import("@/tax/filings/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-filing-receipt":
-      return (await import("@/tax/filings/original/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-filings":
-      return (await import("@/tax/filings/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-income-return":
-      return (await import("@/tax/income-return/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-oss":
-      return (await import("@/tax/international/oss/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-rate-list":
-      return (await import("@/tax/rate/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-record-add":
-      return (await import("@/tax-records/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-record-method":
-      return (await import("@/tax-records/method/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-records":
-      return (await import("@/tax-records/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-records_GET":
-      return (await import("@/tax-records/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-records_POST":
-      return (await import("@/tax-records/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-records_method_POST":
-      return (await import("@/tax-records/method/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-vat-coefficient":
-      return (await import("@/tax/advanced/vat-coefficient/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax-vat-return":
-      return (await import("@/tax/vat-return/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-withholding":
-      return (await import("@/tax/international/withholding/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax-withholding-create":
-      return (await import("@/tax/international/withholding/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "tax_advanced_advances_POST":
-      return (await import("@/tax/advanced/advances/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_advanced_capital-goods_POST":
-      return (await import("@/tax/advanced/capital-goods/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_advanced_vat-coefficient_POST":
-      return (await import("@/tax/advanced/vat-coefficient/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_calendar_GET":
-      return (await import("@/tax/calendar/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_compliance_GET":
-      return (await import("@/tax/compliance/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_ec-sales_GET":
-      return (await import("@/tax/ec-sales/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_ec-sales_POST":
-      return (await import("@/tax/ec-sales/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_filings_GET":
-      return (await import("@/tax/filings/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_filings_PATCH":
-      return (await import("@/tax/filings/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "tax_filings_POST":
-      return (await import("@/tax/filings/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_filings_original_GET":
-      return (await import("@/tax/filings/original/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_income-return_POST":
-      return (await import("@/tax/income-return/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_international_oss_POST":
-      return (await import("@/tax/international/oss/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_international_withholding_create_POST":
-      return (await import("@/tax/international/withholding/create/route"))
-        .tools.POST as GenericHandlerBase;
-    case "tax_international_withholding_list_GET":
-      return (await import("@/tax/international/withholding/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_international_withholding_recordId_remit_POST":
-      return (
-        await import("@/tax/international/withholding/[recordId]/remit/route")
-      ).tools.POST as GenericHandlerBase;
-    case "tax_rate_create_POST":
-      return (await import("@/tax/rate/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_rate_list_GET":
-      return (await import("@/tax/rate/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_rate_rateId_delete_POST":
-      return (await import("@/tax/rate/[rateId]/delete/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_rate_rateId_update_PATCH":
-      return (await import("@/tax/rate/[rateId]/update/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "tax_regime_GET":
-      return (await import("@/tax/regime/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_regime_POST":
-      return (await import("@/tax/regime/route")).tools
-        .POST as GenericHandlerBase;
-    case "tax_report_GET":
-      return (await import("@/tax/report/route")).tools
-        .GET as GenericHandlerBase;
-    case "tax_vat-return_GET":
-      return (await import("@/tax/vat-return/route")).tools
-        .GET as GenericHandlerBase;
-    case "test":
-      return (await import("@/vibe/tooling/testing/test/route")).tools
-        .POST as GenericHandlerBase;
-    case "text-to-speech":
-      return (await import("@/vibe/agent/text-to-speech/route")).tools
-        .POST as GenericHandlerBase;
-    case "thread-export":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/export/route"))
-        .tools.GET as GenericHandlerBase;
-    case "thread-files":
-      return (
-        await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "thread-media-list":
-      return (await import("@/vibe/agent/chat/threads/media/route")).tools
-        .GET as GenericHandlerBase;
-    case "thread-messages":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/route")
-      ).tools.GET as GenericHandlerBase;
-    case "thread-orphan-sweep":
-      return (
-        await import("@/vibe/agent/chat/storage/thread-orphan-sweep/route")
-      ).tools.POST as GenericHandlerBase;
-    case "thread-report":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/report/route"))
-        .tools.POST as GenericHandlerBase;
-    case "thread-share-links":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")
-      ).tools.GET as GenericHandlerBase;
-    case "timesheets":
-      return (await import("@/projects/timesheet/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "tool-help":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "tools:list":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "track-click":
-      return (await import("@/leads/tracking/route")).tools
-        .GET as GenericHandlerBase;
-    case "track-engagement":
-      return (await import("@/leads/tracking/route")).tools
-        .POST as GenericHandlerBase;
-    case "transcribe_audio":
-      return (await import("@/vibe/agent/speech-to-text/route")).tools
-        .POST as GenericHandlerBase;
-    case "travel-order-create":
-      return (await import("@/expenses/travel/orders/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "travel-orders":
-      return (await import("@/expenses/travel/orders/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "treasury-debt-create":
-      return (await import("@/finance/treasury/debt/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "treasury-debt-list":
-      return (await import("@/finance/treasury/debt/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "treasury-debt-post-instalment":
-      return (
-        await import("@/finance/treasury/debt/[facilityId]/post-instalment/route")
-      ).tools.POST as GenericHandlerBase;
-    case "two-factor":
-      return (await import("@/user/private/me/two-factor/route")).tools
-        .POST as GenericHandlerBase;
-    case "unbottled-login":
-      return (await import("@/vibe/env/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "uncensored-consent":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.GET as GenericHandlerBase;
-    case "uncensored-consent-agree":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "uncensored-consent-withdraw":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "unified-runner":
-      return (await import("@/vibe/tasks/unified-runner/route")).tools
-        .POST as GenericHandlerBase;
-    case "uninstall":
-      return (await import("@/vibe/core/setup/uninstall/route")).tools
-        .POST as GenericHandlerBase;
-    case "unsubscribe":
-      return (await import("@/newsletter/unsubscribe/route")).tools
-        .POST as GenericHandlerBase;
-    case "update":
-      return (await import("@/vibe/core/setup/install/route")).tools
-        .POST as GenericHandlerBase;
-    case "update-error-log":
-      return (await import("@/vibe/logger/error-monitor/logs/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "update-model-prices":
-      return (await import("@/vibe/agent/models/model-prices/route")).tools
-        .GET as GenericHandlerBase;
-    case "update-subscription":
-      return (await import("@/subscription/update/route")).tools
-        .PUT as GenericHandlerBase;
-    case "upscale_image":
-      return (await import("@/vibe/agent/image-upscale/route")).tools
-        .POST as GenericHandlerBase;
-    case "user-delete":
-      return (await import("@/users/user/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "user-export":
-      return (await import("@/user/private/me/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "user-me":
-      return (await import("@/user/private/me/route")).tools
-        .GET as GenericHandlerBase;
-    case "user-role-add":
-      return (await import("@/users/user/[id]/roles/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange20(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "user-role-remove":
-      return (await import("@/users/user/[id]/roles/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "user-sessions":
-      return (await import("@/user/private/sessions/route")).tools
-        .GET as GenericHandlerBase;
-    case "user-update":
-      return (await import("@/users/user/[id]/route")).tools
-        .PUT as GenericHandlerBase;
-    case "user-view":
-      return (await import("@/users/user/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_data-sources_users-active-total_POST":
-      return (await import("@/user/data-sources/users-active-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-banned_POST":
-      return (await import("@/user/data-sources/users-banned/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_data-sources_users-email-verified_POST":
-      return (await import("@/user/data-sources/users-email-verified/route"))
-        .tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-login-attempts-failed_POST":
-      return (
-        await import("@/user/data-sources/users-login-attempts-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-login-attempts-total_POST":
-      return (
-        await import("@/user/data-sources/users-login-attempts-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-marketing-consent_POST":
-      return (await import("@/user/data-sources/users-marketing-consent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-registered_POST":
-      return (await import("@/user/data-sources/users-registered/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_data-sources_users-two-fa-enabled_POST":
-      return (await import("@/user/data-sources/users-two-fa-enabled/route"))
-        .tools.POST as GenericHandlerBase;
-    case "user_data-sources_users-with-stripe_POST":
-      return (await import("@/user/data-sources/users-with-stripe/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_logout_POST":
-      return (await import("@/user/private/logout/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_me_DELETE":
-      return (await import("@/user/private/me/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "user_private_me_GET":
-      return (await import("@/user/private/me/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_private_me_POST":
-      return (await import("@/user/private/me/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_me_addresses_GET":
-      return (await import("@/user/private/me/addresses/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_private_me_addresses_POST":
-      return (await import("@/user/private/me/addresses/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_me_addresses_addressId_DELETE":
-      return (await import("@/user/private/me/addresses/[addressId]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "user_private_me_addresses_addressId_PATCH":
-      return (await import("@/user/private/me/addresses/[addressId]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "user_private_me_avatar_DELETE":
-      return (await import("@/user/private/me/avatar/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "user_private_me_avatar_POST":
-      return (await import("@/user/private/me/avatar/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_me_export_GET":
-      return (await import("@/user/private/me/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_private_me_password_POST":
-      return (await import("@/user/private/me/password/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_me_two-factor_POST":
-      return (await import("@/user/private/me/two-factor/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_sessions_GET":
-      return (await import("@/user/private/sessions/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_private_sessions_POST":
-      return (await import("@/user/private/sessions/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_private_sessions_id_DELETE":
-      return (await import("@/user/private/sessions/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "user_public_creator_userId_GET":
-      return (await import("@/user/public/creator/[userId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_public_login_POST":
-      return (await import("@/user/public/login/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_public_login_options_GET":
-      return (await import("@/user/public/login/options/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_public_reset-password_confirm_POST":
-      return (await import("@/user/public/reset-password/confirm/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_public_reset-password_request_POST":
-      return (await import("@/user/public/reset-password/request/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_public_reset-password_validate_GET":
-      return (await import("@/user/public/reset-password/validate/route")).tools
-        .GET as GenericHandlerBase;
-    case "user_public_signup_PATCH":
-      return (await import("@/user/public/signup/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "user_public_signup_POST":
-      return (await import("@/user/public/signup/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_public_signup_bounces_POST":
-      return (await import("@/user/public/signup/bounces/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_public_verify-email_POST":
-      return (await import("@/user/public/verify-email/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_session-cleanup_POST":
-      return (await import("@/user/session-cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_signup-reminder_POST":
-      return (await import("@/user/signup-reminder/route")).tools
-        .POST as GenericHandlerBase;
-    case "user_verify-email-reminder_POST":
-      return (await import("@/user/verify-email-reminder/route")).tools
-        .POST as GenericHandlerBase;
-    case "users-active-total":
-      return (await import("@/user/data-sources/users-active-total/route"))
-        .tools.POST as GenericHandlerBase;
-    case "users-admin-summary":
-      return (await import("@/users/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "users-banned":
-      return (await import("@/user/data-sources/users-banned/route")).tools
-        .POST as GenericHandlerBase;
-    case "users-create":
-      return (await import("@/users/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "users-email-verified":
-      return (await import("@/user/data-sources/users-email-verified/route"))
-        .tools.POST as GenericHandlerBase;
-    case "users-list":
-      return (await import("@/users/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "users-login-attempts-failed":
-      return (
-        await import("@/user/data-sources/users-login-attempts-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "users-login-attempts-total":
-      return (
-        await import("@/user/data-sources/users-login-attempts-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "users-marketing-consent":
-      return (await import("@/user/data-sources/users-marketing-consent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "users-registered":
-      return (await import("@/user/data-sources/users-registered/route")).tools
-        .POST as GenericHandlerBase;
-    case "users-stats":
-      return (await import("@/users/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "users-two-fa-enabled":
-      return (await import("@/user/data-sources/users-two-fa-enabled/route"))
-        .tools.POST as GenericHandlerBase;
-    case "users-view":
-      return (await import("@/users/view/route")).tools
-        .GET as GenericHandlerBase;
-    case "users-with-stripe":
-      return (await import("@/user/data-sources/users-with-stripe/route")).tools
-        .POST as GenericHandlerBase;
-    case "users_create_POST":
-      return (await import("@/users/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "users_list_GET":
-      return (await import("@/users/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "users_stats_GET":
-      return (await import("@/users/stats/route")).tools
-        .GET as GenericHandlerBase;
-    case "users_summary_GET":
-      return (await import("@/users/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "users_user_id_DELETE":
-      return (await import("@/users/user/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "users_user_id_GET":
-      return (await import("@/users/user/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "users_user_id_PUT":
-      return (await import("@/users/user/[id]/route")).tools
-        .PUT as GenericHandlerBase;
-    case "users_user_id_roles_DELETE":
-      return (await import("@/users/user/[id]/roles/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "users_user_id_roles_POST":
-      return (await import("@/users/user/[id]/roles/route")).tools
-        .POST as GenericHandlerBase;
-    case "users_view_GET":
-      return (await import("@/users/view/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-audio-speech":
-      return (await import("@/v1/audio/speech/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-audio-transcriptions":
-      return (await import("@/v1/audio/transcriptions/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-audio-translations":
-      return (await import("@/v1/audio/translations/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-chat-completions":
-      return (await import("@/v1/chat/completions/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-embeddings":
-      return (await import("@/v1/embeddings/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-images-edits":
-      return (await import("@/v1/images/edits/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-images-generations":
-      return (await import("@/v1/images/generations/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-media-file":
-      return (await import("@/v1/media/[threadId]/[filename]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-messages":
-      return (await import("@/v1/messages/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-messages-count-tokens":
-      return (await import("@/v1/messages/[action]/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-models":
-      return (await import("@/v1/models/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-music":
-      return (await import("@/v1/music/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-music-content":
-      return (await import("@/v1/music/[id]/content/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-music-job":
-      return (await import("@/v1/music/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-request-outcomes":
-      return (await import("@/analytics/api-reliability/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-responses":
-      return (await import("@/v1/responses/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1-video":
-      return (await import("@/v1/videos/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-video-content":
-      return (await import("@/v1/videos/[id]/content/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1-videos":
-      return (await import("@/v1/videos/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_audio_speech_POST":
-      return (await import("@/v1/audio/speech/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_audio_transcriptions_POST":
-      return (await import("@/v1/audio/transcriptions/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_audio_translations_POST":
-      return (await import("@/v1/audio/translations/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_chat_completions_POST":
-      return (await import("@/v1/chat/completions/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_embeddings_POST":
-      return (await import("@/v1/embeddings/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_images_edits_POST":
-      return (await import("@/v1/images/edits/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_images_generations_POST":
-      return (await import("@/v1/images/generations/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_media_threadId_filename_GET":
-      return (await import("@/v1/media/[threadId]/[filename]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1_messages_POST":
-      return (await import("@/v1/messages/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_messages_action_POST":
-      return (await import("@/v1/messages/[action]/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_models_GET":
-      return (await import("@/v1/models/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange21(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "v1_music_POST":
-      return (await import("@/v1/music/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_music_id_GET":
-      return (await import("@/v1/music/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1_music_id_content_GET":
-      return (await import("@/v1/music/[id]/content/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1_responses_POST":
-      return (await import("@/v1/responses/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_videos_POST":
-      return (await import("@/v1/videos/route")).tools
-        .POST as GenericHandlerBase;
-    case "v1_videos_id_GET":
-      return (await import("@/v1/videos/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "v1_videos_id_content_GET":
-      return (await import("@/v1/videos/[id]/content/route")).tools
-        .GET as GenericHandlerBase;
-    case "vehicle-logbook":
-      return (await import("@/expenses/travel/logbook/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "vehicle-trip-add":
-      return (await import("@/expenses/travel/logbook/add/route")).tools
-        .POST as GenericHandlerBase;
-    case "vendor-credit-allocate":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/allocate/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vendor-credit-allocation-reverse":
-      return (
-        await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vendor-credit-create":
-      return (await import("@/payment/vendor-credit/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "vendor-credit-get":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/get/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vendor-credit-line-add":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/add/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vendor-credit-line-remove":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vendor-credit-notes":
-      return (await import("@/payment/vendor-credit/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "vendor-credit-post":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/post/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vendor-credit-refund":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/refund/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vendor-credit-update":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vendor-credit-void":
-      return (await import("@/payment/vendor-credit/[creditNoteId]/void/route"))
-        .tools.POST as GenericHandlerBase;
-    case "verify-credit-grant":
-      return (await import("@/credits/admin-add/route")).tools
-        .GET as GenericHandlerBase;
-    case "verify-email":
-      return (await import("@/user/public/verify-email/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-frame-mount":
-      return (await import("@/vibe/platforms/vibe-frame/mount/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-bollinger":
-      return (await import("@/analytics/indicators/bollinger/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-clamp":
-      return (await import("@/analytics/indicators/clamp/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-delta":
-      return (await import("@/analytics/indicators/delta/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-ema":
-      return (await import("@/analytics/indicators/ema/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-and":
-      return (await import("@/analytics/evaluators/and/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-crossover":
-      return (await import("@/analytics/evaluators/crossover/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-drop":
-      return (await import("@/analytics/evaluators/drop/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-not":
-      return (await import("@/analytics/evaluators/not/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-or":
-      return (await import("@/analytics/evaluators/or/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-script":
-      return (await import("@/analytics/evaluators/script/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-evaluator-threshold":
-      return (await import("@/analytics/evaluators/threshold/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-graphs":
-      return (await import("@/vibe/dataflow/graphs/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe-sense-macd":
-      return (await import("@/analytics/indicators/macd/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-rsi":
-      return (await import("@/analytics/indicators/rsi/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-run-config":
-      return (await import("@/vibe/dataflow/run-config/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-transformer-field-pick":
-      return (await import("@/analytics/transformers/field-pick/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-transformer-json-path":
-      return (await import("@/analytics/transformers/json-path/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-transformer-merge":
-      return (await import("@/analytics/transformers/merge/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-transformer-ratio":
-      return (await import("@/analytics/transformers/ratio/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-transformer-script":
-      return (await import("@/analytics/transformers/script/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-window-avg":
-      return (await import("@/analytics/indicators/window-avg/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-window-max":
-      return (await import("@/analytics/indicators/window-max/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-window-min":
-      return (await import("@/analytics/indicators/window-min/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe-sense-window-sum":
-      return (await import("@/analytics/indicators/window-sum/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_cancel_POST":
-      return (await import("@/vibe/agent/ai-stream/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_provider-costs_POST":
-      return (await import("@/vibe/agent/ai-stream/provider-costs/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_run_POST":
-      return (await import("@/vibe/agent/ai-stream/run/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_stale-runs_POST":
-      return (await import("@/vibe/agent/ai-stream/stale-runs/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_stream_POST":
-      return (await import("@/vibe/agent/ai-stream/stream/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_ai-stream_system-prompt_debug_GET":
-      return (await import("@/vibe/agent/ai-stream/system-prompt/debug/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_ai-stream_ws-provider_models_GET":
-      return (await import("@/vibe/agent/ai-stream/ws-provider/models/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_audio-concat_POST":
-      return (await import("@/vibe/agent/audio-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-downvotes-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-errors-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-errors-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-memories-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-memories-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-messages-by-ai_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-messages-by-user_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-messages-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-messages-with-attachments_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-share-links-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-share-links-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-threads-active-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-threads-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-created/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-tool-calls-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-unique-users_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-unique-users/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_data-sources_chat-upvotes-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_folder-contents_rootFolderId_GET":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_rootFolderId_GET":
-      return (await import("@/vibe/agent/chat/folders/[rootFolderId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_rootFolderId_create_POST":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/create/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_folders_rootFolderId_root-permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_move_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_permissions_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_files_POST":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_files_fileId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_rename_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_update_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_moderation_GET":
-      return (await import("@/vibe/agent/chat/moderation/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_moderation_PATCH":
-      return (await import("@/vibe/agent/chat/moderation/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_public-feed_GET":
-      return (await import("@/vibe/agent/chat/public-feed/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_public-feed_post_POST":
-      return (await import("@/vibe/agent/chat/public-feed/post/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_chat_settings_GET":
-      return (await import("@/vibe/agent/chat/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_settings_POST":
-      return (await import("@/vibe/agent/chat/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_chat_storage_guest-media-cleanup_POST":
-      return (
-        await import("@/vibe/agent/chat/storage/guest-media-cleanup/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_storage_storage-purge_POST":
-      return (await import("@/vibe/agent/chat/storage/storage-purge/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_storage_thread-orphan-sweep_POST":
-      return (
-        await import("@/vibe/agent/chat/storage/thread-orphan-sweep/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_threads_GET":
-      return (await import("@/vibe/agent/chat/threads/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_POST":
-      return (await import("@/vibe/agent/chat/threads/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_chat_threads_files_threadId_filename_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_import_POST":
-      return (await import("@/vibe/agent/chat/threads/import/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange22(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "vibe_agent_chat_threads_media_GET":
-      return (await import("@/vibe/agent/chat/threads/media/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_rename_PATCH":
-      return (await import("@/vibe/agent/chat/threads/rename/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_threads_search-messages_GET":
-      return (await import("@/vibe/agent/chat/threads/search-messages/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_search-threads_GET":
-      return (await import("@/vibe/agent/chat/threads/search-threads/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_DELETE":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_GET":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_PATCH":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_export_GET":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/export/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/vote/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_path_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/path/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_messages_search_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/search/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/permissions/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_permissions_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/permissions/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_report_POST":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/report/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_share-links_DELETE":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")
-      ).tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_share-links_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")
-      ).tools.GET as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_share-links_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_chat_threads_threadId_share-links_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_POST":
-      return (await import("@/vibe/agent/coding-agent/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_follow_POST":
-      return (await import("@/vibe/agent/coding-agent/follow/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_interrupt_POST":
-      return (await import("@/vibe/agent/coding-agent/interrupt/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_list_POST":
-      return (await import("@/vibe/agent/coding-agent/list/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_say_POST":
-      return (await import("@/vibe/agent/coding-agent/say/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_coding-agent_usage_POST":
-      return (await import("@/vibe/agent/coding-agent/usage/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_delete_DELETE":
-      return (await import("@/vibe/agent/cortex/delete/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_agent_cortex_edit_PATCH":
-      return (await import("@/vibe/agent/cortex/edit/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_cortex_embeddings_backfill_POST":
-      return (await import("@/vibe/agent/cortex/embeddings/backfill/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_cortex_exec_POST":
-      return (await import("@/vibe/agent/cortex/exec/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_list_GET":
-      return (await import("@/vibe/agent/cortex/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_mkdir_POST":
-      return (await import("@/vibe/agent/cortex/mkdir/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_move_POST":
-      return (await import("@/vibe/agent/cortex/move/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_read_GET":
-      return (await import("@/vibe/agent/cortex/read/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_revert_POST":
-      return (await import("@/vibe/agent/cortex/revert/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_revisions_GET":
-      return (await import("@/vibe/agent/cortex/revisions/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_revisions_restore_POST":
-      return (await import("@/vibe/agent/cortex/revisions/restore/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_revisions_view_GET":
-      return (await import("@/vibe/agent/cortex/revisions/view/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_save-media_POST":
-      return (await import("@/vibe/agent/cortex/save-media/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_cortex_search_GET":
-      return (await import("@/vibe/agent/cortex/search/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_terminals_GET":
-      return (await import("@/vibe/agent/cortex/terminals/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_tree_GET":
-      return (await import("@/vibe/agent/cortex/tree/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_cortex_write_POST":
-      return (await import("@/vibe/agent/cortex/write/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_describe-audio_POST":
-      return (await import("@/vibe/agent/describe-audio/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_describe-image_POST":
-      return (await import("@/vibe/agent/describe-image/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_describe-video_POST":
-      return (await import("@/vibe/agent/describe-video/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_fetch-url-content_GET":
-      return (await import("@/vibe/agent/fetch-url-content/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_fetch-url-content_cleanup_POST":
-      return (await import("@/vibe/agent/fetch-url-content/cleanup/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_image-audio-video_POST":
-      return (await import("@/vibe/agent/image-audio-video/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_image-concat_POST":
-      return (await import("@/vibe/agent/image-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_image-crop_POST":
-      return (await import("@/vibe/agent/image-crop/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_image-generation_POST":
-      return (await import("@/vibe/agent/image-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_image-upscale_POST":
-      return (await import("@/vibe/agent/image-upscale/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_media-studio_defaults_GET":
-      return (await import("@/vibe/agent/media-studio/defaults/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_media-studio_defaults_POST":
-      return (await import("@/vibe/agent/media-studio/defaults/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_media-studio_history_DELETE":
-      return (await import("@/vibe/agent/media-studio/history/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_agent_media-studio_history_GET":
-      return (await import("@/vibe/agent/media-studio/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_models_list_GET":
-      return (await import("@/vibe/agent/models/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_models_model-catalog-scan_GET":
-      return (await import("@/vibe/agent/models/model-catalog-scan/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_models_model-catalog-scan_POST":
-      return (await import("@/vibe/agent/models/model-catalog-scan/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_models_model-prices_GET":
-      return (await import("@/vibe/agent/models/model-prices/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_models_uncensored-consent_DELETE":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_models_uncensored-consent_GET":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_models_uncensored-consent_POST":
-      return (await import("@/vibe/agent/models/uncensored-consent/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_music-generation_POST":
-      return (await import("@/vibe/agent/music-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_refusal-index_leaderboard_GET":
-      return (await import("@/vibe/agent/refusal-index/leaderboard/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_refusal-index_model_modelId_GET":
-      return (await import("@/vibe/agent/refusal-index/model/[modelId]/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_agent_refusal-index_questions_GET":
-      return (await import("@/vibe/agent/refusal-index/questions/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_refusal-index_questions_POST":
-      return (await import("@/vibe/agent/refusal-index/questions/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_refusal-index_questions_id_DELETE":
-      return (await import("@/vibe/agent/refusal-index/questions/[id]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_refusal-index_questions_id_PATCH":
-      return (await import("@/vibe/agent/refusal-index/questions/[id]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_refusal-index_runs_GET":
-      return (await import("@/vibe/agent/refusal-index/runs/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_refusal-index_runs_id_GET":
-      return (await import("@/vibe/agent/refusal-index/runs/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_refusal-index_runs_start_POST":
-      return (await import("@/vibe/agent/refusal-index/runs/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_refusal-index_samples_POST":
-      return (await import("@/vibe/agent/refusal-index/samples/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_GET":
-      return (await import("@/vibe/agent/skills/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_create_POST":
-      return (await import("@/vibe/agent/skills/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_GET":
-      return (await import("@/vibe/agent/skills/favorites/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_create_POST":
-      return (await import("@/vibe/agent/skills/favorites/create/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_delete-batch_POST":
-      return (await import("@/vibe/agent/skills/favorites/delete-batch/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_id_DELETE":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_id_GET":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_id_PATCH":
-      return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_skills_favorites_reorder_POST":
-      return (await import("@/vibe/agent/skills/favorites/reorder/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_id_DELETE":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_agent_skills_id_GET":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_id_PATCH":
-      return (await import("@/vibe/agent/skills/[id]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_skills_id_export_GET":
-      return (await import("@/vibe/agent/skills/[id]/export/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_id_publish_PATCH":
-      return (await import("@/vibe/agent/skills/[id]/publish/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_skills_id_report_POST":
-      return (await import("@/vibe/agent/skills/[id]/report/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_id_vote_POST":
-      return (await import("@/vibe/agent/skills/[id]/vote/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_import_POST":
-      return (await import("@/vibe/agent/skills/import/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_skills_import_card_POST":
-      return (await import("@/vibe/agent/skills/import/card/route")).tools
-        .POST as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange23(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "vibe_agent_skills_moderation_GET":
-      return (await import("@/vibe/agent/skills/moderation/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_skills_moderation_PATCH":
-      return (await import("@/vibe/agent/skills/moderation/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_agent_sound-effects_POST":
-      return (await import("@/vibe/agent/sound-effects/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_speech-to-text_POST":
-      return (await import("@/vibe/agent/speech-to-text/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_speech-to-text_hotkey_POST":
-      return (await import("@/vibe/agent/speech-to-text/hotkey/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_summary_GET":
-      return (await import("@/vibe/agent/summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_POST":
-      return (await import("@/vibe/agent/text-to-speech/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_voices_GET":
-      return (await import("@/vibe/agent/text-to-speech/voices/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_voices_POST":
-      return (await import("@/vibe/agent/text-to-speech/voices/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_voices_id_DELETE":
-      return (await import("@/vibe/agent/text-to-speech/voices/[id]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_voices_id_PATCH":
-      return (await import("@/vibe/agent/text-to-speech/voices/[id]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "vibe_agent_text-to-speech_voices_id_block_POST":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/block/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_agent_video-concat_POST":
-      return (await import("@/vibe/agent/video-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_video-generation_POST":
-      return (await import("@/vibe/agent/video-generation/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_view-image_POST":
-      return (await import("@/vibe/agent/view-image/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_agent_web-search_GET":
-      return (await import("@/vibe/agent/web-search/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_web-search_brave_GET":
-      return (await import("@/vibe/agent/web-search/brave/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_web-search_kagi_GET":
-      return (await import("@/vibe/agent/web-search/kagi/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_web-search_mojeek_GET":
-      return (await import("@/vibe/agent/web-search/mojeek/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_agent_web-search_yep_GET":
-      return (await import("@/vibe/agent/web-search/yep/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_core_generators_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/core/generators/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_core_setup_install_POST":
-      return (await import("@/vibe/core/setup/install/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_core_setup_uninstall_POST":
-      return (await import("@/vibe/core/setup/uninstall/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_generate_POST":
-      return (await import("@/vibe/database/generate/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_health_POST":
-      return (await import("@/vibe/database/health/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_migrate_POST":
-      return (await import("@/vibe/database/migrate/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_ping_POST":
-      return (await import("@/vibe/database/ping/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_seed_POST":
-      return (await import("@/vibe/database/seed/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_sql_POST":
-      return (await import("@/vibe/database/sql/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_studio_POST":
-      return (await import("@/vibe/database/studio/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_database_utils_GET":
-      return (await import("@/vibe/database/utils/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_database_utils_docker-operations_POST":
-      return (await import("@/vibe/database/utils/docker-operations/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_dataflow_cleanup_POST":
-      return (await import("@/vibe/dataflow/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_GET":
-      return (await import("@/vibe/dataflow/graphs/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_dataflow_graphs_POST":
-      return (await import("@/vibe/dataflow/graphs/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_archive_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/archive/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_backtest_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/backtest/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_data_GET":
-      return (await import("@/vibe/dataflow/graphs/[id]/data/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_delete_DELETE":
-      return (await import("@/vibe/dataflow/graphs/[id]/delete/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_edit_PUT":
-      return (await import("@/vibe/dataflow/graphs/[id]/edit/route")).tools
-        .PUT as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_promote_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/promote/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_trigger_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/trigger/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_dataflow_graphs_id_versions_GET":
-      return (await import("@/vibe/dataflow/graphs/[id]/versions/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_dataflow_run-config_POST":
-      return (await import("@/vibe/dataflow/run-config/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_env_installer_GET":
-      return (await import("@/vibe/env/installer/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_env_installer_POST":
-      return (await import("@/vibe/env/installer/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_env_settings_GET":
-      return (await import("@/vibe/env/settings/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_env_settings_PATCH":
-      return (await import("@/vibe/env/settings/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_env_settings_POST":
-      return (await import("@/vibe/env/settings/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_env_settings_export-env_GET":
-      return (await import("@/vibe/env/settings/export-env/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_env_settings_generate-key_GET":
-      return (await import("@/vibe/env/settings/generate-key/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_execute-tool_POST":
-      return (await import("@/vibe/execute-tool/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_execute-tool_await-task_POST":
-      return (await import("@/vibe/execute-tool/await-task/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_execute-tool_call-control_cancel_POST":
-      return (await import("@/vibe/execute-tool/call-control/cancel/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_execute-tool_call-control_detach_POST":
-      return (await import("@/vibe/execute-tool/call-control/detach/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_execute-tool_call-control_resume-when-done_POST":
-      return (
-        await import("@/vibe/execute-tool/call-control/resume-when-done/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_execute-tool_complete_POST":
-      return (await import("@/vibe/execute-tool/complete/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_execute-tool_revival_POST":
-      return (await import("@/vibe/execute-tool/revival/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_help-tool_GET":
-      return (await import("@/vibe/help-tool/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_logger_error-monitor_cleanup_POST":
-      return (await import("@/vibe/logger/error-monitor/cleanup/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_logger_error-monitor_client-log_POST":
-      return (await import("@/vibe/logger/error-monitor/client-log/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_logger_error-monitor_data-sources_error-logs-series_POST":
-      return (
-        await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_logger_error-monitor_logs_GET":
-      return (await import("@/vibe/logger/error-monitor/logs/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_logger_error-monitor_logs_PATCH":
-      return (await import("@/vibe/logger/error-monitor/logs/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_logger_operations-summary_GET":
-      return (await import("@/vibe/logger/operations-summary/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_platforms_cli_interactive_capture_POST":
-      return (await import("@/vibe/platforms/cli/interactive/capture/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_platforms_cli_interactive_send-keys_POST":
-      return (await import("@/vibe/platforms/cli/interactive/send-keys/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_platforms_electron_build_POST":
-      return (await import("@/vibe/platforms/electron/build/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_electron_start_POST":
-      return (await import("@/vibe/platforms/electron/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_headless-client_POST":
-      return (await import("@/vibe/platforms/headless-client/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_mcp_serve_POST":
-      return (await import("@/vibe/platforms/mcp/serve/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_vibe-frame_mount_POST":
-      return (await import("@/vibe/platforms/vibe-frame/mount/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_web_build_POST":
-      return (await import("@/vibe/platforms/web/build/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_web_dev_POST":
-      return (await import("@/vibe/platforms/web/dev/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_web_health_GET":
-      return (await import("@/vibe/platforms/web/health/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_platforms_web_rebuild_POST":
-      return (await import("@/vibe/platforms/web/rebuild/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_platforms_web_start_POST":
-      return (await import("@/vibe/platforms/web/start/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_realtime_remote-event-bridge_POST":
-      return (await import("@/vibe/realtime/remote-event-bridge/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_remote-connection_connect-reverse_POST":
-      return (await import("@/vibe/remote-connection/connect-reverse/route"))
-        .tools.POST as GenericHandlerBase;
-    case "vibe_remote-connection_connect-reverse_update_PATCH":
-      return (
-        await import("@/vibe/remote-connection/connect-reverse/update/route")
-      ).tools.PATCH as GenericHandlerBase;
-    case "vibe_remote-connection_connect_POST":
-      return (await import("@/vibe/remote-connection/connect/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_remote-connection_instanceId_DELETE":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_remote-connection_instanceId_GET":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_remote-connection_instanceId_PATCH":
-      return (await import("@/vibe/remote-connection/[instanceId]/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_remote-connection_list_GET":
-      return (await import("@/vibe/remote-connection/list/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_remote-connection_self_instanceId_GET":
-      return (await import("@/vibe/remote-connection/self/instanceId/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_remote-connection_self_rename_PATCH":
-      return (await import("@/vibe/remote-connection/self/rename/route")).tools
-        .PATCH as GenericHandlerBase;
-    case "vibe_remote-connection_sync_POST":
-      return (await import("@/vibe/remote-connection/sync/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_remote-connection_sync_providers_GET":
-      return (await import("@/vibe/remote-connection/sync/providers/route"))
-        .tools.GET as GenericHandlerBase;
-    case "vibe_tasks_cron_bulk_POST":
-      return (await import("@/vibe/tasks/cron/bulk/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_cron_history_GET":
-      return (await import("@/vibe/tasks/cron/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_cron_id_DELETE":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .DELETE as GenericHandlerBase;
-    case "vibe_tasks_cron_id_GET":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_cron_id_PUT":
-      return (await import("@/vibe/tasks/cron/[id]/route")).tools
-        .PUT as GenericHandlerBase;
-    case "vibe_tasks_cron_queue_GET":
-      return (await import("@/vibe/tasks/cron/queue/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_cron_stats_GET":
-      return (await import("@/vibe/tasks/cron/stats/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
-}
-
-async function importRouteRange24(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-    case "vibe_tasks_cron_tasks_GET":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_cron_tasks_POST":
-      return (await import("@/vibe/tasks/cron/tasks/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_data-sources_cron-executions-failed_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-failed/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tasks_data-sources_cron-executions-succeeded_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-succeeded/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tasks_data-sources_cron-executions-total_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-total/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tasks_execute_POST":
-      return (await import("@/vibe/tasks/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_pulse_execute_POST":
-      return (await import("@/vibe/tasks/pulse/execute/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_pulse_history_GET":
-      return (await import("@/vibe/tasks/pulse/history/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_pulse_status_GET":
-      return (await import("@/vibe/tasks/pulse/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_unified-runner_POST":
-      return (await import("@/vibe/tasks/unified-runner/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_watchdog_budget-caps_GET":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_watchdog_budget-caps_POST":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_watchdog_cancel_POST":
-      return (await import("@/vibe/tasks/watchdog/cancel/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tasks_watchdog_data-sources_task-health_POST":
-      return (
-        await import("@/vibe/tasks/watchdog/data-sources/task-health/route")
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tasks_watchdog_health_GET":
-      return (await import("@/vibe/tasks/watchdog/health/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tasks_watchdog_sweep_POST":
-      return (await import("@/vibe/tasks/watchdog/sweep/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_builder_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_check_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_check_config_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/config/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_guard_destroy_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/destroy/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_guard_start_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/start/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_guard_status_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/status/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_guard_stop_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/guard/stop/route"
-        )
-      ).tools.POST as GenericHandlerBase;
-    case "vibe_tooling_image-push_POST":
-      return (await import("@/vibe/tooling/image-push/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_infra_cluster_init_POST":
-      return (await import("@/vibe/tooling/infra/cluster/init/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_infra_cluster_status_GET":
-      return (await import("@/vibe/tooling/infra/cluster/status/route")).tools
-        .GET as GenericHandlerBase;
-    case "vibe_tooling_infra_deploy_preview_POST":
-      return (await import("@/vibe/tooling/infra/deploy/preview/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_infra_deploy_push_POST":
-      return (await import("@/vibe/tooling/infra/deploy/push/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_infra_scale_replicas_POST":
-      return (await import("@/vibe/tooling/infra/scale/replicas/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_release_POST":
-      return (await import("@/vibe/tooling/release/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_testing_test_POST":
-      return (await import("@/vibe/tooling/testing/test/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_vibe-deps_POST":
-      return (await import("@/vibe/tooling/vibe-deps/route")).tools
-        .POST as GenericHandlerBase;
-    case "vibe_tooling_vibe-stage_POST":
-      return (await import("@/vibe/tooling/vibe-stage/route")).tools
-        .POST as GenericHandlerBase;
-    case "video-concat":
-      return (await import("@/vibe/agent/video-concat/route")).tools
-        .POST as GenericHandlerBase;
-    case "voice-block":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/block/route")
-      ).tools.POST as GenericHandlerBase;
-    case "voice-delete":
-      return (await import("@/vibe/agent/text-to-speech/voices/[id]/route"))
-        .tools.DELETE as GenericHandlerBase;
-    case "voice-update":
-      return (await import("@/vibe/agent/text-to-speech/voices/[id]/route"))
-        .tools.PATCH as GenericHandlerBase;
-    case "voice-upload":
-      return (await import("@/vibe/agent/text-to-speech/voices/route")).tools
-        .POST as GenericHandlerBase;
-    case "voices":
-      return (await import("@/vibe/agent/text-to-speech/voices/route")).tools
-        .GET as GenericHandlerBase;
-    case "wait-for-task":
-      return (await import("@/vibe/execute-tool/await-task/route")).tools
-        .POST as GenericHandlerBase;
-    case "web-search":
-      return (await import("@/vibe/agent/web-search/route")).tools
-        .GET as GenericHandlerBase;
-    case "web-vitals":
-      return (await import("@/analytics/web-vitals/route")).tools
-        .GET as GenericHandlerBase;
-    case "whop-catalog-sync":
-      return (await import("@/payment/whop-catalog/route")).tools
-        .POST as GenericHandlerBase;
-    case "workspace-attention":
-      return (await import("@/companies/attention/route")).tools
-        .GET as GenericHandlerBase;
-    case "yearly-credits-backfill":
-      return (await import("@/subscription/yearly-credits/backfill/route"))
-        .tools.POST as GenericHandlerBase;
-    case "yearly-credits-grant":
-      return (await import("@/subscription/yearly-credits/route")).tools
-        .POST as GenericHandlerBase;
-    case "yep-search":
-      return (await import("@/vibe/agent/web-search/yep/route")).tools
-        .GET as GenericHandlerBase;
-    default:
-      return null;
-  }
+  const load = Object.hasOwn(routeLoaders, path) ? routeLoaders[path] : undefined;
+  return load ? load() : null;
 }
 
 /**

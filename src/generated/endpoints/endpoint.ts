@@ -57,6536 +57,4414 @@ export async function getEndpoint(
   return run;
 }
 
+/**
+ * One small async loader per path, never one function with a case per path:
+ * Bun (JavaScriptCore) compiles an async function on its first call, and a
+ * 2195-case async switch took 8.2 s of main-thread CPU to compile on Bun 1.4.4
+ * (prod 2026-12-11: the first chat message after every deploy froze the
+ * renderer 7.7-14 s and the edge shed requests). Each loader below compiles
+ * on its own first call in well under a millisecond.
+ */
+const endpointLoaders: Record<string, () => Promise<CreateApiEndpointAny>> = {
+  "2fa": async () =>
+    (await import("@/user/private/me/two-factor/definition")).default.POST,
+  "abuse-report": async () =>
+    (await import("@/leads/analytics/abuse/definition")).default.GET,
+  "accounting-dashboard": async () =>
+    (await import("@/chart-of-accounts/dashboard/definition")).default.GET,
+  "accounting-firm-dashboard": async () =>
+    (await import("@/companies/clients/definition")).default.GET,
+  "accounting-import-apply": async () =>
+    (await import("@/finance/accounting-import/apply/definition")).default.POST,
+  "accounting-import-review": async () =>
+    (await import("@/finance/accounting-import/definition")).default.POST,
+  "acquisition-report": async () =>
+    (await import("@/leads/analytics/acquisition/definition")).default.GET,
+  "agent-chat-threads": async () =>
+    (await import("@/vibe/agent/chat/threads/definition")).default.GET,
+  "agent-interrupt": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/definition")).default.POST,
+  "agent-list": async () =>
+    (await import("@/vibe/agent/coding-agent/list/definition")).default.POST,
+  "agent-run": async () =>
+    (await import("@/vibe/agent/ai-stream/run/definition")).default.POST,
+  "agent-say": async () =>
+    (await import("@/vibe/agent/coding-agent/say/definition")).default.POST,
+  "agent-search-messages": async () =>
+    (await import("@/vibe/agent/chat/threads/search-messages/definition")).default.GET,
+  "agent-search-threads": async () =>
+    (await import("@/vibe/agent/chat/threads/search-threads/definition")).default.GET,
+  "agent-status": async () =>
+    (await import("@/vibe/agent/coding-agent/list/definition")).default.POST,
+  "agent-view-image": async () =>
+    (await import("@/vibe/agent/view-image/definition")).default.POST,
+  "ai-admin-summary": async () =>
+    (await import("@/vibe/agent/summary/definition")).default.GET,
+  "ai-run": async () =>
+    (await import("@/vibe/agent/ai-stream/run/definition")).default.POST,
+  "ai-stream": async () =>
+    (await import("@/vibe/agent/ai-stream/stream/definition")).default.POST,
+  "ai-tools": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "analytics_api-reliability_GET": async () =>
+    (await import("@/analytics/api-reliability/definition")).default.GET,
+  "analytics_api-reliability_cleanup_POST": async () =>
+    (await import("@/analytics/api-reliability/cleanup/definition")).default.POST,
+  "analytics_api-reliability_provider-cap-alert_POST": async () =>
+    (await import("@/analytics/api-reliability/provider-cap-alert/definition")).default.POST,
+  "analytics_business_overview_GET": async () =>
+    (await import("@/analytics/business/overview/definition")).default.GET,
+  "analytics_business_summary_GET": async () =>
+    (await import("@/analytics/business/summary/definition")).default.GET,
+  "analytics_evaluators_and_POST": async () =>
+    (await import("@/analytics/evaluators/and/definition")).default.POST,
+  "analytics_evaluators_crossover_POST": async () =>
+    (await import("@/analytics/evaluators/crossover/definition")).default.POST,
+  "analytics_evaluators_drop_POST": async () =>
+    (await import("@/analytics/evaluators/drop/definition")).default.POST,
+  "analytics_evaluators_not_POST": async () =>
+    (await import("@/analytics/evaluators/not/definition")).default.POST,
+  "analytics_evaluators_or_POST": async () =>
+    (await import("@/analytics/evaluators/or/definition")).default.POST,
+  "analytics_evaluators_script_POST": async () =>
+    (await import("@/analytics/evaluators/script/definition")).default.POST,
+  "analytics_evaluators_threshold_POST": async () =>
+    (await import("@/analytics/evaluators/threshold/definition")).default.POST,
+  "analytics_indicators_bollinger_POST": async () =>
+    (await import("@/analytics/indicators/bollinger/definition")).default.POST,
+  "analytics_indicators_clamp_POST": async () =>
+    (await import("@/analytics/indicators/clamp/definition")).default.POST,
+  "analytics_indicators_delta_POST": async () =>
+    (await import("@/analytics/indicators/delta/definition")).default.POST,
+  "analytics_indicators_ema_POST": async () =>
+    (await import("@/analytics/indicators/ema/definition")).default.POST,
+  "analytics_indicators_macd_POST": async () =>
+    (await import("@/analytics/indicators/macd/definition")).default.POST,
+  "analytics_indicators_rsi_POST": async () =>
+    (await import("@/analytics/indicators/rsi/definition")).default.POST,
+  "analytics_indicators_window-avg_POST": async () =>
+    (await import("@/analytics/indicators/window-avg/definition")).default.POST,
+  "analytics_indicators_window-max_POST": async () =>
+    (await import("@/analytics/indicators/window-max/definition")).default.POST,
+  "analytics_indicators_window-min_POST": async () =>
+    (await import("@/analytics/indicators/window-min/definition")).default.POST,
+  "analytics_indicators_window-sum_POST": async () =>
+    (await import("@/analytics/indicators/window-sum/definition")).default.POST,
+  "analytics_transformers_field-pick_POST": async () =>
+    (await import("@/analytics/transformers/field-pick/definition")).default.POST,
+  "analytics_transformers_json-path_POST": async () =>
+    (await import("@/analytics/transformers/json-path/definition")).default.POST,
+  "analytics_transformers_merge_POST": async () =>
+    (await import("@/analytics/transformers/merge/definition")).default.POST,
+  "analytics_transformers_ratio_POST": async () =>
+    (await import("@/analytics/transformers/ratio/definition")).default.POST,
+  "analytics_transformers_script_POST": async () =>
+    (await import("@/analytics/transformers/script/definition")).default.POST,
+  "analytics_web-vitals_GET": async () =>
+    (await import("@/analytics/web-vitals/definition")).default.GET,
+  "analytics_web-vitals_POST": async () =>
+    (await import("@/analytics/web-vitals/definition")).default.POST,
+  "anti-farming-report": async () =>
+    (await import("@/credits/anti-farming/report/definition")).default.GET,
+  "antigravity": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "api-keys": async () =>
+    (await import("@/api-keys/definition")).default.GET,
+  "api-keys_GET": async () =>
+    (await import("@/api-keys/definition")).default.GET,
+  "api-keys_POST": async () =>
+    (await import("@/api-keys/definition")).default.POST,
+  "api-keys_id_DELETE": async () =>
+    (await import("@/api-keys/[id]/definition")).default.DELETE,
+  "api-keys_id_PATCH": async () =>
+    (await import("@/api-keys/[id]/definition")).default.PATCH,
+  "api-keys_review_GET": async () =>
+    (await import("@/api-keys/review/definition")).default.GET,
+  "api-keys_unlock_GET": async () =>
+    (await import("@/api-keys/unlock/definition")).default.GET,
+  "api-keys_unlock_POST": async () =>
+    (await import("@/api-keys/unlock/definition")).default.POST,
+  "api-keys_unlock_appeal_POST": async () =>
+    (await import("@/api-keys/unlock/appeal/definition")).default.POST,
+  "api-keys_unlock_review_GET": async () =>
+    (await import("@/api-keys/unlock/review/definition")).default.GET,
+  "api-keys_unlock_review_POST": async () =>
+    (await import("@/api-keys/unlock/review/definition")).default.POST,
+  "api-reliability": async () =>
+    (await import("@/analytics/api-reliability/definition")).default.GET,
+  "api-reliability-cleanup": async () =>
+    (await import("@/analytics/api-reliability/cleanup/definition")).default.POST,
+  "api-unlock": async () =>
+    (await import("@/api-keys/unlock/definition")).default.GET,
+  "api-unlock-appeal": async () =>
+    (await import("@/api-keys/unlock/appeal/definition")).default.POST,
+  "api-unlock-decide": async () =>
+    (await import("@/api-keys/unlock/review/definition")).default.POST,
+  "api-unlock-review": async () =>
+    (await import("@/api-keys/unlock/review/definition")).default.GET,
+  "api-unlock-submit": async () =>
+    (await import("@/api-keys/unlock/definition")).default.POST,
+  "archive-legal-hold": async () =>
+    (await import("@/finance/document-archive/hold/definition")).default.POST,
+  "archive-original": async () =>
+    (await import("@/finance/document-archive/original/definition")).default.POST,
+  "archive-register-original": async () =>
+    (await import("@/finance/document-archive/definition")).default.POST,
+  "archive-year-export": async () =>
+    (await import("@/finance/document-archive/export/definition")).default.POST,
+  "assets-commission": async () =>
+    (await import("@/assets/[assetId]/commission/definition")).default.POST,
+  "assets-count": async () =>
+    (await import("@/assets/register/counts/[countId]/definition")).default.GET,
+  "assets-count-approve": async () =>
+    (await import("@/assets/register/counts/[countId]/approve/definition")).default.POST,
+  "assets-count-create": async () =>
+    (await import("@/assets/register/counts/create/definition")).default.POST,
+  "assets-count-record": async () =>
+    (await import("@/assets/register/counts/[countId]/record/definition")).default.POST,
+  "assets-counts": async () =>
+    (await import("@/assets/register/counts/list/definition")).default.GET,
+  "assets-create": async () =>
+    (await import("@/assets/create/definition")).default.POST,
+  "assets-depreciation-post": async () =>
+    (await import("@/assets/post-depreciation/definition")).default.POST,
+  "assets-depreciation-review": async () =>
+    (await import("@/assets/post-depreciation/definition")).default.GET,
+  "assets-detail": async () =>
+    (await import("@/assets/[assetId]/definition")).default.GET,
+  "assets-edit": async () =>
+    (await import("@/assets/[assetId]/definition")).default.PATCH,
+  "assets-lifecycle-list": async () =>
+    (await import("@/assets/lifecycle/list/definition")).default.GET,
+  "assets-lifecycle-post": async () =>
+    (await import("@/assets/lifecycle/post/definition")).default.POST,
+  "assets-list": async () =>
+    (await import("@/assets/list/definition")).default.GET,
+  "assets-low-value": async () =>
+    (await import("@/assets/register/low-value/list/definition")).default.GET,
+  "assets-low-value-expense": async () =>
+    (await import("@/assets/register/low-value/expense/definition")).default.POST,
+  "assets-low-value-policy": async () =>
+    (await import("@/assets/register/low-value/policy/definition")).default.POST,
+  "assets-retire": async () =>
+    (await import("@/assets/[assetId]/retire/definition")).default.POST,
+  "assets-tax-plan-configure": async () =>
+    (await import("@/assets/tax-plan/configure/definition")).default.POST,
+  "assets-tax-plan-list": async () =>
+    (await import("@/assets/tax-plan/list/definition")).default.GET,
+  "assets-transfer": async () =>
+    (await import("@/assets/register/transfers/create/definition")).default.POST,
+  "assets-transfers": async () =>
+    (await import("@/assets/register/transfers/list/definition")).default.GET,
+  "assets_assetId_GET": async () =>
+    (await import("@/assets/[assetId]/definition")).default.GET,
+  "assets_assetId_PATCH": async () =>
+    (await import("@/assets/[assetId]/definition")).default.PATCH,
+  "assets_assetId_commission_POST": async () =>
+    (await import("@/assets/[assetId]/commission/definition")).default.POST,
+  "assets_assetId_retire_POST": async () =>
+    (await import("@/assets/[assetId]/retire/definition")).default.POST,
+  "assets_create_POST": async () =>
+    (await import("@/assets/create/definition")).default.POST,
+  "assets_lifecycle_list_GET": async () =>
+    (await import("@/assets/lifecycle/list/definition")).default.GET,
+  "assets_lifecycle_post_POST": async () =>
+    (await import("@/assets/lifecycle/post/definition")).default.POST,
+  "assets_list_GET": async () =>
+    (await import("@/assets/list/definition")).default.GET,
+  "assets_post-depreciation_GET": async () =>
+    (await import("@/assets/post-depreciation/definition")).default.GET,
+  "assets_post-depreciation_POST": async () =>
+    (await import("@/assets/post-depreciation/definition")).default.POST,
+  "assets_register_counts_countId_GET": async () =>
+    (await import("@/assets/register/counts/[countId]/definition")).default.GET,
+  "assets_register_counts_countId_approve_POST": async () =>
+    (await import("@/assets/register/counts/[countId]/approve/definition")).default.POST,
+  "assets_register_counts_countId_record_POST": async () =>
+    (await import("@/assets/register/counts/[countId]/record/definition")).default.POST,
+  "assets_register_counts_create_POST": async () =>
+    (await import("@/assets/register/counts/create/definition")).default.POST,
+  "assets_register_counts_list_GET": async () =>
+    (await import("@/assets/register/counts/list/definition")).default.GET,
+  "assets_register_low-value_expense_POST": async () =>
+    (await import("@/assets/register/low-value/expense/definition")).default.POST,
+  "assets_register_low-value_list_GET": async () =>
+    (await import("@/assets/register/low-value/list/definition")).default.GET,
+  "assets_register_low-value_policy_POST": async () =>
+    (await import("@/assets/register/low-value/policy/definition")).default.POST,
+  "assets_register_transfers_create_POST": async () =>
+    (await import("@/assets/register/transfers/create/definition")).default.POST,
+  "assets_register_transfers_list_GET": async () =>
+    (await import("@/assets/register/transfers/list/definition")).default.GET,
+  "assets_tax-plan_configure_POST": async () =>
+    (await import("@/assets/tax-plan/configure/definition")).default.POST,
+  "assets_tax-plan_list_GET": async () =>
+    (await import("@/assets/tax-plan/list/definition")).default.GET,
+  "attachment-delete": async () =>
+    (await import("@/documents/attachment/[attachmentId]/delete/definition")).default.POST,
+  "attachment-download": async () =>
+    (await import("@/documents/attachment/[attachmentId]/download/definition")).default.GET,
+  "attachment-upload": async () =>
+    (await import("@/documents/attachment/upload/definition")).default.POST,
+  "attachments": async () =>
+    (await import("@/documents/attachment/list/definition")).default.GET,
+  "audio-concat": async () =>
+    (await import("@/vibe/agent/audio-concat/definition")).default.POST,
+  "audit-controls-list": async () =>
+    (await import("@/finance/audit-controls/list/definition")).default.GET,
+  "audit-controls-resolve": async () =>
+    (await import("@/finance/audit-controls/[findingId]/resolve/definition")).default.POST,
+  "audit-controls-scan": async () =>
+    (await import("@/finance/audit-controls/scan/definition")).default.POST,
+  "await-task": async () =>
+    (await import("@/vibe/execute-tool/await-task/definition")).default.POST,
+  "b": async () =>
+    (await import("@/vibe/platforms/web/build/definition")).default.POST,
+  "bank-auto-match": async () =>
+    (await import("@/finance/bank/auto-match/definition")).default.POST,
+  "bank-balance-check": async () =>
+    (await import("@/finance/bank-connections/balances/definition")).default.GET,
+  "bank-confirm-match": async () =>
+    (await import("@/finance/bank/match/definition")).default.POST,
+  "bank-connection-sync": async () =>
+    (await import("@/finance/bank-connections/definition")).default.POST,
+  "bank-connections": async () =>
+    (await import("@/finance/bank-connections/definition")).default.GET,
+  "bank-feed-maintenance": async () =>
+    (await import("@/finance/bank-connections/maintenance/definition")).default.POST,
+  "bank-match-candidates": async () =>
+    (await import("@/finance/bank/candidates/definition")).default.GET,
+  "bank-privacy": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.GET,
+  "bank-privacy-decide": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.POST,
+  "bank-privacy-policy": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.PATCH,
+  "bank-reconciliation-settings": async () =>
+    (await import("@/finance/bank/settings/definition")).default.POST,
+  "bank-split-match": async () =>
+    (await import("@/finance/bank/split/definition")).default.POST,
+  "bank-statement-followup": async () =>
+    (await import("@/finance/bank/followup/definition")).default.POST,
+  "bank-statement-import": async () =>
+    (await import("@/finance/bank/import/definition")).default.POST,
+  "bank-statement-lines": async () =>
+    (await import("@/finance/bank/list/definition")).default.GET,
+  "bill-advance": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/definition")).default.GET,
+  "bill-apply-advance": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/definition")).default.POST,
+  "bill-reverse-payment": async () =>
+    (await import("@/payment/bill/[billId]/reverse-payment/definition")).default.POST,
+  "bill-void": async () =>
+    (await import("@/payment/bill/[billId]/void/definition")).default.POST,
+  "bounce-processor": async () =>
+    (await import("@/leads/campaigns/bounce-processor/definition")).default.POST,
+  "brave-search": async () =>
+    (await import("@/vibe/agent/web-search/brave/definition")).default.GET,
+  "break-even": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/definition")).default.POST,
+  "build": async () =>
+    (await import("@/vibe/platforms/web/build/definition")).default.POST,
+  "builder": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/definition")).default.POST,
+  "business-overview": async () =>
+    (await import("@/analytics/business/overview/definition")).default.GET,
+  "c": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition")).default.POST,
+  "campaign-journey-variants": async () =>
+    (await import("@/leads/campaigns/journey-variants/definition")).default.GET,
+  "campaign-queue": async () =>
+    (await import("@/leads/campaigns/queue/definition")).default.GET,
+  "campaign-starter": async () =>
+    (await import("@/leads/campaigns/campaign-starter/definition")).default.POST,
+  "campaign-stats": async () =>
+    (await import("@/leads/campaigns/stats/definition")).default.GET,
+  "cancel": async () =>
+    (await import("@/vibe/execute-tool/call-control/cancel/definition")).default.POST,
+  "cancel-crypto-invoice": async () =>
+    (await import("@/payment/providers/nowpayments/cancel-invoice/definition")).default.POST,
+  "cancel-subscription": async () =>
+    (await import("@/subscription/cancel/definition")).default.DELETE,
+  "cash-book": async () =>
+    (await import("@/finance/cash-book/definition")).default.GET,
+  "cash-book-record": async () =>
+    (await import("@/finance/cash-book/definition")).default.POST,
+  "cash-flow-forecast": async () =>
+    (await import("@/finance/cash-forecast/definition")).default.GET,
+  "cash-reserve": async () =>
+    (await import("@/finance/cash-reserve/definition")).default.GET,
+  "cash-reserve-policy": async () =>
+    (await import("@/finance/cash-reserve/policy/definition")).default.POST,
+  "catalog-product-get": async () =>
+    (await import("@/products/catalog/[productId]/get/definition")).default.GET,
+  "chart-of-accounts_account_accountId_deactivate_POST": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/deactivate/definition")).default.POST,
+  "chart-of-accounts_account_accountId_get_GET": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/get/definition")).default.GET,
+  "chart-of-accounts_account_accountId_update_PATCH": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/update/definition")).default.PATCH,
+  "chart-of-accounts_account_create_POST": async () =>
+    (await import("@/chart-of-accounts/account/create/definition")).default.POST,
+  "chart-of-accounts_account_list_GET": async () =>
+    (await import("@/chart-of-accounts/account/list/definition")).default.GET,
+  "chart-of-accounts_cost-behavior_classify_POST": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/definition")).default.POST,
+  "chart-of-accounts_cost-behavior_report_POST": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/definition")).default.POST,
+  "chart-of-accounts_dashboard_GET": async () =>
+    (await import("@/chart-of-accounts/dashboard/definition")).default.GET,
+  "chart-of-accounts_dimensions_allocate_POST": async () =>
+    (await import("@/chart-of-accounts/dimensions/allocate/definition")).default.POST,
+  "chart-of-accounts_dimensions_manage_GET": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/definition")).default.GET,
+  "chart-of-accounts_dimensions_manage_POST": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/definition")).default.POST,
+  "chart-of-accounts_dimensions_report_GET": async () =>
+    (await import("@/chart-of-accounts/dimensions/report/definition")).default.GET,
+  "chart-of-accounts_exchange-rates_list_GET": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/list/definition")).default.GET,
+  "chart-of-accounts_exchange-rates_set_POST": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/set/definition")).default.POST,
+  "chart-of-accounts_exchange-rates_sync-ecb_POST": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/sync-ecb/definition")).default.POST,
+  "chart-of-accounts_intercompany_elimination_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/definition")).default.GET,
+  "chart-of-accounts_intercompany_links_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/definition")).default.GET,
+  "chart-of-accounts_intercompany_links_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/definition")).default.POST,
+  "chart-of-accounts_intercompany_list_GET": async () =>
+    (await import("@/chart-of-accounts/intercompany/list/definition")).default.GET,
+  "chart-of-accounts_intercompany_post_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/post/definition")).default.POST,
+  "chart-of-accounts_intercompany_reverse_POST": async () =>
+    (await import("@/chart-of-accounts/intercompany/reverse/definition")).default.POST,
+  "chart-of-accounts_journal_accruals_create_POST": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/create/definition")).default.POST,
+  "chart-of-accounts_journal_accruals_list_GET": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/list/definition")).default.GET,
+  "chart-of-accounts_journal_accruals_run_POST": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/run/definition")).default.POST,
+  "chart-of-accounts_journal_create_POST": async () =>
+    (await import("@/chart-of-accounts/journal/create/definition")).default.POST,
+  "chart-of-accounts_journal_create_context_GET": async () =>
+    (await import("@/chart-of-accounts/journal/create/context/definition")).default.GET,
+  "chart-of-accounts_journal_entryId_get_GET": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/get/definition")).default.GET,
+  "chart-of-accounts_journal_entryId_post_POST": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/post/definition")).default.POST,
+  "chart-of-accounts_journal_entryId_reverse_POST": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/reverse/definition")).default.POST,
+  "chart-of-accounts_journal_internal-voucher_GET": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/definition")).default.GET,
+  "chart-of-accounts_journal_internal-voucher_POST": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/definition")).default.POST,
+  "chart-of-accounts_journal_list_GET": async () =>
+    (await import("@/chart-of-accounts/journal/list/definition")).default.GET,
+  "chart-of-accounts_journal_templates_GET": async () =>
+    (await import("@/chart-of-accounts/journal/templates/definition")).default.GET,
+  "chart-of-accounts_journal_templates_POST": async () =>
+    (await import("@/chart-of-accounts/journal/templates/definition")).default.POST,
+  "chart-of-accounts_journal_templates_templateId_GET": async () =>
+    (await import("@/chart-of-accounts/journal/templates/[templateId]/definition")).default.GET,
+  "chart-of-accounts_ledger_accountId_GET": async () =>
+    (await import("@/chart-of-accounts/ledger/[accountId]/definition")).default.GET,
+  "chart-of-accounts_nonprofit_settings_POST": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/definition")).default.POST,
+  "chart-of-accounts_nonprofit_statements_POST": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/definition")).default.POST,
+  "chart-of-accounts_period_create_POST": async () =>
+    (await import("@/chart-of-accounts/period/create/definition")).default.POST,
+  "chart-of-accounts_period_list_GET": async () =>
+    (await import("@/chart-of-accounts/period/list/definition")).default.GET,
+  "chart-of-accounts_period_periodId_close_POST": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/close/definition")).default.POST,
+  "chart-of-accounts_period_periodId_get_GET": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/get/definition")).default.GET,
+  "chart-of-accounts_period_periodId_reopen_POST": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/reopen/definition")).default.POST,
+  "chart-of-accounts_provisions_create_POST": async () =>
+    (await import("@/chart-of-accounts/provisions/create/definition")).default.POST,
+  "chart-of-accounts_provisions_list_GET": async () =>
+    (await import("@/chart-of-accounts/provisions/list/definition")).default.GET,
+  "chart-of-accounts_provisions_provisionId_action_POST": async () =>
+    (await import("@/chart-of-accounts/provisions/[provisionId]/action/definition")).default.POST,
+  "chart-of-accounts_reports_balance-sheet_GET": async () =>
+    (await import("@/chart-of-accounts/reports/balance-sheet/definition")).default.GET,
+  "chart-of-accounts_reports_cash-flow_GET": async () =>
+    (await import("@/chart-of-accounts/reports/cash-flow/definition")).default.GET,
+  "chart-of-accounts_reports_equity-changes_GET": async () =>
+    (await import("@/chart-of-accounts/reports/equity-changes/definition")).default.GET,
+  "chart-of-accounts_reports_financial-analysis_GET": async () =>
+    (await import("@/chart-of-accounts/reports/financial-analysis/definition")).default.GET,
+  "chart-of-accounts_reports_general-ledger_GET": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/definition")).default.GET,
+  "chart-of-accounts_reports_journal-export_GET": async () =>
+    (await import("@/chart-of-accounts/reports/journal-export/definition")).default.GET,
+  "chart-of-accounts_reports_payables-aging_GET": async () =>
+    (await import("@/chart-of-accounts/reports/payables-aging/definition")).default.GET,
+  "chart-of-accounts_reports_posting-review_GET": async () =>
+    (await import("@/chart-of-accounts/reports/posting-review/definition")).default.GET,
+  "chart-of-accounts_reports_profit-loss_GET": async () =>
+    (await import("@/chart-of-accounts/reports/profit-loss/definition")).default.GET,
+  "chart-of-accounts_reports_ratio-history_GET": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/definition")).default.GET,
+  "chart-of-accounts_reports_ratio-history_snapshot_POST": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/snapshot/definition")).default.POST,
+  "chart-of-accounts_reports_receivables-aging_GET": async () =>
+    (await import("@/chart-of-accounts/reports/receivables-aging/definition")).default.GET,
+  "chart-of-accounts_reports_statutory-statements_GET": async () =>
+    (await import("@/chart-of-accounts/reports/statutory-statements/definition")).default.GET,
+  "chart-of-accounts_reports_tax-report_GET": async () =>
+    (await import("@/chart-of-accounts/reports/tax-report/definition")).default.GET,
+  "chart-of-accounts_reports_trial-balance_GET": async () =>
+    (await import("@/chart-of-accounts/reports/trial-balance/definition")).default.GET,
+  "chart-of-accounts_revaluation_POST": async () =>
+    (await import("@/chart-of-accounts/revaluation/definition")).default.POST,
+  "chart-of-accounts_setup_POST": async () =>
+    (await import("@/chart-of-accounts/setup/definition")).default.POST,
+  "chart-of-accounts_statements_GET": async () =>
+    (await import("@/chart-of-accounts/statements/definition")).default.GET,
+  "chart-of-accounts_statements_POST": async () =>
+    (await import("@/chart-of-accounts/statements/definition")).default.POST,
+  "chart-of-accounts_statements_notes_GET": async () =>
+    (await import("@/chart-of-accounts/statements/notes/definition")).default.GET,
+  "chart-of-accounts_statements_notes_POST": async () =>
+    (await import("@/chart-of-accounts/statements/notes/definition")).default.POST,
+  "chart-of-accounts_year-end_GET": async () =>
+    (await import("@/chart-of-accounts/year-end/definition")).default.GET,
+  "chart-of-accounts_year-end_POST": async () =>
+    (await import("@/chart-of-accounts/year-end/definition")).default.POST,
+  "chat-downvotes-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/definition")).default.POST,
+  "chat-errors-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-errors-total/definition")).default.POST,
+  "chat-import": async () =>
+    (await import("@/vibe/agent/chat/threads/import/definition")).default.POST,
+  "chat-memories-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-memories-created/definition")).default.POST,
+  "chat-messages-by-ai": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/definition")).default.POST,
+  "chat-messages-by-user": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/definition")).default.POST,
+  "chat-messages-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-total/definition")).default.POST,
+  "chat-messages-with-attachments": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/definition")).default.POST,
+  "chat-moderation": async () =>
+    (await import("@/vibe/agent/chat/moderation/definition")).default.GET,
+  "chat-settings": async () =>
+    (await import("@/vibe/agent/chat/settings/definition")).default.GET,
+  "chat-settings-update": async () =>
+    (await import("@/vibe/agent/chat/settings/definition")).default.POST,
+  "chat-share-links-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-share-links-created/definition")).default.POST,
+  "chat-threads-active-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/definition")).default.POST,
+  "chat-threads-created": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-created/definition")).default.POST,
+  "chat-tool-calls-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/definition")).default.POST,
+  "chat-unique-users": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-unique-users/definition")).default.POST,
+  "chat-upvotes-total": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/definition")).default.POST,
+  "check": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition")).default.POST,
+  "claude": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "claude-code": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "click-tracking": async () =>
+    (await import("@/leads/tracking/definition")).default.GET,
+  "client-overview": async () =>
+    (await import("@/companies/clients/definition")).default.GET,
+  "cluster-status": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/definition")).default.GET,
+  "coa-account-create": async () =>
+    (await import("@/chart-of-accounts/account/create/definition")).default.POST,
+  "coa-account-deactivate": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/deactivate/definition")).default.POST,
+  "coa-account-get": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/get/definition")).default.GET,
+  "coa-account-list": async () =>
+    (await import("@/chart-of-accounts/account/list/definition")).default.GET,
+  "coa-account-update": async () =>
+    (await import("@/chart-of-accounts/account/[accountId]/update/definition")).default.PATCH,
+  "coa-balance-sheet": async () =>
+    (await import("@/chart-of-accounts/reports/balance-sheet/definition")).default.GET,
+  "coa-break-even": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/report/definition")).default.POST,
+  "coa-cash-flow": async () =>
+    (await import("@/chart-of-accounts/reports/cash-flow/definition")).default.GET,
+  "coa-cost-classify": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/definition")).default.POST,
+  "coa-dimensions-allocate": async () =>
+    (await import("@/chart-of-accounts/dimensions/allocate/definition")).default.POST,
+  "coa-dimensions-manage": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/definition")).default.GET,
+  "coa-dimensions-report": async () =>
+    (await import("@/chart-of-accounts/dimensions/report/definition")).default.GET,
+  "coa-dimensions-save": async () =>
+    (await import("@/chart-of-accounts/dimensions/manage/definition")).default.POST,
+  "coa-equity-changes": async () =>
+    (await import("@/chart-of-accounts/reports/equity-changes/definition")).default.GET,
+  "coa-exchange-rate-set": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/set/definition")).default.POST,
+  "coa-exchange-rates": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/list/definition")).default.GET,
+  "coa-exchange-rates-sync": async () =>
+    (await import("@/chart-of-accounts/exchange-rates/sync-ecb/definition")).default.POST,
+  "coa-financial-analysis": async () =>
+    (await import("@/chart-of-accounts/reports/financial-analysis/definition")).default.GET,
+  "coa-fx-revaluation": async () =>
+    (await import("@/chart-of-accounts/revaluation/definition")).default.POST,
+  "coa-general-ledger": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/definition")).default.GET,
+  "coa-internal-voucher-create": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/definition")).default.POST,
+  "coa-internal-vouchers-list": async () =>
+    (await import("@/chart-of-accounts/journal/internal-voucher/definition")).default.GET,
+  "coa-journal-accruals-create": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/create/definition")).default.POST,
+  "coa-journal-accruals-list": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/list/definition")).default.GET,
+  "coa-journal-accruals-run": async () =>
+    (await import("@/chart-of-accounts/journal/accruals/run/definition")).default.POST,
+  "coa-journal-create": async () =>
+    (await import("@/chart-of-accounts/journal/create/definition")).default.POST,
+  "coa-journal-draft-context": async () =>
+    (await import("@/chart-of-accounts/journal/create/context/definition")).default.GET,
+  "coa-journal-entry-get": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/get/definition")).default.GET,
+  "coa-journal-export": async () =>
+    (await import("@/chart-of-accounts/reports/journal-export/definition")).default.GET,
+  "coa-journal-list": async () =>
+    (await import("@/chart-of-accounts/journal/list/definition")).default.GET,
+  "coa-journal-post": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/post/definition")).default.POST,
+  "coa-journal-reverse": async () =>
+    (await import("@/chart-of-accounts/journal/[entryId]/reverse/definition")).default.POST,
+  "coa-journal-template": async () =>
+    (await import("@/chart-of-accounts/journal/templates/[templateId]/definition")).default.GET,
+  "coa-journal-template-save": async () =>
+    (await import("@/chart-of-accounts/journal/templates/definition")).default.POST,
+  "coa-journal-templates": async () =>
+    (await import("@/chart-of-accounts/journal/templates/definition")).default.GET,
+  "coa-ledger": async () =>
+    (await import("@/chart-of-accounts/ledger/[accountId]/definition")).default.GET,
+  "coa-nonprofit-settings": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/definition")).default.POST,
+  "coa-nonprofit-statements": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/definition")).default.POST,
+  "coa-payables-aging": async () =>
+    (await import("@/chart-of-accounts/reports/payables-aging/definition")).default.GET,
+  "coa-period-close": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/close/definition")).default.POST,
+  "coa-period-create": async () =>
+    (await import("@/chart-of-accounts/period/create/definition")).default.POST,
+  "coa-period-get": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/get/definition")).default.GET,
+  "coa-period-list": async () =>
+    (await import("@/chart-of-accounts/period/list/definition")).default.GET,
+  "coa-period-reopen": async () =>
+    (await import("@/chart-of-accounts/period/[periodId]/reopen/definition")).default.POST,
+  "coa-posting-review": async () =>
+    (await import("@/chart-of-accounts/reports/posting-review/definition")).default.GET,
+  "coa-profit-loss": async () =>
+    (await import("@/chart-of-accounts/reports/profit-loss/definition")).default.GET,
+  "coa-provisions-action": async () =>
+    (await import("@/chart-of-accounts/provisions/[provisionId]/action/definition")).default.POST,
+  "coa-provisions-create": async () =>
+    (await import("@/chart-of-accounts/provisions/create/definition")).default.POST,
+  "coa-provisions-list": async () =>
+    (await import("@/chart-of-accounts/provisions/list/definition")).default.GET,
+  "coa-receivables-aging": async () =>
+    (await import("@/chart-of-accounts/reports/receivables-aging/definition")).default.GET,
+  "coa-setup": async () =>
+    (await import("@/chart-of-accounts/setup/definition")).default.POST,
+  "coa-statement-notes": async () =>
+    (await import("@/chart-of-accounts/statements/notes/definition")).default.GET,
+  "coa-statement-notes-save": async () =>
+    (await import("@/chart-of-accounts/statements/notes/definition")).default.POST,
+  "coa-statements-export": async () =>
+    (await import("@/chart-of-accounts/statements/definition")).default.POST,
+  "coa-statements-prepare": async () =>
+    (await import("@/chart-of-accounts/statements/definition")).default.GET,
+  "coa-statutory-statements": async () =>
+    (await import("@/chart-of-accounts/reports/statutory-statements/definition")).default.GET,
+  "coa-tax-report": async () =>
+    (await import("@/chart-of-accounts/reports/tax-report/definition")).default.GET,
+  "coa-trial-balance": async () =>
+    (await import("@/chart-of-accounts/reports/trial-balance/definition")).default.GET,
+  "coa-year-end": async () =>
+    (await import("@/chart-of-accounts/year-end/definition")).default.GET,
+  "coa-year-end-confirm": async () =>
+    (await import("@/chart-of-accounts/year-end/definition")).default.POST,
+  "codex": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "coding-agent": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "coding-agent-follow": async () =>
+    (await import("@/vibe/agent/coding-agent/follow/definition")).default.POST,
+  "coding-agent-interrupt": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/definition")).default.POST,
+  "coding-agent-list": async () =>
+    (await import("@/vibe/agent/coding-agent/list/definition")).default.POST,
+  "coding-agent-say": async () =>
+    (await import("@/vibe/agent/coding-agent/say/definition")).default.POST,
+  "coding-agent-usage": async () =>
+    (await import("@/vibe/agent/coding-agent/usage/definition")).default.POST,
+  "commission-plan": async () =>
+    (await import("@/sales/commission/plan/definition")).default.POST,
+  "commission-report": async () =>
+    (await import("@/sales/commission/report/definition")).default.POST,
+  "companies-list": async () =>
+    (await import("@/companies/list/definition")).default.GET,
+  "companies_attention_GET": async () =>
+    (await import("@/companies/attention/definition")).default.GET,
+  "companies_clients_GET": async () =>
+    (await import("@/companies/clients/definition")).default.GET,
+  "companies_companyId_get_GET": async () =>
+    (await import("@/companies/[companyId]/get/definition")).default.GET,
+  "companies_companyId_members_invite_POST": async () =>
+    (await import("@/companies/[companyId]/members/invite/definition")).default.POST,
+  "companies_companyId_members_list_GET": async () =>
+    (await import("@/companies/[companyId]/members/list/definition")).default.GET,
+  "companies_companyId_members_memberId_remove_POST": async () =>
+    (await import("@/companies/[companyId]/members/[memberId]/remove/definition")).default.POST,
+  "companies_companyId_members_memberId_update-role_PATCH": async () =>
+    (await import("@/companies/[companyId]/members/[memberId]/update-role/definition")).default.PATCH,
+  "companies_companyId_onboard_POST": async () =>
+    (await import("@/companies/[companyId]/onboard/definition")).default.POST,
+  "companies_companyId_update_PATCH": async () =>
+    (await import("@/companies/[companyId]/update/definition")).default.PATCH,
+  "companies_create_POST": async () =>
+    (await import("@/companies/create/definition")).default.POST,
+  "companies_custom-fields_create_POST": async () =>
+    (await import("@/companies/custom-fields/create/definition")).default.POST,
+  "companies_custom-fields_fieldId_update_PATCH": async () =>
+    (await import("@/companies/custom-fields/[fieldId]/update/definition")).default.PATCH,
+  "companies_custom-fields_list_GET": async () =>
+    (await import("@/companies/custom-fields/list/definition")).default.GET,
+  "companies_custom-fields_values_GET": async () =>
+    (await import("@/companies/custom-fields/values/definition")).default.GET,
+  "companies_custom-fields_values_save_PUT": async () =>
+    (await import("@/companies/custom-fields/values/save/definition")).default.PUT,
+  "companies_list_GET": async () =>
+    (await import("@/companies/list/definition")).default.GET,
+  "company-members-list": async () =>
+    (await import("@/companies/[companyId]/members/list/definition")).default.GET,
+  "company-payment-settings": async () =>
+    (await import("@/payment/company-settings/definition")).default.GET,
+  "company-payment-settings-save": async () =>
+    (await import("@/payment/company-settings/definition")).default.POST,
+  "company-tax-regime": async () =>
+    (await import("@/tax/regime/definition")).default.POST,
+  "company-tax-regime-view": async () =>
+    (await import("@/tax/regime/definition")).default.GET,
+  "complete-task": async () =>
+    (await import("@/vibe/execute-tool/complete/definition")).default.POST,
+  "concat_audio": async () =>
+    (await import("@/vibe/agent/audio-concat/definition")).default.POST,
+  "concat_image": async () =>
+    (await import("@/vibe/agent/image-concat/definition")).default.POST,
+  "concat_video": async () =>
+    (await import("@/vibe/agent/video-concat/definition")).default.POST,
+  "connect-bank": async () =>
+    (await import("@/finance/bank-connections/enable-banking/connect/definition")).default.POST,
+  "connect-remote": async () =>
+    (await import("@/vibe/remote-connection/connect/definition")).default.POST,
+  "connection-status": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.GET,
+  "consolidation-elimination": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/definition")).default.GET,
+  "contact-form": async () =>
+    (await import("@/contact/definition")).default.POST,
+  "contact_POST": async () =>
+    (await import("@/contact/definition")).default.POST,
+  "contact_thread-attachment_GET": async () =>
+    (await import("@/contact/thread-attachment/definition")).default.GET,
+  "contact_thread-attachment_cleanup_POST": async () =>
+    (await import("@/contact/thread-attachment/cleanup/definition")).default.POST,
+  "contact_tickets_admin_list_GET": async () =>
+    (await import("@/contact/tickets/admin/list/definition")).default.GET,
+  "contact_tickets_admin_ticketId_GET": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/definition")).default.GET,
+  "contact_tickets_admin_ticketId_PATCH": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/definition")).default.PATCH,
+  "contact_tickets_admin_ticketId_reply_POST": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/reply/definition")).default.POST,
+  "contact_tickets_auto-resolve_POST": async () =>
+    (await import("@/contact/tickets/auto-resolve/definition")).default.POST,
+  "contact_tickets_list_GET": async () =>
+    (await import("@/contact/tickets/list/definition")).default.GET,
+  "contact_tickets_mail-intake_POST": async () =>
+    (await import("@/contact/tickets/mail-intake/definition")).default.POST,
+  "contact_tickets_mail-sync_POST": async () =>
+    (await import("@/contact/tickets/mail-sync/definition")).default.POST,
+  "contact_tickets_ticketId_GET": async () =>
+    (await import("@/contact/tickets/[ticketId]/definition")).default.GET,
+  "contact_tickets_ticketId_reply_POST": async () =>
+    (await import("@/contact/tickets/[ticketId]/reply/definition")).default.POST,
+  "contact_tickets_ticketId_resolve_POST": async () =>
+    (await import("@/contact/tickets/[ticketId]/resolve/definition")).default.POST,
+  "contacts-partner": async () =>
+    (await import("@/contacts/partner/[partnerId]/get/definition")).default.GET,
+  "contacts-partner-archive": async () =>
+    (await import("@/contacts/partner/[partnerId]/archive/definition")).default.POST,
+  "contacts-partner-bulk-update": async () =>
+    (await import("@/contacts/partner/bulk-update/definition")).default.PATCH,
+  "contacts-partner-create": async () =>
+    (await import("@/contacts/partner/create/definition")).default.POST,
+  "contacts-partner-update": async () =>
+    (await import("@/contacts/partner/[partnerId]/update/definition")).default.PATCH,
+  "contacts-partners": async () =>
+    (await import("@/contacts/partner/list/definition")).default.GET,
+  "contacts-verifications": async () =>
+    (await import("@/contacts/verification/list/definition")).default.GET,
+  "contacts-verify": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/definition")).default.POST,
+  "contacts-verify-recheck": async () =>
+    (await import("@/contacts/verification/recheck/definition")).default.POST,
+  "contacts_partner_bulk-update_PATCH": async () =>
+    (await import("@/contacts/partner/bulk-update/definition")).default.PATCH,
+  "contacts_partner_create_POST": async () =>
+    (await import("@/contacts/partner/create/definition")).default.POST,
+  "contacts_partner_list_GET": async () =>
+    (await import("@/contacts/partner/list/definition")).default.GET,
+  "contacts_partner_partnerId_archive_POST": async () =>
+    (await import("@/contacts/partner/[partnerId]/archive/definition")).default.POST,
+  "contacts_partner_partnerId_get_GET": async () =>
+    (await import("@/contacts/partner/[partnerId]/get/definition")).default.GET,
+  "contacts_partner_partnerId_update_PATCH": async () =>
+    (await import("@/contacts/partner/[partnerId]/update/definition")).default.PATCH,
+  "contacts_verification_check_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/definition")).default.POST,
+  "contacts_verification_list_GET": async () =>
+    (await import("@/contacts/verification/list/definition")).default.GET,
+  "contacts_verification_recheck_POST": async () =>
+    (await import("@/contacts/verification/recheck/definition")).default.POST,
+  "contract": async () =>
+    (await import("@/contracts/[contractId]/definition")).default.GET,
+  "contract-create": async () =>
+    (await import("@/contracts/create/definition")).default.POST,
+  "contract-document": async () =>
+    (await import("@/contracts/[contractId]/documents/definition")).default.POST,
+  "contract-milestone": async () =>
+    (await import("@/contracts/[contractId]/milestones/[milestoneId]/definition")).default.POST,
+  "contract-milestone-add": async () =>
+    (await import("@/contracts/[contractId]/milestones/add/definition")).default.POST,
+  "contract-status": async () =>
+    (await import("@/contracts/[contractId]/status/definition")).default.POST,
+  "contract-terms": async () =>
+    (await import("@/contracts/[contractId]/terms/definition")).default.POST,
+  "contracts": async () =>
+    (await import("@/contracts/list/definition")).default.GET,
+  "contracts-expiry-run": async () =>
+    (await import("@/contracts/expiry/definition")).default.POST,
+  "contracts-price-check": async () =>
+    (await import("@/contracts/price-check/definition")).default.GET,
+  "contracts-profitability": async () =>
+    (await import("@/contracts/profitability/definition")).default.GET,
+  "contracts_contractId_GET": async () =>
+    (await import("@/contracts/[contractId]/definition")).default.GET,
+  "contracts_contractId_documents_POST": async () =>
+    (await import("@/contracts/[contractId]/documents/definition")).default.POST,
+  "contracts_contractId_milestones_add_POST": async () =>
+    (await import("@/contracts/[contractId]/milestones/add/definition")).default.POST,
+  "contracts_contractId_milestones_milestoneId_POST": async () =>
+    (await import("@/contracts/[contractId]/milestones/[milestoneId]/definition")).default.POST,
+  "contracts_contractId_status_POST": async () =>
+    (await import("@/contracts/[contractId]/status/definition")).default.POST,
+  "contracts_contractId_terms_POST": async () =>
+    (await import("@/contracts/[contractId]/terms/definition")).default.POST,
+  "contracts_create_POST": async () =>
+    (await import("@/contracts/create/definition")).default.POST,
+  "contracts_expiry_POST": async () =>
+    (await import("@/contracts/expiry/definition")).default.POST,
+  "contracts_list_GET": async () =>
+    (await import("@/contracts/list/definition")).default.GET,
+  "contracts_price-check_GET": async () =>
+    (await import("@/contracts/price-check/definition")).default.GET,
+  "contracts_profitability_GET": async () =>
+    (await import("@/contracts/profitability/definition")).default.GET,
+  "cortex-delete": async () =>
+    (await import("@/vibe/agent/cortex/delete/definition")).default.DELETE,
+  "cortex-edit": async () =>
+    (await import("@/vibe/agent/cortex/edit/definition")).default.PATCH,
+  "cortex-embed-backfill": async () =>
+    (await import("@/vibe/agent/cortex/embeddings/backfill/definition")).default.POST,
+  "cortex-exec": async () =>
+    (await import("@/vibe/agent/cortex/exec/definition")).default.POST,
+  "cortex-history": async () =>
+    (await import("@/vibe/agent/cortex/revisions/definition")).default.GET,
+  "cortex-list": async () =>
+    (await import("@/vibe/agent/cortex/list/definition")).default.GET,
+  "cortex-mkdir": async () =>
+    (await import("@/vibe/agent/cortex/mkdir/definition")).default.POST,
+  "cortex-move": async () =>
+    (await import("@/vibe/agent/cortex/move/definition")).default.POST,
+  "cortex-read": async () =>
+    (await import("@/vibe/agent/cortex/read/definition")).default.GET,
+  "cortex-restore": async () =>
+    (await import("@/vibe/agent/cortex/revisions/restore/definition")).default.POST,
+  "cortex-revert": async () =>
+    (await import("@/vibe/agent/cortex/revert/definition")).default.POST,
+  "cortex-revision": async () =>
+    (await import("@/vibe/agent/cortex/revisions/view/definition")).default.GET,
+  "cortex-save-media": async () =>
+    (await import("@/vibe/agent/cortex/save-media/definition")).default.POST,
+  "cortex-search": async () =>
+    (await import("@/vibe/agent/cortex/search/definition")).default.GET,
+  "cortex-terminals": async () =>
+    (await import("@/vibe/agent/cortex/terminals/definition")).default.GET,
+  "cortex-tree": async () =>
+    (await import("@/vibe/agent/cortex/tree/definition")).default.GET,
+  "cortex-write": async () =>
+    (await import("@/vibe/agent/cortex/write/definition")).default.POST,
+  "cost-classify": async () =>
+    (await import("@/chart-of-accounts/cost-behavior/classify/definition")).default.POST,
+  "creator-referral-cost-history": async () =>
+    (await import("@/payment/cost-backfill/definition")).default.POST,
+  "credit-control-instalments": async () =>
+    (await import("@/payment/credit-control/instalments/definition")).default.GET,
+  "credit-control-instalments-save": async () =>
+    (await import("@/payment/credit-control/instalments/definition")).default.POST,
+  "credit-control-late-charges": async () =>
+    (await import("@/payment/credit-control/late-charges/definition")).default.GET,
+  "credit-control-late-charges-save": async () =>
+    (await import("@/payment/credit-control/late-charges/definition")).default.POST,
+  "credit-control-limits": async () =>
+    (await import("@/payment/credit-control/limits/definition")).default.GET,
+  "credit-control-limits-save": async () =>
+    (await import("@/payment/credit-control/limits/definition")).default.POST,
+  "credit-usage-report": async () =>
+    (await import("@/credits/analytics/usage/definition")).default.GET,
+  "credits": async () =>
+    (await import("@/credits/definition")).default.GET,
+  "credits-active-spenders": async () =>
+    (await import("@/credits/data-sources/credits-active-spenders/definition")).default.POST,
+  "credits-avg-transaction": async () =>
+    (await import("@/credits/data-sources/credits-avg-transaction/definition")).default.POST,
+  "credits-balance": async () =>
+    (await import("@/credits/definition")).default.GET,
+  "credits-balance-total": async () =>
+    (await import("@/credits/data-sources/credits-balance-total/definition")).default.POST,
+  "credits-earned": async () =>
+    (await import("@/credits/data-sources/credits-earned/definition")).default.POST,
+  "credits-expired": async () =>
+    (await import("@/credits/data-sources/credits-expired/definition")).default.POST,
+  "credits-export": async () =>
+    (await import("@/credits/history/export/definition")).default.GET,
+  "credits-farming-blocked": async () =>
+    (await import("@/credits/data-sources/credits-farming-blocked/definition")).default.POST,
+  "credits-free-grants": async () =>
+    (await import("@/credits/data-sources/credits-free-grants/definition")).default.POST,
+  "credits-free-pool-utilization": async () =>
+    (await import("@/credits/data-sources/credits-free-pool-utilization/definition")).default.POST,
+  "credits-free-tier-spend": async () =>
+    (await import("@/credits/data-sources/credits-free-tier-spend/definition")).default.POST,
+  "credits-history": async () =>
+    (await import("@/credits/history/definition")).default.GET,
+  "credits-packs-created": async () =>
+    (await import("@/credits/data-sources/credits-packs-created/definition")).default.POST,
+  "credits-public-cap": async () =>
+    (await import("@/credits/public-cap/definition")).default.GET,
+  "credits-purchased": async () =>
+    (await import("@/credits/data-sources/credits-purchased/definition")).default.POST,
+  "credits-refunded": async () =>
+    (await import("@/credits/data-sources/credits-refunded/definition")).default.POST,
+  "credits-spent-by-leads": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-leads/definition")).default.POST,
+  "credits-spent-by-model": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-model/definition")).default.POST,
+  "credits-spent-by-source": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-source/definition")).default.POST,
+  "credits-spent-by-users": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-users/definition")).default.POST,
+  "credits-spent-total": async () =>
+    (await import("@/credits/data-sources/credits-spent-total/definition")).default.POST,
+  "credits-subscription-revenue": async () =>
+    (await import("@/credits/data-sources/credits-subscription-revenue/definition")).default.POST,
+  "credits-transactions-count": async () =>
+    (await import("@/credits/data-sources/credits-transactions-count/definition")).default.POST,
+  "credits-transfer-volume": async () =>
+    (await import("@/credits/data-sources/credits-transfer-volume/definition")).default.POST,
+  "credits-usage-with-feature": async () =>
+    (await import("@/credits/data-sources/credits-usage-with-feature/definition")).default.POST,
+  "credits-wallets-total": async () =>
+    (await import("@/credits/data-sources/credits-wallets-total/definition")).default.POST,
+  "credits_GET": async () =>
+    (await import("@/credits/definition")).default.GET,
+  "credits_admin-add_GET": async () =>
+    (await import("@/credits/admin-add/definition")).default.GET,
+  "credits_admin-add_POST": async () =>
+    (await import("@/credits/admin-add/definition")).default.POST,
+  "credits_admin-revoke_POST": async () =>
+    (await import("@/credits/admin-revoke/definition")).default.POST,
+  "credits_analytics_usage_GET": async () =>
+    (await import("@/credits/analytics/usage/definition")).default.GET,
+  "credits_anti-farming_report_GET": async () =>
+    (await import("@/credits/anti-farming/report/definition")).default.GET,
+  "credits_data-sources_credits-active-spenders_POST": async () =>
+    (await import("@/credits/data-sources/credits-active-spenders/definition")).default.POST,
+  "credits_data-sources_credits-avg-transaction_POST": async () =>
+    (await import("@/credits/data-sources/credits-avg-transaction/definition")).default.POST,
+  "credits_data-sources_credits-balance-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-balance-total/definition")).default.POST,
+  "credits_data-sources_credits-earned_POST": async () =>
+    (await import("@/credits/data-sources/credits-earned/definition")).default.POST,
+  "credits_data-sources_credits-expired_POST": async () =>
+    (await import("@/credits/data-sources/credits-expired/definition")).default.POST,
+  "credits_data-sources_credits-farming-blocked_POST": async () =>
+    (await import("@/credits/data-sources/credits-farming-blocked/definition")).default.POST,
+  "credits_data-sources_credits-free-grants_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-grants/definition")).default.POST,
+  "credits_data-sources_credits-free-pool-utilization_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-pool-utilization/definition")).default.POST,
+  "credits_data-sources_credits-free-tier-spend_POST": async () =>
+    (await import("@/credits/data-sources/credits-free-tier-spend/definition")).default.POST,
+  "credits_data-sources_credits-packs-created_POST": async () =>
+    (await import("@/credits/data-sources/credits-packs-created/definition")).default.POST,
+  "credits_data-sources_credits-purchased_POST": async () =>
+    (await import("@/credits/data-sources/credits-purchased/definition")).default.POST,
+  "credits_data-sources_credits-refunded_POST": async () =>
+    (await import("@/credits/data-sources/credits-refunded/definition")).default.POST,
+  "credits_data-sources_credits-spent-by-leads_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-leads/definition")).default.POST,
+  "credits_data-sources_credits-spent-by-model_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-model/definition")).default.POST,
+  "credits_data-sources_credits-spent-by-source_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-source/definition")).default.POST,
+  "credits_data-sources_credits-spent-by-users_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-by-users/definition")).default.POST,
+  "credits_data-sources_credits-spent-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-spent-total/definition")).default.POST,
+  "credits_data-sources_credits-subscription-revenue_POST": async () =>
+    (await import("@/credits/data-sources/credits-subscription-revenue/definition")).default.POST,
+  "credits_data-sources_credits-transactions-count_POST": async () =>
+    (await import("@/credits/data-sources/credits-transactions-count/definition")).default.POST,
+  "credits_data-sources_credits-transfer-volume_POST": async () =>
+    (await import("@/credits/data-sources/credits-transfer-volume/definition")).default.POST,
+  "credits_data-sources_credits-usage-with-feature_POST": async () =>
+    (await import("@/credits/data-sources/credits-usage-with-feature/definition")).default.POST,
+  "credits_data-sources_credits-wallets-total_POST": async () =>
+    (await import("@/credits/data-sources/credits-wallets-total/definition")).default.POST,
+  "credits_expire_POST": async () =>
+    (await import("@/credits/expire/definition")).default.POST,
+  "credits_history_GET": async () =>
+    (await import("@/credits/history/definition")).default.GET,
+  "credits_history_export_GET": async () =>
+    (await import("@/credits/history/export/definition")).default.GET,
+  "credits_public-cap_GET": async () =>
+    (await import("@/credits/public-cap/definition")).default.GET,
+  "credits_public-cap_POST": async () =>
+    (await import("@/credits/public-cap/definition")).default.POST,
+  "credits_public-cap_alert_POST": async () =>
+    (await import("@/credits/public-cap/alert/definition")).default.POST,
+  "credits_purchase_POST": async () =>
+    (await import("@/credits/purchase/definition")).default.POST,
+  "crm-activities": async () =>
+    (await import("@/crm/activity/list/definition")).default.GET,
+  "crm-activity-create": async () =>
+    (await import("@/crm/activity/create/definition")).default.POST,
+  "crm-activity-done": async () =>
+    (await import("@/crm/activity/[activityId]/done/definition")).default.POST,
+  "crm-activity-update": async () =>
+    (await import("@/crm/activity/[activityId]/update/definition")).default.PATCH,
+  "crm-opportunity": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/get/definition")).default.GET,
+  "crm-opportunity-create": async () =>
+    (await import("@/crm/opportunity/create/definition")).default.POST,
+  "crm-opportunity-lost": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/lost/definition")).default.POST,
+  "crm-opportunity-move": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/move/definition")).default.POST,
+  "crm-opportunity-quote": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/quote/definition")).default.POST,
+  "crm-opportunity-reopen": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/reopen/definition")).default.POST,
+  "crm-opportunity-update": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/update/definition")).default.PATCH,
+  "crm-opportunity-won": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/won/definition")).default.POST,
+  "crm-pipeline": async () =>
+    (await import("@/crm/opportunity/list/definition")).default.GET,
+  "crm-pipeline-report": async () =>
+    (await import("@/crm/report/pipeline/definition")).default.GET,
+  "crm-stage-archive": async () =>
+    (await import("@/crm/stage/[stageId]/archive/definition")).default.POST,
+  "crm-stage-create": async () =>
+    (await import("@/crm/stage/create/definition")).default.POST,
+  "crm-stage-reorder": async () =>
+    (await import("@/crm/stage/reorder/definition")).default.POST,
+  "crm-stage-update": async () =>
+    (await import("@/crm/stage/[stageId]/update/definition")).default.PATCH,
+  "crm-stages": async () =>
+    (await import("@/crm/stage/list/definition")).default.GET,
+  "crm_activity_activityId_done_POST": async () =>
+    (await import("@/crm/activity/[activityId]/done/definition")).default.POST,
+  "crm_activity_activityId_update_PATCH": async () =>
+    (await import("@/crm/activity/[activityId]/update/definition")).default.PATCH,
+  "crm_activity_create_POST": async () =>
+    (await import("@/crm/activity/create/definition")).default.POST,
+  "crm_activity_list_GET": async () =>
+    (await import("@/crm/activity/list/definition")).default.GET,
+  "crm_opportunity_create_POST": async () =>
+    (await import("@/crm/opportunity/create/definition")).default.POST,
+  "crm_opportunity_list_GET": async () =>
+    (await import("@/crm/opportunity/list/definition")).default.GET,
+  "crm_opportunity_opportunityId_get_GET": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/get/definition")).default.GET,
+  "crm_opportunity_opportunityId_lost_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/lost/definition")).default.POST,
+  "crm_opportunity_opportunityId_move_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/move/definition")).default.POST,
+  "crm_opportunity_opportunityId_quote_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/quote/definition")).default.POST,
+  "crm_opportunity_opportunityId_reopen_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/reopen/definition")).default.POST,
+  "crm_opportunity_opportunityId_update_PATCH": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/update/definition")).default.PATCH,
+  "crm_opportunity_opportunityId_won_POST": async () =>
+    (await import("@/crm/opportunity/[opportunityId]/won/definition")).default.POST,
+  "crm_report_pipeline_GET": async () =>
+    (await import("@/crm/report/pipeline/definition")).default.GET,
+  "crm_stage_create_POST": async () =>
+    (await import("@/crm/stage/create/definition")).default.POST,
+  "crm_stage_list_GET": async () =>
+    (await import("@/crm/stage/list/definition")).default.GET,
+  "crm_stage_reorder_POST": async () =>
+    (await import("@/crm/stage/reorder/definition")).default.POST,
+  "crm_stage_stageId_archive_POST": async () =>
+    (await import("@/crm/stage/[stageId]/archive/definition")).default.POST,
+  "crm_stage_stageId_update_PATCH": async () =>
+    (await import("@/crm/stage/[stageId]/update/definition")).default.PATCH,
+  "cron-create": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.POST,
+  "cron-delete": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.DELETE,
+  "cron-executions-failed": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-failed/definition")).default.POST,
+  "cron-executions-succeeded": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-succeeded/definition")).default.POST,
+  "cron-executions-total": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-total/definition")).default.POST,
+  "cron-get": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.GET,
+  "cron-history": async () =>
+    (await import("@/vibe/tasks/cron/history/definition")).default.GET,
+  "cron-list": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.GET,
+  "cron-queue": async () =>
+    (await import("@/vibe/tasks/cron/queue/definition")).default.GET,
+  "cron-stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/definition")).default.GET,
+  "cron-tasks": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.GET,
+  "cron-update": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.PUT,
+  "cron:stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/definition")).default.GET,
+  "crop_image": async () =>
+    (await import("@/vibe/agent/image-crop/definition")).default.POST,
+  "custom-field-create": async () =>
+    (await import("@/companies/custom-fields/create/definition")).default.POST,
+  "custom-field-update": async () =>
+    (await import("@/companies/custom-fields/[fieldId]/update/definition")).default.PATCH,
+  "custom-field-values": async () =>
+    (await import("@/companies/custom-fields/values/definition")).default.GET,
+  "custom-field-values-save": async () =>
+    (await import("@/companies/custom-fields/values/save/definition")).default.PUT,
+  "custom-fields": async () =>
+    (await import("@/companies/custom-fields/list/definition")).default.GET,
+  "customer-find": async () =>
+    (await import("@/users/list/definition")).default.GET,
+  "db-health": async () =>
+    (await import("@/vibe/database/health/definition")).default.POST,
+  "db-ping": async () =>
+    (await import("@/vibe/database/health/definition")).default.POST,
+  "db:migrate": async () =>
+    (await import("@/vibe/database/migrate/definition")).default.POST,
+  "db:ping": async () =>
+    (await import("@/vibe/database/ping/definition")).default.POST,
+  "deploy": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/definition")).default.POST,
+  "deploy-preview": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/definition")).default.POST,
+  "describe_audio": async () =>
+    (await import("@/vibe/agent/describe-audio/definition")).default.POST,
+  "describe_image": async () =>
+    (await import("@/vibe/agent/describe-image/definition")).default.POST,
+  "describe_video": async () =>
+    (await import("@/vibe/agent/describe-video/definition")).default.POST,
+  "detach": async () =>
+    (await import("@/vibe/execute-tool/call-control/detach/definition")).default.POST,
+  "dgen": async () =>
+    (await import("@/vibe/database/generate/definition")).default.POST,
+  "direct-debit": async () =>
+    (await import("@/payment/direct-debit/definition")).default.GET,
+  "direct-debit-collection": async () =>
+    (await import("@/payment/direct-debit/collection/definition")).default.POST,
+  "direct-debit-mandate": async () =>
+    (await import("@/payment/direct-debit/mandate/definition")).default.POST,
+  "direct-debit-return": async () =>
+    (await import("@/payment/direct-debit/return/definition")).default.POST,
+  "direct-debit-settings": async () =>
+    (await import("@/payment/direct-debit/settings/definition")).default.POST,
+  "document-archive": async () =>
+    (await import("@/finance/document-archive/definition")).default.GET,
+  "documents_attachment_attachmentId_delete_POST": async () =>
+    (await import("@/documents/attachment/[attachmentId]/delete/definition")).default.POST,
+  "documents_attachment_attachmentId_download_GET": async () =>
+    (await import("@/documents/attachment/[attachmentId]/download/definition")).default.GET,
+  "documents_attachment_list_GET": async () =>
+    (await import("@/documents/attachment/list/definition")).default.GET,
+  "documents_attachment_upload_POST": async () =>
+    (await import("@/documents/attachment/upload/definition")).default.POST,
+  "electron": async () =>
+    (await import("@/vibe/platforms/electron/start/definition")).default.POST,
+  "electron:build": async () =>
+    (await import("@/vibe/platforms/electron/build/definition")).default.POST,
+  "electron:dev": async () =>
+    (await import("@/vibe/platforms/electron/start/definition")).default.POST,
+  "electron:start": async () =>
+    (await import("@/vibe/platforms/electron/start/definition")).default.POST,
+  "email-campaigns": async () =>
+    (await import("@/leads/campaigns/email-campaigns/definition")).default.POST,
+  "email-stats": async () =>
+    (await import("@/messenger/messages/stats/definition")).default.GET,
+  "error-logs": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/definition")).default.GET,
+  "error-logs-cleanup": async () =>
+    (await import("@/vibe/logger/error-monitor/cleanup/definition")).default.POST,
+  "error-logs-series": async () =>
+    (await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/definition")).default.POST,
+  "estimate-pdf": async () =>
+    (await import("@/payment/estimate/[estimateId]/pdf/definition")).default.GET,
+  "execute-task": async () =>
+    (await import("@/vibe/tasks/execute/definition")).default.POST,
+  "execute-tool": async () =>
+    (await import("@/vibe/execute-tool/definition")).default.POST,
+  "expense-line-add": async () =>
+    (await import("@/expenses/report/[reportId]/line/add/definition")).default.POST,
+  "expense-line-remove": async () =>
+    (await import("@/expenses/report/[reportId]/line/[lineId]/remove/definition")).default.POST,
+  "expense-report-approve": async () =>
+    (await import("@/expenses/report/[reportId]/approve/definition")).default.POST,
+  "expense-report-cancel": async () =>
+    (await import("@/expenses/report/[reportId]/cancel/definition")).default.POST,
+  "expense-report-create": async () =>
+    (await import("@/expenses/report/create/definition")).default.POST,
+  "expense-report-get": async () =>
+    (await import("@/expenses/report/[reportId]/get/definition")).default.GET,
+  "expense-report-post": async () =>
+    (await import("@/expenses/report/[reportId]/post/definition")).default.POST,
+  "expense-report-refuse": async () =>
+    (await import("@/expenses/report/[reportId]/refuse/definition")).default.POST,
+  "expense-report-reimburse": async () =>
+    (await import("@/expenses/report/[reportId]/reimburse/definition")).default.POST,
+  "expense-report-submit": async () =>
+    (await import("@/expenses/report/[reportId]/submit/definition")).default.POST,
+  "expense-report-update": async () =>
+    (await import("@/expenses/report/[reportId]/update/definition")).default.PATCH,
+  "expense-reports": async () =>
+    (await import("@/expenses/report/list/definition")).default.GET,
+  "expenses_report_create_POST": async () =>
+    (await import("@/expenses/report/create/definition")).default.POST,
+  "expenses_report_list_GET": async () =>
+    (await import("@/expenses/report/list/definition")).default.GET,
+  "expenses_report_reportId_approve_POST": async () =>
+    (await import("@/expenses/report/[reportId]/approve/definition")).default.POST,
+  "expenses_report_reportId_cancel_POST": async () =>
+    (await import("@/expenses/report/[reportId]/cancel/definition")).default.POST,
+  "expenses_report_reportId_get_GET": async () =>
+    (await import("@/expenses/report/[reportId]/get/definition")).default.GET,
+  "expenses_report_reportId_line_add_POST": async () =>
+    (await import("@/expenses/report/[reportId]/line/add/definition")).default.POST,
+  "expenses_report_reportId_line_lineId_remove_POST": async () =>
+    (await import("@/expenses/report/[reportId]/line/[lineId]/remove/definition")).default.POST,
+  "expenses_report_reportId_post_POST": async () =>
+    (await import("@/expenses/report/[reportId]/post/definition")).default.POST,
+  "expenses_report_reportId_refuse_POST": async () =>
+    (await import("@/expenses/report/[reportId]/refuse/definition")).default.POST,
+  "expenses_report_reportId_reimburse_POST": async () =>
+    (await import("@/expenses/report/[reportId]/reimburse/definition")).default.POST,
+  "expenses_report_reportId_submit_POST": async () =>
+    (await import("@/expenses/report/[reportId]/submit/definition")).default.POST,
+  "expenses_report_reportId_update_PATCH": async () =>
+    (await import("@/expenses/report/[reportId]/update/definition")).default.PATCH,
+  "expenses_travel_logbook_add_POST": async () =>
+    (await import("@/expenses/travel/logbook/add/definition")).default.POST,
+  "expenses_travel_logbook_list_GET": async () =>
+    (await import("@/expenses/travel/logbook/list/definition")).default.GET,
+  "expenses_travel_motor-tax_POST": async () =>
+    (await import("@/expenses/travel/motor-tax/definition")).default.POST,
+  "expenses_travel_orders_create_POST": async () =>
+    (await import("@/expenses/travel/orders/create/definition")).default.POST,
+  "expenses_travel_orders_list_GET": async () =>
+    (await import("@/expenses/travel/orders/list/definition")).default.GET,
+  "expenses_travel_orders_orderId_decide_POST": async () =>
+    (await import("@/expenses/travel/orders/[orderId]/decide/definition")).default.POST,
+  "expenses_travel_orders_orderId_settle_POST": async () =>
+    (await import("@/expenses/travel/orders/[orderId]/settle/definition")).default.POST,
+  "expenses_travel_vehicles_POST": async () =>
+    (await import("@/expenses/travel/vehicles/definition")).default.POST,
+  "experiments-report": async () =>
+    (await import("@/leads/analytics/experiments/definition")).default.GET,
+  "favorite-create": async () =>
+    (await import("@/vibe/agent/skills/favorites/create/definition")).default.POST,
+  "favorite-delete": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.DELETE,
+  "favorite-get": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.GET,
+  "favorite-update": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.PATCH,
+  "favorites": async () =>
+    (await import("@/vibe/agent/skills/favorites/definition")).default.GET,
+  "favorites-delete-batch": async () =>
+    (await import("@/vibe/agent/skills/favorites/delete-batch/definition")).default.POST,
+  "favorites-reorder": async () =>
+    (await import("@/vibe/agent/skills/favorites/reorder/definition")).default.POST,
+  "fetch": async () =>
+    (await import("@/vibe/agent/fetch-url-content/definition")).default.GET,
+  "fetch-url": async () =>
+    (await import("@/vibe/agent/fetch-url-content/definition")).default.GET,
+  "fetch-url-cache-cleanup": async () =>
+    (await import("@/vibe/agent/fetch-url-content/cleanup/definition")).default.POST,
+  "fetch-url-content": async () =>
+    (await import("@/vibe/agent/fetch-url-content/definition")).default.GET,
+  "finance-absorbed-costs": async () =>
+    (await import("@/finance/absorbed-costs/definition")).default.GET,
+  "finance-budget-variance": async () =>
+    (await import("@/finance/budgets/variance/definition")).default.GET,
+  "finance-budgets-manage": async () =>
+    (await import("@/finance/budgets/manage/definition")).default.GET,
+  "finance-budgets-save": async () =>
+    (await import("@/finance/budgets/manage/definition")).default.POST,
+  "finance-credit-liabilities": async () =>
+    (await import("@/finance/credit-liabilities/definition")).default.GET,
+  "finance-forecast": async () =>
+    (await import("@/finance/ledger-trends/forecast/definition")).default.POST,
+  "finance-ingest": async () =>
+    (await import("@/finance/ingest/definition")).default.POST,
+  "finance-margin-guard": async () =>
+    (await import("@/finance/margin-guard/definition")).default.POST,
+  "finance-monthly-profit": async () =>
+    (await import("@/finance/monthly-profit/definition")).default.GET,
+  "finance-payroll-import": async () =>
+    (await import("@/finance/payroll-import/import/definition")).default.POST,
+  "finance-payroll-import-list": async () =>
+    (await import("@/finance/payroll-import/list/definition")).default.GET,
+  "finance-payroll-import-post": async () =>
+    (await import("@/finance/payroll-import/[batchId]/post/definition")).default.POST,
+  "finance-payroll-mapping-save": async () =>
+    (await import("@/finance/payroll-import/list/definition")).default.POST,
+  "finance-series": async () =>
+    (await import("@/finance/data-sources/finance-series/definition")).default.POST,
+  "finance-status": async () =>
+    (await import("@/finance/status/definition")).default.GET,
+  "finance-threshold-set": async () =>
+    (await import("@/finance/thresholds/definition")).default.POST,
+  "finance-trends": async () =>
+    (await import("@/finance/ledger-trends/trend/definition")).default.POST,
+  "finance_absorbed-costs_GET": async () =>
+    (await import("@/finance/absorbed-costs/definition")).default.GET,
+  "finance_accounting-import_POST": async () =>
+    (await import("@/finance/accounting-import/definition")).default.POST,
+  "finance_accounting-import_apply_POST": async () =>
+    (await import("@/finance/accounting-import/apply/definition")).default.POST,
+  "finance_audit-controls_findingId_resolve_POST": async () =>
+    (await import("@/finance/audit-controls/[findingId]/resolve/definition")).default.POST,
+  "finance_audit-controls_list_GET": async () =>
+    (await import("@/finance/audit-controls/list/definition")).default.GET,
+  "finance_audit-controls_scan_POST": async () =>
+    (await import("@/finance/audit-controls/scan/definition")).default.POST,
+  "finance_bank-connections_GET": async () =>
+    (await import("@/finance/bank-connections/definition")).default.GET,
+  "finance_bank-connections_POST": async () =>
+    (await import("@/finance/bank-connections/definition")).default.POST,
+  "finance_bank-connections_balances_GET": async () =>
+    (await import("@/finance/bank-connections/balances/definition")).default.GET,
+  "finance_bank-connections_enable-banking_connect_POST": async () =>
+    (await import("@/finance/bank-connections/enable-banking/connect/definition")).default.POST,
+  "finance_bank-connections_maintenance_POST": async () =>
+    (await import("@/finance/bank-connections/maintenance/definition")).default.POST,
+  "finance_bank-connections_privacy_GET": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.GET,
+  "finance_bank-connections_privacy_PATCH": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.PATCH,
+  "finance_bank-connections_privacy_POST": async () =>
+    (await import("@/finance/bank-connections/privacy/definition")).default.POST,
+  "finance_bank_auto-match_POST": async () =>
+    (await import("@/finance/bank/auto-match/definition")).default.POST,
+  "finance_bank_candidates_GET": async () =>
+    (await import("@/finance/bank/candidates/definition")).default.GET,
+  "finance_bank_followup_POST": async () =>
+    (await import("@/finance/bank/followup/definition")).default.POST,
+  "finance_bank_import_POST": async () =>
+    (await import("@/finance/bank/import/definition")).default.POST,
+  "finance_bank_list_GET": async () =>
+    (await import("@/finance/bank/list/definition")).default.GET,
+  "finance_bank_match_POST": async () =>
+    (await import("@/finance/bank/match/definition")).default.POST,
+  "finance_bank_settings_POST": async () =>
+    (await import("@/finance/bank/settings/definition")).default.POST,
+  "finance_bank_split_POST": async () =>
+    (await import("@/finance/bank/split/definition")).default.POST,
+  "finance_budgets_manage_GET": async () =>
+    (await import("@/finance/budgets/manage/definition")).default.GET,
+  "finance_budgets_manage_POST": async () =>
+    (await import("@/finance/budgets/manage/definition")).default.POST,
+  "finance_budgets_variance_GET": async () =>
+    (await import("@/finance/budgets/variance/definition")).default.GET,
+  "finance_cash-book_GET": async () =>
+    (await import("@/finance/cash-book/definition")).default.GET,
+  "finance_cash-book_POST": async () =>
+    (await import("@/finance/cash-book/definition")).default.POST,
+  "finance_cash-forecast_GET": async () =>
+    (await import("@/finance/cash-forecast/definition")).default.GET,
+  "finance_cash-reserve_GET": async () =>
+    (await import("@/finance/cash-reserve/definition")).default.GET,
+  "finance_cash-reserve_policy_POST": async () =>
+    (await import("@/finance/cash-reserve/policy/definition")).default.POST,
+  "finance_credit-liabilities_GET": async () =>
+    (await import("@/finance/credit-liabilities/definition")).default.GET,
+  "finance_data-sources_finance-series_POST": async () =>
+    (await import("@/finance/data-sources/finance-series/definition")).default.POST,
+  "finance_document-archive_GET": async () =>
+    (await import("@/finance/document-archive/definition")).default.GET,
+  "finance_document-archive_POST": async () =>
+    (await import("@/finance/document-archive/definition")).default.POST,
+  "finance_document-archive_export_POST": async () =>
+    (await import("@/finance/document-archive/export/definition")).default.POST,
+  "finance_document-archive_hold_POST": async () =>
+    (await import("@/finance/document-archive/hold/definition")).default.POST,
+  "finance_document-archive_original_POST": async () =>
+    (await import("@/finance/document-archive/original/definition")).default.POST,
+  "finance_ingest_POST": async () =>
+    (await import("@/finance/ingest/definition")).default.POST,
+  "finance_ledger-trends_forecast_POST": async () =>
+    (await import("@/finance/ledger-trends/forecast/definition")).default.POST,
+  "finance_ledger-trends_trend_POST": async () =>
+    (await import("@/finance/ledger-trends/trend/definition")).default.POST,
+  "finance_margin-guard_POST": async () =>
+    (await import("@/finance/margin-guard/definition")).default.POST,
+  "finance_monthly-profit_GET": async () =>
+    (await import("@/finance/monthly-profit/definition")).default.GET,
+  "finance_opening-balance_GET": async () =>
+    (await import("@/finance/opening-balance/definition")).default.GET,
+  "finance_opening-balance_apply_POST": async () =>
+    (await import("@/finance/opening-balance/apply/definition")).default.POST,
+  "finance_opening-balance_importId_reverse_POST": async () =>
+    (await import("@/finance/opening-balance/[importId]/reverse/definition")).default.POST,
+  "finance_opening-balance_preview_POST": async () =>
+    (await import("@/finance/opening-balance/preview/definition")).default.POST,
+  "finance_payroll-import_batchId_post_POST": async () =>
+    (await import("@/finance/payroll-import/[batchId]/post/definition")).default.POST,
+  "finance_payroll-import_import_POST": async () =>
+    (await import("@/finance/payroll-import/import/definition")).default.POST,
+  "finance_payroll-import_list_GET": async () =>
+    (await import("@/finance/payroll-import/list/definition")).default.GET,
+  "finance_payroll-import_list_POST": async () =>
+    (await import("@/finance/payroll-import/list/definition")).default.POST,
+  "finance_status_GET": async () =>
+    (await import("@/finance/status/definition")).default.GET,
+  "finance_storage-usage_POST": async () =>
+    (await import("@/finance/storage-usage/definition")).default.POST,
+  "finance_supplier-evidence_GET": async () =>
+    (await import("@/finance/supplier-evidence/definition")).default.GET,
+  "finance_supplier-evidence_POST": async () =>
+    (await import("@/finance/supplier-evidence/definition")).default.POST,
+  "finance_supplier-evidence_automation_POST": async () =>
+    (await import("@/finance/supplier-evidence/automation/definition")).default.POST,
+  "finance_supplier-evidence_review_intake_POST": async () =>
+    (await import("@/finance/supplier-evidence/review/intake/definition")).default.POST,
+  "finance_supplier-evidence_review_list_GET": async () =>
+    (await import("@/finance/supplier-evidence/review/list/definition")).default.GET,
+  "finance_supplier-evidence_review_reviewId_resolve_GET": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")).default.GET,
+  "finance_supplier-evidence_review_reviewId_resolve_POST": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")).default.POST,
+  "finance_supplier-evidence_upload_POST": async () =>
+    (await import("@/finance/supplier-evidence/upload/definition")).default.POST,
+  "finance_thresholds_POST": async () =>
+    (await import("@/finance/thresholds/definition")).default.POST,
+  "finance_treasury_debt_create_POST": async () =>
+    (await import("@/finance/treasury/debt/create/definition")).default.POST,
+  "finance_treasury_debt_facilityId_post-instalment_POST": async () =>
+    (await import("@/finance/treasury/debt/[facilityId]/post-instalment/definition")).default.POST,
+  "finance_treasury_debt_list_GET": async () =>
+    (await import("@/finance/treasury/debt/list/definition")).default.GET,
+  "financial-ratio-history": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/definition")).default.GET,
+  "fleet-vehicle": async () =>
+    (await import("@/expenses/travel/vehicles/definition")).default.POST,
+  "folder-contents": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")).default.GET,
+  "folder-create": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/create/definition")).default.POST,
+  "folder-delete": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")).default.DELETE,
+  "folder-get": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")).default.GET,
+  "folder-move": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/definition")).default.PATCH,
+  "folder-permissions": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/definition")).default.GET,
+  "folder-project": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")).default.GET,
+  "folder-project-add-file": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/definition")).default.POST,
+  "folder-project-remove-file": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/definition")).default.DELETE,
+  "folder-project-update": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")).default.PATCH,
+  "folder-rename": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/definition")).default.PATCH,
+  "folder-update": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/definition")).default.PATCH,
+  "folders": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")).default.GET,
+  "folders-list": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")).default.GET,
+  "forum-post": async () =>
+    (await import("@/vibe/agent/chat/public-feed/post/definition")).default.POST,
+  "forum-threads": async () =>
+    (await import("@/vibe/agent/chat/public-feed/definition")).default.GET,
+  "free-tier-quota-alert": async () =>
+    (await import("@/credits/public-cap/alert/definition")).default.POST,
+  "funnel-report": async () =>
+    (await import("@/leads/analytics/funnel/definition")).default.GET,
+  "gen-key": async () =>
+    (await import("@/vibe/env/settings/generate-key/definition")).default.GET,
+  "general-ledger": async () =>
+    (await import("@/chart-of-accounts/reports/general-ledger/definition")).default.GET,
+  "generate-key": async () =>
+    (await import("@/vibe/env/settings/generate-key/definition")).default.GET,
+  "generate_image": async () =>
+    (await import("@/vibe/agent/image-generation/definition")).default.POST,
+  "generate_music": async () =>
+    (await import("@/vibe/agent/music-generation/definition")).default.POST,
+  "generate_sound_effect": async () =>
+    (await import("@/vibe/agent/sound-effects/definition")).default.POST,
+  "generate_video": async () =>
+    (await import("@/vibe/agent/video-generation/definition")).default.POST,
+  "geo-ip-update": async () =>
+    (await import("@/leads/geo/update/definition")).default.POST,
+  "get-folder": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")).default.GET,
+  "grant-credits": async () =>
+    (await import("@/credits/admin-add/definition")).default.POST,
+  "growth-acquisition": async () =>
+    (await import("@/leads/growth/data-sources/acquisition/definition")).default.POST,
+  "growth-campaign-link-create": async () =>
+    (await import("@/leads/growth/links/definition")).default.POST,
+  "growth-campaign-links": async () =>
+    (await import("@/leads/growth/links/definition")).default.GET,
+  "growth-channel-spend": async () =>
+    (await import("@/leads/growth/data-sources/channel-spend/definition")).default.POST,
+  "growth-channel-spend-list": async () =>
+    (await import("@/leads/growth/spend/definition")).default.GET,
+  "growth-channel-spend-log": async () =>
+    (await import("@/leads/growth/spend/definition")).default.POST,
+  "growth-funnel-step": async () =>
+    (await import("@/leads/growth/data-sources/funnel-step/definition")).default.POST,
+  "guest-media-cleanup": async () =>
+    (await import("@/vibe/agent/chat/storage/guest-media-cleanup/definition")).default.POST,
+  "h": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "headless-client": async () =>
+    (await import("@/vibe/platforms/headless-client/definition")).default.POST,
+  "health": async () =>
+    (await import("@/vibe/platforms/web/health/definition")).default.GET,
+  "help": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "hr-department-archive": async () =>
+    (await import("@/hr/department/[departmentId]/archive/definition")).default.POST,
+  "hr-department-create": async () =>
+    (await import("@/hr/department/create/definition")).default.POST,
+  "hr-department-update": async () =>
+    (await import("@/hr/department/[departmentId]/update/definition")).default.PATCH,
+  "hr-departments": async () =>
+    (await import("@/hr/department/list/definition")).default.GET,
+  "hr-employee": async () =>
+    (await import("@/hr/employee/[employeeId]/get/definition")).default.GET,
+  "hr-employee-archive": async () =>
+    (await import("@/hr/employee/[employeeId]/archive/definition")).default.POST,
+  "hr-employee-create": async () =>
+    (await import("@/hr/employee/create/definition")).default.POST,
+  "hr-employee-update": async () =>
+    (await import("@/hr/employee/[employeeId]/update/definition")).default.PATCH,
+  "hr-employees": async () =>
+    (await import("@/hr/employee/list/definition")).default.GET,
+  "hr-time-off": async () =>
+    (await import("@/hr/time-off/request/list/definition")).default.GET,
+  "hr-time-off-allocate": async () =>
+    (await import("@/hr/time-off/allocation/create/definition")).default.POST,
+  "hr-time-off-allocations": async () =>
+    (await import("@/hr/time-off/allocation/list/definition")).default.GET,
+  "hr-time-off-approve": async () =>
+    (await import("@/hr/time-off/request/[requestId]/approve/definition")).default.POST,
+  "hr-time-off-balance": async () =>
+    (await import("@/hr/time-off/balance/definition")).default.GET,
+  "hr-time-off-cancel": async () =>
+    (await import("@/hr/time-off/request/[requestId]/cancel/definition")).default.POST,
+  "hr-time-off-refuse": async () =>
+    (await import("@/hr/time-off/request/[requestId]/refuse/definition")).default.POST,
+  "hr-time-off-request": async () =>
+    (await import("@/hr/time-off/request/create/definition")).default.POST,
+  "hr-time-off-submit": async () =>
+    (await import("@/hr/time-off/request/[requestId]/submit/definition")).default.POST,
+  "hr-time-off-type-create": async () =>
+    (await import("@/hr/time-off/type/create/definition")).default.POST,
+  "hr-time-off-type-update": async () =>
+    (await import("@/hr/time-off/type/[typeId]/update/definition")).default.PATCH,
+  "hr-time-off-types": async () =>
+    (await import("@/hr/time-off/type/list/definition")).default.GET,
+  "hr_department_create_POST": async () =>
+    (await import("@/hr/department/create/definition")).default.POST,
+  "hr_department_departmentId_archive_POST": async () =>
+    (await import("@/hr/department/[departmentId]/archive/definition")).default.POST,
+  "hr_department_departmentId_update_PATCH": async () =>
+    (await import("@/hr/department/[departmentId]/update/definition")).default.PATCH,
+  "hr_department_list_GET": async () =>
+    (await import("@/hr/department/list/definition")).default.GET,
+  "hr_employee_create_POST": async () =>
+    (await import("@/hr/employee/create/definition")).default.POST,
+  "hr_employee_employeeId_archive_POST": async () =>
+    (await import("@/hr/employee/[employeeId]/archive/definition")).default.POST,
+  "hr_employee_employeeId_get_GET": async () =>
+    (await import("@/hr/employee/[employeeId]/get/definition")).default.GET,
+  "hr_employee_employeeId_update_PATCH": async () =>
+    (await import("@/hr/employee/[employeeId]/update/definition")).default.PATCH,
+  "hr_employee_list_GET": async () =>
+    (await import("@/hr/employee/list/definition")).default.GET,
+  "hr_time-off_allocation_create_POST": async () =>
+    (await import("@/hr/time-off/allocation/create/definition")).default.POST,
+  "hr_time-off_allocation_list_GET": async () =>
+    (await import("@/hr/time-off/allocation/list/definition")).default.GET,
+  "hr_time-off_balance_GET": async () =>
+    (await import("@/hr/time-off/balance/definition")).default.GET,
+  "hr_time-off_request_create_POST": async () =>
+    (await import("@/hr/time-off/request/create/definition")).default.POST,
+  "hr_time-off_request_list_GET": async () =>
+    (await import("@/hr/time-off/request/list/definition")).default.GET,
+  "hr_time-off_request_requestId_approve_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/approve/definition")).default.POST,
+  "hr_time-off_request_requestId_cancel_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/cancel/definition")).default.POST,
+  "hr_time-off_request_requestId_refuse_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/refuse/definition")).default.POST,
+  "hr_time-off_request_requestId_submit_POST": async () =>
+    (await import("@/hr/time-off/request/[requestId]/submit/definition")).default.POST,
+  "hr_time-off_type_create_POST": async () =>
+    (await import("@/hr/time-off/type/create/definition")).default.POST,
+  "hr_time-off_type_list_GET": async () =>
+    (await import("@/hr/time-off/type/list/definition")).default.GET,
+  "hr_time-off_type_typeId_update_PATCH": async () =>
+    (await import("@/hr/time-off/type/[typeId]/update/definition")).default.PATCH,
+  "image-audio-to-video": async () =>
+    (await import("@/vibe/agent/image-audio-video/definition")).default.POST,
+  "image-concat": async () =>
+    (await import("@/vibe/agent/image-concat/definition")).default.POST,
+  "image-crop": async () =>
+    (await import("@/vibe/agent/image-crop/definition")).default.POST,
+  "image_audio_to_video": async () =>
+    (await import("@/vibe/agent/image-audio-video/definition")).default.POST,
+  "import-leads": async () =>
+    (await import("@/leads/import/definition")).default.POST,
+  "indexnow-submit": async () =>
+    (await import("@/seo/indexnow/definition")).default.POST,
+  "infra-deploy": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/definition")).default.POST,
+  "infra-preview": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/definition")).default.POST,
+  "infra-scale": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/definition")).default.POST,
+  "infra-status": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/definition")).default.GET,
+  "init": async () =>
+    (await import("@/vibe/env/settings/definition")).default.PATCH,
+  "intercompany-elimination": async () =>
+    (await import("@/chart-of-accounts/intercompany/elimination/definition")).default.GET,
+  "intercompany-link-save": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/definition")).default.POST,
+  "intercompany-links": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/definition")).default.GET,
+  "intercompany-partners": async () =>
+    (await import("@/chart-of-accounts/intercompany/links/definition")).default.GET,
+  "intercompany-post": async () =>
+    (await import("@/chart-of-accounts/intercompany/post/definition")).default.POST,
+  "intercompany-reverse": async () =>
+    (await import("@/chart-of-accounts/intercompany/reverse/definition")).default.POST,
+  "intercompany-transactions": async () =>
+    (await import("@/chart-of-accounts/intercompany/list/definition")).default.GET,
+  "inventory-bins-create": async () =>
+    (await import("@/inventory/bins/create/definition")).default.POST,
+  "inventory-bins-list": async () =>
+    (await import("@/inventory/bins/list/definition")).default.GET,
+  "inventory-dashboard": async () =>
+    (await import("@/inventory/dashboard/definition")).default.GET,
+  "inventory-digital-stock": async () =>
+    (await import("@/inventory/digital-stock/definition")).default.GET,
+  "inventory-landed-cost-allocate": async () =>
+    (await import("@/inventory/landed-costs/allocate/definition")).default.POST,
+  "inventory-landed-costs": async () =>
+    (await import("@/inventory/landed-costs/definition")).default.GET,
+  "inventory-lots-consume-fifo": async () =>
+    (await import("@/inventory/lots/consume-fifo/definition")).default.POST,
+  "inventory-lots-list": async () =>
+    (await import("@/inventory/lots/list/definition")).default.GET,
+  "inventory-lots-receive": async () =>
+    (await import("@/inventory/lots/receive/definition")).default.POST,
+  "inventory-reorder-rule-set": async () =>
+    (await import("@/inventory/reorder-rule/set/definition")).default.POST,
+  "inventory-reorder-rules": async () =>
+    (await import("@/inventory/reorder-rule/list/definition")).default.GET,
+  "inventory-replenishment": async () =>
+    (await import("@/inventory/replenishment/definition")).default.GET,
+  "inventory-replenishment-order": async () =>
+    (await import("@/inventory/replenishment/order/definition")).default.POST,
+  "inventory-stock": async () =>
+    (await import("@/inventory/stock/list/definition")).default.GET,
+  "inventory-stocktake-create": async () =>
+    (await import("@/inventory/stocktake/create/definition")).default.POST,
+  "inventory-stocktake-list": async () =>
+    (await import("@/inventory/stocktake/list/definition")).default.GET,
+  "inventory-stocktake-post": async () =>
+    (await import("@/inventory/stocktake/[sessionId]/post/definition")).default.POST,
+  "inventory-transfers": async () =>
+    (await import("@/inventory/transfer/list/definition")).default.GET,
+  "inventory-valuation": async () =>
+    (await import("@/inventory/valuation/definition")).default.GET,
+  "inventory-warehouses": async () =>
+    (await import("@/inventory/warehouse/list/definition")).default.GET,
+  "inventory_bins_create_POST": async () =>
+    (await import("@/inventory/bins/create/definition")).default.POST,
+  "inventory_bins_list_GET": async () =>
+    (await import("@/inventory/bins/list/definition")).default.GET,
+  "inventory_dashboard_GET": async () =>
+    (await import("@/inventory/dashboard/definition")).default.GET,
+  "inventory_digital-stock_GET": async () =>
+    (await import("@/inventory/digital-stock/definition")).default.GET,
+  "inventory_landed-costs_GET": async () =>
+    (await import("@/inventory/landed-costs/definition")).default.GET,
+  "inventory_landed-costs_allocate_POST": async () =>
+    (await import("@/inventory/landed-costs/allocate/definition")).default.POST,
+  "inventory_lots_consume-fifo_POST": async () =>
+    (await import("@/inventory/lots/consume-fifo/definition")).default.POST,
+  "inventory_lots_list_GET": async () =>
+    (await import("@/inventory/lots/list/definition")).default.GET,
+  "inventory_lots_receive_POST": async () =>
+    (await import("@/inventory/lots/receive/definition")).default.POST,
+  "inventory_reorder-rule_list_GET": async () =>
+    (await import("@/inventory/reorder-rule/list/definition")).default.GET,
+  "inventory_reorder-rule_set_POST": async () =>
+    (await import("@/inventory/reorder-rule/set/definition")).default.POST,
+  "inventory_replenishment_GET": async () =>
+    (await import("@/inventory/replenishment/definition")).default.GET,
+  "inventory_replenishment_order_POST": async () =>
+    (await import("@/inventory/replenishment/order/definition")).default.POST,
+  "inventory_stock_adjust_POST": async () =>
+    (await import("@/inventory/stock/adjust/definition")).default.POST,
+  "inventory_stock_issue_POST": async () =>
+    (await import("@/inventory/stock/issue/definition")).default.POST,
+  "inventory_stock_list_GET": async () =>
+    (await import("@/inventory/stock/list/definition")).default.GET,
+  "inventory_stock_receive_POST": async () =>
+    (await import("@/inventory/stock/receive/definition")).default.POST,
+  "inventory_stocktake_create_POST": async () =>
+    (await import("@/inventory/stocktake/create/definition")).default.POST,
+  "inventory_stocktake_list_GET": async () =>
+    (await import("@/inventory/stocktake/list/definition")).default.GET,
+  "inventory_stocktake_sessionId_post_POST": async () =>
+    (await import("@/inventory/stocktake/[sessionId]/post/definition")).default.POST,
+  "inventory_transfer_create_POST": async () =>
+    (await import("@/inventory/transfer/create/definition")).default.POST,
+  "inventory_transfer_list_GET": async () =>
+    (await import("@/inventory/transfer/list/definition")).default.GET,
+  "inventory_transfer_transferId_cancel_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/cancel/definition")).default.POST,
+  "inventory_transfer_transferId_dispatch_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/dispatch/definition")).default.POST,
+  "inventory_transfer_transferId_get_GET": async () =>
+    (await import("@/inventory/transfer/[transferId]/get/definition")).default.GET,
+  "inventory_transfer_transferId_receive_POST": async () =>
+    (await import("@/inventory/transfer/[transferId]/receive/definition")).default.POST,
+  "inventory_valuation_GET": async () =>
+    (await import("@/inventory/valuation/definition")).default.GET,
+  "inventory_warehouse_create_POST": async () =>
+    (await import("@/inventory/warehouse/create/definition")).default.POST,
+  "inventory_warehouse_list_GET": async () =>
+    (await import("@/inventory/warehouse/list/definition")).default.GET,
+  "inventory_warehouse_warehouseId_get_GET": async () =>
+    (await import("@/inventory/warehouse/[warehouseId]/get/definition")).default.GET,
+  "inventory_warehouse_warehouseId_update_PATCH": async () =>
+    (await import("@/inventory/warehouse/[warehouseId]/update/definition")).default.PATCH,
+  "invoice-advance": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/definition")).default.GET,
+  "invoice-apply-advance": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/definition")).default.POST,
+  "invoice-deliver-email": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/definition")).default.POST,
+  "invoice-delivery-log": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/definition")).default.GET,
+  "invoice-e-invoice": async () =>
+    (await import("@/payment/invoice/[invoiceId]/e-invoice/definition")).default.GET,
+  "invoice-email": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/definition")).default.PATCH,
+  "invoice-payment-link": async () =>
+    (await import("@/payment/invoice/[invoiceId]/checkout/definition")).default.POST,
+  "invoice-pdf": async () =>
+    (await import("@/payment/invoice/[invoiceId]/pdf/definition")).default.GET,
+  "invoice-reminder-policy": async () =>
+    (await import("@/payment/invoice/reminders/policy/definition")).default.GET,
+  "invoice-reminder-policy-save": async () =>
+    (await import("@/payment/invoice/reminders/policy/definition")).default.POST,
+  "invoice-reminders-run": async () =>
+    (await import("@/payment/invoice/reminders/run/definition")).default.POST,
+  "invoice-reverse-payment": async () =>
+    (await import("@/payment/invoice/[invoiceId]/reverse-payment/definition")).default.POST,
+  "invoice-share": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/definition")).default.GET,
+  "ip-match-linking": async () =>
+    (await import("@/leads/attribution/definition")).default.POST,
+  "kagi-search": async () =>
+    (await import("@/vibe/agent/web-search/kagi/definition")).default.GET,
+  "landed-cost-allocate": async () =>
+    (await import("@/inventory/landed-costs/allocate/definition")).default.POST,
+  "landed-costs": async () =>
+    (await import("@/inventory/landed-costs/definition")).default.GET,
+  "landing-pages-report": async () =>
+    (await import("@/leads/analytics/landing-pages/definition")).default.GET,
+  "lead-magnet_capture_POST": async () =>
+    (await import("@/lead-magnet/capture/definition")).default.POST,
+  "lead-magnet_captures_GET": async () =>
+    (await import("@/lead-magnet/captures/definition")).default.GET,
+  "lead-magnet_config_DELETE": async () =>
+    (await import("@/lead-magnet/config/definition")).default.DELETE,
+  "lead-magnet_config_GET": async () =>
+    (await import("@/lead-magnet/config/definition")).default.GET,
+  "lead-magnet_providers_acumbamail_POST": async () =>
+    (await import("@/lead-magnet/providers/acumbamail/definition")).default.POST,
+  "lead-magnet_providers_adobecampaign_POST": async () =>
+    (await import("@/lead-magnet/providers/adobecampaign/definition")).default.POST,
+  "lead-magnet_providers_cleverreach_POST": async () =>
+    (await import("@/lead-magnet/providers/cleverreach/definition")).default.POST,
+  "lead-magnet_providers_connectif_POST": async () =>
+    (await import("@/lead-magnet/providers/connectif/definition")).default.POST,
+  "lead-magnet_providers_datanext_POST": async () =>
+    (await import("@/lead-magnet/providers/datanext/definition")).default.POST,
+  "lead-magnet_providers_edrone_POST": async () =>
+    (await import("@/lead-magnet/providers/edrone/definition")).default.POST,
+  "lead-magnet_providers_emarsys_POST": async () =>
+    (await import("@/lead-magnet/providers/emarsys/definition")).default.POST,
+  "lead-magnet_providers_expertsender_POST": async () =>
+    (await import("@/lead-magnet/providers/expertsender/definition")).default.POST,
+  "lead-magnet_providers_freshmail_POST": async () =>
+    (await import("@/lead-magnet/providers/freshmail/definition")).default.POST,
+  "lead-magnet_providers_getresponse_POST": async () =>
+    (await import("@/lead-magnet/providers/getresponse/definition")).default.POST,
+  "lead-magnet_providers_google-sheets_POST": async () =>
+    (await import("@/lead-magnet/providers/google-sheets/definition")).default.POST,
+  "lead-magnet_providers_google-sheets_sheets-list_GET": async () =>
+    (await import("@/lead-magnet/providers/google-sheets/sheets-list/definition")).default.GET,
+  "lead-magnet_providers_klaviyo_POST": async () =>
+    (await import("@/lead-magnet/providers/klaviyo/definition")).default.POST,
+  "lead-magnet_providers_mailup_POST": async () =>
+    (await import("@/lead-magnet/providers/mailup/definition")).default.POST,
+  "lead-magnet_providers_mapp_POST": async () =>
+    (await import("@/lead-magnet/providers/mapp/definition")).default.POST,
+  "lead-magnet_providers_platform-email_POST": async () =>
+    (await import("@/lead-magnet/providers/platform-email/definition")).default.POST,
+  "lead-magnet_providers_sailthru_POST": async () =>
+    (await import("@/lead-magnet/providers/sailthru/definition")).default.POST,
+  "lead-magnet_providers_salesmanago_POST": async () =>
+    (await import("@/lead-magnet/providers/salesmanago/definition")).default.POST,
+  "lead-magnet_providers_shopify_POST": async () =>
+    (await import("@/lead-magnet/providers/shopify/definition")).default.POST,
+  "lead-magnet_providers_spotler_POST": async () =>
+    (await import("@/lead-magnet/providers/spotler/definition")).default.POST,
+  "lead-magnet_providers_youlead_POST": async () =>
+    (await import("@/lead-magnet/providers/youlead/definition")).default.POST,
+  "lead-retention-cleanup": async () =>
+    (await import("@/leads/retention-cleanup/definition")).default.POST,
+  "leads-active": async () =>
+    (await import("@/leads/data-sources/leads-active/definition")).default.POST,
+  "leads-bounced": async () =>
+    (await import("@/leads/data-sources/leads-bounced/definition")).default.POST,
+  "leads-campaign-running": async () =>
+    (await import("@/leads/data-sources/leads-campaign-running/definition")).default.POST,
+  "leads-converted": async () =>
+    (await import("@/leads/data-sources/leads-converted/definition")).default.POST,
+  "leads-created": async () =>
+    (await import("@/leads/data-sources/leads-created/definition")).default.POST,
+  "leads-dashboard": async () =>
+    (await import("@/leads/dashboard/definition")).default.GET,
+  "leads-email-clicks": async () =>
+    (await import("@/leads/data-sources/leads-email-clicks/definition")).default.POST,
+  "leads-email-opens": async () =>
+    (await import("@/leads/data-sources/leads-email-opens/definition")).default.POST,
+  "leads-emails-sent": async () =>
+    (await import("@/leads/data-sources/leads-emails-sent/definition")).default.POST,
+  "leads-engagements": async () =>
+    (await import("@/leads/data-sources/leads-engagements/definition")).default.POST,
+  "leads-form-submits": async () =>
+    (await import("@/leads/data-sources/leads-form-submits/definition")).default.POST,
+  "leads-funnel-stage": async () =>
+    (await import("@/leads/data-sources/leads-funnel-stage/definition")).default.POST,
+  "leads-import": async () =>
+    (await import("@/leads/import/definition")).default.POST,
+  "leads-import-status": async () =>
+    (await import("@/leads/import/status/definition")).default.GET,
+  "leads-in-contact": async () =>
+    (await import("@/leads/data-sources/leads-in-contact/definition")).default.POST,
+  "leads-list": async () =>
+    (await import("@/leads/list/definition")).default.GET,
+  "leads-newsletter-subscribers": async () =>
+    (await import("@/leads/data-sources/leads-newsletter-subscribers/definition")).default.POST,
+  "leads-search": async () =>
+    (await import("@/leads/search/definition")).default.GET,
+  "leads-silent-engagement-types": async () =>
+    (await import("@/leads/data-sources/leads-silent-engagement-types/definition")).default.POST,
+  "leads-stats": async () =>
+    (await import("@/leads/stats/definition")).default.GET,
+  "leads-unsubscribed": async () =>
+    (await import("@/leads/data-sources/leads-unsubscribed/definition")).default.POST,
+  "leads-website-users": async () =>
+    (await import("@/leads/data-sources/leads-website-users/definition")).default.POST,
+  "leads-website-visits": async () =>
+    (await import("@/leads/data-sources/leads-website-visits/definition")).default.POST,
+  "leads_analytics_abuse_GET": async () =>
+    (await import("@/leads/analytics/abuse/definition")).default.GET,
+  "leads_analytics_acquisition_GET": async () =>
+    (await import("@/leads/analytics/acquisition/definition")).default.GET,
+  "leads_analytics_experiments_GET": async () =>
+    (await import("@/leads/analytics/experiments/definition")).default.GET,
+  "leads_analytics_funnel_GET": async () =>
+    (await import("@/leads/analytics/funnel/definition")).default.GET,
+  "leads_analytics_landing-pages_GET": async () =>
+    (await import("@/leads/analytics/landing-pages/definition")).default.GET,
+  "leads_attribution_POST": async () =>
+    (await import("@/leads/attribution/definition")).default.POST,
+  "leads_batch_DELETE": async () =>
+    (await import("@/leads/batch/definition")).default.DELETE,
+  "leads_batch_PATCH": async () =>
+    (await import("@/leads/batch/definition")).default.PATCH,
+  "leads_campaigns_bounce-processor_GET": async () =>
+    (await import("@/leads/campaigns/bounce-processor/definition")).default.GET,
+  "leads_campaigns_bounce-processor_POST": async () =>
+    (await import("@/leads/campaigns/bounce-processor/definition")).default.POST,
+  "leads_campaigns_campaign-starter_GET": async () =>
+    (await import("@/leads/campaigns/campaign-starter/definition")).default.GET,
+  "leads_campaigns_campaign-starter_POST": async () =>
+    (await import("@/leads/campaigns/campaign-starter/definition")).default.POST,
+  "leads_campaigns_email-campaigns_GET": async () =>
+    (await import("@/leads/campaigns/email-campaigns/definition")).default.GET,
+  "leads_campaigns_email-campaigns_POST": async () =>
+    (await import("@/leads/campaigns/email-campaigns/definition")).default.POST,
+  "leads_campaigns_emails_test-mail_POST": async () =>
+    (await import("@/leads/campaigns/emails/test-mail/definition")).default.POST,
+  "leads_campaigns_halt-all_POST": async () =>
+    (await import("@/leads/campaigns/halt-all/definition")).default.POST,
+  "leads_campaigns_journey-variants_GET": async () =>
+    (await import("@/leads/campaigns/journey-variants/definition")).default.GET,
+  "leads_campaigns_journey-variants_PATCH": async () =>
+    (await import("@/leads/campaigns/journey-variants/definition")).default.PATCH,
+  "leads_campaigns_journey-variants_POST": async () =>
+    (await import("@/leads/campaigns/journey-variants/definition")).default.POST,
+  "leads_campaigns_newsletter-blast_POST": async () =>
+    (await import("@/leads/campaigns/newsletter-blast/definition")).default.POST,
+  "leads_campaigns_queue_GET": async () =>
+    (await import("@/leads/campaigns/queue/definition")).default.GET,
+  "leads_campaigns_stats_GET": async () =>
+    (await import("@/leads/campaigns/stats/definition")).default.GET,
+  "leads_create_POST": async () =>
+    (await import("@/leads/create/definition")).default.POST,
+  "leads_dashboard_GET": async () =>
+    (await import("@/leads/dashboard/definition")).default.GET,
+  "leads_data-sources_leads-active_POST": async () =>
+    (await import("@/leads/data-sources/leads-active/definition")).default.POST,
+  "leads_data-sources_leads-bounced_POST": async () =>
+    (await import("@/leads/data-sources/leads-bounced/definition")).default.POST,
+  "leads_data-sources_leads-campaign-running_POST": async () =>
+    (await import("@/leads/data-sources/leads-campaign-running/definition")).default.POST,
+  "leads_data-sources_leads-converted_POST": async () =>
+    (await import("@/leads/data-sources/leads-converted/definition")).default.POST,
+  "leads_data-sources_leads-created_POST": async () =>
+    (await import("@/leads/data-sources/leads-created/definition")).default.POST,
+  "leads_data-sources_leads-email-clicks_POST": async () =>
+    (await import("@/leads/data-sources/leads-email-clicks/definition")).default.POST,
+  "leads_data-sources_leads-email-opens_POST": async () =>
+    (await import("@/leads/data-sources/leads-email-opens/definition")).default.POST,
+  "leads_data-sources_leads-emails-sent_POST": async () =>
+    (await import("@/leads/data-sources/leads-emails-sent/definition")).default.POST,
+  "leads_data-sources_leads-engagements_POST": async () =>
+    (await import("@/leads/data-sources/leads-engagements/definition")).default.POST,
+  "leads_data-sources_leads-form-submits_POST": async () =>
+    (await import("@/leads/data-sources/leads-form-submits/definition")).default.POST,
+  "leads_data-sources_leads-funnel-stage_POST": async () =>
+    (await import("@/leads/data-sources/leads-funnel-stage/definition")).default.POST,
+  "leads_data-sources_leads-in-contact_POST": async () =>
+    (await import("@/leads/data-sources/leads-in-contact/definition")).default.POST,
+  "leads_data-sources_leads-newsletter-subscribers_POST": async () =>
+    (await import("@/leads/data-sources/leads-newsletter-subscribers/definition")).default.POST,
+  "leads_data-sources_leads-silent-engagement-types_POST": async () =>
+    (await import("@/leads/data-sources/leads-silent-engagement-types/definition")).default.POST,
+  "leads_data-sources_leads-unsubscribed_POST": async () =>
+    (await import("@/leads/data-sources/leads-unsubscribed/definition")).default.POST,
+  "leads_data-sources_leads-website-users_POST": async () =>
+    (await import("@/leads/data-sources/leads-website-users/definition")).default.POST,
+  "leads_data-sources_leads-website-visits_POST": async () =>
+    (await import("@/leads/data-sources/leads-website-visits/definition")).default.POST,
+  "leads_export_GET": async () =>
+    (await import("@/leads/export/definition")).default.GET,
+  "leads_geo_update_POST": async () =>
+    (await import("@/leads/geo/update/definition")).default.POST,
+  "leads_growth_data-sources_acquisition_POST": async () =>
+    (await import("@/leads/growth/data-sources/acquisition/definition")).default.POST,
+  "leads_growth_data-sources_channel-spend_POST": async () =>
+    (await import("@/leads/growth/data-sources/channel-spend/definition")).default.POST,
+  "leads_growth_data-sources_funnel-step_POST": async () =>
+    (await import("@/leads/growth/data-sources/funnel-step/definition")).default.POST,
+  "leads_growth_links_GET": async () =>
+    (await import("@/leads/growth/links/definition")).default.GET,
+  "leads_growth_links_POST": async () =>
+    (await import("@/leads/growth/links/definition")).default.POST,
+  "leads_growth_spend_GET": async () =>
+    (await import("@/leads/growth/spend/definition")).default.GET,
+  "leads_growth_spend_POST": async () =>
+    (await import("@/leads/growth/spend/definition")).default.POST,
+  "leads_id_DELETE": async () =>
+    (await import("@/leads/[id]/definition")).default.DELETE,
+  "leads_id_GET": async () =>
+    (await import("@/leads/[id]/definition")).default.GET,
+  "leads_id_PATCH": async () =>
+    (await import("@/leads/[id]/definition")).default.PATCH,
+  "leads_import_POST": async () =>
+    (await import("@/leads/import/definition")).default.POST,
+  "leads_import_jobs_jobId_DELETE": async () =>
+    (await import("@/leads/import/jobs/[jobId]/definition")).default.DELETE,
+  "leads_import_jobs_jobId_GET": async () =>
+    (await import("@/leads/import/jobs/[jobId]/definition")).default.GET,
+  "leads_import_jobs_jobId_PATCH": async () =>
+    (await import("@/leads/import/jobs/[jobId]/definition")).default.PATCH,
+  "leads_import_jobs_jobId_retry_POST": async () =>
+    (await import("@/leads/import/jobs/[jobId]/retry/definition")).default.POST,
+  "leads_import_jobs_jobId_stop_POST": async () =>
+    (await import("@/leads/import/jobs/[jobId]/stop/definition")).default.POST,
+  "leads_import_process_POST": async () =>
+    (await import("@/leads/import/process/definition")).default.POST,
+  "leads_import_status_GET": async () =>
+    (await import("@/leads/import/status/definition")).default.GET,
+  "leads_lifecycle_backfill_POST": async () =>
+    (await import("@/leads/lifecycle/backfill/definition")).default.POST,
+  "leads_lifecycle_overview_GET": async () =>
+    (await import("@/leads/lifecycle/overview/definition")).default.GET,
+  "leads_lifecycle_run_POST": async () =>
+    (await import("@/leads/lifecycle/run/definition")).default.POST,
+  "leads_lifecycle_settings_POST": async () =>
+    (await import("@/leads/lifecycle/settings/definition")).default.POST,
+  "leads_list_GET": async () =>
+    (await import("@/leads/list/definition")).default.GET,
+  "leads_outreach_contact_POST": async () =>
+    (await import("@/leads/outreach/contact/definition")).default.POST,
+  "leads_outreach_crm_GET": async () =>
+    (await import("@/leads/outreach/crm/definition")).default.GET,
+  "leads_outreach_deal_POST": async () =>
+    (await import("@/leads/outreach/deal/definition")).default.POST,
+  "leads_outreach_import_POST": async () =>
+    (await import("@/leads/outreach/import/definition")).default.POST,
+  "leads_retention-cleanup_POST": async () =>
+    (await import("@/leads/retention-cleanup/definition")).default.POST,
+  "leads_search_GET": async () =>
+    (await import("@/leads/search/definition")).default.GET,
+  "leads_skill_PATCH": async () =>
+    (await import("@/leads/skill/definition")).default.PATCH,
+  "leads_stats_GET": async () =>
+    (await import("@/leads/stats/definition")).default.GET,
+  "leads_tracking_GET": async () =>
+    (await import("@/leads/tracking/definition")).default.GET,
+  "leads_tracking_POST": async () =>
+    (await import("@/leads/tracking/definition")).default.POST,
+  "ledger-trends": async () =>
+    (await import("@/finance/ledger-trends/trend/definition")).default.POST,
+  "lifecycle": async () =>
+    (await import("@/leads/lifecycle/overview/definition")).default.GET,
+  "lifecycle-backfill": async () =>
+    (await import("@/leads/lifecycle/backfill/definition")).default.POST,
+  "lifecycle-settings": async () =>
+    (await import("@/leads/lifecycle/settings/definition")).default.POST,
+  "list": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "list-models": async () =>
+    (await import("@/vibe/agent/models/list/definition")).default.GET,
+  "log-time": async () =>
+    (await import("@/projects/timesheet/create/definition")).default.POST,
+  "login": async () =>
+    (await import("@/user/public/login/definition")).default.POST,
+  "logout": async () =>
+    (await import("@/user/private/logout/definition")).default.POST,
+  "ls": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "m": async () =>
+    (await import("@/vibe/database/migrate/definition")).default.POST,
+  "mail-bill-approve": async () =>
+    (await import("@/messenger/system-mailbox/bills/definition")).default.POST,
+  "mail-bill-evidence": async () =>
+    (await import("@/messenger/system-mailbox/bills/attachment/definition")).default.GET,
+  "mail-bill-reviews": async () =>
+    (await import("@/messenger/system-mailbox/bills/definition")).default.GET,
+  "mail-bill-scan": async () =>
+    (await import("@/messenger/system-mailbox/bills/sync/definition")).default.POST,
+  "mail-inbox": async () =>
+    (await import("@/messenger/system-mailbox/inbox/definition")).default.GET,
+  "mail-mark-seen": async () =>
+    (await import("@/messenger/system-mailbox/mark-seen/definition")).default.POST,
+  "mail-read": async () =>
+    (await import("@/messenger/system-mailbox/message/definition")).default.GET,
+  "mail-reply": async () =>
+    (await import("@/messenger/system-mailbox/reply/definition")).default.POST,
+  "mail-send": async () =>
+    (await import("@/messenger/system-mailbox/send-markdown/definition")).default.POST,
+  "mail-suppression-import": async () =>
+    (await import("@/messenger/system-mailbox/suppression/definition")).default.POST,
+  "mcp": async () =>
+    (await import("@/vibe/platforms/mcp/serve/definition")).default.POST,
+  "media-delete": async () =>
+    (await import("@/vibe/agent/media-studio/history/definition")).default.DELETE,
+  "media-history": async () =>
+    (await import("@/vibe/agent/media-studio/history/definition")).default.GET,
+  "messenger-accounts": async () =>
+    (await import("@/messenger/accounts/list/definition")).default.GET,
+  "messenger-bounced": async () =>
+    (await import("@/messenger/data-sources/messenger-bounced/definition")).default.POST,
+  "messenger-clicked": async () =>
+    (await import("@/messenger/data-sources/messenger-clicked/definition")).default.POST,
+  "messenger-delivered": async () =>
+    (await import("@/messenger/data-sources/messenger-delivered/definition")).default.POST,
+  "messenger-imap-sync": async () =>
+    (await import("@/messenger/providers/email/imap-client/sync/definition")).default.POST,
+  "messenger-inbox": async () =>
+    (await import("@/messenger/inbox/list/definition")).default.GET,
+  "messenger-messages": async () =>
+    (await import("@/messenger/messages/list/definition")).default.GET,
+  "messenger-opened": async () =>
+    (await import("@/messenger/data-sources/messenger-opened/definition")).default.POST,
+  "messenger-sent": async () =>
+    (await import("@/messenger/data-sources/messenger-sent/definition")).default.POST,
+  "messenger-total": async () =>
+    (await import("@/messenger/data-sources/messenger-total/definition")).default.POST,
+  "messenger_accounts_create_POST": async () =>
+    (await import("@/messenger/accounts/create/definition")).default.POST,
+  "messenger_accounts_edit_id_DELETE": async () =>
+    (await import("@/messenger/accounts/edit/[id]/definition")).default.DELETE,
+  "messenger_accounts_edit_id_GET": async () =>
+    (await import("@/messenger/accounts/edit/[id]/definition")).default.GET,
+  "messenger_accounts_edit_id_PUT": async () =>
+    (await import("@/messenger/accounts/edit/[id]/definition")).default.PUT,
+  "messenger_accounts_list_GET": async () =>
+    (await import("@/messenger/accounts/list/definition")).default.GET,
+  "messenger_data-sources_messenger-bounced_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-bounced/definition")).default.POST,
+  "messenger_data-sources_messenger-clicked_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-clicked/definition")).default.POST,
+  "messenger_data-sources_messenger-delivered_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-delivered/definition")).default.POST,
+  "messenger_data-sources_messenger-opened_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-opened/definition")).default.POST,
+  "messenger_data-sources_messenger-sent_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-sent/definition")).default.POST,
+  "messenger_data-sources_messenger-total_POST": async () =>
+    (await import("@/messenger/data-sources/messenger-total/definition")).default.POST,
+  "messenger_inbox_folders_GET": async () =>
+    (await import("@/messenger/inbox/folders/definition")).default.GET,
+  "messenger_inbox_list_GET": async () =>
+    (await import("@/messenger/inbox/list/definition")).default.GET,
+  "messenger_inbox_mark-read_POST": async () =>
+    (await import("@/messenger/inbox/mark-read/definition")).default.POST,
+  "messenger_inbox_move_POST": async () =>
+    (await import("@/messenger/inbox/move/definition")).default.POST,
+  "messenger_messages_id_GET": async () =>
+    (await import("@/messenger/messages/[id]/definition")).default.GET,
+  "messenger_messages_list_GET": async () =>
+    (await import("@/messenger/messages/list/definition")).default.GET,
+  "messenger_messages_stats_GET": async () =>
+    (await import("@/messenger/messages/stats/definition")).default.GET,
+  "messenger_preview_render_POST": async () =>
+    (await import("@/messenger/preview/render/definition")).default.POST,
+  "messenger_preview_send-test_POST": async () =>
+    (await import("@/messenger/preview/send-test/definition")).default.POST,
+  "messenger_providers_email_imap-client_sync_POST": async () =>
+    (await import("@/messenger/providers/email/imap-client/sync/definition")).default.POST,
+  "messenger_send_POST": async () =>
+    (await import("@/messenger/send/definition")).default.POST,
+  "messenger_system-mailbox_bills_GET": async () =>
+    (await import("@/messenger/system-mailbox/bills/definition")).default.GET,
+  "messenger_system-mailbox_bills_POST": async () =>
+    (await import("@/messenger/system-mailbox/bills/definition")).default.POST,
+  "messenger_system-mailbox_bills_attachment_GET": async () =>
+    (await import("@/messenger/system-mailbox/bills/attachment/definition")).default.GET,
+  "messenger_system-mailbox_bills_sync_POST": async () =>
+    (await import("@/messenger/system-mailbox/bills/sync/definition")).default.POST,
+  "messenger_system-mailbox_inbox_GET": async () =>
+    (await import("@/messenger/system-mailbox/inbox/definition")).default.GET,
+  "messenger_system-mailbox_mark-seen_POST": async () =>
+    (await import("@/messenger/system-mailbox/mark-seen/definition")).default.POST,
+  "messenger_system-mailbox_message_GET": async () =>
+    (await import("@/messenger/system-mailbox/message/definition")).default.GET,
+  "messenger_system-mailbox_reply_POST": async () =>
+    (await import("@/messenger/system-mailbox/reply/definition")).default.POST,
+  "messenger_system-mailbox_report_POST": async () =>
+    (await import("@/messenger/system-mailbox/report/definition")).default.POST,
+  "messenger_system-mailbox_send-markdown_POST": async () =>
+    (await import("@/messenger/system-mailbox/send-markdown/definition")).default.POST,
+  "messenger_system-mailbox_send_POST": async () =>
+    (await import("@/messenger/system-mailbox/send/definition")).default.POST,
+  "messenger_system-mailbox_suppression_POST": async () =>
+    (await import("@/messenger/system-mailbox/suppression/definition")).default.POST,
+  "migrate": async () =>
+    (await import("@/vibe/database/migrate/definition")).default.POST,
+  "minimum-cash-reserve": async () =>
+    (await import("@/finance/cash-reserve/definition")).default.GET,
+  "model-catalog-scan": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/definition")).default.GET,
+  "model-catalog-scan-run": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/definition")).default.POST,
+  "models": async () =>
+    (await import("@/vibe/agent/models/list/definition")).default.GET,
+  "mojeek-search": async () =>
+    (await import("@/vibe/agent/web-search/mojeek/definition")).default.GET,
+  "motor-vehicle-tax": async () =>
+    (await import("@/expenses/travel/motor-tax/definition")).default.POST,
+  "my-instance-id": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/definition")).default.GET,
+  "newsletter-blast": async () =>
+    (await import("@/leads/campaigns/newsletter-blast/definition")).default.POST,
+  "newsletter-campaigns-sent": async () =>
+    (await import("@/newsletter/data-sources/newsletter-campaigns-sent/definition")).default.POST,
+  "newsletter-confirm": async () =>
+    (await import("@/newsletter/confirm/definition")).default.POST,
+  "newsletter-credit-bonus": async () =>
+    (await import("@/newsletter/credit-bonus/definition")).default.GET,
+  "newsletter-credit-bonus-claim": async () =>
+    (await import("@/newsletter/credit-bonus/definition")).default.POST,
+  "newsletter-events-total": async () =>
+    (await import("@/newsletter/data-sources/newsletter-events-total/definition")).default.POST,
+  "newsletter-status": async () =>
+    (await import("@/newsletter/status/definition")).default.GET,
+  "newsletter-subscribe": async () =>
+    (await import("@/newsletter/subscribe/definition")).default.POST,
+  "newsletter-subscriptions-new": async () =>
+    (await import("@/newsletter/data-sources/newsletter-subscriptions-new/definition")).default.POST,
+  "newsletter-unsubscribe": async () =>
+    (await import("@/newsletter/unsubscribe/definition")).default.POST,
+  "newsletter-unsubscribe-oneclick": async () =>
+    (await import("@/newsletter/unsubscribe/oneclick/[token]/definition")).default.POST,
+  "newsletter-unsubscribes": async () =>
+    (await import("@/newsletter/data-sources/newsletter-unsubscribes/definition")).default.POST,
+  "newsletter_confirm_POST": async () =>
+    (await import("@/newsletter/confirm/definition")).default.POST,
+  "newsletter_credit-bonus_GET": async () =>
+    (await import("@/newsletter/credit-bonus/definition")).default.GET,
+  "newsletter_credit-bonus_POST": async () =>
+    (await import("@/newsletter/credit-bonus/definition")).default.POST,
+  "newsletter_data-sources_newsletter-campaigns-sent_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-campaigns-sent/definition")).default.POST,
+  "newsletter_data-sources_newsletter-events-total_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-events-total/definition")).default.POST,
+  "newsletter_data-sources_newsletter-subscriptions-new_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-subscriptions-new/definition")).default.POST,
+  "newsletter_data-sources_newsletter-unsubscribes_POST": async () =>
+    (await import("@/newsletter/data-sources/newsletter-unsubscribes/definition")).default.POST,
+  "newsletter_status_GET": async () =>
+    (await import("@/newsletter/status/definition")).default.GET,
+  "newsletter_subscribe_POST": async () =>
+    (await import("@/newsletter/subscribe/definition")).default.POST,
+  "newsletter_unsubscribe_POST": async () =>
+    (await import("@/newsletter/unsubscribe/definition")).default.POST,
+  "newsletter_unsubscribe_oneclick_token_POST": async () =>
+    (await import("@/newsletter/unsubscribe/oneclick/[token]/definition")).default.POST,
+  "newsletter_unsubscribe_sync_POST": async () =>
+    (await import("@/newsletter/unsubscribe/sync/definition")).default.POST,
+  "nonprofit-settings": async () =>
+    (await import("@/chart-of-accounts/nonprofit/settings/definition")).default.POST,
+  "nonprofit-statements": async () =>
+    (await import("@/chart-of-accounts/nonprofit/statements/definition")).default.POST,
+  "notifications": async () =>
+    (await import("@/notifications/list/definition")).default.GET,
+  "notifications-read": async () =>
+    (await import("@/notifications/read/definition")).default.POST,
+  "notifications-unread": async () =>
+    (await import("@/notifications/unread-count/definition")).default.GET,
+  "notifications_list_GET": async () =>
+    (await import("@/notifications/list/definition")).default.GET,
+  "notifications_read_POST": async () =>
+    (await import("@/notifications/read/definition")).default.POST,
+  "notifications_unread-count_GET": async () =>
+    (await import("@/notifications/unread-count/definition")).default.GET,
+  "open-code": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "opening-balance": async () =>
+    (await import("@/finance/opening-balance/definition")).default.GET,
+  "opening-balance-apply": async () =>
+    (await import("@/finance/opening-balance/apply/definition")).default.POST,
+  "opening-balance-preview": async () =>
+    (await import("@/finance/opening-balance/preview/definition")).default.POST,
+  "opening-balance-reverse": async () =>
+    (await import("@/finance/opening-balance/[importId]/reverse/definition")).default.POST,
+  "operations-summary": async () =>
+    (await import("@/vibe/logger/operations-summary/definition")).default.GET,
+  "outreach-contact-upsert": async () =>
+    (await import("@/leads/outreach/contact/definition")).default.POST,
+  "outreach-crm": async () =>
+    (await import("@/leads/outreach/crm/definition")).default.GET,
+  "outreach-deal-upsert": async () =>
+    (await import("@/leads/outreach/deal/definition")).default.POST,
+  "outreach-import": async () =>
+    (await import("@/leads/outreach/import/definition")).default.POST,
+  "payment-accounting-capture-retry": async () =>
+    (await import("@/payment/accounting/capture-retry/definition")).default.POST,
+  "payment-batch-approve": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/approve/definition")).default.POST,
+  "payment-batch-create": async () =>
+    (await import("@/payment/bill/payment-batch/create/definition")).default.POST,
+  "payment-batch-export": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/export/definition")).default.POST,
+  "payment-batch-get": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/get/definition")).default.GET,
+  "payment-batch-list": async () =>
+    (await import("@/payment/bill/payment-batch/list/definition")).default.GET,
+  "payment-bill-get": async () =>
+    (await import("@/payment/bill/[billId]/get/definition")).default.GET,
+  "payment-bill-list": async () =>
+    (await import("@/payment/bill/list/definition")).default.GET,
+  "payment-dashboard": async () =>
+    (await import("@/payment/dashboard/definition")).default.GET,
+  "payment-estimate-get": async () =>
+    (await import("@/payment/estimate/[estimateId]/get/definition")).default.GET,
+  "payment-estimate-list": async () =>
+    (await import("@/payment/estimate/list/definition")).default.GET,
+  "payment-invoice-get": async () =>
+    (await import("@/payment/invoice/[invoiceId]/get/definition")).default.GET,
+  "payment-invoice-list": async () =>
+    (await import("@/payment/invoice/list/definition")).default.GET,
+  "payment-offsetting-create": async () =>
+    (await import("@/payment/offsetting/create/definition")).default.POST,
+  "payment-offsetting-list": async () =>
+    (await import("@/payment/offsetting/list/definition")).default.GET,
+  "payment-offsetting-post": async () =>
+    (await import("@/payment/offsetting/[offsetId]/post/definition")).default.POST,
+  "payment-plan": async () =>
+    (await import("@/payment/bill/payment-plan/definition")).default.GET,
+  "payment-plan-release": async () =>
+    (await import("@/payment/bill/payment-plan/release/definition")).default.POST,
+  "payment-plan-schedule": async () =>
+    (await import("@/payment/bill/payment-plan/schedule/definition")).default.POST,
+  "payment-processor": async () =>
+    (await import("@/payment/processor/definition")).default.GET,
+  "payment-terms": async () =>
+    (await import("@/payment/payment-terms/list/definition")).default.GET,
+  "payment-terms-archive": async () =>
+    (await import("@/payment/payment-terms/[termId]/archive/definition")).default.POST,
+  "payment-terms-create": async () =>
+    (await import("@/payment/payment-terms/create/definition")).default.POST,
+  "payment-terms-update": async () =>
+    (await import("@/payment/payment-terms/[termId]/update/definition")).default.PATCH,
+  "payment_GET": async () =>
+    (await import("@/payment/definition")).default.GET,
+  "payment_POST": async () =>
+    (await import("@/payment/definition")).default.POST,
+  "payment_accounting_GET": async () =>
+    (await import("@/payment/accounting/definition")).default.GET,
+  "payment_accounting_POST": async () =>
+    (await import("@/payment/accounting/definition")).default.POST,
+  "payment_accounting_capture-retry_POST": async () =>
+    (await import("@/payment/accounting/capture-retry/definition")).default.POST,
+  "payment_accounting_mapping_POST": async () =>
+    (await import("@/payment/accounting/mapping/definition")).default.POST,
+  "payment_accounting_recognition_POST": async () =>
+    (await import("@/payment/accounting/recognition/definition")).default.POST,
+  "payment_analytics_revenue_GET": async () =>
+    (await import("@/payment/analytics/revenue/definition")).default.GET,
+  "payment_bill_billId_apply-advance_GET": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/definition")).default.GET,
+  "payment_bill_billId_apply-advance_POST": async () =>
+    (await import("@/payment/bill/[billId]/apply-advance/definition")).default.POST,
+  "payment_bill_billId_approve_POST": async () =>
+    (await import("@/payment/bill/[billId]/approve/definition")).default.POST,
+  "payment_bill_billId_get_GET": async () =>
+    (await import("@/payment/bill/[billId]/get/definition")).default.GET,
+  "payment_bill_billId_pay_POST": async () =>
+    (await import("@/payment/bill/[billId]/pay/definition")).default.POST,
+  "payment_bill_billId_reverse-payment_POST": async () =>
+    (await import("@/payment/bill/[billId]/reverse-payment/definition")).default.POST,
+  "payment_bill_billId_void_POST": async () =>
+    (await import("@/payment/bill/[billId]/void/definition")).default.POST,
+  "payment_bill_create_POST": async () =>
+    (await import("@/payment/bill/create/definition")).default.POST,
+  "payment_bill_duplicate-review_POST": async () =>
+    (await import("@/payment/bill/duplicate-review/definition")).default.POST,
+  "payment_bill_line_add_POST": async () =>
+    (await import("@/payment/bill/line/add/definition")).default.POST,
+  "payment_bill_line_billId_lineId_remove_POST": async () =>
+    (await import("@/payment/bill/line/[billId]/[lineId]/remove/definition")).default.POST,
+  "payment_bill_list_GET": async () =>
+    (await import("@/payment/bill/list/definition")).default.GET,
+  "payment_bill_payment-batch_batchId_approve_POST": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/approve/definition")).default.POST,
+  "payment_bill_payment-batch_batchId_export_POST": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/export/definition")).default.POST,
+  "payment_bill_payment-batch_batchId_get_GET": async () =>
+    (await import("@/payment/bill/payment-batch/[batchId]/get/definition")).default.GET,
+  "payment_bill_payment-batch_create_POST": async () =>
+    (await import("@/payment/bill/payment-batch/create/definition")).default.POST,
+  "payment_bill_payment-batch_list_GET": async () =>
+    (await import("@/payment/bill/payment-batch/list/definition")).default.GET,
+  "payment_bill_payment-plan_GET": async () =>
+    (await import("@/payment/bill/payment-plan/definition")).default.GET,
+  "payment_bill_payment-plan_release_POST": async () =>
+    (await import("@/payment/bill/payment-plan/release/definition")).default.POST,
+  "payment_bill_payment-plan_schedule_POST": async () =>
+    (await import("@/payment/bill/payment-plan/schedule/definition")).default.POST,
+  "payment_checkout-health_POST": async () =>
+    (await import("@/payment/checkout-health/definition")).default.POST,
+  "payment_checkout_POST": async () =>
+    (await import("@/payment/checkout/definition")).default.POST,
+  "payment_company-settings_GET": async () =>
+    (await import("@/payment/company-settings/definition")).default.GET,
+  "payment_company-settings_POST": async () =>
+    (await import("@/payment/company-settings/definition")).default.POST,
+  "payment_cost-backfill_POST": async () =>
+    (await import("@/payment/cost-backfill/definition")).default.POST,
+  "payment_credit-control_instalments_GET": async () =>
+    (await import("@/payment/credit-control/instalments/definition")).default.GET,
+  "payment_credit-control_instalments_POST": async () =>
+    (await import("@/payment/credit-control/instalments/definition")).default.POST,
+  "payment_credit-control_late-charges_GET": async () =>
+    (await import("@/payment/credit-control/late-charges/definition")).default.GET,
+  "payment_credit-control_late-charges_POST": async () =>
+    (await import("@/payment/credit-control/late-charges/definition")).default.POST,
+  "payment_credit-control_limits_GET": async () =>
+    (await import("@/payment/credit-control/limits/definition")).default.GET,
+  "payment_credit-control_limits_POST": async () =>
+    (await import("@/payment/credit-control/limits/definition")).default.POST,
+  "payment_credit-note_create_POST": async () =>
+    (await import("@/payment/credit-note/create/definition")).default.POST,
+  "payment_dashboard_GET": async () =>
+    (await import("@/payment/dashboard/definition")).default.GET,
+  "payment_data-sources_payments-checkouts_POST": async () =>
+    (await import("@/payment/data-sources/payments-checkouts/definition")).default.POST,
+  "payment_data-sources_payments-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-count/definition")).default.POST,
+  "payment_data-sources_payments-disputes-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-disputes-count/definition")).default.POST,
+  "payment_data-sources_payments-failed_POST": async () =>
+    (await import("@/payment/data-sources/payments-failed/definition")).default.POST,
+  "payment_data-sources_payments-invoices-paid_POST": async () =>
+    (await import("@/payment/data-sources/payments-invoices-paid/definition")).default.POST,
+  "payment_data-sources_payments-methods-added_POST": async () =>
+    (await import("@/payment/data-sources/payments-methods-added/definition")).default.POST,
+  "payment_data-sources_payments-new-customers_POST": async () =>
+    (await import("@/payment/data-sources/payments-new-customers/definition")).default.POST,
+  "payment_data-sources_payments-refund-count_POST": async () =>
+    (await import("@/payment/data-sources/payments-refund-count/definition")).default.POST,
+  "payment_data-sources_payments-refund-volume_POST": async () =>
+    (await import("@/payment/data-sources/payments-refund-volume/definition")).default.POST,
+  "payment_data-sources_payments-revenue_POST": async () =>
+    (await import("@/payment/data-sources/payments-revenue/definition")).default.POST,
+  "payment_direct-debit_GET": async () =>
+    (await import("@/payment/direct-debit/definition")).default.GET,
+  "payment_direct-debit_collection_POST": async () =>
+    (await import("@/payment/direct-debit/collection/definition")).default.POST,
+  "payment_direct-debit_mandate_POST": async () =>
+    (await import("@/payment/direct-debit/mandate/definition")).default.POST,
+  "payment_direct-debit_return_POST": async () =>
+    (await import("@/payment/direct-debit/return/definition")).default.POST,
+  "payment_direct-debit_settings_POST": async () =>
+    (await import("@/payment/direct-debit/settings/definition")).default.POST,
+  "payment_estimate_create_POST": async () =>
+    (await import("@/payment/estimate/create/definition")).default.POST,
+  "payment_estimate_estimateId_accept_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/accept/definition")).default.POST,
+  "payment_estimate_estimateId_convert-to-invoice_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/convert-to-invoice/definition")).default.POST,
+  "payment_estimate_estimateId_decline_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/decline/definition")).default.POST,
+  "payment_estimate_estimateId_duplicate_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/duplicate/definition")).default.POST,
+  "payment_estimate_estimateId_get_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/get/definition")).default.GET,
+  "payment_estimate_estimateId_pdf_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/pdf/definition")).default.GET,
+  "payment_estimate_estimateId_public-accept_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-accept/definition")).default.POST,
+  "payment_estimate_estimateId_public-decline_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-decline/definition")).default.POST,
+  "payment_estimate_estimateId_public-view_GET": async () =>
+    (await import("@/payment/estimate/[estimateId]/public-view/definition")).default.GET,
+  "payment_estimate_estimateId_send_POST": async () =>
+    (await import("@/payment/estimate/[estimateId]/send/definition")).default.POST,
+  "payment_estimate_line_add_POST": async () =>
+    (await import("@/payment/estimate/line/add/definition")).default.POST,
+  "payment_estimate_line_lineId_remove_POST": async () =>
+    (await import("@/payment/estimate/line/[lineId]/remove/definition")).default.POST,
+  "payment_estimate_list_GET": async () =>
+    (await import("@/payment/estimate/list/definition")).default.GET,
+  "payment_expire-pending_POST": async () =>
+    (await import("@/payment/expire-pending/definition")).default.POST,
+  "payment_invoice_POST": async () =>
+    (await import("@/payment/invoice/definition")).default.POST,
+  "payment_invoice_create_POST": async () =>
+    (await import("@/payment/invoice/create/definition")).default.POST,
+  "payment_invoice_invoiceId_apply-advance_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/definition")).default.GET,
+  "payment_invoice_invoiceId_apply-advance_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/apply-advance/definition")).default.POST,
+  "payment_invoice_invoiceId_checkout_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/checkout/definition")).default.POST,
+  "payment_invoice_invoiceId_deliver_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/definition")).default.GET,
+  "payment_invoice_invoiceId_deliver_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/deliver/definition")).default.POST,
+  "payment_invoice_invoiceId_duplicate_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/duplicate/definition")).default.POST,
+  "payment_invoice_invoiceId_e-invoice_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/e-invoice/definition")).default.GET,
+  "payment_invoice_invoiceId_get_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/get/definition")).default.GET,
+  "payment_invoice_invoiceId_pdf_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/pdf/definition")).default.GET,
+  "payment_invoice_invoiceId_public-view_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/public-view/definition")).default.GET,
+  "payment_invoice_invoiceId_record-payment_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/record-payment/definition")).default.POST,
+  "payment_invoice_invoiceId_reverse-payment_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/reverse-payment/definition")).default.POST,
+  "payment_invoice_invoiceId_send-reminder_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send-reminder/definition")).default.POST,
+  "payment_invoice_invoiceId_send_GET": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/definition")).default.GET,
+  "payment_invoice_invoiceId_send_PATCH": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/definition")).default.PATCH,
+  "payment_invoice_invoiceId_send_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/send/definition")).default.POST,
+  "payment_invoice_invoiceId_void_POST": async () =>
+    (await import("@/payment/invoice/[invoiceId]/void/definition")).default.POST,
+  "payment_invoice_line_add_POST": async () =>
+    (await import("@/payment/invoice/line/add/definition")).default.POST,
+  "payment_invoice_line_lineId_remove_POST": async () =>
+    (await import("@/payment/invoice/line/[lineId]/remove/definition")).default.POST,
+  "payment_invoice_list_GET": async () =>
+    (await import("@/payment/invoice/list/definition")).default.GET,
+  "payment_invoice_recurring_create_POST": async () =>
+    (await import("@/payment/invoice/recurring/create/definition")).default.POST,
+  "payment_invoice_recurring_list_GET": async () =>
+    (await import("@/payment/invoice/recurring/list/definition")).default.GET,
+  "payment_invoice_recurring_run_POST": async () =>
+    (await import("@/payment/invoice/recurring/run/definition")).default.POST,
+  "payment_invoice_recurring_scheduleId_toggle_POST": async () =>
+    (await import("@/payment/invoice/recurring/[scheduleId]/toggle/definition")).default.POST,
+  "payment_invoice_reminders_policy_GET": async () =>
+    (await import("@/payment/invoice/reminders/policy/definition")).default.GET,
+  "payment_invoice_reminders_policy_POST": async () =>
+    (await import("@/payment/invoice/reminders/policy/definition")).default.POST,
+  "payment_invoice_reminders_run_POST": async () =>
+    (await import("@/payment/invoice/reminders/run/definition")).default.POST,
+  "payment_offsetting_create_POST": async () =>
+    (await import("@/payment/offsetting/create/definition")).default.POST,
+  "payment_offsetting_list_GET": async () =>
+    (await import("@/payment/offsetting/list/definition")).default.GET,
+  "payment_offsetting_offsetId_post_POST": async () =>
+    (await import("@/payment/offsetting/[offsetId]/post/definition")).default.POST,
+  "payment_payment-terms_create_POST": async () =>
+    (await import("@/payment/payment-terms/create/definition")).default.POST,
+  "payment_payment-terms_list_GET": async () =>
+    (await import("@/payment/payment-terms/list/definition")).default.GET,
+  "payment_payment-terms_termId_archive_POST": async () =>
+    (await import("@/payment/payment-terms/[termId]/archive/definition")).default.POST,
+  "payment_payment-terms_termId_update_PATCH": async () =>
+    (await import("@/payment/payment-terms/[termId]/update/definition")).default.PATCH,
+  "payment_portal_POST": async () =>
+    (await import("@/payment/portal/definition")).default.POST,
+  "payment_processor_GET": async () =>
+    (await import("@/payment/processor/definition")).default.GET,
+  "payment_providers_nowpayments_cancel-invoice_POST": async () =>
+    (await import("@/payment/providers/nowpayments/cancel-invoice/definition")).default.POST,
+  "payment_providers_nowpayments_reconcile_POST": async () =>
+    (await import("@/payment/providers/nowpayments/reconcile/definition")).default.POST,
+  "payment_refund_POST": async () =>
+    (await import("@/payment/refund/definition")).default.POST,
+  "payment_stripe-prices_POST": async () =>
+    (await import("@/payment/stripe-prices/definition")).default.POST,
+  "payment_vendor-credit_allocation_allocationId_reverse_POST": async () =>
+    (await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/definition")).default.POST,
+  "payment_vendor-credit_create_POST": async () =>
+    (await import("@/payment/vendor-credit/create/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_allocate_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/allocate/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_get_GET": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/get/definition")).default.GET,
+  "payment_vendor-credit_creditNoteId_lines_add_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/add/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_lines_remove_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_post_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/post/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_refund_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/refund/definition")).default.POST,
+  "payment_vendor-credit_creditNoteId_update_PATCH": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/update/definition")).default.PATCH,
+  "payment_vendor-credit_creditNoteId_void_POST": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/void/definition")).default.POST,
+  "payment_vendor-credit_list_GET": async () =>
+    (await import("@/payment/vendor-credit/list/definition")).default.GET,
+  "payment_whop-catalog_POST": async () =>
+    (await import("@/payment/whop-catalog/definition")).default.POST,
+  "payments-checkouts": async () =>
+    (await import("@/payment/data-sources/payments-checkouts/definition")).default.POST,
+  "payments-count": async () =>
+    (await import("@/payment/data-sources/payments-count/definition")).default.POST,
+  "payments-disputes-count": async () =>
+    (await import("@/payment/data-sources/payments-disputes-count/definition")).default.POST,
+  "payments-failed": async () =>
+    (await import("@/payment/data-sources/payments-failed/definition")).default.POST,
+  "payments-invoices-paid": async () =>
+    (await import("@/payment/data-sources/payments-invoices-paid/definition")).default.POST,
+  "payments-methods-added": async () =>
+    (await import("@/payment/data-sources/payments-methods-added/definition")).default.POST,
+  "payments-new-customers": async () =>
+    (await import("@/payment/data-sources/payments-new-customers/definition")).default.POST,
+  "payments-refund-count": async () =>
+    (await import("@/payment/data-sources/payments-refund-count/definition")).default.POST,
+  "payments-refund-volume": async () =>
+    (await import("@/payment/data-sources/payments-refund-volume/definition")).default.POST,
+  "payments-revenue": async () =>
+    (await import("@/payment/data-sources/payments-revenue/definition")).default.POST,
+  "ping": async () =>
+    (await import("@/vibe/database/ping/definition")).default.POST,
+  "platform-summary": async () =>
+    (await import("@/analytics/business/summary/definition")).default.GET,
+  "pos-dashboard": async () =>
+    (await import("@/pos/dashboard/definition")).default.GET,
+  "pos-fiscal-settings": async () =>
+    (await import("@/pos/fiscal/settings/definition")).default.GET,
+  "pos-fiscal-settings-save": async () =>
+    (await import("@/pos/fiscal/settings/definition")).default.POST,
+  "pos-order-get": async () =>
+    (await import("@/pos/order/[orderId]/get/definition")).default.GET,
+  "pos-order-list": async () =>
+    (await import("@/pos/order/list/definition")).default.GET,
+  "pos-order-refund": async () =>
+    (await import("@/pos/order/[orderId]/refund/definition")).default.POST,
+  "pos-order-refunds": async () =>
+    (await import("@/pos/order/[orderId]/refund/definition")).default.GET,
+  "pos-order-remove-payment": async () =>
+    (await import("@/pos/order/[orderId]/remove-payment/definition")).default.POST,
+  "pos-product-lookup": async () =>
+    (await import("@/pos/product-lookup/definition")).default.GET,
+  "pos-register": async () =>
+    (await import("@/pos/session/[sessionId]/register/definition")).default.GET,
+  "pos-session-open": async () =>
+    (await import("@/pos/session/open/definition")).default.POST,
+  "pos-terminals": async () =>
+    (await import("@/pos/terminal/list/definition")).default.GET,
+  "pos_dashboard_GET": async () =>
+    (await import("@/pos/dashboard/definition")).default.GET,
+  "pos_fiscal_settings_GET": async () =>
+    (await import("@/pos/fiscal/settings/definition")).default.GET,
+  "pos_fiscal_settings_POST": async () =>
+    (await import("@/pos/fiscal/settings/definition")).default.POST,
+  "pos_order_create_POST": async () =>
+    (await import("@/pos/order/create/definition")).default.POST,
+  "pos_order_list_GET": async () =>
+    (await import("@/pos/order/list/definition")).default.GET,
+  "pos_order_orderId_add-item_POST": async () =>
+    (await import("@/pos/order/[orderId]/add-item/definition")).default.POST,
+  "pos_order_orderId_add-payment_POST": async () =>
+    (await import("@/pos/order/[orderId]/add-payment/definition")).default.POST,
+  "pos_order_orderId_complete_POST": async () =>
+    (await import("@/pos/order/[orderId]/complete/definition")).default.POST,
+  "pos_order_orderId_get_GET": async () =>
+    (await import("@/pos/order/[orderId]/get/definition")).default.GET,
+  "pos_order_orderId_refund_GET": async () =>
+    (await import("@/pos/order/[orderId]/refund/definition")).default.GET,
+  "pos_order_orderId_refund_POST": async () =>
+    (await import("@/pos/order/[orderId]/refund/definition")).default.POST,
+  "pos_order_orderId_remove-item_POST": async () =>
+    (await import("@/pos/order/[orderId]/remove-item/definition")).default.POST,
+  "pos_order_orderId_remove-payment_POST": async () =>
+    (await import("@/pos/order/[orderId]/remove-payment/definition")).default.POST,
+  "pos_order_orderId_void_POST": async () =>
+    (await import("@/pos/order/[orderId]/void/definition")).default.POST,
+  "pos_product-lookup_GET": async () =>
+    (await import("@/pos/product-lookup/definition")).default.GET,
+  "pos_session_close_POST": async () =>
+    (await import("@/pos/session/close/definition")).default.POST,
+  "pos_session_open_POST": async () =>
+    (await import("@/pos/session/open/definition")).default.POST,
+  "pos_session_sessionId_get_GET": async () =>
+    (await import("@/pos/session/[sessionId]/get/definition")).default.GET,
+  "pos_session_sessionId_register_GET": async () =>
+    (await import("@/pos/session/[sessionId]/register/definition")).default.GET,
+  "pos_terminal_create_POST": async () =>
+    (await import("@/pos/terminal/create/definition")).default.POST,
+  "pos_terminal_list_GET": async () =>
+    (await import("@/pos/terminal/list/definition")).default.GET,
+  "processor-accounting": async () =>
+    (await import("@/payment/accounting/definition")).default.GET,
+  "processor-accounting-map": async () =>
+    (await import("@/payment/accounting/mapping/definition")).default.POST,
+  "processor-accounting-reconcile": async () =>
+    (await import("@/payment/accounting/definition")).default.POST,
+  "processor-revenue-recognition": async () =>
+    (await import("@/payment/accounting/recognition/definition")).default.POST,
+  "products-catalog-bulk-update": async () =>
+    (await import("@/products/catalog/bulk-update/definition")).default.PATCH,
+  "products-catalog-list": async () =>
+    (await import("@/products/catalog/list/definition")).default.GET,
+  "products-category-list": async () =>
+    (await import("@/products/category/list/definition")).default.GET,
+  "products-platform-sync": async () =>
+    (await import("@/products/catalog/platform-sync/definition")).default.POST,
+  "products_catalog_bulk-update_PATCH": async () =>
+    (await import("@/products/catalog/bulk-update/definition")).default.PATCH,
+  "products_catalog_create_POST": async () =>
+    (await import("@/products/catalog/create/definition")).default.POST,
+  "products_catalog_list_GET": async () =>
+    (await import("@/products/catalog/list/definition")).default.GET,
+  "products_catalog_platform-sync_POST": async () =>
+    (await import("@/products/catalog/platform-sync/definition")).default.POST,
+  "products_catalog_productId_deactivate_POST": async () =>
+    (await import("@/products/catalog/[productId]/deactivate/definition")).default.POST,
+  "products_catalog_productId_get_GET": async () =>
+    (await import("@/products/catalog/[productId]/get/definition")).default.GET,
+  "products_catalog_productId_update_PATCH": async () =>
+    (await import("@/products/catalog/[productId]/update/definition")).default.PATCH,
+  "products_category_create_POST": async () =>
+    (await import("@/products/category/create/definition")).default.POST,
+  "products_category_list_GET": async () =>
+    (await import("@/products/category/list/definition")).default.GET,
+  "project-task-comment": async () =>
+    (await import("@/projects/task/[taskId]/comment/definition")).default.POST,
+  "project-task-create": async () =>
+    (await import("@/projects/task/create/definition")).default.POST,
+  "project-task-get": async () =>
+    (await import("@/projects/task/[taskId]/get/definition")).default.GET,
+  "project-task-list": async () =>
+    (await import("@/projects/task/list/definition")).default.GET,
+  "project-task-move": async () =>
+    (await import("@/projects/task/[taskId]/move/definition")).default.POST,
+  "project-task-update": async () =>
+    (await import("@/projects/task/[taskId]/update/definition")).default.PATCH,
+  "projects": async () =>
+    (await import("@/projects/project/list/definition")).default.GET,
+  "projects-project": async () =>
+    (await import("@/projects/project/[projectId]/get/definition")).default.GET,
+  "projects-project-archive": async () =>
+    (await import("@/projects/project/[projectId]/archive/definition")).default.POST,
+  "projects-project-create": async () =>
+    (await import("@/projects/project/create/definition")).default.POST,
+  "projects-project-invoice": async () =>
+    (await import("@/projects/project/[projectId]/invoice/definition")).default.POST,
+  "projects-project-update": async () =>
+    (await import("@/projects/project/[projectId]/update/definition")).default.PATCH,
+  "projects-task": async () =>
+    (await import("@/projects/task/[taskId]/get/definition")).default.GET,
+  "projects-task-comment": async () =>
+    (await import("@/projects/task/[taskId]/comment/definition")).default.POST,
+  "projects-task-create": async () =>
+    (await import("@/projects/task/create/definition")).default.POST,
+  "projects-task-move": async () =>
+    (await import("@/projects/task/[taskId]/move/definition")).default.POST,
+  "projects-task-update": async () =>
+    (await import("@/projects/task/[taskId]/update/definition")).default.PATCH,
+  "projects-tasks": async () =>
+    (await import("@/projects/task/list/definition")).default.GET,
+  "projects-timesheet-create": async () =>
+    (await import("@/projects/timesheet/create/definition")).default.POST,
+  "projects-timesheet-delete": async () =>
+    (await import("@/projects/timesheet/[entryId]/delete/definition")).default.DELETE,
+  "projects-timesheet-update": async () =>
+    (await import("@/projects/timesheet/[entryId]/update/definition")).default.PATCH,
+  "projects_project_create_POST": async () =>
+    (await import("@/projects/project/create/definition")).default.POST,
+  "projects_project_list_GET": async () =>
+    (await import("@/projects/project/list/definition")).default.GET,
+  "projects_project_projectId_archive_POST": async () =>
+    (await import("@/projects/project/[projectId]/archive/definition")).default.POST,
+  "projects_project_projectId_get_GET": async () =>
+    (await import("@/projects/project/[projectId]/get/definition")).default.GET,
+  "projects_project_projectId_invoice_POST": async () =>
+    (await import("@/projects/project/[projectId]/invoice/definition")).default.POST,
+  "projects_project_projectId_update_PATCH": async () =>
+    (await import("@/projects/project/[projectId]/update/definition")).default.PATCH,
+  "projects_task_create_POST": async () =>
+    (await import("@/projects/task/create/definition")).default.POST,
+  "projects_task_list_GET": async () =>
+    (await import("@/projects/task/list/definition")).default.GET,
+  "projects_task_taskId_comment_POST": async () =>
+    (await import("@/projects/task/[taskId]/comment/definition")).default.POST,
+  "projects_task_taskId_get_GET": async () =>
+    (await import("@/projects/task/[taskId]/get/definition")).default.GET,
+  "projects_task_taskId_move_POST": async () =>
+    (await import("@/projects/task/[taskId]/move/definition")).default.POST,
+  "projects_task_taskId_update_PATCH": async () =>
+    (await import("@/projects/task/[taskId]/update/definition")).default.PATCH,
+  "projects_timesheet_create_POST": async () =>
+    (await import("@/projects/timesheet/create/definition")).default.POST,
+  "projects_timesheet_entryId_delete_DELETE": async () =>
+    (await import("@/projects/timesheet/[entryId]/delete/definition")).default.DELETE,
+  "projects_timesheet_entryId_update_PATCH": async () =>
+    (await import("@/projects/timesheet/[entryId]/update/definition")).default.PATCH,
+  "projects_timesheet_list_GET": async () =>
+    (await import("@/projects/timesheet/list/definition")).default.GET,
+  "provider-cap-alert": async () =>
+    (await import("@/analytics/api-reliability/provider-cap-alert/definition")).default.POST,
+  "provider-cost-settle": async () =>
+    (await import("@/vibe/agent/ai-stream/provider-costs/definition")).default.POST,
+  "publishing-summary": async () =>
+    (await import("@/seo/summary/definition")).default.GET,
+  "pulse-execute": async () =>
+    (await import("@/vibe/tasks/pulse/execute/definition")).default.POST,
+  "pulse-history": async () =>
+    (await import("@/vibe/tasks/pulse/history/definition")).default.GET,
+  "pulse-status": async () =>
+    (await import("@/vibe/tasks/pulse/status/definition")).default.GET,
+  "pulse:execute": async () =>
+    (await import("@/vibe/tasks/pulse/execute/definition")).default.POST,
+  "pulse:history": async () =>
+    (await import("@/vibe/tasks/pulse/history/definition")).default.GET,
+  "pulse:status": async () =>
+    (await import("@/vibe/tasks/pulse/status/definition")).default.GET,
+  "purchasing-dashboard": async () =>
+    (await import("@/purchasing/dashboard/definition")).default.GET,
+  "purchasing-orders": async () =>
+    (await import("@/purchasing/order/list/definition")).default.GET,
+  "purchasing-requisition": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/definition")).default.GET,
+  "purchasing-requisition-convert": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/definition")).default.POST,
+  "purchasing-requisition-create": async () =>
+    (await import("@/purchasing/sourcing/requisitions/create/definition")).default.POST,
+  "purchasing-requisition-decide": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/definition")).default.POST,
+  "purchasing-requisitions": async () =>
+    (await import("@/purchasing/sourcing/requisitions/list/definition")).default.GET,
+  "purchasing-rfq": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/definition")).default.GET,
+  "purchasing-rfq-award": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/definition")).default.POST,
+  "purchasing-rfq-compare": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/definition")).default.GET,
+  "purchasing-rfq-create": async () =>
+    (await import("@/purchasing/sourcing/rfqs/create/definition")).default.POST,
+  "purchasing-rfq-invite": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/definition")).default.POST,
+  "purchasing-rfq-quote": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/definition")).default.POST,
+  "purchasing-rfqs": async () =>
+    (await import("@/purchasing/sourcing/rfqs/list/definition")).default.GET,
+  "purchasing-vendor-get": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/get/definition")).default.GET,
+  "purchasing-vendor-mail-binding-add": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")).default.POST,
+  "purchasing-vendor-mail-binding-remove": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")).default.DELETE,
+  "purchasing-vendor-mail-binding-update": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")).default.PATCH,
+  "purchasing-vendor-mail-bindings": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")).default.GET,
+  "purchasing-vendor-performance": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/definition")).default.GET,
+  "purchasing-vendor-price-archive": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/archive/definition")).default.POST,
+  "purchasing-vendor-price-create": async () =>
+    (await import("@/purchasing/vendor-price/create/definition")).default.POST,
+  "purchasing-vendor-price-update": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/update/definition")).default.PATCH,
+  "purchasing-vendor-prices": async () =>
+    (await import("@/purchasing/vendor-price/list/definition")).default.GET,
+  "purchasing-vendor-score-rules": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/rules/definition")).default.POST,
+  "purchasing-vendors": async () =>
+    (await import("@/purchasing/vendor/list/definition")).default.GET,
+  "purchasing_dashboard_GET": async () =>
+    (await import("@/purchasing/dashboard/definition")).default.GET,
+  "purchasing_order_create_POST": async () =>
+    (await import("@/purchasing/order/create/definition")).default.POST,
+  "purchasing_order_line_add_POST": async () =>
+    (await import("@/purchasing/order/line/add/definition")).default.POST,
+  "purchasing_order_line_remove_POST": async () =>
+    (await import("@/purchasing/order/line/remove/definition")).default.POST,
+  "purchasing_order_list_GET": async () =>
+    (await import("@/purchasing/order/list/definition")).default.GET,
+  "purchasing_order_poId_cancel_POST": async () =>
+    (await import("@/purchasing/order/[poId]/cancel/definition")).default.POST,
+  "purchasing_order_poId_confirm_POST": async () =>
+    (await import("@/purchasing/order/[poId]/confirm/definition")).default.POST,
+  "purchasing_order_poId_convert-to-bill_POST": async () =>
+    (await import("@/purchasing/order/[poId]/convert-to-bill/definition")).default.POST,
+  "purchasing_order_poId_get_GET": async () =>
+    (await import("@/purchasing/order/[poId]/get/definition")).default.GET,
+  "purchasing_order_poId_receive_POST": async () =>
+    (await import("@/purchasing/order/[poId]/receive/definition")).default.POST,
+  "purchasing_order_poId_send_POST": async () =>
+    (await import("@/purchasing/order/[poId]/send/definition")).default.POST,
+  "purchasing_order_poId_update_PATCH": async () =>
+    (await import("@/purchasing/order/[poId]/update/definition")).default.PATCH,
+  "purchasing_sourcing_requisitions_create_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/create/definition")).default.POST,
+  "purchasing_sourcing_requisitions_list_GET": async () =>
+    (await import("@/purchasing/sourcing/requisitions/list/definition")).default.GET,
+  "purchasing_sourcing_requisitions_requisitionId_GET": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/definition")).default.GET,
+  "purchasing_sourcing_requisitions_requisitionId_convert_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/definition")).default.POST,
+  "purchasing_sourcing_requisitions_requisitionId_decide_POST": async () =>
+    (await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/definition")).default.POST,
+  "purchasing_sourcing_rfqs_create_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/create/definition")).default.POST,
+  "purchasing_sourcing_rfqs_list_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/list/definition")).default.GET,
+  "purchasing_sourcing_rfqs_rfqId_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/definition")).default.GET,
+  "purchasing_sourcing_rfqs_rfqId_award_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/award/definition")).default.POST,
+  "purchasing_sourcing_rfqs_rfqId_compare_GET": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/definition")).default.GET,
+  "purchasing_sourcing_rfqs_rfqId_invite_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/definition")).default.POST,
+  "purchasing_sourcing_rfqs_rfqId_quote_POST": async () =>
+    (await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/definition")).default.POST,
+  "purchasing_sourcing_vendor-performance_GET": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/definition")).default.GET,
+  "purchasing_sourcing_vendor-performance_rules_POST": async () =>
+    (await import("@/purchasing/sourcing/vendor-performance/rules/definition")).default.POST,
+  "purchasing_vendor-price_create_POST": async () =>
+    (await import("@/purchasing/vendor-price/create/definition")).default.POST,
+  "purchasing_vendor-price_list_GET": async () =>
+    (await import("@/purchasing/vendor-price/list/definition")).default.GET,
+  "purchasing_vendor-price_priceId_archive_POST": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/archive/definition")).default.POST,
+  "purchasing_vendor-price_priceId_update_PATCH": async () =>
+    (await import("@/purchasing/vendor-price/[priceId]/update/definition")).default.PATCH,
+  "purchasing_vendor_create_POST": async () =>
+    (await import("@/purchasing/vendor/create/definition")).default.POST,
+  "purchasing_vendor_list_GET": async () =>
+    (await import("@/purchasing/vendor/list/definition")).default.GET,
+  "purchasing_vendor_vendorId_deactivate_POST": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/deactivate/definition")).default.POST,
+  "purchasing_vendor_vendorId_get_GET": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/get/definition")).default.GET,
+  "purchasing_vendor_vendorId_mail-bindings_GET": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")).default.GET,
+  "purchasing_vendor_vendorId_mail-bindings_POST": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")).default.POST,
+  "purchasing_vendor_vendorId_mail-bindings_bindingId_DELETE": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")).default.DELETE,
+  "purchasing_vendor_vendorId_mail-bindings_bindingId_PATCH": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")).default.PATCH,
+  "purchasing_vendor_vendorId_update_PATCH": async () =>
+    (await import("@/purchasing/vendor/[vendorId]/update/definition")).default.PATCH,
+  "push": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/definition")).default.POST,
+  "ratio-history": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/definition")).default.GET,
+  "ratio-history-snapshot": async () =>
+    (await import("@/chart-of-accounts/reports/ratio-history/snapshot/definition")).default.POST,
+  "re": async () =>
+    (await import("@/vibe/platforms/web/rebuild/definition")).default.POST,
+  "rebuild": async () =>
+    (await import("@/vibe/platforms/web/rebuild/definition")).default.POST,
+  "record-engagement": async () =>
+    (await import("@/leads/tracking/definition")).default.POST,
+  "record-referral-payout": async () =>
+    (await import("@/referral/admin/payouts/manual/definition")).default.POST,
+  "recurring-invoice-create": async () =>
+    (await import("@/payment/invoice/recurring/create/definition")).default.POST,
+  "recurring-invoice-toggle": async () =>
+    (await import("@/payment/invoice/recurring/[scheduleId]/toggle/definition")).default.POST,
+  "recurring-invoices": async () =>
+    (await import("@/payment/invoice/recurring/list/definition")).default.GET,
+  "recurring-invoices-run": async () =>
+    (await import("@/payment/invoice/recurring/run/definition")).default.POST,
+  "referral-code-bonus": async () =>
+    (await import("@/referral/admin/code-bonus/definition")).default.POST,
+  "referral-code-reassign": async () =>
+    (await import("@/referral/admin/code-reassign/definition")).default.POST,
+  "referral-code-report": async () =>
+    (await import("@/referral/admin/code/definition")).default.GET,
+  "referral-link-create": async () =>
+    (await import("@/referral/links/definition")).default.POST,
+  "referral-links": async () =>
+    (await import("@/referral/links/definition")).default.GET,
+  "referral-overview": async () =>
+    (await import("@/referral/admin/overview/definition")).default.GET,
+  "referral-stats": async () =>
+    (await import("@/referral/stats/definition")).default.GET,
+  "referral_POST": async () =>
+    (await import("@/referral/definition")).default.POST,
+  "referral_admin_code-bonus_POST": async () =>
+    (await import("@/referral/admin/code-bonus/definition")).default.POST,
+  "referral_admin_code-reassign_POST": async () =>
+    (await import("@/referral/admin/code-reassign/definition")).default.POST,
+  "referral_admin_code_GET": async () =>
+    (await import("@/referral/admin/code/definition")).default.GET,
+  "referral_admin_overview_GET": async () =>
+    (await import("@/referral/admin/overview/definition")).default.GET,
+  "referral_admin_payouts_GET": async () =>
+    (await import("@/referral/admin/payouts/definition")).default.GET,
+  "referral_admin_payouts_POST": async () =>
+    (await import("@/referral/admin/payouts/definition")).default.POST,
+  "referral_admin_payouts_manual_POST": async () =>
+    (await import("@/referral/admin/payouts/manual/definition")).default.POST,
+  "referral_codes_list_GET": async () =>
+    (await import("@/referral/codes/list/definition")).default.GET,
+  "referral_data-sources_referrals-codes-created_POST": async () =>
+    (await import("@/referral/data-sources/referrals-codes-created/definition")).default.POST,
+  "referral_data-sources_referrals-conversion-rate_POST": async () =>
+    (await import("@/referral/data-sources/referrals-conversion-rate/definition")).default.POST,
+  "referral_data-sources_referrals-earnings-volume_POST": async () =>
+    (await import("@/referral/data-sources/referrals-earnings-volume/definition")).default.POST,
+  "referral_data-sources_referrals-lead-clicks_POST": async () =>
+    (await import("@/referral/data-sources/referrals-lead-clicks/definition")).default.POST,
+  "referral_data-sources_referrals-payouts_POST": async () =>
+    (await import("@/referral/data-sources/referrals-payouts/definition")).default.POST,
+  "referral_data-sources_referrals-signups_POST": async () =>
+    (await import("@/referral/data-sources/referrals-signups/definition")).default.POST,
+  "referral_earnings_confirm_POST": async () =>
+    (await import("@/referral/earnings/confirm/definition")).default.POST,
+  "referral_earnings_list_GET": async () =>
+    (await import("@/referral/earnings/list/definition")).default.GET,
+  "referral_lead_current_GET": async () =>
+    (await import("@/referral/lead/current/definition")).default.GET,
+  "referral_links_GET": async () =>
+    (await import("@/referral/links/definition")).default.GET,
+  "referral_links_POST": async () =>
+    (await import("@/referral/links/definition")).default.POST,
+  "referral_payout_GET": async () =>
+    (await import("@/referral/payout/definition")).default.GET,
+  "referral_payout_POST": async () =>
+    (await import("@/referral/payout/definition")).default.POST,
+  "referral_stats_GET": async () =>
+    (await import("@/referral/stats/definition")).default.GET,
+  "referrals-codes-created": async () =>
+    (await import("@/referral/data-sources/referrals-codes-created/definition")).default.POST,
+  "referrals-conversion-rate": async () =>
+    (await import("@/referral/data-sources/referrals-conversion-rate/definition")).default.POST,
+  "referrals-earnings-volume": async () =>
+    (await import("@/referral/data-sources/referrals-earnings-volume/definition")).default.POST,
+  "referrals-lead-clicks": async () =>
+    (await import("@/referral/data-sources/referrals-lead-clicks/definition")).default.POST,
+  "referrals-payouts": async () =>
+    (await import("@/referral/data-sources/referrals-payouts/definition")).default.POST,
+  "referrals-signups": async () =>
+    (await import("@/referral/data-sources/referrals-signups/definition")).default.POST,
+  "refusal-index-leaderboard": async () =>
+    (await import("@/vibe/agent/refusal-index/leaderboard/definition")).default.GET,
+  "refusal-index-questions": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/definition")).default.GET,
+  "refusal-index-run": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/start/definition")).default.POST,
+  "refusal-index-runs": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/definition")).default.GET,
+  "remote-connect": async () =>
+    (await import("@/vibe/remote-connection/connect/definition")).default.POST,
+  "remote-connections": async () =>
+    (await import("@/vibe/remote-connection/list/definition")).default.GET,
+  "remote-disconnect": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.DELETE,
+  "remote-event-bridge": async () =>
+    (await import("@/vibe/realtime/remote-event-bridge/definition")).default.POST,
+  "remote-status": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.GET,
+  "rename-instance": async () =>
+    (await import("@/vibe/remote-connection/self/rename/definition")).default.PATCH,
+  "rename-self": async () =>
+    (await import("@/vibe/remote-connection/self/rename/definition")).default.PATCH,
+  "rename-thread": async () =>
+    (await import("@/vibe/agent/chat/threads/rename/definition")).default.PATCH,
+  "report-client-error": async () =>
+    (await import("@/vibe/logger/error-monitor/client-log/definition")).default.POST,
+  "report-web-vitals": async () =>
+    (await import("@/analytics/web-vitals/definition")).default.POST,
+  "resume-stream": async () =>
+    (await import("@/vibe/execute-tool/revival/definition")).default.POST,
+  "resume-when-done": async () =>
+    (await import("@/vibe/execute-tool/call-control/resume-when-done/definition")).default.POST,
+  "revenue-expense-forecast": async () =>
+    (await import("@/finance/ledger-trends/forecast/definition")).default.POST,
+  "revenue-report": async () =>
+    (await import("@/payment/analytics/revenue/definition")).default.GET,
+  "review-api-key-action": async () =>
+    (await import("@/api-keys/review/definition")).default.GET,
+  "revoke-credits": async () =>
+    (await import("@/credits/admin-revoke/definition")).default.POST,
+  "run-ai": async () =>
+    (await import("@/vibe/agent/ai-stream/run/definition")).default.POST,
+  "runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/definition")).default.POST,
+  "s": async () =>
+    (await import("@/vibe/platforms/web/start/definition")).default.POST,
+  "sales-commission-plan": async () =>
+    (await import("@/sales/commission/plan/definition")).default.POST,
+  "sales-commissions": async () =>
+    (await import("@/sales/commission/report/definition")).default.POST,
+  "sales-dashboard": async () =>
+    (await import("@/sales/dashboard/definition")).default.GET,
+  "sales-order": async () =>
+    (await import("@/sales/order/[orderId]/get/definition")).default.GET,
+  "sales-order-cancel": async () =>
+    (await import("@/sales/order/[orderId]/cancel/definition")).default.POST,
+  "sales-order-confirm": async () =>
+    (await import("@/sales/order/[orderId]/confirm/definition")).default.POST,
+  "sales-order-create": async () =>
+    (await import("@/sales/order/create/definition")).default.POST,
+  "sales-order-deliver": async () =>
+    (await import("@/sales/order/[orderId]/deliver/definition")).default.POST,
+  "sales-order-invoice": async () =>
+    (await import("@/sales/order/[orderId]/invoice/definition")).default.POST,
+  "sales-order-line-add": async () =>
+    (await import("@/sales/order/[orderId]/lines/add/definition")).default.POST,
+  "sales-order-line-remove": async () =>
+    (await import("@/sales/order/[orderId]/lines/remove/definition")).default.POST,
+  "sales-order-update": async () =>
+    (await import("@/sales/order/[orderId]/update/definition")).default.PATCH,
+  "sales-orders": async () =>
+    (await import("@/sales/order/list/definition")).default.GET,
+  "sales-pricelist": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/get/definition")).default.GET,
+  "sales-pricelist-archive": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/archive/definition")).default.POST,
+  "sales-pricelist-create": async () =>
+    (await import("@/sales/pricelist/create/definition")).default.POST,
+  "sales-pricelist-item-add": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/add/definition")).default.POST,
+  "sales-pricelist-item-remove": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/definition")).default.POST,
+  "sales-pricelist-update": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/update/definition")).default.PATCH,
+  "sales-pricelists": async () =>
+    (await import("@/sales/pricelist/list/definition")).default.GET,
+  "sales-register": async () =>
+    (await import("@/sales/sale/list/definition")).default.GET,
+  "sales_commission_plan_POST": async () =>
+    (await import("@/sales/commission/plan/definition")).default.POST,
+  "sales_commission_report_POST": async () =>
+    (await import("@/sales/commission/report/definition")).default.POST,
+  "sales_dashboard_GET": async () =>
+    (await import("@/sales/dashboard/definition")).default.GET,
+  "sales_order_create_POST": async () =>
+    (await import("@/sales/order/create/definition")).default.POST,
+  "sales_order_list_GET": async () =>
+    (await import("@/sales/order/list/definition")).default.GET,
+  "sales_order_orderId_cancel_POST": async () =>
+    (await import("@/sales/order/[orderId]/cancel/definition")).default.POST,
+  "sales_order_orderId_confirm_POST": async () =>
+    (await import("@/sales/order/[orderId]/confirm/definition")).default.POST,
+  "sales_order_orderId_deliver_POST": async () =>
+    (await import("@/sales/order/[orderId]/deliver/definition")).default.POST,
+  "sales_order_orderId_get_GET": async () =>
+    (await import("@/sales/order/[orderId]/get/definition")).default.GET,
+  "sales_order_orderId_invoice_POST": async () =>
+    (await import("@/sales/order/[orderId]/invoice/definition")).default.POST,
+  "sales_order_orderId_lines_add_POST": async () =>
+    (await import("@/sales/order/[orderId]/lines/add/definition")).default.POST,
+  "sales_order_orderId_lines_remove_POST": async () =>
+    (await import("@/sales/order/[orderId]/lines/remove/definition")).default.POST,
+  "sales_order_orderId_update_PATCH": async () =>
+    (await import("@/sales/order/[orderId]/update/definition")).default.PATCH,
+  "sales_pricelist_create_POST": async () =>
+    (await import("@/sales/pricelist/create/definition")).default.POST,
+  "sales_pricelist_list_GET": async () =>
+    (await import("@/sales/pricelist/list/definition")).default.GET,
+  "sales_pricelist_pricelistId_archive_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/archive/definition")).default.POST,
+  "sales_pricelist_pricelistId_get_GET": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/get/definition")).default.GET,
+  "sales_pricelist_pricelistId_item_add_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/add/definition")).default.POST,
+  "sales_pricelist_pricelistId_item_itemId_remove_POST": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/definition")).default.POST,
+  "sales_pricelist_pricelistId_update_PATCH": async () =>
+    (await import("@/sales/pricelist/[pricelistId]/update/definition")).default.PATCH,
+  "sales_sale_list_GET": async () =>
+    (await import("@/sales/sale/list/definition")).default.GET,
+  "scale": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/definition")).default.POST,
+  "scale-replicas": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/definition")).default.POST,
+  "self-instance-id": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/definition")).default.GET,
+  "seo_indexnow_POST": async () =>
+    (await import("@/seo/indexnow/definition")).default.POST,
+  "seo_summary_GET": async () =>
+    (await import("@/seo/summary/definition")).default.GET,
+  "sepa-collection": async () =>
+    (await import("@/payment/direct-debit/collection/definition")).default.POST,
+  "sepa-direct-debit": async () =>
+    (await import("@/payment/direct-debit/definition")).default.GET,
+  "sepa-mandate": async () =>
+    (await import("@/payment/direct-debit/mandate/definition")).default.POST,
+  "set-setting": async () =>
+    (await import("@/vibe/env/settings/definition")).default.PATCH,
+  "signup-bounce-sync": async () =>
+    (await import("@/user/public/signup/bounces/definition")).default.POST,
+  "signup-confirm": async () =>
+    (await import("@/user/public/signup/definition")).default.PATCH,
+  "skill-create": async () =>
+    (await import("@/vibe/agent/skills/create/definition")).default.POST,
+  "skill-delete": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.DELETE,
+  "skill-export": async () =>
+    (await import("@/vibe/agent/skills/[id]/export/definition")).default.GET,
+  "skill-get": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.GET,
+  "skill-import": async () =>
+    (await import("@/vibe/agent/skills/import/definition")).default.POST,
+  "skill-import-card": async () =>
+    (await import("@/vibe/agent/skills/import/card/definition")).default.POST,
+  "skill-moderation": async () =>
+    (await import("@/vibe/agent/skills/moderation/definition")).default.GET,
+  "skill-publish": async () =>
+    (await import("@/vibe/agent/skills/[id]/publish/definition")).default.PATCH,
+  "skill-report": async () =>
+    (await import("@/vibe/agent/skills/[id]/report/definition")).default.POST,
+  "skill-update": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.PATCH,
+  "skill-vote": async () =>
+    (await import("@/vibe/agent/skills/[id]/vote/definition")).default.POST,
+  "skills": async () =>
+    (await import("@/vibe/agent/skills/definition")).default.GET,
+  "ssh-connections-list": async () =>
+    (await import("@/ssh/connections/list/definition")).default.GET,
+  "ssh-mount": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.GET,
+  "ssh-mount-create": async () =>
+    (await import("@/ssh/connections/[id]/mounts/create/definition")).default.POST,
+  "ssh-mount-delete": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.DELETE,
+  "ssh-mount-list": async () =>
+    (await import("@/ssh/connections/[id]/mounts/list/definition")).default.GET,
+  "ssh-mount-update": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.PATCH,
+  "ssh_connections_create_POST": async () =>
+    (await import("@/ssh/connections/create/definition")).default.POST,
+  "ssh_connections_id_DELETE": async () =>
+    (await import("@/ssh/connections/[id]/definition")).default.DELETE,
+  "ssh_connections_id_GET": async () =>
+    (await import("@/ssh/connections/[id]/definition")).default.GET,
+  "ssh_connections_id_PATCH": async () =>
+    (await import("@/ssh/connections/[id]/definition")).default.PATCH,
+  "ssh_connections_id_mounts_create_POST": async () =>
+    (await import("@/ssh/connections/[id]/mounts/create/definition")).default.POST,
+  "ssh_connections_id_mounts_list_GET": async () =>
+    (await import("@/ssh/connections/[id]/mounts/list/definition")).default.GET,
+  "ssh_connections_id_mounts_mountId_DELETE": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.DELETE,
+  "ssh_connections_id_mounts_mountId_GET": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.GET,
+  "ssh_connections_id_mounts_mountId_PATCH": async () =>
+    (await import("@/ssh/connections/[id]/mounts/[mountId]/definition")).default.PATCH,
+  "ssh_connections_list_GET": async () =>
+    (await import("@/ssh/connections/list/definition")).default.GET,
+  "ssh_linux_users_create_POST": async () =>
+    (await import("@/ssh/linux/users/create/definition")).default.POST,
+  "ssh_linux_users_list_GET": async () =>
+    (await import("@/ssh/linux/users/list/definition")).default.GET,
+  "ssh_linux_users_username_DELETE": async () =>
+    (await import("@/ssh/linux/users/[username]/definition")).default.DELETE,
+  "stage": async () =>
+    (await import("@/vibe/tooling/vibe-stage/definition")).default.POST,
+  "stale-run-reaper": async () =>
+    (await import("@/vibe/agent/ai-stream/stale-runs/definition")).default.POST,
+  "start": async () =>
+    (await import("@/vibe/platforms/web/start/definition")).default.POST,
+  "status": async () =>
+    (await import("@/status/definition")).default.GET,
+  "status-incident-create": async () =>
+    (await import("@/status/incidents/definition")).default.POST,
+  "status-incident-update": async () =>
+    (await import("@/status/incidents/[incidentId]/definition")).default.POST,
+  "status-probe": async () =>
+    (await import("@/status/probe/definition")).default.POST,
+  "status_GET": async () =>
+    (await import("@/status/definition")).default.GET,
+  "status_incidents_POST": async () =>
+    (await import("@/status/incidents/definition")).default.POST,
+  "status_incidents_incidentId_POST": async () =>
+    (await import("@/status/incidents/[incidentId]/definition")).default.POST,
+  "status_probe_POST": async () =>
+    (await import("@/status/probe/definition")).default.POST,
+  "storage-cost": async () =>
+    (await import("@/finance/storage-usage/definition")).default.POST,
+  "storage-purge": async () =>
+    (await import("@/vibe/agent/chat/storage/storage-purge/definition")).default.POST,
+  "storage-usage": async () =>
+    (await import("@/finance/storage-usage/definition")).default.POST,
+  "stripe-prices-ensure": async () =>
+    (await import("@/payment/stripe-prices/definition")).default.POST,
+  "studio-defaults": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/definition")).default.GET,
+  "studio-defaults-save": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/definition")).default.POST,
+  "subagent-run": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "subscribe": async () =>
+    (await import("@/newsletter/subscribe/definition")).default.POST,
+  "subscription-admin-list": async () =>
+    (await import("@/subscription/admin/list/definition")).default.GET,
+  "subscription-admin-purchases": async () =>
+    (await import("@/subscription/admin/purchases/definition")).default.GET,
+  "subscription-admin-referrals": async () =>
+    (await import("@/subscription/admin/referrals/definition")).default.GET,
+  "subscription-admin-stats": async () =>
+    (await import("@/subscription/admin/stats/definition")).default.GET,
+  "subscription-cancel": async () =>
+    (await import("@/subscription/cancel/definition")).default.DELETE,
+  "subscription-dashboard": async () =>
+    (await import("@/subscription/dashboard/definition")).default.GET,
+  "subscription-provider-switch": async () =>
+    (await import("@/subscription/provider-switch/definition")).default.GET,
+  "subscription-provider-switch-notify": async () =>
+    (await import("@/subscription/provider-switch/notify/definition")).default.POST,
+  "subscription-provider-switch-start": async () =>
+    (await import("@/subscription/provider-switch/definition")).default.POST,
+  "subscription-sync-stripe": async () =>
+    (await import("@/subscription/admin/sync-stripe/definition")).default.POST,
+  "subscription-update": async () =>
+    (await import("@/subscription/update/definition")).default.PUT,
+  "subscription_GET": async () =>
+    (await import("@/subscription/definition")).default.GET,
+  "subscription_admin_list_GET": async () =>
+    (await import("@/subscription/admin/list/definition")).default.GET,
+  "subscription_admin_purchases_GET": async () =>
+    (await import("@/subscription/admin/purchases/definition")).default.GET,
+  "subscription_admin_referrals_GET": async () =>
+    (await import("@/subscription/admin/referrals/definition")).default.GET,
+  "subscription_admin_referrals_POST": async () =>
+    (await import("@/subscription/admin/referrals/definition")).default.POST,
+  "subscription_admin_stats_GET": async () =>
+    (await import("@/subscription/admin/stats/definition")).default.GET,
+  "subscription_admin_sync-stripe_POST": async () =>
+    (await import("@/subscription/admin/sync-stripe/definition")).default.POST,
+  "subscription_cancel_DELETE": async () =>
+    (await import("@/subscription/cancel/definition")).default.DELETE,
+  "subscription_company_companyId_get_GET": async () =>
+    (await import("@/subscription/company/[companyId]/get/definition")).default.GET,
+  "subscription_company_companyId_list_GET": async () =>
+    (await import("@/subscription/company/[companyId]/list/definition")).default.GET,
+  "subscription_create_POST": async () =>
+    (await import("@/subscription/create/definition")).default.POST,
+  "subscription_dashboard_GET": async () =>
+    (await import("@/subscription/dashboard/definition")).default.GET,
+  "subscription_data-sources_subscriptions-active_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-active/definition")).default.POST,
+  "subscription_data-sources_subscriptions-cancelled_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-cancelled/definition")).default.POST,
+  "subscription_data-sources_subscriptions-churned_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-churned/definition")).default.POST,
+  "subscription_data-sources_subscriptions-mrr_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-mrr/definition")).default.POST,
+  "subscription_data-sources_subscriptions-new_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-new/definition")).default.POST,
+  "subscription_data-sources_subscriptions-payment-failed_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-payment-failed/definition")).default.POST,
+  "subscription_data-sources_subscriptions-trialing_POST": async () =>
+    (await import("@/subscription/data-sources/subscriptions-trialing/definition")).default.POST,
+  "subscription_provider-reconcile_POST": async () =>
+    (await import("@/subscription/provider-reconcile/definition")).default.POST,
+  "subscription_provider-switch_GET": async () =>
+    (await import("@/subscription/provider-switch/definition")).default.GET,
+  "subscription_provider-switch_POST": async () =>
+    (await import("@/subscription/provider-switch/definition")).default.POST,
+  "subscription_provider-switch_notify_POST": async () =>
+    (await import("@/subscription/provider-switch/notify/definition")).default.POST,
+  "subscription_update_PUT": async () =>
+    (await import("@/subscription/update/definition")).default.PUT,
+  "subscription_yearly-credits_POST": async () =>
+    (await import("@/subscription/yearly-credits/definition")).default.POST,
+  "subscription_yearly-credits_backfill_POST": async () =>
+    (await import("@/subscription/yearly-credits/backfill/definition")).default.POST,
+  "subscriptions-active": async () =>
+    (await import("@/subscription/data-sources/subscriptions-active/definition")).default.POST,
+  "subscriptions-cancelled": async () =>
+    (await import("@/subscription/data-sources/subscriptions-cancelled/definition")).default.POST,
+  "subscriptions-churned": async () =>
+    (await import("@/subscription/data-sources/subscriptions-churned/definition")).default.POST,
+  "subscriptions-mrr": async () =>
+    (await import("@/subscription/data-sources/subscriptions-mrr/definition")).default.POST,
+  "subscriptions-new": async () =>
+    (await import("@/subscription/data-sources/subscriptions-new/definition")).default.POST,
+  "subscriptions-payment-failed": async () =>
+    (await import("@/subscription/data-sources/subscriptions-payment-failed/definition")).default.POST,
+  "subscriptions-trialing": async () =>
+    (await import("@/subscription/data-sources/subscriptions-trialing/definition")).default.POST,
+  "supplier-costs-run": async () =>
+    (await import("@/finance/supplier-evidence/automation/definition")).default.POST,
+  "supplier-document-review-detail": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")).default.GET,
+  "supplier-document-review-inbox": async () =>
+    (await import("@/finance/supplier-evidence/review/list/definition")).default.GET,
+  "supplier-document-review-intake": async () =>
+    (await import("@/finance/supplier-evidence/review/intake/definition")).default.POST,
+  "supplier-document-review-resolve": async () =>
+    (await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")).default.POST,
+  "supplier-evidence": async () =>
+    (await import("@/finance/supplier-evidence/definition")).default.GET,
+  "supplier-evidence-record": async () =>
+    (await import("@/finance/supplier-evidence/definition")).default.POST,
+  "supplier-invoice-upload": async () =>
+    (await import("@/finance/supplier-evidence/upload/definition")).default.POST,
+  "support-thread": async () =>
+    (await import("@/contact/thread-attachment/definition")).default.GET,
+  "support-thread-cleanup": async () =>
+    (await import("@/contact/thread-attachment/cleanup/definition")).default.POST,
+  "support-ticket": async () =>
+    (await import("@/contact/tickets/[ticketId]/definition")).default.GET,
+  "support-ticket-admin": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/definition")).default.GET,
+  "support-ticket-admin-reply": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/reply/definition")).default.POST,
+  "support-ticket-admin-update": async () =>
+    (await import("@/contact/tickets/admin/[ticketId]/definition")).default.PATCH,
+  "support-ticket-reply": async () =>
+    (await import("@/contact/tickets/[ticketId]/reply/definition")).default.POST,
+  "support-ticket-resolve": async () =>
+    (await import("@/contact/tickets/[ticketId]/resolve/definition")).default.POST,
+  "support-tickets": async () =>
+    (await import("@/contact/tickets/list/definition")).default.GET,
+  "support-tickets-admin": async () =>
+    (await import("@/contact/tickets/admin/list/definition")).default.GET,
+  "support-tickets-auto-resolve": async () =>
+    (await import("@/contact/tickets/auto-resolve/definition")).default.POST,
+  "support-tickets-mail-intake": async () =>
+    (await import("@/contact/tickets/mail-intake/definition")).default.POST,
+  "support-tickets-mail-sync": async () =>
+    (await import("@/contact/tickets/mail-sync/definition")).default.POST,
+  "sync": async () =>
+    (await import("@/vibe/remote-connection/sync/definition")).default.POST,
+  "system-mail-inbox": async () =>
+    (await import("@/messenger/system-mailbox/inbox/definition")).default.GET,
+  "system-mail-read": async () =>
+    (await import("@/messenger/system-mailbox/message/definition")).default.GET,
+  "system-mail-report": async () =>
+    (await import("@/messenger/system-mailbox/report/definition")).default.POST,
+  "system-mail-send": async () =>
+    (await import("@/messenger/system-mailbox/send/definition")).default.POST,
+  "system-prompt-debug": async () =>
+    (await import("@/vibe/agent/ai-stream/system-prompt/debug/definition")).default.GET,
+  "system-settings": async () =>
+    (await import("@/vibe/env/settings/definition")).default.GET,
+  "system-status": async () =>
+    (await import("@/status/definition")).default.GET,
+  "task-budget-cap-set": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/definition")).default.POST,
+  "task-budget-caps": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/definition")).default.GET,
+  "task-cancel": async () =>
+    (await import("@/vibe/tasks/watchdog/cancel/definition")).default.POST,
+  "task-execute": async () =>
+    (await import("@/vibe/tasks/execute/definition")).default.POST,
+  "task-health": async () =>
+    (await import("@/vibe/tasks/watchdog/health/definition")).default.GET,
+  "task-health-series": async () =>
+    (await import("@/vibe/tasks/watchdog/data-sources/task-health/definition")).default.POST,
+  "task-list": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.GET,
+  "task-queue": async () =>
+    (await import("@/vibe/tasks/cron/queue/definition")).default.GET,
+  "task-runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/definition")).default.POST,
+  "task-watchdog-sweep": async () =>
+    (await import("@/vibe/tasks/watchdog/sweep/definition")).default.POST,
+  "tasks": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.GET,
+  "tasks:cron:stats": async () =>
+    (await import("@/vibe/tasks/cron/stats/definition")).default.GET,
+  "tax-advances": async () =>
+    (await import("@/tax/advanced/advances/definition")).default.POST,
+  "tax-calendar": async () =>
+    (await import("@/tax/calendar/definition")).default.GET,
+  "tax-capital-goods-vat": async () =>
+    (await import("@/tax/advanced/capital-goods/definition")).default.POST,
+  "tax-compliance": async () =>
+    (await import("@/tax/compliance/definition")).default.GET,
+  "tax-ec-sales": async () =>
+    (await import("@/tax/ec-sales/definition")).default.GET,
+  "tax-ec-sales-xml": async () =>
+    (await import("@/tax/ec-sales/definition")).default.POST,
+  "tax-filing-action": async () =>
+    (await import("@/tax/filings/definition")).default.PATCH,
+  "tax-filing-draft": async () =>
+    (await import("@/tax/filings/definition")).default.POST,
+  "tax-filing-receipt": async () =>
+    (await import("@/tax/filings/original/definition")).default.GET,
+  "tax-filings": async () =>
+    (await import("@/tax/filings/definition")).default.GET,
+  "tax-income-return": async () =>
+    (await import("@/tax/income-return/definition")).default.POST,
+  "tax-oss": async () =>
+    (await import("@/tax/international/oss/definition")).default.POST,
+  "tax-rate-list": async () =>
+    (await import("@/tax/rate/list/definition")).default.GET,
+  "tax-record-add": async () =>
+    (await import("@/tax-records/definition")).default.POST,
+  "tax-record-method": async () =>
+    (await import("@/tax-records/method/definition")).default.POST,
+  "tax-records": async () =>
+    (await import("@/tax-records/definition")).default.GET,
+  "tax-records_GET": async () =>
+    (await import("@/tax-records/definition")).default.GET,
+  "tax-records_POST": async () =>
+    (await import("@/tax-records/definition")).default.POST,
+  "tax-records_method_POST": async () =>
+    (await import("@/tax-records/method/definition")).default.POST,
+  "tax-vat-coefficient": async () =>
+    (await import("@/tax/advanced/vat-coefficient/definition")).default.POST,
+  "tax-vat-return": async () =>
+    (await import("@/tax/vat-return/definition")).default.GET,
+  "tax-withholding": async () =>
+    (await import("@/tax/international/withholding/list/definition")).default.GET,
+  "tax-withholding-create": async () =>
+    (await import("@/tax/international/withholding/create/definition")).default.POST,
+  "tax_advanced_advances_POST": async () =>
+    (await import("@/tax/advanced/advances/definition")).default.POST,
+  "tax_advanced_capital-goods_POST": async () =>
+    (await import("@/tax/advanced/capital-goods/definition")).default.POST,
+  "tax_advanced_vat-coefficient_POST": async () =>
+    (await import("@/tax/advanced/vat-coefficient/definition")).default.POST,
+  "tax_calendar_GET": async () =>
+    (await import("@/tax/calendar/definition")).default.GET,
+  "tax_compliance_GET": async () =>
+    (await import("@/tax/compliance/definition")).default.GET,
+  "tax_ec-sales_GET": async () =>
+    (await import("@/tax/ec-sales/definition")).default.GET,
+  "tax_ec-sales_POST": async () =>
+    (await import("@/tax/ec-sales/definition")).default.POST,
+  "tax_filings_GET": async () =>
+    (await import("@/tax/filings/definition")).default.GET,
+  "tax_filings_PATCH": async () =>
+    (await import("@/tax/filings/definition")).default.PATCH,
+  "tax_filings_POST": async () =>
+    (await import("@/tax/filings/definition")).default.POST,
+  "tax_filings_original_GET": async () =>
+    (await import("@/tax/filings/original/definition")).default.GET,
+  "tax_income-return_POST": async () =>
+    (await import("@/tax/income-return/definition")).default.POST,
+  "tax_international_oss_POST": async () =>
+    (await import("@/tax/international/oss/definition")).default.POST,
+  "tax_international_withholding_create_POST": async () =>
+    (await import("@/tax/international/withholding/create/definition")).default.POST,
+  "tax_international_withholding_list_GET": async () =>
+    (await import("@/tax/international/withholding/list/definition")).default.GET,
+  "tax_international_withholding_recordId_remit_POST": async () =>
+    (await import("@/tax/international/withholding/[recordId]/remit/definition")).default.POST,
+  "tax_rate_create_POST": async () =>
+    (await import("@/tax/rate/create/definition")).default.POST,
+  "tax_rate_list_GET": async () =>
+    (await import("@/tax/rate/list/definition")).default.GET,
+  "tax_rate_rateId_delete_POST": async () =>
+    (await import("@/tax/rate/[rateId]/delete/definition")).default.POST,
+  "tax_rate_rateId_update_PATCH": async () =>
+    (await import("@/tax/rate/[rateId]/update/definition")).default.PATCH,
+  "tax_regime_GET": async () =>
+    (await import("@/tax/regime/definition")).default.GET,
+  "tax_regime_POST": async () =>
+    (await import("@/tax/regime/definition")).default.POST,
+  "tax_report_GET": async () =>
+    (await import("@/tax/report/definition")).default.GET,
+  "tax_vat-return_GET": async () =>
+    (await import("@/tax/vat-return/definition")).default.GET,
+  "text-to-speech": async () =>
+    (await import("@/vibe/agent/text-to-speech/definition")).default.POST,
+  "thread-export": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/export/definition")).default.GET,
+  "thread-files": async () =>
+    (await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/definition")).default.GET,
+  "thread-media-list": async () =>
+    (await import("@/vibe/agent/chat/threads/media/definition")).default.GET,
+  "thread-messages": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")).default.GET,
+  "thread-orphan-sweep": async () =>
+    (await import("@/vibe/agent/chat/storage/thread-orphan-sweep/definition")).default.POST,
+  "thread-report": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/report/definition")).default.POST,
+  "thread-share-links": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")).default.GET,
+  "timesheets": async () =>
+    (await import("@/projects/timesheet/list/definition")).default.GET,
+  "tool-help": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "tools:list": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "track-click": async () =>
+    (await import("@/leads/tracking/definition")).default.GET,
+  "track-engagement": async () =>
+    (await import("@/leads/tracking/definition")).default.POST,
+  "transcribe_audio": async () =>
+    (await import("@/vibe/agent/speech-to-text/definition")).default.POST,
+  "travel-order-create": async () =>
+    (await import("@/expenses/travel/orders/create/definition")).default.POST,
+  "travel-orders": async () =>
+    (await import("@/expenses/travel/orders/list/definition")).default.GET,
+  "treasury-debt-create": async () =>
+    (await import("@/finance/treasury/debt/create/definition")).default.POST,
+  "treasury-debt-list": async () =>
+    (await import("@/finance/treasury/debt/list/definition")).default.GET,
+  "treasury-debt-post-instalment": async () =>
+    (await import("@/finance/treasury/debt/[facilityId]/post-instalment/definition")).default.POST,
+  "two-factor": async () =>
+    (await import("@/user/private/me/two-factor/definition")).default.POST,
+  "unbottled-login": async () =>
+    (await import("@/vibe/env/settings/definition")).default.POST,
+  "uncensored-consent": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.GET,
+  "uncensored-consent-agree": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.POST,
+  "uncensored-consent-withdraw": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.DELETE,
+  "unified-runner": async () =>
+    (await import("@/vibe/tasks/unified-runner/definition")).default.POST,
+  "unsubscribe": async () =>
+    (await import("@/newsletter/unsubscribe/definition")).default.POST,
+  "update-error-log": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/definition")).default.PATCH,
+  "update-subscription": async () =>
+    (await import("@/subscription/update/definition")).default.PUT,
+  "upscale_image": async () =>
+    (await import("@/vibe/agent/image-upscale/definition")).default.POST,
+  "user-delete": async () =>
+    (await import("@/users/user/[id]/definition")).default.DELETE,
+  "user-export": async () =>
+    (await import("@/user/private/me/export/definition")).default.GET,
+  "user-me": async () =>
+    (await import("@/user/private/me/definition")).default.GET,
+  "user-role-add": async () =>
+    (await import("@/users/user/[id]/roles/definition")).default.POST,
+  "user-role-remove": async () =>
+    (await import("@/users/user/[id]/roles/definition")).default.DELETE,
+  "user-sessions": async () =>
+    (await import("@/user/private/sessions/definition")).default.GET,
+  "user-update": async () =>
+    (await import("@/users/user/[id]/definition")).default.PUT,
+  "user-view": async () =>
+    (await import("@/users/user/[id]/definition")).default.GET,
+  "user_data-sources_users-active-total_POST": async () =>
+    (await import("@/user/data-sources/users-active-total/definition")).default.POST,
+  "user_data-sources_users-banned_POST": async () =>
+    (await import("@/user/data-sources/users-banned/definition")).default.POST,
+  "user_data-sources_users-email-verified_POST": async () =>
+    (await import("@/user/data-sources/users-email-verified/definition")).default.POST,
+  "user_data-sources_users-login-attempts-failed_POST": async () =>
+    (await import("@/user/data-sources/users-login-attempts-failed/definition")).default.POST,
+  "user_data-sources_users-login-attempts-total_POST": async () =>
+    (await import("@/user/data-sources/users-login-attempts-total/definition")).default.POST,
+  "user_data-sources_users-marketing-consent_POST": async () =>
+    (await import("@/user/data-sources/users-marketing-consent/definition")).default.POST,
+  "user_data-sources_users-registered_POST": async () =>
+    (await import("@/user/data-sources/users-registered/definition")).default.POST,
+  "user_data-sources_users-two-fa-enabled_POST": async () =>
+    (await import("@/user/data-sources/users-two-fa-enabled/definition")).default.POST,
+  "user_data-sources_users-with-stripe_POST": async () =>
+    (await import("@/user/data-sources/users-with-stripe/definition")).default.POST,
+  "user_private_logout_POST": async () =>
+    (await import("@/user/private/logout/definition")).default.POST,
+  "user_private_me_DELETE": async () =>
+    (await import("@/user/private/me/definition")).default.DELETE,
+  "user_private_me_GET": async () =>
+    (await import("@/user/private/me/definition")).default.GET,
+  "user_private_me_POST": async () =>
+    (await import("@/user/private/me/definition")).default.POST,
+  "user_private_me_addresses_GET": async () =>
+    (await import("@/user/private/me/addresses/definition")).default.GET,
+  "user_private_me_addresses_POST": async () =>
+    (await import("@/user/private/me/addresses/definition")).default.POST,
+  "user_private_me_addresses_addressId_DELETE": async () =>
+    (await import("@/user/private/me/addresses/[addressId]/definition")).default.DELETE,
+  "user_private_me_addresses_addressId_PATCH": async () =>
+    (await import("@/user/private/me/addresses/[addressId]/definition")).default.PATCH,
+  "user_private_me_avatar_DELETE": async () =>
+    (await import("@/user/private/me/avatar/definition")).default.DELETE,
+  "user_private_me_avatar_POST": async () =>
+    (await import("@/user/private/me/avatar/definition")).default.POST,
+  "user_private_me_export_GET": async () =>
+    (await import("@/user/private/me/export/definition")).default.GET,
+  "user_private_me_password_POST": async () =>
+    (await import("@/user/private/me/password/definition")).default.POST,
+  "user_private_me_two-factor_POST": async () =>
+    (await import("@/user/private/me/two-factor/definition")).default.POST,
+  "user_private_sessions_GET": async () =>
+    (await import("@/user/private/sessions/definition")).default.GET,
+  "user_private_sessions_POST": async () =>
+    (await import("@/user/private/sessions/definition")).default.POST,
+  "user_private_sessions_id_DELETE": async () =>
+    (await import("@/user/private/sessions/[id]/definition")).default.DELETE,
+  "user_public_creator_userId_GET": async () =>
+    (await import("@/user/public/creator/[userId]/definition")).default.GET,
+  "user_public_login_POST": async () =>
+    (await import("@/user/public/login/definition")).default.POST,
+  "user_public_login_options_GET": async () =>
+    (await import("@/user/public/login/options/definition")).default.GET,
+  "user_public_reset-password_confirm_POST": async () =>
+    (await import("@/user/public/reset-password/confirm/definition")).default.POST,
+  "user_public_reset-password_request_POST": async () =>
+    (await import("@/user/public/reset-password/request/definition")).default.POST,
+  "user_public_reset-password_validate_GET": async () =>
+    (await import("@/user/public/reset-password/validate/definition")).default.GET,
+  "user_public_signup_PATCH": async () =>
+    (await import("@/user/public/signup/definition")).default.PATCH,
+  "user_public_signup_POST": async () =>
+    (await import("@/user/public/signup/definition")).default.POST,
+  "user_public_signup_bounces_POST": async () =>
+    (await import("@/user/public/signup/bounces/definition")).default.POST,
+  "user_public_verify-email_POST": async () =>
+    (await import("@/user/public/verify-email/definition")).default.POST,
+  "user_session-cleanup_POST": async () =>
+    (await import("@/user/session-cleanup/definition")).default.POST,
+  "user_signup-reminder_POST": async () =>
+    (await import("@/user/signup-reminder/definition")).default.POST,
+  "user_verify-email-reminder_POST": async () =>
+    (await import("@/user/verify-email-reminder/definition")).default.POST,
+  "users-active-total": async () =>
+    (await import("@/user/data-sources/users-active-total/definition")).default.POST,
+  "users-admin-summary": async () =>
+    (await import("@/users/summary/definition")).default.GET,
+  "users-banned": async () =>
+    (await import("@/user/data-sources/users-banned/definition")).default.POST,
+  "users-create": async () =>
+    (await import("@/users/create/definition")).default.POST,
+  "users-email-verified": async () =>
+    (await import("@/user/data-sources/users-email-verified/definition")).default.POST,
+  "users-list": async () =>
+    (await import("@/users/list/definition")).default.GET,
+  "users-login-attempts-failed": async () =>
+    (await import("@/user/data-sources/users-login-attempts-failed/definition")).default.POST,
+  "users-login-attempts-total": async () =>
+    (await import("@/user/data-sources/users-login-attempts-total/definition")).default.POST,
+  "users-marketing-consent": async () =>
+    (await import("@/user/data-sources/users-marketing-consent/definition")).default.POST,
+  "users-registered": async () =>
+    (await import("@/user/data-sources/users-registered/definition")).default.POST,
+  "users-stats": async () =>
+    (await import("@/users/stats/definition")).default.GET,
+  "users-two-fa-enabled": async () =>
+    (await import("@/user/data-sources/users-two-fa-enabled/definition")).default.POST,
+  "users-view": async () =>
+    (await import("@/users/view/definition")).default.GET,
+  "users-with-stripe": async () =>
+    (await import("@/user/data-sources/users-with-stripe/definition")).default.POST,
+  "users_create_POST": async () =>
+    (await import("@/users/create/definition")).default.POST,
+  "users_list_GET": async () =>
+    (await import("@/users/list/definition")).default.GET,
+  "users_stats_GET": async () =>
+    (await import("@/users/stats/definition")).default.GET,
+  "users_summary_GET": async () =>
+    (await import("@/users/summary/definition")).default.GET,
+  "users_user_id_DELETE": async () =>
+    (await import("@/users/user/[id]/definition")).default.DELETE,
+  "users_user_id_GET": async () =>
+    (await import("@/users/user/[id]/definition")).default.GET,
+  "users_user_id_PUT": async () =>
+    (await import("@/users/user/[id]/definition")).default.PUT,
+  "users_user_id_roles_DELETE": async () =>
+    (await import("@/users/user/[id]/roles/definition")).default.DELETE,
+  "users_user_id_roles_POST": async () =>
+    (await import("@/users/user/[id]/roles/definition")).default.POST,
+  "users_view_GET": async () =>
+    (await import("@/users/view/definition")).default.GET,
+  "v1-audio-speech": async () =>
+    (await import("@/v1/audio/speech/definition")).default.POST,
+  "v1-audio-transcriptions": async () =>
+    (await import("@/v1/audio/transcriptions/definition")).default.POST,
+  "v1-audio-translations": async () =>
+    (await import("@/v1/audio/translations/definition")).default.POST,
+  "v1-chat-completions": async () =>
+    (await import("@/v1/chat/completions/definition")).default.POST,
+  "v1-embeddings": async () =>
+    (await import("@/v1/embeddings/definition")).default.POST,
+  "v1-images-edits": async () =>
+    (await import("@/v1/images/edits/definition")).default.POST,
+  "v1-images-generations": async () =>
+    (await import("@/v1/images/generations/definition")).default.POST,
+  "v1-media-file": async () =>
+    (await import("@/v1/media/[threadId]/[filename]/definition")).default.GET,
+  "v1-messages": async () =>
+    (await import("@/v1/messages/definition")).default.POST,
+  "v1-messages-count-tokens": async () =>
+    (await import("@/v1/messages/[action]/definition")).default.POST,
+  "v1-models": async () =>
+    (await import("@/v1/models/definition")).default.GET,
+  "v1-music": async () =>
+    (await import("@/v1/music/definition")).default.POST,
+  "v1-music-content": async () =>
+    (await import("@/v1/music/[id]/content/definition")).default.GET,
+  "v1-music-job": async () =>
+    (await import("@/v1/music/[id]/definition")).default.GET,
+  "v1-request-outcomes": async () =>
+    (await import("@/analytics/api-reliability/definition")).default.GET,
+  "v1-responses": async () =>
+    (await import("@/v1/responses/definition")).default.POST,
+  "v1-video": async () =>
+    (await import("@/v1/videos/[id]/definition")).default.GET,
+  "v1-video-content": async () =>
+    (await import("@/v1/videos/[id]/content/definition")).default.GET,
+  "v1-videos": async () =>
+    (await import("@/v1/videos/definition")).default.POST,
+  "v1_audio_speech_POST": async () =>
+    (await import("@/v1/audio/speech/definition")).default.POST,
+  "v1_audio_transcriptions_POST": async () =>
+    (await import("@/v1/audio/transcriptions/definition")).default.POST,
+  "v1_audio_translations_POST": async () =>
+    (await import("@/v1/audio/translations/definition")).default.POST,
+  "v1_chat_completions_POST": async () =>
+    (await import("@/v1/chat/completions/definition")).default.POST,
+  "v1_embeddings_POST": async () =>
+    (await import("@/v1/embeddings/definition")).default.POST,
+  "v1_images_edits_POST": async () =>
+    (await import("@/v1/images/edits/definition")).default.POST,
+  "v1_images_generations_POST": async () =>
+    (await import("@/v1/images/generations/definition")).default.POST,
+  "v1_media_threadId_filename_GET": async () =>
+    (await import("@/v1/media/[threadId]/[filename]/definition")).default.GET,
+  "v1_messages_POST": async () =>
+    (await import("@/v1/messages/definition")).default.POST,
+  "v1_messages_action_POST": async () =>
+    (await import("@/v1/messages/[action]/definition")).default.POST,
+  "v1_models_GET": async () =>
+    (await import("@/v1/models/definition")).default.GET,
+  "v1_music_POST": async () =>
+    (await import("@/v1/music/definition")).default.POST,
+  "v1_music_id_GET": async () =>
+    (await import("@/v1/music/[id]/definition")).default.GET,
+  "v1_music_id_content_GET": async () =>
+    (await import("@/v1/music/[id]/content/definition")).default.GET,
+  "v1_responses_POST": async () =>
+    (await import("@/v1/responses/definition")).default.POST,
+  "v1_videos_POST": async () =>
+    (await import("@/v1/videos/definition")).default.POST,
+  "v1_videos_id_GET": async () =>
+    (await import("@/v1/videos/[id]/definition")).default.GET,
+  "v1_videos_id_content_GET": async () =>
+    (await import("@/v1/videos/[id]/content/definition")).default.GET,
+  "vehicle-logbook": async () =>
+    (await import("@/expenses/travel/logbook/list/definition")).default.GET,
+  "vehicle-trip-add": async () =>
+    (await import("@/expenses/travel/logbook/add/definition")).default.POST,
+  "vendor-credit-allocate": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/allocate/definition")).default.POST,
+  "vendor-credit-allocation-reverse": async () =>
+    (await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/definition")).default.POST,
+  "vendor-credit-create": async () =>
+    (await import("@/payment/vendor-credit/create/definition")).default.POST,
+  "vendor-credit-get": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/get/definition")).default.GET,
+  "vendor-credit-line-add": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/add/definition")).default.POST,
+  "vendor-credit-line-remove": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/definition")).default.POST,
+  "vendor-credit-notes": async () =>
+    (await import("@/payment/vendor-credit/list/definition")).default.GET,
+  "vendor-credit-post": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/post/definition")).default.POST,
+  "vendor-credit-refund": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/refund/definition")).default.POST,
+  "vendor-credit-update": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/update/definition")).default.PATCH,
+  "vendor-credit-void": async () =>
+    (await import("@/payment/vendor-credit/[creditNoteId]/void/definition")).default.POST,
+  "verify-credit-grant": async () =>
+    (await import("@/credits/admin-add/definition")).default.GET,
+  "verify-email": async () =>
+    (await import("@/user/public/verify-email/definition")).default.POST,
+  "vibe-frame-mount": async () =>
+    (await import("@/vibe/platforms/vibe-frame/mount/definition")).default.POST,
+  "vibe-sense-bollinger": async () =>
+    (await import("@/analytics/indicators/bollinger/definition")).default.POST,
+  "vibe-sense-clamp": async () =>
+    (await import("@/analytics/indicators/clamp/definition")).default.POST,
+  "vibe-sense-delta": async () =>
+    (await import("@/analytics/indicators/delta/definition")).default.POST,
+  "vibe-sense-ema": async () =>
+    (await import("@/analytics/indicators/ema/definition")).default.POST,
+  "vibe-sense-evaluator-and": async () =>
+    (await import("@/analytics/evaluators/and/definition")).default.POST,
+  "vibe-sense-evaluator-crossover": async () =>
+    (await import("@/analytics/evaluators/crossover/definition")).default.POST,
+  "vibe-sense-evaluator-drop": async () =>
+    (await import("@/analytics/evaluators/drop/definition")).default.POST,
+  "vibe-sense-evaluator-not": async () =>
+    (await import("@/analytics/evaluators/not/definition")).default.POST,
+  "vibe-sense-evaluator-or": async () =>
+    (await import("@/analytics/evaluators/or/definition")).default.POST,
+  "vibe-sense-evaluator-script": async () =>
+    (await import("@/analytics/evaluators/script/definition")).default.POST,
+  "vibe-sense-evaluator-threshold": async () =>
+    (await import("@/analytics/evaluators/threshold/definition")).default.POST,
+  "vibe-sense-graphs": async () =>
+    (await import("@/vibe/dataflow/graphs/definition")).default.GET,
+  "vibe-sense-macd": async () =>
+    (await import("@/analytics/indicators/macd/definition")).default.POST,
+  "vibe-sense-rsi": async () =>
+    (await import("@/analytics/indicators/rsi/definition")).default.POST,
+  "vibe-sense-run-config": async () =>
+    (await import("@/vibe/dataflow/run-config/definition")).default.POST,
+  "vibe-sense-transformer-field-pick": async () =>
+    (await import("@/analytics/transformers/field-pick/definition")).default.POST,
+  "vibe-sense-transformer-json-path": async () =>
+    (await import("@/analytics/transformers/json-path/definition")).default.POST,
+  "vibe-sense-transformer-merge": async () =>
+    (await import("@/analytics/transformers/merge/definition")).default.POST,
+  "vibe-sense-transformer-ratio": async () =>
+    (await import("@/analytics/transformers/ratio/definition")).default.POST,
+  "vibe-sense-transformer-script": async () =>
+    (await import("@/analytics/transformers/script/definition")).default.POST,
+  "vibe-sense-window-avg": async () =>
+    (await import("@/analytics/indicators/window-avg/definition")).default.POST,
+  "vibe-sense-window-max": async () =>
+    (await import("@/analytics/indicators/window-max/definition")).default.POST,
+  "vibe-sense-window-min": async () =>
+    (await import("@/analytics/indicators/window-min/definition")).default.POST,
+  "vibe-sense-window-sum": async () =>
+    (await import("@/analytics/indicators/window-sum/definition")).default.POST,
+  "vibe_agent_ai-stream_cancel_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/cancel/definition")).default.POST,
+  "vibe_agent_ai-stream_provider-costs_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/provider-costs/definition")).default.POST,
+  "vibe_agent_ai-stream_run_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/run/definition")).default.POST,
+  "vibe_agent_ai-stream_stale-runs_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/stale-runs/definition")).default.POST,
+  "vibe_agent_ai-stream_stream_POST": async () =>
+    (await import("@/vibe/agent/ai-stream/stream/definition")).default.POST,
+  "vibe_agent_ai-stream_system-prompt_debug_GET": async () =>
+    (await import("@/vibe/agent/ai-stream/system-prompt/debug/definition")).default.GET,
+  "vibe_agent_ai-stream_ws-provider_models_GET": async () =>
+    (await import("@/vibe/agent/ai-stream/ws-provider/models/definition")).default.GET,
+  "vibe_agent_audio-concat_POST": async () =>
+    (await import("@/vibe/agent/audio-concat/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-downvotes-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-errors-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-errors-total/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-memories-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-memories-created/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-messages-by-ai_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-messages-by-user_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-messages-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-total/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-messages-with-attachments_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-share-links-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-share-links-created/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-threads-active-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-threads-created_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-threads-created/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-tool-calls-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-unique-users_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-unique-users/definition")).default.POST,
+  "vibe_agent_chat_data-sources_chat-upvotes-total_POST": async () =>
+    (await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/definition")).default.POST,
+  "vibe_agent_chat_folder-contents_rootFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")).default.GET,
+  "vibe_agent_chat_folders_rootFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")).default.GET,
+  "vibe_agent_chat_folders_rootFolderId_create_POST": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/create/definition")).default.POST,
+  "vibe_agent_chat_folders_rootFolderId_root-permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/definition")).default.GET,
+  "vibe_agent_chat_folders_subfolders_subFolderId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")).default.DELETE,
+  "vibe_agent_chat_folders_subfolders_subFolderId_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")).default.GET,
+  "vibe_agent_chat_folders_subfolders_subFolderId_move_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/definition")).default.PATCH,
+  "vibe_agent_chat_folders_subfolders_subFolderId_permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/definition")).default.GET,
+  "vibe_agent_chat_folders_subfolders_subFolderId_permissions_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/definition")).default.PATCH,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_GET": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")).default.GET,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")).default.PATCH,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_files_POST": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/definition")).default.POST,
+  "vibe_agent_chat_folders_subfolders_subFolderId_project_files_fileId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/definition")).default.DELETE,
+  "vibe_agent_chat_folders_subfolders_subFolderId_rename_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/definition")).default.PATCH,
+  "vibe_agent_chat_folders_subfolders_subFolderId_update_PATCH": async () =>
+    (await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/definition")).default.PATCH,
+  "vibe_agent_chat_moderation_GET": async () =>
+    (await import("@/vibe/agent/chat/moderation/definition")).default.GET,
+  "vibe_agent_chat_moderation_PATCH": async () =>
+    (await import("@/vibe/agent/chat/moderation/definition")).default.PATCH,
+  "vibe_agent_chat_public-feed_GET": async () =>
+    (await import("@/vibe/agent/chat/public-feed/definition")).default.GET,
+  "vibe_agent_chat_public-feed_post_POST": async () =>
+    (await import("@/vibe/agent/chat/public-feed/post/definition")).default.POST,
+  "vibe_agent_chat_settings_GET": async () =>
+    (await import("@/vibe/agent/chat/settings/definition")).default.GET,
+  "vibe_agent_chat_settings_POST": async () =>
+    (await import("@/vibe/agent/chat/settings/definition")).default.POST,
+  "vibe_agent_chat_storage_guest-media-cleanup_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/guest-media-cleanup/definition")).default.POST,
+  "vibe_agent_chat_storage_storage-purge_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/storage-purge/definition")).default.POST,
+  "vibe_agent_chat_storage_thread-orphan-sweep_POST": async () =>
+    (await import("@/vibe/agent/chat/storage/thread-orphan-sweep/definition")).default.POST,
+  "vibe_agent_chat_threads_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/definition")).default.GET,
+  "vibe_agent_chat_threads_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/definition")).default.POST,
+  "vibe_agent_chat_threads_files_threadId_filename_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/definition")).default.GET,
+  "vibe_agent_chat_threads_import_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/import/definition")).default.POST,
+  "vibe_agent_chat_threads_media_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/media/definition")).default.GET,
+  "vibe_agent_chat_threads_rename_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/rename/definition")).default.PATCH,
+  "vibe_agent_chat_threads_search-messages_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/search-messages/definition")).default.GET,
+  "vibe_agent_chat_threads_search-threads_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/search-threads/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/definition")).default.DELETE,
+  "vibe_agent_chat_threads_threadId_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/definition")).default.PATCH,
+  "vibe_agent_chat_threads_threadId_export_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/export/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_messages_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_messages_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")).default.POST,
+  "vibe_agent_chat_threads_threadId_messages_messageId_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")).default.DELETE,
+  "vibe_agent_chat_threads_threadId_messages_messageId_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_messages_messageId_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")).default.PATCH,
+  "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/vote/definition")).default.POST,
+  "vibe_agent_chat_threads_threadId_messages_path_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/path/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_messages_search_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/messages/search/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_permissions_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/permissions/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_permissions_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/permissions/definition")).default.PATCH,
+  "vibe_agent_chat_threads_threadId_report_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/report/definition")).default.POST,
+  "vibe_agent_chat_threads_threadId_share-links_DELETE": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")).default.DELETE,
+  "vibe_agent_chat_threads_threadId_share-links_GET": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")).default.GET,
+  "vibe_agent_chat_threads_threadId_share-links_PATCH": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")).default.PATCH,
+  "vibe_agent_chat_threads_threadId_share-links_POST": async () =>
+    (await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")).default.POST,
+  "vibe_agent_coding-agent_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/definition")).default.POST,
+  "vibe_agent_coding-agent_follow_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/follow/definition")).default.POST,
+  "vibe_agent_coding-agent_interrupt_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/interrupt/definition")).default.POST,
+  "vibe_agent_coding-agent_list_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/list/definition")).default.POST,
+  "vibe_agent_coding-agent_say_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/say/definition")).default.POST,
+  "vibe_agent_coding-agent_usage_POST": async () =>
+    (await import("@/vibe/agent/coding-agent/usage/definition")).default.POST,
+  "vibe_agent_cortex_delete_DELETE": async () =>
+    (await import("@/vibe/agent/cortex/delete/definition")).default.DELETE,
+  "vibe_agent_cortex_edit_PATCH": async () =>
+    (await import("@/vibe/agent/cortex/edit/definition")).default.PATCH,
+  "vibe_agent_cortex_embeddings_backfill_POST": async () =>
+    (await import("@/vibe/agent/cortex/embeddings/backfill/definition")).default.POST,
+  "vibe_agent_cortex_exec_POST": async () =>
+    (await import("@/vibe/agent/cortex/exec/definition")).default.POST,
+  "vibe_agent_cortex_list_GET": async () =>
+    (await import("@/vibe/agent/cortex/list/definition")).default.GET,
+  "vibe_agent_cortex_mkdir_POST": async () =>
+    (await import("@/vibe/agent/cortex/mkdir/definition")).default.POST,
+  "vibe_agent_cortex_move_POST": async () =>
+    (await import("@/vibe/agent/cortex/move/definition")).default.POST,
+  "vibe_agent_cortex_read_GET": async () =>
+    (await import("@/vibe/agent/cortex/read/definition")).default.GET,
+  "vibe_agent_cortex_revert_POST": async () =>
+    (await import("@/vibe/agent/cortex/revert/definition")).default.POST,
+  "vibe_agent_cortex_revisions_GET": async () =>
+    (await import("@/vibe/agent/cortex/revisions/definition")).default.GET,
+  "vibe_agent_cortex_revisions_restore_POST": async () =>
+    (await import("@/vibe/agent/cortex/revisions/restore/definition")).default.POST,
+  "vibe_agent_cortex_revisions_view_GET": async () =>
+    (await import("@/vibe/agent/cortex/revisions/view/definition")).default.GET,
+  "vibe_agent_cortex_save-media_POST": async () =>
+    (await import("@/vibe/agent/cortex/save-media/definition")).default.POST,
+  "vibe_agent_cortex_search_GET": async () =>
+    (await import("@/vibe/agent/cortex/search/definition")).default.GET,
+  "vibe_agent_cortex_terminals_GET": async () =>
+    (await import("@/vibe/agent/cortex/terminals/definition")).default.GET,
+  "vibe_agent_cortex_tree_GET": async () =>
+    (await import("@/vibe/agent/cortex/tree/definition")).default.GET,
+  "vibe_agent_cortex_write_POST": async () =>
+    (await import("@/vibe/agent/cortex/write/definition")).default.POST,
+  "vibe_agent_describe-audio_POST": async () =>
+    (await import("@/vibe/agent/describe-audio/definition")).default.POST,
+  "vibe_agent_describe-image_POST": async () =>
+    (await import("@/vibe/agent/describe-image/definition")).default.POST,
+  "vibe_agent_describe-video_POST": async () =>
+    (await import("@/vibe/agent/describe-video/definition")).default.POST,
+  "vibe_agent_fetch-url-content_GET": async () =>
+    (await import("@/vibe/agent/fetch-url-content/definition")).default.GET,
+  "vibe_agent_fetch-url-content_cleanup_POST": async () =>
+    (await import("@/vibe/agent/fetch-url-content/cleanup/definition")).default.POST,
+  "vibe_agent_image-audio-video_POST": async () =>
+    (await import("@/vibe/agent/image-audio-video/definition")).default.POST,
+  "vibe_agent_image-concat_POST": async () =>
+    (await import("@/vibe/agent/image-concat/definition")).default.POST,
+  "vibe_agent_image-crop_POST": async () =>
+    (await import("@/vibe/agent/image-crop/definition")).default.POST,
+  "vibe_agent_image-generation_POST": async () =>
+    (await import("@/vibe/agent/image-generation/definition")).default.POST,
+  "vibe_agent_image-upscale_POST": async () =>
+    (await import("@/vibe/agent/image-upscale/definition")).default.POST,
+  "vibe_agent_media-studio_defaults_GET": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/definition")).default.GET,
+  "vibe_agent_media-studio_defaults_POST": async () =>
+    (await import("@/vibe/agent/media-studio/defaults/definition")).default.POST,
+  "vibe_agent_media-studio_history_DELETE": async () =>
+    (await import("@/vibe/agent/media-studio/history/definition")).default.DELETE,
+  "vibe_agent_media-studio_history_GET": async () =>
+    (await import("@/vibe/agent/media-studio/history/definition")).default.GET,
+  "vibe_agent_models_list_GET": async () =>
+    (await import("@/vibe/agent/models/list/definition")).default.GET,
+  "vibe_agent_models_model-catalog-scan_GET": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/definition")).default.GET,
+  "vibe_agent_models_model-catalog-scan_POST": async () =>
+    (await import("@/vibe/agent/models/model-catalog-scan/definition")).default.POST,
+  "vibe_agent_models_uncensored-consent_DELETE": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.DELETE,
+  "vibe_agent_models_uncensored-consent_GET": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.GET,
+  "vibe_agent_models_uncensored-consent_POST": async () =>
+    (await import("@/vibe/agent/models/uncensored-consent/definition")).default.POST,
+  "vibe_agent_music-generation_POST": async () =>
+    (await import("@/vibe/agent/music-generation/definition")).default.POST,
+  "vibe_agent_refusal-index_leaderboard_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/leaderboard/definition")).default.GET,
+  "vibe_agent_refusal-index_model_modelId_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/model/[modelId]/definition")).default.GET,
+  "vibe_agent_refusal-index_questions_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/definition")).default.GET,
+  "vibe_agent_refusal-index_questions_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/definition")).default.POST,
+  "vibe_agent_refusal-index_questions_id_DELETE": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/[id]/definition")).default.DELETE,
+  "vibe_agent_refusal-index_questions_id_PATCH": async () =>
+    (await import("@/vibe/agent/refusal-index/questions/[id]/definition")).default.PATCH,
+  "vibe_agent_refusal-index_runs_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/definition")).default.GET,
+  "vibe_agent_refusal-index_runs_id_GET": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/[id]/definition")).default.GET,
+  "vibe_agent_refusal-index_runs_start_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/runs/start/definition")).default.POST,
+  "vibe_agent_refusal-index_samples_POST": async () =>
+    (await import("@/vibe/agent/refusal-index/samples/definition")).default.POST,
+  "vibe_agent_skills_GET": async () =>
+    (await import("@/vibe/agent/skills/definition")).default.GET,
+  "vibe_agent_skills_create_POST": async () =>
+    (await import("@/vibe/agent/skills/create/definition")).default.POST,
+  "vibe_agent_skills_favorites_GET": async () =>
+    (await import("@/vibe/agent/skills/favorites/definition")).default.GET,
+  "vibe_agent_skills_favorites_create_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/create/definition")).default.POST,
+  "vibe_agent_skills_favorites_delete-batch_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/delete-batch/definition")).default.POST,
+  "vibe_agent_skills_favorites_id_DELETE": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.DELETE,
+  "vibe_agent_skills_favorites_id_GET": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.GET,
+  "vibe_agent_skills_favorites_id_PATCH": async () =>
+    (await import("@/vibe/agent/skills/favorites/[id]/definition")).default.PATCH,
+  "vibe_agent_skills_favorites_reorder_POST": async () =>
+    (await import("@/vibe/agent/skills/favorites/reorder/definition")).default.POST,
+  "vibe_agent_skills_id_DELETE": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.DELETE,
+  "vibe_agent_skills_id_GET": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.GET,
+  "vibe_agent_skills_id_PATCH": async () =>
+    (await import("@/vibe/agent/skills/[id]/definition")).default.PATCH,
+  "vibe_agent_skills_id_export_GET": async () =>
+    (await import("@/vibe/agent/skills/[id]/export/definition")).default.GET,
+  "vibe_agent_skills_id_publish_PATCH": async () =>
+    (await import("@/vibe/agent/skills/[id]/publish/definition")).default.PATCH,
+  "vibe_agent_skills_id_report_POST": async () =>
+    (await import("@/vibe/agent/skills/[id]/report/definition")).default.POST,
+  "vibe_agent_skills_id_vote_POST": async () =>
+    (await import("@/vibe/agent/skills/[id]/vote/definition")).default.POST,
+  "vibe_agent_skills_import_POST": async () =>
+    (await import("@/vibe/agent/skills/import/definition")).default.POST,
+  "vibe_agent_skills_import_card_POST": async () =>
+    (await import("@/vibe/agent/skills/import/card/definition")).default.POST,
+  "vibe_agent_skills_moderation_GET": async () =>
+    (await import("@/vibe/agent/skills/moderation/definition")).default.GET,
+  "vibe_agent_skills_moderation_PATCH": async () =>
+    (await import("@/vibe/agent/skills/moderation/definition")).default.PATCH,
+  "vibe_agent_sound-effects_POST": async () =>
+    (await import("@/vibe/agent/sound-effects/definition")).default.POST,
+  "vibe_agent_speech-to-text_POST": async () =>
+    (await import("@/vibe/agent/speech-to-text/definition")).default.POST,
+  "vibe_agent_summary_GET": async () =>
+    (await import("@/vibe/agent/summary/definition")).default.GET,
+  "vibe_agent_text-to-speech_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/definition")).default.POST,
+  "vibe_agent_text-to-speech_voices_GET": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/definition")).default.GET,
+  "vibe_agent_text-to-speech_voices_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/definition")).default.POST,
+  "vibe_agent_text-to-speech_voices_id_DELETE": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/definition")).default.DELETE,
+  "vibe_agent_text-to-speech_voices_id_PATCH": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/definition")).default.PATCH,
+  "vibe_agent_text-to-speech_voices_id_block_POST": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/block/definition")).default.POST,
+  "vibe_agent_video-concat_POST": async () =>
+    (await import("@/vibe/agent/video-concat/definition")).default.POST,
+  "vibe_agent_video-generation_POST": async () =>
+    (await import("@/vibe/agent/video-generation/definition")).default.POST,
+  "vibe_agent_view-image_POST": async () =>
+    (await import("@/vibe/agent/view-image/definition")).default.POST,
+  "vibe_agent_web-search_GET": async () =>
+    (await import("@/vibe/agent/web-search/definition")).default.GET,
+  "vibe_agent_web-search_brave_GET": async () =>
+    (await import("@/vibe/agent/web-search/brave/definition")).default.GET,
+  "vibe_agent_web-search_kagi_GET": async () =>
+    (await import("@/vibe/agent/web-search/kagi/definition")).default.GET,
+  "vibe_agent_web-search_mojeek_GET": async () =>
+    (await import("@/vibe/agent/web-search/mojeek/definition")).default.GET,
+  "vibe_agent_web-search_yep_GET": async () =>
+    (await import("@/vibe/agent/web-search/yep/definition")).default.GET,
+  "vibe_database_generate_POST": async () =>
+    (await import("@/vibe/database/generate/definition")).default.POST,
+  "vibe_database_health_POST": async () =>
+    (await import("@/vibe/database/health/definition")).default.POST,
+  "vibe_database_migrate_POST": async () =>
+    (await import("@/vibe/database/migrate/definition")).default.POST,
+  "vibe_database_ping_POST": async () =>
+    (await import("@/vibe/database/ping/definition")).default.POST,
+  "vibe_dataflow_cleanup_POST": async () =>
+    (await import("@/vibe/dataflow/cleanup/definition")).default.POST,
+  "vibe_dataflow_graphs_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/definition")).default.GET,
+  "vibe_dataflow_graphs_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/definition")).default.POST,
+  "vibe_dataflow_graphs_id_archive_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/archive/definition")).default.POST,
+  "vibe_dataflow_graphs_id_backtest_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/backtest/definition")).default.POST,
+  "vibe_dataflow_graphs_id_data_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/data/definition")).default.GET,
+  "vibe_dataflow_graphs_id_delete_DELETE": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/delete/definition")).default.DELETE,
+  "vibe_dataflow_graphs_id_edit_PUT": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/edit/definition")).default.PUT,
+  "vibe_dataflow_graphs_id_promote_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/promote/definition")).default.POST,
+  "vibe_dataflow_graphs_id_trigger_POST": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/trigger/definition")).default.POST,
+  "vibe_dataflow_graphs_id_versions_GET": async () =>
+    (await import("@/vibe/dataflow/graphs/[id]/versions/definition")).default.GET,
+  "vibe_dataflow_run-config_POST": async () =>
+    (await import("@/vibe/dataflow/run-config/definition")).default.POST,
+  "vibe_env_settings_GET": async () =>
+    (await import("@/vibe/env/settings/definition")).default.GET,
+  "vibe_env_settings_PATCH": async () =>
+    (await import("@/vibe/env/settings/definition")).default.PATCH,
+  "vibe_env_settings_POST": async () =>
+    (await import("@/vibe/env/settings/definition")).default.POST,
+  "vibe_env_settings_generate-key_GET": async () =>
+    (await import("@/vibe/env/settings/generate-key/definition")).default.GET,
+  "vibe_execute-tool_POST": async () =>
+    (await import("@/vibe/execute-tool/definition")).default.POST,
+  "vibe_execute-tool_await-task_POST": async () =>
+    (await import("@/vibe/execute-tool/await-task/definition")).default.POST,
+  "vibe_execute-tool_call-control_cancel_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/cancel/definition")).default.POST,
+  "vibe_execute-tool_call-control_detach_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/detach/definition")).default.POST,
+  "vibe_execute-tool_call-control_resume-when-done_POST": async () =>
+    (await import("@/vibe/execute-tool/call-control/resume-when-done/definition")).default.POST,
+  "vibe_execute-tool_complete_POST": async () =>
+    (await import("@/vibe/execute-tool/complete/definition")).default.POST,
+  "vibe_execute-tool_revival_POST": async () =>
+    (await import("@/vibe/execute-tool/revival/definition")).default.POST,
+  "vibe_help-tool_GET": async () =>
+    (await import("@/vibe/help-tool/definition")).default.GET,
+  "vibe_logger_error-monitor_cleanup_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/cleanup/definition")).default.POST,
+  "vibe_logger_error-monitor_client-log_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/client-log/definition")).default.POST,
+  "vibe_logger_error-monitor_data-sources_error-logs-series_POST": async () =>
+    (await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/definition")).default.POST,
+  "vibe_logger_error-monitor_logs_GET": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/definition")).default.GET,
+  "vibe_logger_error-monitor_logs_PATCH": async () =>
+    (await import("@/vibe/logger/error-monitor/logs/definition")).default.PATCH,
+  "vibe_logger_operations-summary_GET": async () =>
+    (await import("@/vibe/logger/operations-summary/definition")).default.GET,
+  "vibe_platforms_electron_build_POST": async () =>
+    (await import("@/vibe/platforms/electron/build/definition")).default.POST,
+  "vibe_platforms_electron_start_POST": async () =>
+    (await import("@/vibe/platforms/electron/start/definition")).default.POST,
+  "vibe_platforms_headless-client_POST": async () =>
+    (await import("@/vibe/platforms/headless-client/definition")).default.POST,
+  "vibe_platforms_mcp_serve_POST": async () =>
+    (await import("@/vibe/platforms/mcp/serve/definition")).default.POST,
+  "vibe_platforms_vibe-frame_mount_POST": async () =>
+    (await import("@/vibe/platforms/vibe-frame/mount/definition")).default.POST,
+  "vibe_platforms_web_build_POST": async () =>
+    (await import("@/vibe/platforms/web/build/definition")).default.POST,
+  "vibe_platforms_web_health_GET": async () =>
+    (await import("@/vibe/platforms/web/health/definition")).default.GET,
+  "vibe_platforms_web_rebuild_POST": async () =>
+    (await import("@/vibe/platforms/web/rebuild/definition")).default.POST,
+  "vibe_platforms_web_start_POST": async () =>
+    (await import("@/vibe/platforms/web/start/definition")).default.POST,
+  "vibe_realtime_remote-event-bridge_POST": async () =>
+    (await import("@/vibe/realtime/remote-event-bridge/definition")).default.POST,
+  "vibe_remote-connection_connect-reverse_POST": async () =>
+    (await import("@/vibe/remote-connection/connect-reverse/definition")).default.POST,
+  "vibe_remote-connection_connect-reverse_update_PATCH": async () =>
+    (await import("@/vibe/remote-connection/connect-reverse/update/definition")).default.PATCH,
+  "vibe_remote-connection_connect_POST": async () =>
+    (await import("@/vibe/remote-connection/connect/definition")).default.POST,
+  "vibe_remote-connection_instanceId_DELETE": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.DELETE,
+  "vibe_remote-connection_instanceId_GET": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.GET,
+  "vibe_remote-connection_instanceId_PATCH": async () =>
+    (await import("@/vibe/remote-connection/[instanceId]/definition")).default.PATCH,
+  "vibe_remote-connection_list_GET": async () =>
+    (await import("@/vibe/remote-connection/list/definition")).default.GET,
+  "vibe_remote-connection_self_instanceId_GET": async () =>
+    (await import("@/vibe/remote-connection/self/instanceId/definition")).default.GET,
+  "vibe_remote-connection_self_rename_PATCH": async () =>
+    (await import("@/vibe/remote-connection/self/rename/definition")).default.PATCH,
+  "vibe_remote-connection_sync_POST": async () =>
+    (await import("@/vibe/remote-connection/sync/definition")).default.POST,
+  "vibe_remote-connection_sync_providers_GET": async () =>
+    (await import("@/vibe/remote-connection/sync/providers/definition")).default.GET,
+  "vibe_tasks_cron_bulk_POST": async () =>
+    (await import("@/vibe/tasks/cron/bulk/definition")).default.POST,
+  "vibe_tasks_cron_history_GET": async () =>
+    (await import("@/vibe/tasks/cron/history/definition")).default.GET,
+  "vibe_tasks_cron_id_DELETE": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.DELETE,
+  "vibe_tasks_cron_id_GET": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.GET,
+  "vibe_tasks_cron_id_PUT": async () =>
+    (await import("@/vibe/tasks/cron/[id]/definition")).default.PUT,
+  "vibe_tasks_cron_queue_GET": async () =>
+    (await import("@/vibe/tasks/cron/queue/definition")).default.GET,
+  "vibe_tasks_cron_stats_GET": async () =>
+    (await import("@/vibe/tasks/cron/stats/definition")).default.GET,
+  "vibe_tasks_cron_tasks_GET": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.GET,
+  "vibe_tasks_cron_tasks_POST": async () =>
+    (await import("@/vibe/tasks/cron/tasks/definition")).default.POST,
+  "vibe_tasks_data-sources_cron-executions-failed_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-failed/definition")).default.POST,
+  "vibe_tasks_data-sources_cron-executions-succeeded_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-succeeded/definition")).default.POST,
+  "vibe_tasks_data-sources_cron-executions-total_POST": async () =>
+    (await import("@/vibe/tasks/data-sources/cron-executions-total/definition")).default.POST,
+  "vibe_tasks_execute_POST": async () =>
+    (await import("@/vibe/tasks/execute/definition")).default.POST,
+  "vibe_tasks_pulse_execute_POST": async () =>
+    (await import("@/vibe/tasks/pulse/execute/definition")).default.POST,
+  "vibe_tasks_pulse_history_GET": async () =>
+    (await import("@/vibe/tasks/pulse/history/definition")).default.GET,
+  "vibe_tasks_pulse_status_GET": async () =>
+    (await import("@/vibe/tasks/pulse/status/definition")).default.GET,
+  "vibe_tasks_unified-runner_POST": async () =>
+    (await import("@/vibe/tasks/unified-runner/definition")).default.POST,
+  "vibe_tasks_watchdog_budget-caps_GET": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/definition")).default.GET,
+  "vibe_tasks_watchdog_budget-caps_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/budget-caps/definition")).default.POST,
+  "vibe_tasks_watchdog_cancel_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/cancel/definition")).default.POST,
+  "vibe_tasks_watchdog_data-sources_task-health_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/data-sources/task-health/definition")).default.POST,
+  "vibe_tasks_watchdog_health_GET": async () =>
+    (await import("@/vibe/tasks/watchdog/health/definition")).default.GET,
+  "vibe_tasks_watchdog_sweep_POST": async () =>
+    (await import("@/vibe/tasks/watchdog/sweep/definition")).default.POST,
+  "vibe_tooling_builder_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/definition")).default.POST,
+  "vibe_tooling_check_POST": async () =>
+    (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition")).default.POST,
+  "vibe_tooling_infra_cluster_status_GET": async () =>
+    (await import("@/vibe/tooling/infra/cluster/status/definition")).default.GET,
+  "vibe_tooling_infra_deploy_preview_POST": async () =>
+    (await import("@/vibe/tooling/infra/deploy/preview/definition")).default.POST,
+  "vibe_tooling_infra_deploy_push_POST": async () =>
+    (await import("@/vibe/tooling/infra/deploy/push/definition")).default.POST,
+  "vibe_tooling_infra_scale_replicas_POST": async () =>
+    (await import("@/vibe/tooling/infra/scale/replicas/definition")).default.POST,
+  "vibe_tooling_vibe-stage_POST": async () =>
+    (await import("@/vibe/tooling/vibe-stage/definition")).default.POST,
+  "video-concat": async () =>
+    (await import("@/vibe/agent/video-concat/definition")).default.POST,
+  "voice-block": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/block/definition")).default.POST,
+  "voice-delete": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/definition")).default.DELETE,
+  "voice-update": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/[id]/definition")).default.PATCH,
+  "voice-upload": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/definition")).default.POST,
+  "voices": async () =>
+    (await import("@/vibe/agent/text-to-speech/voices/definition")).default.GET,
+  "wait-for-task": async () =>
+    (await import("@/vibe/execute-tool/await-task/definition")).default.POST,
+  "web-search": async () =>
+    (await import("@/vibe/agent/web-search/definition")).default.GET,
+  "web-vitals": async () =>
+    (await import("@/analytics/web-vitals/definition")).default.GET,
+  "whop-catalog-sync": async () =>
+    (await import("@/payment/whop-catalog/definition")).default.POST,
+  "workspace-attention": async () =>
+    (await import("@/companies/attention/definition")).default.GET,
+  "yearly-credits-backfill": async () =>
+    (await import("@/subscription/yearly-credits/backfill/definition")).default.POST,
+  "yearly-credits-grant": async () =>
+    (await import("@/subscription/yearly-credits/definition")).default.POST,
+  "yep-search": async () =>
+    (await import("@/vibe/agent/web-search/yep/definition")).default.GET,
+};
+
 async function importEndpoint(
   path: string,
 ): Promise<CreateApiEndpointAny | null> {
-  switch (path) {
-    case "2fa":
-      return (await import("@/user/private/me/two-factor/definition")).default
-        .POST;
-    case "abuse-report":
-      return (await import("@/leads/analytics/abuse/definition")).default.GET;
-    case "accounting-dashboard":
-      return (await import("@/chart-of-accounts/dashboard/definition")).default
-        .GET;
-    case "accounting-firm-dashboard":
-      return (await import("@/companies/clients/definition")).default.GET;
-    case "accounting-import-apply":
-      return (await import("@/finance/accounting-import/apply/definition"))
-        .default.POST;
-    case "accounting-import-review":
-      return (await import("@/finance/accounting-import/definition")).default
-        .POST;
-    case "acquisition-report":
-      return (await import("@/leads/analytics/acquisition/definition")).default
-        .GET;
-    case "agent-chat-threads":
-      return (await import("@/vibe/agent/chat/threads/definition")).default.GET;
-    case "agent-interrupt":
-      return (await import("@/vibe/agent/coding-agent/interrupt/definition"))
-        .default.POST;
-    case "agent-list":
-      return (await import("@/vibe/agent/coding-agent/list/definition")).default
-        .POST;
-    case "agent-run":
-      return (await import("@/vibe/agent/ai-stream/run/definition")).default
-        .POST;
-    case "agent-say":
-      return (await import("@/vibe/agent/coding-agent/say/definition")).default
-        .POST;
-    case "agent-search-messages":
-      return (
-        await import("@/vibe/agent/chat/threads/search-messages/definition")
-      ).default.GET;
-    case "agent-search-threads":
-      return (
-        await import("@/vibe/agent/chat/threads/search-threads/definition")
-      ).default.GET;
-    case "agent-status":
-      return (await import("@/vibe/agent/coding-agent/list/definition")).default
-        .POST;
-    case "agent-view-image":
-      return (await import("@/vibe/agent/view-image/definition")).default.POST;
-    case "ai-admin-summary":
-      return (await import("@/vibe/agent/summary/definition")).default.GET;
-    case "ai-run":
-      return (await import("@/vibe/agent/ai-stream/run/definition")).default
-        .POST;
-    case "ai-stream":
-      return (await import("@/vibe/agent/ai-stream/stream/definition")).default
-        .POST;
-    case "ai-tools":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "analytics_api-reliability_GET":
-      return (await import("@/analytics/api-reliability/definition")).default
-        .GET;
-    case "analytics_api-reliability_cleanup_POST":
-      return (await import("@/analytics/api-reliability/cleanup/definition"))
-        .default.POST;
-    case "analytics_api-reliability_provider-cap-alert_POST":
-      return (
-        await import("@/analytics/api-reliability/provider-cap-alert/definition")
-      ).default.POST;
-    case "analytics_business_overview_GET":
-      return (await import("@/analytics/business/overview/definition")).default
-        .GET;
-    case "analytics_business_summary_GET":
-      return (await import("@/analytics/business/summary/definition")).default
-        .GET;
-    case "analytics_evaluators_and_POST":
-      return (await import("@/analytics/evaluators/and/definition")).default
-        .POST;
-    case "analytics_evaluators_crossover_POST":
-      return (await import("@/analytics/evaluators/crossover/definition"))
-        .default.POST;
-    case "analytics_evaluators_drop_POST":
-      return (await import("@/analytics/evaluators/drop/definition")).default
-        .POST;
-    case "analytics_evaluators_not_POST":
-      return (await import("@/analytics/evaluators/not/definition")).default
-        .POST;
-    case "analytics_evaluators_or_POST":
-      return (await import("@/analytics/evaluators/or/definition")).default
-        .POST;
-    case "analytics_evaluators_script_POST":
-      return (await import("@/analytics/evaluators/script/definition")).default
-        .POST;
-    case "analytics_evaluators_threshold_POST":
-      return (await import("@/analytics/evaluators/threshold/definition"))
-        .default.POST;
-    case "analytics_indicators_bollinger_POST":
-      return (await import("@/analytics/indicators/bollinger/definition"))
-        .default.POST;
-    case "analytics_indicators_clamp_POST":
-      return (await import("@/analytics/indicators/clamp/definition")).default
-        .POST;
-    case "analytics_indicators_delta_POST":
-      return (await import("@/analytics/indicators/delta/definition")).default
-        .POST;
-    case "analytics_indicators_ema_POST":
-      return (await import("@/analytics/indicators/ema/definition")).default
-        .POST;
-    case "analytics_indicators_macd_POST":
-      return (await import("@/analytics/indicators/macd/definition")).default
-        .POST;
-    case "analytics_indicators_rsi_POST":
-      return (await import("@/analytics/indicators/rsi/definition")).default
-        .POST;
-    case "analytics_indicators_window-avg_POST":
-      return (await import("@/analytics/indicators/window-avg/definition"))
-        .default.POST;
-    case "analytics_indicators_window-max_POST":
-      return (await import("@/analytics/indicators/window-max/definition"))
-        .default.POST;
-    case "analytics_indicators_window-min_POST":
-      return (await import("@/analytics/indicators/window-min/definition"))
-        .default.POST;
-    case "analytics_indicators_window-sum_POST":
-      return (await import("@/analytics/indicators/window-sum/definition"))
-        .default.POST;
-    case "analytics_transformers_field-pick_POST":
-      return (await import("@/analytics/transformers/field-pick/definition"))
-        .default.POST;
-    case "analytics_transformers_json-path_POST":
-      return (await import("@/analytics/transformers/json-path/definition"))
-        .default.POST;
-    case "analytics_transformers_merge_POST":
-      return (await import("@/analytics/transformers/merge/definition")).default
-        .POST;
-    case "analytics_transformers_ratio_POST":
-      return (await import("@/analytics/transformers/ratio/definition")).default
-        .POST;
-    case "analytics_transformers_script_POST":
-      return (await import("@/analytics/transformers/script/definition"))
-        .default.POST;
-    case "analytics_web-vitals_GET":
-      return (await import("@/analytics/web-vitals/definition")).default.GET;
-    case "analytics_web-vitals_POST":
-      return (await import("@/analytics/web-vitals/definition")).default.POST;
-    case "anti-farming-report":
-      return (await import("@/credits/anti-farming/report/definition")).default
-        .GET;
-    case "antigravity":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "api-keys":
-      return (await import("@/api-keys/definition")).default.GET;
-    case "api-keys_GET":
-      return (await import("@/api-keys/definition")).default.GET;
-    case "api-keys_POST":
-      return (await import("@/api-keys/definition")).default.POST;
-    case "api-keys_id_DELETE":
-      return (await import("@/api-keys/[id]/definition")).default.DELETE;
-    case "api-keys_id_PATCH":
-      return (await import("@/api-keys/[id]/definition")).default.PATCH;
-    case "api-keys_review_GET":
-      return (await import("@/api-keys/review/definition")).default.GET;
-    case "api-keys_unlock_GET":
-      return (await import("@/api-keys/unlock/definition")).default.GET;
-    case "api-keys_unlock_POST":
-      return (await import("@/api-keys/unlock/definition")).default.POST;
-    case "api-keys_unlock_appeal_POST":
-      return (await import("@/api-keys/unlock/appeal/definition")).default.POST;
-    case "api-keys_unlock_review_GET":
-      return (await import("@/api-keys/unlock/review/definition")).default.GET;
-    case "api-keys_unlock_review_POST":
-      return (await import("@/api-keys/unlock/review/definition")).default.POST;
-    case "api-reliability":
-      return (await import("@/analytics/api-reliability/definition")).default
-        .GET;
-    case "api-reliability-cleanup":
-      return (await import("@/analytics/api-reliability/cleanup/definition"))
-        .default.POST;
-    case "api-unlock":
-      return (await import("@/api-keys/unlock/definition")).default.GET;
-    case "api-unlock-appeal":
-      return (await import("@/api-keys/unlock/appeal/definition")).default.POST;
-    case "api-unlock-decide":
-      return (await import("@/api-keys/unlock/review/definition")).default.POST;
-    case "api-unlock-review":
-      return (await import("@/api-keys/unlock/review/definition")).default.GET;
-    case "api-unlock-submit":
-      return (await import("@/api-keys/unlock/definition")).default.POST;
-    case "archive-legal-hold":
-      return (await import("@/finance/document-archive/hold/definition"))
-        .default.POST;
-    case "archive-original":
-      return (await import("@/finance/document-archive/original/definition"))
-        .default.POST;
-    case "archive-register-original":
-      return (await import("@/finance/document-archive/definition")).default
-        .POST;
-    case "archive-year-export":
-      return (await import("@/finance/document-archive/export/definition"))
-        .default.POST;
-    case "assets-commission":
-      return (await import("@/assets/[assetId]/commission/definition")).default
-        .POST;
-    case "assets-count":
-      return (await import("@/assets/register/counts/[countId]/definition"))
-        .default.GET;
-    case "assets-count-approve":
-      return (
-        await import("@/assets/register/counts/[countId]/approve/definition")
-      ).default.POST;
-    case "assets-count-create":
-      return (await import("@/assets/register/counts/create/definition"))
-        .default.POST;
-    case "assets-count-record":
-      return (
-        await import("@/assets/register/counts/[countId]/record/definition")
-      ).default.POST;
-    case "assets-counts":
-      return (await import("@/assets/register/counts/list/definition")).default
-        .GET;
-    case "assets-create":
-      return (await import("@/assets/create/definition")).default.POST;
-    case "assets-depreciation-post":
-      return (await import("@/assets/post-depreciation/definition")).default
-        .POST;
-    case "assets-depreciation-review":
-      return (await import("@/assets/post-depreciation/definition")).default
-        .GET;
-    case "assets-detail":
-      return (await import("@/assets/[assetId]/definition")).default.GET;
-    case "assets-edit":
-      return (await import("@/assets/[assetId]/definition")).default.PATCH;
-    case "assets-lifecycle-list":
-      return (await import("@/assets/lifecycle/list/definition")).default.GET;
-    case "assets-lifecycle-post":
-      return (await import("@/assets/lifecycle/post/definition")).default.POST;
-    case "assets-list":
-      return (await import("@/assets/list/definition")).default.GET;
-    case "assets-low-value":
-      return (await import("@/assets/register/low-value/list/definition"))
-        .default.GET;
-    case "assets-low-value-expense":
-      return (await import("@/assets/register/low-value/expense/definition"))
-        .default.POST;
-    case "assets-low-value-policy":
-      return (await import("@/assets/register/low-value/policy/definition"))
-        .default.POST;
-    case "assets-retire":
-      return (await import("@/assets/[assetId]/retire/definition")).default
-        .POST;
-    case "assets-tax-plan-configure":
-      return (await import("@/assets/tax-plan/configure/definition")).default
-        .POST;
-    case "assets-tax-plan-list":
-      return (await import("@/assets/tax-plan/list/definition")).default.GET;
-    case "assets-transfer":
-      return (await import("@/assets/register/transfers/create/definition"))
-        .default.POST;
-    case "assets-transfers":
-      return (await import("@/assets/register/transfers/list/definition"))
-        .default.GET;
-    case "assets_assetId_GET":
-      return (await import("@/assets/[assetId]/definition")).default.GET;
-    case "assets_assetId_PATCH":
-      return (await import("@/assets/[assetId]/definition")).default.PATCH;
-    case "assets_assetId_commission_POST":
-      return (await import("@/assets/[assetId]/commission/definition")).default
-        .POST;
-    case "assets_assetId_retire_POST":
-      return (await import("@/assets/[assetId]/retire/definition")).default
-        .POST;
-    case "assets_create_POST":
-      return (await import("@/assets/create/definition")).default.POST;
-    case "assets_lifecycle_list_GET":
-      return (await import("@/assets/lifecycle/list/definition")).default.GET;
-    case "assets_lifecycle_post_POST":
-      return (await import("@/assets/lifecycle/post/definition")).default.POST;
-    case "assets_list_GET":
-      return (await import("@/assets/list/definition")).default.GET;
-    case "assets_post-depreciation_GET":
-      return (await import("@/assets/post-depreciation/definition")).default
-        .GET;
-    case "assets_post-depreciation_POST":
-      return (await import("@/assets/post-depreciation/definition")).default
-        .POST;
-    case "assets_register_counts_countId_GET":
-      return (await import("@/assets/register/counts/[countId]/definition"))
-        .default.GET;
-    case "assets_register_counts_countId_approve_POST":
-      return (
-        await import("@/assets/register/counts/[countId]/approve/definition")
-      ).default.POST;
-    case "assets_register_counts_countId_record_POST":
-      return (
-        await import("@/assets/register/counts/[countId]/record/definition")
-      ).default.POST;
-    case "assets_register_counts_create_POST":
-      return (await import("@/assets/register/counts/create/definition"))
-        .default.POST;
-    case "assets_register_counts_list_GET":
-      return (await import("@/assets/register/counts/list/definition")).default
-        .GET;
-    case "assets_register_low-value_expense_POST":
-      return (await import("@/assets/register/low-value/expense/definition"))
-        .default.POST;
-    case "assets_register_low-value_list_GET":
-      return (await import("@/assets/register/low-value/list/definition"))
-        .default.GET;
-    case "assets_register_low-value_policy_POST":
-      return (await import("@/assets/register/low-value/policy/definition"))
-        .default.POST;
-    case "assets_register_transfers_create_POST":
-      return (await import("@/assets/register/transfers/create/definition"))
-        .default.POST;
-    case "assets_register_transfers_list_GET":
-      return (await import("@/assets/register/transfers/list/definition"))
-        .default.GET;
-    case "assets_tax-plan_configure_POST":
-      return (await import("@/assets/tax-plan/configure/definition")).default
-        .POST;
-    case "assets_tax-plan_list_GET":
-      return (await import("@/assets/tax-plan/list/definition")).default.GET;
-    case "attachment-delete":
-      return (
-        await import("@/documents/attachment/[attachmentId]/delete/definition")
-      ).default.POST;
-    case "attachment-download":
-      return (
-        await import("@/documents/attachment/[attachmentId]/download/definition")
-      ).default.GET;
-    case "attachment-upload":
-      return (await import("@/documents/attachment/upload/definition")).default
-        .POST;
-    case "attachments":
-      return (await import("@/documents/attachment/list/definition")).default
-        .GET;
-    case "audio-concat":
-      return (await import("@/vibe/agent/audio-concat/definition")).default
-        .POST;
-    case "audit-controls-list":
-      return (await import("@/finance/audit-controls/list/definition")).default
-        .GET;
-    case "audit-controls-resolve":
-      return (
-        await import("@/finance/audit-controls/[findingId]/resolve/definition")
-      ).default.POST;
-    case "audit-controls-scan":
-      return (await import("@/finance/audit-controls/scan/definition")).default
-        .POST;
-    case "await-task":
-      return (await import("@/vibe/execute-tool/await-task/definition")).default
-        .POST;
-    case "b":
-      return (await import("@/vibe/platforms/web/build/definition")).default
-        .POST;
-    case "bank-auto-match":
-      return (await import("@/finance/bank/auto-match/definition")).default
-        .POST;
-    case "bank-balance-check":
-      return (await import("@/finance/bank-connections/balances/definition"))
-        .default.GET;
-    case "bank-confirm-match":
-      return (await import("@/finance/bank/match/definition")).default.POST;
-    case "bank-connection-sync":
-      return (await import("@/finance/bank-connections/definition")).default
-        .POST;
-    case "bank-connections":
-      return (await import("@/finance/bank-connections/definition")).default
-        .GET;
-    case "bank-feed-maintenance":
-      return (await import("@/finance/bank-connections/maintenance/definition"))
-        .default.POST;
-    case "bank-match-candidates":
-      return (await import("@/finance/bank/candidates/definition")).default.GET;
-    case "bank-privacy":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.GET;
-    case "bank-privacy-decide":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.POST;
-    case "bank-privacy-policy":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.PATCH;
-    case "bank-reconciliation-settings":
-      return (await import("@/finance/bank/settings/definition")).default.POST;
-    case "bank-split-match":
-      return (await import("@/finance/bank/split/definition")).default.POST;
-    case "bank-statement-followup":
-      return (await import("@/finance/bank/followup/definition")).default.POST;
-    case "bank-statement-import":
-      return (await import("@/finance/bank/import/definition")).default.POST;
-    case "bank-statement-lines":
-      return (await import("@/finance/bank/list/definition")).default.GET;
-    case "bill-advance":
-      return (await import("@/payment/bill/[billId]/apply-advance/definition"))
-        .default.GET;
-    case "bill-apply-advance":
-      return (await import("@/payment/bill/[billId]/apply-advance/definition"))
-        .default.POST;
-    case "bill-reverse-payment":
-      return (
-        await import("@/payment/bill/[billId]/reverse-payment/definition")
-      ).default.POST;
-    case "bill-void":
-      return (await import("@/payment/bill/[billId]/void/definition")).default
-        .POST;
-    case "bounce-processor":
-      return (await import("@/leads/campaigns/bounce-processor/definition"))
-        .default.POST;
-    case "brave-search":
-      return (await import("@/vibe/agent/web-search/brave/definition")).default
-        .GET;
-    case "break-even":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/report/definition")
-      ).default.POST;
-    case "build":
-      return (await import("@/vibe/platforms/web/build/definition")).default
-        .POST;
-    case "builder":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/definition"
-        )
-      ).default.POST;
-    case "business-overview":
-      return (await import("@/analytics/business/overview/definition")).default
-        .GET;
-    case "c":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition"
-        )
-      ).default.POST;
-    case "campaign-journey-variants":
-      return (await import("@/leads/campaigns/journey-variants/definition"))
-        .default.GET;
-    case "campaign-queue":
-      return (await import("@/leads/campaigns/queue/definition")).default.GET;
-    case "campaign-starter":
-      return (await import("@/leads/campaigns/campaign-starter/definition"))
-        .default.POST;
-    case "campaign-stats":
-      return (await import("@/leads/campaigns/stats/definition")).default.GET;
-    case "cancel":
-      return (
-        await import("@/vibe/execute-tool/call-control/cancel/definition")
-      ).default.POST;
-    case "cancel-crypto-invoice":
-      return (
-        await import("@/payment/providers/nowpayments/cancel-invoice/definition")
-      ).default.POST;
-    case "cancel-subscription":
-      return (await import("@/subscription/cancel/definition")).default.DELETE;
-    case "cash-book":
-      return (await import("@/finance/cash-book/definition")).default.GET;
-    case "cash-book-record":
-      return (await import("@/finance/cash-book/definition")).default.POST;
-    case "cash-flow-forecast":
-      return (await import("@/finance/cash-forecast/definition")).default.GET;
-    case "cash-reserve":
-      return (await import("@/finance/cash-reserve/definition")).default.GET;
-    case "cash-reserve-policy":
-      return (await import("@/finance/cash-reserve/policy/definition")).default
-        .POST;
-    case "catalog-product-get":
-      return (await import("@/products/catalog/[productId]/get/definition"))
-        .default.GET;
-    case "chart-of-accounts_account_accountId_deactivate_POST":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/deactivate/definition")
-      ).default.POST;
-    case "chart-of-accounts_account_accountId_get_GET":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/get/definition")
-      ).default.GET;
-    case "chart-of-accounts_account_accountId_update_PATCH":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/update/definition")
-      ).default.PATCH;
-    case "chart-of-accounts_account_create_POST":
-      return (await import("@/chart-of-accounts/account/create/definition"))
-        .default.POST;
-    case "chart-of-accounts_account_list_GET":
-      return (await import("@/chart-of-accounts/account/list/definition"))
-        .default.GET;
-    case "chart-of-accounts_cost-behavior_classify_POST":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/classify/definition")
-      ).default.POST;
-    case "chart-of-accounts_cost-behavior_report_POST":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/report/definition")
-      ).default.POST;
-    case "chart-of-accounts_dashboard_GET":
-      return (await import("@/chart-of-accounts/dashboard/definition")).default
-        .GET;
-    case "chart-of-accounts_dimensions_allocate_POST":
-      return (
-        await import("@/chart-of-accounts/dimensions/allocate/definition")
-      ).default.POST;
-    case "chart-of-accounts_dimensions_manage_GET":
-      return (await import("@/chart-of-accounts/dimensions/manage/definition"))
-        .default.GET;
-    case "chart-of-accounts_dimensions_manage_POST":
-      return (await import("@/chart-of-accounts/dimensions/manage/definition"))
-        .default.POST;
-    case "chart-of-accounts_dimensions_report_GET":
-      return (await import("@/chart-of-accounts/dimensions/report/definition"))
-        .default.GET;
-    case "chart-of-accounts_exchange-rates_list_GET":
-      return (
-        await import("@/chart-of-accounts/exchange-rates/list/definition")
-      ).default.GET;
-    case "chart-of-accounts_exchange-rates_set_POST":
-      return (await import("@/chart-of-accounts/exchange-rates/set/definition"))
-        .default.POST;
-    case "chart-of-accounts_exchange-rates_sync-ecb_POST":
-      return (
-        await import("@/chart-of-accounts/exchange-rates/sync-ecb/definition")
-      ).default.POST;
-    case "chart-of-accounts_intercompany_elimination_GET":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/definition")
-      ).default.GET;
-    case "chart-of-accounts_intercompany_links_GET":
-      return (await import("@/chart-of-accounts/intercompany/links/definition"))
-        .default.GET;
-    case "chart-of-accounts_intercompany_links_POST":
-      return (await import("@/chart-of-accounts/intercompany/links/definition"))
-        .default.POST;
-    case "chart-of-accounts_intercompany_list_GET":
-      return (await import("@/chart-of-accounts/intercompany/list/definition"))
-        .default.GET;
-    case "chart-of-accounts_intercompany_post_POST":
-      return (await import("@/chart-of-accounts/intercompany/post/definition"))
-        .default.POST;
-    case "chart-of-accounts_intercompany_reverse_POST":
-      return (
-        await import("@/chart-of-accounts/intercompany/reverse/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_accruals_create_POST":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/create/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_accruals_list_GET":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/list/definition")
-      ).default.GET;
-    case "chart-of-accounts_journal_accruals_run_POST":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/run/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_create_POST":
-      return (await import("@/chart-of-accounts/journal/create/definition"))
-        .default.POST;
-    case "chart-of-accounts_journal_create_context_GET":
-      return (
-        await import("@/chart-of-accounts/journal/create/context/definition")
-      ).default.GET;
-    case "chart-of-accounts_journal_entryId_get_GET":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/get/definition")
-      ).default.GET;
-    case "chart-of-accounts_journal_entryId_post_POST":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/post/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_entryId_reverse_POST":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/reverse/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_internal-voucher_GET":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/definition")
-      ).default.GET;
-    case "chart-of-accounts_journal_internal-voucher_POST":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/definition")
-      ).default.POST;
-    case "chart-of-accounts_journal_list_GET":
-      return (await import("@/chart-of-accounts/journal/list/definition"))
-        .default.GET;
-    case "chart-of-accounts_journal_templates_GET":
-      return (await import("@/chart-of-accounts/journal/templates/definition"))
-        .default.GET;
-    case "chart-of-accounts_journal_templates_POST":
-      return (await import("@/chart-of-accounts/journal/templates/definition"))
-        .default.POST;
-    case "chart-of-accounts_journal_templates_templateId_GET":
-      return (
-        await import("@/chart-of-accounts/journal/templates/[templateId]/definition")
-      ).default.GET;
-    case "chart-of-accounts_ledger_accountId_GET":
-      return (await import("@/chart-of-accounts/ledger/[accountId]/definition"))
-        .default.GET;
-    case "chart-of-accounts_nonprofit_settings_POST":
-      return (await import("@/chart-of-accounts/nonprofit/settings/definition"))
-        .default.POST;
-    case "chart-of-accounts_nonprofit_statements_POST":
-      return (
-        await import("@/chart-of-accounts/nonprofit/statements/definition")
-      ).default.POST;
-    case "chart-of-accounts_period_create_POST":
-      return (await import("@/chart-of-accounts/period/create/definition"))
-        .default.POST;
-    case "chart-of-accounts_period_list_GET":
-      return (await import("@/chart-of-accounts/period/list/definition"))
-        .default.GET;
-    case "chart-of-accounts_period_periodId_close_POST":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/close/definition")
-      ).default.POST;
-    case "chart-of-accounts_period_periodId_get_GET":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/get/definition")
-      ).default.GET;
-    case "chart-of-accounts_period_periodId_reopen_POST":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/reopen/definition")
-      ).default.POST;
-    case "chart-of-accounts_provisions_create_POST":
-      return (await import("@/chart-of-accounts/provisions/create/definition"))
-        .default.POST;
-    case "chart-of-accounts_provisions_list_GET":
-      return (await import("@/chart-of-accounts/provisions/list/definition"))
-        .default.GET;
-    case "chart-of-accounts_provisions_provisionId_action_POST":
-      return (
-        await import("@/chart-of-accounts/provisions/[provisionId]/action/definition")
-      ).default.POST;
-    case "chart-of-accounts_reports_balance-sheet_GET":
-      return (
-        await import("@/chart-of-accounts/reports/balance-sheet/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_cash-flow_GET":
-      return (await import("@/chart-of-accounts/reports/cash-flow/definition"))
-        .default.GET;
-    case "chart-of-accounts_reports_equity-changes_GET":
-      return (
-        await import("@/chart-of-accounts/reports/equity-changes/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_financial-analysis_GET":
-      return (
-        await import("@/chart-of-accounts/reports/financial-analysis/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_general-ledger_GET":
-      return (
-        await import("@/chart-of-accounts/reports/general-ledger/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_journal-export_GET":
-      return (
-        await import("@/chart-of-accounts/reports/journal-export/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_payables-aging_GET":
-      return (
-        await import("@/chart-of-accounts/reports/payables-aging/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_posting-review_GET":
-      return (
-        await import("@/chart-of-accounts/reports/posting-review/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_profit-loss_GET":
-      return (
-        await import("@/chart-of-accounts/reports/profit-loss/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_ratio-history_GET":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_ratio-history_snapshot_POST":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/snapshot/definition")
-      ).default.POST;
-    case "chart-of-accounts_reports_receivables-aging_GET":
-      return (
-        await import("@/chart-of-accounts/reports/receivables-aging/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_statutory-statements_GET":
-      return (
-        await import("@/chart-of-accounts/reports/statutory-statements/definition")
-      ).default.GET;
-    case "chart-of-accounts_reports_tax-report_GET":
-      return (await import("@/chart-of-accounts/reports/tax-report/definition"))
-        .default.GET;
-    case "chart-of-accounts_reports_trial-balance_GET":
-      return (
-        await import("@/chart-of-accounts/reports/trial-balance/definition")
-      ).default.GET;
-    case "chart-of-accounts_revaluation_POST":
-      return (await import("@/chart-of-accounts/revaluation/definition"))
-        .default.POST;
-    case "chart-of-accounts_setup_POST":
-      return (await import("@/chart-of-accounts/setup/definition")).default
-        .POST;
-    case "chart-of-accounts_statements_GET":
-      return (await import("@/chart-of-accounts/statements/definition")).default
-        .GET;
-    case "chart-of-accounts_statements_POST":
-      return (await import("@/chart-of-accounts/statements/definition")).default
-        .POST;
-    case "chart-of-accounts_statements_notes_GET":
-      return (await import("@/chart-of-accounts/statements/notes/definition"))
-        .default.GET;
-    case "chart-of-accounts_statements_notes_POST":
-      return (await import("@/chart-of-accounts/statements/notes/definition"))
-        .default.POST;
-    case "chart-of-accounts_year-end_GET":
-      return (await import("@/chart-of-accounts/year-end/definition")).default
-        .GET;
-    case "chart-of-accounts_year-end_POST":
-      return (await import("@/chart-of-accounts/year-end/definition")).default
-        .POST;
-    case "chat-downvotes-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/definition")
-      ).default.POST;
-    case "chat-errors-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-errors-total/definition")
-      ).default.POST;
-    case "chat-import":
-      return (await import("@/vibe/agent/chat/threads/import/definition"))
-        .default.POST;
-    case "chat-memories-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-memories-created/definition")
-      ).default.POST;
-    case "chat-messages-by-ai":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/definition")
-      ).default.POST;
-    case "chat-messages-by-user":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/definition")
-      ).default.POST;
-    case "chat-messages-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-total/definition")
-      ).default.POST;
-    case "chat-messages-with-attachments":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/definition")
-      ).default.POST;
-    case "chat-moderation":
-      return (await import("@/vibe/agent/chat/moderation/definition")).default
-        .GET;
-    case "chat-settings":
-      return (await import("@/vibe/agent/chat/settings/definition")).default
-        .GET;
-    case "chat-settings-update":
-      return (await import("@/vibe/agent/chat/settings/definition")).default
-        .POST;
-    case "chat-share-links-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-share-links-created/definition")
-      ).default.POST;
-    case "chat-threads-active-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/definition")
-      ).default.POST;
-    case "chat-threads-created":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-created/definition")
-      ).default.POST;
-    case "chat-tool-calls-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/definition")
-      ).default.POST;
-    case "chat-unique-users":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-unique-users/definition")
-      ).default.POST;
-    case "chat-upvotes-total":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/definition")
-      ).default.POST;
-    case "check":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition"
-        )
-      ).default.POST;
-    case "claude":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "claude-code":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "click-tracking":
-      return (await import("@/leads/tracking/definition")).default.GET;
-    case "client-overview":
-      return (await import("@/companies/clients/definition")).default.GET;
-    case "cluster-status":
-      return (await import("@/vibe/tooling/infra/cluster/status/definition"))
-        .default.GET;
-    case "coa-account-create":
-      return (await import("@/chart-of-accounts/account/create/definition"))
-        .default.POST;
-    case "coa-account-deactivate":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/deactivate/definition")
-      ).default.POST;
-    case "coa-account-get":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/get/definition")
-      ).default.GET;
-    case "coa-account-list":
-      return (await import("@/chart-of-accounts/account/list/definition"))
-        .default.GET;
-    case "coa-account-update":
-      return (
-        await import("@/chart-of-accounts/account/[accountId]/update/definition")
-      ).default.PATCH;
-    case "coa-balance-sheet":
-      return (
-        await import("@/chart-of-accounts/reports/balance-sheet/definition")
-      ).default.GET;
-    case "coa-break-even":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/report/definition")
-      ).default.POST;
-    case "coa-cash-flow":
-      return (await import("@/chart-of-accounts/reports/cash-flow/definition"))
-        .default.GET;
-    case "coa-cost-classify":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/classify/definition")
-      ).default.POST;
-    case "coa-dimensions-allocate":
-      return (
-        await import("@/chart-of-accounts/dimensions/allocate/definition")
-      ).default.POST;
-    case "coa-dimensions-manage":
-      return (await import("@/chart-of-accounts/dimensions/manage/definition"))
-        .default.GET;
-    case "coa-dimensions-report":
-      return (await import("@/chart-of-accounts/dimensions/report/definition"))
-        .default.GET;
-    case "coa-dimensions-save":
-      return (await import("@/chart-of-accounts/dimensions/manage/definition"))
-        .default.POST;
-    case "coa-equity-changes":
-      return (
-        await import("@/chart-of-accounts/reports/equity-changes/definition")
-      ).default.GET;
-    case "coa-exchange-rate-set":
-      return (await import("@/chart-of-accounts/exchange-rates/set/definition"))
-        .default.POST;
-    case "coa-exchange-rates":
-      return (
-        await import("@/chart-of-accounts/exchange-rates/list/definition")
-      ).default.GET;
-    case "coa-exchange-rates-sync":
-      return (
-        await import("@/chart-of-accounts/exchange-rates/sync-ecb/definition")
-      ).default.POST;
-    case "coa-financial-analysis":
-      return (
-        await import("@/chart-of-accounts/reports/financial-analysis/definition")
-      ).default.GET;
-    case "coa-fx-revaluation":
-      return (await import("@/chart-of-accounts/revaluation/definition"))
-        .default.POST;
-    case "coa-general-ledger":
-      return (
-        await import("@/chart-of-accounts/reports/general-ledger/definition")
-      ).default.GET;
-    case "coa-internal-voucher-create":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/definition")
-      ).default.POST;
-    case "coa-internal-vouchers-list":
-      return (
-        await import("@/chart-of-accounts/journal/internal-voucher/definition")
-      ).default.GET;
-    case "coa-journal-accruals-create":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/create/definition")
-      ).default.POST;
-    case "coa-journal-accruals-list":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/list/definition")
-      ).default.GET;
-    case "coa-journal-accruals-run":
-      return (
-        await import("@/chart-of-accounts/journal/accruals/run/definition")
-      ).default.POST;
-    case "coa-journal-create":
-      return (await import("@/chart-of-accounts/journal/create/definition"))
-        .default.POST;
-    case "coa-journal-draft-context":
-      return (
-        await import("@/chart-of-accounts/journal/create/context/definition")
-      ).default.GET;
-    case "coa-journal-entry-get":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/get/definition")
-      ).default.GET;
-    case "coa-journal-export":
-      return (
-        await import("@/chart-of-accounts/reports/journal-export/definition")
-      ).default.GET;
-    case "coa-journal-list":
-      return (await import("@/chart-of-accounts/journal/list/definition"))
-        .default.GET;
-    case "coa-journal-post":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/post/definition")
-      ).default.POST;
-    case "coa-journal-reverse":
-      return (
-        await import("@/chart-of-accounts/journal/[entryId]/reverse/definition")
-      ).default.POST;
-    case "coa-journal-template":
-      return (
-        await import("@/chart-of-accounts/journal/templates/[templateId]/definition")
-      ).default.GET;
-    case "coa-journal-template-save":
-      return (await import("@/chart-of-accounts/journal/templates/definition"))
-        .default.POST;
-    case "coa-journal-templates":
-      return (await import("@/chart-of-accounts/journal/templates/definition"))
-        .default.GET;
-    case "coa-ledger":
-      return (await import("@/chart-of-accounts/ledger/[accountId]/definition"))
-        .default.GET;
-    case "coa-nonprofit-settings":
-      return (await import("@/chart-of-accounts/nonprofit/settings/definition"))
-        .default.POST;
-    case "coa-nonprofit-statements":
-      return (
-        await import("@/chart-of-accounts/nonprofit/statements/definition")
-      ).default.POST;
-    case "coa-payables-aging":
-      return (
-        await import("@/chart-of-accounts/reports/payables-aging/definition")
-      ).default.GET;
-    case "coa-period-close":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/close/definition")
-      ).default.POST;
-    case "coa-period-create":
-      return (await import("@/chart-of-accounts/period/create/definition"))
-        .default.POST;
-    case "coa-period-get":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/get/definition")
-      ).default.GET;
-    case "coa-period-list":
-      return (await import("@/chart-of-accounts/period/list/definition"))
-        .default.GET;
-    case "coa-period-reopen":
-      return (
-        await import("@/chart-of-accounts/period/[periodId]/reopen/definition")
-      ).default.POST;
-    case "coa-posting-review":
-      return (
-        await import("@/chart-of-accounts/reports/posting-review/definition")
-      ).default.GET;
-    case "coa-profit-loss":
-      return (
-        await import("@/chart-of-accounts/reports/profit-loss/definition")
-      ).default.GET;
-    case "coa-provisions-action":
-      return (
-        await import("@/chart-of-accounts/provisions/[provisionId]/action/definition")
-      ).default.POST;
-    case "coa-provisions-create":
-      return (await import("@/chart-of-accounts/provisions/create/definition"))
-        .default.POST;
-    case "coa-provisions-list":
-      return (await import("@/chart-of-accounts/provisions/list/definition"))
-        .default.GET;
-    case "coa-receivables-aging":
-      return (
-        await import("@/chart-of-accounts/reports/receivables-aging/definition")
-      ).default.GET;
-    case "coa-setup":
-      return (await import("@/chart-of-accounts/setup/definition")).default
-        .POST;
-    case "coa-statement-notes":
-      return (await import("@/chart-of-accounts/statements/notes/definition"))
-        .default.GET;
-    case "coa-statement-notes-save":
-      return (await import("@/chart-of-accounts/statements/notes/definition"))
-        .default.POST;
-    case "coa-statements-export":
-      return (await import("@/chart-of-accounts/statements/definition")).default
-        .POST;
-    case "coa-statements-prepare":
-      return (await import("@/chart-of-accounts/statements/definition")).default
-        .GET;
-    case "coa-statutory-statements":
-      return (
-        await import("@/chart-of-accounts/reports/statutory-statements/definition")
-      ).default.GET;
-    case "coa-tax-report":
-      return (await import("@/chart-of-accounts/reports/tax-report/definition"))
-        .default.GET;
-    case "coa-trial-balance":
-      return (
-        await import("@/chart-of-accounts/reports/trial-balance/definition")
-      ).default.GET;
-    case "coa-year-end":
-      return (await import("@/chart-of-accounts/year-end/definition")).default
-        .GET;
-    case "coa-year-end-confirm":
-      return (await import("@/chart-of-accounts/year-end/definition")).default
-        .POST;
-    case "codex":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "coding-agent":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "coding-agent-follow":
-      return (await import("@/vibe/agent/coding-agent/follow/definition"))
-        .default.POST;
-    case "coding-agent-interrupt":
-      return (await import("@/vibe/agent/coding-agent/interrupt/definition"))
-        .default.POST;
-    case "coding-agent-list":
-      return (await import("@/vibe/agent/coding-agent/list/definition")).default
-        .POST;
-    case "coding-agent-say":
-      return (await import("@/vibe/agent/coding-agent/say/definition")).default
-        .POST;
-    case "coding-agent-usage":
-      return (await import("@/vibe/agent/coding-agent/usage/definition"))
-        .default.POST;
-    case "commission-plan":
-      return (await import("@/sales/commission/plan/definition")).default.POST;
-    case "commission-report":
-      return (await import("@/sales/commission/report/definition")).default
-        .POST;
-    case "companies-list":
-      return (await import("@/companies/list/definition")).default.GET;
-    case "companies_attention_GET":
-      return (await import("@/companies/attention/definition")).default.GET;
-    case "companies_clients_GET":
-      return (await import("@/companies/clients/definition")).default.GET;
-    case "companies_companyId_get_GET":
-      return (await import("@/companies/[companyId]/get/definition")).default
-        .GET;
-    case "companies_companyId_members_invite_POST":
-      return (await import("@/companies/[companyId]/members/invite/definition"))
-        .default.POST;
-    case "companies_companyId_members_list_GET":
-      return (await import("@/companies/[companyId]/members/list/definition"))
-        .default.GET;
-    case "companies_companyId_members_memberId_remove_POST":
-      return (
-        await import("@/companies/[companyId]/members/[memberId]/remove/definition")
-      ).default.POST;
-    case "companies_companyId_members_memberId_update-role_PATCH":
-      return (
-        await import("@/companies/[companyId]/members/[memberId]/update-role/definition")
-      ).default.PATCH;
-    case "companies_companyId_onboard_POST":
-      return (await import("@/companies/[companyId]/onboard/definition"))
-        .default.POST;
-    case "companies_companyId_update_PATCH":
-      return (await import("@/companies/[companyId]/update/definition")).default
-        .PATCH;
-    case "companies_create_POST":
-      return (await import("@/companies/create/definition")).default.POST;
-    case "companies_custom-fields_create_POST":
-      return (await import("@/companies/custom-fields/create/definition"))
-        .default.POST;
-    case "companies_custom-fields_fieldId_update_PATCH":
-      return (
-        await import("@/companies/custom-fields/[fieldId]/update/definition")
-      ).default.PATCH;
-    case "companies_custom-fields_list_GET":
-      return (await import("@/companies/custom-fields/list/definition")).default
-        .GET;
-    case "companies_custom-fields_values_GET":
-      return (await import("@/companies/custom-fields/values/definition"))
-        .default.GET;
-    case "companies_custom-fields_values_save_PUT":
-      return (await import("@/companies/custom-fields/values/save/definition"))
-        .default.PUT;
-    case "companies_list_GET":
-      return (await import("@/companies/list/definition")).default.GET;
-    case "company-members-list":
-      return (await import("@/companies/[companyId]/members/list/definition"))
-        .default.GET;
-    case "company-payment-settings":
-      return (await import("@/payment/company-settings/definition")).default
-        .GET;
-    case "company-payment-settings-save":
-      return (await import("@/payment/company-settings/definition")).default
-        .POST;
-    case "company-tax-regime":
-      return (await import("@/tax/regime/definition")).default.POST;
-    case "company-tax-regime-view":
-      return (await import("@/tax/regime/definition")).default.GET;
-    case "complete-task":
-      return (await import("@/vibe/execute-tool/complete/definition")).default
-        .POST;
-    case "concat_audio":
-      return (await import("@/vibe/agent/audio-concat/definition")).default
-        .POST;
-    case "concat_image":
-      return (await import("@/vibe/agent/image-concat/definition")).default
-        .POST;
-    case "concat_video":
-      return (await import("@/vibe/agent/video-concat/definition")).default
-        .POST;
-    case "connect-bank":
-      return (
-        await import("@/finance/bank-connections/enable-banking/connect/definition")
-      ).default.POST;
-    case "connect-remote":
-      return (await import("@/vibe/remote-connection/connect/definition"))
-        .default.POST;
-    case "connection-status":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.GET;
-    case "consolidation-elimination":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/definition")
-      ).default.GET;
-    case "contact-form":
-      return (await import("@/contact/definition")).default.POST;
-    case "contact_POST":
-      return (await import("@/contact/definition")).default.POST;
-    case "contact_thread-attachment_GET":
-      return (await import("@/contact/thread-attachment/definition")).default
-        .GET;
-    case "contact_thread-attachment_cleanup_POST":
-      return (await import("@/contact/thread-attachment/cleanup/definition"))
-        .default.POST;
-    case "contact_tickets_admin_list_GET":
-      return (await import("@/contact/tickets/admin/list/definition")).default
-        .GET;
-    case "contact_tickets_admin_ticketId_GET":
-      return (await import("@/contact/tickets/admin/[ticketId]/definition"))
-        .default.GET;
-    case "contact_tickets_admin_ticketId_PATCH":
-      return (await import("@/contact/tickets/admin/[ticketId]/definition"))
-        .default.PATCH;
-    case "contact_tickets_admin_ticketId_reply_POST":
-      return (
-        await import("@/contact/tickets/admin/[ticketId]/reply/definition")
-      ).default.POST;
-    case "contact_tickets_auto-resolve_POST":
-      return (await import("@/contact/tickets/auto-resolve/definition")).default
-        .POST;
-    case "contact_tickets_list_GET":
-      return (await import("@/contact/tickets/list/definition")).default.GET;
-    case "contact_tickets_mail-intake_POST":
-      return (await import("@/contact/tickets/mail-intake/definition")).default
-        .POST;
-    case "contact_tickets_mail-sync_POST":
-      return (await import("@/contact/tickets/mail-sync/definition")).default
-        .POST;
-    case "contact_tickets_ticketId_GET":
-      return (await import("@/contact/tickets/[ticketId]/definition")).default
-        .GET;
-    case "contact_tickets_ticketId_reply_POST":
-      return (await import("@/contact/tickets/[ticketId]/reply/definition"))
-        .default.POST;
-    case "contact_tickets_ticketId_resolve_POST":
-      return (await import("@/contact/tickets/[ticketId]/resolve/definition"))
-        .default.POST;
-    case "contacts-partner":
-      return (await import("@/contacts/partner/[partnerId]/get/definition"))
-        .default.GET;
-    case "contacts-partner-archive":
-      return (await import("@/contacts/partner/[partnerId]/archive/definition"))
-        .default.POST;
-    case "contacts-partner-bulk-update":
-      return (await import("@/contacts/partner/bulk-update/definition")).default
-        .PATCH;
-    case "contacts-partner-create":
-      return (await import("@/contacts/partner/create/definition")).default
-        .POST;
-    case "contacts-partner-update":
-      return (await import("@/contacts/partner/[partnerId]/update/definition"))
-        .default.PATCH;
-    case "contacts-partners":
-      return (await import("@/contacts/partner/list/definition")).default.GET;
-    case "contacts-verifications":
-      return (await import("@/contacts/verification/list/definition")).default
-        .GET;
-    case "contacts-verify":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/definition"
-        )
-      ).default.POST;
-    case "contacts-verify-recheck":
-      return (await import("@/contacts/verification/recheck/definition"))
-        .default.POST;
-    case "contacts_partner_bulk-update_PATCH":
-      return (await import("@/contacts/partner/bulk-update/definition")).default
-        .PATCH;
-    case "contacts_partner_create_POST":
-      return (await import("@/contacts/partner/create/definition")).default
-        .POST;
-    case "contacts_partner_list_GET":
-      return (await import("@/contacts/partner/list/definition")).default.GET;
-    case "contacts_partner_partnerId_archive_POST":
-      return (await import("@/contacts/partner/[partnerId]/archive/definition"))
-        .default.POST;
-    case "contacts_partner_partnerId_get_GET":
-      return (await import("@/contacts/partner/[partnerId]/get/definition"))
-        .default.GET;
-    case "contacts_partner_partnerId_update_PATCH":
-      return (await import("@/contacts/partner/[partnerId]/update/definition"))
-        .default.PATCH;
-    case "contacts_verification_check_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/contacts/verification/check/definition"
-        )
-      ).default.POST;
-    case "contacts_verification_list_GET":
-      return (await import("@/contacts/verification/list/definition")).default
-        .GET;
-    case "contacts_verification_recheck_POST":
-      return (await import("@/contacts/verification/recheck/definition"))
-        .default.POST;
-    case "contract":
-      return (await import("@/contracts/[contractId]/definition")).default.GET;
-    case "contract-create":
-      return (await import("@/contracts/create/definition")).default.POST;
-    case "contract-document":
-      return (await import("@/contracts/[contractId]/documents/definition"))
-        .default.POST;
-    case "contract-milestone":
-      return (
-        await import("@/contracts/[contractId]/milestones/[milestoneId]/definition")
-      ).default.POST;
-    case "contract-milestone-add":
-      return (
-        await import("@/contracts/[contractId]/milestones/add/definition")
-      ).default.POST;
-    case "contract-status":
-      return (await import("@/contracts/[contractId]/status/definition"))
-        .default.POST;
-    case "contract-terms":
-      return (await import("@/contracts/[contractId]/terms/definition")).default
-        .POST;
-    case "contracts":
-      return (await import("@/contracts/list/definition")).default.GET;
-    case "contracts-expiry-run":
-      return (await import("@/contracts/expiry/definition")).default.POST;
-    case "contracts-price-check":
-      return (await import("@/contracts/price-check/definition")).default.GET;
-    case "contracts-profitability":
-      return (await import("@/contracts/profitability/definition")).default.GET;
-    case "contracts_contractId_GET":
-      return (await import("@/contracts/[contractId]/definition")).default.GET;
-    case "contracts_contractId_documents_POST":
-      return (await import("@/contracts/[contractId]/documents/definition"))
-        .default.POST;
-    case "contracts_contractId_milestones_add_POST":
-      return (
-        await import("@/contracts/[contractId]/milestones/add/definition")
-      ).default.POST;
-    case "contracts_contractId_milestones_milestoneId_POST":
-      return (
-        await import("@/contracts/[contractId]/milestones/[milestoneId]/definition")
-      ).default.POST;
-    case "contracts_contractId_status_POST":
-      return (await import("@/contracts/[contractId]/status/definition"))
-        .default.POST;
-    case "contracts_contractId_terms_POST":
-      return (await import("@/contracts/[contractId]/terms/definition")).default
-        .POST;
-    case "contracts_create_POST":
-      return (await import("@/contracts/create/definition")).default.POST;
-    case "contracts_expiry_POST":
-      return (await import("@/contracts/expiry/definition")).default.POST;
-    case "contracts_list_GET":
-      return (await import("@/contracts/list/definition")).default.GET;
-    case "contracts_price-check_GET":
-      return (await import("@/contracts/price-check/definition")).default.GET;
-    case "contracts_profitability_GET":
-      return (await import("@/contracts/profitability/definition")).default.GET;
-    case "cortex-delete":
-      return (await import("@/vibe/agent/cortex/delete/definition")).default
-        .DELETE;
-    case "cortex-edit":
-      return (await import("@/vibe/agent/cortex/edit/definition")).default
-        .PATCH;
-    case "cortex-embed-backfill":
-      return (
-        await import("@/vibe/agent/cortex/embeddings/backfill/definition")
-      ).default.POST;
-    case "cortex-exec":
-      return (await import("@/vibe/agent/cortex/exec/definition")).default.POST;
-    case "cortex-history":
-      return (await import("@/vibe/agent/cortex/revisions/definition")).default
-        .GET;
-    case "cortex-list":
-      return (await import("@/vibe/agent/cortex/list/definition")).default.GET;
-    case "cortex-mkdir":
-      return (await import("@/vibe/agent/cortex/mkdir/definition")).default
-        .POST;
-    case "cortex-move":
-      return (await import("@/vibe/agent/cortex/move/definition")).default.POST;
-    case "cortex-read":
-      return (await import("@/vibe/agent/cortex/read/definition")).default.GET;
-    case "cortex-restore":
-      return (await import("@/vibe/agent/cortex/revisions/restore/definition"))
-        .default.POST;
-    case "cortex-revert":
-      return (await import("@/vibe/agent/cortex/revert/definition")).default
-        .POST;
-    case "cortex-revision":
-      return (await import("@/vibe/agent/cortex/revisions/view/definition"))
-        .default.GET;
-    case "cortex-save-media":
-      return (await import("@/vibe/agent/cortex/save-media/definition")).default
-        .POST;
-    case "cortex-search":
-      return (await import("@/vibe/agent/cortex/search/definition")).default
-        .GET;
-    case "cortex-terminals":
-      return (await import("@/vibe/agent/cortex/terminals/definition")).default
-        .GET;
-    case "cortex-tree":
-      return (await import("@/vibe/agent/cortex/tree/definition")).default.GET;
-    case "cortex-write":
-      return (await import("@/vibe/agent/cortex/write/definition")).default
-        .POST;
-    case "cost-classify":
-      return (
-        await import("@/chart-of-accounts/cost-behavior/classify/definition")
-      ).default.POST;
-    case "creator-referral-cost-history":
-      return (await import("@/payment/cost-backfill/definition")).default.POST;
-    case "credit-control-instalments":
-      return (await import("@/payment/credit-control/instalments/definition"))
-        .default.GET;
-    case "credit-control-instalments-save":
-      return (await import("@/payment/credit-control/instalments/definition"))
-        .default.POST;
-    case "credit-control-late-charges":
-      return (await import("@/payment/credit-control/late-charges/definition"))
-        .default.GET;
-    case "credit-control-late-charges-save":
-      return (await import("@/payment/credit-control/late-charges/definition"))
-        .default.POST;
-    case "credit-control-limits":
-      return (await import("@/payment/credit-control/limits/definition"))
-        .default.GET;
-    case "credit-control-limits-save":
-      return (await import("@/payment/credit-control/limits/definition"))
-        .default.POST;
-    case "credit-usage-report":
-      return (await import("@/credits/analytics/usage/definition")).default.GET;
-    case "credits":
-      return (await import("@/credits/definition")).default.GET;
-    case "credits-active-spenders":
-      return (
-        await import("@/credits/data-sources/credits-active-spenders/definition")
-      ).default.POST;
-    case "credits-avg-transaction":
-      return (
-        await import("@/credits/data-sources/credits-avg-transaction/definition")
-      ).default.POST;
-    case "credits-balance":
-      return (await import("@/credits/definition")).default.GET;
-    case "credits-balance-total":
-      return (
-        await import("@/credits/data-sources/credits-balance-total/definition")
-      ).default.POST;
-    case "credits-earned":
-      return (await import("@/credits/data-sources/credits-earned/definition"))
-        .default.POST;
-    case "credits-expired":
-      return (await import("@/credits/data-sources/credits-expired/definition"))
-        .default.POST;
-    case "credits-export":
-      return (await import("@/credits/history/export/definition")).default.GET;
-    case "credits-farming-blocked":
-      return (
-        await import("@/credits/data-sources/credits-farming-blocked/definition")
-      ).default.POST;
-    case "credits-free-grants":
-      return (
-        await import("@/credits/data-sources/credits-free-grants/definition")
-      ).default.POST;
-    case "credits-free-pool-utilization":
-      return (
-        await import("@/credits/data-sources/credits-free-pool-utilization/definition")
-      ).default.POST;
-    case "credits-free-tier-spend":
-      return (
-        await import("@/credits/data-sources/credits-free-tier-spend/definition")
-      ).default.POST;
-    case "credits-history":
-      return (await import("@/credits/history/definition")).default.GET;
-    case "credits-packs-created":
-      return (
-        await import("@/credits/data-sources/credits-packs-created/definition")
-      ).default.POST;
-    case "credits-public-cap":
-      return (await import("@/credits/public-cap/definition")).default.GET;
-    case "credits-purchased":
-      return (
-        await import("@/credits/data-sources/credits-purchased/definition")
-      ).default.POST;
-    case "credits-refunded":
-      return (
-        await import("@/credits/data-sources/credits-refunded/definition")
-      ).default.POST;
-    case "credits-spent-by-leads":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-leads/definition")
-      ).default.POST;
-    case "credits-spent-by-model":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-model/definition")
-      ).default.POST;
-    case "credits-spent-by-source":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-source/definition")
-      ).default.POST;
-    case "credits-spent-by-users":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-users/definition")
-      ).default.POST;
-    case "credits-spent-total":
-      return (
-        await import("@/credits/data-sources/credits-spent-total/definition")
-      ).default.POST;
-    case "credits-subscription-revenue":
-      return (
-        await import("@/credits/data-sources/credits-subscription-revenue/definition")
-      ).default.POST;
-    case "credits-transactions-count":
-      return (
-        await import("@/credits/data-sources/credits-transactions-count/definition")
-      ).default.POST;
-    case "credits-transfer-volume":
-      return (
-        await import("@/credits/data-sources/credits-transfer-volume/definition")
-      ).default.POST;
-    case "credits-usage-with-feature":
-      return (
-        await import("@/credits/data-sources/credits-usage-with-feature/definition")
-      ).default.POST;
-    case "credits-wallets-total":
-      return (
-        await import("@/credits/data-sources/credits-wallets-total/definition")
-      ).default.POST;
-    case "credits_GET":
-      return (await import("@/credits/definition")).default.GET;
-    case "credits_admin-add_GET":
-      return (await import("@/credits/admin-add/definition")).default.GET;
-    case "credits_admin-add_POST":
-      return (await import("@/credits/admin-add/definition")).default.POST;
-    case "credits_admin-revoke_POST":
-      return (await import("@/credits/admin-revoke/definition")).default.POST;
-    case "credits_analytics_usage_GET":
-      return (await import("@/credits/analytics/usage/definition")).default.GET;
-    case "credits_anti-farming_report_GET":
-      return (await import("@/credits/anti-farming/report/definition")).default
-        .GET;
-    case "credits_data-sources_credits-active-spenders_POST":
-      return (
-        await import("@/credits/data-sources/credits-active-spenders/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-avg-transaction_POST":
-      return (
-        await import("@/credits/data-sources/credits-avg-transaction/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-balance-total_POST":
-      return (
-        await import("@/credits/data-sources/credits-balance-total/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-earned_POST":
-      return (await import("@/credits/data-sources/credits-earned/definition"))
-        .default.POST;
-    case "credits_data-sources_credits-expired_POST":
-      return (await import("@/credits/data-sources/credits-expired/definition"))
-        .default.POST;
-    case "credits_data-sources_credits-farming-blocked_POST":
-      return (
-        await import("@/credits/data-sources/credits-farming-blocked/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-free-grants_POST":
-      return (
-        await import("@/credits/data-sources/credits-free-grants/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-free-pool-utilization_POST":
-      return (
-        await import("@/credits/data-sources/credits-free-pool-utilization/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-free-tier-spend_POST":
-      return (
-        await import("@/credits/data-sources/credits-free-tier-spend/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-packs-created_POST":
-      return (
-        await import("@/credits/data-sources/credits-packs-created/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-purchased_POST":
-      return (
-        await import("@/credits/data-sources/credits-purchased/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-refunded_POST":
-      return (
-        await import("@/credits/data-sources/credits-refunded/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-spent-by-leads_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-leads/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-spent-by-model_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-model/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-spent-by-source_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-source/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-spent-by-users_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-by-users/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-spent-total_POST":
-      return (
-        await import("@/credits/data-sources/credits-spent-total/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-subscription-revenue_POST":
-      return (
-        await import("@/credits/data-sources/credits-subscription-revenue/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-transactions-count_POST":
-      return (
-        await import("@/credits/data-sources/credits-transactions-count/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-transfer-volume_POST":
-      return (
-        await import("@/credits/data-sources/credits-transfer-volume/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-usage-with-feature_POST":
-      return (
-        await import("@/credits/data-sources/credits-usage-with-feature/definition")
-      ).default.POST;
-    case "credits_data-sources_credits-wallets-total_POST":
-      return (
-        await import("@/credits/data-sources/credits-wallets-total/definition")
-      ).default.POST;
-    case "credits_expire_POST":
-      return (await import("@/credits/expire/definition")).default.POST;
-    case "credits_history_GET":
-      return (await import("@/credits/history/definition")).default.GET;
-    case "credits_history_export_GET":
-      return (await import("@/credits/history/export/definition")).default.GET;
-    case "credits_public-cap_GET":
-      return (await import("@/credits/public-cap/definition")).default.GET;
-    case "credits_public-cap_POST":
-      return (await import("@/credits/public-cap/definition")).default.POST;
-    case "credits_public-cap_alert_POST":
-      return (await import("@/credits/public-cap/alert/definition")).default
-        .POST;
-    case "credits_purchase_POST":
-      return (await import("@/credits/purchase/definition")).default.POST;
-    case "crm-activities":
-      return (await import("@/crm/activity/list/definition")).default.GET;
-    case "crm-activity-create":
-      return (await import("@/crm/activity/create/definition")).default.POST;
-    case "crm-activity-done":
-      return (await import("@/crm/activity/[activityId]/done/definition"))
-        .default.POST;
-    case "crm-activity-update":
-      return (await import("@/crm/activity/[activityId]/update/definition"))
-        .default.PATCH;
-    case "crm-opportunity":
-      return (await import("@/crm/opportunity/[opportunityId]/get/definition"))
-        .default.GET;
-    case "crm-opportunity-create":
-      return (await import("@/crm/opportunity/create/definition")).default.POST;
-    case "crm-opportunity-lost":
-      return (await import("@/crm/opportunity/[opportunityId]/lost/definition"))
-        .default.POST;
-    case "crm-opportunity-move":
-      return (await import("@/crm/opportunity/[opportunityId]/move/definition"))
-        .default.POST;
-    case "crm-opportunity-quote":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/quote/definition")
-      ).default.POST;
-    case "crm-opportunity-reopen":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/reopen/definition")
-      ).default.POST;
-    case "crm-opportunity-update":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/update/definition")
-      ).default.PATCH;
-    case "crm-opportunity-won":
-      return (await import("@/crm/opportunity/[opportunityId]/won/definition"))
-        .default.POST;
-    case "crm-pipeline":
-      return (await import("@/crm/opportunity/list/definition")).default.GET;
-    case "crm-pipeline-report":
-      return (await import("@/crm/report/pipeline/definition")).default.GET;
-    case "crm-stage-archive":
-      return (await import("@/crm/stage/[stageId]/archive/definition")).default
-        .POST;
-    case "crm-stage-create":
-      return (await import("@/crm/stage/create/definition")).default.POST;
-    case "crm-stage-reorder":
-      return (await import("@/crm/stage/reorder/definition")).default.POST;
-    case "crm-stage-update":
-      return (await import("@/crm/stage/[stageId]/update/definition")).default
-        .PATCH;
-    case "crm-stages":
-      return (await import("@/crm/stage/list/definition")).default.GET;
-    case "crm_activity_activityId_done_POST":
-      return (await import("@/crm/activity/[activityId]/done/definition"))
-        .default.POST;
-    case "crm_activity_activityId_update_PATCH":
-      return (await import("@/crm/activity/[activityId]/update/definition"))
-        .default.PATCH;
-    case "crm_activity_create_POST":
-      return (await import("@/crm/activity/create/definition")).default.POST;
-    case "crm_activity_list_GET":
-      return (await import("@/crm/activity/list/definition")).default.GET;
-    case "crm_opportunity_create_POST":
-      return (await import("@/crm/opportunity/create/definition")).default.POST;
-    case "crm_opportunity_list_GET":
-      return (await import("@/crm/opportunity/list/definition")).default.GET;
-    case "crm_opportunity_opportunityId_get_GET":
-      return (await import("@/crm/opportunity/[opportunityId]/get/definition"))
-        .default.GET;
-    case "crm_opportunity_opportunityId_lost_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/lost/definition"))
-        .default.POST;
-    case "crm_opportunity_opportunityId_move_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/move/definition"))
-        .default.POST;
-    case "crm_opportunity_opportunityId_quote_POST":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/quote/definition")
-      ).default.POST;
-    case "crm_opportunity_opportunityId_reopen_POST":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/reopen/definition")
-      ).default.POST;
-    case "crm_opportunity_opportunityId_update_PATCH":
-      return (
-        await import("@/crm/opportunity/[opportunityId]/update/definition")
-      ).default.PATCH;
-    case "crm_opportunity_opportunityId_won_POST":
-      return (await import("@/crm/opportunity/[opportunityId]/won/definition"))
-        .default.POST;
-    case "crm_report_pipeline_GET":
-      return (await import("@/crm/report/pipeline/definition")).default.GET;
-    case "crm_stage_create_POST":
-      return (await import("@/crm/stage/create/definition")).default.POST;
-    case "crm_stage_list_GET":
-      return (await import("@/crm/stage/list/definition")).default.GET;
-    case "crm_stage_reorder_POST":
-      return (await import("@/crm/stage/reorder/definition")).default.POST;
-    case "crm_stage_stageId_archive_POST":
-      return (await import("@/crm/stage/[stageId]/archive/definition")).default
-        .POST;
-    case "crm_stage_stageId_update_PATCH":
-      return (await import("@/crm/stage/[stageId]/update/definition")).default
-        .PATCH;
-    case "cron-create":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.POST;
-    case "cron-delete":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.DELETE;
-    case "cron-executions-failed":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-failed/definition")
-      ).default.POST;
-    case "cron-executions-succeeded":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-succeeded/definition")
-      ).default.POST;
-    case "cron-executions-total":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-total/definition")
-      ).default.POST;
-    case "cron-get":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.GET;
-    case "cron-history":
-      return (await import("@/vibe/tasks/cron/history/definition")).default.GET;
-    case "cron-list":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.GET;
-    case "cron-queue":
-      return (await import("@/vibe/tasks/cron/queue/definition")).default.GET;
-    case "cron-stats":
-      return (await import("@/vibe/tasks/cron/stats/definition")).default.GET;
-    case "cron-tasks":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.GET;
-    case "cron-update":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.PUT;
-    case "cron:stats":
-      return (await import("@/vibe/tasks/cron/stats/definition")).default.GET;
-    case "crop_image":
-      return (await import("@/vibe/agent/image-crop/definition")).default.POST;
-    case "custom-field-create":
-      return (await import("@/companies/custom-fields/create/definition"))
-        .default.POST;
-    case "custom-field-update":
-      return (
-        await import("@/companies/custom-fields/[fieldId]/update/definition")
-      ).default.PATCH;
-    case "custom-field-values":
-      return (await import("@/companies/custom-fields/values/definition"))
-        .default.GET;
-    case "custom-field-values-save":
-      return (await import("@/companies/custom-fields/values/save/definition"))
-        .default.PUT;
-    case "custom-fields":
-      return (await import("@/companies/custom-fields/list/definition")).default
-        .GET;
-    case "customer-find":
-      return (await import("@/users/list/definition")).default.GET;
-    case "db-health":
-      return (await import("@/vibe/database/health/definition")).default.POST;
-    case "db-ping":
-      return (await import("@/vibe/database/health/definition")).default.POST;
-    case "db:migrate":
-      return (await import("@/vibe/database/migrate/definition")).default.POST;
-    case "db:ping":
-      return (await import("@/vibe/database/ping/definition")).default.POST;
-    case "deploy":
-      return (await import("@/vibe/tooling/infra/deploy/push/definition"))
-        .default.POST;
-    case "deploy-preview":
-      return (await import("@/vibe/tooling/infra/deploy/preview/definition"))
-        .default.POST;
-    case "describe_audio":
-      return (await import("@/vibe/agent/describe-audio/definition")).default
-        .POST;
-    case "describe_image":
-      return (await import("@/vibe/agent/describe-image/definition")).default
-        .POST;
-    case "describe_video":
-      return (await import("@/vibe/agent/describe-video/definition")).default
-        .POST;
-    case "detach":
-      return (
-        await import("@/vibe/execute-tool/call-control/detach/definition")
-      ).default.POST;
-    case "dgen":
-      return (await import("@/vibe/database/generate/definition")).default.POST;
-    case "direct-debit":
-      return (await import("@/payment/direct-debit/definition")).default.GET;
-    case "direct-debit-collection":
-      return (await import("@/payment/direct-debit/collection/definition"))
-        .default.POST;
-    case "direct-debit-mandate":
-      return (await import("@/payment/direct-debit/mandate/definition")).default
-        .POST;
-    case "direct-debit-return":
-      return (await import("@/payment/direct-debit/return/definition")).default
-        .POST;
-    case "direct-debit-settings":
-      return (await import("@/payment/direct-debit/settings/definition"))
-        .default.POST;
-    case "document-archive":
-      return (await import("@/finance/document-archive/definition")).default
-        .GET;
-    case "documents_attachment_attachmentId_delete_POST":
-      return (
-        await import("@/documents/attachment/[attachmentId]/delete/definition")
-      ).default.POST;
-    case "documents_attachment_attachmentId_download_GET":
-      return (
-        await import("@/documents/attachment/[attachmentId]/download/definition")
-      ).default.GET;
-    case "documents_attachment_list_GET":
-      return (await import("@/documents/attachment/list/definition")).default
-        .GET;
-    case "documents_attachment_upload_POST":
-      return (await import("@/documents/attachment/upload/definition")).default
-        .POST;
-    case "electron":
-      return (await import("@/vibe/platforms/electron/start/definition"))
-        .default.POST;
-    case "electron:build":
-      return (await import("@/vibe/platforms/electron/build/definition"))
-        .default.POST;
-    case "electron:dev":
-      return (await import("@/vibe/platforms/electron/start/definition"))
-        .default.POST;
-    case "electron:start":
-      return (await import("@/vibe/platforms/electron/start/definition"))
-        .default.POST;
-    case "email-campaigns":
-      return (await import("@/leads/campaigns/email-campaigns/definition"))
-        .default.POST;
-    case "email-stats":
-      return (await import("@/messenger/messages/stats/definition")).default
-        .GET;
-    case "error-logs":
-      return (await import("@/vibe/logger/error-monitor/logs/definition"))
-        .default.GET;
-    case "error-logs-cleanup":
-      return (await import("@/vibe/logger/error-monitor/cleanup/definition"))
-        .default.POST;
-    case "error-logs-series":
-      return (
-        await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/definition")
-      ).default.POST;
-    case "estimate-pdf":
-      return (await import("@/payment/estimate/[estimateId]/pdf/definition"))
-        .default.GET;
-    case "execute-task":
-      return (await import("@/vibe/tasks/execute/definition")).default.POST;
-    case "execute-tool":
-      return (await import("@/vibe/execute-tool/definition")).default.POST;
-    case "expense-line-add":
-      return (await import("@/expenses/report/[reportId]/line/add/definition"))
-        .default.POST;
-    case "expense-line-remove":
-      return (
-        await import("@/expenses/report/[reportId]/line/[lineId]/remove/definition")
-      ).default.POST;
-    case "expense-report-approve":
-      return (await import("@/expenses/report/[reportId]/approve/definition"))
-        .default.POST;
-    case "expense-report-cancel":
-      return (await import("@/expenses/report/[reportId]/cancel/definition"))
-        .default.POST;
-    case "expense-report-create":
-      return (await import("@/expenses/report/create/definition")).default.POST;
-    case "expense-report-get":
-      return (await import("@/expenses/report/[reportId]/get/definition"))
-        .default.GET;
-    case "expense-report-post":
-      return (await import("@/expenses/report/[reportId]/post/definition"))
-        .default.POST;
-    case "expense-report-refuse":
-      return (await import("@/expenses/report/[reportId]/refuse/definition"))
-        .default.POST;
-    case "expense-report-reimburse":
-      return (await import("@/expenses/report/[reportId]/reimburse/definition"))
-        .default.POST;
-    case "expense-report-submit":
-      return (await import("@/expenses/report/[reportId]/submit/definition"))
-        .default.POST;
-    case "expense-report-update":
-      return (await import("@/expenses/report/[reportId]/update/definition"))
-        .default.PATCH;
-    case "expense-reports":
-      return (await import("@/expenses/report/list/definition")).default.GET;
-    case "expenses_report_create_POST":
-      return (await import("@/expenses/report/create/definition")).default.POST;
-    case "expenses_report_list_GET":
-      return (await import("@/expenses/report/list/definition")).default.GET;
-    case "expenses_report_reportId_approve_POST":
-      return (await import("@/expenses/report/[reportId]/approve/definition"))
-        .default.POST;
-    case "expenses_report_reportId_cancel_POST":
-      return (await import("@/expenses/report/[reportId]/cancel/definition"))
-        .default.POST;
-    case "expenses_report_reportId_get_GET":
-      return (await import("@/expenses/report/[reportId]/get/definition"))
-        .default.GET;
-    case "expenses_report_reportId_line_add_POST":
-      return (await import("@/expenses/report/[reportId]/line/add/definition"))
-        .default.POST;
-    case "expenses_report_reportId_line_lineId_remove_POST":
-      return (
-        await import("@/expenses/report/[reportId]/line/[lineId]/remove/definition")
-      ).default.POST;
-    case "expenses_report_reportId_post_POST":
-      return (await import("@/expenses/report/[reportId]/post/definition"))
-        .default.POST;
-    case "expenses_report_reportId_refuse_POST":
-      return (await import("@/expenses/report/[reportId]/refuse/definition"))
-        .default.POST;
-    case "expenses_report_reportId_reimburse_POST":
-      return (await import("@/expenses/report/[reportId]/reimburse/definition"))
-        .default.POST;
-    case "expenses_report_reportId_submit_POST":
-      return (await import("@/expenses/report/[reportId]/submit/definition"))
-        .default.POST;
-    case "expenses_report_reportId_update_PATCH":
-      return (await import("@/expenses/report/[reportId]/update/definition"))
-        .default.PATCH;
-    case "expenses_travel_logbook_add_POST":
-      return (await import("@/expenses/travel/logbook/add/definition")).default
-        .POST;
-    case "expenses_travel_logbook_list_GET":
-      return (await import("@/expenses/travel/logbook/list/definition")).default
-        .GET;
-    case "expenses_travel_motor-tax_POST":
-      return (await import("@/expenses/travel/motor-tax/definition")).default
-        .POST;
-    case "expenses_travel_orders_create_POST":
-      return (await import("@/expenses/travel/orders/create/definition"))
-        .default.POST;
-    case "expenses_travel_orders_list_GET":
-      return (await import("@/expenses/travel/orders/list/definition")).default
-        .GET;
-    case "expenses_travel_orders_orderId_decide_POST":
-      return (
-        await import("@/expenses/travel/orders/[orderId]/decide/definition")
-      ).default.POST;
-    case "expenses_travel_orders_orderId_settle_POST":
-      return (
-        await import("@/expenses/travel/orders/[orderId]/settle/definition")
-      ).default.POST;
-    case "expenses_travel_vehicles_POST":
-      return (await import("@/expenses/travel/vehicles/definition")).default
-        .POST;
-    case "experiments-report":
-      return (await import("@/leads/analytics/experiments/definition")).default
-        .GET;
-    case "favorite-create":
-      return (await import("@/vibe/agent/skills/favorites/create/definition"))
-        .default.POST;
-    case "favorite-delete":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.DELETE;
-    case "favorite-get":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.GET;
-    case "favorite-update":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.PATCH;
-    case "favorites":
-      return (await import("@/vibe/agent/skills/favorites/definition")).default
-        .GET;
-    case "favorites-delete-batch":
-      return (
-        await import("@/vibe/agent/skills/favorites/delete-batch/definition")
-      ).default.POST;
-    case "favorites-reorder":
-      return (await import("@/vibe/agent/skills/favorites/reorder/definition"))
-        .default.POST;
-    case "fetch":
-      return (await import("@/vibe/agent/fetch-url-content/definition")).default
-        .GET;
-    case "fetch-url":
-      return (await import("@/vibe/agent/fetch-url-content/definition")).default
-        .GET;
-    case "fetch-url-cache-cleanup":
-      return (await import("@/vibe/agent/fetch-url-content/cleanup/definition"))
-        .default.POST;
-    case "fetch-url-content":
-      return (await import("@/vibe/agent/fetch-url-content/definition")).default
-        .GET;
-    case "finance-absorbed-costs":
-      return (await import("@/finance/absorbed-costs/definition")).default.GET;
-    case "finance-budget-variance":
-      return (await import("@/finance/budgets/variance/definition")).default
-        .GET;
-    case "finance-budgets-manage":
-      return (await import("@/finance/budgets/manage/definition")).default.GET;
-    case "finance-budgets-save":
-      return (await import("@/finance/budgets/manage/definition")).default.POST;
-    case "finance-credit-liabilities":
-      return (await import("@/finance/credit-liabilities/definition")).default
-        .GET;
-    case "finance-forecast":
-      return (await import("@/finance/ledger-trends/forecast/definition"))
-        .default.POST;
-    case "finance-ingest":
-      return (await import("@/finance/ingest/definition")).default.POST;
-    case "finance-margin-guard":
-      return (await import("@/finance/margin-guard/definition")).default.POST;
-    case "finance-monthly-profit":
-      return (await import("@/finance/monthly-profit/definition")).default.GET;
-    case "finance-payroll-import":
-      return (await import("@/finance/payroll-import/import/definition"))
-        .default.POST;
-    case "finance-payroll-import-list":
-      return (await import("@/finance/payroll-import/list/definition")).default
-        .GET;
-    case "finance-payroll-import-post":
-      return (
-        await import("@/finance/payroll-import/[batchId]/post/definition")
-      ).default.POST;
-    case "finance-payroll-mapping-save":
-      return (await import("@/finance/payroll-import/list/definition")).default
-        .POST;
-    case "finance-series":
-      return (await import("@/finance/data-sources/finance-series/definition"))
-        .default.POST;
-    case "finance-status":
-      return (await import("@/finance/status/definition")).default.GET;
-    case "finance-threshold-set":
-      return (await import("@/finance/thresholds/definition")).default.POST;
-    case "finance-trends":
-      return (await import("@/finance/ledger-trends/trend/definition")).default
-        .POST;
-    case "finance_absorbed-costs_GET":
-      return (await import("@/finance/absorbed-costs/definition")).default.GET;
-    case "finance_accounting-import_POST":
-      return (await import("@/finance/accounting-import/definition")).default
-        .POST;
-    case "finance_accounting-import_apply_POST":
-      return (await import("@/finance/accounting-import/apply/definition"))
-        .default.POST;
-    case "finance_audit-controls_findingId_resolve_POST":
-      return (
-        await import("@/finance/audit-controls/[findingId]/resolve/definition")
-      ).default.POST;
-    case "finance_audit-controls_list_GET":
-      return (await import("@/finance/audit-controls/list/definition")).default
-        .GET;
-    case "finance_audit-controls_scan_POST":
-      return (await import("@/finance/audit-controls/scan/definition")).default
-        .POST;
-    case "finance_bank-connections_GET":
-      return (await import("@/finance/bank-connections/definition")).default
-        .GET;
-    case "finance_bank-connections_POST":
-      return (await import("@/finance/bank-connections/definition")).default
-        .POST;
-    case "finance_bank-connections_balances_GET":
-      return (await import("@/finance/bank-connections/balances/definition"))
-        .default.GET;
-    case "finance_bank-connections_enable-banking_connect_POST":
-      return (
-        await import("@/finance/bank-connections/enable-banking/connect/definition")
-      ).default.POST;
-    case "finance_bank-connections_maintenance_POST":
-      return (await import("@/finance/bank-connections/maintenance/definition"))
-        .default.POST;
-    case "finance_bank-connections_privacy_GET":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.GET;
-    case "finance_bank-connections_privacy_PATCH":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.PATCH;
-    case "finance_bank-connections_privacy_POST":
-      return (await import("@/finance/bank-connections/privacy/definition"))
-        .default.POST;
-    case "finance_bank_auto-match_POST":
-      return (await import("@/finance/bank/auto-match/definition")).default
-        .POST;
-    case "finance_bank_candidates_GET":
-      return (await import("@/finance/bank/candidates/definition")).default.GET;
-    case "finance_bank_followup_POST":
-      return (await import("@/finance/bank/followup/definition")).default.POST;
-    case "finance_bank_import_POST":
-      return (await import("@/finance/bank/import/definition")).default.POST;
-    case "finance_bank_list_GET":
-      return (await import("@/finance/bank/list/definition")).default.GET;
-    case "finance_bank_match_POST":
-      return (await import("@/finance/bank/match/definition")).default.POST;
-    case "finance_bank_settings_POST":
-      return (await import("@/finance/bank/settings/definition")).default.POST;
-    case "finance_bank_split_POST":
-      return (await import("@/finance/bank/split/definition")).default.POST;
-    case "finance_budgets_manage_GET":
-      return (await import("@/finance/budgets/manage/definition")).default.GET;
-    case "finance_budgets_manage_POST":
-      return (await import("@/finance/budgets/manage/definition")).default.POST;
-    case "finance_budgets_variance_GET":
-      return (await import("@/finance/budgets/variance/definition")).default
-        .GET;
-    case "finance_cash-book_GET":
-      return (await import("@/finance/cash-book/definition")).default.GET;
-    case "finance_cash-book_POST":
-      return (await import("@/finance/cash-book/definition")).default.POST;
-    case "finance_cash-forecast_GET":
-      return (await import("@/finance/cash-forecast/definition")).default.GET;
-    case "finance_cash-reserve_GET":
-      return (await import("@/finance/cash-reserve/definition")).default.GET;
-    case "finance_cash-reserve_policy_POST":
-      return (await import("@/finance/cash-reserve/policy/definition")).default
-        .POST;
-    case "finance_credit-liabilities_GET":
-      return (await import("@/finance/credit-liabilities/definition")).default
-        .GET;
-    case "finance_data-sources_finance-series_POST":
-      return (await import("@/finance/data-sources/finance-series/definition"))
-        .default.POST;
-    case "finance_document-archive_GET":
-      return (await import("@/finance/document-archive/definition")).default
-        .GET;
-    case "finance_document-archive_POST":
-      return (await import("@/finance/document-archive/definition")).default
-        .POST;
-    case "finance_document-archive_export_POST":
-      return (await import("@/finance/document-archive/export/definition"))
-        .default.POST;
-    case "finance_document-archive_hold_POST":
-      return (await import("@/finance/document-archive/hold/definition"))
-        .default.POST;
-    case "finance_document-archive_original_POST":
-      return (await import("@/finance/document-archive/original/definition"))
-        .default.POST;
-    case "finance_ingest_POST":
-      return (await import("@/finance/ingest/definition")).default.POST;
-    case "finance_ledger-trends_forecast_POST":
-      return (await import("@/finance/ledger-trends/forecast/definition"))
-        .default.POST;
-    case "finance_ledger-trends_trend_POST":
-      return (await import("@/finance/ledger-trends/trend/definition")).default
-        .POST;
-    case "finance_margin-guard_POST":
-      return (await import("@/finance/margin-guard/definition")).default.POST;
-    case "finance_monthly-profit_GET":
-      return (await import("@/finance/monthly-profit/definition")).default.GET;
-    case "finance_opening-balance_GET":
-      return (await import("@/finance/opening-balance/definition")).default.GET;
-    case "finance_opening-balance_apply_POST":
-      return (await import("@/finance/opening-balance/apply/definition"))
-        .default.POST;
-    case "finance_opening-balance_importId_reverse_POST":
-      return (
-        await import("@/finance/opening-balance/[importId]/reverse/definition")
-      ).default.POST;
-    case "finance_opening-balance_preview_POST":
-      return (await import("@/finance/opening-balance/preview/definition"))
-        .default.POST;
-    case "finance_payroll-import_batchId_post_POST":
-      return (
-        await import("@/finance/payroll-import/[batchId]/post/definition")
-      ).default.POST;
-    case "finance_payroll-import_import_POST":
-      return (await import("@/finance/payroll-import/import/definition"))
-        .default.POST;
-    case "finance_payroll-import_list_GET":
-      return (await import("@/finance/payroll-import/list/definition")).default
-        .GET;
-    case "finance_payroll-import_list_POST":
-      return (await import("@/finance/payroll-import/list/definition")).default
-        .POST;
-    case "finance_status_GET":
-      return (await import("@/finance/status/definition")).default.GET;
-    case "finance_storage-usage_POST":
-      return (await import("@/finance/storage-usage/definition")).default.POST;
-    case "finance_supplier-evidence_GET":
-      return (await import("@/finance/supplier-evidence/definition")).default
-        .GET;
-    case "finance_supplier-evidence_POST":
-      return (await import("@/finance/supplier-evidence/definition")).default
-        .POST;
-    case "finance_supplier-evidence_automation_POST":
-      return (await import("@/finance/supplier-evidence/automation/definition"))
-        .default.POST;
-    case "finance_supplier-evidence_review_intake_POST":
-      return (
-        await import("@/finance/supplier-evidence/review/intake/definition")
-      ).default.POST;
-    case "finance_supplier-evidence_review_list_GET":
-      return (
-        await import("@/finance/supplier-evidence/review/list/definition")
-      ).default.GET;
-    case "finance_supplier-evidence_review_reviewId_resolve_GET":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")
-      ).default.GET;
-    case "finance_supplier-evidence_review_reviewId_resolve_POST":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")
-      ).default.POST;
-    case "finance_supplier-evidence_upload_POST":
-      return (await import("@/finance/supplier-evidence/upload/definition"))
-        .default.POST;
-    case "finance_thresholds_POST":
-      return (await import("@/finance/thresholds/definition")).default.POST;
-    case "finance_treasury_debt_create_POST":
-      return (await import("@/finance/treasury/debt/create/definition")).default
-        .POST;
-    case "finance_treasury_debt_facilityId_post-instalment_POST":
-      return (
-        await import("@/finance/treasury/debt/[facilityId]/post-instalment/definition")
-      ).default.POST;
-    case "finance_treasury_debt_list_GET":
-      return (await import("@/finance/treasury/debt/list/definition")).default
-        .GET;
-    case "financial-ratio-history":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/definition")
-      ).default.GET;
-    case "fleet-vehicle":
-      return (await import("@/expenses/travel/vehicles/definition")).default
-        .POST;
-    case "folder-contents":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")
-      ).default.GET;
-    case "folder-create":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/create/definition")
-      ).default.POST;
-    case "folder-delete":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")
-      ).default.DELETE;
-    case "folder-get":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")
-      ).default.GET;
-    case "folder-move":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/definition")
-      ).default.PATCH;
-    case "folder-permissions":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/definition")
-      ).default.GET;
-    case "folder-project":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")
-      ).default.GET;
-    case "folder-project-add-file":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/definition")
-      ).default.POST;
-    case "folder-project-remove-file":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/definition")
-      ).default.DELETE;
-    case "folder-project-update":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")
-      ).default.PATCH;
-    case "folder-rename":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/definition")
-      ).default.PATCH;
-    case "folder-update":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/definition")
-      ).default.PATCH;
-    case "folders":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")
-      ).default.GET;
-    case "folders-list":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")
-      ).default.GET;
-    case "forum-post":
-      return (await import("@/vibe/agent/chat/public-feed/post/definition"))
-        .default.POST;
-    case "forum-threads":
-      return (await import("@/vibe/agent/chat/public-feed/definition")).default
-        .GET;
-    case "free-tier-quota-alert":
-      return (await import("@/credits/public-cap/alert/definition")).default
-        .POST;
-    case "funnel-report":
-      return (await import("@/leads/analytics/funnel/definition")).default.GET;
-    case "gen-key":
-      return (await import("@/vibe/env/settings/generate-key/definition"))
-        .default.GET;
-    case "general-ledger":
-      return (
-        await import("@/chart-of-accounts/reports/general-ledger/definition")
-      ).default.GET;
-    case "generate-key":
-      return (await import("@/vibe/env/settings/generate-key/definition"))
-        .default.GET;
-    case "generate_image":
-      return (await import("@/vibe/agent/image-generation/definition")).default
-        .POST;
-    case "generate_music":
-      return (await import("@/vibe/agent/music-generation/definition")).default
-        .POST;
-    case "generate_sound_effect":
-      return (await import("@/vibe/agent/sound-effects/definition")).default
-        .POST;
-    case "generate_video":
-      return (await import("@/vibe/agent/video-generation/definition")).default
-        .POST;
-    case "geo-ip-update":
-      return (await import("@/leads/geo/update/definition")).default.POST;
-    case "get-folder":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")
-      ).default.GET;
-    case "grant-credits":
-      return (await import("@/credits/admin-add/definition")).default.POST;
-    case "growth-acquisition":
-      return (
-        await import("@/leads/growth/data-sources/acquisition/definition")
-      ).default.POST;
-    case "growth-campaign-link-create":
-      return (await import("@/leads/growth/links/definition")).default.POST;
-    case "growth-campaign-links":
-      return (await import("@/leads/growth/links/definition")).default.GET;
-    case "growth-channel-spend":
-      return (
-        await import("@/leads/growth/data-sources/channel-spend/definition")
-      ).default.POST;
-    case "growth-channel-spend-list":
-      return (await import("@/leads/growth/spend/definition")).default.GET;
-    case "growth-channel-spend-log":
-      return (await import("@/leads/growth/spend/definition")).default.POST;
-    case "growth-funnel-step":
-      return (
-        await import("@/leads/growth/data-sources/funnel-step/definition")
-      ).default.POST;
-    case "guest-media-cleanup":
-      return (
-        await import("@/vibe/agent/chat/storage/guest-media-cleanup/definition")
-      ).default.POST;
-    case "h":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "headless-client":
-      return (await import("@/vibe/platforms/headless-client/definition"))
-        .default.POST;
-    case "health":
-      return (await import("@/vibe/platforms/web/health/definition")).default
-        .GET;
-    case "help":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "hr-department-archive":
-      return (await import("@/hr/department/[departmentId]/archive/definition"))
-        .default.POST;
-    case "hr-department-create":
-      return (await import("@/hr/department/create/definition")).default.POST;
-    case "hr-department-update":
-      return (await import("@/hr/department/[departmentId]/update/definition"))
-        .default.PATCH;
-    case "hr-departments":
-      return (await import("@/hr/department/list/definition")).default.GET;
-    case "hr-employee":
-      return (await import("@/hr/employee/[employeeId]/get/definition")).default
-        .GET;
-    case "hr-employee-archive":
-      return (await import("@/hr/employee/[employeeId]/archive/definition"))
-        .default.POST;
-    case "hr-employee-create":
-      return (await import("@/hr/employee/create/definition")).default.POST;
-    case "hr-employee-update":
-      return (await import("@/hr/employee/[employeeId]/update/definition"))
-        .default.PATCH;
-    case "hr-employees":
-      return (await import("@/hr/employee/list/definition")).default.GET;
-    case "hr-time-off":
-      return (await import("@/hr/time-off/request/list/definition")).default
-        .GET;
-    case "hr-time-off-allocate":
-      return (await import("@/hr/time-off/allocation/create/definition"))
-        .default.POST;
-    case "hr-time-off-allocations":
-      return (await import("@/hr/time-off/allocation/list/definition")).default
-        .GET;
-    case "hr-time-off-approve":
-      return (
-        await import("@/hr/time-off/request/[requestId]/approve/definition")
-      ).default.POST;
-    case "hr-time-off-balance":
-      return (await import("@/hr/time-off/balance/definition")).default.GET;
-    case "hr-time-off-cancel":
-      return (
-        await import("@/hr/time-off/request/[requestId]/cancel/definition")
-      ).default.POST;
-    case "hr-time-off-refuse":
-      return (
-        await import("@/hr/time-off/request/[requestId]/refuse/definition")
-      ).default.POST;
-    case "hr-time-off-request":
-      return (await import("@/hr/time-off/request/create/definition")).default
-        .POST;
-    case "hr-time-off-submit":
-      return (
-        await import("@/hr/time-off/request/[requestId]/submit/definition")
-      ).default.POST;
-    case "hr-time-off-type-create":
-      return (await import("@/hr/time-off/type/create/definition")).default
-        .POST;
-    case "hr-time-off-type-update":
-      return (await import("@/hr/time-off/type/[typeId]/update/definition"))
-        .default.PATCH;
-    case "hr-time-off-types":
-      return (await import("@/hr/time-off/type/list/definition")).default.GET;
-    case "hr_department_create_POST":
-      return (await import("@/hr/department/create/definition")).default.POST;
-    case "hr_department_departmentId_archive_POST":
-      return (await import("@/hr/department/[departmentId]/archive/definition"))
-        .default.POST;
-    case "hr_department_departmentId_update_PATCH":
-      return (await import("@/hr/department/[departmentId]/update/definition"))
-        .default.PATCH;
-    case "hr_department_list_GET":
-      return (await import("@/hr/department/list/definition")).default.GET;
-    case "hr_employee_create_POST":
-      return (await import("@/hr/employee/create/definition")).default.POST;
-    case "hr_employee_employeeId_archive_POST":
-      return (await import("@/hr/employee/[employeeId]/archive/definition"))
-        .default.POST;
-    case "hr_employee_employeeId_get_GET":
-      return (await import("@/hr/employee/[employeeId]/get/definition")).default
-        .GET;
-    case "hr_employee_employeeId_update_PATCH":
-      return (await import("@/hr/employee/[employeeId]/update/definition"))
-        .default.PATCH;
-    case "hr_employee_list_GET":
-      return (await import("@/hr/employee/list/definition")).default.GET;
-    case "hr_time-off_allocation_create_POST":
-      return (await import("@/hr/time-off/allocation/create/definition"))
-        .default.POST;
-    case "hr_time-off_allocation_list_GET":
-      return (await import("@/hr/time-off/allocation/list/definition")).default
-        .GET;
-    case "hr_time-off_balance_GET":
-      return (await import("@/hr/time-off/balance/definition")).default.GET;
-    case "hr_time-off_request_create_POST":
-      return (await import("@/hr/time-off/request/create/definition")).default
-        .POST;
-    case "hr_time-off_request_list_GET":
-      return (await import("@/hr/time-off/request/list/definition")).default
-        .GET;
-    case "hr_time-off_request_requestId_approve_POST":
-      return (
-        await import("@/hr/time-off/request/[requestId]/approve/definition")
-      ).default.POST;
-    case "hr_time-off_request_requestId_cancel_POST":
-      return (
-        await import("@/hr/time-off/request/[requestId]/cancel/definition")
-      ).default.POST;
-    case "hr_time-off_request_requestId_refuse_POST":
-      return (
-        await import("@/hr/time-off/request/[requestId]/refuse/definition")
-      ).default.POST;
-    case "hr_time-off_request_requestId_submit_POST":
-      return (
-        await import("@/hr/time-off/request/[requestId]/submit/definition")
-      ).default.POST;
-    case "hr_time-off_type_create_POST":
-      return (await import("@/hr/time-off/type/create/definition")).default
-        .POST;
-    case "hr_time-off_type_list_GET":
-      return (await import("@/hr/time-off/type/list/definition")).default.GET;
-    case "hr_time-off_type_typeId_update_PATCH":
-      return (await import("@/hr/time-off/type/[typeId]/update/definition"))
-        .default.PATCH;
-    case "image-audio-to-video":
-      return (await import("@/vibe/agent/image-audio-video/definition")).default
-        .POST;
-    case "image-concat":
-      return (await import("@/vibe/agent/image-concat/definition")).default
-        .POST;
-    case "image-crop":
-      return (await import("@/vibe/agent/image-crop/definition")).default.POST;
-    case "image_audio_to_video":
-      return (await import("@/vibe/agent/image-audio-video/definition")).default
-        .POST;
-    case "import-leads":
-      return (await import("@/leads/import/definition")).default.POST;
-    case "indexnow-submit":
-      return (await import("@/seo/indexnow/definition")).default.POST;
-    case "infra-deploy":
-      return (await import("@/vibe/tooling/infra/deploy/push/definition"))
-        .default.POST;
-    case "infra-preview":
-      return (await import("@/vibe/tooling/infra/deploy/preview/definition"))
-        .default.POST;
-    case "infra-scale":
-      return (await import("@/vibe/tooling/infra/scale/replicas/definition"))
-        .default.POST;
-    case "infra-status":
-      return (await import("@/vibe/tooling/infra/cluster/status/definition"))
-        .default.GET;
-    case "init":
-      return (await import("@/vibe/env/settings/definition")).default.PATCH;
-    case "intercompany-elimination":
-      return (
-        await import("@/chart-of-accounts/intercompany/elimination/definition")
-      ).default.GET;
-    case "intercompany-link-save":
-      return (await import("@/chart-of-accounts/intercompany/links/definition"))
-        .default.POST;
-    case "intercompany-links":
-      return (await import("@/chart-of-accounts/intercompany/links/definition"))
-        .default.GET;
-    case "intercompany-partners":
-      return (await import("@/chart-of-accounts/intercompany/links/definition"))
-        .default.GET;
-    case "intercompany-post":
-      return (await import("@/chart-of-accounts/intercompany/post/definition"))
-        .default.POST;
-    case "intercompany-reverse":
-      return (
-        await import("@/chart-of-accounts/intercompany/reverse/definition")
-      ).default.POST;
-    case "intercompany-transactions":
-      return (await import("@/chart-of-accounts/intercompany/list/definition"))
-        .default.GET;
-    case "inventory-bins-create":
-      return (await import("@/inventory/bins/create/definition")).default.POST;
-    case "inventory-bins-list":
-      return (await import("@/inventory/bins/list/definition")).default.GET;
-    case "inventory-dashboard":
-      return (await import("@/inventory/dashboard/definition")).default.GET;
-    case "inventory-digital-stock":
-      return (await import("@/inventory/digital-stock/definition")).default.GET;
-    case "inventory-landed-cost-allocate":
-      return (await import("@/inventory/landed-costs/allocate/definition"))
-        .default.POST;
-    case "inventory-landed-costs":
-      return (await import("@/inventory/landed-costs/definition")).default.GET;
-    case "inventory-lots-consume-fifo":
-      return (await import("@/inventory/lots/consume-fifo/definition")).default
-        .POST;
-    case "inventory-lots-list":
-      return (await import("@/inventory/lots/list/definition")).default.GET;
-    case "inventory-lots-receive":
-      return (await import("@/inventory/lots/receive/definition")).default.POST;
-    case "inventory-reorder-rule-set":
-      return (await import("@/inventory/reorder-rule/set/definition")).default
-        .POST;
-    case "inventory-reorder-rules":
-      return (await import("@/inventory/reorder-rule/list/definition")).default
-        .GET;
-    case "inventory-replenishment":
-      return (await import("@/inventory/replenishment/definition")).default.GET;
-    case "inventory-replenishment-order":
-      return (await import("@/inventory/replenishment/order/definition"))
-        .default.POST;
-    case "inventory-stock":
-      return (await import("@/inventory/stock/list/definition")).default.GET;
-    case "inventory-stocktake-create":
-      return (await import("@/inventory/stocktake/create/definition")).default
-        .POST;
-    case "inventory-stocktake-list":
-      return (await import("@/inventory/stocktake/list/definition")).default
-        .GET;
-    case "inventory-stocktake-post":
-      return (await import("@/inventory/stocktake/[sessionId]/post/definition"))
-        .default.POST;
-    case "inventory-transfers":
-      return (await import("@/inventory/transfer/list/definition")).default.GET;
-    case "inventory-valuation":
-      return (await import("@/inventory/valuation/definition")).default.GET;
-    case "inventory-warehouses":
-      return (await import("@/inventory/warehouse/list/definition")).default
-        .GET;
-    case "inventory_bins_create_POST":
-      return (await import("@/inventory/bins/create/definition")).default.POST;
-    case "inventory_bins_list_GET":
-      return (await import("@/inventory/bins/list/definition")).default.GET;
-    case "inventory_dashboard_GET":
-      return (await import("@/inventory/dashboard/definition")).default.GET;
-    case "inventory_digital-stock_GET":
-      return (await import("@/inventory/digital-stock/definition")).default.GET;
-    case "inventory_landed-costs_GET":
-      return (await import("@/inventory/landed-costs/definition")).default.GET;
-    case "inventory_landed-costs_allocate_POST":
-      return (await import("@/inventory/landed-costs/allocate/definition"))
-        .default.POST;
-    case "inventory_lots_consume-fifo_POST":
-      return (await import("@/inventory/lots/consume-fifo/definition")).default
-        .POST;
-    case "inventory_lots_list_GET":
-      return (await import("@/inventory/lots/list/definition")).default.GET;
-    case "inventory_lots_receive_POST":
-      return (await import("@/inventory/lots/receive/definition")).default.POST;
-    case "inventory_reorder-rule_list_GET":
-      return (await import("@/inventory/reorder-rule/list/definition")).default
-        .GET;
-    case "inventory_reorder-rule_set_POST":
-      return (await import("@/inventory/reorder-rule/set/definition")).default
-        .POST;
-    case "inventory_replenishment_GET":
-      return (await import("@/inventory/replenishment/definition")).default.GET;
-    case "inventory_replenishment_order_POST":
-      return (await import("@/inventory/replenishment/order/definition"))
-        .default.POST;
-    case "inventory_stock_adjust_POST":
-      return (await import("@/inventory/stock/adjust/definition")).default.POST;
-    case "inventory_stock_issue_POST":
-      return (await import("@/inventory/stock/issue/definition")).default.POST;
-    case "inventory_stock_list_GET":
-      return (await import("@/inventory/stock/list/definition")).default.GET;
-    case "inventory_stock_receive_POST":
-      return (await import("@/inventory/stock/receive/definition")).default
-        .POST;
-    case "inventory_stocktake_create_POST":
-      return (await import("@/inventory/stocktake/create/definition")).default
-        .POST;
-    case "inventory_stocktake_list_GET":
-      return (await import("@/inventory/stocktake/list/definition")).default
-        .GET;
-    case "inventory_stocktake_sessionId_post_POST":
-      return (await import("@/inventory/stocktake/[sessionId]/post/definition"))
-        .default.POST;
-    case "inventory_transfer_create_POST":
-      return (await import("@/inventory/transfer/create/definition")).default
-        .POST;
-    case "inventory_transfer_list_GET":
-      return (await import("@/inventory/transfer/list/definition")).default.GET;
-    case "inventory_transfer_transferId_cancel_POST":
-      return (
-        await import("@/inventory/transfer/[transferId]/cancel/definition")
-      ).default.POST;
-    case "inventory_transfer_transferId_dispatch_POST":
-      return (
-        await import("@/inventory/transfer/[transferId]/dispatch/definition")
-      ).default.POST;
-    case "inventory_transfer_transferId_get_GET":
-      return (await import("@/inventory/transfer/[transferId]/get/definition"))
-        .default.GET;
-    case "inventory_transfer_transferId_receive_POST":
-      return (
-        await import("@/inventory/transfer/[transferId]/receive/definition")
-      ).default.POST;
-    case "inventory_valuation_GET":
-      return (await import("@/inventory/valuation/definition")).default.GET;
-    case "inventory_warehouse_create_POST":
-      return (await import("@/inventory/warehouse/create/definition")).default
-        .POST;
-    case "inventory_warehouse_list_GET":
-      return (await import("@/inventory/warehouse/list/definition")).default
-        .GET;
-    case "inventory_warehouse_warehouseId_get_GET":
-      return (
-        await import("@/inventory/warehouse/[warehouseId]/get/definition")
-      ).default.GET;
-    case "inventory_warehouse_warehouseId_update_PATCH":
-      return (
-        await import("@/inventory/warehouse/[warehouseId]/update/definition")
-      ).default.PATCH;
-    case "invoice-advance":
-      return (
-        await import("@/payment/invoice/[invoiceId]/apply-advance/definition")
-      ).default.GET;
-    case "invoice-apply-advance":
-      return (
-        await import("@/payment/invoice/[invoiceId]/apply-advance/definition")
-      ).default.POST;
-    case "invoice-deliver-email":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/definition"))
-        .default.POST;
-    case "invoice-delivery-log":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/definition"))
-        .default.GET;
-    case "invoice-e-invoice":
-      return (
-        await import("@/payment/invoice/[invoiceId]/e-invoice/definition")
-      ).default.GET;
-    case "invoice-email":
-      return (await import("@/payment/invoice/[invoiceId]/send/definition"))
-        .default.PATCH;
-    case "invoice-payment-link":
-      return (await import("@/payment/invoice/[invoiceId]/checkout/definition"))
-        .default.POST;
-    case "invoice-pdf":
-      return (await import("@/payment/invoice/[invoiceId]/pdf/definition"))
-        .default.GET;
-    case "invoice-reminder-policy":
-      return (await import("@/payment/invoice/reminders/policy/definition"))
-        .default.GET;
-    case "invoice-reminder-policy-save":
-      return (await import("@/payment/invoice/reminders/policy/definition"))
-        .default.POST;
-    case "invoice-reminders-run":
-      return (await import("@/payment/invoice/reminders/run/definition"))
-        .default.POST;
-    case "invoice-reverse-payment":
-      return (
-        await import("@/payment/invoice/[invoiceId]/reverse-payment/definition")
-      ).default.POST;
-    case "invoice-share":
-      return (await import("@/payment/invoice/[invoiceId]/send/definition"))
-        .default.GET;
-    case "ip-match-linking":
-      return (await import("@/leads/attribution/definition")).default.POST;
-    case "kagi-search":
-      return (await import("@/vibe/agent/web-search/kagi/definition")).default
-        .GET;
-    case "landed-cost-allocate":
-      return (await import("@/inventory/landed-costs/allocate/definition"))
-        .default.POST;
-    case "landed-costs":
-      return (await import("@/inventory/landed-costs/definition")).default.GET;
-    case "landing-pages-report":
-      return (await import("@/leads/analytics/landing-pages/definition"))
-        .default.GET;
-    case "lead-magnet_capture_POST":
-      return (await import("@/lead-magnet/capture/definition")).default.POST;
-    case "lead-magnet_captures_GET":
-      return (await import("@/lead-magnet/captures/definition")).default.GET;
-    case "lead-magnet_config_DELETE":
-      return (await import("@/lead-magnet/config/definition")).default.DELETE;
-    case "lead-magnet_config_GET":
-      return (await import("@/lead-magnet/config/definition")).default.GET;
-    case "lead-magnet_providers_acumbamail_POST":
-      return (await import("@/lead-magnet/providers/acumbamail/definition"))
-        .default.POST;
-    case "lead-magnet_providers_adobecampaign_POST":
-      return (await import("@/lead-magnet/providers/adobecampaign/definition"))
-        .default.POST;
-    case "lead-magnet_providers_cleverreach_POST":
-      return (await import("@/lead-magnet/providers/cleverreach/definition"))
-        .default.POST;
-    case "lead-magnet_providers_connectif_POST":
-      return (await import("@/lead-magnet/providers/connectif/definition"))
-        .default.POST;
-    case "lead-magnet_providers_datanext_POST":
-      return (await import("@/lead-magnet/providers/datanext/definition"))
-        .default.POST;
-    case "lead-magnet_providers_edrone_POST":
-      return (await import("@/lead-magnet/providers/edrone/definition")).default
-        .POST;
-    case "lead-magnet_providers_emarsys_POST":
-      return (await import("@/lead-magnet/providers/emarsys/definition"))
-        .default.POST;
-    case "lead-magnet_providers_expertsender_POST":
-      return (await import("@/lead-magnet/providers/expertsender/definition"))
-        .default.POST;
-    case "lead-magnet_providers_freshmail_POST":
-      return (await import("@/lead-magnet/providers/freshmail/definition"))
-        .default.POST;
-    case "lead-magnet_providers_getresponse_POST":
-      return (await import("@/lead-magnet/providers/getresponse/definition"))
-        .default.POST;
-    case "lead-magnet_providers_google-sheets_POST":
-      return (await import("@/lead-magnet/providers/google-sheets/definition"))
-        .default.POST;
-    case "lead-magnet_providers_google-sheets_sheets-list_GET":
-      return (
-        await import("@/lead-magnet/providers/google-sheets/sheets-list/definition")
-      ).default.GET;
-    case "lead-magnet_providers_klaviyo_POST":
-      return (await import("@/lead-magnet/providers/klaviyo/definition"))
-        .default.POST;
-    case "lead-magnet_providers_mailup_POST":
-      return (await import("@/lead-magnet/providers/mailup/definition")).default
-        .POST;
-    case "lead-magnet_providers_mapp_POST":
-      return (await import("@/lead-magnet/providers/mapp/definition")).default
-        .POST;
-    case "lead-magnet_providers_platform-email_POST":
-      return (await import("@/lead-magnet/providers/platform-email/definition"))
-        .default.POST;
-    case "lead-magnet_providers_sailthru_POST":
-      return (await import("@/lead-magnet/providers/sailthru/definition"))
-        .default.POST;
-    case "lead-magnet_providers_salesmanago_POST":
-      return (await import("@/lead-magnet/providers/salesmanago/definition"))
-        .default.POST;
-    case "lead-magnet_providers_shopify_POST":
-      return (await import("@/lead-magnet/providers/shopify/definition"))
-        .default.POST;
-    case "lead-magnet_providers_spotler_POST":
-      return (await import("@/lead-magnet/providers/spotler/definition"))
-        .default.POST;
-    case "lead-magnet_providers_youlead_POST":
-      return (await import("@/lead-magnet/providers/youlead/definition"))
-        .default.POST;
-    case "lead-retention-cleanup":
-      return (await import("@/leads/retention-cleanup/definition")).default
-        .POST;
-    case "leads-active":
-      return (await import("@/leads/data-sources/leads-active/definition"))
-        .default.POST;
-    case "leads-bounced":
-      return (await import("@/leads/data-sources/leads-bounced/definition"))
-        .default.POST;
-    case "leads-campaign-running":
-      return (
-        await import("@/leads/data-sources/leads-campaign-running/definition")
-      ).default.POST;
-    case "leads-converted":
-      return (await import("@/leads/data-sources/leads-converted/definition"))
-        .default.POST;
-    case "leads-created":
-      return (await import("@/leads/data-sources/leads-created/definition"))
-        .default.POST;
-    case "leads-dashboard":
-      return (await import("@/leads/dashboard/definition")).default.GET;
-    case "leads-email-clicks":
-      return (
-        await import("@/leads/data-sources/leads-email-clicks/definition")
-      ).default.POST;
-    case "leads-email-opens":
-      return (await import("@/leads/data-sources/leads-email-opens/definition"))
-        .default.POST;
-    case "leads-emails-sent":
-      return (await import("@/leads/data-sources/leads-emails-sent/definition"))
-        .default.POST;
-    case "leads-engagements":
-      return (await import("@/leads/data-sources/leads-engagements/definition"))
-        .default.POST;
-    case "leads-form-submits":
-      return (
-        await import("@/leads/data-sources/leads-form-submits/definition")
-      ).default.POST;
-    case "leads-funnel-stage":
-      return (
-        await import("@/leads/data-sources/leads-funnel-stage/definition")
-      ).default.POST;
-    case "leads-import":
-      return (await import("@/leads/import/definition")).default.POST;
-    case "leads-import-status":
-      return (await import("@/leads/import/status/definition")).default.GET;
-    case "leads-in-contact":
-      return (await import("@/leads/data-sources/leads-in-contact/definition"))
-        .default.POST;
-    case "leads-list":
-      return (await import("@/leads/list/definition")).default.GET;
-    case "leads-newsletter-subscribers":
-      return (
-        await import("@/leads/data-sources/leads-newsletter-subscribers/definition")
-      ).default.POST;
-    case "leads-search":
-      return (await import("@/leads/search/definition")).default.GET;
-    case "leads-silent-engagement-types":
-      return (
-        await import("@/leads/data-sources/leads-silent-engagement-types/definition")
-      ).default.POST;
-    case "leads-stats":
-      return (await import("@/leads/stats/definition")).default.GET;
-    case "leads-unsubscribed":
-      return (
-        await import("@/leads/data-sources/leads-unsubscribed/definition")
-      ).default.POST;
-    case "leads-website-users":
-      return (
-        await import("@/leads/data-sources/leads-website-users/definition")
-      ).default.POST;
-    case "leads-website-visits":
-      return (
-        await import("@/leads/data-sources/leads-website-visits/definition")
-      ).default.POST;
-    case "leads_analytics_abuse_GET":
-      return (await import("@/leads/analytics/abuse/definition")).default.GET;
-    case "leads_analytics_acquisition_GET":
-      return (await import("@/leads/analytics/acquisition/definition")).default
-        .GET;
-    case "leads_analytics_experiments_GET":
-      return (await import("@/leads/analytics/experiments/definition")).default
-        .GET;
-    case "leads_analytics_funnel_GET":
-      return (await import("@/leads/analytics/funnel/definition")).default.GET;
-    case "leads_analytics_landing-pages_GET":
-      return (await import("@/leads/analytics/landing-pages/definition"))
-        .default.GET;
-    case "leads_attribution_POST":
-      return (await import("@/leads/attribution/definition")).default.POST;
-    case "leads_batch_DELETE":
-      return (await import("@/leads/batch/definition")).default.DELETE;
-    case "leads_batch_PATCH":
-      return (await import("@/leads/batch/definition")).default.PATCH;
-    case "leads_campaigns_bounce-processor_GET":
-      return (await import("@/leads/campaigns/bounce-processor/definition"))
-        .default.GET;
-    case "leads_campaigns_bounce-processor_POST":
-      return (await import("@/leads/campaigns/bounce-processor/definition"))
-        .default.POST;
-    case "leads_campaigns_campaign-starter_GET":
-      return (await import("@/leads/campaigns/campaign-starter/definition"))
-        .default.GET;
-    case "leads_campaigns_campaign-starter_POST":
-      return (await import("@/leads/campaigns/campaign-starter/definition"))
-        .default.POST;
-    case "leads_campaigns_email-campaigns_GET":
-      return (await import("@/leads/campaigns/email-campaigns/definition"))
-        .default.GET;
-    case "leads_campaigns_email-campaigns_POST":
-      return (await import("@/leads/campaigns/email-campaigns/definition"))
-        .default.POST;
-    case "leads_campaigns_emails_test-mail_POST":
-      return (await import("@/leads/campaigns/emails/test-mail/definition"))
-        .default.POST;
-    case "leads_campaigns_halt-all_POST":
-      return (await import("@/leads/campaigns/halt-all/definition")).default
-        .POST;
-    case "leads_campaigns_journey-variants_GET":
-      return (await import("@/leads/campaigns/journey-variants/definition"))
-        .default.GET;
-    case "leads_campaigns_journey-variants_PATCH":
-      return (await import("@/leads/campaigns/journey-variants/definition"))
-        .default.PATCH;
-    case "leads_campaigns_journey-variants_POST":
-      return (await import("@/leads/campaigns/journey-variants/definition"))
-        .default.POST;
-    case "leads_campaigns_newsletter-blast_POST":
-      return (await import("@/leads/campaigns/newsletter-blast/definition"))
-        .default.POST;
-    case "leads_campaigns_queue_GET":
-      return (await import("@/leads/campaigns/queue/definition")).default.GET;
-    case "leads_campaigns_stats_GET":
-      return (await import("@/leads/campaigns/stats/definition")).default.GET;
-    case "leads_create_POST":
-      return (await import("@/leads/create/definition")).default.POST;
-    case "leads_dashboard_GET":
-      return (await import("@/leads/dashboard/definition")).default.GET;
-    case "leads_data-sources_leads-active_POST":
-      return (await import("@/leads/data-sources/leads-active/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-bounced_POST":
-      return (await import("@/leads/data-sources/leads-bounced/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-campaign-running_POST":
-      return (
-        await import("@/leads/data-sources/leads-campaign-running/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-converted_POST":
-      return (await import("@/leads/data-sources/leads-converted/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-created_POST":
-      return (await import("@/leads/data-sources/leads-created/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-email-clicks_POST":
-      return (
-        await import("@/leads/data-sources/leads-email-clicks/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-email-opens_POST":
-      return (await import("@/leads/data-sources/leads-email-opens/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-emails-sent_POST":
-      return (await import("@/leads/data-sources/leads-emails-sent/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-engagements_POST":
-      return (await import("@/leads/data-sources/leads-engagements/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-form-submits_POST":
-      return (
-        await import("@/leads/data-sources/leads-form-submits/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-funnel-stage_POST":
-      return (
-        await import("@/leads/data-sources/leads-funnel-stage/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-in-contact_POST":
-      return (await import("@/leads/data-sources/leads-in-contact/definition"))
-        .default.POST;
-    case "leads_data-sources_leads-newsletter-subscribers_POST":
-      return (
-        await import("@/leads/data-sources/leads-newsletter-subscribers/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-silent-engagement-types_POST":
-      return (
-        await import("@/leads/data-sources/leads-silent-engagement-types/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-unsubscribed_POST":
-      return (
-        await import("@/leads/data-sources/leads-unsubscribed/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-website-users_POST":
-      return (
-        await import("@/leads/data-sources/leads-website-users/definition")
-      ).default.POST;
-    case "leads_data-sources_leads-website-visits_POST":
-      return (
-        await import("@/leads/data-sources/leads-website-visits/definition")
-      ).default.POST;
-    case "leads_export_GET":
-      return (await import("@/leads/export/definition")).default.GET;
-    case "leads_geo_update_POST":
-      return (await import("@/leads/geo/update/definition")).default.POST;
-    case "leads_growth_data-sources_acquisition_POST":
-      return (
-        await import("@/leads/growth/data-sources/acquisition/definition")
-      ).default.POST;
-    case "leads_growth_data-sources_channel-spend_POST":
-      return (
-        await import("@/leads/growth/data-sources/channel-spend/definition")
-      ).default.POST;
-    case "leads_growth_data-sources_funnel-step_POST":
-      return (
-        await import("@/leads/growth/data-sources/funnel-step/definition")
-      ).default.POST;
-    case "leads_growth_links_GET":
-      return (await import("@/leads/growth/links/definition")).default.GET;
-    case "leads_growth_links_POST":
-      return (await import("@/leads/growth/links/definition")).default.POST;
-    case "leads_growth_spend_GET":
-      return (await import("@/leads/growth/spend/definition")).default.GET;
-    case "leads_growth_spend_POST":
-      return (await import("@/leads/growth/spend/definition")).default.POST;
-    case "leads_id_DELETE":
-      return (await import("@/leads/[id]/definition")).default.DELETE;
-    case "leads_id_GET":
-      return (await import("@/leads/[id]/definition")).default.GET;
-    case "leads_id_PATCH":
-      return (await import("@/leads/[id]/definition")).default.PATCH;
-    case "leads_import_POST":
-      return (await import("@/leads/import/definition")).default.POST;
-    case "leads_import_jobs_jobId_DELETE":
-      return (await import("@/leads/import/jobs/[jobId]/definition")).default
-        .DELETE;
-    case "leads_import_jobs_jobId_GET":
-      return (await import("@/leads/import/jobs/[jobId]/definition")).default
-        .GET;
-    case "leads_import_jobs_jobId_PATCH":
-      return (await import("@/leads/import/jobs/[jobId]/definition")).default
-        .PATCH;
-    case "leads_import_jobs_jobId_retry_POST":
-      return (await import("@/leads/import/jobs/[jobId]/retry/definition"))
-        .default.POST;
-    case "leads_import_jobs_jobId_stop_POST":
-      return (await import("@/leads/import/jobs/[jobId]/stop/definition"))
-        .default.POST;
-    case "leads_import_process_POST":
-      return (await import("@/leads/import/process/definition")).default.POST;
-    case "leads_import_status_GET":
-      return (await import("@/leads/import/status/definition")).default.GET;
-    case "leads_lifecycle_backfill_POST":
-      return (await import("@/leads/lifecycle/backfill/definition")).default
-        .POST;
-    case "leads_lifecycle_overview_GET":
-      return (await import("@/leads/lifecycle/overview/definition")).default
-        .GET;
-    case "leads_lifecycle_run_POST":
-      return (await import("@/leads/lifecycle/run/definition")).default.POST;
-    case "leads_lifecycle_settings_POST":
-      return (await import("@/leads/lifecycle/settings/definition")).default
-        .POST;
-    case "leads_list_GET":
-      return (await import("@/leads/list/definition")).default.GET;
-    case "leads_outreach_contact_POST":
-      return (await import("@/leads/outreach/contact/definition")).default.POST;
-    case "leads_outreach_crm_GET":
-      return (await import("@/leads/outreach/crm/definition")).default.GET;
-    case "leads_outreach_deal_POST":
-      return (await import("@/leads/outreach/deal/definition")).default.POST;
-    case "leads_outreach_import_POST":
-      return (await import("@/leads/outreach/import/definition")).default.POST;
-    case "leads_retention-cleanup_POST":
-      return (await import("@/leads/retention-cleanup/definition")).default
-        .POST;
-    case "leads_search_GET":
-      return (await import("@/leads/search/definition")).default.GET;
-    case "leads_skill_PATCH":
-      return (await import("@/leads/skill/definition")).default.PATCH;
-    case "leads_stats_GET":
-      return (await import("@/leads/stats/definition")).default.GET;
-    case "leads_tracking_GET":
-      return (await import("@/leads/tracking/definition")).default.GET;
-    case "leads_tracking_POST":
-      return (await import("@/leads/tracking/definition")).default.POST;
-    case "ledger-trends":
-      return (await import("@/finance/ledger-trends/trend/definition")).default
-        .POST;
-    case "lifecycle":
-      return (await import("@/leads/lifecycle/overview/definition")).default
-        .GET;
-    case "lifecycle-backfill":
-      return (await import("@/leads/lifecycle/backfill/definition")).default
-        .POST;
-    case "lifecycle-settings":
-      return (await import("@/leads/lifecycle/settings/definition")).default
-        .POST;
-    case "list":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "list-models":
-      return (await import("@/vibe/agent/models/list/definition")).default.GET;
-    case "log-time":
-      return (await import("@/projects/timesheet/create/definition")).default
-        .POST;
-    case "login":
-      return (await import("@/user/public/login/definition")).default.POST;
-    case "logout":
-      return (await import("@/user/private/logout/definition")).default.POST;
-    case "ls":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "m":
-      return (await import("@/vibe/database/migrate/definition")).default.POST;
-    case "mail-bill-approve":
-      return (await import("@/messenger/system-mailbox/bills/definition"))
-        .default.POST;
-    case "mail-bill-evidence":
-      return (
-        await import("@/messenger/system-mailbox/bills/attachment/definition")
-      ).default.GET;
-    case "mail-bill-reviews":
-      return (await import("@/messenger/system-mailbox/bills/definition"))
-        .default.GET;
-    case "mail-bill-scan":
-      return (await import("@/messenger/system-mailbox/bills/sync/definition"))
-        .default.POST;
-    case "mail-inbox":
-      return (await import("@/messenger/system-mailbox/inbox/definition"))
-        .default.GET;
-    case "mail-mark-seen":
-      return (await import("@/messenger/system-mailbox/mark-seen/definition"))
-        .default.POST;
-    case "mail-read":
-      return (await import("@/messenger/system-mailbox/message/definition"))
-        .default.GET;
-    case "mail-reply":
-      return (await import("@/messenger/system-mailbox/reply/definition"))
-        .default.POST;
-    case "mail-send":
-      return (
-        await import("@/messenger/system-mailbox/send-markdown/definition")
-      ).default.POST;
-    case "mail-suppression-import":
-      return (await import("@/messenger/system-mailbox/suppression/definition"))
-        .default.POST;
-    case "mcp":
-      return (await import("@/vibe/platforms/mcp/serve/definition")).default
-        .POST;
-    case "media-delete":
-      return (await import("@/vibe/agent/media-studio/history/definition"))
-        .default.DELETE;
-    case "media-history":
-      return (await import("@/vibe/agent/media-studio/history/definition"))
-        .default.GET;
-    case "messenger-accounts":
-      return (await import("@/messenger/accounts/list/definition")).default.GET;
-    case "messenger-bounced":
-      return (
-        await import("@/messenger/data-sources/messenger-bounced/definition")
-      ).default.POST;
-    case "messenger-clicked":
-      return (
-        await import("@/messenger/data-sources/messenger-clicked/definition")
-      ).default.POST;
-    case "messenger-delivered":
-      return (
-        await import("@/messenger/data-sources/messenger-delivered/definition")
-      ).default.POST;
-    case "messenger-imap-sync":
-      return (
-        await import("@/messenger/providers/email/imap-client/sync/definition")
-      ).default.POST;
-    case "messenger-inbox":
-      return (await import("@/messenger/inbox/list/definition")).default.GET;
-    case "messenger-messages":
-      return (await import("@/messenger/messages/list/definition")).default.GET;
-    case "messenger-opened":
-      return (
-        await import("@/messenger/data-sources/messenger-opened/definition")
-      ).default.POST;
-    case "messenger-sent":
-      return (
-        await import("@/messenger/data-sources/messenger-sent/definition")
-      ).default.POST;
-    case "messenger-total":
-      return (
-        await import("@/messenger/data-sources/messenger-total/definition")
-      ).default.POST;
-    case "messenger_accounts_create_POST":
-      return (await import("@/messenger/accounts/create/definition")).default
-        .POST;
-    case "messenger_accounts_edit_id_DELETE":
-      return (await import("@/messenger/accounts/edit/[id]/definition")).default
-        .DELETE;
-    case "messenger_accounts_edit_id_GET":
-      return (await import("@/messenger/accounts/edit/[id]/definition")).default
-        .GET;
-    case "messenger_accounts_edit_id_PUT":
-      return (await import("@/messenger/accounts/edit/[id]/definition")).default
-        .PUT;
-    case "messenger_accounts_list_GET":
-      return (await import("@/messenger/accounts/list/definition")).default.GET;
-    case "messenger_data-sources_messenger-bounced_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-bounced/definition")
-      ).default.POST;
-    case "messenger_data-sources_messenger-clicked_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-clicked/definition")
-      ).default.POST;
-    case "messenger_data-sources_messenger-delivered_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-delivered/definition")
-      ).default.POST;
-    case "messenger_data-sources_messenger-opened_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-opened/definition")
-      ).default.POST;
-    case "messenger_data-sources_messenger-sent_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-sent/definition")
-      ).default.POST;
-    case "messenger_data-sources_messenger-total_POST":
-      return (
-        await import("@/messenger/data-sources/messenger-total/definition")
-      ).default.POST;
-    case "messenger_inbox_folders_GET":
-      return (await import("@/messenger/inbox/folders/definition")).default.GET;
-    case "messenger_inbox_list_GET":
-      return (await import("@/messenger/inbox/list/definition")).default.GET;
-    case "messenger_inbox_mark-read_POST":
-      return (await import("@/messenger/inbox/mark-read/definition")).default
-        .POST;
-    case "messenger_inbox_move_POST":
-      return (await import("@/messenger/inbox/move/definition")).default.POST;
-    case "messenger_messages_id_GET":
-      return (await import("@/messenger/messages/[id]/definition")).default.GET;
-    case "messenger_messages_list_GET":
-      return (await import("@/messenger/messages/list/definition")).default.GET;
-    case "messenger_messages_stats_GET":
-      return (await import("@/messenger/messages/stats/definition")).default
-        .GET;
-    case "messenger_preview_render_POST":
-      return (await import("@/messenger/preview/render/definition")).default
-        .POST;
-    case "messenger_preview_send-test_POST":
-      return (await import("@/messenger/preview/send-test/definition")).default
-        .POST;
-    case "messenger_providers_email_imap-client_sync_POST":
-      return (
-        await import("@/messenger/providers/email/imap-client/sync/definition")
-      ).default.POST;
-    case "messenger_send_POST":
-      return (await import("@/messenger/send/definition")).default.POST;
-    case "messenger_system-mailbox_bills_GET":
-      return (await import("@/messenger/system-mailbox/bills/definition"))
-        .default.GET;
-    case "messenger_system-mailbox_bills_POST":
-      return (await import("@/messenger/system-mailbox/bills/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_bills_attachment_GET":
-      return (
-        await import("@/messenger/system-mailbox/bills/attachment/definition")
-      ).default.GET;
-    case "messenger_system-mailbox_bills_sync_POST":
-      return (await import("@/messenger/system-mailbox/bills/sync/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_inbox_GET":
-      return (await import("@/messenger/system-mailbox/inbox/definition"))
-        .default.GET;
-    case "messenger_system-mailbox_mark-seen_POST":
-      return (await import("@/messenger/system-mailbox/mark-seen/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_message_GET":
-      return (await import("@/messenger/system-mailbox/message/definition"))
-        .default.GET;
-    case "messenger_system-mailbox_reply_POST":
-      return (await import("@/messenger/system-mailbox/reply/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_report_POST":
-      return (await import("@/messenger/system-mailbox/report/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_send-markdown_POST":
-      return (
-        await import("@/messenger/system-mailbox/send-markdown/definition")
-      ).default.POST;
-    case "messenger_system-mailbox_send_POST":
-      return (await import("@/messenger/system-mailbox/send/definition"))
-        .default.POST;
-    case "messenger_system-mailbox_suppression_POST":
-      return (await import("@/messenger/system-mailbox/suppression/definition"))
-        .default.POST;
-    case "migrate":
-      return (await import("@/vibe/database/migrate/definition")).default.POST;
-    case "minimum-cash-reserve":
-      return (await import("@/finance/cash-reserve/definition")).default.GET;
-    case "model-catalog-scan":
-      return (await import("@/vibe/agent/models/model-catalog-scan/definition"))
-        .default.GET;
-    case "model-catalog-scan-run":
-      return (await import("@/vibe/agent/models/model-catalog-scan/definition"))
-        .default.POST;
-    case "models":
-      return (await import("@/vibe/agent/models/list/definition")).default.GET;
-    case "mojeek-search":
-      return (await import("@/vibe/agent/web-search/mojeek/definition")).default
-        .GET;
-    case "motor-vehicle-tax":
-      return (await import("@/expenses/travel/motor-tax/definition")).default
-        .POST;
-    case "my-instance-id":
-      return (
-        await import("@/vibe/remote-connection/self/instanceId/definition")
-      ).default.GET;
-    case "newsletter-blast":
-      return (await import("@/leads/campaigns/newsletter-blast/definition"))
-        .default.POST;
-    case "newsletter-campaigns-sent":
-      return (
-        await import("@/newsletter/data-sources/newsletter-campaigns-sent/definition")
-      ).default.POST;
-    case "newsletter-confirm":
-      return (await import("@/newsletter/confirm/definition")).default.POST;
-    case "newsletter-credit-bonus":
-      return (await import("@/newsletter/credit-bonus/definition")).default.GET;
-    case "newsletter-credit-bonus-claim":
-      return (await import("@/newsletter/credit-bonus/definition")).default
-        .POST;
-    case "newsletter-events-total":
-      return (
-        await import("@/newsletter/data-sources/newsletter-events-total/definition")
-      ).default.POST;
-    case "newsletter-status":
-      return (await import("@/newsletter/status/definition")).default.GET;
-    case "newsletter-subscribe":
-      return (await import("@/newsletter/subscribe/definition")).default.POST;
-    case "newsletter-subscriptions-new":
-      return (
-        await import("@/newsletter/data-sources/newsletter-subscriptions-new/definition")
-      ).default.POST;
-    case "newsletter-unsubscribe":
-      return (await import("@/newsletter/unsubscribe/definition")).default.POST;
-    case "newsletter-unsubscribe-oneclick":
-      return (
-        await import("@/newsletter/unsubscribe/oneclick/[token]/definition")
-      ).default.POST;
-    case "newsletter-unsubscribes":
-      return (
-        await import("@/newsletter/data-sources/newsletter-unsubscribes/definition")
-      ).default.POST;
-    case "newsletter_confirm_POST":
-      return (await import("@/newsletter/confirm/definition")).default.POST;
-    case "newsletter_credit-bonus_GET":
-      return (await import("@/newsletter/credit-bonus/definition")).default.GET;
-    case "newsletter_credit-bonus_POST":
-      return (await import("@/newsletter/credit-bonus/definition")).default
-        .POST;
-    case "newsletter_data-sources_newsletter-campaigns-sent_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-campaigns-sent/definition")
-      ).default.POST;
-    case "newsletter_data-sources_newsletter-events-total_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-events-total/definition")
-      ).default.POST;
-    case "newsletter_data-sources_newsletter-subscriptions-new_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-subscriptions-new/definition")
-      ).default.POST;
-    case "newsletter_data-sources_newsletter-unsubscribes_POST":
-      return (
-        await import("@/newsletter/data-sources/newsletter-unsubscribes/definition")
-      ).default.POST;
-    case "newsletter_status_GET":
-      return (await import("@/newsletter/status/definition")).default.GET;
-    case "newsletter_subscribe_POST":
-      return (await import("@/newsletter/subscribe/definition")).default.POST;
-    case "newsletter_unsubscribe_POST":
-      return (await import("@/newsletter/unsubscribe/definition")).default.POST;
-    case "newsletter_unsubscribe_oneclick_token_POST":
-      return (
-        await import("@/newsletter/unsubscribe/oneclick/[token]/definition")
-      ).default.POST;
-    case "newsletter_unsubscribe_sync_POST":
-      return (await import("@/newsletter/unsubscribe/sync/definition")).default
-        .POST;
-    case "nonprofit-settings":
-      return (await import("@/chart-of-accounts/nonprofit/settings/definition"))
-        .default.POST;
-    case "nonprofit-statements":
-      return (
-        await import("@/chart-of-accounts/nonprofit/statements/definition")
-      ).default.POST;
-    case "notifications":
-      return (await import("@/notifications/list/definition")).default.GET;
-    case "notifications-read":
-      return (await import("@/notifications/read/definition")).default.POST;
-    case "notifications-unread":
-      return (await import("@/notifications/unread-count/definition")).default
-        .GET;
-    case "notifications_list_GET":
-      return (await import("@/notifications/list/definition")).default.GET;
-    case "notifications_read_POST":
-      return (await import("@/notifications/read/definition")).default.POST;
-    case "notifications_unread-count_GET":
-      return (await import("@/notifications/unread-count/definition")).default
-        .GET;
-    case "open-code":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "opening-balance":
-      return (await import("@/finance/opening-balance/definition")).default.GET;
-    case "opening-balance-apply":
-      return (await import("@/finance/opening-balance/apply/definition"))
-        .default.POST;
-    case "opening-balance-preview":
-      return (await import("@/finance/opening-balance/preview/definition"))
-        .default.POST;
-    case "opening-balance-reverse":
-      return (
-        await import("@/finance/opening-balance/[importId]/reverse/definition")
-      ).default.POST;
-    case "operations-summary":
-      return (await import("@/vibe/logger/operations-summary/definition"))
-        .default.GET;
-    case "outreach-contact-upsert":
-      return (await import("@/leads/outreach/contact/definition")).default.POST;
-    case "outreach-crm":
-      return (await import("@/leads/outreach/crm/definition")).default.GET;
-    case "outreach-deal-upsert":
-      return (await import("@/leads/outreach/deal/definition")).default.POST;
-    case "outreach-import":
-      return (await import("@/leads/outreach/import/definition")).default.POST;
-    case "payment-accounting-capture-retry":
-      return (await import("@/payment/accounting/capture-retry/definition"))
-        .default.POST;
-    case "payment-batch-approve":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/approve/definition")
-      ).default.POST;
-    case "payment-batch-create":
-      return (await import("@/payment/bill/payment-batch/create/definition"))
-        .default.POST;
-    case "payment-batch-export":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/export/definition")
-      ).default.POST;
-    case "payment-batch-get":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/get/definition")
-      ).default.GET;
-    case "payment-batch-list":
-      return (await import("@/payment/bill/payment-batch/list/definition"))
-        .default.GET;
-    case "payment-bill-get":
-      return (await import("@/payment/bill/[billId]/get/definition")).default
-        .GET;
-    case "payment-bill-list":
-      return (await import("@/payment/bill/list/definition")).default.GET;
-    case "payment-dashboard":
-      return (await import("@/payment/dashboard/definition")).default.GET;
-    case "payment-estimate-get":
-      return (await import("@/payment/estimate/[estimateId]/get/definition"))
-        .default.GET;
-    case "payment-estimate-list":
-      return (await import("@/payment/estimate/list/definition")).default.GET;
-    case "payment-invoice-get":
-      return (await import("@/payment/invoice/[invoiceId]/get/definition"))
-        .default.GET;
-    case "payment-invoice-list":
-      return (await import("@/payment/invoice/list/definition")).default.GET;
-    case "payment-offsetting-create":
-      return (await import("@/payment/offsetting/create/definition")).default
-        .POST;
-    case "payment-offsetting-list":
-      return (await import("@/payment/offsetting/list/definition")).default.GET;
-    case "payment-offsetting-post":
-      return (await import("@/payment/offsetting/[offsetId]/post/definition"))
-        .default.POST;
-    case "payment-plan":
-      return (await import("@/payment/bill/payment-plan/definition")).default
-        .GET;
-    case "payment-plan-release":
-      return (await import("@/payment/bill/payment-plan/release/definition"))
-        .default.POST;
-    case "payment-plan-schedule":
-      return (await import("@/payment/bill/payment-plan/schedule/definition"))
-        .default.POST;
-    case "payment-processor":
-      return (await import("@/payment/processor/definition")).default.GET;
-    case "payment-terms":
-      return (await import("@/payment/payment-terms/list/definition")).default
-        .GET;
-    case "payment-terms-archive":
-      return (
-        await import("@/payment/payment-terms/[termId]/archive/definition")
-      ).default.POST;
-    case "payment-terms-create":
-      return (await import("@/payment/payment-terms/create/definition")).default
-        .POST;
-    case "payment-terms-update":
-      return (
-        await import("@/payment/payment-terms/[termId]/update/definition")
-      ).default.PATCH;
-    case "payment_GET":
-      return (await import("@/payment/definition")).default.GET;
-    case "payment_POST":
-      return (await import("@/payment/definition")).default.POST;
-    case "payment_accounting_GET":
-      return (await import("@/payment/accounting/definition")).default.GET;
-    case "payment_accounting_POST":
-      return (await import("@/payment/accounting/definition")).default.POST;
-    case "payment_accounting_capture-retry_POST":
-      return (await import("@/payment/accounting/capture-retry/definition"))
-        .default.POST;
-    case "payment_accounting_mapping_POST":
-      return (await import("@/payment/accounting/mapping/definition")).default
-        .POST;
-    case "payment_accounting_recognition_POST":
-      return (await import("@/payment/accounting/recognition/definition"))
-        .default.POST;
-    case "payment_analytics_revenue_GET":
-      return (await import("@/payment/analytics/revenue/definition")).default
-        .GET;
-    case "payment_bill_billId_apply-advance_GET":
-      return (await import("@/payment/bill/[billId]/apply-advance/definition"))
-        .default.GET;
-    case "payment_bill_billId_apply-advance_POST":
-      return (await import("@/payment/bill/[billId]/apply-advance/definition"))
-        .default.POST;
-    case "payment_bill_billId_approve_POST":
-      return (await import("@/payment/bill/[billId]/approve/definition"))
-        .default.POST;
-    case "payment_bill_billId_get_GET":
-      return (await import("@/payment/bill/[billId]/get/definition")).default
-        .GET;
-    case "payment_bill_billId_pay_POST":
-      return (await import("@/payment/bill/[billId]/pay/definition")).default
-        .POST;
-    case "payment_bill_billId_reverse-payment_POST":
-      return (
-        await import("@/payment/bill/[billId]/reverse-payment/definition")
-      ).default.POST;
-    case "payment_bill_billId_void_POST":
-      return (await import("@/payment/bill/[billId]/void/definition")).default
-        .POST;
-    case "payment_bill_create_POST":
-      return (await import("@/payment/bill/create/definition")).default.POST;
-    case "payment_bill_duplicate-review_POST":
-      return (await import("@/payment/bill/duplicate-review/definition"))
-        .default.POST;
-    case "payment_bill_line_add_POST":
-      return (await import("@/payment/bill/line/add/definition")).default.POST;
-    case "payment_bill_line_billId_lineId_remove_POST":
-      return (
-        await import("@/payment/bill/line/[billId]/[lineId]/remove/definition")
-      ).default.POST;
-    case "payment_bill_list_GET":
-      return (await import("@/payment/bill/list/definition")).default.GET;
-    case "payment_bill_payment-batch_batchId_approve_POST":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/approve/definition")
-      ).default.POST;
-    case "payment_bill_payment-batch_batchId_export_POST":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/export/definition")
-      ).default.POST;
-    case "payment_bill_payment-batch_batchId_get_GET":
-      return (
-        await import("@/payment/bill/payment-batch/[batchId]/get/definition")
-      ).default.GET;
-    case "payment_bill_payment-batch_create_POST":
-      return (await import("@/payment/bill/payment-batch/create/definition"))
-        .default.POST;
-    case "payment_bill_payment-batch_list_GET":
-      return (await import("@/payment/bill/payment-batch/list/definition"))
-        .default.GET;
-    case "payment_bill_payment-plan_GET":
-      return (await import("@/payment/bill/payment-plan/definition")).default
-        .GET;
-    case "payment_bill_payment-plan_release_POST":
-      return (await import("@/payment/bill/payment-plan/release/definition"))
-        .default.POST;
-    case "payment_bill_payment-plan_schedule_POST":
-      return (await import("@/payment/bill/payment-plan/schedule/definition"))
-        .default.POST;
-    case "payment_checkout-health_POST":
-      return (await import("@/payment/checkout-health/definition")).default
-        .POST;
-    case "payment_checkout_POST":
-      return (await import("@/payment/checkout/definition")).default.POST;
-    case "payment_company-settings_GET":
-      return (await import("@/payment/company-settings/definition")).default
-        .GET;
-    case "payment_company-settings_POST":
-      return (await import("@/payment/company-settings/definition")).default
-        .POST;
-    case "payment_cost-backfill_POST":
-      return (await import("@/payment/cost-backfill/definition")).default.POST;
-    case "payment_credit-control_instalments_GET":
-      return (await import("@/payment/credit-control/instalments/definition"))
-        .default.GET;
-    case "payment_credit-control_instalments_POST":
-      return (await import("@/payment/credit-control/instalments/definition"))
-        .default.POST;
-    case "payment_credit-control_late-charges_GET":
-      return (await import("@/payment/credit-control/late-charges/definition"))
-        .default.GET;
-    case "payment_credit-control_late-charges_POST":
-      return (await import("@/payment/credit-control/late-charges/definition"))
-        .default.POST;
-    case "payment_credit-control_limits_GET":
-      return (await import("@/payment/credit-control/limits/definition"))
-        .default.GET;
-    case "payment_credit-control_limits_POST":
-      return (await import("@/payment/credit-control/limits/definition"))
-        .default.POST;
-    case "payment_credit-note_create_POST":
-      return (await import("@/payment/credit-note/create/definition")).default
-        .POST;
-    case "payment_dashboard_GET":
-      return (await import("@/payment/dashboard/definition")).default.GET;
-    case "payment_data-sources_payments-checkouts_POST":
-      return (
-        await import("@/payment/data-sources/payments-checkouts/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-count_POST":
-      return (await import("@/payment/data-sources/payments-count/definition"))
-        .default.POST;
-    case "payment_data-sources_payments-disputes-count_POST":
-      return (
-        await import("@/payment/data-sources/payments-disputes-count/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-failed_POST":
-      return (await import("@/payment/data-sources/payments-failed/definition"))
-        .default.POST;
-    case "payment_data-sources_payments-invoices-paid_POST":
-      return (
-        await import("@/payment/data-sources/payments-invoices-paid/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-methods-added_POST":
-      return (
-        await import("@/payment/data-sources/payments-methods-added/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-new-customers_POST":
-      return (
-        await import("@/payment/data-sources/payments-new-customers/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-refund-count_POST":
-      return (
-        await import("@/payment/data-sources/payments-refund-count/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-refund-volume_POST":
-      return (
-        await import("@/payment/data-sources/payments-refund-volume/definition")
-      ).default.POST;
-    case "payment_data-sources_payments-revenue_POST":
-      return (
-        await import("@/payment/data-sources/payments-revenue/definition")
-      ).default.POST;
-    case "payment_direct-debit_GET":
-      return (await import("@/payment/direct-debit/definition")).default.GET;
-    case "payment_direct-debit_collection_POST":
-      return (await import("@/payment/direct-debit/collection/definition"))
-        .default.POST;
-    case "payment_direct-debit_mandate_POST":
-      return (await import("@/payment/direct-debit/mandate/definition")).default
-        .POST;
-    case "payment_direct-debit_return_POST":
-      return (await import("@/payment/direct-debit/return/definition")).default
-        .POST;
-    case "payment_direct-debit_settings_POST":
-      return (await import("@/payment/direct-debit/settings/definition"))
-        .default.POST;
-    case "payment_estimate_create_POST":
-      return (await import("@/payment/estimate/create/definition")).default
-        .POST;
-    case "payment_estimate_estimateId_accept_POST":
-      return (await import("@/payment/estimate/[estimateId]/accept/definition"))
-        .default.POST;
-    case "payment_estimate_estimateId_convert-to-invoice_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/convert-to-invoice/definition")
-      ).default.POST;
-    case "payment_estimate_estimateId_decline_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/decline/definition")
-      ).default.POST;
-    case "payment_estimate_estimateId_duplicate_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/duplicate/definition")
-      ).default.POST;
-    case "payment_estimate_estimateId_get_GET":
-      return (await import("@/payment/estimate/[estimateId]/get/definition"))
-        .default.GET;
-    case "payment_estimate_estimateId_pdf_GET":
-      return (await import("@/payment/estimate/[estimateId]/pdf/definition"))
-        .default.GET;
-    case "payment_estimate_estimateId_public-accept_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/public-accept/definition")
-      ).default.POST;
-    case "payment_estimate_estimateId_public-decline_POST":
-      return (
-        await import("@/payment/estimate/[estimateId]/public-decline/definition")
-      ).default.POST;
-    case "payment_estimate_estimateId_public-view_GET":
-      return (
-        await import("@/payment/estimate/[estimateId]/public-view/definition")
-      ).default.GET;
-    case "payment_estimate_estimateId_send_POST":
-      return (await import("@/payment/estimate/[estimateId]/send/definition"))
-        .default.POST;
-    case "payment_estimate_line_add_POST":
-      return (await import("@/payment/estimate/line/add/definition")).default
-        .POST;
-    case "payment_estimate_line_lineId_remove_POST":
-      return (
-        await import("@/payment/estimate/line/[lineId]/remove/definition")
-      ).default.POST;
-    case "payment_estimate_list_GET":
-      return (await import("@/payment/estimate/list/definition")).default.GET;
-    case "payment_expire-pending_POST":
-      return (await import("@/payment/expire-pending/definition")).default.POST;
-    case "payment_invoice_POST":
-      return (await import("@/payment/invoice/definition")).default.POST;
-    case "payment_invoice_create_POST":
-      return (await import("@/payment/invoice/create/definition")).default.POST;
-    case "payment_invoice_invoiceId_apply-advance_GET":
-      return (
-        await import("@/payment/invoice/[invoiceId]/apply-advance/definition")
-      ).default.GET;
-    case "payment_invoice_invoiceId_apply-advance_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/apply-advance/definition")
-      ).default.POST;
-    case "payment_invoice_invoiceId_checkout_POST":
-      return (await import("@/payment/invoice/[invoiceId]/checkout/definition"))
-        .default.POST;
-    case "payment_invoice_invoiceId_deliver_GET":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/definition"))
-        .default.GET;
-    case "payment_invoice_invoiceId_deliver_POST":
-      return (await import("@/payment/invoice/[invoiceId]/deliver/definition"))
-        .default.POST;
-    case "payment_invoice_invoiceId_duplicate_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/duplicate/definition")
-      ).default.POST;
-    case "payment_invoice_invoiceId_e-invoice_GET":
-      return (
-        await import("@/payment/invoice/[invoiceId]/e-invoice/definition")
-      ).default.GET;
-    case "payment_invoice_invoiceId_get_GET":
-      return (await import("@/payment/invoice/[invoiceId]/get/definition"))
-        .default.GET;
-    case "payment_invoice_invoiceId_pdf_GET":
-      return (await import("@/payment/invoice/[invoiceId]/pdf/definition"))
-        .default.GET;
-    case "payment_invoice_invoiceId_public-view_GET":
-      return (
-        await import("@/payment/invoice/[invoiceId]/public-view/definition")
-      ).default.GET;
-    case "payment_invoice_invoiceId_record-payment_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/record-payment/definition")
-      ).default.POST;
-    case "payment_invoice_invoiceId_reverse-payment_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/reverse-payment/definition")
-      ).default.POST;
-    case "payment_invoice_invoiceId_send-reminder_POST":
-      return (
-        await import("@/payment/invoice/[invoiceId]/send-reminder/definition")
-      ).default.POST;
-    case "payment_invoice_invoiceId_send_GET":
-      return (await import("@/payment/invoice/[invoiceId]/send/definition"))
-        .default.GET;
-    case "payment_invoice_invoiceId_send_PATCH":
-      return (await import("@/payment/invoice/[invoiceId]/send/definition"))
-        .default.PATCH;
-    case "payment_invoice_invoiceId_send_POST":
-      return (await import("@/payment/invoice/[invoiceId]/send/definition"))
-        .default.POST;
-    case "payment_invoice_invoiceId_void_POST":
-      return (await import("@/payment/invoice/[invoiceId]/void/definition"))
-        .default.POST;
-    case "payment_invoice_line_add_POST":
-      return (await import("@/payment/invoice/line/add/definition")).default
-        .POST;
-    case "payment_invoice_line_lineId_remove_POST":
-      return (await import("@/payment/invoice/line/[lineId]/remove/definition"))
-        .default.POST;
-    case "payment_invoice_list_GET":
-      return (await import("@/payment/invoice/list/definition")).default.GET;
-    case "payment_invoice_recurring_create_POST":
-      return (await import("@/payment/invoice/recurring/create/definition"))
-        .default.POST;
-    case "payment_invoice_recurring_list_GET":
-      return (await import("@/payment/invoice/recurring/list/definition"))
-        .default.GET;
-    case "payment_invoice_recurring_run_POST":
-      return (await import("@/payment/invoice/recurring/run/definition"))
-        .default.POST;
-    case "payment_invoice_recurring_scheduleId_toggle_POST":
-      return (
-        await import("@/payment/invoice/recurring/[scheduleId]/toggle/definition")
-      ).default.POST;
-    case "payment_invoice_reminders_policy_GET":
-      return (await import("@/payment/invoice/reminders/policy/definition"))
-        .default.GET;
-    case "payment_invoice_reminders_policy_POST":
-      return (await import("@/payment/invoice/reminders/policy/definition"))
-        .default.POST;
-    case "payment_invoice_reminders_run_POST":
-      return (await import("@/payment/invoice/reminders/run/definition"))
-        .default.POST;
-    case "payment_offsetting_create_POST":
-      return (await import("@/payment/offsetting/create/definition")).default
-        .POST;
-    case "payment_offsetting_list_GET":
-      return (await import("@/payment/offsetting/list/definition")).default.GET;
-    case "payment_offsetting_offsetId_post_POST":
-      return (await import("@/payment/offsetting/[offsetId]/post/definition"))
-        .default.POST;
-    case "payment_payment-terms_create_POST":
-      return (await import("@/payment/payment-terms/create/definition")).default
-        .POST;
-    case "payment_payment-terms_list_GET":
-      return (await import("@/payment/payment-terms/list/definition")).default
-        .GET;
-    case "payment_payment-terms_termId_archive_POST":
-      return (
-        await import("@/payment/payment-terms/[termId]/archive/definition")
-      ).default.POST;
-    case "payment_payment-terms_termId_update_PATCH":
-      return (
-        await import("@/payment/payment-terms/[termId]/update/definition")
-      ).default.PATCH;
-    case "payment_portal_POST":
-      return (await import("@/payment/portal/definition")).default.POST;
-    case "payment_processor_GET":
-      return (await import("@/payment/processor/definition")).default.GET;
-    case "payment_providers_nowpayments_cancel-invoice_POST":
-      return (
-        await import("@/payment/providers/nowpayments/cancel-invoice/definition")
-      ).default.POST;
-    case "payment_providers_nowpayments_reconcile_POST":
-      return (
-        await import("@/payment/providers/nowpayments/reconcile/definition")
-      ).default.POST;
-    case "payment_refund_POST":
-      return (await import("@/payment/refund/definition")).default.POST;
-    case "payment_stripe-prices_POST":
-      return (await import("@/payment/stripe-prices/definition")).default.POST;
-    case "payment_vendor-credit_allocation_allocationId_reverse_POST":
-      return (
-        await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/definition")
-      ).default.POST;
-    case "payment_vendor-credit_create_POST":
-      return (await import("@/payment/vendor-credit/create/definition")).default
-        .POST;
-    case "payment_vendor-credit_creditNoteId_allocate_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/allocate/definition")
-      ).default.POST;
-    case "payment_vendor-credit_creditNoteId_get_GET":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/get/definition")
-      ).default.GET;
-    case "payment_vendor-credit_creditNoteId_lines_add_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/add/definition")
-      ).default.POST;
-    case "payment_vendor-credit_creditNoteId_lines_remove_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/definition")
-      ).default.POST;
-    case "payment_vendor-credit_creditNoteId_post_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/post/definition")
-      ).default.POST;
-    case "payment_vendor-credit_creditNoteId_refund_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/refund/definition")
-      ).default.POST;
-    case "payment_vendor-credit_creditNoteId_update_PATCH":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/update/definition")
-      ).default.PATCH;
-    case "payment_vendor-credit_creditNoteId_void_POST":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/void/definition")
-      ).default.POST;
-    case "payment_vendor-credit_list_GET":
-      return (await import("@/payment/vendor-credit/list/definition")).default
-        .GET;
-    case "payment_whop-catalog_POST":
-      return (await import("@/payment/whop-catalog/definition")).default.POST;
-    case "payments-checkouts":
-      return (
-        await import("@/payment/data-sources/payments-checkouts/definition")
-      ).default.POST;
-    case "payments-count":
-      return (await import("@/payment/data-sources/payments-count/definition"))
-        .default.POST;
-    case "payments-disputes-count":
-      return (
-        await import("@/payment/data-sources/payments-disputes-count/definition")
-      ).default.POST;
-    case "payments-failed":
-      return (await import("@/payment/data-sources/payments-failed/definition"))
-        .default.POST;
-    case "payments-invoices-paid":
-      return (
-        await import("@/payment/data-sources/payments-invoices-paid/definition")
-      ).default.POST;
-    case "payments-methods-added":
-      return (
-        await import("@/payment/data-sources/payments-methods-added/definition")
-      ).default.POST;
-    case "payments-new-customers":
-      return (
-        await import("@/payment/data-sources/payments-new-customers/definition")
-      ).default.POST;
-    case "payments-refund-count":
-      return (
-        await import("@/payment/data-sources/payments-refund-count/definition")
-      ).default.POST;
-    case "payments-refund-volume":
-      return (
-        await import("@/payment/data-sources/payments-refund-volume/definition")
-      ).default.POST;
-    case "payments-revenue":
-      return (
-        await import("@/payment/data-sources/payments-revenue/definition")
-      ).default.POST;
-    case "ping":
-      return (await import("@/vibe/database/ping/definition")).default.POST;
-    case "platform-summary":
-      return (await import("@/analytics/business/summary/definition")).default
-        .GET;
-    case "pos-dashboard":
-      return (await import("@/pos/dashboard/definition")).default.GET;
-    case "pos-fiscal-settings":
-      return (await import("@/pos/fiscal/settings/definition")).default.GET;
-    case "pos-fiscal-settings-save":
-      return (await import("@/pos/fiscal/settings/definition")).default.POST;
-    case "pos-order-get":
-      return (await import("@/pos/order/[orderId]/get/definition")).default.GET;
-    case "pos-order-list":
-      return (await import("@/pos/order/list/definition")).default.GET;
-    case "pos-order-refund":
-      return (await import("@/pos/order/[orderId]/refund/definition")).default
-        .POST;
-    case "pos-order-refunds":
-      return (await import("@/pos/order/[orderId]/refund/definition")).default
-        .GET;
-    case "pos-order-remove-payment":
-      return (await import("@/pos/order/[orderId]/remove-payment/definition"))
-        .default.POST;
-    case "pos-product-lookup":
-      return (await import("@/pos/product-lookup/definition")).default.GET;
-    case "pos-register":
-      return (await import("@/pos/session/[sessionId]/register/definition"))
-        .default.GET;
-    case "pos-session-open":
-      return (await import("@/pos/session/open/definition")).default.POST;
-    case "pos-terminals":
-      return (await import("@/pos/terminal/list/definition")).default.GET;
-    case "pos_dashboard_GET":
-      return (await import("@/pos/dashboard/definition")).default.GET;
-    case "pos_fiscal_settings_GET":
-      return (await import("@/pos/fiscal/settings/definition")).default.GET;
-    case "pos_fiscal_settings_POST":
-      return (await import("@/pos/fiscal/settings/definition")).default.POST;
-    case "pos_order_create_POST":
-      return (await import("@/pos/order/create/definition")).default.POST;
-    case "pos_order_list_GET":
-      return (await import("@/pos/order/list/definition")).default.GET;
-    case "pos_order_orderId_add-item_POST":
-      return (await import("@/pos/order/[orderId]/add-item/definition")).default
-        .POST;
-    case "pos_order_orderId_add-payment_POST":
-      return (await import("@/pos/order/[orderId]/add-payment/definition"))
-        .default.POST;
-    case "pos_order_orderId_complete_POST":
-      return (await import("@/pos/order/[orderId]/complete/definition")).default
-        .POST;
-    case "pos_order_orderId_get_GET":
-      return (await import("@/pos/order/[orderId]/get/definition")).default.GET;
-    case "pos_order_orderId_refund_GET":
-      return (await import("@/pos/order/[orderId]/refund/definition")).default
-        .GET;
-    case "pos_order_orderId_refund_POST":
-      return (await import("@/pos/order/[orderId]/refund/definition")).default
-        .POST;
-    case "pos_order_orderId_remove-item_POST":
-      return (await import("@/pos/order/[orderId]/remove-item/definition"))
-        .default.POST;
-    case "pos_order_orderId_remove-payment_POST":
-      return (await import("@/pos/order/[orderId]/remove-payment/definition"))
-        .default.POST;
-    case "pos_order_orderId_void_POST":
-      return (await import("@/pos/order/[orderId]/void/definition")).default
-        .POST;
-    case "pos_product-lookup_GET":
-      return (await import("@/pos/product-lookup/definition")).default.GET;
-    case "pos_session_close_POST":
-      return (await import("@/pos/session/close/definition")).default.POST;
-    case "pos_session_open_POST":
-      return (await import("@/pos/session/open/definition")).default.POST;
-    case "pos_session_sessionId_get_GET":
-      return (await import("@/pos/session/[sessionId]/get/definition")).default
-        .GET;
-    case "pos_session_sessionId_register_GET":
-      return (await import("@/pos/session/[sessionId]/register/definition"))
-        .default.GET;
-    case "pos_terminal_create_POST":
-      return (await import("@/pos/terminal/create/definition")).default.POST;
-    case "pos_terminal_list_GET":
-      return (await import("@/pos/terminal/list/definition")).default.GET;
-    case "processor-accounting":
-      return (await import("@/payment/accounting/definition")).default.GET;
-    case "processor-accounting-map":
-      return (await import("@/payment/accounting/mapping/definition")).default
-        .POST;
-    case "processor-accounting-reconcile":
-      return (await import("@/payment/accounting/definition")).default.POST;
-    case "processor-revenue-recognition":
-      return (await import("@/payment/accounting/recognition/definition"))
-        .default.POST;
-    case "products-catalog-bulk-update":
-      return (await import("@/products/catalog/bulk-update/definition")).default
-        .PATCH;
-    case "products-catalog-list":
-      return (await import("@/products/catalog/list/definition")).default.GET;
-    case "products-category-list":
-      return (await import("@/products/category/list/definition")).default.GET;
-    case "products-platform-sync":
-      return (await import("@/products/catalog/platform-sync/definition"))
-        .default.POST;
-    case "products_catalog_bulk-update_PATCH":
-      return (await import("@/products/catalog/bulk-update/definition")).default
-        .PATCH;
-    case "products_catalog_create_POST":
-      return (await import("@/products/catalog/create/definition")).default
-        .POST;
-    case "products_catalog_list_GET":
-      return (await import("@/products/catalog/list/definition")).default.GET;
-    case "products_catalog_platform-sync_POST":
-      return (await import("@/products/catalog/platform-sync/definition"))
-        .default.POST;
-    case "products_catalog_productId_deactivate_POST":
-      return (
-        await import("@/products/catalog/[productId]/deactivate/definition")
-      ).default.POST;
-    case "products_catalog_productId_get_GET":
-      return (await import("@/products/catalog/[productId]/get/definition"))
-        .default.GET;
-    case "products_catalog_productId_update_PATCH":
-      return (await import("@/products/catalog/[productId]/update/definition"))
-        .default.PATCH;
-    case "products_category_create_POST":
-      return (await import("@/products/category/create/definition")).default
-        .POST;
-    case "products_category_list_GET":
-      return (await import("@/products/category/list/definition")).default.GET;
-    case "project-task-comment":
-      return (await import("@/projects/task/[taskId]/comment/definition"))
-        .default.POST;
-    case "project-task-create":
-      return (await import("@/projects/task/create/definition")).default.POST;
-    case "project-task-get":
-      return (await import("@/projects/task/[taskId]/get/definition")).default
-        .GET;
-    case "project-task-list":
-      return (await import("@/projects/task/list/definition")).default.GET;
-    case "project-task-move":
-      return (await import("@/projects/task/[taskId]/move/definition")).default
-        .POST;
-    case "project-task-update":
-      return (await import("@/projects/task/[taskId]/update/definition"))
-        .default.PATCH;
-    case "projects":
-      return (await import("@/projects/project/list/definition")).default.GET;
-    case "projects-project":
-      return (await import("@/projects/project/[projectId]/get/definition"))
-        .default.GET;
-    case "projects-project-archive":
-      return (await import("@/projects/project/[projectId]/archive/definition"))
-        .default.POST;
-    case "projects-project-create":
-      return (await import("@/projects/project/create/definition")).default
-        .POST;
-    case "projects-project-invoice":
-      return (await import("@/projects/project/[projectId]/invoice/definition"))
-        .default.POST;
-    case "projects-project-update":
-      return (await import("@/projects/project/[projectId]/update/definition"))
-        .default.PATCH;
-    case "projects-task":
-      return (await import("@/projects/task/[taskId]/get/definition")).default
-        .GET;
-    case "projects-task-comment":
-      return (await import("@/projects/task/[taskId]/comment/definition"))
-        .default.POST;
-    case "projects-task-create":
-      return (await import("@/projects/task/create/definition")).default.POST;
-    case "projects-task-move":
-      return (await import("@/projects/task/[taskId]/move/definition")).default
-        .POST;
-    case "projects-task-update":
-      return (await import("@/projects/task/[taskId]/update/definition"))
-        .default.PATCH;
-    case "projects-tasks":
-      return (await import("@/projects/task/list/definition")).default.GET;
-    case "projects-timesheet-create":
-      return (await import("@/projects/timesheet/create/definition")).default
-        .POST;
-    case "projects-timesheet-delete":
-      return (await import("@/projects/timesheet/[entryId]/delete/definition"))
-        .default.DELETE;
-    case "projects-timesheet-update":
-      return (await import("@/projects/timesheet/[entryId]/update/definition"))
-        .default.PATCH;
-    case "projects_project_create_POST":
-      return (await import("@/projects/project/create/definition")).default
-        .POST;
-    case "projects_project_list_GET":
-      return (await import("@/projects/project/list/definition")).default.GET;
-    case "projects_project_projectId_archive_POST":
-      return (await import("@/projects/project/[projectId]/archive/definition"))
-        .default.POST;
-    case "projects_project_projectId_get_GET":
-      return (await import("@/projects/project/[projectId]/get/definition"))
-        .default.GET;
-    case "projects_project_projectId_invoice_POST":
-      return (await import("@/projects/project/[projectId]/invoice/definition"))
-        .default.POST;
-    case "projects_project_projectId_update_PATCH":
-      return (await import("@/projects/project/[projectId]/update/definition"))
-        .default.PATCH;
-    case "projects_task_create_POST":
-      return (await import("@/projects/task/create/definition")).default.POST;
-    case "projects_task_list_GET":
-      return (await import("@/projects/task/list/definition")).default.GET;
-    case "projects_task_taskId_comment_POST":
-      return (await import("@/projects/task/[taskId]/comment/definition"))
-        .default.POST;
-    case "projects_task_taskId_get_GET":
-      return (await import("@/projects/task/[taskId]/get/definition")).default
-        .GET;
-    case "projects_task_taskId_move_POST":
-      return (await import("@/projects/task/[taskId]/move/definition")).default
-        .POST;
-    case "projects_task_taskId_update_PATCH":
-      return (await import("@/projects/task/[taskId]/update/definition"))
-        .default.PATCH;
-    case "projects_timesheet_create_POST":
-      return (await import("@/projects/timesheet/create/definition")).default
-        .POST;
-    case "projects_timesheet_entryId_delete_DELETE":
-      return (await import("@/projects/timesheet/[entryId]/delete/definition"))
-        .default.DELETE;
-    case "projects_timesheet_entryId_update_PATCH":
-      return (await import("@/projects/timesheet/[entryId]/update/definition"))
-        .default.PATCH;
-    case "projects_timesheet_list_GET":
-      return (await import("@/projects/timesheet/list/definition")).default.GET;
-    case "provider-cap-alert":
-      return (
-        await import("@/analytics/api-reliability/provider-cap-alert/definition")
-      ).default.POST;
-    case "provider-cost-settle":
-      return (await import("@/vibe/agent/ai-stream/provider-costs/definition"))
-        .default.POST;
-    case "publishing-summary":
-      return (await import("@/seo/summary/definition")).default.GET;
-    case "pulse-execute":
-      return (await import("@/vibe/tasks/pulse/execute/definition")).default
-        .POST;
-    case "pulse-history":
-      return (await import("@/vibe/tasks/pulse/history/definition")).default
-        .GET;
-    case "pulse-status":
-      return (await import("@/vibe/tasks/pulse/status/definition")).default.GET;
-    case "pulse:execute":
-      return (await import("@/vibe/tasks/pulse/execute/definition")).default
-        .POST;
-    case "pulse:history":
-      return (await import("@/vibe/tasks/pulse/history/definition")).default
-        .GET;
-    case "pulse:status":
-      return (await import("@/vibe/tasks/pulse/status/definition")).default.GET;
-    case "purchasing-dashboard":
-      return (await import("@/purchasing/dashboard/definition")).default.GET;
-    case "purchasing-orders":
-      return (await import("@/purchasing/order/list/definition")).default.GET;
-    case "purchasing-requisition":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/definition")
-      ).default.GET;
-    case "purchasing-requisition-convert":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/definition")
-      ).default.POST;
-    case "purchasing-requisition-create":
-      return (
-        await import("@/purchasing/sourcing/requisitions/create/definition")
-      ).default.POST;
-    case "purchasing-requisition-decide":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/definition")
-      ).default.POST;
-    case "purchasing-requisitions":
-      return (
-        await import("@/purchasing/sourcing/requisitions/list/definition")
-      ).default.GET;
-    case "purchasing-rfq":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/definition"))
-        .default.GET;
-    case "purchasing-rfq-award":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/award/definition")
-      ).default.POST;
-    case "purchasing-rfq-compare":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/definition")
-      ).default.GET;
-    case "purchasing-rfq-create":
-      return (await import("@/purchasing/sourcing/rfqs/create/definition"))
-        .default.POST;
-    case "purchasing-rfq-invite":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/definition")
-      ).default.POST;
-    case "purchasing-rfq-quote":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/definition")
-      ).default.POST;
-    case "purchasing-rfqs":
-      return (await import("@/purchasing/sourcing/rfqs/list/definition"))
-        .default.GET;
-    case "purchasing-vendor-get":
-      return (await import("@/purchasing/vendor/[vendorId]/get/definition"))
-        .default.GET;
-    case "purchasing-vendor-mail-binding-add":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")
-      ).default.POST;
-    case "purchasing-vendor-mail-binding-remove":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")
-      ).default.DELETE;
-    case "purchasing-vendor-mail-binding-update":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")
-      ).default.PATCH;
-    case "purchasing-vendor-mail-bindings":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")
-      ).default.GET;
-    case "purchasing-vendor-performance":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/definition")
-      ).default.GET;
-    case "purchasing-vendor-price-archive":
-      return (
-        await import("@/purchasing/vendor-price/[priceId]/archive/definition")
-      ).default.POST;
-    case "purchasing-vendor-price-create":
-      return (await import("@/purchasing/vendor-price/create/definition"))
-        .default.POST;
-    case "purchasing-vendor-price-update":
-      return (
-        await import("@/purchasing/vendor-price/[priceId]/update/definition")
-      ).default.PATCH;
-    case "purchasing-vendor-prices":
-      return (await import("@/purchasing/vendor-price/list/definition")).default
-        .GET;
-    case "purchasing-vendor-score-rules":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/rules/definition")
-      ).default.POST;
-    case "purchasing-vendors":
-      return (await import("@/purchasing/vendor/list/definition")).default.GET;
-    case "purchasing_dashboard_GET":
-      return (await import("@/purchasing/dashboard/definition")).default.GET;
-    case "purchasing_order_create_POST":
-      return (await import("@/purchasing/order/create/definition")).default
-        .POST;
-    case "purchasing_order_line_add_POST":
-      return (await import("@/purchasing/order/line/add/definition")).default
-        .POST;
-    case "purchasing_order_line_remove_POST":
-      return (await import("@/purchasing/order/line/remove/definition")).default
-        .POST;
-    case "purchasing_order_list_GET":
-      return (await import("@/purchasing/order/list/definition")).default.GET;
-    case "purchasing_order_poId_cancel_POST":
-      return (await import("@/purchasing/order/[poId]/cancel/definition"))
-        .default.POST;
-    case "purchasing_order_poId_confirm_POST":
-      return (await import("@/purchasing/order/[poId]/confirm/definition"))
-        .default.POST;
-    case "purchasing_order_poId_convert-to-bill_POST":
-      return (
-        await import("@/purchasing/order/[poId]/convert-to-bill/definition")
-      ).default.POST;
-    case "purchasing_order_poId_get_GET":
-      return (await import("@/purchasing/order/[poId]/get/definition")).default
-        .GET;
-    case "purchasing_order_poId_receive_POST":
-      return (await import("@/purchasing/order/[poId]/receive/definition"))
-        .default.POST;
-    case "purchasing_order_poId_send_POST":
-      return (await import("@/purchasing/order/[poId]/send/definition")).default
-        .POST;
-    case "purchasing_order_poId_update_PATCH":
-      return (await import("@/purchasing/order/[poId]/update/definition"))
-        .default.PATCH;
-    case "purchasing_sourcing_requisitions_create_POST":
-      return (
-        await import("@/purchasing/sourcing/requisitions/create/definition")
-      ).default.POST;
-    case "purchasing_sourcing_requisitions_list_GET":
-      return (
-        await import("@/purchasing/sourcing/requisitions/list/definition")
-      ).default.GET;
-    case "purchasing_sourcing_requisitions_requisitionId_GET":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/definition")
-      ).default.GET;
-    case "purchasing_sourcing_requisitions_requisitionId_convert_POST":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/convert/definition")
-      ).default.POST;
-    case "purchasing_sourcing_requisitions_requisitionId_decide_POST":
-      return (
-        await import("@/purchasing/sourcing/requisitions/[requisitionId]/decide/definition")
-      ).default.POST;
-    case "purchasing_sourcing_rfqs_create_POST":
-      return (await import("@/purchasing/sourcing/rfqs/create/definition"))
-        .default.POST;
-    case "purchasing_sourcing_rfqs_list_GET":
-      return (await import("@/purchasing/sourcing/rfqs/list/definition"))
-        .default.GET;
-    case "purchasing_sourcing_rfqs_rfqId_GET":
-      return (await import("@/purchasing/sourcing/rfqs/[rfqId]/definition"))
-        .default.GET;
-    case "purchasing_sourcing_rfqs_rfqId_award_POST":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/award/definition")
-      ).default.POST;
-    case "purchasing_sourcing_rfqs_rfqId_compare_GET":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/compare/definition")
-      ).default.GET;
-    case "purchasing_sourcing_rfqs_rfqId_invite_POST":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/invite/definition")
-      ).default.POST;
-    case "purchasing_sourcing_rfqs_rfqId_quote_POST":
-      return (
-        await import("@/purchasing/sourcing/rfqs/[rfqId]/quote/definition")
-      ).default.POST;
-    case "purchasing_sourcing_vendor-performance_GET":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/definition")
-      ).default.GET;
-    case "purchasing_sourcing_vendor-performance_rules_POST":
-      return (
-        await import("@/purchasing/sourcing/vendor-performance/rules/definition")
-      ).default.POST;
-    case "purchasing_vendor-price_create_POST":
-      return (await import("@/purchasing/vendor-price/create/definition"))
-        .default.POST;
-    case "purchasing_vendor-price_list_GET":
-      return (await import("@/purchasing/vendor-price/list/definition")).default
-        .GET;
-    case "purchasing_vendor-price_priceId_archive_POST":
-      return (
-        await import("@/purchasing/vendor-price/[priceId]/archive/definition")
-      ).default.POST;
-    case "purchasing_vendor-price_priceId_update_PATCH":
-      return (
-        await import("@/purchasing/vendor-price/[priceId]/update/definition")
-      ).default.PATCH;
-    case "purchasing_vendor_create_POST":
-      return (await import("@/purchasing/vendor/create/definition")).default
-        .POST;
-    case "purchasing_vendor_list_GET":
-      return (await import("@/purchasing/vendor/list/definition")).default.GET;
-    case "purchasing_vendor_vendorId_deactivate_POST":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/deactivate/definition")
-      ).default.POST;
-    case "purchasing_vendor_vendorId_get_GET":
-      return (await import("@/purchasing/vendor/[vendorId]/get/definition"))
-        .default.GET;
-    case "purchasing_vendor_vendorId_mail-bindings_GET":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")
-      ).default.GET;
-    case "purchasing_vendor_vendorId_mail-bindings_POST":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/definition")
-      ).default.POST;
-    case "purchasing_vendor_vendorId_mail-bindings_bindingId_DELETE":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")
-      ).default.DELETE;
-    case "purchasing_vendor_vendorId_mail-bindings_bindingId_PATCH":
-      return (
-        await import("@/purchasing/vendor/[vendorId]/mail-bindings/[bindingId]/definition")
-      ).default.PATCH;
-    case "purchasing_vendor_vendorId_update_PATCH":
-      return (await import("@/purchasing/vendor/[vendorId]/update/definition"))
-        .default.PATCH;
-    case "push":
-      return (await import("@/vibe/tooling/infra/deploy/push/definition"))
-        .default.POST;
-    case "ratio-history":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/definition")
-      ).default.GET;
-    case "ratio-history-snapshot":
-      return (
-        await import("@/chart-of-accounts/reports/ratio-history/snapshot/definition")
-      ).default.POST;
-    case "re":
-      return (await import("@/vibe/platforms/web/rebuild/definition")).default
-        .POST;
-    case "rebuild":
-      return (await import("@/vibe/platforms/web/rebuild/definition")).default
-        .POST;
-    case "record-engagement":
-      return (await import("@/leads/tracking/definition")).default.POST;
-    case "record-referral-payout":
-      return (await import("@/referral/admin/payouts/manual/definition"))
-        .default.POST;
-    case "recurring-invoice-create":
-      return (await import("@/payment/invoice/recurring/create/definition"))
-        .default.POST;
-    case "recurring-invoice-toggle":
-      return (
-        await import("@/payment/invoice/recurring/[scheduleId]/toggle/definition")
-      ).default.POST;
-    case "recurring-invoices":
-      return (await import("@/payment/invoice/recurring/list/definition"))
-        .default.GET;
-    case "recurring-invoices-run":
-      return (await import("@/payment/invoice/recurring/run/definition"))
-        .default.POST;
-    case "referral-code-bonus":
-      return (await import("@/referral/admin/code-bonus/definition")).default
-        .POST;
-    case "referral-code-reassign":
-      return (await import("@/referral/admin/code-reassign/definition")).default
-        .POST;
-    case "referral-code-report":
-      return (await import("@/referral/admin/code/definition")).default.GET;
-    case "referral-link-create":
-      return (await import("@/referral/links/definition")).default.POST;
-    case "referral-links":
-      return (await import("@/referral/links/definition")).default.GET;
-    case "referral-overview":
-      return (await import("@/referral/admin/overview/definition")).default.GET;
-    case "referral-stats":
-      return (await import("@/referral/stats/definition")).default.GET;
-    case "referral_POST":
-      return (await import("@/referral/definition")).default.POST;
-    case "referral_admin_code-bonus_POST":
-      return (await import("@/referral/admin/code-bonus/definition")).default
-        .POST;
-    case "referral_admin_code-reassign_POST":
-      return (await import("@/referral/admin/code-reassign/definition")).default
-        .POST;
-    case "referral_admin_code_GET":
-      return (await import("@/referral/admin/code/definition")).default.GET;
-    case "referral_admin_overview_GET":
-      return (await import("@/referral/admin/overview/definition")).default.GET;
-    case "referral_admin_payouts_GET":
-      return (await import("@/referral/admin/payouts/definition")).default.GET;
-    case "referral_admin_payouts_POST":
-      return (await import("@/referral/admin/payouts/definition")).default.POST;
-    case "referral_admin_payouts_manual_POST":
-      return (await import("@/referral/admin/payouts/manual/definition"))
-        .default.POST;
-    case "referral_codes_list_GET":
-      return (await import("@/referral/codes/list/definition")).default.GET;
-    case "referral_data-sources_referrals-codes-created_POST":
-      return (
-        await import("@/referral/data-sources/referrals-codes-created/definition")
-      ).default.POST;
-    case "referral_data-sources_referrals-conversion-rate_POST":
-      return (
-        await import("@/referral/data-sources/referrals-conversion-rate/definition")
-      ).default.POST;
-    case "referral_data-sources_referrals-earnings-volume_POST":
-      return (
-        await import("@/referral/data-sources/referrals-earnings-volume/definition")
-      ).default.POST;
-    case "referral_data-sources_referrals-lead-clicks_POST":
-      return (
-        await import("@/referral/data-sources/referrals-lead-clicks/definition")
-      ).default.POST;
-    case "referral_data-sources_referrals-payouts_POST":
-      return (
-        await import("@/referral/data-sources/referrals-payouts/definition")
-      ).default.POST;
-    case "referral_data-sources_referrals-signups_POST":
-      return (
-        await import("@/referral/data-sources/referrals-signups/definition")
-      ).default.POST;
-    case "referral_earnings_confirm_POST":
-      return (await import("@/referral/earnings/confirm/definition")).default
-        .POST;
-    case "referral_earnings_list_GET":
-      return (await import("@/referral/earnings/list/definition")).default.GET;
-    case "referral_lead_current_GET":
-      return (await import("@/referral/lead/current/definition")).default.GET;
-    case "referral_links_GET":
-      return (await import("@/referral/links/definition")).default.GET;
-    case "referral_links_POST":
-      return (await import("@/referral/links/definition")).default.POST;
-    case "referral_payout_GET":
-      return (await import("@/referral/payout/definition")).default.GET;
-    case "referral_payout_POST":
-      return (await import("@/referral/payout/definition")).default.POST;
-    case "referral_stats_GET":
-      return (await import("@/referral/stats/definition")).default.GET;
-    case "referrals-codes-created":
-      return (
-        await import("@/referral/data-sources/referrals-codes-created/definition")
-      ).default.POST;
-    case "referrals-conversion-rate":
-      return (
-        await import("@/referral/data-sources/referrals-conversion-rate/definition")
-      ).default.POST;
-    case "referrals-earnings-volume":
-      return (
-        await import("@/referral/data-sources/referrals-earnings-volume/definition")
-      ).default.POST;
-    case "referrals-lead-clicks":
-      return (
-        await import("@/referral/data-sources/referrals-lead-clicks/definition")
-      ).default.POST;
-    case "referrals-payouts":
-      return (
-        await import("@/referral/data-sources/referrals-payouts/definition")
-      ).default.POST;
-    case "referrals-signups":
-      return (
-        await import("@/referral/data-sources/referrals-signups/definition")
-      ).default.POST;
-    case "refusal-index-leaderboard":
-      return (await import("@/vibe/agent/refusal-index/leaderboard/definition"))
-        .default.GET;
-    case "refusal-index-questions":
-      return (await import("@/vibe/agent/refusal-index/questions/definition"))
-        .default.GET;
-    case "refusal-index-run":
-      return (await import("@/vibe/agent/refusal-index/runs/start/definition"))
-        .default.POST;
-    case "refusal-index-runs":
-      return (await import("@/vibe/agent/refusal-index/runs/definition"))
-        .default.GET;
-    case "remote-connect":
-      return (await import("@/vibe/remote-connection/connect/definition"))
-        .default.POST;
-    case "remote-connections":
-      return (await import("@/vibe/remote-connection/list/definition")).default
-        .GET;
-    case "remote-disconnect":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.DELETE;
-    case "remote-event-bridge":
-      return (await import("@/vibe/realtime/remote-event-bridge/definition"))
-        .default.POST;
-    case "remote-status":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.GET;
-    case "rename-instance":
-      return (await import("@/vibe/remote-connection/self/rename/definition"))
-        .default.PATCH;
-    case "rename-self":
-      return (await import("@/vibe/remote-connection/self/rename/definition"))
-        .default.PATCH;
-    case "rename-thread":
-      return (await import("@/vibe/agent/chat/threads/rename/definition"))
-        .default.PATCH;
-    case "report-client-error":
-      return (await import("@/vibe/logger/error-monitor/client-log/definition"))
-        .default.POST;
-    case "report-web-vitals":
-      return (await import("@/analytics/web-vitals/definition")).default.POST;
-    case "resume-stream":
-      return (await import("@/vibe/execute-tool/revival/definition")).default
-        .POST;
-    case "resume-when-done":
-      return (
-        await import("@/vibe/execute-tool/call-control/resume-when-done/definition")
-      ).default.POST;
-    case "revenue-expense-forecast":
-      return (await import("@/finance/ledger-trends/forecast/definition"))
-        .default.POST;
-    case "revenue-report":
-      return (await import("@/payment/analytics/revenue/definition")).default
-        .GET;
-    case "review-api-key-action":
-      return (await import("@/api-keys/review/definition")).default.GET;
-    case "revoke-credits":
-      return (await import("@/credits/admin-revoke/definition")).default.POST;
-    case "run-ai":
-      return (await import("@/vibe/agent/ai-stream/run/definition")).default
-        .POST;
-    case "runner":
-      return (await import("@/vibe/tasks/unified-runner/definition")).default
-        .POST;
-    case "s":
-      return (await import("@/vibe/platforms/web/start/definition")).default
-        .POST;
-    case "sales-commission-plan":
-      return (await import("@/sales/commission/plan/definition")).default.POST;
-    case "sales-commissions":
-      return (await import("@/sales/commission/report/definition")).default
-        .POST;
-    case "sales-dashboard":
-      return (await import("@/sales/dashboard/definition")).default.GET;
-    case "sales-order":
-      return (await import("@/sales/order/[orderId]/get/definition")).default
-        .GET;
-    case "sales-order-cancel":
-      return (await import("@/sales/order/[orderId]/cancel/definition")).default
-        .POST;
-    case "sales-order-confirm":
-      return (await import("@/sales/order/[orderId]/confirm/definition"))
-        .default.POST;
-    case "sales-order-create":
-      return (await import("@/sales/order/create/definition")).default.POST;
-    case "sales-order-deliver":
-      return (await import("@/sales/order/[orderId]/deliver/definition"))
-        .default.POST;
-    case "sales-order-invoice":
-      return (await import("@/sales/order/[orderId]/invoice/definition"))
-        .default.POST;
-    case "sales-order-line-add":
-      return (await import("@/sales/order/[orderId]/lines/add/definition"))
-        .default.POST;
-    case "sales-order-line-remove":
-      return (await import("@/sales/order/[orderId]/lines/remove/definition"))
-        .default.POST;
-    case "sales-order-update":
-      return (await import("@/sales/order/[orderId]/update/definition")).default
-        .PATCH;
-    case "sales-orders":
-      return (await import("@/sales/order/list/definition")).default.GET;
-    case "sales-pricelist":
-      return (await import("@/sales/pricelist/[pricelistId]/get/definition"))
-        .default.GET;
-    case "sales-pricelist-archive":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/archive/definition")
-      ).default.POST;
-    case "sales-pricelist-create":
-      return (await import("@/sales/pricelist/create/definition")).default.POST;
-    case "sales-pricelist-item-add":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/add/definition")
-      ).default.POST;
-    case "sales-pricelist-item-remove":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/definition")
-      ).default.POST;
-    case "sales-pricelist-update":
-      return (await import("@/sales/pricelist/[pricelistId]/update/definition"))
-        .default.PATCH;
-    case "sales-pricelists":
-      return (await import("@/sales/pricelist/list/definition")).default.GET;
-    case "sales-register":
-      return (await import("@/sales/sale/list/definition")).default.GET;
-    case "sales_commission_plan_POST":
-      return (await import("@/sales/commission/plan/definition")).default.POST;
-    case "sales_commission_report_POST":
-      return (await import("@/sales/commission/report/definition")).default
-        .POST;
-    case "sales_dashboard_GET":
-      return (await import("@/sales/dashboard/definition")).default.GET;
-    case "sales_order_create_POST":
-      return (await import("@/sales/order/create/definition")).default.POST;
-    case "sales_order_list_GET":
-      return (await import("@/sales/order/list/definition")).default.GET;
-    case "sales_order_orderId_cancel_POST":
-      return (await import("@/sales/order/[orderId]/cancel/definition")).default
-        .POST;
-    case "sales_order_orderId_confirm_POST":
-      return (await import("@/sales/order/[orderId]/confirm/definition"))
-        .default.POST;
-    case "sales_order_orderId_deliver_POST":
-      return (await import("@/sales/order/[orderId]/deliver/definition"))
-        .default.POST;
-    case "sales_order_orderId_get_GET":
-      return (await import("@/sales/order/[orderId]/get/definition")).default
-        .GET;
-    case "sales_order_orderId_invoice_POST":
-      return (await import("@/sales/order/[orderId]/invoice/definition"))
-        .default.POST;
-    case "sales_order_orderId_lines_add_POST":
-      return (await import("@/sales/order/[orderId]/lines/add/definition"))
-        .default.POST;
-    case "sales_order_orderId_lines_remove_POST":
-      return (await import("@/sales/order/[orderId]/lines/remove/definition"))
-        .default.POST;
-    case "sales_order_orderId_update_PATCH":
-      return (await import("@/sales/order/[orderId]/update/definition")).default
-        .PATCH;
-    case "sales_pricelist_create_POST":
-      return (await import("@/sales/pricelist/create/definition")).default.POST;
-    case "sales_pricelist_list_GET":
-      return (await import("@/sales/pricelist/list/definition")).default.GET;
-    case "sales_pricelist_pricelistId_archive_POST":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/archive/definition")
-      ).default.POST;
-    case "sales_pricelist_pricelistId_get_GET":
-      return (await import("@/sales/pricelist/[pricelistId]/get/definition"))
-        .default.GET;
-    case "sales_pricelist_pricelistId_item_add_POST":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/add/definition")
-      ).default.POST;
-    case "sales_pricelist_pricelistId_item_itemId_remove_POST":
-      return (
-        await import("@/sales/pricelist/[pricelistId]/item/[itemId]/remove/definition")
-      ).default.POST;
-    case "sales_pricelist_pricelistId_update_PATCH":
-      return (await import("@/sales/pricelist/[pricelistId]/update/definition"))
-        .default.PATCH;
-    case "sales_sale_list_GET":
-      return (await import("@/sales/sale/list/definition")).default.GET;
-    case "scale":
-      return (await import("@/vibe/tooling/infra/scale/replicas/definition"))
-        .default.POST;
-    case "scale-replicas":
-      return (await import("@/vibe/tooling/infra/scale/replicas/definition"))
-        .default.POST;
-    case "self-instance-id":
-      return (
-        await import("@/vibe/remote-connection/self/instanceId/definition")
-      ).default.GET;
-    case "seo_indexnow_POST":
-      return (await import("@/seo/indexnow/definition")).default.POST;
-    case "seo_summary_GET":
-      return (await import("@/seo/summary/definition")).default.GET;
-    case "sepa-collection":
-      return (await import("@/payment/direct-debit/collection/definition"))
-        .default.POST;
-    case "sepa-direct-debit":
-      return (await import("@/payment/direct-debit/definition")).default.GET;
-    case "sepa-mandate":
-      return (await import("@/payment/direct-debit/mandate/definition")).default
-        .POST;
-    case "set-setting":
-      return (await import("@/vibe/env/settings/definition")).default.PATCH;
-    case "signup-bounce-sync":
-      return (await import("@/user/public/signup/bounces/definition")).default
-        .POST;
-    case "signup-confirm":
-      return (await import("@/user/public/signup/definition")).default.PATCH;
-    case "skill-create":
-      return (await import("@/vibe/agent/skills/create/definition")).default
-        .POST;
-    case "skill-delete":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default
-        .DELETE;
-    case "skill-export":
-      return (await import("@/vibe/agent/skills/[id]/export/definition"))
-        .default.GET;
-    case "skill-get":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default.GET;
-    case "skill-import":
-      return (await import("@/vibe/agent/skills/import/definition")).default
-        .POST;
-    case "skill-import-card":
-      return (await import("@/vibe/agent/skills/import/card/definition"))
-        .default.POST;
-    case "skill-moderation":
-      return (await import("@/vibe/agent/skills/moderation/definition")).default
-        .GET;
-    case "skill-publish":
-      return (await import("@/vibe/agent/skills/[id]/publish/definition"))
-        .default.PATCH;
-    case "skill-report":
-      return (await import("@/vibe/agent/skills/[id]/report/definition"))
-        .default.POST;
-    case "skill-update":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default
-        .PATCH;
-    case "skill-vote":
-      return (await import("@/vibe/agent/skills/[id]/vote/definition")).default
-        .POST;
-    case "skills":
-      return (await import("@/vibe/agent/skills/definition")).default.GET;
-    case "ssh-connections-list":
-      return (await import("@/ssh/connections/list/definition")).default.GET;
-    case "ssh-mount":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.GET;
-    case "ssh-mount-create":
-      return (await import("@/ssh/connections/[id]/mounts/create/definition"))
-        .default.POST;
-    case "ssh-mount-delete":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.DELETE;
-    case "ssh-mount-list":
-      return (await import("@/ssh/connections/[id]/mounts/list/definition"))
-        .default.GET;
-    case "ssh-mount-update":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.PATCH;
-    case "ssh_connections_create_POST":
-      return (await import("@/ssh/connections/create/definition")).default.POST;
-    case "ssh_connections_id_DELETE":
-      return (await import("@/ssh/connections/[id]/definition")).default.DELETE;
-    case "ssh_connections_id_GET":
-      return (await import("@/ssh/connections/[id]/definition")).default.GET;
-    case "ssh_connections_id_PATCH":
-      return (await import("@/ssh/connections/[id]/definition")).default.PATCH;
-    case "ssh_connections_id_mounts_create_POST":
-      return (await import("@/ssh/connections/[id]/mounts/create/definition"))
-        .default.POST;
-    case "ssh_connections_id_mounts_list_GET":
-      return (await import("@/ssh/connections/[id]/mounts/list/definition"))
-        .default.GET;
-    case "ssh_connections_id_mounts_mountId_DELETE":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.DELETE;
-    case "ssh_connections_id_mounts_mountId_GET":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.GET;
-    case "ssh_connections_id_mounts_mountId_PATCH":
-      return (
-        await import("@/ssh/connections/[id]/mounts/[mountId]/definition")
-      ).default.PATCH;
-    case "ssh_connections_list_GET":
-      return (await import("@/ssh/connections/list/definition")).default.GET;
-    case "ssh_linux_users_create_POST":
-      return (await import("@/ssh/linux/users/create/definition")).default.POST;
-    case "ssh_linux_users_list_GET":
-      return (await import("@/ssh/linux/users/list/definition")).default.GET;
-    case "ssh_linux_users_username_DELETE":
-      return (await import("@/ssh/linux/users/[username]/definition")).default
-        .DELETE;
-    case "stage":
-      return (await import("@/vibe/tooling/vibe-stage/definition")).default
-        .POST;
-    case "stale-run-reaper":
-      return (await import("@/vibe/agent/ai-stream/stale-runs/definition"))
-        .default.POST;
-    case "start":
-      return (await import("@/vibe/platforms/web/start/definition")).default
-        .POST;
-    case "status":
-      return (await import("@/status/definition")).default.GET;
-    case "status-incident-create":
-      return (await import("@/status/incidents/definition")).default.POST;
-    case "status-incident-update":
-      return (await import("@/status/incidents/[incidentId]/definition"))
-        .default.POST;
-    case "status-probe":
-      return (await import("@/status/probe/definition")).default.POST;
-    case "status_GET":
-      return (await import("@/status/definition")).default.GET;
-    case "status_incidents_POST":
-      return (await import("@/status/incidents/definition")).default.POST;
-    case "status_incidents_incidentId_POST":
-      return (await import("@/status/incidents/[incidentId]/definition"))
-        .default.POST;
-    case "status_probe_POST":
-      return (await import("@/status/probe/definition")).default.POST;
-    case "storage-cost":
-      return (await import("@/finance/storage-usage/definition")).default.POST;
-    case "storage-purge":
-      return (
-        await import("@/vibe/agent/chat/storage/storage-purge/definition")
-      ).default.POST;
-    case "storage-usage":
-      return (await import("@/finance/storage-usage/definition")).default.POST;
-    case "stripe-prices-ensure":
-      return (await import("@/payment/stripe-prices/definition")).default.POST;
-    case "studio-defaults":
-      return (await import("@/vibe/agent/media-studio/defaults/definition"))
-        .default.GET;
-    case "studio-defaults-save":
-      return (await import("@/vibe/agent/media-studio/defaults/definition"))
-        .default.POST;
-    case "subagent-run":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "subscribe":
-      return (await import("@/newsletter/subscribe/definition")).default.POST;
-    case "subscription-admin-list":
-      return (await import("@/subscription/admin/list/definition")).default.GET;
-    case "subscription-admin-purchases":
-      return (await import("@/subscription/admin/purchases/definition")).default
-        .GET;
-    case "subscription-admin-referrals":
-      return (await import("@/subscription/admin/referrals/definition")).default
-        .GET;
-    case "subscription-admin-stats":
-      return (await import("@/subscription/admin/stats/definition")).default
-        .GET;
-    case "subscription-cancel":
-      return (await import("@/subscription/cancel/definition")).default.DELETE;
-    case "subscription-dashboard":
-      return (await import("@/subscription/dashboard/definition")).default.GET;
-    case "subscription-provider-switch":
-      return (await import("@/subscription/provider-switch/definition")).default
-        .GET;
-    case "subscription-provider-switch-notify":
-      return (await import("@/subscription/provider-switch/notify/definition"))
-        .default.POST;
-    case "subscription-provider-switch-start":
-      return (await import("@/subscription/provider-switch/definition")).default
-        .POST;
-    case "subscription-sync-stripe":
-      return (await import("@/subscription/admin/sync-stripe/definition"))
-        .default.POST;
-    case "subscription-update":
-      return (await import("@/subscription/update/definition")).default.PUT;
-    case "subscription_GET":
-      return (await import("@/subscription/definition")).default.GET;
-    case "subscription_admin_list_GET":
-      return (await import("@/subscription/admin/list/definition")).default.GET;
-    case "subscription_admin_purchases_GET":
-      return (await import("@/subscription/admin/purchases/definition")).default
-        .GET;
-    case "subscription_admin_referrals_GET":
-      return (await import("@/subscription/admin/referrals/definition")).default
-        .GET;
-    case "subscription_admin_referrals_POST":
-      return (await import("@/subscription/admin/referrals/definition")).default
-        .POST;
-    case "subscription_admin_stats_GET":
-      return (await import("@/subscription/admin/stats/definition")).default
-        .GET;
-    case "subscription_admin_sync-stripe_POST":
-      return (await import("@/subscription/admin/sync-stripe/definition"))
-        .default.POST;
-    case "subscription_cancel_DELETE":
-      return (await import("@/subscription/cancel/definition")).default.DELETE;
-    case "subscription_company_companyId_get_GET":
-      return (await import("@/subscription/company/[companyId]/get/definition"))
-        .default.GET;
-    case "subscription_company_companyId_list_GET":
-      return (
-        await import("@/subscription/company/[companyId]/list/definition")
-      ).default.GET;
-    case "subscription_create_POST":
-      return (await import("@/subscription/create/definition")).default.POST;
-    case "subscription_dashboard_GET":
-      return (await import("@/subscription/dashboard/definition")).default.GET;
-    case "subscription_data-sources_subscriptions-active_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-active/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-cancelled_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-cancelled/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-churned_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-churned/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-mrr_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-mrr/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-new_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-new/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-payment-failed_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-payment-failed/definition")
-      ).default.POST;
-    case "subscription_data-sources_subscriptions-trialing_POST":
-      return (
-        await import("@/subscription/data-sources/subscriptions-trialing/definition")
-      ).default.POST;
-    case "subscription_provider-reconcile_POST":
-      return (await import("@/subscription/provider-reconcile/definition"))
-        .default.POST;
-    case "subscription_provider-switch_GET":
-      return (await import("@/subscription/provider-switch/definition")).default
-        .GET;
-    case "subscription_provider-switch_POST":
-      return (await import("@/subscription/provider-switch/definition")).default
-        .POST;
-    case "subscription_provider-switch_notify_POST":
-      return (await import("@/subscription/provider-switch/notify/definition"))
-        .default.POST;
-    case "subscription_update_PUT":
-      return (await import("@/subscription/update/definition")).default.PUT;
-    case "subscription_yearly-credits_POST":
-      return (await import("@/subscription/yearly-credits/definition")).default
-        .POST;
-    case "subscription_yearly-credits_backfill_POST":
-      return (await import("@/subscription/yearly-credits/backfill/definition"))
-        .default.POST;
-    case "subscriptions-active":
-      return (
-        await import("@/subscription/data-sources/subscriptions-active/definition")
-      ).default.POST;
-    case "subscriptions-cancelled":
-      return (
-        await import("@/subscription/data-sources/subscriptions-cancelled/definition")
-      ).default.POST;
-    case "subscriptions-churned":
-      return (
-        await import("@/subscription/data-sources/subscriptions-churned/definition")
-      ).default.POST;
-    case "subscriptions-mrr":
-      return (
-        await import("@/subscription/data-sources/subscriptions-mrr/definition")
-      ).default.POST;
-    case "subscriptions-new":
-      return (
-        await import("@/subscription/data-sources/subscriptions-new/definition")
-      ).default.POST;
-    case "subscriptions-payment-failed":
-      return (
-        await import("@/subscription/data-sources/subscriptions-payment-failed/definition")
-      ).default.POST;
-    case "subscriptions-trialing":
-      return (
-        await import("@/subscription/data-sources/subscriptions-trialing/definition")
-      ).default.POST;
-    case "supplier-costs-run":
-      return (await import("@/finance/supplier-evidence/automation/definition"))
-        .default.POST;
-    case "supplier-document-review-detail":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")
-      ).default.GET;
-    case "supplier-document-review-inbox":
-      return (
-        await import("@/finance/supplier-evidence/review/list/definition")
-      ).default.GET;
-    case "supplier-document-review-intake":
-      return (
-        await import("@/finance/supplier-evidence/review/intake/definition")
-      ).default.POST;
-    case "supplier-document-review-resolve":
-      return (
-        await import("@/finance/supplier-evidence/review/[reviewId]/resolve/definition")
-      ).default.POST;
-    case "supplier-evidence":
-      return (await import("@/finance/supplier-evidence/definition")).default
-        .GET;
-    case "supplier-evidence-record":
-      return (await import("@/finance/supplier-evidence/definition")).default
-        .POST;
-    case "supplier-invoice-upload":
-      return (await import("@/finance/supplier-evidence/upload/definition"))
-        .default.POST;
-    case "support-thread":
-      return (await import("@/contact/thread-attachment/definition")).default
-        .GET;
-    case "support-thread-cleanup":
-      return (await import("@/contact/thread-attachment/cleanup/definition"))
-        .default.POST;
-    case "support-ticket":
-      return (await import("@/contact/tickets/[ticketId]/definition")).default
-        .GET;
-    case "support-ticket-admin":
-      return (await import("@/contact/tickets/admin/[ticketId]/definition"))
-        .default.GET;
-    case "support-ticket-admin-reply":
-      return (
-        await import("@/contact/tickets/admin/[ticketId]/reply/definition")
-      ).default.POST;
-    case "support-ticket-admin-update":
-      return (await import("@/contact/tickets/admin/[ticketId]/definition"))
-        .default.PATCH;
-    case "support-ticket-reply":
-      return (await import("@/contact/tickets/[ticketId]/reply/definition"))
-        .default.POST;
-    case "support-ticket-resolve":
-      return (await import("@/contact/tickets/[ticketId]/resolve/definition"))
-        .default.POST;
-    case "support-tickets":
-      return (await import("@/contact/tickets/list/definition")).default.GET;
-    case "support-tickets-admin":
-      return (await import("@/contact/tickets/admin/list/definition")).default
-        .GET;
-    case "support-tickets-auto-resolve":
-      return (await import("@/contact/tickets/auto-resolve/definition")).default
-        .POST;
-    case "support-tickets-mail-intake":
-      return (await import("@/contact/tickets/mail-intake/definition")).default
-        .POST;
-    case "support-tickets-mail-sync":
-      return (await import("@/contact/tickets/mail-sync/definition")).default
-        .POST;
-    case "sync":
-      return (await import("@/vibe/remote-connection/sync/definition")).default
-        .POST;
-    case "system-mail-inbox":
-      return (await import("@/messenger/system-mailbox/inbox/definition"))
-        .default.GET;
-    case "system-mail-read":
-      return (await import("@/messenger/system-mailbox/message/definition"))
-        .default.GET;
-    case "system-mail-report":
-      return (await import("@/messenger/system-mailbox/report/definition"))
-        .default.POST;
-    case "system-mail-send":
-      return (await import("@/messenger/system-mailbox/send/definition"))
-        .default.POST;
-    case "system-prompt-debug":
-      return (
-        await import("@/vibe/agent/ai-stream/system-prompt/debug/definition")
-      ).default.GET;
-    case "system-settings":
-      return (await import("@/vibe/env/settings/definition")).default.GET;
-    case "system-status":
-      return (await import("@/status/definition")).default.GET;
-    case "task-budget-cap-set":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/definition"))
-        .default.POST;
-    case "task-budget-caps":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/definition"))
-        .default.GET;
-    case "task-cancel":
-      return (await import("@/vibe/tasks/watchdog/cancel/definition")).default
-        .POST;
-    case "task-execute":
-      return (await import("@/vibe/tasks/execute/definition")).default.POST;
-    case "task-health":
-      return (await import("@/vibe/tasks/watchdog/health/definition")).default
-        .GET;
-    case "task-health-series":
-      return (
-        await import("@/vibe/tasks/watchdog/data-sources/task-health/definition")
-      ).default.POST;
-    case "task-list":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.GET;
-    case "task-queue":
-      return (await import("@/vibe/tasks/cron/queue/definition")).default.GET;
-    case "task-runner":
-      return (await import("@/vibe/tasks/unified-runner/definition")).default
-        .POST;
-    case "task-watchdog-sweep":
-      return (await import("@/vibe/tasks/watchdog/sweep/definition")).default
-        .POST;
-    case "tasks":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.GET;
-    case "tasks:cron:stats":
-      return (await import("@/vibe/tasks/cron/stats/definition")).default.GET;
-    case "tax-advances":
-      return (await import("@/tax/advanced/advances/definition")).default.POST;
-    case "tax-calendar":
-      return (await import("@/tax/calendar/definition")).default.GET;
-    case "tax-capital-goods-vat":
-      return (await import("@/tax/advanced/capital-goods/definition")).default
-        .POST;
-    case "tax-compliance":
-      return (await import("@/tax/compliance/definition")).default.GET;
-    case "tax-ec-sales":
-      return (await import("@/tax/ec-sales/definition")).default.GET;
-    case "tax-ec-sales-xml":
-      return (await import("@/tax/ec-sales/definition")).default.POST;
-    case "tax-filing-action":
-      return (await import("@/tax/filings/definition")).default.PATCH;
-    case "tax-filing-draft":
-      return (await import("@/tax/filings/definition")).default.POST;
-    case "tax-filing-receipt":
-      return (await import("@/tax/filings/original/definition")).default.GET;
-    case "tax-filings":
-      return (await import("@/tax/filings/definition")).default.GET;
-    case "tax-income-return":
-      return (await import("@/tax/income-return/definition")).default.POST;
-    case "tax-oss":
-      return (await import("@/tax/international/oss/definition")).default.POST;
-    case "tax-rate-list":
-      return (await import("@/tax/rate/list/definition")).default.GET;
-    case "tax-record-add":
-      return (await import("@/tax-records/definition")).default.POST;
-    case "tax-record-method":
-      return (await import("@/tax-records/method/definition")).default.POST;
-    case "tax-records":
-      return (await import("@/tax-records/definition")).default.GET;
-    case "tax-records_GET":
-      return (await import("@/tax-records/definition")).default.GET;
-    case "tax-records_POST":
-      return (await import("@/tax-records/definition")).default.POST;
-    case "tax-records_method_POST":
-      return (await import("@/tax-records/method/definition")).default.POST;
-    case "tax-vat-coefficient":
-      return (await import("@/tax/advanced/vat-coefficient/definition")).default
-        .POST;
-    case "tax-vat-return":
-      return (await import("@/tax/vat-return/definition")).default.GET;
-    case "tax-withholding":
-      return (await import("@/tax/international/withholding/list/definition"))
-        .default.GET;
-    case "tax-withholding-create":
-      return (await import("@/tax/international/withholding/create/definition"))
-        .default.POST;
-    case "tax_advanced_advances_POST":
-      return (await import("@/tax/advanced/advances/definition")).default.POST;
-    case "tax_advanced_capital-goods_POST":
-      return (await import("@/tax/advanced/capital-goods/definition")).default
-        .POST;
-    case "tax_advanced_vat-coefficient_POST":
-      return (await import("@/tax/advanced/vat-coefficient/definition")).default
-        .POST;
-    case "tax_calendar_GET":
-      return (await import("@/tax/calendar/definition")).default.GET;
-    case "tax_compliance_GET":
-      return (await import("@/tax/compliance/definition")).default.GET;
-    case "tax_ec-sales_GET":
-      return (await import("@/tax/ec-sales/definition")).default.GET;
-    case "tax_ec-sales_POST":
-      return (await import("@/tax/ec-sales/definition")).default.POST;
-    case "tax_filings_GET":
-      return (await import("@/tax/filings/definition")).default.GET;
-    case "tax_filings_PATCH":
-      return (await import("@/tax/filings/definition")).default.PATCH;
-    case "tax_filings_POST":
-      return (await import("@/tax/filings/definition")).default.POST;
-    case "tax_filings_original_GET":
-      return (await import("@/tax/filings/original/definition")).default.GET;
-    case "tax_income-return_POST":
-      return (await import("@/tax/income-return/definition")).default.POST;
-    case "tax_international_oss_POST":
-      return (await import("@/tax/international/oss/definition")).default.POST;
-    case "tax_international_withholding_create_POST":
-      return (await import("@/tax/international/withholding/create/definition"))
-        .default.POST;
-    case "tax_international_withholding_list_GET":
-      return (await import("@/tax/international/withholding/list/definition"))
-        .default.GET;
-    case "tax_international_withholding_recordId_remit_POST":
-      return (
-        await import("@/tax/international/withholding/[recordId]/remit/definition")
-      ).default.POST;
-    case "tax_rate_create_POST":
-      return (await import("@/tax/rate/create/definition")).default.POST;
-    case "tax_rate_list_GET":
-      return (await import("@/tax/rate/list/definition")).default.GET;
-    case "tax_rate_rateId_delete_POST":
-      return (await import("@/tax/rate/[rateId]/delete/definition")).default
-        .POST;
-    case "tax_rate_rateId_update_PATCH":
-      return (await import("@/tax/rate/[rateId]/update/definition")).default
-        .PATCH;
-    case "tax_regime_GET":
-      return (await import("@/tax/regime/definition")).default.GET;
-    case "tax_regime_POST":
-      return (await import("@/tax/regime/definition")).default.POST;
-    case "tax_report_GET":
-      return (await import("@/tax/report/definition")).default.GET;
-    case "tax_vat-return_GET":
-      return (await import("@/tax/vat-return/definition")).default.GET;
-    case "text-to-speech":
-      return (await import("@/vibe/agent/text-to-speech/definition")).default
-        .POST;
-    case "thread-export":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/export/definition")
-      ).default.GET;
-    case "thread-files":
-      return (
-        await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/definition")
-      ).default.GET;
-    case "thread-media-list":
-      return (await import("@/vibe/agent/chat/threads/media/definition"))
-        .default.GET;
-    case "thread-messages":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")
-      ).default.GET;
-    case "thread-orphan-sweep":
-      return (
-        await import("@/vibe/agent/chat/storage/thread-orphan-sweep/definition")
-      ).default.POST;
-    case "thread-report":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/report/definition")
-      ).default.POST;
-    case "thread-share-links":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")
-      ).default.GET;
-    case "timesheets":
-      return (await import("@/projects/timesheet/list/definition")).default.GET;
-    case "tool-help":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "tools:list":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "track-click":
-      return (await import("@/leads/tracking/definition")).default.GET;
-    case "track-engagement":
-      return (await import("@/leads/tracking/definition")).default.POST;
-    case "transcribe_audio":
-      return (await import("@/vibe/agent/speech-to-text/definition")).default
-        .POST;
-    case "travel-order-create":
-      return (await import("@/expenses/travel/orders/create/definition"))
-        .default.POST;
-    case "travel-orders":
-      return (await import("@/expenses/travel/orders/list/definition")).default
-        .GET;
-    case "treasury-debt-create":
-      return (await import("@/finance/treasury/debt/create/definition")).default
-        .POST;
-    case "treasury-debt-list":
-      return (await import("@/finance/treasury/debt/list/definition")).default
-        .GET;
-    case "treasury-debt-post-instalment":
-      return (
-        await import("@/finance/treasury/debt/[facilityId]/post-instalment/definition")
-      ).default.POST;
-    case "two-factor":
-      return (await import("@/user/private/me/two-factor/definition")).default
-        .POST;
-    case "unbottled-login":
-      return (await import("@/vibe/env/settings/definition")).default.POST;
-    case "uncensored-consent":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.GET;
-    case "uncensored-consent-agree":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.POST;
-    case "uncensored-consent-withdraw":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.DELETE;
-    case "unified-runner":
-      return (await import("@/vibe/tasks/unified-runner/definition")).default
-        .POST;
-    case "unsubscribe":
-      return (await import("@/newsletter/unsubscribe/definition")).default.POST;
-    case "update-error-log":
-      return (await import("@/vibe/logger/error-monitor/logs/definition"))
-        .default.PATCH;
-    case "update-subscription":
-      return (await import("@/subscription/update/definition")).default.PUT;
-    case "upscale_image":
-      return (await import("@/vibe/agent/image-upscale/definition")).default
-        .POST;
-    case "user-delete":
-      return (await import("@/users/user/[id]/definition")).default.DELETE;
-    case "user-export":
-      return (await import("@/user/private/me/export/definition")).default.GET;
-    case "user-me":
-      return (await import("@/user/private/me/definition")).default.GET;
-    case "user-role-add":
-      return (await import("@/users/user/[id]/roles/definition")).default.POST;
-    case "user-role-remove":
-      return (await import("@/users/user/[id]/roles/definition")).default
-        .DELETE;
-    case "user-sessions":
-      return (await import("@/user/private/sessions/definition")).default.GET;
-    case "user-update":
-      return (await import("@/users/user/[id]/definition")).default.PUT;
-    case "user-view":
-      return (await import("@/users/user/[id]/definition")).default.GET;
-    case "user_data-sources_users-active-total_POST":
-      return (await import("@/user/data-sources/users-active-total/definition"))
-        .default.POST;
-    case "user_data-sources_users-banned_POST":
-      return (await import("@/user/data-sources/users-banned/definition"))
-        .default.POST;
-    case "user_data-sources_users-email-verified_POST":
-      return (
-        await import("@/user/data-sources/users-email-verified/definition")
-      ).default.POST;
-    case "user_data-sources_users-login-attempts-failed_POST":
-      return (
-        await import("@/user/data-sources/users-login-attempts-failed/definition")
-      ).default.POST;
-    case "user_data-sources_users-login-attempts-total_POST":
-      return (
-        await import("@/user/data-sources/users-login-attempts-total/definition")
-      ).default.POST;
-    case "user_data-sources_users-marketing-consent_POST":
-      return (
-        await import("@/user/data-sources/users-marketing-consent/definition")
-      ).default.POST;
-    case "user_data-sources_users-registered_POST":
-      return (await import("@/user/data-sources/users-registered/definition"))
-        .default.POST;
-    case "user_data-sources_users-two-fa-enabled_POST":
-      return (
-        await import("@/user/data-sources/users-two-fa-enabled/definition")
-      ).default.POST;
-    case "user_data-sources_users-with-stripe_POST":
-      return (await import("@/user/data-sources/users-with-stripe/definition"))
-        .default.POST;
-    case "user_private_logout_POST":
-      return (await import("@/user/private/logout/definition")).default.POST;
-    case "user_private_me_DELETE":
-      return (await import("@/user/private/me/definition")).default.DELETE;
-    case "user_private_me_GET":
-      return (await import("@/user/private/me/definition")).default.GET;
-    case "user_private_me_POST":
-      return (await import("@/user/private/me/definition")).default.POST;
-    case "user_private_me_addresses_GET":
-      return (await import("@/user/private/me/addresses/definition")).default
-        .GET;
-    case "user_private_me_addresses_POST":
-      return (await import("@/user/private/me/addresses/definition")).default
-        .POST;
-    case "user_private_me_addresses_addressId_DELETE":
-      return (
-        await import("@/user/private/me/addresses/[addressId]/definition")
-      ).default.DELETE;
-    case "user_private_me_addresses_addressId_PATCH":
-      return (
-        await import("@/user/private/me/addresses/[addressId]/definition")
-      ).default.PATCH;
-    case "user_private_me_avatar_DELETE":
-      return (await import("@/user/private/me/avatar/definition")).default
-        .DELETE;
-    case "user_private_me_avatar_POST":
-      return (await import("@/user/private/me/avatar/definition")).default.POST;
-    case "user_private_me_export_GET":
-      return (await import("@/user/private/me/export/definition")).default.GET;
-    case "user_private_me_password_POST":
-      return (await import("@/user/private/me/password/definition")).default
-        .POST;
-    case "user_private_me_two-factor_POST":
-      return (await import("@/user/private/me/two-factor/definition")).default
-        .POST;
-    case "user_private_sessions_GET":
-      return (await import("@/user/private/sessions/definition")).default.GET;
-    case "user_private_sessions_POST":
-      return (await import("@/user/private/sessions/definition")).default.POST;
-    case "user_private_sessions_id_DELETE":
-      return (await import("@/user/private/sessions/[id]/definition")).default
-        .DELETE;
-    case "user_public_creator_userId_GET":
-      return (await import("@/user/public/creator/[userId]/definition")).default
-        .GET;
-    case "user_public_login_POST":
-      return (await import("@/user/public/login/definition")).default.POST;
-    case "user_public_login_options_GET":
-      return (await import("@/user/public/login/options/definition")).default
-        .GET;
-    case "user_public_reset-password_confirm_POST":
-      return (await import("@/user/public/reset-password/confirm/definition"))
-        .default.POST;
-    case "user_public_reset-password_request_POST":
-      return (await import("@/user/public/reset-password/request/definition"))
-        .default.POST;
-    case "user_public_reset-password_validate_GET":
-      return (await import("@/user/public/reset-password/validate/definition"))
-        .default.GET;
-    case "user_public_signup_PATCH":
-      return (await import("@/user/public/signup/definition")).default.PATCH;
-    case "user_public_signup_POST":
-      return (await import("@/user/public/signup/definition")).default.POST;
-    case "user_public_signup_bounces_POST":
-      return (await import("@/user/public/signup/bounces/definition")).default
-        .POST;
-    case "user_public_verify-email_POST":
-      return (await import("@/user/public/verify-email/definition")).default
-        .POST;
-    case "user_session-cleanup_POST":
-      return (await import("@/user/session-cleanup/definition")).default.POST;
-    case "user_signup-reminder_POST":
-      return (await import("@/user/signup-reminder/definition")).default.POST;
-    case "user_verify-email-reminder_POST":
-      return (await import("@/user/verify-email-reminder/definition")).default
-        .POST;
-    case "users-active-total":
-      return (await import("@/user/data-sources/users-active-total/definition"))
-        .default.POST;
-    case "users-admin-summary":
-      return (await import("@/users/summary/definition")).default.GET;
-    case "users-banned":
-      return (await import("@/user/data-sources/users-banned/definition"))
-        .default.POST;
-    case "users-create":
-      return (await import("@/users/create/definition")).default.POST;
-    case "users-email-verified":
-      return (
-        await import("@/user/data-sources/users-email-verified/definition")
-      ).default.POST;
-    case "users-list":
-      return (await import("@/users/list/definition")).default.GET;
-    case "users-login-attempts-failed":
-      return (
-        await import("@/user/data-sources/users-login-attempts-failed/definition")
-      ).default.POST;
-    case "users-login-attempts-total":
-      return (
-        await import("@/user/data-sources/users-login-attempts-total/definition")
-      ).default.POST;
-    case "users-marketing-consent":
-      return (
-        await import("@/user/data-sources/users-marketing-consent/definition")
-      ).default.POST;
-    case "users-registered":
-      return (await import("@/user/data-sources/users-registered/definition"))
-        .default.POST;
-    case "users-stats":
-      return (await import("@/users/stats/definition")).default.GET;
-    case "users-two-fa-enabled":
-      return (
-        await import("@/user/data-sources/users-two-fa-enabled/definition")
-      ).default.POST;
-    case "users-view":
-      return (await import("@/users/view/definition")).default.GET;
-    case "users-with-stripe":
-      return (await import("@/user/data-sources/users-with-stripe/definition"))
-        .default.POST;
-    case "users_create_POST":
-      return (await import("@/users/create/definition")).default.POST;
-    case "users_list_GET":
-      return (await import("@/users/list/definition")).default.GET;
-    case "users_stats_GET":
-      return (await import("@/users/stats/definition")).default.GET;
-    case "users_summary_GET":
-      return (await import("@/users/summary/definition")).default.GET;
-    case "users_user_id_DELETE":
-      return (await import("@/users/user/[id]/definition")).default.DELETE;
-    case "users_user_id_GET":
-      return (await import("@/users/user/[id]/definition")).default.GET;
-    case "users_user_id_PUT":
-      return (await import("@/users/user/[id]/definition")).default.PUT;
-    case "users_user_id_roles_DELETE":
-      return (await import("@/users/user/[id]/roles/definition")).default
-        .DELETE;
-    case "users_user_id_roles_POST":
-      return (await import("@/users/user/[id]/roles/definition")).default.POST;
-    case "users_view_GET":
-      return (await import("@/users/view/definition")).default.GET;
-    case "v1-audio-speech":
-      return (await import("@/v1/audio/speech/definition")).default.POST;
-    case "v1-audio-transcriptions":
-      return (await import("@/v1/audio/transcriptions/definition")).default
-        .POST;
-    case "v1-audio-translations":
-      return (await import("@/v1/audio/translations/definition")).default.POST;
-    case "v1-chat-completions":
-      return (await import("@/v1/chat/completions/definition")).default.POST;
-    case "v1-embeddings":
-      return (await import("@/v1/embeddings/definition")).default.POST;
-    case "v1-images-edits":
-      return (await import("@/v1/images/edits/definition")).default.POST;
-    case "v1-images-generations":
-      return (await import("@/v1/images/generations/definition")).default.POST;
-    case "v1-media-file":
-      return (await import("@/v1/media/[threadId]/[filename]/definition"))
-        .default.GET;
-    case "v1-messages":
-      return (await import("@/v1/messages/definition")).default.POST;
-    case "v1-messages-count-tokens":
-      return (await import("@/v1/messages/[action]/definition")).default.POST;
-    case "v1-models":
-      return (await import("@/v1/models/definition")).default.GET;
-    case "v1-music":
-      return (await import("@/v1/music/definition")).default.POST;
-    case "v1-music-content":
-      return (await import("@/v1/music/[id]/content/definition")).default.GET;
-    case "v1-music-job":
-      return (await import("@/v1/music/[id]/definition")).default.GET;
-    case "v1-request-outcomes":
-      return (await import("@/analytics/api-reliability/definition")).default
-        .GET;
-    case "v1-responses":
-      return (await import("@/v1/responses/definition")).default.POST;
-    case "v1-video":
-      return (await import("@/v1/videos/[id]/definition")).default.GET;
-    case "v1-video-content":
-      return (await import("@/v1/videos/[id]/content/definition")).default.GET;
-    case "v1-videos":
-      return (await import("@/v1/videos/definition")).default.POST;
-    case "v1_audio_speech_POST":
-      return (await import("@/v1/audio/speech/definition")).default.POST;
-    case "v1_audio_transcriptions_POST":
-      return (await import("@/v1/audio/transcriptions/definition")).default
-        .POST;
-    case "v1_audio_translations_POST":
-      return (await import("@/v1/audio/translations/definition")).default.POST;
-    case "v1_chat_completions_POST":
-      return (await import("@/v1/chat/completions/definition")).default.POST;
-    case "v1_embeddings_POST":
-      return (await import("@/v1/embeddings/definition")).default.POST;
-    case "v1_images_edits_POST":
-      return (await import("@/v1/images/edits/definition")).default.POST;
-    case "v1_images_generations_POST":
-      return (await import("@/v1/images/generations/definition")).default.POST;
-    case "v1_media_threadId_filename_GET":
-      return (await import("@/v1/media/[threadId]/[filename]/definition"))
-        .default.GET;
-    case "v1_messages_POST":
-      return (await import("@/v1/messages/definition")).default.POST;
-    case "v1_messages_action_POST":
-      return (await import("@/v1/messages/[action]/definition")).default.POST;
-    case "v1_models_GET":
-      return (await import("@/v1/models/definition")).default.GET;
-    case "v1_music_POST":
-      return (await import("@/v1/music/definition")).default.POST;
-    case "v1_music_id_GET":
-      return (await import("@/v1/music/[id]/definition")).default.GET;
-    case "v1_music_id_content_GET":
-      return (await import("@/v1/music/[id]/content/definition")).default.GET;
-    case "v1_responses_POST":
-      return (await import("@/v1/responses/definition")).default.POST;
-    case "v1_videos_POST":
-      return (await import("@/v1/videos/definition")).default.POST;
-    case "v1_videos_id_GET":
-      return (await import("@/v1/videos/[id]/definition")).default.GET;
-    case "v1_videos_id_content_GET":
-      return (await import("@/v1/videos/[id]/content/definition")).default.GET;
-    case "vehicle-logbook":
-      return (await import("@/expenses/travel/logbook/list/definition")).default
-        .GET;
-    case "vehicle-trip-add":
-      return (await import("@/expenses/travel/logbook/add/definition")).default
-        .POST;
-    case "vendor-credit-allocate":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/allocate/definition")
-      ).default.POST;
-    case "vendor-credit-allocation-reverse":
-      return (
-        await import("@/payment/vendor-credit/allocation/[allocationId]/reverse/definition")
-      ).default.POST;
-    case "vendor-credit-create":
-      return (await import("@/payment/vendor-credit/create/definition")).default
-        .POST;
-    case "vendor-credit-get":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/get/definition")
-      ).default.GET;
-    case "vendor-credit-line-add":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/add/definition")
-      ).default.POST;
-    case "vendor-credit-line-remove":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/lines/remove/definition")
-      ).default.POST;
-    case "vendor-credit-notes":
-      return (await import("@/payment/vendor-credit/list/definition")).default
-        .GET;
-    case "vendor-credit-post":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/post/definition")
-      ).default.POST;
-    case "vendor-credit-refund":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/refund/definition")
-      ).default.POST;
-    case "vendor-credit-update":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/update/definition")
-      ).default.PATCH;
-    case "vendor-credit-void":
-      return (
-        await import("@/payment/vendor-credit/[creditNoteId]/void/definition")
-      ).default.POST;
-    case "verify-credit-grant":
-      return (await import("@/credits/admin-add/definition")).default.GET;
-    case "verify-email":
-      return (await import("@/user/public/verify-email/definition")).default
-        .POST;
-    case "vibe-frame-mount":
-      return (await import("@/vibe/platforms/vibe-frame/mount/definition"))
-        .default.POST;
-    case "vibe-sense-bollinger":
-      return (await import("@/analytics/indicators/bollinger/definition"))
-        .default.POST;
-    case "vibe-sense-clamp":
-      return (await import("@/analytics/indicators/clamp/definition")).default
-        .POST;
-    case "vibe-sense-delta":
-      return (await import("@/analytics/indicators/delta/definition")).default
-        .POST;
-    case "vibe-sense-ema":
-      return (await import("@/analytics/indicators/ema/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-and":
-      return (await import("@/analytics/evaluators/and/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-crossover":
-      return (await import("@/analytics/evaluators/crossover/definition"))
-        .default.POST;
-    case "vibe-sense-evaluator-drop":
-      return (await import("@/analytics/evaluators/drop/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-not":
-      return (await import("@/analytics/evaluators/not/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-or":
-      return (await import("@/analytics/evaluators/or/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-script":
-      return (await import("@/analytics/evaluators/script/definition")).default
-        .POST;
-    case "vibe-sense-evaluator-threshold":
-      return (await import("@/analytics/evaluators/threshold/definition"))
-        .default.POST;
-    case "vibe-sense-graphs":
-      return (await import("@/vibe/dataflow/graphs/definition")).default.GET;
-    case "vibe-sense-macd":
-      return (await import("@/analytics/indicators/macd/definition")).default
-        .POST;
-    case "vibe-sense-rsi":
-      return (await import("@/analytics/indicators/rsi/definition")).default
-        .POST;
-    case "vibe-sense-run-config":
-      return (await import("@/vibe/dataflow/run-config/definition")).default
-        .POST;
-    case "vibe-sense-transformer-field-pick":
-      return (await import("@/analytics/transformers/field-pick/definition"))
-        .default.POST;
-    case "vibe-sense-transformer-json-path":
-      return (await import("@/analytics/transformers/json-path/definition"))
-        .default.POST;
-    case "vibe-sense-transformer-merge":
-      return (await import("@/analytics/transformers/merge/definition")).default
-        .POST;
-    case "vibe-sense-transformer-ratio":
-      return (await import("@/analytics/transformers/ratio/definition")).default
-        .POST;
-    case "vibe-sense-transformer-script":
-      return (await import("@/analytics/transformers/script/definition"))
-        .default.POST;
-    case "vibe-sense-window-avg":
-      return (await import("@/analytics/indicators/window-avg/definition"))
-        .default.POST;
-    case "vibe-sense-window-max":
-      return (await import("@/analytics/indicators/window-max/definition"))
-        .default.POST;
-    case "vibe-sense-window-min":
-      return (await import("@/analytics/indicators/window-min/definition"))
-        .default.POST;
-    case "vibe-sense-window-sum":
-      return (await import("@/analytics/indicators/window-sum/definition"))
-        .default.POST;
-    case "vibe_agent_ai-stream_cancel_POST":
-      return (await import("@/vibe/agent/ai-stream/cancel/definition")).default
-        .POST;
-    case "vibe_agent_ai-stream_provider-costs_POST":
-      return (await import("@/vibe/agent/ai-stream/provider-costs/definition"))
-        .default.POST;
-    case "vibe_agent_ai-stream_run_POST":
-      return (await import("@/vibe/agent/ai-stream/run/definition")).default
-        .POST;
-    case "vibe_agent_ai-stream_stale-runs_POST":
-      return (await import("@/vibe/agent/ai-stream/stale-runs/definition"))
-        .default.POST;
-    case "vibe_agent_ai-stream_stream_POST":
-      return (await import("@/vibe/agent/ai-stream/stream/definition")).default
-        .POST;
-    case "vibe_agent_ai-stream_system-prompt_debug_GET":
-      return (
-        await import("@/vibe/agent/ai-stream/system-prompt/debug/definition")
-      ).default.GET;
-    case "vibe_agent_ai-stream_ws-provider_models_GET":
-      return (
-        await import("@/vibe/agent/ai-stream/ws-provider/models/definition")
-      ).default.GET;
-    case "vibe_agent_audio-concat_POST":
-      return (await import("@/vibe/agent/audio-concat/definition")).default
-        .POST;
-    case "vibe_agent_chat_data-sources_chat-downvotes-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-downvotes-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-errors-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-errors-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-memories-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-memories-created/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-messages-by-ai_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-ai/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-messages-by-user_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-by-user/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-messages-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-messages-with-attachments_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-messages-with-attachments/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-share-links-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-share-links-created/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-threads-active-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-active-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-threads-created_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-threads-created/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-tool-calls-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-tool-calls-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-unique-users_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-unique-users/definition")
-      ).default.POST;
-    case "vibe_agent_chat_data-sources_chat-upvotes-total_POST":
-      return (
-        await import("@/vibe/agent/chat/data-sources/chat-upvotes-total/definition")
-      ).default.POST;
-    case "vibe_agent_chat_folder-contents_rootFolderId_GET":
-      return (
-        await import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_rootFolderId_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_rootFolderId_create_POST":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/create/definition")
-      ).default.POST;
-    case "vibe_agent_chat_folders_rootFolderId_root-permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/[rootFolderId]/root-permissions/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")
-      ).default.DELETE;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_move_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/move/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_permissions_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/permissions/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_GET":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")
-      ).default.GET;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_files_POST":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/definition")
-      ).default.POST;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_project_files_fileId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/project/files/[fileId]/definition")
-      ).default.DELETE;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_rename_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/rename/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_folders_subfolders_subFolderId_update_PATCH":
-      return (
-        await import("@/vibe/agent/chat/folders/subfolders/[subFolderId]/update/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_moderation_GET":
-      return (await import("@/vibe/agent/chat/moderation/definition")).default
-        .GET;
-    case "vibe_agent_chat_moderation_PATCH":
-      return (await import("@/vibe/agent/chat/moderation/definition")).default
-        .PATCH;
-    case "vibe_agent_chat_public-feed_GET":
-      return (await import("@/vibe/agent/chat/public-feed/definition")).default
-        .GET;
-    case "vibe_agent_chat_public-feed_post_POST":
-      return (await import("@/vibe/agent/chat/public-feed/post/definition"))
-        .default.POST;
-    case "vibe_agent_chat_settings_GET":
-      return (await import("@/vibe/agent/chat/settings/definition")).default
-        .GET;
-    case "vibe_agent_chat_settings_POST":
-      return (await import("@/vibe/agent/chat/settings/definition")).default
-        .POST;
-    case "vibe_agent_chat_storage_guest-media-cleanup_POST":
-      return (
-        await import("@/vibe/agent/chat/storage/guest-media-cleanup/definition")
-      ).default.POST;
-    case "vibe_agent_chat_storage_storage-purge_POST":
-      return (
-        await import("@/vibe/agent/chat/storage/storage-purge/definition")
-      ).default.POST;
-    case "vibe_agent_chat_storage_thread-orphan-sweep_POST":
-      return (
-        await import("@/vibe/agent/chat/storage/thread-orphan-sweep/definition")
-      ).default.POST;
-    case "vibe_agent_chat_threads_GET":
-      return (await import("@/vibe/agent/chat/threads/definition")).default.GET;
-    case "vibe_agent_chat_threads_POST":
-      return (await import("@/vibe/agent/chat/threads/definition")).default
-        .POST;
-    case "vibe_agent_chat_threads_files_threadId_filename_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/files/[threadId]/[filename]/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_import_POST":
-      return (await import("@/vibe/agent/chat/threads/import/definition"))
-        .default.POST;
-    case "vibe_agent_chat_threads_media_GET":
-      return (await import("@/vibe/agent/chat/threads/media/definition"))
-        .default.GET;
-    case "vibe_agent_chat_threads_rename_PATCH":
-      return (await import("@/vibe/agent/chat/threads/rename/definition"))
-        .default.PATCH;
-    case "vibe_agent_chat_threads_search-messages_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/search-messages/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_search-threads_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/search-threads/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_DELETE":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/definition"))
-        .default.DELETE;
-    case "vibe_agent_chat_threads_threadId_GET":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/definition"))
-        .default.GET;
-    case "vibe_agent_chat_threads_threadId_PATCH":
-      return (await import("@/vibe/agent/chat/threads/[threadId]/definition"))
-        .default.PATCH;
-    case "vibe_agent_chat_threads_threadId_export_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/export/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_messages_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_messages_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/definition")
-      ).default.POST;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_DELETE":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")
-      ).default.DELETE;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_threads_threadId_messages_messageId_vote_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/[messageId]/vote/definition")
-      ).default.POST;
-    case "vibe_agent_chat_threads_threadId_messages_path_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/path/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_messages_search_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/messages/search/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_permissions_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/permissions/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_permissions_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/permissions/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_threads_threadId_report_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/report/definition")
-      ).default.POST;
-    case "vibe_agent_chat_threads_threadId_share-links_DELETE":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")
-      ).default.DELETE;
-    case "vibe_agent_chat_threads_threadId_share-links_GET":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")
-      ).default.GET;
-    case "vibe_agent_chat_threads_threadId_share-links_PATCH":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")
-      ).default.PATCH;
-    case "vibe_agent_chat_threads_threadId_share-links_POST":
-      return (
-        await import("@/vibe/agent/chat/threads/[threadId]/share-links/definition")
-      ).default.POST;
-    case "vibe_agent_coding-agent_POST":
-      return (await import("@/vibe/agent/coding-agent/definition")).default
-        .POST;
-    case "vibe_agent_coding-agent_follow_POST":
-      return (await import("@/vibe/agent/coding-agent/follow/definition"))
-        .default.POST;
-    case "vibe_agent_coding-agent_interrupt_POST":
-      return (await import("@/vibe/agent/coding-agent/interrupt/definition"))
-        .default.POST;
-    case "vibe_agent_coding-agent_list_POST":
-      return (await import("@/vibe/agent/coding-agent/list/definition")).default
-        .POST;
-    case "vibe_agent_coding-agent_say_POST":
-      return (await import("@/vibe/agent/coding-agent/say/definition")).default
-        .POST;
-    case "vibe_agent_coding-agent_usage_POST":
-      return (await import("@/vibe/agent/coding-agent/usage/definition"))
-        .default.POST;
-    case "vibe_agent_cortex_delete_DELETE":
-      return (await import("@/vibe/agent/cortex/delete/definition")).default
-        .DELETE;
-    case "vibe_agent_cortex_edit_PATCH":
-      return (await import("@/vibe/agent/cortex/edit/definition")).default
-        .PATCH;
-    case "vibe_agent_cortex_embeddings_backfill_POST":
-      return (
-        await import("@/vibe/agent/cortex/embeddings/backfill/definition")
-      ).default.POST;
-    case "vibe_agent_cortex_exec_POST":
-      return (await import("@/vibe/agent/cortex/exec/definition")).default.POST;
-    case "vibe_agent_cortex_list_GET":
-      return (await import("@/vibe/agent/cortex/list/definition")).default.GET;
-    case "vibe_agent_cortex_mkdir_POST":
-      return (await import("@/vibe/agent/cortex/mkdir/definition")).default
-        .POST;
-    case "vibe_agent_cortex_move_POST":
-      return (await import("@/vibe/agent/cortex/move/definition")).default.POST;
-    case "vibe_agent_cortex_read_GET":
-      return (await import("@/vibe/agent/cortex/read/definition")).default.GET;
-    case "vibe_agent_cortex_revert_POST":
-      return (await import("@/vibe/agent/cortex/revert/definition")).default
-        .POST;
-    case "vibe_agent_cortex_revisions_GET":
-      return (await import("@/vibe/agent/cortex/revisions/definition")).default
-        .GET;
-    case "vibe_agent_cortex_revisions_restore_POST":
-      return (await import("@/vibe/agent/cortex/revisions/restore/definition"))
-        .default.POST;
-    case "vibe_agent_cortex_revisions_view_GET":
-      return (await import("@/vibe/agent/cortex/revisions/view/definition"))
-        .default.GET;
-    case "vibe_agent_cortex_save-media_POST":
-      return (await import("@/vibe/agent/cortex/save-media/definition")).default
-        .POST;
-    case "vibe_agent_cortex_search_GET":
-      return (await import("@/vibe/agent/cortex/search/definition")).default
-        .GET;
-    case "vibe_agent_cortex_terminals_GET":
-      return (await import("@/vibe/agent/cortex/terminals/definition")).default
-        .GET;
-    case "vibe_agent_cortex_tree_GET":
-      return (await import("@/vibe/agent/cortex/tree/definition")).default.GET;
-    case "vibe_agent_cortex_write_POST":
-      return (await import("@/vibe/agent/cortex/write/definition")).default
-        .POST;
-    case "vibe_agent_describe-audio_POST":
-      return (await import("@/vibe/agent/describe-audio/definition")).default
-        .POST;
-    case "vibe_agent_describe-image_POST":
-      return (await import("@/vibe/agent/describe-image/definition")).default
-        .POST;
-    case "vibe_agent_describe-video_POST":
-      return (await import("@/vibe/agent/describe-video/definition")).default
-        .POST;
-    case "vibe_agent_fetch-url-content_GET":
-      return (await import("@/vibe/agent/fetch-url-content/definition")).default
-        .GET;
-    case "vibe_agent_fetch-url-content_cleanup_POST":
-      return (await import("@/vibe/agent/fetch-url-content/cleanup/definition"))
-        .default.POST;
-    case "vibe_agent_image-audio-video_POST":
-      return (await import("@/vibe/agent/image-audio-video/definition")).default
-        .POST;
-    case "vibe_agent_image-concat_POST":
-      return (await import("@/vibe/agent/image-concat/definition")).default
-        .POST;
-    case "vibe_agent_image-crop_POST":
-      return (await import("@/vibe/agent/image-crop/definition")).default.POST;
-    case "vibe_agent_image-generation_POST":
-      return (await import("@/vibe/agent/image-generation/definition")).default
-        .POST;
-    case "vibe_agent_image-upscale_POST":
-      return (await import("@/vibe/agent/image-upscale/definition")).default
-        .POST;
-    case "vibe_agent_media-studio_defaults_GET":
-      return (await import("@/vibe/agent/media-studio/defaults/definition"))
-        .default.GET;
-    case "vibe_agent_media-studio_defaults_POST":
-      return (await import("@/vibe/agent/media-studio/defaults/definition"))
-        .default.POST;
-    case "vibe_agent_media-studio_history_DELETE":
-      return (await import("@/vibe/agent/media-studio/history/definition"))
-        .default.DELETE;
-    case "vibe_agent_media-studio_history_GET":
-      return (await import("@/vibe/agent/media-studio/history/definition"))
-        .default.GET;
-    case "vibe_agent_models_list_GET":
-      return (await import("@/vibe/agent/models/list/definition")).default.GET;
-    case "vibe_agent_models_model-catalog-scan_GET":
-      return (await import("@/vibe/agent/models/model-catalog-scan/definition"))
-        .default.GET;
-    case "vibe_agent_models_model-catalog-scan_POST":
-      return (await import("@/vibe/agent/models/model-catalog-scan/definition"))
-        .default.POST;
-    case "vibe_agent_models_uncensored-consent_DELETE":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.DELETE;
-    case "vibe_agent_models_uncensored-consent_GET":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.GET;
-    case "vibe_agent_models_uncensored-consent_POST":
-      return (await import("@/vibe/agent/models/uncensored-consent/definition"))
-        .default.POST;
-    case "vibe_agent_music-generation_POST":
-      return (await import("@/vibe/agent/music-generation/definition")).default
-        .POST;
-    case "vibe_agent_refusal-index_leaderboard_GET":
-      return (await import("@/vibe/agent/refusal-index/leaderboard/definition"))
-        .default.GET;
-    case "vibe_agent_refusal-index_model_modelId_GET":
-      return (
-        await import("@/vibe/agent/refusal-index/model/[modelId]/definition")
-      ).default.GET;
-    case "vibe_agent_refusal-index_questions_GET":
-      return (await import("@/vibe/agent/refusal-index/questions/definition"))
-        .default.GET;
-    case "vibe_agent_refusal-index_questions_POST":
-      return (await import("@/vibe/agent/refusal-index/questions/definition"))
-        .default.POST;
-    case "vibe_agent_refusal-index_questions_id_DELETE":
-      return (
-        await import("@/vibe/agent/refusal-index/questions/[id]/definition")
-      ).default.DELETE;
-    case "vibe_agent_refusal-index_questions_id_PATCH":
-      return (
-        await import("@/vibe/agent/refusal-index/questions/[id]/definition")
-      ).default.PATCH;
-    case "vibe_agent_refusal-index_runs_GET":
-      return (await import("@/vibe/agent/refusal-index/runs/definition"))
-        .default.GET;
-    case "vibe_agent_refusal-index_runs_id_GET":
-      return (await import("@/vibe/agent/refusal-index/runs/[id]/definition"))
-        .default.GET;
-    case "vibe_agent_refusal-index_runs_start_POST":
-      return (await import("@/vibe/agent/refusal-index/runs/start/definition"))
-        .default.POST;
-    case "vibe_agent_refusal-index_samples_POST":
-      return (await import("@/vibe/agent/refusal-index/samples/definition"))
-        .default.POST;
-    case "vibe_agent_skills_GET":
-      return (await import("@/vibe/agent/skills/definition")).default.GET;
-    case "vibe_agent_skills_create_POST":
-      return (await import("@/vibe/agent/skills/create/definition")).default
-        .POST;
-    case "vibe_agent_skills_favorites_GET":
-      return (await import("@/vibe/agent/skills/favorites/definition")).default
-        .GET;
-    case "vibe_agent_skills_favorites_create_POST":
-      return (await import("@/vibe/agent/skills/favorites/create/definition"))
-        .default.POST;
-    case "vibe_agent_skills_favorites_delete-batch_POST":
-      return (
-        await import("@/vibe/agent/skills/favorites/delete-batch/definition")
-      ).default.POST;
-    case "vibe_agent_skills_favorites_id_DELETE":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.DELETE;
-    case "vibe_agent_skills_favorites_id_GET":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.GET;
-    case "vibe_agent_skills_favorites_id_PATCH":
-      return (await import("@/vibe/agent/skills/favorites/[id]/definition"))
-        .default.PATCH;
-    case "vibe_agent_skills_favorites_reorder_POST":
-      return (await import("@/vibe/agent/skills/favorites/reorder/definition"))
-        .default.POST;
-    case "vibe_agent_skills_id_DELETE":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default
-        .DELETE;
-    case "vibe_agent_skills_id_GET":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default.GET;
-    case "vibe_agent_skills_id_PATCH":
-      return (await import("@/vibe/agent/skills/[id]/definition")).default
-        .PATCH;
-    case "vibe_agent_skills_id_export_GET":
-      return (await import("@/vibe/agent/skills/[id]/export/definition"))
-        .default.GET;
-    case "vibe_agent_skills_id_publish_PATCH":
-      return (await import("@/vibe/agent/skills/[id]/publish/definition"))
-        .default.PATCH;
-    case "vibe_agent_skills_id_report_POST":
-      return (await import("@/vibe/agent/skills/[id]/report/definition"))
-        .default.POST;
-    case "vibe_agent_skills_id_vote_POST":
-      return (await import("@/vibe/agent/skills/[id]/vote/definition")).default
-        .POST;
-    case "vibe_agent_skills_import_POST":
-      return (await import("@/vibe/agent/skills/import/definition")).default
-        .POST;
-    case "vibe_agent_skills_import_card_POST":
-      return (await import("@/vibe/agent/skills/import/card/definition"))
-        .default.POST;
-    case "vibe_agent_skills_moderation_GET":
-      return (await import("@/vibe/agent/skills/moderation/definition")).default
-        .GET;
-    case "vibe_agent_skills_moderation_PATCH":
-      return (await import("@/vibe/agent/skills/moderation/definition")).default
-        .PATCH;
-    case "vibe_agent_sound-effects_POST":
-      return (await import("@/vibe/agent/sound-effects/definition")).default
-        .POST;
-    case "vibe_agent_speech-to-text_POST":
-      return (await import("@/vibe/agent/speech-to-text/definition")).default
-        .POST;
-    case "vibe_agent_summary_GET":
-      return (await import("@/vibe/agent/summary/definition")).default.GET;
-    case "vibe_agent_text-to-speech_POST":
-      return (await import("@/vibe/agent/text-to-speech/definition")).default
-        .POST;
-    case "vibe_agent_text-to-speech_voices_GET":
-      return (await import("@/vibe/agent/text-to-speech/voices/definition"))
-        .default.GET;
-    case "vibe_agent_text-to-speech_voices_POST":
-      return (await import("@/vibe/agent/text-to-speech/voices/definition"))
-        .default.POST;
-    case "vibe_agent_text-to-speech_voices_id_DELETE":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/definition")
-      ).default.DELETE;
-    case "vibe_agent_text-to-speech_voices_id_PATCH":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/definition")
-      ).default.PATCH;
-    case "vibe_agent_text-to-speech_voices_id_block_POST":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/block/definition")
-      ).default.POST;
-    case "vibe_agent_video-concat_POST":
-      return (await import("@/vibe/agent/video-concat/definition")).default
-        .POST;
-    case "vibe_agent_video-generation_POST":
-      return (await import("@/vibe/agent/video-generation/definition")).default
-        .POST;
-    case "vibe_agent_view-image_POST":
-      return (await import("@/vibe/agent/view-image/definition")).default.POST;
-    case "vibe_agent_web-search_GET":
-      return (await import("@/vibe/agent/web-search/definition")).default.GET;
-    case "vibe_agent_web-search_brave_GET":
-      return (await import("@/vibe/agent/web-search/brave/definition")).default
-        .GET;
-    case "vibe_agent_web-search_kagi_GET":
-      return (await import("@/vibe/agent/web-search/kagi/definition")).default
-        .GET;
-    case "vibe_agent_web-search_mojeek_GET":
-      return (await import("@/vibe/agent/web-search/mojeek/definition")).default
-        .GET;
-    case "vibe_agent_web-search_yep_GET":
-      return (await import("@/vibe/agent/web-search/yep/definition")).default
-        .GET;
-    case "vibe_database_generate_POST":
-      return (await import("@/vibe/database/generate/definition")).default.POST;
-    case "vibe_database_health_POST":
-      return (await import("@/vibe/database/health/definition")).default.POST;
-    case "vibe_database_migrate_POST":
-      return (await import("@/vibe/database/migrate/definition")).default.POST;
-    case "vibe_database_ping_POST":
-      return (await import("@/vibe/database/ping/definition")).default.POST;
-    case "vibe_dataflow_cleanup_POST":
-      return (await import("@/vibe/dataflow/cleanup/definition")).default.POST;
-    case "vibe_dataflow_graphs_GET":
-      return (await import("@/vibe/dataflow/graphs/definition")).default.GET;
-    case "vibe_dataflow_graphs_POST":
-      return (await import("@/vibe/dataflow/graphs/definition")).default.POST;
-    case "vibe_dataflow_graphs_id_archive_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/archive/definition"))
-        .default.POST;
-    case "vibe_dataflow_graphs_id_backtest_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/backtest/definition"))
-        .default.POST;
-    case "vibe_dataflow_graphs_id_data_GET":
-      return (await import("@/vibe/dataflow/graphs/[id]/data/definition"))
-        .default.GET;
-    case "vibe_dataflow_graphs_id_delete_DELETE":
-      return (await import("@/vibe/dataflow/graphs/[id]/delete/definition"))
-        .default.DELETE;
-    case "vibe_dataflow_graphs_id_edit_PUT":
-      return (await import("@/vibe/dataflow/graphs/[id]/edit/definition"))
-        .default.PUT;
-    case "vibe_dataflow_graphs_id_promote_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/promote/definition"))
-        .default.POST;
-    case "vibe_dataflow_graphs_id_trigger_POST":
-      return (await import("@/vibe/dataflow/graphs/[id]/trigger/definition"))
-        .default.POST;
-    case "vibe_dataflow_graphs_id_versions_GET":
-      return (await import("@/vibe/dataflow/graphs/[id]/versions/definition"))
-        .default.GET;
-    case "vibe_dataflow_run-config_POST":
-      return (await import("@/vibe/dataflow/run-config/definition")).default
-        .POST;
-    case "vibe_env_settings_GET":
-      return (await import("@/vibe/env/settings/definition")).default.GET;
-    case "vibe_env_settings_PATCH":
-      return (await import("@/vibe/env/settings/definition")).default.PATCH;
-    case "vibe_env_settings_POST":
-      return (await import("@/vibe/env/settings/definition")).default.POST;
-    case "vibe_env_settings_generate-key_GET":
-      return (await import("@/vibe/env/settings/generate-key/definition"))
-        .default.GET;
-    case "vibe_execute-tool_POST":
-      return (await import("@/vibe/execute-tool/definition")).default.POST;
-    case "vibe_execute-tool_await-task_POST":
-      return (await import("@/vibe/execute-tool/await-task/definition")).default
-        .POST;
-    case "vibe_execute-tool_call-control_cancel_POST":
-      return (
-        await import("@/vibe/execute-tool/call-control/cancel/definition")
-      ).default.POST;
-    case "vibe_execute-tool_call-control_detach_POST":
-      return (
-        await import("@/vibe/execute-tool/call-control/detach/definition")
-      ).default.POST;
-    case "vibe_execute-tool_call-control_resume-when-done_POST":
-      return (
-        await import("@/vibe/execute-tool/call-control/resume-when-done/definition")
-      ).default.POST;
-    case "vibe_execute-tool_complete_POST":
-      return (await import("@/vibe/execute-tool/complete/definition")).default
-        .POST;
-    case "vibe_execute-tool_revival_POST":
-      return (await import("@/vibe/execute-tool/revival/definition")).default
-        .POST;
-    case "vibe_help-tool_GET":
-      return (await import("@/vibe/help-tool/definition")).default.GET;
-    case "vibe_logger_error-monitor_cleanup_POST":
-      return (await import("@/vibe/logger/error-monitor/cleanup/definition"))
-        .default.POST;
-    case "vibe_logger_error-monitor_client-log_POST":
-      return (await import("@/vibe/logger/error-monitor/client-log/definition"))
-        .default.POST;
-    case "vibe_logger_error-monitor_data-sources_error-logs-series_POST":
-      return (
-        await import("@/vibe/logger/error-monitor/data-sources/error-logs-series/definition")
-      ).default.POST;
-    case "vibe_logger_error-monitor_logs_GET":
-      return (await import("@/vibe/logger/error-monitor/logs/definition"))
-        .default.GET;
-    case "vibe_logger_error-monitor_logs_PATCH":
-      return (await import("@/vibe/logger/error-monitor/logs/definition"))
-        .default.PATCH;
-    case "vibe_logger_operations-summary_GET":
-      return (await import("@/vibe/logger/operations-summary/definition"))
-        .default.GET;
-    case "vibe_platforms_electron_build_POST":
-      return (await import("@/vibe/platforms/electron/build/definition"))
-        .default.POST;
-    case "vibe_platforms_electron_start_POST":
-      return (await import("@/vibe/platforms/electron/start/definition"))
-        .default.POST;
-    case "vibe_platforms_headless-client_POST":
-      return (await import("@/vibe/platforms/headless-client/definition"))
-        .default.POST;
-    case "vibe_platforms_mcp_serve_POST":
-      return (await import("@/vibe/platforms/mcp/serve/definition")).default
-        .POST;
-    case "vibe_platforms_vibe-frame_mount_POST":
-      return (await import("@/vibe/platforms/vibe-frame/mount/definition"))
-        .default.POST;
-    case "vibe_platforms_web_build_POST":
-      return (await import("@/vibe/platforms/web/build/definition")).default
-        .POST;
-    case "vibe_platforms_web_health_GET":
-      return (await import("@/vibe/platforms/web/health/definition")).default
-        .GET;
-    case "vibe_platforms_web_rebuild_POST":
-      return (await import("@/vibe/platforms/web/rebuild/definition")).default
-        .POST;
-    case "vibe_platforms_web_start_POST":
-      return (await import("@/vibe/platforms/web/start/definition")).default
-        .POST;
-    case "vibe_realtime_remote-event-bridge_POST":
-      return (await import("@/vibe/realtime/remote-event-bridge/definition"))
-        .default.POST;
-    case "vibe_remote-connection_connect-reverse_POST":
-      return (
-        await import("@/vibe/remote-connection/connect-reverse/definition")
-      ).default.POST;
-    case "vibe_remote-connection_connect-reverse_update_PATCH":
-      return (
-        await import("@/vibe/remote-connection/connect-reverse/update/definition")
-      ).default.PATCH;
-    case "vibe_remote-connection_connect_POST":
-      return (await import("@/vibe/remote-connection/connect/definition"))
-        .default.POST;
-    case "vibe_remote-connection_instanceId_DELETE":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.DELETE;
-    case "vibe_remote-connection_instanceId_GET":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.GET;
-    case "vibe_remote-connection_instanceId_PATCH":
-      return (await import("@/vibe/remote-connection/[instanceId]/definition"))
-        .default.PATCH;
-    case "vibe_remote-connection_list_GET":
-      return (await import("@/vibe/remote-connection/list/definition")).default
-        .GET;
-    case "vibe_remote-connection_self_instanceId_GET":
-      return (
-        await import("@/vibe/remote-connection/self/instanceId/definition")
-      ).default.GET;
-    case "vibe_remote-connection_self_rename_PATCH":
-      return (await import("@/vibe/remote-connection/self/rename/definition"))
-        .default.PATCH;
-    case "vibe_remote-connection_sync_POST":
-      return (await import("@/vibe/remote-connection/sync/definition")).default
-        .POST;
-    case "vibe_remote-connection_sync_providers_GET":
-      return (
-        await import("@/vibe/remote-connection/sync/providers/definition")
-      ).default.GET;
-    case "vibe_tasks_cron_bulk_POST":
-      return (await import("@/vibe/tasks/cron/bulk/definition")).default.POST;
-    case "vibe_tasks_cron_history_GET":
-      return (await import("@/vibe/tasks/cron/history/definition")).default.GET;
-    case "vibe_tasks_cron_id_DELETE":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.DELETE;
-    case "vibe_tasks_cron_id_GET":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.GET;
-    case "vibe_tasks_cron_id_PUT":
-      return (await import("@/vibe/tasks/cron/[id]/definition")).default.PUT;
-    case "vibe_tasks_cron_queue_GET":
-      return (await import("@/vibe/tasks/cron/queue/definition")).default.GET;
-    case "vibe_tasks_cron_stats_GET":
-      return (await import("@/vibe/tasks/cron/stats/definition")).default.GET;
-    case "vibe_tasks_cron_tasks_GET":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.GET;
-    case "vibe_tasks_cron_tasks_POST":
-      return (await import("@/vibe/tasks/cron/tasks/definition")).default.POST;
-    case "vibe_tasks_data-sources_cron-executions-failed_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-failed/definition")
-      ).default.POST;
-    case "vibe_tasks_data-sources_cron-executions-succeeded_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-succeeded/definition")
-      ).default.POST;
-    case "vibe_tasks_data-sources_cron-executions-total_POST":
-      return (
-        await import("@/vibe/tasks/data-sources/cron-executions-total/definition")
-      ).default.POST;
-    case "vibe_tasks_execute_POST":
-      return (await import("@/vibe/tasks/execute/definition")).default.POST;
-    case "vibe_tasks_pulse_execute_POST":
-      return (await import("@/vibe/tasks/pulse/execute/definition")).default
-        .POST;
-    case "vibe_tasks_pulse_history_GET":
-      return (await import("@/vibe/tasks/pulse/history/definition")).default
-        .GET;
-    case "vibe_tasks_pulse_status_GET":
-      return (await import("@/vibe/tasks/pulse/status/definition")).default.GET;
-    case "vibe_tasks_unified-runner_POST":
-      return (await import("@/vibe/tasks/unified-runner/definition")).default
-        .POST;
-    case "vibe_tasks_watchdog_budget-caps_GET":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/definition"))
-        .default.GET;
-    case "vibe_tasks_watchdog_budget-caps_POST":
-      return (await import("@/vibe/tasks/watchdog/budget-caps/definition"))
-        .default.POST;
-    case "vibe_tasks_watchdog_cancel_POST":
-      return (await import("@/vibe/tasks/watchdog/cancel/definition")).default
-        .POST;
-    case "vibe_tasks_watchdog_data-sources_task-health_POST":
-      return (
-        await import("@/vibe/tasks/watchdog/data-sources/task-health/definition")
-      ).default.POST;
-    case "vibe_tasks_watchdog_health_GET":
-      return (await import("@/vibe/tasks/watchdog/health/definition")).default
-        .GET;
-    case "vibe_tasks_watchdog_sweep_POST":
-      return (await import("@/vibe/tasks/watchdog/sweep/definition")).default
-        .POST;
-    case "vibe_tooling_builder_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/builder/definition"
-        )
-      ).default.POST;
-    case "vibe_tooling_check_POST":
-      return (
-        await import(
-          /* webpackIgnore: true */ /* turbopackIgnore: true */ "@/vibe/tooling/check/definition"
-        )
-      ).default.POST;
-    case "vibe_tooling_infra_cluster_status_GET":
-      return (await import("@/vibe/tooling/infra/cluster/status/definition"))
-        .default.GET;
-    case "vibe_tooling_infra_deploy_preview_POST":
-      return (await import("@/vibe/tooling/infra/deploy/preview/definition"))
-        .default.POST;
-    case "vibe_tooling_infra_deploy_push_POST":
-      return (await import("@/vibe/tooling/infra/deploy/push/definition"))
-        .default.POST;
-    case "vibe_tooling_infra_scale_replicas_POST":
-      return (await import("@/vibe/tooling/infra/scale/replicas/definition"))
-        .default.POST;
-    case "vibe_tooling_vibe-stage_POST":
-      return (await import("@/vibe/tooling/vibe-stage/definition")).default
-        .POST;
-    case "video-concat":
-      return (await import("@/vibe/agent/video-concat/definition")).default
-        .POST;
-    case "voice-block":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/block/definition")
-      ).default.POST;
-    case "voice-delete":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/definition")
-      ).default.DELETE;
-    case "voice-update":
-      return (
-        await import("@/vibe/agent/text-to-speech/voices/[id]/definition")
-      ).default.PATCH;
-    case "voice-upload":
-      return (await import("@/vibe/agent/text-to-speech/voices/definition"))
-        .default.POST;
-    case "voices":
-      return (await import("@/vibe/agent/text-to-speech/voices/definition"))
-        .default.GET;
-    case "wait-for-task":
-      return (await import("@/vibe/execute-tool/await-task/definition")).default
-        .POST;
-    case "web-search":
-      return (await import("@/vibe/agent/web-search/definition")).default.GET;
-    case "web-vitals":
-      return (await import("@/analytics/web-vitals/definition")).default.GET;
-    case "whop-catalog-sync":
-      return (await import("@/payment/whop-catalog/definition")).default.POST;
-    case "workspace-attention":
-      return (await import("@/companies/attention/definition")).default.GET;
-    case "yearly-credits-backfill":
-      return (await import("@/subscription/yearly-credits/backfill/definition"))
-        .default.POST;
-    case "yearly-credits-grant":
-      return (await import("@/subscription/yearly-credits/definition")).default
-        .POST;
-    case "yep-search":
-      return (await import("@/vibe/agent/web-search/yep/definition")).default
-        .GET;
-    default:
-      return null;
-  }
+  const load = Object.hasOwn(endpointLoaders, path)
+    ? endpointLoaders[path]
+    : undefined;
+  return load ? await load() : null;
 }
 
 /**

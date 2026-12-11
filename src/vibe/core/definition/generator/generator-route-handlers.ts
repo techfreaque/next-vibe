@@ -39,7 +39,6 @@ import { WsChannelsGenerator } from "./generator-ws-channels";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers.ts`;
 const DEV_OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers-dev.ts`;
-const ROUTES_PER_IMPORT_SWITCH = 96;
 
 /**
  * Where GenericHandlerBase actually lives. The emitted import resolves from the
@@ -570,8 +569,8 @@ class RouteHandlersGenerator {
     const needsTurbopackIgnore = (p: string): boolean =>
       NFT_IGNORE_PATTERNS.some((re) => re.test(p));
 
-    // Generate static-import cases (bundler-traceable)
-    const cases: string[] = [];
+    // Generate static-import loaders (bundler-traceable)
+    const loaders: string[] = [];
     // Also build the hot-paths map: toolName -> { relPath, method }
     const hotPathEntries: string[] = [];
     // One canonical path per unique module — enough to warm every import.
@@ -597,42 +596,10 @@ class RouteHandlersGenerator {
       if (ignoreComment) {
         bundleExcludedPaths.push(path);
       }
-      // Static import strings for bundler tracing
-      const returnWithTools = `      return (await import(${ignoreComment}"${importPath}")).tools`;
-      const returnWithParen = `      return (await import(${ignoreComment}"${importPath}"))`;
-      const fullLine = `      return (await import(${ignoreComment}"${importPath}")).tools.${method} as GenericHandlerBase;`;
-
-      if (fullLine.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}")).tools.${method} as GenericHandlerBase;`);
-      } else if (returnWithTools.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}")).tools
-        .${method} as GenericHandlerBase;`);
-      } else if (returnWithParen.length <= 80) {
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (await import(${ignoreComment}"${importPath}"))
-        .tools.${method} as GenericHandlerBase;`);
-      } else if (ignoreComment) {
-        // turbopack/webpack ignore comments force the import onto its own line
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (
-        await import(
-          ${ignoreComment}"${importPath}"
-        )
-      ).tools.${method} as GenericHandlerBase;`);
-      } else {
-        // prettier/prettier is disabled in this file — emit compact form
-        // eslint-disable-next-line i18next/no-literal-string
-        cases.push(`    case "${path}":
-      return (
-        await import("${importPath}")
-      ).tools.${method} as GenericHandlerBase;`);
-      }
+      // One small loader per path (static import string for bundler tracing).
+      // eslint-disable-next-line i18next/no-literal-string
+      loaders.push(`  ${JSON.stringify(path)}: async () =>
+    (await import(${ignoreComment}"${importPath}")).tools.${method} as GenericHandlerBase,`);
 
       // eslint-disable-next-line i18next/no-literal-string
       const hotPathNeedsQuotes = /[^a-zA-Z0-9_$]|^[0-9]/.test(path);
@@ -647,31 +614,6 @@ class RouteHandlersGenerator {
           `  ${hotPathKey}: {\n    relPath:\n      "${relPath}",\n    method: "${method}",\n  },`,
         );
       }
-    }
-
-    // The first watchdog lookup stalled in the generated dispatcher after
-    // its dependencies were warm. Keep the first lookup in a small switch
-    // so the runtime only has to enter the range it needs.
-    const importSwitches: string[] = [];
-    const importRanges: string[] = [];
-    for (
-      let start = 0;
-      start < cases.length;
-      start += ROUTES_PER_IMPORT_SWITCH
-    ) {
-      const end = Math.min(start + ROUTES_PER_IMPORT_SWITCH, cases.length);
-      const name = `importRouteRange${importSwitches.length}`;
-      const lastPath = allPaths[end - 1];
-      importRanges.push(`  if (path <= ${JSON.stringify(lastPath)}) {
-    return ${name}(path);
-  }`);
-      importSwitches.push(`async function ${name}(path: string): Promise<GenericHandlerBase | null> {
-  switch (path) {
-${cases.slice(start, end).join("\n")}
-    default:
-      return null;
-  }
-}`);
     }
 
     // eslint-disable-next-line i18next/no-literal-string
@@ -783,14 +725,25 @@ ${
 }
 }
 
+/**
+ * One small async loader per path, never a function with a case per path:
+ * Bun (JavaScriptCore) compiles an async function on its first call. The
+ * endpoint registry's 2195-case async switch took 8.2 s of main-thread CPU to
+ * compile on Bun 1.4.4 (prod 2026-12-11: the first chat message after every
+ * deploy froze the renderer 7.7-14 s); the 96-case ranges this file used
+ * before still cost a few hundred ms per range. Each loader below compiles
+ * on its own first call in well under a millisecond.
+ */
+const routeLoaders: Record<string, () => Promise<GenericHandlerBase>> = {
+${loaders.join("\n")}
+};
+
 function importKnownRouteHandler(
   path: string,
 ): Promise<GenericHandlerBase | null> | null {
-${importRanges.join("\n")}
-  return null;
+  const load = Object.hasOwn(routeLoaders, path) ? routeLoaders[path] : undefined;
+  return load ? load() : null;
 }
-
-${importSwitches.join("\n\n")}
 
 /**
  * DEV prewarm: sequentially warm every route module in the background when
