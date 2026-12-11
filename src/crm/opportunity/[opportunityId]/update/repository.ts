@@ -13,11 +13,12 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { customerPartnerIdFor } from "@/contacts/document-partner";
+
 import { crmOpportunities } from "../../../db";
 import { OpportunityStatus } from "../../../enum";
 import { isCompanyMember } from "../../../shared/access";
 import { crmDay } from "../../../shared/definition-shared";
-import { companyPartnerExists } from "../../../shared/opportunity";
 import { runOpportunityAction } from "../../action";
 import type {
   CrmOpportunityUpdateRequestOutput,
@@ -47,9 +48,12 @@ export class CrmOpportunityUpdateRepository {
       locale,
       "update",
       async ({ tx, opportunity, companyId, t }) => {
+        // A picked platform account resolves to its linked contact record.
+        const partnerId = data.partnerId
+          ? await customerPartnerIdFor(tx, companyId, data.partnerId)
+          : null;
         if (
-          (data.partnerId &&
-            !(await companyPartnerExists(tx, companyId, data.partnerId))) ||
+          (data.partnerId && !partnerId) ||
           (data.ownerUserId &&
             !(await isCompanyMember(tx, companyId, data.ownerUserId)))
         ) {
@@ -88,7 +92,7 @@ export class CrmOpportunityUpdateRepository {
           values.title = data.title;
         }
         if (data.partnerId !== undefined) {
-          values.partnerId = data.partnerId;
+          values.partnerId = partnerId;
         }
         if (data.ownerUserId !== undefined) {
           values.ownerUserId = data.ownerUserId;

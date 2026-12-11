@@ -25,6 +25,7 @@ import { z } from "zod";
 
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
+import { customerPartnerIdFor } from "@/contacts/document-partner";
 
 import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
@@ -37,7 +38,6 @@ import {
 } from "../../shared/access";
 import { crmDay } from "../../shared/definition-shared";
 import {
-  companyPartnerExists,
   companyStage,
   loadOpportunityRow,
   opportunitySummary,
@@ -85,10 +85,13 @@ export class CrmOpportunityCreateRepository {
         : (stages.find((candidate) => !candidate.isWonStage) ?? stages[0]);
       const ownerUserId =
         data.ownerUserId === undefined ? userId : data.ownerUserId;
+      // A picked platform account resolves to its linked contact record.
+      const partnerId = data.partnerId
+        ? await customerPartnerIdFor(db, companyId, data.partnerId)
+        : null;
       if (
         !stage ||
-        (data.partnerId &&
-          !(await companyPartnerExists(db, companyId, data.partnerId))) ||
+        (data.partnerId && !partnerId) ||
         (ownerUserId && !(await isCompanyMember(db, companyId, ownerUserId)))
       ) {
         return fail({
@@ -110,7 +113,7 @@ export class CrmOpportunityCreateRepository {
         .values({
           companyId,
           title: data.title,
-          partnerId: data.partnerId ?? null,
+          partnerId,
           contactName: text(data.contactName),
           companyName: text(data.companyName),
           email: text(data.email),

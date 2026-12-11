@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { customerPartnerIdFor } from "@/contacts/document-partner";
 
 import { scopedTranslation } from "../../i18n";
 import {
@@ -72,10 +73,17 @@ export class SalesOrderCreateRepository {
               ),
             )
             .for("update");
+          // A picked platform account resolves to its linked contact record.
+          const partnerId = await customerPartnerIdFor(
+            tx,
+            data.companyId,
+            data.partnerId,
+          );
           if (
             !company ||
+            !partnerId ||
             !(await validSalesReferences(tx, data.companyId, userId, {
-              partnerId: data.partnerId,
+              partnerId,
               deliveryPartnerId: data.deliveryPartnerId,
               warehouseId: data.warehouseId,
               productIds: data.lines.map((line) => line.productId),
@@ -95,7 +103,7 @@ export class SalesOrderCreateRepository {
           }
           const order = await insertSalesOrder(tx, {
             companyId: data.companyId,
-            partnerId: data.partnerId,
+            partnerId,
             deliveryPartnerId: data.deliveryPartnerId ?? null,
             warehouseId: data.warehouseId ?? null,
             currency,

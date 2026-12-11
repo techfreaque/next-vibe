@@ -1,18 +1,92 @@
 /**
- * Customer partner on sales documents (quotes, invoices)
+ * Customer partner on sales documents (quotes, invoices, orders, deals)
  * Checks the picked partner belongs to the document's company and returns
  * the values a draft prefills: name, email, payment terms, pricelist,
- * currency.
+ * currency. A picked platform account (Contacts lists users from the users
+ * table) resolves to the one contact record linked to that user, so the
+ * customer stays the user and is never copied into a second customer list.
  */
 
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
 import type { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 
 import { contactPartners } from "./db";
+import { PartnerKind } from "./enum";
+import { platformSellerCompanyIds } from "./platform-users";
 
-type Writer = Pick<typeof db, "select" | "update">;
+type Writer = Pick<
+  typeof db,
+  "select" | "selectDistinct" | "insert" | "update"
+>;
+
+/**
+ * Partner id for a picked customer: the partner itself, or for a platform
+ * account the contact record linked to it (created on first use, at most one
+ * per company and account). Only a company that sells the platform reaches
+ * user accounts. Null when the id is neither.
+ */
+export async function customerPartnerIdFor(
+  tx: Writer,
+  companyId: string,
+  pickedId: string,
+): Promise<string | null> {
+  const [partner] = await tx
+    .select({ id: contactPartners.id })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.id, pickedId),
+        eq(contactPartners.companyId, companyId),
+      ),
+    )
+    .limit(1);
+  if (partner) {
+    return partner.id;
+  }
+  const [sellerId] = await platformSellerCompanyIds(tx, [companyId]);
+  if (!sellerId) {
+    return null;
+  }
+  const [user] = await tx
+    .select({
+      id: users.id,
+      email: users.email,
+      privateName: users.privateName,
+      publicName: users.publicName,
+    })
+    .from(users)
+    .where(eq(users.id, pickedId))
+    .limit(1);
+  if (!user) {
+    return null;
+  }
+  const name = user.privateName.trim() || user.publicName.trim() || user.email;
+  await tx
+    .insert(contactPartners)
+    .values({
+      companyId,
+      kind: PartnerKind.PERSON,
+      name,
+      email: user.email,
+      userId: user.id,
+      isCustomer: true,
+    })
+    .onConflictDoNothing();
+  const [linked] = await tx
+    .select({ id: contactPartners.id })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.userId, user.id),
+      ),
+    )
+    .limit(1);
+  return linked?.id ?? null;
+}
 
 export interface DocumentCustomer {
   id: string;
@@ -32,9 +106,13 @@ export interface DocumentCustomer {
  */
 export async function resolveDocumentCustomer(
   tx: Writer,
-  partnerId: string,
+  pickedId: string,
   companyId: string,
 ): Promise<DocumentCustomer | null> {
+  const partnerId = await customerPartnerIdFor(tx, companyId, pickedId);
+  if (!partnerId) {
+    return null;
+  }
   const [partner] = await tx
     .select({
       id: contactPartners.id,
