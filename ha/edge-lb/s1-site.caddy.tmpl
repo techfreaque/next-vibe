@@ -1,7 +1,7 @@
 # ===================== @@HA_DOMAIN@@ HA (S1) =====================
 # Canonical copy of the unbottled section of Server 1's /caddy/Caddyfile
 # (caddy:2 container `caddy-caddy-1`, /caddy/data mounted at /data). The rest
-# of that file (a42.ch sites) is not unbottled's. Apply: paste over the
+# of that file (other sites on that box) is not part of this app. Apply: paste over the
 # section only after deploying the committed admission code and passing
 # `bash scripts/ha-edge-canary.sh --activation` on both running images. Then
 #   docker exec caddy-caddy-1 caddy validate --config /etc/caddy/Caddyfile
