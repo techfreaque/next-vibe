@@ -342,6 +342,17 @@ const { GET } = createEndpoint({
         ) {
           removeOptimisticByParentId(threadId, msgId, ctx.logger);
         }
+        // A notice the server never stores (a voice that cannot speak the
+        // reply's language) has no message to merge into: toast it instead.
+        const { showErrorNoticeOutsideChat } =
+          await import("./hooks/error-notice");
+        showErrorNoticeOutsideChat({
+          threadId,
+          rootFolderId,
+          notice: msg,
+          locale: ctx.locale,
+          logger: ctx.logger,
+        });
       },
     },
 
