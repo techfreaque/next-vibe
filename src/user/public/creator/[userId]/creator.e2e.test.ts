@@ -11,6 +11,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { TestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
 import {
   createTestUser,
@@ -74,6 +75,7 @@ describe("E2E: public creator profile", () => {
 
   e2e.it("serves the profile over the API", async (fixtures) => {
     const { account } = await creator(fixtures, "creator-api");
+    await fixtures.loginAs(await resolveTestAdminUser());
     const form = await fixtures.open(endpoint, {
       query: { userId: account.user.id },
     });
@@ -84,7 +86,8 @@ describe("E2E: public creator profile", () => {
     expect(call.response.data.bio).toBe("Sharp tools for sharp people.");
   });
 
-  e2e.it("answers not-found for an unknown creator over the API", async ({ open }) => {
+  e2e.it("answers not-found for an unknown creator over the API", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint, { query: { userId: UNKNOWN_CREATOR } });
     const call = await form.firstCall();
     expect(call.response.success).toBe(false);

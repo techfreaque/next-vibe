@@ -5,6 +5,7 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
@@ -44,7 +45,8 @@ describe("E2E: describe video", () => {
     await page.getByText(description.slice(0, 30), { exact: false }).first().waitFor({ state: "visible" });
   });
 
-  e2e.it("blocks a value that is not a URL before sending", async ({ open }) => {
+  e2e.it("blocks a value that is not a URL before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ fileUrl: "not a url" });
 

@@ -5,6 +5,7 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import viewImageEndpoints from "./definition";
@@ -16,7 +17,8 @@ const IMAGE_URL =
 describe("E2E: view image", () => {
   const e2e = useE2E("vibe/agent/view-image", { fixtures: true });
 
-  e2e.it("fetches an image by URL and shows it", async ({ open, page }) => {
+  e2e.it("fetches an image by URL and shows it", async ({ open, page, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ url: IMAGE_URL });
 
@@ -30,7 +32,8 @@ describe("E2E: view image", () => {
     await img.waitFor({ state: "visible" });
   });
 
-  e2e.it("reports a missing image instead of rendering nothing", async ({ open }) => {
+  e2e.it("reports a missing image instead of rendering nothing", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ url: "https://www.google.com/images/e2e-does-not-exist.png" });
 
@@ -41,7 +44,8 @@ describe("E2E: view image", () => {
     await form.alert.waitFor({ state: "visible" });
   });
 
-  e2e.it("blocks a value that is not a URL before sending", async ({ open }) => {
+  e2e.it("blocks a value that is not a URL before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ url: "not a url" });
 

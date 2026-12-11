@@ -8,6 +8,7 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
@@ -47,7 +48,7 @@ describe("E2E: system prompt debug", () => {
     expect(data.cortexDiagnostics?.embeddingGenerated).toBe(true);
 
     // Metrics + the prompt itself are rendered
-    await page.getByText(t("get.widget.chars")).waitFor({ state: "visible" });
+    await page.getByText(t("get.widget.chars")).first().waitFor({ state: "visible" });
     const firstLine = data.systemPrompt.split("\n").find((l) => l.trim().length > 10)?.trim() ?? "";
     await page.locator("pre").filter({ hasText: firstLine.slice(0, 40) }).first().waitFor({ state: "visible" });
   });
@@ -69,7 +70,8 @@ describe("E2E: system prompt debug", () => {
     await form.alert.waitFor({ state: "visible" });
   });
 
-  e2e.it("blocks a sub-folder id that is not a UUID before sending", async ({ open }) => {
+  e2e.it("blocks a sub-folder id that is not a UUID before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ subFolderId: "not-a-uuid" });
 
