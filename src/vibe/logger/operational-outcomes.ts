@@ -77,6 +77,8 @@ export const OperationalOutcome = {
     "API read from an HTTP library without credentials refused",
   CREDENTIALLESS_HTTP_TOOL_REQUEST:
     "API request from an HTTP tool without credentials refused",
+  CREDENTIALLESS_SCRIPT_WRITE:
+    "API write from a non-browser client without credentials refused",
   API_ADDRESS_OPENED_WITHOUT_IDENTITY:
     "API address opened in a browser tab without credentials refused",
   UNVERIFIED_SESSION_SCRIPT_READ:
@@ -267,6 +269,10 @@ export const OperationalOutcome = {
   // request it answered (chat, /v1, proxy) is counted here.
   PROVIDER_ACCOUNT_HOLD_REFUSAL:
     "[Provider] Request refused while our provider account is held",
+  // An API 5xx typed EXTERNAL_SERVICE_ERROR: the app logged it as "API
+  // Error" and the failing call logged its cause; the proxy counts it.
+  EXTERNAL_SERVICE_FAILURE_RELAYED:
+    "[Proxy] API answered an external-service failure the app logged",
   // Every search engine answered 200 with zero candidates for the query (the
   // suppliers' own "no matches", nothing filtered by us); the tool returns an
   // empty result list and the model says so.

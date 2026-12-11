@@ -29,6 +29,10 @@ import {
 } from "../../logger/security-event";
 import * as serverLogger from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
+import {
+  HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+  HANDLED_OUTCOME_HEADER,
+} from "../../realtime/core/proxy-timing";
 import { Methods } from "../definition/enums";
 import { scopedTranslation } from "../i18n/shared";
 import { createNextHandler } from "./next-handler";
@@ -805,8 +809,11 @@ it("keeps the catalog target through HTTP failure annotation on tool errors", ()
     isPublic: false,
   });
   const marked = withHttpFailureSource(logger, result, "handler-result");
-  expect(wrapErrorResponse(marked, logger, locale, null, request).status).toBe(
-    500,
+  const response = wrapErrorResponse(marked, logger, locale, null, request);
+  expect(response.status).toBe(500);
+  // Logged here and by the failing call: the Bun proxy counts this 5xx.
+  expect(response.headers.get(HANDLED_OUTCOME_HEADER)).toBe(
+    HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
   );
   expect(warn).toHaveBeenCalledWith(
     expect.any(String),

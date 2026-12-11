@@ -31,6 +31,12 @@ export const LEAD_CHECKOUT_DELAY_HEADER = "x-vibe-lead-checkout-delay";
 export const HANDLED_OUTCOME_HEADER = "x-vibe-handled-outcome";
 /** A /v1 call refused while our provider account is held (spend cap, balance). */
 export const HANDLED_OUTCOME_PROVIDER_ACCOUNT_HOLD = "provider-account-hold";
+/**
+ * An API answer typed EXTERNAL_SERVICE_ERROR (a scraper, provider or peer
+ * failed): the app logged it as "API Error" with the cause, and the failing
+ * call logged its own evidence where it failed.
+ */
+export const HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR = "external-service-error";
 
 export function readLeadCheckoutDelayHeader(
   value: string | null,

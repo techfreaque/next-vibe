@@ -113,6 +113,14 @@ import {
 } from "./visit-measurement";
 
 /**
+ * HTTP stacks of our own non-browser clients: the native app (iOS CFNetwork,
+ * Android okhttp, Dart) and the CLI / remote instances (Bun). A
+ * credentialless write from them may be our own client failing to carry its
+ * identity, so it is never counted as a script.
+ */
+const FIRST_PARTY_HTTP_STACK_USER_AGENT = /\b(?:CFNetwork|okhttp|Dart|Bun)\b/i;
+
+/**
  * Add CORS headers to API responses so cross-origin clients (e.g. a local
  * instance connecting to the cloud) can read the response body and headers.
  */
@@ -883,6 +891,7 @@ export async function middleware(
         outcome:
           | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_READ
           | typeof OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST
+          | typeof OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE
           | typeof OperationalOutcome.API_ADDRESS_OPENED_WITHOUT_IDENTITY = OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
       ): NextResponse => {
         const guardEvidence = refusalGuardEvidence(guardIp, route);
@@ -938,6 +947,39 @@ export async function middleware(
         return refuseCredentiallessScript(
           describeHttpCaller(request, verifiedSession),
           !credentiallessShapeAnyOrigin,
+        );
+      }
+      if (
+        request.method !== "GET" &&
+        request.method !== "HEAD" &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        origin === null &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) &&
+        (callerFamily === "script" || callerFamily === "other") &&
+        !FIRST_PARTY_HTTP_STACK_USER_AGENT.test(userAgent ?? "")
+      ) {
+        // The write twin of the read above: a POST/PUT/PATCH/DELETE with no
+        // cookie, Authorization, Origin, Referer, fetch metadata, client hints
+        // or page build header, from a user agent that names no browser.
+        // Browsers send Origin and fetch metadata on every write, our pages
+        // the build header, the CLI and remote instances Authorization. Our
+        // own non-browser stacks (native app, Bun) are excluded so a client
+        // of ours without identity stays a warning (prod 2026-12-11
+        // 03:16 j2vjoA_KH5zLqFn9: ai-stream POST from a datacenter address
+        // that had already walked 14 routes without identity, UA family
+        // "other", accepts neither JSON nor HTML).
+        return refuseCredentiallessScript(
+          describeHttpCaller(request, verifiedSession),
+          false,
+          OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
         );
       }
       const cookielessTelemetry = getVisitorTelemetryEndpoint(

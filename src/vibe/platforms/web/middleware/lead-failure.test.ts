@@ -1672,6 +1672,79 @@ it("counts a credentialless HTTP-library read and still warns for browser caller
   ]);
 });
 
+it("counts a credentialless write from a non-browser client and warns for our own stacks", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const write = (userAgent: string, ip: string): NextRequest => {
+    const base = apiRequestFromAddress("vibe/agent/ai-stream/stream", ip);
+    base.headers.delete("cookie");
+    base.headers.set("user-agent", userAgent);
+    return new NextRequest(base.url, {
+      method: "POST",
+      headers: base.headers,
+      body: "{}",
+    });
+  };
+
+  // Prod 2026-12-11 03:16 j2vjoA_KH5zLqFn9: ai-stream POST from a datacenter
+  // address, UA family "other", no cookie, Origin, Referer or fetch metadata.
+  const scanner = await middleware(write("Mozilla/5.0", "198.51.100.151"), options);
+  expect(scanner.status).toBe(401);
+  expect(errorResponseSchema.safeParse(await scanner.json()).success).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+    expect.objectContaining({
+      route: "vibe/agent/ai-stream/stream",
+      method: "POST",
+      httpCaller: expect.objectContaining({ ip: "198.51.100.151" }),
+    }),
+  );
+
+  // The native app and our Bun clients without identity stay visible.
+  for (const [userAgent, ip] of [
+    ["unbottled/12 CFNetwork/1490.0.4 Darwin/23.2.0", "198.51.100.152"],
+    ["okhttp/4.12.0", "198.51.100.153"],
+    ["Bun/1.3.4", "198.51.100.154"],
+  ] as const) {
+    expect((await middleware(write(userAgent, ip), options)).status).toBe(401);
+  }
+  // A browser user agent with Origin and fetch metadata is not this shape.
+  const page = write(
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    "198.51.100.155",
+  );
+  page.headers.set("origin", "https://example.test");
+  page.headers.set("sec-fetch-site", "same-origin");
+  page.headers.set("sec-fetch-mode", "cors");
+  expect((await middleware(page, options)).status).toBe(401);
+
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+    ),
+  ).toHaveLength(1);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) => message === "API identity rejected in middleware",
+    ),
+  ).toEqual(
+    ["198.51.100.152", "198.51.100.153", "198.51.100.154", "198.51.100.155"].map(
+      (ip) => [
+        "API identity rejected in middleware",
+        expect.objectContaining({
+          httpCaller: expect.objectContaining({ ip }),
+        }),
+      ],
+    ),
+  );
+});
+
 it("counts an API address opened in a browser tab without any cookie and still warns for a fetch", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();

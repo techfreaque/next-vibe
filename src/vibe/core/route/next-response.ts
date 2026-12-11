@@ -33,6 +33,10 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
+import {
+  HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+  HANDLED_OUTCOME_HEADER,
+} from "../../realtime/core/proxy-timing";
 import { validateData } from "../core-utils/validation";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -431,8 +435,16 @@ export function wrapErrorResponse(
     );
   }
 
-  // Return the validated error response
+  // Return the validated error response. An external-service failure was
+  // logged above ("API Error", warn) and by the call that failed; the header
+  // tells the Bun proxy not to log the same 5xx a third time.
   return NextResponse.json(validationResult.data as ErrorResponseType, {
     status: error.errorType.errorCode,
+    ...(error.errorType.errorKey ===
+      ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey && {
+      headers: {
+        [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+      },
+    }),
   });
 }
