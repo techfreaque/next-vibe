@@ -39,6 +39,7 @@ import {
 import {
   isResizeObserverLoopMessage,
   isSettledResizeObserverDelivery,
+  isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
 import {
@@ -1832,15 +1833,27 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   };
   if (isResizeObserverLoopMessage(message)) {
     observeResizeObserverDelivery(event.isTrusted, (resizeObserverDelivery) => {
+      // The loop notice is the browser's own text: a masked cross-origin
+      // script error would read "Script error.". Firefox reports the notice
+      // without a filename (prod b121ee8b), so "opaque" says nothing here.
       if (
         event.isTrusted &&
-        !opaqueCrossOrigin &&
         isSettledResizeObserverDelivery(resizeObserverDelivery)
       ) {
         logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
           source: "window.onerror",
           elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
         });
+        return;
+      }
+      // A second notice arrived before two frames with every surface stable
+      // (prod f6a23b43): that notice is sampled next and its own sample
+      // decides. A loop that never settles still ends in a pagehide or
+      // deadline sample and is reported.
+      if (
+        event.isTrusted &&
+        isStableResizeObserverRepeat(resizeObserverDelivery)
+      ) {
         return;
       }
       logger.error(report.text, {
