@@ -8,9 +8,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { journalEntries, journalEntryLines } from "@/chart-of-accounts/db";
@@ -43,6 +45,7 @@ import {
 } from "./fixture";
 
 const TIMEOUT = 90_000;
+const fixtureLogger = createEndpointLogger(false, defaultLocale);
 const today = new Date().toISOString().slice(0, 10);
 
 describe("order to cash", () => {
@@ -325,13 +328,38 @@ describe("order to cash", () => {
         SalesOrderStatus.DELIVERED,
       );
 
-      const result = await sendTestRequest({
-        toolExecutionContext: undefined,
-        endpoint: invoiceDefinition.POST,
-        urlPathParams: { orderId },
-        data: { mode: SalesInvoiceMode.DELIVERED },
-        user: admin,
-      });
+      const invoiceDelivered = () =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: invoiceDefinition.POST,
+          urlPathParams: { orderId },
+          data: { mode: SalesInvoiceMode.DELIVERED },
+          user: admin,
+        });
+      // A voided draft gives its quantities back: the order invoices again.
+      const firstDraft = await invoiceDelivered();
+      expect(firstDraft.success ? true : firstDraft.message).toBe(true);
+      if (!firstDraft.success) {
+        return;
+      }
+      const { InvoiceVoidRepository } = await import(
+        "@/payment/invoice/[invoiceId]/void/repository"
+      );
+      const voided = await InvoiceVoidRepository.voidInvoice(
+        admin.id,
+        { invoiceId: firstDraft.data.invoice.invoiceId },
+        fixtureLogger,
+      );
+      expect(voided.success ? true : voided.message).toBe(true);
+      const afterVoid = await db
+        .select({ quantityInvoiced: salesOrderLines.quantityInvoiced })
+        .from(salesOrderLines)
+        .where(eq(salesOrderLines.orderId, orderId));
+      expect(afterVoid.map((line) => Number(line.quantityInvoiced))).toEqual([
+        0, 0,
+      ]);
+
+      const result = await invoiceDelivered();
       expect(result.success ? true : result.message).toBe(true);
       if (!result.success) {
         return;
@@ -389,7 +417,8 @@ describe("order to cash", () => {
         [10, 10],
         [1, 1],
       ]);
-      expect(order.data.invoices).toHaveLength(2);
+      // Down payment, the voided first draft and the final invoice.
+      expect(order.data.invoices).toHaveLength(3);
 
       await sendInvoice(invoiceId);
     },

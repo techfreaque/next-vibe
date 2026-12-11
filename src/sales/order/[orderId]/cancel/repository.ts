@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, gt, or } from "drizzle-orm";
+import { and, eq, gt, ne, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -20,6 +20,8 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 
 import {
   salesDeliveries,
@@ -77,10 +79,20 @@ export class SalesOrderCancelRepository {
           .from(salesDeliveries)
           .where(eq(salesDeliveries.orderId, orderId))
           .limit(1);
+        // Voided invoices no longer bind the order.
         const [invoice] = await tx
           .select({ id: salesOrderInvoices.id })
           .from(salesOrderInvoices)
-          .where(eq(salesOrderInvoices.orderId, orderId))
+          .innerJoin(
+            paymentInvoices,
+            eq(paymentInvoices.id, salesOrderInvoices.invoiceId),
+          )
+          .where(
+            and(
+              eq(salesOrderInvoices.orderId, orderId),
+              ne(paymentInvoices.status, InvoiceStatus.VOID),
+            ),
+          )
           .limit(1);
         const [moved] = await tx
           .select({ id: salesOrderLines.id })

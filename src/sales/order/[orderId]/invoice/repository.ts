@@ -436,6 +436,8 @@ export class SalesOrderInvoiceRepository {
               salesOrderId: order.id,
               salesOrderNumber: order.orderNumber,
               salesInvoiceKind: kind,
+              // Units invoiced per order line: a void gives them back.
+              salesOrderLineUnits: Object.fromEntries(invoicedUnits),
               ...(partner?.name ? { customerName: partner.name } : {}),
               ...(partner?.email ? { customerEmail: partner.email } : {}),
             },

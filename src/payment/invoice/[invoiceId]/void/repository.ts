@@ -30,6 +30,8 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
+import { releaseVoidedSalesInvoice } from "@/sales/order/shared";
+
 import { paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
 import {
@@ -256,6 +258,7 @@ export class InvoiceVoidRepository {
           .update(paymentInvoices)
           .set({ status: InvoiceStatus.VOID, updatedAt: today })
           .where(eq(paymentInvoices.id, invoice.id));
+        await releaseVoidedSalesInvoice(tx, invoice.metadata);
 
         logger.debug("Invoice voided", { invoiceId: invoice.id, userId });
         return success({ success: true, message: null });

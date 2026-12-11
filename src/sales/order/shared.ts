@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -18,6 +18,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import {
   CompanyMemberRole,
@@ -26,6 +27,8 @@ import {
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 import { warehouses } from "@/inventory/db";
+import { paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
@@ -388,10 +391,15 @@ export async function refreshInvoiceStatus(
   const [downPayment] = await tx
     .select({ id: salesOrderInvoices.id })
     .from(salesOrderInvoices)
+    .innerJoin(
+      paymentInvoices,
+      eq(paymentInvoices.id, salesOrderInvoices.invoiceId),
+    )
     .where(
       and(
         eq(salesOrderInvoices.orderId, orderId),
         eq(salesOrderInvoices.kind, SalesOrderInvoiceKind.DOWN_PAYMENT),
+        ne(paymentInvoices.status, InvoiceStatus.VOID),
       ),
     )
     .limit(1);
@@ -607,4 +615,63 @@ export async function insertSalesOrder(
   const totals = await refreshOrderTotals(tx, order.id);
   const invoiceStatus = await refreshInvoiceStatus(tx, order.id, order.status);
   return { ...order, ...totals, invoiceStatus };
+}
+
+const salesInvoiceMetadataSchema = z.object({
+  salesOrderId: z.uuid(),
+  salesOrderLineUnits: z.record(z.string(), z.number().int()).optional(),
+});
+
+/**
+ * A voided sales-order invoice gives its quantities back to the order lines
+ * (stored per line in the invoice metadata when it was drafted) and the
+ * order's invoice status is recomputed, so the goods can be invoiced again
+ * and the order can be cancelled.
+ */
+export async function releaseVoidedSalesInvoice(
+  tx: SalesTransaction,
+  metadata: unknown,
+): Promise<void> {
+  const parsed = salesInvoiceMetadataSchema.safeParse(metadata);
+  if (!parsed.success) {
+    return;
+  }
+  const { salesOrderId, salesOrderLineUnits = {} } = parsed.data;
+  const [order] = await tx
+    .select({ id: salesOrders.id, status: salesOrders.status })
+    .from(salesOrders)
+    .where(eq(salesOrders.id, salesOrderId))
+    .limit(1)
+    .for("update");
+  if (!order) {
+    return;
+  }
+  const lineIds = Object.keys(salesOrderLineUnits);
+  const lines = lineIds.length
+    ? await tx
+        .select({
+          id: salesOrderLines.id,
+          quantityInvoiced: salesOrderLines.quantityInvoiced,
+        })
+        .from(salesOrderLines)
+        .where(
+          and(
+            eq(salesOrderLines.orderId, order.id),
+            inArray(salesOrderLines.id, lineIds),
+          ),
+        )
+        .for("update")
+    : [];
+  for (const line of lines) {
+    const units = salesOrderLineUnits[line.id] ?? 0;
+    const left = Math.max(
+      0,
+      Math.round(line.quantityInvoiced * 10_000) - units,
+    );
+    await tx
+      .update(salesOrderLines)
+      .set({ quantityInvoiced: left / 10_000 })
+      .where(eq(salesOrderLines.id, line.id));
+  }
+  await refreshInvoiceStatus(tx, order.id, order.status);
 }
