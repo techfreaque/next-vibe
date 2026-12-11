@@ -281,6 +281,27 @@ describe("sitemap.xml", () => {
     expect(urls.some((url) => url.endsWith("/"))).toBe(false);
   });
 
+  test("builds the model and comparison entries once per availability", () => {
+    const first = collectSitemapEntries(ALL);
+    const second = collectSitemapEntries(ALL, [
+      { id: "some-community-skill", updatedAt: null },
+    ]);
+    const modelPath = `/models/${listModelFacts(ALL)[0]?.slug ?? ""}`;
+    const firstModel = first.find(({ path }) => path === modelPath);
+    const secondModel = second.find(({ path }) => path === modelPath);
+    expect(firstModel).toBeDefined();
+    // Same object: the quadratic comparison scan did not run again.
+    expect(secondModel).toBe(firstModel);
+    expect(second.some(({ path }) => path === "/skill/some-community-skill")).toBe(
+      true,
+    );
+    const none = Object.fromEntries(
+      Object.keys(ALL).map((key) => [key, false]),
+    );
+    const without = collectSitemapEntries({ ...ALL, ...none });
+    expect(without.find(({ path }) => path === firstModel?.path)).toBeUndefined();
+  });
+
   test("includes the comparison targets linked from model detail and comparison pages", () => {
     const paths = new Set(collectSitemapEntries(ALL).map(({ path }) => path));
     const models = listModelFacts(ALL);

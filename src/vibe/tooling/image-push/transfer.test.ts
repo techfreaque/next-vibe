@@ -19,6 +19,7 @@ import {
   parseRemoteTransferProbe,
   parseSenderInspect,
   parseSourceImageInspect,
+  REMOTE_LOW_CPU_PRIORITY,
   selectReusableLayerBlobs,
   TAR_FILTER_PYTHON_SCRIPT,
   type TransferTool,
@@ -264,6 +265,9 @@ describe("compression & pipeline builders", () => {
       decompressCmd: "zstd -dc",
     });
     expect(secondary).toContain("zstd -dc | docker load");
+    // Deploy work on the servers never competes with the live app's CPU.
+    expect(primary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
+    expect(secondary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
     expect(secondary).not.toContain(":latest");
     expect(secondary).not.toContain(":rollback");
   });
@@ -279,7 +283,7 @@ describe("compression & pipeline builders", () => {
 
     expect(relay.deltaActive).toBe(true);
     expect(relay.compression.codec).toBe("pigz");
-    expect(relay.cmd).toContain("set -o pipefail;");
+    expect(relay.cmd).toContain(`set -o pipefail; ${REMOTE_LOW_CPU_PRIORITY} `);
     expect(relay.cmd).toContain("python3 -c ");
     expect(relay.cmd).toContain(hex);
     expect(relay.cmd).toContain("| pigz -1 -c |");

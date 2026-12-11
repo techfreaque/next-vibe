@@ -20,10 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  httpCallerForLogger,
-  markHttpRefusalReported,
-} from "next-vibe/logger/security-event";
+import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
@@ -166,48 +163,6 @@ function scraperFailureKind(
   return timedOut
     ? "deadline"
     : (evidence.proxyErrorCode ?? evidence.proxyBodyRead ?? "unclassified");
-}
-
-/**
- * A failed first lane that still carried the site's own answer, while the
- * other lane then verified the site's status. That verified status is the
- * whole outcome; the site refusal row keeps both phases.
- * - A verified page without a target status, held aside (prod KJUjRJn0:
- *   statusless browser page, request verified 404).
- * - CODE-0021: the supplier wrapped the status the site answered in an error
- *   envelope (prod cdwnc1 04:11: "Target HTTP 307", request verified 403).
- * - A verified 407 behind the anti-bot vendor the supplier named, when the
- *   other lane verified the site's bot refusal 403/429 (prod FFGHtYod:
- *   recaptcha 407, request verified 403). A 407 without both can be the
- *   supplier's own proxy (the vendor field also names plain CDNs) and keeps
- *   its error.
- */
-function firstLaneCarriedSiteAnswer(
-  attempt: ScrapeAttempt,
-  verifiedStatus: number,
-): boolean {
-  if (
-    attempt.failureStage === "proxy-body" &&
-    attempt.invalidTargetStatusShape === "missing" &&
-    attempt.solutionVerified === true &&
-    attempt.proxyBodyStatus === "success"
-  ) {
-    return true;
-  }
-  if (
-    attempt.failureStage === "proxy-status" &&
-    attempt.proxyErrorCode === "CODE-0021" &&
-    attempt.targetStatusCode !== undefined
-  ) {
-    return true;
-  }
-  return (
-    attempt.failureStage === "proxy-result" &&
-    attempt.targetStatusCode === 407 &&
-    attempt.solutionVerified === true &&
-    attempt.supplierAntibotProvider !== undefined &&
-    (verifiedStatus === 403 || verifiedStatus === 429)
-  );
 }
 
 /** One scraper call inside a fetch, kept for the log row of its outcome. */
@@ -2060,8 +2015,7 @@ export class FetchUrlContentRepository {
           // answer in an error envelope; no fault changed what the caller
           // got. The outcome log below keeps both phases.
           (targetStatusCode === undefined ||
-            (firstAttempt.targetStatusCode !== targetStatusCode &&
-              !firstLaneCarriedSiteAnswer(firstAttempt, targetStatusCode)))
+            firstAttempt.targetStatusCode !== targetStatusCode)
         ) {
           const timedOut =
             firstAttempt.deadlineFired ||
@@ -2125,25 +2079,24 @@ export class FetchUrlContentRepository {
         });
       }
 
-      // The "Fetch URL error" row above is this failure's record, with every
-      // phase. The HTTP layer's "API Error" companion only repeated it under
-      // the same requestId (prod zJjeV3HL 08:23: a script's GET of a page
-      // whose request lane hit its deadline).
-      const supplierFailed =
-        result.isTimeout === true ||
-        (result.failureStage !== undefined &&
-          result.failureStage !== "target-status");
-      const failure = supplierFailed
-        ? fail({
-            message: t("get.errors.scraperUnavailable"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          })
-        : fail({
-            message: t("get.errors.internal.detail", { message: result.error }),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-      markHttpRefusalReported(failure);
-      return failure;
+      if (result.isTimeout) {
+        return fail({
+          message: t("get.errors.scraperUnavailable"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+
+      if (result.failureStage && result.failureStage !== "target-status") {
+        return fail({
+          message: t("get.errors.scraperUnavailable"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+
+      return fail({
+        message: t("get.errors.internal.detail", { message: result.error }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
     }
 
     const recoveredFrom = result.scraperAttempts?.find((a) => !a.ok);

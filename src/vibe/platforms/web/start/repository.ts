@@ -1178,16 +1178,23 @@ export class ServerStartRepository {
           // Keep the 500 ms service-impact threshold when the ticker measures
           // a longer stall than the histogram. Shorter external observations
           // are counted separately from application warnings.
-          const observedLagMs = hostCpuStealLag
+          // Host contention is the same class: the main thread waited runnable
+          // while processes outside this container (deploy image loads and
+          // asset staging, backups, ad-hoc SQL) held the CPUs.
+          const hostCpuLag =
+            hostCpuStealLag || hostCpuContentionEvidence !== undefined;
+          const observedLagMs = hostCpuLag
             ? Math.max(maxMs, stall?.ms ?? 0)
             : maxMs;
           if (
             reportsHostCpuSteal &&
-            hostCpuStealLag &&
+            hostCpuLag &&
             observedLagMs >= EL_LAG_WARN_MS
           ) {
             void recordOperationalOutcome(
-              OperationalOutcome.HOST_CPU_STEAL,
+              hostCpuStealLag
+                ? OperationalOutcome.HOST_CPU_STEAL
+                : OperationalOutcome.HOST_CPU_CONTENTION,
               1,
               stall?.endedAt ?? windowEndedAt,
             );

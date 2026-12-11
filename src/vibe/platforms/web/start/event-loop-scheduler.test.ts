@@ -374,6 +374,24 @@ describe("describeHostCpuContention", () => {
     ).toBe("host 1% idle, this container used 6% of the busy CPU time");
   });
 
+  it("names a short runnable wait inside a partly idle window", () => {
+    // Prod K-Mi1h5y 12-11 13:31: 178 ms stall in a 5 s window, 25% idle.
+    expect(
+      describeHostCpuContention(
+        {
+          guestBusyPct: 62,
+          idlePct: 25,
+          ioWaitPct: 0,
+          measuredVcpus: 4,
+          peakVcpuStealPct: 14,
+        },
+        777,
+        5001,
+        "main-thread-runnable-wait",
+      ),
+    ).toBe("host 25% idle, this container used 6% of the busy CPU time");
+  });
+
   it("leaves the container's own load and idle hosts alone", () => {
     expect(
       describeHostCpuContention(
@@ -385,7 +403,7 @@ describe("describeHostCpuContention", () => {
     ).toBeUndefined();
     expect(
       describeHostCpuContention(
-        { ...saturated, idlePct: 24 },
+        { ...saturated, guestBusyPct: 9, idlePct: 66 },
         899,
         5007,
         "main-thread-runnable-wait",

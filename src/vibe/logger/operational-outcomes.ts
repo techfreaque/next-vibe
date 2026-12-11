@@ -198,6 +198,8 @@ export const OperationalOutcome = {
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
   HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
+  HOST_CPU_CONTENTION:
+    "[EventLoop] Lag while other host processes saturated the CPU",
   RELATED_POOL_BURST_NOTIFIED: "Anti-farming related-pool burst alert sent",
   STREAMING_THREAD_DELETED_ABORTED:
     "[thread-delete] Deleted streaming thread after local abort",

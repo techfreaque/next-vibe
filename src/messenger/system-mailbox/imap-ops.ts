@@ -412,7 +412,8 @@ async function parseFull(
   // linkify TLD regex) costs ~80 ms of sync evaluation; loading it statically
   // put that on the event loop of every process importing this module.
   const { simpleParser } = await import("mailparser");
-  const parsed = await simpleParser(item.raw);
+  // textAsHtml is never read; skipping it skips linkify over the whole text.
+  const parsed = await simpleParser(item.raw, { skipTextToHtml: true });
   const text = mailBodyText(parsed);
   const replyTo = (parsed.replyTo ?? parsed.from)?.value;
   return {

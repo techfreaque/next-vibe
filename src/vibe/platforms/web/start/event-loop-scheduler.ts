@@ -146,6 +146,12 @@ export function describeHostCpuSteal(
  * The main thread waited runnable while the guest's CPUs were saturated by
  * work outside this container (prod Woji4Py9 12-11 10:50: 637 ms+ runnable
  * wait, host 1% idle, the container used 0.9 s of ~20 s busy CPU time).
+ *
+ * The runnable wait itself proves no CPU was free for the thread during the
+ * stall; the 5 s window's idle share does not, because the stall covers only
+ * part of it (prod K-Mi1h5y 12-11 13:31: 178 ms runnable wait, window 25%
+ * idle, container 6% of the busy CPU while a deploy staged assets on the
+ * host). So the window only has to show the guest mostly busy.
  */
 export function describeHostCpuContention(
   windowHostCpu: ReturnType<typeof hostCpuWindow>,
@@ -157,7 +163,7 @@ export function describeHostCpuContention(
     schedulerEvidence !== "main-thread-runnable-wait" ||
     !windowHostCpu ||
     windowHostCpu.measuredVcpus <= 0 ||
-    windowHostCpu.idlePct > 5 ||
+    windowHostCpu.guestBusyPct < 30 ||
     windowCgroupCpuMs === undefined ||
     windowMs <= 0
   ) {

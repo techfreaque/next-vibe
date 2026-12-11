@@ -2,10 +2,7 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import {
-  hasReportedHttpRefusal,
-  setHttpSecurityContext,
-} from "next-vibe/logger/security-event";
+import { setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -1724,9 +1721,6 @@ describe("Scrappey proxy failures", () => {
           "The service could not fetch this page. Try again later or use another source.",
       });
       expect(attempts).toBe(2);
-      // The "Fetch URL error" row is the record; the HTTP layer adds no
-      // "API Error" companion for it (prod zJjeV3HL).
-      expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
       expect(reportError).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({
@@ -2123,133 +2117,6 @@ describe("Scrappey proxy failures", () => {
       failureStage: "proxy-body",
     });
   });
-
-  it.each([
-    {
-      // prod KJUjRJn0: verified browser page without a target status.
-      lane: "statusless verified page",
-      verified: 404,
-      logsError: false,
-      browser: () =>
-        Response.json({
-          data: "success",
-          solution: { verified: true, response: "<p>Site error page</p>" },
-        }),
-    },
-    {
-      // prod cdwnc1 04:11: CODE-0021 wrapped the site's 307.
-      lane: "CODE-0021 with the site's status",
-      verified: 403,
-      logsError: false,
-      browser: () =>
-        Response.json(
-          {
-            data: "error",
-            error: "CODE-0021",
-            solution: { verified: false, statusCode: 307 },
-          },
-          { status: 500 },
-        ),
-    },
-    {
-      // prod FFGHtYod: recaptcha answered the browser with 407.
-      lane: "anti-bot 407",
-      verified: 403,
-      logsError: false,
-      browser: () =>
-        Response.json({
-          data: "success",
-          solution: {
-            verified: true,
-            statusCode: 407,
-            detectedAntibotProviders: { primaryProvider: "recaptcha" },
-          },
-        }),
-    },
-    {
-      // No anti-bot verdict behind the 407: maybe the supplier's own proxy.
-      lane: "anti-bot 407 before a verified 404",
-      verified: 404,
-      logsError: true,
-      browser: () =>
-        Response.json({
-          data: "success",
-          solution: {
-            verified: true,
-            statusCode: 407,
-            detectedAntibotProviders: { primaryProvider: "recaptcha" },
-          },
-        }),
-    },
-  ])(
-    "keeps a browser $lane out of fetch errors only when it carried the site's answer",
-    async ({ verified, logsError, browser }) => {
-      const apiKey = agentEnv.SCRAPPEY_API_KEY;
-      agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
-      const service = FetchUrlContentRepository.getFetchUrlService();
-      const fetchUrl = service.fetchUrl.bind(service);
-      const url = `https://example.test/site-answer-${crypto.randomUUID()}`;
-      const modes: string[] = [];
-      const fixture: typeof fetch = Object.assign(
-        async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
-          const mode =
-            typeof init?.body === "string" &&
-            init.body.includes('"requestType":"request"')
-              ? "request"
-              : "browser";
-          modes.push(mode);
-          return mode === "browser"
-            ? browser()
-            : Response.json({
-                data: "success",
-                solution: { verified: true, statusCode: verified, currentUrl: url },
-              });
-        },
-        { preconnect: fetch.preconnect },
-      );
-      const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
-        fetchUrl(target, fixture),
-      );
-      const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
-      const logger = createEndpointLogger(false, "en-US");
-      const error = spyOn(logger, "error").mockImplementation(() => undefined);
-      const info = spyOn(logger, "info").mockImplementation(() => undefined);
-      const { t } = scopedTranslation.scopedT("en-US");
-      try {
-        const result = await FetchUrlContentRepository.fetchUrl(
-          url,
-          undefined,
-          logger,
-          t,
-          rootlessToolExecutionContext(),
-        );
-        expect(result).toMatchObject({
-          success: true,
-          isErrorResponse: true,
-          data: { statusCode: verified, content: "" },
-        });
-        expect(modes).toEqual(["browser", "request"]);
-        expect(error).toHaveBeenCalledTimes(logsError ? 1 : 0);
-        expect(info).toHaveBeenCalledWith(
-          "[Fetch URL] Site returned a refusal",
-          expect.objectContaining({
-            failureKind: `http-${verified}`,
-            phases: [
-              expect.objectContaining({ mode: "browser", ok: false }),
-              expect.objectContaining({ mode: "request", targetStatusCode: verified }),
-            ],
-          }),
-        );
-        expect(JSON.stringify(info.mock.calls)).not.toContain("Site error page");
-      } finally {
-        error.mockRestore();
-        info.mockRestore();
-        list.mockRestore();
-        scrape.mockRestore();
-        agentEnv.SCRAPPEY_API_KEY = apiKey;
-      }
-    },
-  );
 
   it("reuses request mode on repeat exact-URL fetches after browser CODE-0021 fails and request verifies 404", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
@@ -3093,11 +2960,10 @@ describe("Quiet browser hedge", () => {
         data: { fetchedUrl: url, statusCode: status, content: "" },
       });
       expect(seen).toEqual(["browser", "request"]);
-      // The statusless browser page was held aside; the verified status is
-      // the outcome (prod KJUjRJn0), logged as the site's refusal.
-      expect(error).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(1);
 
       seen.length = 0;
+      error.mockClear();
 
       const second = await FetchUrlContentRepository.fetchUrl(
         url,
@@ -3112,7 +2978,7 @@ describe("Quiet browser hedge", () => {
         data: { fetchedUrl: url, statusCode: status, content: "" },
       });
       expect(seen).toEqual(reuse ? ["request"] : ["browser", "request"]);
-      expect(error).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(reuse ? 0 : 1);
     } finally {
       scrape.mockRestore();
       error.mockRestore();

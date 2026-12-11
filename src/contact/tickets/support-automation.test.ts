@@ -353,6 +353,27 @@ describe("quoted history", () => {
     );
     expect(auto.automated).toBe(true);
   });
+
+  it("parses a long link-heavy quoted reply without linkifying it", async () => {
+    // Prod 2026-12-11 13:35: mailparser's textAsHtml (linkify over the whole
+    // text) held the event loop for 250 ms; nothing reads it.
+    const quoted = Array.from(
+      { length: 4000 },
+      (_, i) => `> line ${String(i)} https://example.com/p/${String(i)}`,
+    ).join("\n");
+    const started = performance.now();
+    const parsed = await parseCustomerMail(
+      rawMail({
+        from: "jane@example.com",
+        subject: "Re: [#T-7] Bug",
+        messageId: "<long@example.com>",
+        body: `Still broken.\n\n${quoted}`,
+      }),
+    );
+    expect(parsed.body).toBe("Still broken.");
+    // ~5 ms without textAsHtml, ~750 ms with it.
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });
 
 describe("support ticket automation", () => {

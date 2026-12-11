@@ -471,6 +471,17 @@ export function buildSaveProducerPipeline(params: {
   return parts.join(" | ");
 }
 
+/**
+ * Server-side deploy work (decompressing and loading the image, recompressing
+ * it for the S1 -> S2 relay) runs next to the live app on a 4-vCPU box. At
+ * normal priority it held the CPUs while the app's event loop waited runnable:
+ * prod [EventLoop] High/Critical lag rows 12-07..12-11 fell inside deploy
+ * windows (r1207m, r1208n, r1208o, r1210b, r1211e, r1211f) with the app's
+ * container at 4-12% of the busy CPU. Lowest priority for the whole remote
+ * shell; every pipeline stage inherits it.
+ */
+export const REMOTE_LOW_CPU_PRIORITY = "renice -n 19 -p $$ >/dev/null 2>&1;";
+
 /** Remote load command for Server 1 (preserves `:rollback` and moves `:latest`). */
 export function buildPrimaryLoadCmd(params: {
   shaRef: string;
@@ -486,6 +497,7 @@ export function buildPrimaryLoadCmd(params: {
     ...new Set([...refs.filter((ref) => ref !== shaRef), latestRef]),
   ];
   return (
+    `${REMOTE_LOW_CPU_PRIORITY} ` +
     `docker tag ${shellQuote(latestRef)} ${shellQuote(rollbackRef)} 2>/dev/null; ` +
     `docker rmi ${shellQuote(shaRef)} 2>/dev/null; ` +
     `${decompressCmd} | docker load && ${extraRefs
@@ -499,7 +511,7 @@ export function buildSecondaryLoadCmd(params: {
   shaRef: string;
   decompressCmd: string;
 }): string {
-  return `docker rmi ${shellQuote(params.shaRef)} 2>/dev/null; ${params.decompressCmd} | docker load`;
+  return `${REMOTE_LOW_CPU_PRIORITY} docker rmi ${shellQuote(params.shaRef)} 2>/dev/null; ${params.decompressCmd} | docker load`;
 }
 
 /**
@@ -540,7 +552,7 @@ export function buildSecondaryRelayCmd(params: {
   ].join(" ");
 
   return {
-    cmd: `set -o pipefail; ${producer} | ${relaySsh}`,
+    cmd: `set -o pipefail; ${REMOTE_LOW_CPU_PRIORITY} ${producer} | ${relaySsh}`,
     compression,
     deltaActive: validHexes.length > 0 && senderHasPython3,
   };

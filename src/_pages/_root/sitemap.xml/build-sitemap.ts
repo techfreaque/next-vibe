@@ -142,6 +142,35 @@ export function collectSitemapEntries(
     });
   }
 
+  const model = modelSitemapEntries(availability);
+  return [...entries, ...model.pages, ...model.comparisons];
+}
+
+/**
+ * Model pages and their comparison pages depend only on the static model
+ * registry and this instance's provider availability, yet building them is
+ * quadratic (every model's comparison suggestions scan every model): ~110 ms
+ * of synchronous CPU per call on prod (2026-12-11 06:30 [EventLoop] Elevated
+ * lag during indexnow:list-urls, hot frames listModelFacts and
+ * suggestComparisons). Built once per availability, like the model facts.
+ */
+let modelSitemapSnapshot:
+  | {
+      key: string;
+      pages: readonly SitemapEntry[];
+      comparisons: readonly SitemapEntry[];
+    }
+  | undefined;
+
+function modelSitemapEntries(availability: AgentEnvAvailability): {
+  pages: readonly SitemapEntry[];
+  comparisons: readonly SitemapEntry[];
+} {
+  const key = JSON.stringify(availability);
+  if (modelSitemapSnapshot?.key === key) {
+    return modelSitemapSnapshot;
+  }
+  const entries: SitemapEntry[] = [];
   const models = listModelFacts(availability);
   const seenPairs = new Set<string>();
   const byId = new Map(models.map((model) => [model.id, model]));
@@ -187,10 +216,12 @@ export function collectSitemapEntries(
       seenPairs.add(canonicalComparisonPath(base, model));
     }
   }
-  return [
-    ...entries,
-    ...[...seenPairs].map((path) => ({ path, lastmod: null })),
-  ];
+  modelSitemapSnapshot = {
+    key,
+    pages: entries,
+    comparisons: [...seenPairs].map((path) => ({ path, lastmod: null })),
+  };
+  return modelSitemapSnapshot;
 }
 
 function escapeXml(value: string): string {

@@ -130,7 +130,11 @@ function isAutomated(headers: Headers): boolean {
 export async function parseCustomerMail(raw: Buffer): Promise<CustomerMail> {
   // Lazy: mailparser's module graph is heavy (see imap-ops parseFull).
   const { simpleParser } = await import("mailparser");
-  const parsed = await simpleParser(raw);
+  // Nothing here reads textAsHtml. Building it runs linkify over the whole
+  // text part: 250 ms of synchronous CPU on one long quoted reply (prod
+  // [EventLoop] 5UNrcYvC 2026-12-11 13:35, hot frame findLinks in
+  // support-tickets-mail-intake).
+  const parsed = await simpleParser(raw, { skipTextToHtml: true });
   const senders = parsed.from?.value ?? [];
   const sender = senders.length === 1 ? senders[0]?.address : undefined;
   return {

@@ -489,7 +489,11 @@ export class ImapConnectionRepository {
                         // Lazy: mailparser's module graph costs ~80 ms of
                         // sync evaluation; only IMAP sync needs it.
                         const { simpleParser } = await import("mailparser");
-                        const parsed = await simpleParser(rawEmail);
+                        // textAsHtml is never read; skipping it skips
+                        // linkify over the whole text part.
+                        const parsed = await simpleParser(rawEmail, {
+                          skipTextToHtml: true,
+                        });
                         const rawMessageId = parsed.messageId || "";
                         const messageId =
                           rawMessageId ||
