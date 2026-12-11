@@ -15,6 +15,7 @@ import {
 } from "@/chart-of-accounts/db";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { companies } from "@/companies/db";
+import { InvoiceNumberRange } from "@/finance/document-number";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import {
   persistVerifiedAccountingEvidence,
@@ -53,6 +54,10 @@ import {
   readPrimaryFingerprint,
   verifiedBackupPrimary,
 } from "./erp-accounting-primary";
+import {
+  rebuildStripePayments,
+  voidCheckoutDrafts,
+} from "./erp-accounting-stripe-rebuild";
 
 const argsSchema = z.tuple([
   z.uuid(),
@@ -441,7 +446,7 @@ async function primaryFingerprint(companyId: string): Promise<number> {
   if (!fingerprint) {
     return 2;
   }
-  process.stdout.write(`${fingerprint  }\n`);
+  process.stdout.write(`${fingerprint}\n`);
   return 0;
 }
 
@@ -546,7 +551,7 @@ async function supplierPlanFingerprint(args: string[]): Promise<number> {
       ]),
     )
     .digest("hex");
-  process.stdout.write(`${fingerprint  }\n`);
+  process.stdout.write(`${fingerprint}\n`);
   return 0;
 }
 
@@ -615,16 +620,30 @@ async function run(): Promise<number> {
   }
   const preparing = mode === "--prepare-sales";
   const correcting = mode === "--correct-cash-revenue";
+  const rebuilding = mode === "--rebuild-stripe-payments";
+  const voiding = mode === "--void-checkout-drafts";
   const args = argsSchema.safeParse(
-    Bun.argv.slice(preparing || correcting ? 3 : 2),
+    Bun.argv.slice(preparing || correcting || rebuilding || voiding ? 3 : 2),
   );
   if (!args.success || args.data[1] > args.data[2]) {
     process.stderr.write(
-      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
+      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue | --rebuild-stripe-payments | --void-checkout-drafts] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
     );
     return 2;
   }
   const [companyId, fromDay, throughDay, approvedDigest] = args.data;
+  if (rebuilding) {
+    return rebuildStripePayments(
+      companyId,
+      fromDay,
+      throughDay,
+      approvedDigest,
+      logger,
+    );
+  }
+  if (voiding) {
+    return voidCheckoutDrafts(companyId, fromDay, throughDay, approvedDigest);
+  }
   if (correcting) {
     return correctCashRevenue(
       companyId,
@@ -774,7 +793,7 @@ async function run(): Promise<number> {
       },
       null,
       2,
-    )  }\n`,
+    )}\n`,
   );
   if (!approvedDigest) {
     return 0;
@@ -800,6 +819,7 @@ async function run(): Promise<number> {
       continue;
     }
     let reviewStateChanged = false;
+    // Recovered sales are invoiced after the payment: late-issue range
     const result = await SalesAccountingRepository.reconcile(
       company.owner,
       companyId,
@@ -813,6 +833,7 @@ async function run(): Promise<number> {
           state !== (await salesState(tx, companyId, currencies, until));
         return !reviewStateChanged;
       },
+      InvoiceNumberRange.LATE,
     );
     if (reviewStateChanged) {
       count(evidence.provider, evidence.sourceKind, "reviewStateChanged");
@@ -832,18 +853,22 @@ async function run(): Promise<number> {
       { applied: Object.fromEntries([...counts].toSorted()) },
       null,
       2,
-    )  }\n`,
+    )}\n`,
   );
   return failed ? 1 : 0;
 }
 
-try {
-  process.exitCode = await run();
-} catch {
-  process.stderr.write(
-    "Accounting backfill failed. Review the counts and re-run the dry run.\n",
-  );
-  process.exitCode = 1;
-} finally {
-  await closeDatabase(logger);
+async function main(): Promise<void> {
+  try {
+    process.exitCode = await run();
+  } catch {
+    process.stderr.write(
+      "Accounting backfill failed. Review the counts and re-run the dry run.\n",
+    );
+    process.exitCode = 1;
+  } finally {
+    await closeDatabase(logger);
+  }
 }
+
+void main();

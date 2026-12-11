@@ -95,6 +95,23 @@ export interface PaidRenewalInvoice {
   periodStart?: Date;
 }
 
+/**
+ * Historical accounting rebuild (renewal/rebuild.ts): the payment is
+ * recorded for the ledger only; credits were granted when it was paid.
+ */
+export interface RenewalRecordOptions {
+  /**
+   * Record a FIRST invoice whose checkout never got a transaction row, under
+   * the checkout session that sold it (the live path leaves first invoices to
+   * checkout.session.completed)
+   */
+  initialCheckoutSessionId?: string;
+  /** Book the referral commission (default true) */
+  referralPayout?: boolean;
+  /** Record the payment without an owner when the buyer account is gone */
+  allowUnattributed?: boolean;
+}
+
 export interface RenewalRecordResult {
   /** Null when nothing was recorded (initial invoice or $0) */
   transactionId: string | null;
@@ -112,13 +129,15 @@ export class PaymentRenewalRepository {
     invoice: PaidRenewalInvoice,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    options: RenewalRecordOptions = {},
   ): Promise<ResponseType<RenewalRecordResult>> {
     const none: RenewalRecordResult = {
       transactionId: null,
       revenueUsdCents: null,
     };
+    const initial = invoice.billingReason === INITIAL_BILLING_REASON;
     try {
-      if (invoice.billingReason === INITIAL_BILLING_REASON) {
+      if (initial && !options.initialCheckoutSessionId) {
         // First invoice: checkout.session.completed records it and books its
         // commission from the checkout amount.
         return success(none);
@@ -198,7 +217,12 @@ export class PaymentRenewalRepository {
           .limit(1);
         userId = owner?.id ?? null;
       }
-      if (!userId) {
+      if (!userId && options.allowUnattributed) {
+        logger.warn("Paid invoice recorded without owner (account gone)", {
+          invoiceId: invoice.invoiceId,
+          subscriptionId: invoice.subscriptionId,
+        });
+      } else if (!userId) {
         logger.error(
           "Paid renewal could not be attributed to a user - review manually",
           {
@@ -220,12 +244,14 @@ export class PaymentRenewalRepository {
       // The renewal credit grant is keyed by subscription + period end; storing
       // that key as the session id lets a refund revoke exactly those credits.
       const periodEnd = invoice.periodEnd ?? subscription?.currentPeriodEnd;
-      const creditSessionId = periodEnd
-        ? subscriptionRenewalSessionKey(
-            invoice.subscriptionId,
-            periodEnd.getTime(),
-          )
-        : null;
+      const creditSessionId = initial
+        ? (options.initialCheckoutSessionId ?? null)
+        : periodEnd
+          ? subscriptionRenewalSessionKey(
+              invoice.subscriptionId,
+              periodEnd.getTime(),
+            )
+          : null;
 
       const [inserted] = await db
         .insert(paymentTransactions)
@@ -240,10 +266,13 @@ export class PaymentRenewalRepository {
           provider: provider ?? PaymentProvider.STRIPE,
           mode: CheckoutMode.SUBSCRIPTION,
           metadata: {
-            type: "subscription_renewal",
+            type: initial ? "subscription" : "subscription_renewal",
             subscriptionId: invoice.subscriptionId,
             invoiceId: invoice.invoiceId,
             billingReason: invoice.billingReason ?? "",
+            ...(options.referralPayout === false && {
+              rebuiltFromWebhookLog: true,
+            }),
             ...(provider === PaymentProvider.WHOP &&
               invoice.periodStart &&
               invoice.periodEnd && {
@@ -296,6 +325,14 @@ export class PaymentRenewalRepository {
       }
 
       const revenueUsdCents = paidMinorToUsdCents(amountPaidMinor, currency);
+      if (options.referralPayout === false || !userId) {
+        logger.info("Paid invoice recorded without referral payout", {
+          transactionId,
+          invoiceId: invoice.invoiceId,
+          created: Boolean(inserted),
+        });
+        return success({ transactionId, revenueUsdCents });
+      }
       if (revenueUsdCents === null) {
         logger.error(
           "Renewal referral payout skipped: currency has no USD rate - review manually",

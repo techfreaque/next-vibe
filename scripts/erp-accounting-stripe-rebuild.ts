@@ -1,0 +1,166 @@
+/**
+ * Accounting runner modes for the 2026 customer-invoice cleanup.
+ *
+ * --rebuild-stripe-payments: paid live Stripe invoices of the window without
+ *   a payment transaction get one (ledger only: no credits, no commission),
+ *   so the normal runner pass can post them (late-issue invoice range).
+ * --void-checkout-drafts: unnumbered checkout drafts created in the window
+ *   become VOID: paid ones point at their numbered invoice (supersededBy),
+ *   abandoned ones are closed.
+ *
+ * Both preview without writing and print a digest; the apply run needs the
+ * same digest and the verified pre-write backup from the wrapper.
+ */
+
+import { createHash } from "node:crypto";
+
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import {
+  applyCheckoutDraftCleanup,
+  planCheckoutDraftCleanup,
+} from "@/payment/invoice/checkout-drafts";
+import {
+  applyStripePaymentRebuild,
+  planStripePaymentRebuild,
+} from "@/payment/renewal/rebuild";
+
+import { verifiedBackupPrimary } from "./erp-accounting-primary";
+
+function window(
+  fromDay: string,
+  throughDay: string,
+): { from: Date; until: Date } {
+  const from = new Date(fromDay);
+  const until = new Date(throughDay);
+  until.setUTCDate(until.getUTCDate() + 1);
+  return { from, until };
+}
+
+function print<T>(value: T): void {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+}
+
+async function approved(
+  companyId: string,
+  digest: string,
+  approvedDigest: string | undefined,
+): Promise<boolean | undefined> {
+  if (!approvedDigest) {
+    return undefined;
+  }
+  if (
+    approvedDigest !== digest ||
+    !(await verifiedBackupPrimary(db, companyId))
+  ) {
+    process.stderr.write(
+      "Apply requires the reviewed plan for this run and a verified pre-write backup.\n",
+    );
+    return false;
+  }
+  return true;
+}
+
+export async function rebuildStripePayments(
+  companyId: string,
+  fromDay: string,
+  throughDay: string,
+  approvedDigest: string | undefined,
+  logger: EndpointLogger,
+): Promise<number> {
+  const { from, until } = window(fromDay, throughDay);
+  const plan = await planStripePaymentRebuild(from, until);
+  const totals: Record<string, number> = {};
+  for (const candidate of plan.candidates) {
+    totals[candidate.currency] =
+      (totals[candidate.currency] ?? 0) + candidate.amountPaidMinor;
+  }
+  const digest = createHash("sha256")
+    .update(JSON.stringify([companyId, fromDay, throughDay, plan.candidates]))
+    .digest("hex");
+  print({
+    mode: "rebuild-stripe-payments",
+    companyId,
+    fromDay,
+    throughDay,
+    digest,
+    candidates: plan.candidates.length,
+    blocked: plan.candidates.filter((candidate) => candidate.blocked).length,
+    counts: plan.counts,
+    totalsMinor: totals,
+  });
+  const go = await approved(companyId, digest, approvedDigest);
+  if (go === undefined) {
+    return 0;
+  }
+  if (!go) {
+    return 2;
+  }
+  const result = await applyStripePaymentRebuild(plan, logger, defaultLocale);
+  print({ applied: result });
+  return result.failed > 0 ? 1 : 0;
+}
+
+export async function voidCheckoutDrafts(
+  companyId: string,
+  fromDay: string,
+  throughDay: string,
+  approvedDigest: string | undefined,
+): Promise<number> {
+  const { from, until } = window(fromDay, throughDay);
+  const now = new Date();
+  const full = await planCheckoutDraftCleanup(db, now);
+  const inWindow = <T extends { createdAt: Date }>(rows: T[]): T[] =>
+    rows.filter((row) => row.createdAt >= from && row.createdAt < until);
+  const plan = {
+    superseded: inWindow(full.superseded),
+    abandoned: inWindow(full.abandoned),
+  };
+  const byMonth: Record<string, number> = {};
+  for (const [kind, rows] of Object.entries(plan)) {
+    for (const row of rows) {
+      const key = `${row.createdAt.toISOString().slice(0, 7)}/${kind}`;
+      byMonth[key] = (byMonth[key] ?? 0) + 1;
+    }
+  }
+  const digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        companyId,
+        fromDay,
+        throughDay,
+        plan.superseded.map((row) => [row.draftId, row.invoiceId]),
+        plan.abandoned.map((row) => row.draftId),
+      ]),
+    )
+    .digest("hex");
+  print({
+    mode: "void-checkout-drafts",
+    companyId,
+    fromDay,
+    throughDay,
+    digest,
+    superseded: plan.superseded.length,
+    abandoned: plan.abandoned.length,
+    leftOpen: full.open,
+    leftPaidNotInvoiced: full.paidNotInvoiced,
+    counts: byMonth,
+  });
+  const go = await approved(companyId, digest, approvedDigest);
+  if (go === undefined) {
+    return 0;
+  }
+  if (!go) {
+    return 2;
+  }
+  const result = await db.transaction((tx) =>
+    applyCheckoutDraftCleanup(tx, plan, now),
+  );
+  print({ applied: result });
+  return result.superseded === plan.superseded.length &&
+    result.abandoned === plan.abandoned.length
+    ? 0
+    : 1;
+}
