@@ -7,6 +7,7 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { HelpGetResponseOutput } from "next-vibe/help-tool/definition";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
+import { resolveToolsRouteName } from "next-vibe/help-tool/route-access";
 import type {
   JwtPayloadType,
   JWTPublicPayloadType,
@@ -15,6 +16,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cookies } from "next-vibe/ui/lib/headers";
+import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
 import {
@@ -68,6 +70,35 @@ async function loadPublicEntries(
     }),
   );
   return entries.filter((entry) => entry !== null);
+}
+
+/**
+ * A signed-out deep link to a tool that has a public page (/tools/models)
+ * opens that page: the tool is open to guests, so the generic signed-out
+ * state ("does not lead to a tool") would be wrong. Every other path keeps
+ * the same generic state, so links never reveal which tools exist.
+ */
+async function publicPageFor(
+  toolPath: string,
+  user: JWTPublicPayloadType,
+): Promise<ToolsPublicEntry["path"] | undefined> {
+  const name = resolveToolsRouteName(toolPath);
+  const entry = name
+    ? PUBLIC_ENTRIES.find(({ alias }) => resolveToolsRouteName(alias) === name)
+    : undefined;
+  if (!name || !entry) {
+    return undefined;
+  }
+  const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+  const endpoint = await getEndpoint(name);
+  return endpoint &&
+    permissionsRegistry.validateEndpointAccess(
+      endpoint,
+      user,
+      Platform.NEXT_PAGE,
+    ).allowed
+    ? entry.path
+    : undefined;
 }
 
 export function generateMetadata(): { robots: typeof NOINDEX_FOLLOW_ROBOTS } {
@@ -133,6 +164,13 @@ export async function tanstackLoader({
   const { user } = auth;
   const resolvedToolPath = toolPath?.join("/");
   if (user.isPublic) {
+    const publicPage =
+      !auth.failed && resolvedToolPath
+        ? await publicPageFor(resolvedToolPath, user)
+        : undefined;
+    if (publicPage) {
+      redirect(`/${locale}/${publicPage}`);
+    }
     const publicEntries =
       auth.failed || resolvedToolPath
         ? undefined

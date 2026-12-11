@@ -3,18 +3,29 @@
  * so a menu change that hides a task or lists a tool twice fails here.
  */
 import { expect, test } from "bun:test";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { z } from "zod";
 
 import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { endpointsMeta as de } from "@/generated/endpoints/meta/de";
+import { pathToAliasMap as devAliases } from "@/generated/endpoints/alias-map-dev";
+import { getEndpoint } from "@/generated/endpoints/endpoint";
+import { getEndpoint as getDevEndpoint } from "@/generated/endpoints/endpoint-dev";
 import { endpointsMeta as en } from "@/generated/endpoints/meta/en";
 
 import { isToolDiscoverable } from "../../agent/chat/settings/tool-preferences";
 import type { EndpointMeta } from "../../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { UserPermissionRole } from "../../identity/roles/enum";
+import {
+  PlatformMarker,
+  UserPermissionRole,
+} from "../../identity/roles/enum";
 import { Platform } from "../../platforms/platforms";
 import { buildLibraryCatalog } from "../admin-catalog-model";
+import { canOpenToolsRoute, resolveToolsRouteName } from "../route-access";
 import { classifyAdminCatalog } from "../admin-classification";
 import { scopeToolsPageCatalog } from "../jobs";
 import type { LibraryCatalog } from "../library/schema";
@@ -198,4 +209,134 @@ test("the AI tile opens the chat and the website app links the public site", () 
   expect(adminApps("de-DE").find(({ key }) => key === "aiChat")?.label).toBe(
     "KI-Chat",
   );
+});
+
+/** Why the shell would refuse `route` for the admin, or undefined if it opens. */
+async function refusal(
+  route: string,
+  args: Readonly<Record<string, string>> = {},
+): Promise<string | undefined> {
+  // The production registry first; the dev registry only for dev-only tools
+  // (the shell falls back to it outside production).
+  const name = resolveToolsRouteName(route);
+  const devName = name ? undefined : resolveToolsRouteName(route, devAliases);
+  const endpoint = name
+    ? await getEndpoint(name)
+    : devName
+      ? await getDevEndpoint(devName)
+      : null;
+  if (!endpoint) {
+    return "does not lead to a tool";
+  }
+  if (
+    devName &&
+    !endpoint.allowedRoles.includes(PlatformMarker.PRODUCTION_OFF)
+  ) {
+    return "only the dev registry resolves it";
+  }
+  if (!canOpenToolsRoute(endpoint, admin, Platform.NEXT_PAGE, {})) {
+    return "admin may not open it";
+  }
+  const paramKeys = new Set(
+    endpoint.path
+      .filter((segment) => segment.startsWith("["))
+      .map((segment) => segment.slice(1, -1)),
+  );
+  // Nested fields travel as dotted keys (searchFilters.focus).
+  const { requestSchema } = endpoint;
+  const fields = new Set(
+    requestSchema instanceof z.ZodObject ? Object.keys(requestSchema.shape) : [],
+  );
+  const unknownArgs = Object.keys(args).filter((key) => {
+    const field = key.split(".")[0] ?? key;
+    return !paramKeys.has(field) && !fields.has(field);
+  });
+  return unknownArgs.length > 0
+    ? `menu args not in the request: ${unknownArgs.join(", ")}`
+    : undefined;
+}
+
+/**
+ * A page under src/_pages for `href`: [param] folders match one segment,
+ * [...param] folders the rest of the path.
+ */
+function pageExists(dir: string, segments: readonly string[]): boolean {
+  const [segment, ...rest] = segments;
+  if (segment === undefined) {
+    return existsSync(join(dir, "page.tsx"));
+  }
+  return readdirSync(dir, { withFileTypes: true }).some(
+    (child) =>
+      child.isDirectory() &&
+      (child.name.startsWith("[...")
+        ? existsSync(join(dir, child.name, "page.tsx"))
+        : (child.name === segment || child.name.startsWith("[")) &&
+          pageExists(join(dir, child.name), rest)),
+  );
+}
+
+test("every launcher tile and menu item opens a tool the admin may use", async () => {
+  const broken: string[] = [];
+  for (const app of adminApps()) {
+    const links = [
+      ...(app.link
+        ? []
+        : [{ where: "tile", route: app.defaultRoute, args: undefined }]),
+      ...app.sections.flatMap((section) =>
+        section.entries.flatMap(({ route, href, args }) =>
+          href === undefined ? [{ where: section.id, route, args }] : [],
+        ),
+      ),
+    ];
+    for (const { where, route, args } of links) {
+      const reason = await refusal(route, args);
+      if (reason) {
+        broken.push(`${app.key} ${where} -> /tools/${route}: ${reason}`);
+      }
+    }
+  }
+  expect(broken).toEqual([]);
+});
+
+test("menu links to product pages point at a page that exists", () => {
+  const pages = new URL("../../../_pages", import.meta.url).pathname;
+  const missing = adminApps().flatMap((app) =>
+    [
+      ...(app.link ? [app.link] : []),
+      ...app.sections.flatMap(({ entries }) =>
+        entries.flatMap(({ href }) => href ?? []),
+      ),
+    ].filter(
+      (href) =>
+        !pageExists(pages, (href.split("?")[0] ?? "").split("/").filter(Boolean)),
+    ),
+  );
+  expect(missing).toEqual([]);
+});
+
+test("every declared menu item names a tool the admin catalog has", () => {
+  const entries = catalogFor(en, "en-US").entries;
+  const unmatched = CATEGORY_REGISTRY.flatMap((category) =>
+    Object.entries(category.subcategories ?? {}).flatMap(([id, section]) =>
+      (section.items ?? []).flatMap((item) => {
+        const alias =
+          typeof item === "string"
+            ? item
+            : "alias" in item
+              ? item.alias
+              : undefined;
+        return alias === undefined ||
+          entries.some(
+            (entry) =>
+              entry.route === alias ||
+              (entry.aliases?.includes(alias) ?? false) ||
+              entry.route.replaceAll(/[[\]]/gu, "").replaceAll("/", "_") ===
+                alias,
+          )
+          ? []
+          : [`${category.key}.${id}: ${alias}`];
+      }),
+    ),
+  );
+  expect(unmatched).toEqual([]);
 });

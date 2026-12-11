@@ -482,6 +482,11 @@ describe("E2E: /tools tool browser", () => {
         expect(await page.locator("#admin-tools-toolbar").count()).toBe(0);
         expect(await page.locator('[id^="admin-tool-"]').count()).toBe(0);
       }
+      // A tool open to guests that has a public page opens that page.
+      await gotoReady("/tools/models", () =>
+        page.waitForURL((url) => url.pathname.endsWith("/models")),
+      );
+      expect(await title.count()).toBe(0);
     },
   );
 });
