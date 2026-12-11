@@ -194,5 +194,12 @@ describe("palette search", () => {
         description: "Summe der Rückerstattungs-Transaktionsbeträge pro Auflösungs-Bucket",
       }),
     ).toBe("Summe der Rückerstattungs-Transaktionsbeträge pro Zeitraum");
+    expect(
+      paletteToolDescription({
+        ...entry("generate-music", "Generate Music", "action"),
+        description:
+          "Generate music from a text prompt. Returns audioUrl and durationSeconds.",
+      }),
+    ).toBe("Generate music from a text prompt.");
   });
 });

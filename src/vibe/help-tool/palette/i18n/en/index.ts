@@ -11,6 +11,7 @@ export const translations = {
   apiKeyPlaceholder: "Key name or prefix",
   all: "All",
   answer: "Answer",
+  favorites: "Favorites",
   do: "Actions",
   records: "Records",
   tools: "Library",

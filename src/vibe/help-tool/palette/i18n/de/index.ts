@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   apiKeyPlaceholder: "Schlüsselname oder Präfix",
   all: "Alle",
   answer: "Antwort",
+  favorites: "Favoriten",
   do: "Aktionen",
   records: "Datensätze",
   tools: "Bibliothek",

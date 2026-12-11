@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   apiKeyPlaceholder: "Názov alebo predpona kľúča",
   all: "Všetko",
   answer: "Odpoveď",
+  favorites: "Obľúbené",
   do: "Akcie",
   records: "Záznamy",
   tools: "Knižnica",

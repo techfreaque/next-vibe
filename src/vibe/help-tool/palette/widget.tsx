@@ -24,6 +24,7 @@ import { Library } from "next-vibe/ui/components/icons/Library";
 import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
+import { Star } from "next-vibe/ui/components/icons/Star";
 import { Terminal } from "next-vibe/ui/components/icons/Terminal";
 import { User } from "next-vibe/ui/components/icons/User";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
@@ -97,15 +98,25 @@ export interface SearchPaletteProps {
   onOpenChange: (open: boolean) => void;
   onQueryChange: (query: string) => void;
   onOpenTool: (route: string, args?: Record<string, string>) => void;
+  /** The viewer's pinned tools: the Favorites group, first when nothing is typed. */
+  pinned?: readonly LibraryCatalogEntry[];
 }
 
-const resultGroups = ["answer", "do", "records", "tools", "recent"] as const;
+const resultGroups = [
+  "answer",
+  "favorites",
+  "do",
+  "records",
+  "tools",
+  "recent",
+] as const;
 type ResultGroup = (typeof resultGroups)[number];
 type Group = ResultGroup | "all";
 
 const liveStatus = { "aria-live": "polite", "aria-atomic": true } as const;
 const resultIcons = {
   answer: Sparkles,
+  favorites: Star,
   do: Zap,
   records: User,
   tools: Library,
@@ -262,6 +273,7 @@ function PaletteContents({
   onQueryChange,
   onOpenTool,
   onOpenChange,
+  pinned,
   scope,
   t,
   inputId,
@@ -280,6 +292,7 @@ function PaletteContents({
   onQueryChange: SearchPaletteProps["onQueryChange"];
   onOpenTool: SearchPaletteProps["onOpenTool"];
   onOpenChange: SearchPaletteProps["onOpenChange"];
+  pinned?: SearchPaletteProps["pinned"];
   scope: string;
   t: PaletteT;
   inputId: string;
@@ -492,6 +505,28 @@ function PaletteContents({
         ]
       : [];
   });
+  // Pinned tools, searchable by name; the other groups skip them.
+  const favorites = (
+    !target && (parsed.mode === "all" || parsed.mode === "actions")
+      ? (pinned ?? [])
+      : []
+  )
+    .filter(
+      (entry) =>
+        (parsed.mode !== "actions" || entry.kind === "action") &&
+        (!parsed.text ||
+          textRank(
+            `${entry.title} ${entry.fullTitle ?? ""} ${(entry.synonyms ?? []).join(" ")}`,
+            parsed.text,
+          ) > 0),
+    )
+    .flatMap(toolResult)
+    .map((result) => ({ ...result, id: `favorite:${result.id}` }));
+  const favoriteRoutes = new Set(
+    favorites.flatMap(({ entry }) => (entry ? [routeKey(entry.route)] : [])),
+  );
+  const notFavorite = (result: PaletteResult): boolean =>
+    !result.entry || !favoriteRoutes.has(routeKey(result.entry.route));
   const recentEntries =
     !target && (parsed.mode === "all" || parsed.mode === "people")
       ? readRecent(scope, catalog)
@@ -548,10 +583,12 @@ function PaletteContents({
   };
   const grouped: Record<ResultGroup, PaletteResult[]> = {
     answer,
+    favorites: disambiguateToolResults(favorites),
     do: disambiguateToolResults(
       ranked
         .filter(({ kind }) => kind === "action")
         .flatMap(toolResult)
+        .filter(notFavorite)
         .slice(0, 10),
     ),
     records: recordResults,
@@ -559,14 +596,22 @@ function PaletteContents({
       ranked
         .filter(({ kind }) => kind !== "action")
         .flatMap(toolResult)
+        .filter(notFavorite)
         .slice(0, 10),
     ),
-    recent,
+    // A plain tool visit to a favorite is already listed above.
+    recent: recent.filter(
+      ({ destination }) =>
+        !destination ||
+        destination.recordTitle !== undefined ||
+        Object.keys(destination.args ?? {}).length > 0 ||
+        !favoriteRoutes.has(routeKey(destination.route)),
+    ),
   };
   const visibleGroups: readonly ResultGroup[] = target
     ? ["records"]
     : parsed.mode === "actions"
-      ? ["do"]
+      ? ["favorites", "do"]
       : group !== "all"
         ? [group]
         : resultGroups;
@@ -577,7 +622,9 @@ function PaletteContents({
     visible.find(({ id }) => id === selection) ??
     (showRefunds && group === "all" ? grouped.do[0] : undefined) ??
     (group === "all" && rankedId
-      ? visible.find(({ id }) => id === rankedId)
+      ? visible.find(
+          ({ id }) => id === rankedId || id === `favorite:${rankedId}`,
+        )
       : undefined) ??
     visible[0];
   const selectedId = selected?.id;

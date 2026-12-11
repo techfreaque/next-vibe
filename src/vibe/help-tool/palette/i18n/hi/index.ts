@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   apiKeyPlaceholder: "कुंजी का नाम या शुरुआती अक्षर",
   all: "सभी",
   answer: "जवाब",
+  favorites: "पसंदीदा",
   do: "कार्रवाइयाँ",
   records: "रिकॉर्ड",
   tools: "लाइब्रेरी",

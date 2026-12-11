@@ -3921,6 +3921,7 @@ export function HelpToolsWidget(): JSX.Element {
                 onOpenChange={setPaletteOpen}
                 onQueryChange={setPaletteQuery}
                 onOpenTool={openShellTool}
+                pinned={preferenceShortcuts?.pinned}
               />
             )}
             {remoteToolOverlay}

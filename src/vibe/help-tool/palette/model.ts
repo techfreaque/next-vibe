@@ -136,7 +136,7 @@ export function formatCliHint(command: string): string {
 }
 
 const technicalSentence =
-  /--[a-z][\w-]*|\b[\w-]+=(?:true|false|\w+)\b|\bCLI\b|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/|\bb64_json\b|\bmultipart\b|\bimage_url\b|\binputMediaUrl\b|\bimageUrl\b|\baspectRatio\b|\boutputAspectRatio\b|\bsupportedDurations\b|\bnextCursor\b|\bgenerate_image\b|\bfrom an earlier turn\b|\bverify UI state\b|\bOpenAI\b[^.!?]*\bformat\b/iu;
+  /--[a-z][\w-]*|\b[\w-]+=(?:true|false|\w+)\b|\bCLI\b|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/|\bb64_json\b|\bmultipart\b|\bimage_url\b|\binputMediaUrl\b|\bimageUrl\b|\baudioUrl\b|\bvideoUrl\b|\bdurationSeconds\b|\baspectRatio\b|\boutputAspectRatio\b|\bsupportedDurations\b|\bnextCursor\b|\bgenerate_image\b|\bfrom an earlier turn\b|\bverify UI state\b|\bOpenAI\b[^.!?]*\bformat\b/iu;
 
 const agentPromptPrefix =
   /^(?:Use the\b.*\btool\b|Optionally pass\b|Pass\s+(?:a\s+|an\s+|the\s+)?(?:model|aspect|input|cursor|id|url|prompt)\b|Returns\s+(?:an?\s+image|imageUrl|the\s+real)\b|Use this to\s+re-examine\b|Upload it as\b|Accepts the \.json\b|Billed per\b)/iu;
