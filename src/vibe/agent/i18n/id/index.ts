@@ -1912,6 +1912,16 @@ export const translations: typeof enTranslations = {
           "Qwen 4 versi kecil dari Alibaba: total 35B, 3B aktif, dengan arsitektur yang sama seperti Qwen 4 Max. Membaca teks, gambar, dan video, menulis kode, memanggil alat, dengan konteks 1M. Salah satu model termurah di katalog, dengan penyaringan konten lebih ringan. Mengutamakan kecepatan daripada kedalaman. Untuk masalah sulit, pilih Qwen 4 Max.",
         qwen435bUncensored:
           "Qwen 4 versi kecil yang penolakannya dihapus lewat ablasi: model 35B dari Alibaba, sedikit diubah agar tidak menghindari pertanyaan. Cepat dan murah untuk obrolan, penulisan kreatif, dan pemrograman, serta bisa memanggil alat. Khusus teks, konteks 262K. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
+        metaMuseEmber11:
+          "Muse Ember 1.1 dari Meta adalah versi baru dan lebih murah dari Muse terkecilnya. Dirancang untuk tugas yang berulang kali dijalankan agen, seperti panggilan alat, perutean, ekstraksi data, dan obrolan singkat. Bisa membaca teks dan gambar, selalu bernalar sebelum menjawab, memanggil alat, dengan konteks 1M dan penyaringan konten lebih ringan dari model arus utama. Lebih murah dari Muse Ember yang digantikannya. Kemampuannya terbatas untuk pemrograman rumit dan penalaran mendalam, untuk itu pilih Meta Muse Spark 1.3.",
+        amazonErgo1Uncensored:
+          "Ergo 1.0 dari Amazon yang penolakannya dihapus lewat ablasi: hanya kebiasaan menolak yang dibuang, para ahlinya tetap milik Amazon. Pemrograman, analisis, dan kerja agen yang panjang tanpa ceramah. Selalu bernalar, memanggil alat, dengan konteks 1M. Khusus teks. Sudut pandang model dasar tetap berlaku. Untuk pandangan politik di luar arus utama, pilih UncensoredLM.",
+        nanoBanana3:
+          "Nano Banana 3 dari Google, Nano Banana terbaru. Membuat gambar dari teks atau mengedit gambar referensi, dengan detail lebih halus dan teks lebih bersih dibanding versi 2.1. Harganya sekitar satu setengah kali Nano Banana 2.1, yang tetap jadi pilihan hemat untuk edit cepat. Penyaringan konten arus utama dari Google berlaku.",
+        happywan:
+          "HappyWan dari Alibaba adalah penerus serbabisa Wan 3.0. Membuat klip 2 sampai 45 detik dengan audio bawaan, resolusi 480p hingga 1080p, dari teks atau bingkai awal. Biaya per detiknya lebih murah dari Wan 3.0. Cocok untuk klip panjang berbiaya hemat. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+        flux31Video:
+          "FLUX 3.1 Video dari Black Forest Labs membuat klip 5 sampai 20 detik bersuara dari teks atau bingkai awal, dengan resolusi 720p hingga 4K. Biaya per detiknya lebih murah dari Flux 3 Video yang digantikannya. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit. Untuk klip panjang berbiaya hemat, pilih HappyWan.",
         deepseekV41Flash:
           "Model cepat DeepSeek kini bisa membaca gambar. Andal untuk pemrograman dan analisis dengan biaya nyaris nol, paling murah di katalog. Bisa memanggil alat, dengan konteks 1M dan penyaringan konten yang lebih ringan. Penalarannya terbatas untuk masalah rumit. Pilih DeepSeek V4 Pro untuk masalah sulit, atau DeepSeek V4.1 Flash Uncensored untuk jawaban tanpa penolakan.",
         qwen38Flash:
@@ -1991,7 +2001,7 @@ export const translations: typeof enTranslations = {
         seedance2Mini:
           "Seedance 2.0 versi hemat. Membuat video dari teks atau gambar, dengan durasi 4 sampai 15 detik pada 480p atau 720p. Mendukung audio bawaan dan kontrol bingkai awal serta akhir. Per detiknya lebih murah dari Seedance 2.0 Fast. Cocok untuk draf dan klip media sosial. Pilih Seedance 2.0 jika perlu 4K. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance25Flash:
-          "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sekitar separuh Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
+          "Seedance 2.5 Flash adalah varian cepat Seedance 2.5 dari ByteDance. Membuat video dari teks atau gambar, dengan durasi 4 sampai 30 detik pada 480p atau 720p dan audio bawaan. Harganya sedikit lebih murah dari Seedance 2.5 versi penuh pada kedua resolusi. Cocok untuk klip panjang berbiaya hemat. Berjalan secara anonim lewat Venice.ai. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         seedance25Uncensored:
           "Seedance 2.5 dari ByteDance tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik, 480p atau 720p, tanpa suara. Menampilkan ketelanjangan dan adegan sensual yang ditolak Seedance 2.5 biasa. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan pemeriksaan output milik ByteDance masih menghentikan sebagian klip; klip yang dihentikan tidak ditagih. Kelas tanpa sensor, khusus 18+.",
         seedance25FlashUncensored:

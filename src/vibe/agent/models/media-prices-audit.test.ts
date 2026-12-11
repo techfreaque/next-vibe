@@ -33,12 +33,12 @@ describe("audited media prices (2026-12-03)", () => {
     ) {
       return;
     }
-    // POST https://api.venice.ai/api/v1/video/quote (2026-12-06):
-    // 10s default/720p = $1.23 -> 12.3 cr/s; 10s 480p = $0.55 -> 5.5 cr/s.
-    expect(venice.creditCostPerSecond).toBe(12.3);
+    // POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
+    // 10s default/720p = $1.89 -> 18.9 cr/s; 10s 480p = $0.84 -> 8.4 cr/s.
+    expect(venice.creditCostPerSecond).toBe(18.9);
     expect(venice.pricingByResolution).toEqual({
-      "480p": 5.5,
-      "720p": 12.3,
+      "480p": 8.4,
+      "720p": 18.9,
     });
   });
 

@@ -84,6 +84,8 @@ export enum ImageGenModelId {
   FIRERED_IMAGE_EDIT = "firered-image-edit",
   // AI/ML API uncensored image model (added 2026-12-06)
   SEEDREAM_5_5_UNCENSORED = "seedream-5.5-uncensored",
+  // Media refresh 2026-12-11
+  NANO_BANANA_3 = "nano-banana-3",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   GEMINI_3_1_FLASH_IMAGE_PREVIEW = "gemini-3.1-flash-image-preview",
   GEMINI_3_PRO_IMAGE_PREVIEW = "gemini-3-pro-image-preview",
@@ -1358,6 +1360,48 @@ export const imageGenModelDefinitions: Record<
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      streaming: false,
+    },
+  },
+  [ImageGenModelId.NANO_BANANA_3]: {
+    // Google's Nano Banana 3 (2026-12-08), successor of Nano Banana 2.1.
+    // OpenRouter refuses Google models for this account since 2026-12-08, so
+    // AI/ML API serves it (Venice lists it at $0.13 per 1K image). Text or a
+    // reference image in (edit). Billing uses AI/ML API's usd_spent.
+    // Smoke OK 2026-12-11: 1K 1:1, meta.usage.usd_spent $0.0370185.
+    name: "Nano Banana 3",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "google",
+    description: "chat.models.descriptions.nanoBanana3",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "image",
+    inputs: ["text", "image"], // updated: 2026-12-11 from aimlapi.com
+    outputs: ["image"], // updated: 2026-12-11 from aimlapi.com
+    providers: [
+      {
+        id: ImageGenModelId.NANO_BANANA_3,
+        apiProvider: ApiProvider.AIMLAPI,
+        providerModel: "google/gemini-nano-banana-3",
+        // Hand-kept: AI/ML API's /v1/models lists no price. Real
+        // meta.usage.usd_spent of a 1K 1:1 image, 2026-12-11: $0.0370185.
+        creditCostPerImage: 3.71,
+        // Ratios every Gemini image model on AI/ML API accepts.
+        supportedAspectRatios: ["1:1", "16:9", "9:16", "4:3", "3:4"],
+        supportedSizes: [],
+        supportedQualities: [],
+      },
+    ],
+    utilities: [
+      ModelUtility.IMAGE_GEN,
+      ModelUtility.CREATIVE,
+      ModelUtility.SMART,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
     features: {
       ...defaultFeatures,
       streaming: false,

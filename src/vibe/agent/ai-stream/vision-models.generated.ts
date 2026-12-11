@@ -112,6 +112,7 @@ export enum ImageVisionModelId {
   GLM_5_4 = "glm-5.4",
   MINIMAX_M4 = "minimax-m4",
   QWEN_4_35B = "qwen-4-35b",
+  META_MUSE_EMBER_1_1 = "meta-muse-ember-1.1",
 }
 
 export enum VideoVisionModelId {

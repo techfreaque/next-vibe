@@ -81,6 +81,9 @@ export enum VideoGenModelId {
   // AI/ML API uncensored video 2026-12-06
   SEEDANCE_2_5_UNCENSORED = "seedance-2-5-uncensored",
   SEEDANCE_2_5_FLASH_UNCENSORED = "seedance-2-5-flash-uncensored",
+  // Media refresh 2026-12-11
+  HAPPYWAN = "happywan",
+  FLUX_3_1_VIDEO = "flux-3-1-video",
   // BEGIN:llm-generated - do not edit manually, updated by price updater
   // END:llm-generated
 }
@@ -2394,6 +2397,103 @@ export const videoGenModelDefinitions: Record<
         supportedSizes: [],
       },
     ],
+    // LEGACY 2026-12-11: superseded by FLUX 3.1 Video (30% cheaper per second).
+    utilities: [
+      ModelUtility.LEGACY,
+      ModelUtility.VIDEO_GEN,
+      ModelUtility.CREATIVE,
+    ],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
+  [VideoGenModelId.FLUX_3_1_VIDEO]: {
+    // Black Forest Labs' FLUX 3.1 Video (2026-12-09), successor of Flux 3
+    // Video at 30% less per second. OpenRouter bills by quality; our requests
+    // send none, so the rows carry the high-quality SKUs (720p $0.12/s,
+    // 1080p $0.22/s, 2K $0.28/s, 4K $0.41/s). First frame only. Venice
+    // (720p $0.132/s, 1080p $0.242/s, quotes 2026-12-11) is the failover.
+    name: "FLUX 3.1 Video",
+    commercialUse: commercialUse.allowed(CommercialUseReason.PROVIDER_TERMS),
+    by: "blackForestLabs",
+    description: "chat.models.descriptions.flux31Video",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"], // updated: 2026-12-11 from video-gen-provider-routes
+    outputs: ["video"], // updated: 2026-12-11 from openrouter.ai
+    providers: [
+      {
+        id: VideoGenModelId.FLUX_3_1_VIDEO,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "black-forest-labs/flux-3-1-video",
+        creditCostPerSecond: 12, // updated: 2026-12-11 from openrouter.ai ($0.12/s high quality 720p)
+        pricingByResolution: { "720p": 12, "1080p": 22, "2K": 28, "4K": 41 }, // updated: 2026-12-11 from openrouter.ai (high quality)
+        generateAudio: true, // updated: 2026-12-11 from openrouter.ai
+        supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from openrouter.ai
+        supportedResolutions: ["720p", "1080p", "2K", "4K"], // updated: 2026-12-11 from openrouter.ai
+        supportedSizes: [],
+        supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], // updated: 2026-12-11 from openrouter.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 5, // updated: 2026-12-11 from openrouter.ai
+        maxDurationSeconds: 20, // updated: 2026-12-11 from openrouter.ai
+        supportedDurations: [
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+        ], // updated: 2026-12-11 from openrouter.ai
+      },
+      {
+        id: VideoGenModelId.FLUX_3_1_VIDEO,
+        apiProvider: ApiProvider.VENICE_AI,
+        // Text-to-video id; the provider swaps in flux-3-1-image-to-video
+        // when a seed image is sent.
+        providerModel: "flux-3-1-text-to-video",
+        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
+        // 10 s at 720p $1.32, 1080p $2.42.
+        creditCostPerSecond: 13.2, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        pricingByResolution: { "720p": 13.2, "1080p": 24.2 }, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        generateAudio: true, // updated: 2026-12-11 from venice.ai
+        supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from venice.ai
+        supportedResolutions: ["720p", "1080p"], // updated: 2026-12-11 from venice.ai
+        supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], // updated: 2026-12-11 from venice.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 5, // updated: 2026-12-11 from venice.ai
+        maxDurationSeconds: 20, // updated: 2026-12-11 from venice.ai
+        supportedDurations: [
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+        ], // updated: 2026-12-11 from venice.ai
+      },
+    ],
     utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
@@ -2740,6 +2840,153 @@ export const videoGenModelDefinitions: Record<
     content: ContentLevel.OPEN,
     features: { ...defaultFeatures, streaming: false },
   },
+  [VideoGenModelId.HAPPYWAN]: {
+    // Alibaba's HappyWan (2026-12-07), the all-in-one successor of Wan 3.0:
+    // same per-second price on OpenRouter, clips up to 45 s, first and last
+    // frame. Venice is cheaper (quotes 2026-12-11: 480p $0.0455/s, 720p
+    // $0.091/s, 1080p $0.182/s) and sorts first; OpenRouter is the failover.
+    name: "HappyWan",
+    commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
+    by: "alibaba",
+    description: "chat.models.descriptions.happywan",
+    parameterCount: undefined,
+    contextWindow: 0,
+    icon: "video",
+    inputs: ["text", "image"], // updated: 2026-12-11 from video-gen-provider-routes
+    outputs: ["video"], // updated: 2026-12-11 from openrouter.ai
+    providers: [
+      {
+        id: VideoGenModelId.HAPPYWAN,
+        apiProvider: ApiProvider.VENICE_AI,
+        // Text-to-video id; the provider swaps in happywan-image-to-video
+        // when a seed image is sent.
+        providerModel: "happywan-text-to-video",
+        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
+        // 10 s at 480p $0.45, 720p $0.91, 1080p $1.82; 720p is the default.
+        creditCostPerSecond: 9.1, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        generateAudio: true, // updated: 2026-12-11 from venice.ai
+        supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from venice.ai
+        supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-11 from venice.ai
+        supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], // updated: 2026-12-11 from venice.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 2, // updated: 2026-12-11 from venice.ai
+        maxDurationSeconds: 45, // updated: 2026-12-11 from venice.ai
+        supportedDurations: [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+        ], // updated: 2026-12-11 from venice.ai
+      },
+      {
+        id: VideoGenModelId.HAPPYWAN,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "alibaba/happywan",
+        creditCostPerSecond: 10, // updated: 2026-12-11 from openrouter.ai ($0.10/s 720p)
+        pricingByResolution: { "480p": 5, "720p": 10, "1080p": 20 }, // updated: 2026-12-11 from openrouter.ai
+        generateAudio: true, // updated: 2026-12-11 from openrouter.ai
+        supportedFrameImages: ["first_frame", "last_frame"], // updated: 2026-12-11 from openrouter.ai
+        supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-11 from openrouter.ai
+        supportedSizes: [],
+        supportedAspectRatios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"], // updated: 2026-12-11 from openrouter.ai
+        defaultDurationSeconds: 5,
+        minDurationSeconds: 2, // updated: 2026-12-11 from openrouter.ai
+        maxDurationSeconds: 45, // updated: 2026-12-11 from openrouter.ai
+        supportedDurations: [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+        ], // updated: 2026-12-11 from openrouter.ai
+      },
+    ],
+    utilities: [ModelUtility.VIDEO_GEN, ModelUtility.CREATIVE],
+    supportsTools: false,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, streaming: false },
+  },
 
   [VideoGenModelId.SEEDANCE_2_MINI]: {
     name: "Seedance 2.0 Mini",
@@ -2838,12 +3085,12 @@ export const videoGenModelDefinitions: Record<
         // seedance-2-5-flash-image-to-video-basic when a seed image is sent
         // (same price, https://api.venice.ai/api/v1/video/quote 2026-12-03).
         providerModel: "seedance-2-5-flash-text-to-video-basic",
-        // Venice bills linearly per second, audio on or off: 480p $0.055/s
-        // (10s quote $0.55), 720p $0.123/s (10s quote $1.23; 720p is Venice's
-        // default when no resolution is sent).
-        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-06).
-        creditCostPerSecond: 12.3, // updated: 2026-12-06 from https://api.venice.ai/api/v1/video/quote
-        pricingByResolution: { "480p": 5.5, "720p": 12.3 }, // updated: 2026-12-06 from https://api.venice.ai/api/v1/video/quote
+        // Venice bills linearly per second, audio on or off: 480p $0.084/s
+        // (10s quote $0.84), 720p $0.189/s (10s quote $1.89; 720p is Venice's
+        // default when no resolution is sent). Raised from $0.055 / $0.123.
+        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-11).
+        creditCostPerSecond: 18.9, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        pricingByResolution: { "480p": 8.4, "720p": 18.9 }, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
         generateAudio: true, // updated: 2026-11-17 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-11-17 from venice.ai
         supportedResolutions: ["480p", "720p"], // updated: 2026-11-17 from venice.ai

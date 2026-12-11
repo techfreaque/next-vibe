@@ -85,6 +85,10 @@ export const VIDEO_PROMPT_LIMITS: Readonly<
   [VideoGenModelId.HAPPYHORSE_1_1]: DEFAULT,
   [VideoGenModelId.HAPPYHORSE_1_0]: DEFAULT,
   [VideoGenModelId.FLUX_3_VIDEO]: DEFAULT,
+  // Venice lists flux-3-1 video routes without a limit.
+  [VideoGenModelId.FLUX_3_1_VIDEO]: DEFAULT,
+  // Venice catalog: happywan routes, 25,000.
+  [VideoGenModelId.HAPPYWAN]: { maxChars: 25000 },
 };
 
 /** The video endpoint's schema cap: the longest prompt any model takes. */

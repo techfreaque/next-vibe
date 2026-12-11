@@ -167,7 +167,7 @@ export const researchAgentSkill: Skill = {
       weakness: "skills.researchAgent.variantInfo.grok.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.META_MUSE_EMBER,
+        manualModelId: ChatModelId.META_MUSE_EMBER_1_1,
         intelligenceRange: {
           min: IntelligenceLevel.SMART,
           max: IntelligenceLevel.SMART,

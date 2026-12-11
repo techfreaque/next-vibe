@@ -80,7 +80,6 @@ const availability: providers.AgentEnvAvailability = {
 const videosWithoutPublicDetail = [
   VideoGenModelId.HAILUO_3,
   VideoGenModelId.HAILUO_3_MAX,
-  VideoGenModelId.FLUX_3_VIDEO,
 ];
 
 function modelLinks(html: string): string[] {

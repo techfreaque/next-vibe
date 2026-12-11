@@ -97,7 +97,7 @@ describe("media prompt limit tables", () => {
 
   it("caps every prompt schema (tools and /v1 API) at the longest model limit", () => {
     expect(IMAGE_PROMPT_MAX_CHARS).toBe(32768);
-    expect(VIDEO_PROMPT_MAX_CHARS).toBe(20000);
+    expect(VIDEO_PROMPT_MAX_CHARS).toBe(25000);
     expect(MUSIC_PROMPT_MAX_CHARS).toBe(4100);
     const caps = [
       [imageDefinition.POST.fields.children.prompt.schema, IMAGE_PROMPT_MAX_CHARS],
@@ -146,6 +146,7 @@ describe("media prompt limit tables", () => {
       [VideoGenModelId.SEEDANCE_2_5_UNCENSORED, 15000],
       [VideoGenModelId.SEEDANCE_2_FAST, 3500],
       [VideoGenModelId.WAN_3_0, 20000],
+      [VideoGenModelId.HAPPYWAN, 25000],
       [VideoGenModelId.KLING_3_0_T2V, 2500],
       [VideoGenModelId.RUNWAY_GEN_4_5, 1000],
       [VideoGenModelId.GROK_IMAGINE_VIDEO_1_5, 4096],

@@ -62,6 +62,8 @@ export const IMAGE_PROMPT_LIMITS: Readonly<
   [ImageGenModelId.SEEDREAM_5_5]: SEEDREAM,
   // AI/ML API sets no cap of its own; Seedream 5.5 takes 10,000.
   [ImageGenModelId.SEEDREAM_5_5_UNCENSORED]: SEEDREAM,
+  // Venice catalog: nano-banana-3 32,768 (routed via AI/ML API).
+  [ImageGenModelId.NANO_BANANA_3]: GEMINI_IMAGE,
   // Runway Gen-4 Image via ModelsLab.
   [ImageGenModelId.GEN4_T2I_TURBO]: RUNWAY,
   [ImageGenModelId.GEN4_IMAGE]: RUNWAY,

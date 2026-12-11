@@ -182,14 +182,18 @@ function parseRawPricingSkus(
   }
 
   // cents_per_video_output_second_<resolution> / cents_per_second_output_<resolution>
-  // → ÷100 for $/s (cents_per_second_video_continuation_* is a different mode)
+  // → ÷100 for $/s (cents_per_second_video_continuation_* is a different mode).
+  // Quality-split SKUs (FLUX 3.1 Video: cents_per_second_output_high_720p /
+  // _low_720p) fold into their resolution at the higher rate: our requests
+  // send no quality, so never bill below what the default may cost.
   const centsSku: Record<string, number> = {};
   for (const [k, val] of Object.entries(skus)) {
     const m =
-      /^cents_per_video_output_second_(\w+)$/.exec(k) ??
-      /^cents_per_second_output_(\w+)$/.exec(k);
+      /^cents_per_video_output_second_(?:(?:low|high)_)?(\w+)$/.exec(k) ??
+      /^cents_per_second_output_(?:(?:low|high)_)?(\w+)$/.exec(k);
     if (m?.[1]) {
-      centsSku[m[1]] = parseFloat(val) / 100;
+      const usd = parseFloat(val) / 100;
+      centsSku[m[1]] = Math.max(centsSku[m[1]] ?? 0, usd);
     }
   }
   if (Object.keys(centsSku).length > 0) {

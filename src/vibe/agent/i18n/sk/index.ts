@@ -1904,6 +1904,16 @@ export const translations: typeof enTranslations = {
           "Malý Qwen 4 od Alibaby: 35B parametrov, z toho 3B aktívnych, postavený rovnako ako Qwen 4 Max. Číta text, obrázky aj videá, programuje, volá nástroje a má kontext 1 milión tokenov. Patrí k najlacnejším modelom v katalógu a má miernejšie filtre. Uprednostňuje rýchlosť pred hĺbkou, ťažké úlohy zvládne Qwen 4 Max.",
         qwen435bUncensored:
           "Malý Qwen 4 s odmietaním odstráneným abliteráciou: 35B model od Alibaby, mierne upravený, aby sa nevyhýbal odpovediam. Rýchly a lacný na chat, tvorivé písanie a programovanie, volá nástroje. Pracuje len s textom a má kontext 262 tisíc tokenov. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM.",
+        metaMuseEmber11:
+          "Muse Ember 1.1 od Meta je novšia a lacnejšia verzia najmenšieho modelu Muse. Je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text a obrázky, pred odpoveďou vždy uvažuje, volá nástroje a má kontext 1 milión tokenov s miernejšími filtrami než bežní poskytovatelia. Stojí menej ako Muse Ember, ktorý nahrádza. Slabšie zvláda náročné programovanie a hlboké uvažovanie, na to je Meta Muse Spark 1.3.",
+        amazonErgo1Uncensored:
+          "Ergo 1.0 od Amazonu s odmietaním odstráneným abliteráciou: upravené je iba odmietanie, experti zostali Amazonu. Programovanie, analýza a dlhá práca agentov bez kázania. Vždy uvažuje, volá nástroje a má kontext 1 milión tokenov. Pracuje len s textom. Pri politike zachováva pohľad základného modelu. Názory mimo hlavného prúdu ponúka UncensoredLM.",
+        nanoBanana3:
+          "Nano Banana 3 od Googlu je najnovší Nano Banana. Vytvára obrázky z textu alebo upravuje referenčný obrázok, s jemnejšími detailmi a čistejším textom než verzia 2.1. Stojí približne jeden a pol násobok ceny Nano Banana 2.1, ktorý zostáva lacnejšou voľbou na rýchle úpravy. Používa bežné filtre Googlu.",
+        happywan:
+          "HappyWan od Alibaby je všestranný nástupca Wan 3.0. Vytvára klipy od 2 do 45 sekúnd so zvukom v rozlíšení od 480p do 1080p, z textu alebo z prvého záberu. Sekunda stojí menej ako pri Wan 3.0. Hodí sa na lacné dlhé zábery. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+        flux31Video:
+          "FLUX 3.1 Video od Black Forest Labs vytvára z textu alebo prvého záberu klipy od 5 do 20 sekúnd so zvukom, v rozlíšení od 720p až po 4K. Sekunda stojí menej ako pri Flux 3 Video, ktorý nahrádza. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje. Na lacné dlhé zábery je HappyWan.",
         deepseekV41Flash:
           "Rýchly DeepSeek teraz spracúva obrázky. Zvláda náročné programovanie a analýzu za najnižšiu cenu v katalógu. Volá nástroje, má kontext 1 milión tokenov a miernejšie filtre. Na dôkladné uvažovanie je vhodnejší DeepSeek V4 Pro. Na odpovede bez odmietania vyberte DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1983,7 +1993,7 @@ export const translations: typeof enTranslations = {
         seedance2Mini:
           "Úsporný Seedance 2.0 tvorí z textu alebo obrázka klipy od 4 do 15 sekúnd so zvukom v 480p alebo 720p. Umožňuje určiť prvý aj posledný záber. Sekunda stojí menej než pri Seedance 2.0 Fast. Hodí sa na návrhy a klipy na sociálne siete. Pre 4K použite Seedance 2.0. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Flash:
-          "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí približne polovicu ceny plného Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
+          "Seedance 2.5 Flash od ByteDance je rýchly variant Seedance 2.5. Z textu alebo obrázka tvorí videá od 4 do 30 sekúnd so zvukom v 480p alebo 720p. V oboch rozlíšeniach stojí o niečo menej ako plný Seedance 2.5. Umožňuje robiť dlhé zábery lacnejšie. Beží anonymizovane cez Venice.ai. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         seedance25Uncensored:
           "Seedance 2.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p alebo 720p, bez zvuku. Ukáže nahotu a zmyselné scény, ktoré bežný Seedance 2.5 odmietne. Explicitný sex vychádza zjemnený a vlastná kontrola ByteDance stále zastaví niektoré klipy; za zastavený klip neplatíte. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedance25FlashUncensored:

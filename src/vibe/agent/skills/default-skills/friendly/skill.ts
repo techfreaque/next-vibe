@@ -43,7 +43,7 @@ export const friendlySkill: Skill = {
       weakness: "skills.friendly.variantInfo.fast.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.META_MUSE_EMBER,
+        manualModelId: ChatModelId.META_MUSE_EMBER_1_1,
         intelligenceRange: {
           min: IntelligenceLevel.QUICK,
           max: IntelligenceLevel.QUICK,

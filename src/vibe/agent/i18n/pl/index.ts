@@ -1877,6 +1877,16 @@ export const translations: typeof enTranslations = {
           "Mały Qwen 4 od Alibaby: 35B parametrów, 3B aktywnych, zbudowany jak Qwen 4 Max. Czyta tekst, obrazy i wideo, programuje, wywołuje narzędzia, kontekst 1M. Jeden z najtańszych modeli w katalogu, z łagodniejszymi filtrami. Stawia na szybkość, nie głębię: trudne problemy bierze Qwen 4 Max.",
         qwen435bUncensored:
           "Mały Qwen 4 z usuniętymi odmowami (abliterowany): model 35B od Alibaby, lekko zmieniony, żeby nie wykręcał się od odpowiedzi. Szybki i tani do czatu, pisania i kodu, wywołuje narzędzia. Tylko tekst, kontekst 262K. Odmowy usunięte, światopogląd nietknięty. Po poglądy polityczne pod prąd mainstreamu weź UncensoredLM.",
+        metaMuseEmber11:
+          "Muse Ember 1.1 od Meta: nowsza i tańsza wersja najmniejszego Muse. Zrobiony do pracy, którą agenci powtarzają cały dzień: wywołania narzędzi, routing, wyciąganie danych i szybki czat. Czyta tekst i obrazy, zawsze najpierw rozumuje, wywołuje narzędzia, 1M kontekstu, luźniejsze filtry niż u głównych laboratoriów. Kosztuje mniej niż Muse Ember, którego zastępuje. Płytki w trudnym kodzie i głębokim rozumowaniu: Meta Muse Spark 1.3 sięga głębiej.",
+        amazonErgo1Uncensored:
+          "Ergo 1.0 od Amazona z usuniętymi odmowami (abliterowany): wycięto tylko odruch odmawiania, eksperci zostali Amazona. Kod, analiza i długie zadania agentowe bez pouczania. Zawsze rozumuje, wywołuje narzędzia, 1M kontekstu. Tylko tekst. Odmowy usunięte, światopogląd nietknięty. Po poglądy polityczne pod prąd mainstreamu weź UncensoredLM.",
+        nanoBanana3:
+          "Nano Banana 3 od Google, najnowszy Nano Banana. Tworzy obrazy z tekstu albo edytuje obraz referencyjny, z drobniejszymi detalami i czystszym tekstem na obrazie niż 2.1. Kosztuje mniej więcej półtora raza tyle co Nano Banana 2.1, który zostaje tańszym wyborem do szybkich edycji. Filtry mainstreamowe Google.",
+        happywan:
+          "HappyWan od Alibaby, wszechstronny następca Wan 3.0. Klipy od 2 do 45 sekund z własnym dźwiękiem, od 480p do 1080p, z tekstu albo z pierwszej klatki. Sekunda kosztuje mniej niż w Wan 3.0. Długie ujęcia przy małym budżecie. Poziom otwarty, bez treści dosłownych.",
+        flux31Video:
+          "FLUX 3.1 Video od Black Forest Labs. Na wejściu tekst albo pierwsza klatka, na wyjściu klipy od 5 do 20 sekund z dźwiękiem, od 720p do 4K. Sekunda kosztuje mniej niż w Flux 3 Video, który zastępuje. Poziom otwarty, bez treści dosłownych. Długie ujęcia przy małym budżecie da HappyWan.",
         deepseekV41Flash:
           "Szybki model DeepSeek, teraz także z rozumieniem obrazów. Poważne kodowanie i analiza prawie za darmo: najtańszy model w katalogu. Wywołuje narzędzia, 1M kontekstu, luźniejsze filtry. Nie myśli głęboko. Do trudnych problemów weź DeepSeek V4 Pro, a bez odmów DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -1956,7 +1966,7 @@ export const translations: typeof enTranslations = {
         seedance2Mini:
           "Budżetowy Seedance 2.0. Tekst albo obraz na wideo, od 4 do 15 sekund, natywny dźwięk, kontrola pierwszej i ostatniej klatki, w 480p albo 720p. Sekunda wychodzi taniej niż w Seedance 2.0 Fast. Dobry do szkiców i klipów na social media; gdy potrzebujesz 4K, masz Seedance 2.0. Poziom open, bez treści dosadnych.",
         seedance25Flash:
-          "Seedance 2.5 Flash od ByteDance, szybka wersja Seedance 2.5. Tekst albo obraz na wideo, od 4 do 30 sekund, natywny dźwięk, w 480p albo 720p. W obu rozdzielczościach mniej więcej o połowę taniej niż pełny Seedance 2.5. Długie ujęcia za mniej. Działa anonimowo przez Venice.ai. Poziom open, bez treści dosadnych.",
+          "Seedance 2.5 Flash od ByteDance, szybka wersja Seedance 2.5. Tekst albo obraz na wideo, od 4 do 30 sekund, natywny dźwięk, w 480p albo 720p. W obu rozdzielczościach trochę taniej niż pełny Seedance 2.5. Długie ujęcia za mniej. Działa anonimowo przez Venice.ai. Poziom open, bez treści dosadnych.",
         seedance25Uncensored:
           "Seedance 2.5 od ByteDance bez typowego filtra, udostępniany przez AI/ML API. Tekst na wideo, od 4 do 30 sekund, 480p albo 720p, bez dźwięku. Pokazuje nagość i zmysłowe sceny, których zwykły Seedance 2.5 odmawia. Dosadny seks wychodzi złagodzony, a własna kontrola ByteDance nadal zatrzymuje część klipów; za zatrzymany klip nie płacisz. Poziom uncensored, tylko od 18 lat.",
         seedance25FlashUncensored:

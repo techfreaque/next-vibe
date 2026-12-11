@@ -1897,6 +1897,16 @@ export const translations = {
           "Alibaba's small Qwen 4: 35B total, 3B active, built like Qwen 4 Max. Reads text, images and video, codes, calls tools, 1M context. One of the cheapest models in the catalog, with lighter filters. Trades depth for speed: Qwen 4 Max takes the hard problems.",
         qwen435bUncensored:
           "The small Qwen 4 with its refusals removed (abliterated): Alibaba's 35B model, slightly changed so it doesn't dodge. Fast and cheap for chat, creative writing and code, calls tools. Text only, 262K context. Refusals removed, worldview untouched. For political takes against the mainstream, take UncensoredLM.",
+        metaMuseEmber11:
+          "Meta's Muse Ember 1.1, the newer and cheaper take on its smallest Muse. Built for the work agents repeat all day: tool calls, routing, data extraction and quick chat. Reads text and images, always reasons first, calls tools, 1M context, lighter filters than the mainstream labs. Costs less than Muse Ember, which it replaces. Shallow on hard coding and deep reasoning: Meta Muse Spark 1.3 goes deeper.",
+        amazonErgo1Uncensored:
+          "Amazon's Ergo 1.0 with its refusals removed (abliterated): only the refusal behavior is edited out, the experts stay Amazon's. Coding, analysis and long agent runs without lectures. Always reasons, calls tools, 1M context. Text only. Refusals removed, worldview untouched. For political takes against the mainstream, take UncensoredLM.",
+        nanoBanana3:
+          "Google's Nano Banana 3, the newest Nano Banana. Generates from text or edits a reference image, with finer detail and cleaner text in images than 2.1. About one and a half times the price of Nano Banana 2.1, which stays the cheaper pick for quick edits. Mainstream: Google's filters apply.",
+        happywan:
+          "Alibaba's HappyWan, the all-in-one follow-up to Wan 3.0. Clips from 2 to 45 seconds with native audio, 480p to 1080p, from text or a first frame. Costs less per second than Wan 3.0. Long takes on a budget. Open tier, not explicit.",
+        flux31Video:
+          "Black Forest Labs' FLUX 3.1 Video. Text or a first frame in, 5 to 20 second clips with sound, from 720p up to 4K. Costs less per second than Flux 3 Video, which it replaces. Open tier, not explicit. For long takes on a budget, use HappyWan.",
         deepseekV41Flash:
           "DeepSeek's fast model, now with vision. Serious coding and analysis for almost nothing: the cheapest model in the catalog. Calls tools, 1M context, lighter filters. Not a deep reasoner. Step up to DeepSeek V4 Pro for hard problems, or pick DeepSeek V4.1 Flash Uncensored for no refusals.",
         qwen38Flash:
@@ -1976,7 +1986,7 @@ export const translations = {
         seedance2Mini:
           "The budget Seedance 2.0. Text or image to video, 4 to 15 seconds, native audio, first and last frame control, at 480p or 720p. Cheaper per second than Seedance 2.0 Fast. Good for drafts and social clips; Seedance 2.0 reaches 4K when you need it. Open tier, not explicit.",
         seedance25Flash:
-          "ByteDance's Seedance 2.5 Flash, the fast Seedance 2.5. Text or image to video, 4 to 30 seconds, native audio, at 480p or 720p. About half the price of full Seedance 2.5 at both resolutions. Long takes for less. Runs on Venice.ai, anonymized. Open tier, not explicit.",
+          "ByteDance's Seedance 2.5 Flash, the fast Seedance 2.5. Text or image to video, 4 to 30 seconds, native audio, at 480p or 720p. A little cheaper than full Seedance 2.5 at both resolutions. Long takes for less. Runs on Venice.ai, anonymized. Open tier, not explicit.",
         seedance25Uncensored:
           "ByteDance's Seedance 2.5 without the mainstream filter, served by AI/ML API. Text to video, 4 to 30 seconds, 480p or 720p, no sound. Renders nudity and sensual scenes that regular Seedance 2.5 refuses. Explicit sex acts come out softened, and ByteDance's own output check still stops some clips; a stopped clip costs nothing. Uncensored tier, 18+ only.",
         seedance25FlashUncensored:

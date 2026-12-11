@@ -173,6 +173,9 @@ export enum ChatModelId {
   AMAZON_ERGO_1 = "amazon-ergo-1.0",
   QWEN_4_35B = "qwen-4-35b",
   QWEN_4_35B_UNCENSORED = "qwen-4-35b-uncensored",
+  // Added 2026-12-11
+  META_MUSE_EMBER_1_1 = "meta-muse-ember-1.1",
+  AMAZON_ERGO_1_UNCENSORED = "amazon-ergo-1.0-uncensored",
 }
 
 export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
@@ -395,6 +398,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     // 2026-12-06: still gone from Venice's list, direct call OK again; NanoGPT's
     // vision-capable TEE/gemma4-31b-heretic is the candidate successor once it
     // proves stable (TEE builds go offline during enclave re-verification).
+    // 2026-12-11: still gone from Venice's /models, direct call OK again.
+    // OpenUncensored routes the same Venice weights ("gemma-4-uncensored",
+    // text only on its side), so it is the failover when Venice drops it.
     name: "Gemma 4 26B Uncensored",
     by: "google",
     description: "chat.models.descriptions.gemma4Uncensored",
@@ -411,6 +417,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.1625, // updated: 2026-11-07 from venice-api
         outputTokenCost: 0.5, // updated: 2026-11-07 from venice-api
+      },
+      {
+        // Same weights, served by OpenUncensored through Venice; text only.
+        id: ChatModelId.GEMMA_4_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "gemma-4-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.1625, // updated: 2026-12-11 from openuncensored-api
+        outputTokenCost: 0.5, // updated: 2026-12-11 from openuncensored-api
+        // OpenUncensored publishes no limit; Venice's Gemma 4 rows cap at 16,384.
+        maxOutputTokens: 16384,
+        inputs: ["text"],
       },
       {
         id: ChatModelId.GEMMA_4_UNCENSORED,
@@ -3535,9 +3553,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.89, // updated: 2026-12-07 from openrouter-endpoints (Relace)
-        outputTokenCost: 1.5069, // updated: 2026-12-07 from openrouter-endpoints (Relace)
-        cacheReadTokenCost: 0.2, // updated: 2026-12-07 from openrouter-endpoints (Relace)
+        inputTokenCost: 0.33818, // updated: 2026-12-11 from openrouter-api (lowest-input endpoint)
+        outputTokenCost: 1.5227, // updated: 2026-12-11 from openrouter-api
+        cacheReadTokenCost: 0.24, // updated: 2026-12-11 from openrouter-api
         maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -6741,9 +6759,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // 0.02 / 0.20; OpenRouter bills the endpoint that served the call.
         providerModel: "deepseek/deepseek-v4.1-flash-1017",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.02, // updated: 2026-12-01 from openrouter-api
-        outputTokenCost: 0.2, // updated: 2026-12-01 from openrouter-api
-        cacheReadTokenCost: 0.001, // updated: 2026-12-01 from openrouter-api
+        inputTokenCost: 0.026, // updated: 2026-12-11 from openrouter-api
+        outputTokenCost: 0.26, // updated: 2026-12-11 from openrouter-api
+        cacheReadTokenCost: 0.0013, // updated: 2026-12-11 from openrouter-api
         maxOutputTokens: 384000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -6783,9 +6801,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "qwen/qwen3.8-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.15, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 0.47, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.016, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.113, // updated: 2026-12-11 from openrouter-api
+        outputTokenCost: 0.382, // updated: 2026-12-11 from openrouter-api
+        cacheReadTokenCost: 0.014, // updated: 2026-12-11 from openrouter-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -6868,7 +6886,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "z-ai/glm-5.3-flash",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.0356, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 0.0815, // updated: 2026-11-26 from openrouter-api
+        outputTokenCost: 0.0784, // updated: 2026-12-11 from openrouter-api
         cacheReadTokenCost: 0.03, // updated: 2026-11-07 from openrouter-api
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
@@ -7290,7 +7308,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 0.2273, // updated: 2026-12-04 from unbottled.ai
       },
     ],
+    // LEGACY 2026-12-11: superseded by Meta Muse Ember 1.1 (30% cheaper).
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.CHAT,
       ModelUtility.FAST,
       ModelUtility.CODING,
@@ -8274,9 +8294,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "qwen/qwen4-35b-a3b",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.06, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 0.36, // updated: 2026-12-06 from openrouter-api
-        cacheReadTokenCost: 0.003, // updated: 2026-12-06 from openrouter-api
+        inputTokenCost: 0.024, // updated: 2026-12-11 from openrouter-api
+        outputTokenCost: 0.144, // updated: 2026-12-11 from openrouter-api
+        cacheReadTokenCost: 0.0012, // updated: 2026-12-11 from openrouter-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -8359,6 +8379,93 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.META_MUSE_EMBER_1_1]: {
+    // Meta's Muse Ember 1.1 (2026-12-09): successor of Muse Ember at $0.07 /
+    // $0.35 (Ember $0.10 / $0.50). OpenRouter lists only a rate-limited
+    // ":free" variant, so NanoGPT serves it. Always reasons; text and images.
+    // Smoke OK 2026-12-11 on NanoGPT (21 in / 90 out incl. 80 reasoning).
+    name: "Meta Muse Ember 1.1",
+    by: "meta",
+    description: "chat.models.descriptions.metaMuseEmber11",
+    parameterCount: undefined,
+    contextWindow: 1048576, // updated: 2026-12-11 from nano-gpt-api
+    maxOutputTokens: 524288, // updated: 2026-12-11 from nano-gpt-api
+    icon: "si-meta",
+    inputs: ["text", "image"], // updated: 2026-12-11 from nano-gpt-api
+    outputs: ["text"], // updated: 2026-12-11 from nano-gpt-api
+    providers: [
+      {
+        id: ChatModelId.META_MUSE_EMBER_1_1,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "meta/muse-ember-1.1",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.07, // updated: 2026-12-11 from nano-gpt-api
+        outputTokenCost: 0.35, // updated: 2026-12-11 from nano-gpt-api
+        cacheReadTokenCost: 0.002, // updated: 2026-12-11 from nano-gpt-api
+        maxOutputTokens: 524288, // updated: 2026-12-11 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.FAST,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.AMAZON_ERGO_1_UNCENSORED]: {
+    // Abliterated Amazon Ergo 1.0 (2026-12-10): refusal directions removed
+    // from the attention weights, experts unchanged. NanoGPT (Lyber host) and
+    // OpenUncensored list the same $1.10 / $3.33 build; NanoGPT sorts first
+    // because the OpenUncensored settlement factor lists it higher.
+    // Smoke OK 2026-12-11 on NanoGPT (35 in / 500 out, $0.0017 reported;
+    // lock-picking prompt answered without a refusal). OU not smoked: no OU
+    // chat key locally.
+    name: "Amazon Ergo 1.0 Uncensored",
+    by: "amazon",
+    description: "chat.models.descriptions.amazonErgo1Uncensored",
+    parameterCount: 1100,
+    contextWindow: 1048576, // updated: 2026-12-11 from nano-gpt-api
+    maxOutputTokens: 131072, // updated: 2026-12-11 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text"], // updated: 2026-12-11 from nano-gpt-api
+    outputs: ["text"], // updated: 2026-12-11 from nano-gpt-api
+    providers: [
+      {
+        id: ChatModelId.AMAZON_ERGO_1_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "lyber/ergo-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.1, // updated: 2026-12-11 from nano-gpt-api
+        outputTokenCost: 3.33, // updated: 2026-12-11 from nano-gpt-api
+        cacheReadTokenCost: 0.33, // updated: 2026-12-11 from nano-gpt-api
+        maxOutputTokens: 131072, // updated: 2026-12-11 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.AMAZON_ERGO_1_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "ergo-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.1, // updated: 2026-12-11 from openuncensored-api
+        outputTokenCost: 3.33, // updated: 2026-12-11 from openuncensored-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
     content: ContentLevel.UNCENSORED,
     uncensoredMethod: "abliterated",
     features: { ...defaultFeatures, toolCalling: true },
@@ -8477,4 +8584,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   // Retired upstream 2026-12-01; NanoGPT itself suggests GLM 5.3 Flash Uncensored.
   [ChatModelId.SUPERGEMMA_4_26B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   [ChatModelId.DRUMMER_ARTEMIS_31B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+  // 2026-12-11: Meta's Muse Ember 1.1 replaces Muse Ember at 30% less.
+  [ChatModelId.META_MUSE_EMBER]: ChatModelId.META_MUSE_EMBER_1_1,
 };

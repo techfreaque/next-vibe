@@ -407,6 +407,9 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.META_MUSE_EMBER]: makeImageVisionOption(
     ImageVisionModelId.META_MUSE_EMBER,
   ),
+  [ImageVisionModelId.META_MUSE_EMBER_1_1]: makeImageVisionOption(
+    ImageVisionModelId.META_MUSE_EMBER_1_1,
+  ),
   [ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
     makeImageVisionOption(
       ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,

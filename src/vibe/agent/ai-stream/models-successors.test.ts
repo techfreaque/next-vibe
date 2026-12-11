@@ -351,7 +351,7 @@ describe("model browser", () => {
       ChatModelId.GEMINI_4_CARBON,
       ChatModelId.GEMINI_4_HYDROGEN,
       ChatModelId.MINIMAX_M3_1_FLASH,
-      ChatModelId.META_MUSE_EMBER,
+      ChatModelId.META_MUSE_EMBER_1_1,
       ChatModelId.GROK_4_7,
       ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
       ChatModelId.GLM_5_3_UNCENSORED,
@@ -365,6 +365,7 @@ describe("model browser", () => {
       ChatModelId.AMAZON_ERGO_1,
       ChatModelId.QWEN_4_35B,
       ChatModelId.QWEN_4_35B_UNCENSORED,
+      ChatModelId.AMAZON_ERGO_1_UNCENSORED,
     ]) {
       expect(names.has(chatModelDefinitions[id].name), id).toBe(true);
     }

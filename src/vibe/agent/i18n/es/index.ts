@@ -1922,6 +1922,16 @@ export const translations: typeof enTranslations = {
           "El Qwen 4 pequeño de Alibaba: 35B en total, 3B activos, con la misma arquitectura que Qwen 4 Max. Lee texto, imágenes y vídeo, programa, usa herramientas, contexto de 1M. Uno de los modelos más baratos del catálogo, con filtros más laxos. Prioriza la velocidad sobre la profundidad: para los problemas difíciles, Qwen 4 Max.",
         qwen435bUncensored:
           "El Qwen 4 pequeño sin rechazos (abliterado): el modelo de 35B de Alibaba, retocado lo justo para que no esquive preguntas. Rápido y barato para chatear, escribir ficción y programar, usa herramientas. Solo texto, contexto de 262K. Conserva la postura política del modelo original. Para posturas políticas a contracorriente, elige UncensoredLM.",
+        metaMuseEmber11:
+          "Muse Ember 1.1 de Meta: la versión nueva y más barata de su Muse más pequeño. Diseñado para las tareas repetitivas de los agentes: usar herramientas, enrutar solicitudes, extraer datos y responder rápido. Acepta texto e imágenes, siempre razona antes de responder, usa herramientas y tiene contexto de 1M, con filtros más leves que los de los grandes laboratorios. Cuesta menos que Muse Ember, al que sustituye. Se queda corto en código complejo y razonamiento profundo: Meta Muse Spark 1.3 llega más lejos.",
+        amazonErgo1Uncensored:
+          "Ergo 1.0 de Amazon sin rechazos (abliterado): solo se ha eliminado la tendencia a negarse, los expertos siguen siendo los de Amazon. Programación, análisis y tareas largas de agente sin sermones. Siempre razona, usa herramientas, contexto de 1M. Solo texto. Conserva la postura política del modelo original. Para posturas políticas a contracorriente, elige UncensoredLM.",
+        nanoBanana3:
+          "Nano Banana 3 de Google, el Nano Banana más reciente. Crea imágenes a partir de texto o edita una imagen de referencia, con más detalle y texto más limpio que la versión 2.1. Cuesta alrededor de una vez y media lo que Nano Banana 2.1, que sigue siendo la opción barata para ediciones rápidas. Filtros convencionales de Google.",
+        happywan:
+          "HappyWan de Alibaba, el sucesor todoterreno de Wan 3.0. Clips de 2 a 45 segundos con audio nativo, de 480p a 1080p, a partir de texto o de un primer fotograma. Cada segundo cuesta menos que con Wan 3.0. Tomas largas con poco presupuesto. Nivel abierto, sin contenido explícito.",
+        flux31Video:
+          "FLUX 3.1 Video de Black Forest Labs. Texto o un primer fotograma como punto de partida, clips de 5 a 20 segundos con sonido, de 720p hasta 4K. Cada segundo cuesta menos que con Flux 3 Video, al que sustituye. Nivel abierto, sin contenido explícito. Para tomas largas con poco presupuesto, HappyWan.",
         deepseekV41Flash:
           "El modelo rápido de DeepSeek ahora lee imágenes. Rinde bien en código y análisis y es el más económico del catálogo. Usa herramientas, tiene contexto de 1M y filtros más leves. Para problemas que exigen más razonamiento, elige DeepSeek V4 Pro. Para respuestas sin rechazos, elige DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
@@ -2001,7 +2011,7 @@ export const translations: typeof enTranslations = {
         seedance2Mini:
           "El Seedance 2.0 económico. Vídeo desde texto o imagen, de 4 a 15 segundos, audio nativo, control del primer y el último fotograma, a 480p o 720p. Cada segundo sale más barato que con Seedance 2.0 Fast. Bueno para bocetos y clips para redes; si necesitas 4K, Seedance 2.0 llega. Nivel abierto, sin contenido explícito.",
         seedance25Flash:
-          "Seedance 2.5 Flash de ByteDance, la versión rápida de Seedance 2.5. Vídeo desde texto o imagen, de 4 a 30 segundos, audio nativo, a 480p o 720p. Cuesta más o menos la mitad que el Seedance 2.5 completo en ambas resoluciones. Tomas largas por menos. Funciona en Venice.ai, de forma anonimizada. Nivel abierto, sin contenido explícito.",
+          "Seedance 2.5 Flash de ByteDance, la versión rápida de Seedance 2.5. Vídeo desde texto o imagen, de 4 a 30 segundos, audio nativo, a 480p o 720p. Cuesta algo menos que el Seedance 2.5 completo en ambas resoluciones. Tomas largas por menos. Funciona en Venice.ai, de forma anonimizada. Nivel abierto, sin contenido explícito.",
         seedance25Uncensored:
           "Seedance 2.5 de ByteDance sin el filtro habitual, servido por AI/ML API. Vídeo desde texto, de 4 a 30 segundos, a 480p o 720p, sin sonido. Muestra desnudos y escenas sensuales que el Seedance 2.5 normal rechaza. El sexo explícito sale suavizado, y el control de salida de la propia ByteDance aún frena algunos clips; un clip frenado no se cobra. Nivel sin censura, solo para mayores de 18.",
         seedance25FlashUncensored:
