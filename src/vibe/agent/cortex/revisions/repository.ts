@@ -30,7 +30,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
 import type { CortexNodeRevision } from "../db";
-import { normalizePath, normalizeToCanonicalPath } from "../repository";
+import { CortexNodeType } from "../enum";
+import {
+  getVirtualTemplateEntries,
+  normalizePath,
+  normalizeToCanonicalPath,
+} from "../repository";
 import {
   buildCortexDiff,
   CORTEX_REVISION_LIMITS,
@@ -99,9 +104,18 @@ export class CortexRevisionsRepository {
       readCortexFileContent(user, path, locale),
     ]);
 
+    // A platform template the user never wrote (e.g. /documents/templates/
+    // meeting-notes.md) has no row yet but read and list show it: it exists.
+    const fileExists =
+      current !== null ||
+      (await getVirtualTemplateEntries(user.id, locale, path)).some(
+        (entry) =>
+          entry.path === path && entry.nodeType === CortexNodeType.FILE,
+      );
+
     return success({
       responsePath: path,
-      fileExists: current !== null,
+      fileExists,
       total: rows.length,
       revisions: rows.map((row) => ({
         revisionId: row.id,

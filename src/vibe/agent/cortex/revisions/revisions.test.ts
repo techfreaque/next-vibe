@@ -169,6 +169,25 @@ describe("Cortex file history", () => {
   );
 
   it(
+    "a platform template the user never wrote exists, with no versions yet",
+    async () => {
+      const res = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: historyEndpoint.GET,
+        data: { path: "/documents/templates/meeting-notes.md" },
+        user: me(),
+      });
+      expect(res.success).toBe(true);
+      if (!res.success) {
+        return;
+      }
+      expect(res.data.fileExists).toBe(true);
+      expect(res.data.total).toBe(0);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
     "views a version with its change diff and the diff against the current file",
     async () => {
       const list = await history();

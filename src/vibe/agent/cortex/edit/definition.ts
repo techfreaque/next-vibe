@@ -18,6 +18,7 @@ import {
   requestField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
 import { cortexDiffSchema } from "../_shared/content-diff";
@@ -63,6 +64,26 @@ const { PATCH } = createEndpoint({
   category: "cortex",
   tags: ["patch.tags.cortex" as const],
   defaultExpanded: false,
+
+  options: {
+    mutationOptions: {
+      // The change is stored as a new version: an open history or file view
+      // would keep showing the state from before it.
+      onSuccess: async (data) => {
+        const [historyDef, readDef] = await Promise.all([
+          import("../revisions/definition"),
+          import("../read/definition"),
+        ]);
+        await Promise.all([
+          apiClient.refetchEndpointVariants(
+            historyDef.default.GET,
+            data.logger,
+          ),
+          apiClient.refetchEndpointVariants(readDef.default.GET, data.logger),
+        ]);
+      },
+    },
+  },
 
   fields: customWidgetObject({
     render: CortexEditWidget,
