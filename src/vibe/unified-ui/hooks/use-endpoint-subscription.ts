@@ -80,6 +80,7 @@ import {
 import { toCacheKeyParams } from "./query-key-builder";
 import { requireServerRefetch } from "./server-refetch";
 import { queryClient } from "./store";
+import { missingSubscriptionPathParams } from "./subscription-path-params";
 
 /**
  * Active handler registrations per cache key, in mount order. Multiple
@@ -295,6 +296,23 @@ export function useEndpointSubscription(
     };
 
     const resolvedParams = resolvedUrlPathParams ?? {};
+    const missingParams = missingSubscriptionPathParams(
+      endpoint.path,
+      resolvedParams,
+    );
+    if (missingParams.length > 0) {
+      // A channel without its resource id is always denied by the server.
+      // Skip it here and name the caller's endpoint, cache key and page so
+      // the component that passed no params can be found.
+      logger.warn("[WS] Subscription skipped: path parameter missing", {
+        endpoint: endpoint.path.join("/"),
+        method: endpoint.method,
+        missingParams,
+        cacheKey: cacheKey ?? null,
+        requestDataKeys: Object.keys(requestDataRef.current),
+      });
+      return;
+    }
     const clientRoles = filterUserPermissionRoles(
       endpoint.allowedClientRoles ?? [],
     );
