@@ -10,6 +10,7 @@
 import { streamText, tool } from "ai";
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -31,6 +32,7 @@ const NANO_ROUTE = chatModelOptionsPool.find(
     option.apiProvider === ApiProvider.NANO_GPT,
 );
 const NANO_COST_USD = 0.0021;
+const OU_API_ERROR = "[OpenUncensored] API Error";
 const DROP_LOG =
   "[OpenUncensored] Stream dropped before any answer: failing over to the next route";
 
@@ -93,6 +95,7 @@ interface Harness {
   nanoBodies: () => string[];
   infoMessages: () => string[];
   infoCall: (message: string) => LoggerMetadata | undefined;
+  errorMessages: () => string[];
   model: ReturnType<ReturnType<typeof createOpenUncensored>["chat"]>;
 }
 
@@ -100,6 +103,8 @@ function setup(
   drop: OuDrop,
   chunks: ReadonlyArray<object>,
   ouErrorStatus?: number,
+  /** Only the first N OU chat requests fail with ouErrorStatus. */
+  ouFailingRequests = Number.POSITIVE_INFINITY,
 ): Harness {
   if (!OU_ROUTE || !NANO_ROUTE) {
     expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route");
@@ -107,7 +112,7 @@ function setup(
   const logger = createEndpointLogger(false, defaultLocale);
   const info = spyOn(logger, "info");
   spyOn(logger, "warn").mockImplementation(() => undefined);
-  spyOn(logger, "error").mockImplementation(() => undefined);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
   let ouChatRequests = 0;
   const nanoBodies: string[] = [];
   const handler = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -122,7 +127,7 @@ function setup(
     }
     if (url === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
       ouChatRequests++;
-      if (ouErrorStatus) {
+      if (ouErrorStatus && ouChatRequests <= ouFailingRequests) {
         return Promise.resolve(
           new Response("", { status: ouErrorStatus, headers: { via: "1.1 edge" } }),
         );
@@ -164,6 +169,7 @@ function setup(
     nanoBodies: () => nanoBodies,
     infoMessages: () => info.mock.calls.map(([message]) => message),
     infoCall: (message) => info.mock.calls.find(([logged]) => logged === message)?.[1],
+    errorMessages: () => error.mock.calls.map(([message]) => message),
     model: provider.chat(OU_ROUTE.providerModel),
   };
 }
@@ -324,6 +330,44 @@ describe("OpenUncensored mid-stream route failover", () => {
     const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn");
     expect(charge?.failoverCharges).toHaveLength(1);
     expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(NANO_COST_USD);
+  }, 20_000);
+
+  it("failed attempts the failover recovered are one counted outcome, not error rows", async () => {
+    // Prod 12-05..12-11 (fcEQJtMe empty-body 503s, shupm-3y key-check 429s).
+    const harness = setup("interrupted", [], 503);
+    await drain(streamText({ model: harness.model, prompt: "fixture" }));
+
+    expect(harness.errorMessages()).not.toContain(OU_API_ERROR);
+    expect(harness.infoCall(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY)).toMatchObject({
+      provider: "OpenUncensored",
+      recoveredBy: "failover",
+      failedAttempts: 3,
+    });
+  }, 20_000);
+
+  it("a key-check 429 the SDK retry recovered is a counted outcome, not an error row", async () => {
+    const harness = setup("eof-before-finish", [ANSWER], 429, 1);
+    await drain(streamText({ model: harness.model, prompt: "fixture" }));
+
+    expect(harness.ouChatRequests()).toBeGreaterThanOrEqual(2);
+    expect(harness.errorMessages()).not.toContain(OU_API_ERROR);
+    expect(harness.infoCall(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY)).toMatchObject({
+      provider: "OpenUncensored",
+      recoveredBy: "sdk-retry",
+      failedAttempts: 1,
+      attempts: [expect.objectContaining({ status: 429, attemptKind: "sdk-request" })],
+    });
+  }, 20_000);
+
+  it("a failure the SDK never retries stays an error row", async () => {
+    const harness = setup("interrupted", [], 400);
+    await drain(streamText({ model: harness.model, prompt: "fixture" }));
+
+    expect(harness.ouChatRequests()).toBe(1);
+    expect(harness.errorMessages()).toContain(OU_API_ERROR);
+    expect(harness.infoMessages()).not.toContain(
+      OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY,
+    );
   }, 20_000);
 
   it("a failed attempt the SDK still retries stays on OpenUncensored", async () => {

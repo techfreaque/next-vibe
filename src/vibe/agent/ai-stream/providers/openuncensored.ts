@@ -27,7 +27,7 @@ import { safeParseJSON } from "@ai-sdk/provider-utils";
 import type { JSONValue } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import type {
@@ -1446,6 +1446,25 @@ const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
 /** Attempts the AI SDK makes per request (default maxRetries 2). */
 const OU_SDK_ATTEMPTS = 3;
+/**
+ * The SDK waits at most 60 s before a retry (Retry-After under 60 s, else
+ * 2 s / 4 s backoff). A held failure whose retry has not started by then
+ * belongs to a caller that does not retry: it is logged, never dropped.
+ * Only the log row waits; the request itself is untouched.
+ */
+const OU_RETRY_ARRIVAL_GRACE_MS = 65_000;
+
+/** One failed OpenUncensored attempt: its full log row and the part kept per retry. */
+interface OuFailedAttempt {
+  metadata: { [key: string]: LoggerMetadata };
+  summary: {
+    status: number;
+    upstreamErrorCode: string | number | null;
+    retryAfter: string | null;
+    providerRequestId: string | null;
+    attemptKind: "sdk-request" | "mid-stream-retry";
+  };
+}
 
 /** Statuses the AI SDK retries (APICallError.isRetryable). */
 function isSdkRetryableStatus(status: number): boolean {
@@ -1524,6 +1543,82 @@ export function createOpenUncensored(
     let retryableFailures = 0;
     // Responses the next route served after every OU attempt failed.
     const failoverResponses = new WeakSet<Response>();
+    // Failed attempts the SDK is still retrying (or the failover may still
+    // recover). A later attempt that succeeds makes them one counted outcome;
+    // otherwise the last one is the error row. Prod 12-05..12-11 (shupm-3y,
+    // fcEQJtMe): every 429 key-check throttle and empty-body 503 was its own
+    // error row although most turns answered on the next attempt. Same rule
+    // as NanoGPT (nano-gpt.ts holdOrLogFailure).
+    let heldFailures: OuFailedAttempt[] = [];
+    let retryArrivalTimer: ReturnType<typeof setTimeout> | undefined;
+    const logFailedRequest = (
+      attempt: OuFailedAttempt,
+      ending:
+        | "retries-exhausted"
+        | "failover-failed"
+        | "not-retried"
+        | "request-aborted"
+        | "retry-not-started",
+    ): void => {
+      clearTimeout(retryArrivalTimer);
+      logger.error("[OpenUncensored] API Error", {
+        ...attempt.metadata,
+        retryEvidence: {
+          failedAttempts: heldFailures.length + 1,
+          ending,
+          earlierAttempts: heldFailures.map(({ summary }) => ({ ...summary })),
+        },
+      });
+      heldFailures = [];
+    };
+    const logRecovered = (
+      recoveredBy: "sdk-retry" | "failover" | "mid-stream-retry",
+      extra: OuFailedAttempt | undefined,
+    ): void => {
+      const failed = extra ? [...heldFailures, extra] : heldFailures;
+      if (failed.length === 0) {
+        return;
+      }
+      clearTimeout(retryArrivalTimer);
+      logger.info(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY, {
+        provider: "OpenUncensored",
+        model: modelId,
+        recoveredBy,
+        failedAttempts: failed.length,
+        attempts: failed.map(({ summary }) => ({ ...summary })),
+      });
+      heldFailures = [];
+    };
+    const holdFailure = (
+      attempt: OuFailedAttempt,
+      signal: AbortSignal | null | undefined,
+    ): void => {
+      heldFailures.push(attempt);
+      clearTimeout(retryArrivalTimer);
+      const arrivalTimer = setTimeout(() => {
+        const last = heldFailures.pop();
+        if (last) {
+          logFailedRequest(last, "retry-not-started");
+        }
+      }, OU_RETRY_ARRIVAL_GRACE_MS);
+      // Never keep a process alive just to log a held failure.
+      if (typeof arrivalTimer === "object") {
+        arrivalTimer.unref?.();
+      }
+      retryArrivalTimer = arrivalTimer;
+      // A stop during the retry wait ends the request without another
+      // attempt: the failure stays an error.
+      signal?.addEventListener(
+        "abort",
+        () => {
+          const last = heldFailures.pop();
+          if (last) {
+            logFailedRequest(last, "request-aborted");
+          }
+        },
+        { once: true },
+      );
+    };
     return async (
       input: RequestInfo | URL,
       init?: RequestInit,
@@ -1561,6 +1656,10 @@ export function createOpenUncensored(
           blockingFailures = 0;
           blockingKind = null;
           retryableFailures = 0;
+          logRecovered(
+            kind === "sdk-request" ? "sdk-retry" : "mid-stream-retry",
+            undefined,
+          );
           return response;
         }
         const upstreamError = summarizeUpstreamError(
@@ -1583,46 +1682,58 @@ export function createOpenUncensored(
           response.headers.get("x-request-id"),
         ).data;
         const bodyId = envelope?.ou?.request_id;
-        logger.error("[OpenUncensored] API Error", {
-          status: response.status,
-          statusText: response.statusText,
-          body: upstreamError.summary,
-          upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
-          cfRay: upstreamError.cfRay,
-          // Which model/host OpenUncensored tried, for routing complaints.
-          ouModel: response.headers.get("x-ou-model"),
-          ouProvider: response.headers.get("x-ou-provider"),
-          requestAborted: init?.signal?.aborted ?? false,
-          retryAfter: response.headers.get("retry-after"),
-          providerStepEvidence: {
-            providerRequestId: headerId ?? bodyId ?? null,
-            receiptSource: headerId ? "header" : bodyId ? "body" : null,
-            requestedModel: modelId,
-            attemptKind: kind,
-            responseElapsedMs: Math.round(performance.now() - startedAt),
-            responseHeaders: {
-              cloudflareServer:
-                response.headers.get("server")?.toLowerCase() === "cloudflare",
-              via: response.headers.has("via"),
-              proxyStatus: response.headers.has("proxy-status"),
-            },
-            responseBodyKind: upstreamError.isHtmlPage
-              ? "html"
-              : envelope
-                ? envelope.error
-                  ? "json-error"
-                  : "json-object"
-                : upstreamError.body.length === 0
-                  ? "empty"
-                  : "other",
-            upstreamErrorType: envelope?.error?.type ?? null,
+        const failedAttempt: OuFailedAttempt = {
+          summary: {
+            status: response.status,
             upstreamErrorCode: envelope?.error?.code ?? null,
-            requestBytes:
-              typeof init?.body === "string"
-                ? Buffer.byteLength(init.body)
-                : null,
+            retryAfter: response.headers.get("retry-after"),
+            providerRequestId: headerId ?? bodyId ?? null,
+            attemptKind: kind,
           },
-        });
+          metadata: {
+            status: response.status,
+            statusText: response.statusText,
+            body: upstreamError.summary,
+            upstreamResponseKind: upstreamError.isHtmlPage
+              ? "edge-html"
+              : "api",
+            cfRay: upstreamError.cfRay,
+            // Which model/host OpenUncensored tried, for routing complaints.
+            ouModel: response.headers.get("x-ou-model"),
+            ouProvider: response.headers.get("x-ou-provider"),
+            requestAborted: init?.signal?.aborted ?? false,
+            retryAfter: response.headers.get("retry-after"),
+            providerStepEvidence: {
+              providerRequestId: headerId ?? bodyId ?? null,
+              receiptSource: headerId ? "header" : bodyId ? "body" : null,
+              requestedModel: modelId,
+              attemptKind: kind,
+              responseElapsedMs: Math.round(performance.now() - startedAt),
+              responseHeaders: {
+                cloudflareServer:
+                  response.headers.get("server")?.toLowerCase() ===
+                  "cloudflare",
+                via: response.headers.has("via"),
+                proxyStatus: response.headers.has("proxy-status"),
+              },
+              responseBodyKind: upstreamError.isHtmlPage
+                ? "html"
+                : envelope
+                  ? envelope.error
+                    ? "json-error"
+                    : "json-object"
+                  : upstreamError.body.length === 0
+                    ? "empty"
+                    : "other",
+              upstreamErrorType: envelope?.error?.type ?? null,
+              upstreamErrorCode: envelope?.error?.code ?? null,
+              requestBytes:
+                typeof init?.body === "string"
+                  ? Buffer.byteLength(init.body)
+                  : null,
+            },
+          },
+        };
         const failureKind =
           kind === "sdk-request"
             ? routeBlockingFailureKind(
@@ -1660,17 +1771,30 @@ export function createOpenUncensored(
           blockingFailures = 0;
           blockingKind = null;
         }
+        const sdkRetryable =
+          kind === "sdk-request" && isSdkRetryableStatus(response.status);
         if (kind === "sdk-request") {
-          retryableFailures = isSdkRetryableStatus(response.status)
-            ? retryableFailures + 1
-            : 0;
+          retryableFailures = sdkRetryable ? retryableFailures + 1 : 0;
         }
-        if (
-          failover &&
+        const requestAborted = init?.signal?.aborted ?? false;
+        const failoverDue =
+          failover !== undefined &&
           kind === "sdk-request" &&
           retryableFailures === OU_SDK_ATTEMPTS &&
-          !init?.signal?.aborted
-        ) {
+          !requestAborted;
+        if (!failoverDue) {
+          if (!sdkRetryable || requestAborted) {
+            logFailedRequest(
+              failedAttempt,
+              requestAborted ? "request-aborted" : "not-retried",
+            );
+          } else if (heldFailures.length + 1 >= OU_SDK_ATTEMPTS) {
+            logFailedRequest(failedAttempt, "retries-exhausted");
+          } else {
+            holdFailure(failedAttempt, init?.signal);
+          }
+        }
+        if (failover && failoverDue) {
           // Prod 2026-12-09 23:24 (fcEQJtMenMDBTMTI + MTeZE8_TS3Pwzig_): three
           // empty-body 503s in a row ended the turn with "No output
           // generated" although the model has a NanoGPT route. The SDK has
@@ -1695,9 +1819,11 @@ export function createOpenUncensored(
                 lastAttemptElapsedMs: Math.round(performance.now() - startedAt),
               },
             );
+            logRecovered("failover", failedAttempt);
             failoverResponses.add(failoverResponse);
             return failoverResponse;
           }
+          logFailedRequest(failedAttempt, "failover-failed");
           logger.warn("[OpenUncensored] Route failover could not start", {
             model: modelId,
             failoverRoute: failover.label,
