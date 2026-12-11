@@ -66,7 +66,9 @@ export const translations: typeof enTranslations = {
         title: "Brak dostępu",
         description: "Nie możesz tego edytować",
       },
-      notFound: { title: "Nie znaleziono", description: "Plik nie istnieje" },
+      notFound: { title: "Nie znaleziono", description: "Plik nie istnieje", candidates:
+          "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Edytuj ponownie, podając pełną ścieżkę właściwego pliku.",
+      },
       findNotFound:
         'Nie znaleziono tekstu: "{{snippet}}" w {{path}}. Odczytaj plik przez cortex-read i spróbuj ponownie z dokładnym tekstem.',
       lineRangeOutOfBounds:

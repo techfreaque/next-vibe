@@ -72,7 +72,8 @@ export const translations: typeof enTranslations = {
       },
       notFound: {
         title: "Não encontrado",
-        description: "O arquivo não existe",
+        description: "O arquivo não existe", candidates:
+          "Não há arquivo em {{path}}. Arquivos com o nome {{name}}: {{candidates}}. Edite de novo com o caminho completo do arquivo certo.",
       },
       findNotFound:
         'Não encontramos "{{snippet}}" em {{path}}. Leia o arquivo com cortex-read e tente de novo com o texto exato.',

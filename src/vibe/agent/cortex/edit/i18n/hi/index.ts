@@ -64,7 +64,9 @@ export const translations: typeof enTranslations = {
         title: "एक्सेस नहीं है",
         description: "इसे एडिट नहीं किया जा सकता",
       },
-      notFound: { title: "नहीं मिला", description: "फ़ाइल मौजूद नहीं है" },
+      notFound: { title: "नहीं मिला", description: "फ़ाइल मौजूद नहीं है", candidates:
+          "{{path}} पर कोई फ़ाइल नहीं है। {{name}} नाम की फ़ाइलें: {{candidates}}। जिस फ़ाइल को बदलना है, उसका पूरा पाथ देकर दोबारा एडिट करें।",
+      },
       findNotFound:
         '{{path}} में टेक्स्ट नहीं मिला: "{{snippet}}"। cortex-read से फ़ाइल पढ़ें, फिर सही टेक्स्ट के साथ दोबारा कोशिश करें।',
       lineRangeOutOfBounds:

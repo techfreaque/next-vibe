@@ -59,7 +59,9 @@ export const translations = {
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },
       forbidden: { title: "No Access", description: "Can't edit this" },
-      notFound: { title: "Not Found", description: "File doesn't exist" },
+      notFound: { title: "Not Found", description: "File doesn't exist", candidates:
+          "There is no file at {{path}}. Files named {{name}}: {{candidates}}. Edit again with the full path you mean.",
+      },
       findNotFound:
         'Text not found: "{{snippet}}" in {{path}}. Read the file with cortex-read, then retry with the exact text.',
       lineRangeOutOfBounds:

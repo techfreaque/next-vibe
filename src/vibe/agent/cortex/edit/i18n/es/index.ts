@@ -70,7 +70,9 @@ export const translations: typeof enTranslations = {
         title: "No hay acceso",
         description: "No puedo editar esto.",
       },
-      notFound: { title: "No encontrado", description: "El archivo no existe" },
+      notFound: { title: "No encontrado", description: "El archivo no existe", candidates:
+          "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a editar con la ruta completa del que buscas.",
+      },
       findNotFound:
         'Texto no encontrado: " {{snippet}}" en {{path}}. Lea el archivo con corteza-read, y luego vuelva a entrar con el texto exacto.',
       lineRangeOutOfBounds:

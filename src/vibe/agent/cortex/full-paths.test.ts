@@ -30,6 +30,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { cortexNodes } from "./db";
 import { CortexNodeType } from "./enum";
+import editEndpoint from "./edit/definition";
 import readEndpoint from "./read/definition";
 import { cortexFragment } from "./system-prompt";
 
@@ -245,6 +246,80 @@ describe("Cortex full paths", () => {
         return;
       }
       expect(res.message).not.toContain("/memories/");
+    },
+    TEST_TIMEOUT,
+  );
+  async function edit(
+    path: string,
+    find: string,
+    replace: string,
+  ): ReturnType<typeof sendTestRequest> {
+    return sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: editEndpoint.PATCH,
+      data: { path, find, replace },
+      user: user!,
+    });
+  }
+
+  it(
+    "edits the one file a bare filename names and returns its full path",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await edit("zq-plan.md", "Content of", "Edited content of");
+      expect(res.success, res.success ? "" : res.message).toBe(true);
+      if (res.success) {
+        expect(res.data.responsePath).toBe(NESTED_DOCUMENT);
+      }
+      const after = await read(NESTED_DOCUMENT);
+      expect(after.success).toBe(true);
+      if (after.success) {
+        expect(after.data.content).toContain("Edited content of");
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "edits a template the user never wrote, named straight under the mount",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const before = await read("/memories/context/projects.md");
+      expect(before.success).toBe(true);
+      if (!before.success) {
+        return;
+      }
+      const firstLine = before.data.content.split("\n")[0] ?? "";
+      expect(firstLine.length).toBeGreaterThan(0);
+      const res = await edit(
+        "/memories/projects.md",
+        firstLine,
+        `${firstLine} (zq edited)`,
+      );
+      expect(res.success, res.success ? "" : res.message).toBe(true);
+      if (res.success) {
+        expect(res.data.responsePath).toBe("/memories/context/projects.md");
+      }
+      const after = await read("/memories/context/projects.md");
+      expect(after.success).toBe(true);
+      if (after.success) {
+        expect(after.data.content).toContain("(zq edited)");
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "refuses an ambiguous filename on edit and lists every candidate",
+    async () => {
+      expect(user, "setup failed").toBeTruthy();
+      const res = await edit("zq-twin.md", "Content of", "x");
+      expect(res.success).toBe(false);
+      if (res.success) {
+        return;
+      }
+      expect(res.message).toContain(TWIN_A);
+      expect(res.message).toContain(TWIN_B);
     },
     TEST_TIMEOUT,
   );

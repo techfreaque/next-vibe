@@ -70,7 +70,9 @@ export const translations: typeof enTranslations = {
         title: "Nessun accesso",
         description: "Non è possibile modificare questo",
       },
-      notFound: { title: "Non trovato", description: "Il file non esiste" },
+      notFound: { title: "Non trovato", description: "Il file non esiste", candidates:
+          "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Modifica di nuovo con il percorso completo del file che intendi.",
+      },
       findNotFound:
         'Testo non trovato: " {{snippet}} " in {{path}}. Leggi il file con cortex-read, poi riprovare con il testo esatto.',
       lineRangeOutOfBounds:

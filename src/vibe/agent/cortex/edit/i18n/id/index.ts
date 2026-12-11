@@ -67,7 +67,9 @@ export const translations: typeof enTranslations = {
         title: "Akses ditolak",
         description: "Berkas ini tidak bisa diedit",
       },
-      notFound: { title: "Tidak ditemukan", description: "Berkas tidak ada" },
+      notFound: { title: "Tidak ditemukan", description: "Berkas tidak ada", candidates:
+          "Tidak ada file di {{path}}. File bernama {{name}}: {{candidates}}. Edit lagi dengan jalur lengkap file yang dimaksud.",
+      },
       findNotFound:
         'Teks "{{snippet}}" tidak ditemukan di {{path}}. Baca berkas dengan cortex-read, lalu coba lagi dengan teks yang persis sama.',
       lineRangeOutOfBounds:

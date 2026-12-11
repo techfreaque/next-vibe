@@ -35,13 +35,20 @@ import { applyFindReplace, applyLineReplace } from "../_shared/edit-operations";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
+  basename,
+  DOCUMENTS_PREFIX,
+  findFilesByName,
   getMountPrefix,
   getNode,
+  getVirtualTemplateEntries,
   isValidPath,
   isVirtualWritable,
   isWritablePath,
+  materializeTemplateEntries,
+  MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
+  parentPath,
   parseFrontmatter,
 } from "../repository";
 import { buildCortexDiff, recordCortexRevision } from "../revert/revisions";
@@ -110,6 +117,7 @@ export class CortexEditRepository {
     t,
     relayed = false,
     toolExecutionContext,
+    resolveByName = !relayed,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -130,8 +138,38 @@ export class CortexEditRepository {
     relayed?: boolean;
     /** Fixture chain of the calling execution — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
+    /** Look a missing path up by its filename (off for the resolved retry and relays). */
+    resolveByName?: boolean;
   }): Promise<ResponseType<CortexEditResult>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    const retryByName = (
+      mountPrefix: string | null,
+    ): Promise<ResponseType<CortexEditResult>> =>
+      CortexEditRepository.editByFileName({
+        path,
+        mountPrefix,
+        logger,
+        t,
+        locale,
+        userId,
+        retry: (resolvedPath) =>
+          CortexEditRepository.editFile({
+            userId,
+            user,
+            locale,
+            path: resolvedPath,
+            find,
+            replace: replaceInput,
+            startLine: startLineInput,
+            endLine,
+            newContent: newContentInput,
+            logger,
+            t,
+            relayed,
+            toolExecutionContext,
+            resolveByName: false,
+          }),
+      });
     const startLine = startLineInput ?? undefined;
     const aliased = resolveEditReplacement({
       find,
@@ -169,14 +207,35 @@ export class CortexEditRepository {
     }
 
     if (!isWritablePath(path, locale)) {
+      // A bare filename ("projects.md" -> "/projects.md") is a call by name.
+      if (resolveByName && parentPath(path) === "/") {
+        return retryByName(null);
+      }
       return fail({
         message: t("patch.errors.forbidden.title"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
 
-    const node = await getNode(userId, path);
+    let node = await getNode(userId, path);
     if (!node) {
+      // A platform template the user never wrote (e.g. /memories/context/
+      // projects.md) is shown by read and list: give it its row, then edit it.
+      const template = (
+        await getVirtualTemplateEntries(userId, locale, path)
+      ).find(
+        (entry) =>
+          entry.path === path && entry.nodeType === CortexNodeType.FILE,
+      );
+      if (template) {
+        await materializeTemplateEntries(userId, [template]);
+        node = await getNode(userId, path);
+      }
+    }
+    if (!node) {
+      if (resolveByName) {
+        return retryByName(getMountPrefix(path, locale));
+      }
       return CortexEditRepository.notFound(
         logger,
         t("patch.errors.notFound.title"),
@@ -310,6 +369,77 @@ export class CortexEditRepository {
       revisionId,
       diff: relayed ? null : buildCortexDiff(before, content),
     });
+  }
+
+  /**
+   * A path that names no file, looked up by its filename, like cortex-read.
+   * A bare name or a name straight under the mount that matches exactly one
+   * file is edited there (responsePath names the full path). Several matches
+   * refuse with the list, never pick one. None: the plain not-found.
+   */
+  private static async editByFileName({
+    userId,
+    locale,
+    path,
+    mountPrefix,
+    logger,
+    t,
+    retry,
+  }: {
+    userId: string;
+    locale: CountryLanguage;
+    path: string;
+    mountPrefix: string | null;
+    logger: EndpointLogger;
+    t: CortexEditT;
+    retry: (resolvedPath: string) => Promise<ResponseType<CortexEditResult>>;
+  }): Promise<ResponseType<CortexEditResult>> {
+    const roots =
+      mountPrefix === null
+        ? [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
+        : mountPrefix === MEMORIES_PREFIX || mountPrefix === DOCUMENTS_PREFIX
+          ? [mountPrefix]
+          : [];
+    const name = basename(path);
+    const candidates = await findFilesByName(userId, locale, name, roots).catch(
+      (error: Error) => {
+        logger.warn("Cortex edit filename lookup failed", parseError(error), {
+          endpoint: "cortex-edit",
+        });
+        return [];
+      },
+    );
+    // Only a bare name, or a name right under the mount root, is a call by
+    // filename. A wrong folder deeper down gets the candidates, not a pick.
+    const byName = parentPath(path) === (mountPrefix ?? "/");
+    logger.info("Cortex edit missed, looked up by filename", {
+      endpoint: "cortex-edit",
+      refusalDetail: {
+        byName,
+        mountPrefix,
+        candidateCount: candidates.length,
+      },
+    });
+    const only = candidates.length === 1 ? candidates[0] : undefined;
+    if (byName && only !== undefined) {
+      return retry(only);
+    }
+    if (candidates.length === 0) {
+      return CortexEditRepository.notFound(
+        logger,
+        t("patch.errors.notFound.title"),
+        "cortex-edit-target-not-found",
+      );
+    }
+    return CortexEditRepository.notFound(
+      logger,
+      t("patch.errors.notFound.candidates", {
+        path,
+        name,
+        candidates: candidates.join(", "),
+      }),
+      "cortex-edit-target-not-found",
+    );
   }
 
   /**

@@ -67,7 +67,9 @@ export const translations: typeof enTranslations = {
         title: "Bez prístupu",
         description: "Túto položku nemôžeš upraviť",
       },
-      notFound: { title: "Nenašlo sa", description: "Súbor neexistuje" },
+      notFound: { title: "Nenašlo sa", description: "Súbor neexistuje", candidates:
+          "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Uprav znova s celou cestou k správnemu súboru.",
+      },
       findNotFound:
         "Text „{{snippet}}“ sa v {{path}} nenašiel. Načítaj súbor cez cortex-read a skús znova s presným textom.",
       lineRangeOutOfBounds:
