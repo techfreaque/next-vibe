@@ -91,7 +91,7 @@ import { buildMessageContext } from "../context/history";
 import {
   AbortReason,
   COMPACT_TRIGGER,
-  COMPACT_TRIGGER_PERCENTAGE,
+  getCompactTriggerCap,
   isStreamAbort,
   StreamAbortError,
 } from "../core/constants";
@@ -211,9 +211,7 @@ function resolveEffectiveCompactTrigger(params: {
   skill: string | undefined;
 }): number {
   const { modelConfig, favorite, customSkill, skill } = params;
-  const cap = Math.floor(
-    modelConfig.contextWindow * COMPACT_TRIGGER_PERCENTAGE,
-  );
+  const cap = getCompactTriggerCap(modelConfig.contextWindow);
 
   // 1. Favorite compactTrigger
   if (

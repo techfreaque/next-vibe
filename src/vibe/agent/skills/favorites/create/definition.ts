@@ -26,7 +26,10 @@ import {
 import { z } from "zod";
 
 import type { ChatModelSelection } from "../../../ai-stream/models";
-import { chatModelSelectionSchema } from "../../../ai-stream/models";
+import {
+  chatModelSelectionSchema,
+  compactTriggerSchema,
+} from "../../../ai-stream/models";
 import {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
@@ -359,7 +362,7 @@ const { POST } = createEndpoint({
         label: "post.compactTrigger.label" as const,
         description: "post.compactTrigger.description" as const,
         columns: 6,
-        schema: z.number().int().min(1000).max(200000).nullable().optional(),
+        schema: compactTriggerSchema.nullable().optional(),
       }),
 
       // Tool configuration - null = fall through to character/settings default

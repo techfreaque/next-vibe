@@ -20,6 +20,18 @@ export const COMPACT_TRIGGER = 32_000;
  */
 export const COMPACT_TRIGGER_PERCENTAGE = 0.7;
 
+/** Lowest compact trigger a skill or favorite may store. */
+export const COMPACT_TRIGGER_MIN = 1_000;
+
+/**
+ * Highest compact trigger the runtime will actually use for a model:
+ * floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE). Any configured value above
+ * this is clamped down, so UI sliders use it as their max.
+ */
+export function getCompactTriggerCap(contextWindow: number): number {
+  return Math.floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE);
+}
+
 /**
  * Error type strings written to chatMessages.errorType for stream-generated error messages.
  * Used server-side (emitErrorMessage) and client-side (ErrorMessageBubble) to determine rendering.

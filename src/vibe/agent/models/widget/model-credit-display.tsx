@@ -37,7 +37,7 @@ import {
 import { chatModelOptionsIndex } from "../../ai-stream/models";
 import {
   COMPACT_TRIGGER,
-  COMPACT_TRIGGER_PERCENTAGE,
+  getCompactTriggerCap,
 } from "../../ai-stream/repository/core/constants";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
@@ -124,9 +124,7 @@ function calculateCostRanges(model: ModelOptionTokenBased): {
   }>;
   effectiveTrigger: number;
 } {
-  const modelContextLimit = Math.floor(
-    model.contextWindow * COMPACT_TRIGGER_PERCENTAGE,
-  );
+  const modelContextLimit = getCompactTriggerCap(model.contextWindow);
   const effectiveTrigger = Math.min(COMPACT_TRIGGER, modelContextLimit);
 
   const scenarios: Array<{ name: string; input: number; output: number }> = [

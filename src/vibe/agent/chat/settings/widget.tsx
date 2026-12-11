@@ -83,8 +83,13 @@ import {
   type ChatModelId,
   type ChatModelSelection,
   getChatModelById,
+  MAX_COMPACT_TRIGGER,
 } from "../../ai-stream/models";
-import { COMPACT_TRIGGER } from "../../ai-stream/repository/core/constants";
+import {
+  COMPACT_TRIGGER,
+  COMPACT_TRIGGER_MIN,
+  getCompactTriggerCap,
+} from "../../ai-stream/repository/core/constants";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
 import { ModelCreditDisplay } from "../../models/widget/model-credit-display";
@@ -134,8 +139,6 @@ import {
 const PULSE_SESSION_CAP_CREDITS =
   TASK_WATCHDOG_CONFIG.budgetDefaults.perTaskCredits;
 
-const MIN_VALUE = 1_000;
-const MAX_ABSOLUTE = 200_000;
 const STEP = 1_000;
 
 /** Format token count as "32K", "128K", "2M" etc. */
@@ -147,11 +150,12 @@ function formatTokens(n: number): string {
 }
 
 /**
- * Derive the context window from a model selection.
+ * Highest compact trigger the runtime will use for the resolved model
+ * (floor(contextWindow * COMPACT_TRIGGER_PERCENTAGE), same as stream setup).
  * Falls back to characterModelSelection when favoriteModelSelection is null/undefined,
- * then falls back to MAX_ABSOLUTE when no model is resolvable.
+ * then to MAX_COMPACT_TRIGGER (largest model in the catalog) when no model is resolvable.
  */
-function getModelContextWindow(
+function getModelCompactTriggerCap(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   modelSelection: ChatModelSelection | ChatModelId | null | undefined,
@@ -159,18 +163,18 @@ function getModelContextWindow(
 ): number {
   if (typeof modelSelection === "string") {
     const model = getChatModelById(modelSelection);
-    return model.contextWindow;
+    return getCompactTriggerCap(model.contextWindow);
   }
 
   // Use the same resolution logic as getBestModelForFavorite:
-  // favorite override → character default → MAX_ABSOLUTE
+  // favorite override → character default → MAX_COMPACT_TRIGGER
   const best = getBestChatModelForFavorite(
     modelSelection ?? null,
     characterModelSelection ?? undefined,
     user,
     availability,
   );
-  return best?.contextWindow ?? MAX_ABSOLUTE;
+  return best ? getCompactTriggerCap(best.contextWindow) : MAX_COMPACT_TRIGGER;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,14 +318,11 @@ export function CompactTriggerEdit({
   const availability = useProviderAvailability();
   const modelCap = useMemo(
     () =>
-      Math.min(
-        getModelContextWindow(
-          user,
-          availability,
-          modelSelection,
-          characterModelSelection,
-        ),
-        MAX_ABSOLUTE,
+      getModelCompactTriggerCap(
+        user,
+        availability,
+        modelSelection,
+        characterModelSelection,
       ),
     [modelSelection, characterModelSelection, user, availability],
   );
@@ -369,7 +370,7 @@ export function CompactTriggerEdit({
         <Slider
           value={[cappedValue]}
           onValueChange={handleChange}
-          min={MIN_VALUE}
+          min={COMPACT_TRIGGER_MIN}
           max={modelCap}
           step={STEP}
         >
@@ -381,7 +382,7 @@ export function CompactTriggerEdit({
 
         {/* Value readout + scale */}
         <Div className="flex items-center justify-between text-xs text-muted-foreground">
-          <Span>{formatTokens(MIN_VALUE)}</Span>
+          <Span>{formatTokens(COMPACT_TRIGGER_MIN)}</Span>
           <Div className="flex flex-col items-center gap-0.5">
             <Span
               className={cn(
@@ -449,7 +450,9 @@ function CostMemoryBar({
   locale: CountryLanguage;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const pct = Math.round(((value - MIN_VALUE) / (modelCap - MIN_VALUE)) * 100);
+  const pct = Math.round(
+    ((value - COMPACT_TRIGGER_MIN) / (modelCap - COMPACT_TRIGGER_MIN)) * 100,
+  );
 
   // Color logic: green (low cost) → yellow → orange → red (high cost)
   const barBg =

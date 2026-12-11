@@ -27,7 +27,11 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
 
 import type { ChatModelSelection } from "../../ai-stream/models";
-import { ChatModelId, getBestChatModel } from "../../ai-stream/models";
+import {
+  ChatModelId,
+  compactTriggerSchema,
+  getBestChatModel,
+} from "../../ai-stream/models";
 import {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
@@ -458,7 +462,7 @@ const { POST } = createEndpoint({
         label: "post.compactTrigger.label" as const,
         description: "post.compactTrigger.description" as const,
         columns: 6,
-        schema: z.number().int().min(1000).max(200000).nullable().optional(),
+        schema: compactTriggerSchema.nullable().optional(),
       }),
 
       // === RESPONSE ===

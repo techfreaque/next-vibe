@@ -41,7 +41,7 @@ import {
   filterChatModels,
   type getBestChatModel,
 } from "../../../ai-stream/models";
-import { ChatModelId } from "../../../ai-stream/models";
+import { ChatModelId, compactTriggerSchema } from "../../../ai-stream/models";
 import {
   audioVisionModelSelectionSchema,
   imageVisionModelSelectionSchema,
@@ -707,7 +707,7 @@ const { PATCH } = createEndpoint({
         label: "patch.compactTrigger.label" as const,
         description: "patch.compactTrigger.description" as const,
         columns: 6,
-        schema: z.number().int().min(1000).max(200000).nullable().optional(),
+        schema: compactTriggerSchema.nullable().optional(),
       }),
 
       // Tool configuration - null = fall through to character/settings default

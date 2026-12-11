@@ -27,6 +27,10 @@ import {
   ChatModelId,
   chatModelSuccessors,
 } from "./models-definitions";
+import {
+  COMPACT_TRIGGER_MIN,
+  getCompactTriggerCap,
+} from "./repository/core/constants";
 
 export { chatModelDefinitions, ChatModelId, chatModelSuccessors };
 export {
@@ -284,6 +288,23 @@ export const chatModelOptionsIndex: Record<string, ChatModelOption> =
 export const chatModelOptions: ChatModelOption[] = Object.values(
   chatModelOptionsIndex,
 ).filter((model) => !isRetiredChatModel(model.id));
+
+/**
+ * Highest compact trigger any selectable model can use: the runtime cap
+ * (getCompactTriggerCap) of the largest context window in the catalog.
+ * Skill and favorite schemas accept up to this; the runtime clamps each
+ * value to the selected model's own cap.
+ */
+export const MAX_COMPACT_TRIGGER = getCompactTriggerCap(
+  Math.max(...chatModelOptions.map((model) => model.contextWindow)),
+);
+
+/** Stored compact trigger override for skills and favorites (null = default). */
+export const compactTriggerSchema = z
+  .number()
+  .int()
+  .min(COMPACT_TRIGGER_MIN)
+  .max(MAX_COMPACT_TRIGGER);
 
 /**
  * All (model, provider) combinations sorted cheapest-first.

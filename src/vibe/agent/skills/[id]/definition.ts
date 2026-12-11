@@ -32,7 +32,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { getBestChatModel } from "../../ai-stream/models";
+import { compactTriggerSchema, getBestChatModel } from "../../ai-stream/models";
 import { parseSkillId } from "../../chat/slugify";
 import { getClientAvailability } from "../../env-availability-store";
 import { getModelDisplayName } from "../../models/all-models";
@@ -669,7 +669,7 @@ const { PATCH } = createEndpoint({
         label: "patch.compactTrigger.label" as const,
         description: "patch.compactTrigger.description" as const,
         columns: 6,
-        schema: z.number().int().min(1000).max(200000).nullable().optional(),
+        schema: compactTriggerSchema.nullable().optional(),
       }),
 
       // Tool configuration - null = inherit from settings (default)
