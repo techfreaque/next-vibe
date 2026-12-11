@@ -13,7 +13,10 @@ import { z } from "zod";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
-import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import {
+  normalizeExecuteToolArgs,
+  unwrapSelfToolEnvelope,
+} from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import {
   AI_RUN_ALIAS,
   hasAiRunModelSource,
@@ -66,6 +69,7 @@ import {
 import { Platform } from "../platforms";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
+  loggedToolName,
   rawToolArgumentSchema,
   toolCallbackModes,
   toolFieldEvidence,
@@ -187,10 +191,17 @@ export function createToolFromEndpoint(
 
   // Wrap JSON Schema in AI SDK's jsonSchema() function
   // This creates a FlexibleSchema that the AI SDK can use
+  const ownFields = Object.keys(schemaObj.properties ?? {});
+  const normalizeArgs = (
+    args: Record<string, WidgetData>,
+  ): Record<string, WidgetData> =>
+    toolName === EXECUTE_TOOL_ALIAS
+      ? normalizeExecuteToolArgs(args)
+      : unwrapSelfToolEnvelope(toolName, ownFields, args);
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,
-    toolName === EXECUTE_TOOL_ALIAS ? normalizeExecuteToolArgs : undefined,
+    normalizeArgs,
   ).superRefine(async (raw, ctx) => {
     if (toolName !== EXECUTE_TOOL_ALIAS) {
       if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
@@ -268,10 +279,7 @@ export function createToolFromEndpoint(
       // RouteExecuteRepository which handles task creation, backfill, and resume-stream.
       // For execute-tool itself, callbackMode must stay in restParams so the route
       // handler receives it (execute-tool handles all callbackModes natively).
-      const normalized =
-        toolName === EXECUTE_TOOL_ALIAS
-          ? normalizeExecuteToolArgs(params)
-          : params;
+      const normalized = normalizeArgs(params);
       if (normalized !== params) {
         context.logger.info("[ToolsLoader] Normalized model tool arguments", {
           toolName,
@@ -786,6 +794,21 @@ export async function modelTargetIssues(
     issues.push(
       ...missingRequiredFields.map((field) => `input.${field}: required`),
     );
+  } else if (source === "model") {
+    // glm-5.3 sent { input: { toolName: "generate_image" } } 68 times (prod
+    // EIiTXHAd): the target arrived, its fields did not. Say so in the shape
+    // the model must send, before dispatch, instead of a route error.
+    const { inputShape, missingRequiredFields, suppliedFields } =
+      toolFieldEvidence(offeredSchema, modelInput);
+    if (
+      missingRequiredFields.length > 0 &&
+      (inputShape === "missing" ||
+        (inputShape === "object" && Object.keys(suppliedFields).length === 0))
+    ) {
+      issues.push(
+        `input is empty. ${loggedToolName(toolName)} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${loggedToolName(toolName)}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`,
+      );
+    }
   }
   if (
     modelInput &&

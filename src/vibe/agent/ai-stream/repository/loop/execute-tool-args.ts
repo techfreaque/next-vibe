@@ -489,6 +489,41 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   return out;
 }
 
+/**
+ * A direct tool called with the execute-tool envelope for itself: glm-5.3
+ * sent cortex-edit { toolName: "cortex-edit", input: { path, ... } } and
+ * uncensored-lm sent rename-thread { input: { title, description } } (prod
+ * ShKryx5q, l13mPhVa). When the tool has no own `input`/`toolName` fields,
+ * the envelope names this tool (or no tool), and every field has exactly one
+ * place, lift input to the top level. An envelope naming another tool stays
+ * as is: the validator tells the model to call that tool directly.
+ */
+export function unwrapSelfToolEnvelope(
+  toolName: string,
+  schemaFields: readonly string[],
+  args: ArgsRecord,
+): ArgsRecord {
+  const input = args["input"];
+  const target = args["toolName"];
+  if (
+    schemaFields.includes("input") ||
+    schemaFields.includes("toolName") ||
+    !isRecord(input) ||
+    !Object.keys(args).every(
+      (key) => key === "input" || key === "toolName" || key === "callbackMode",
+    ) ||
+    (target !== undefined &&
+      target !== toolName &&
+      !(typeof target === "string" && target.endsWith(`__${toolName}`))) ||
+    (args["callbackMode"] !== undefined && Object.hasOwn(input, "callbackMode"))
+  ) {
+    return args;
+  }
+  return args["callbackMode"] === undefined
+    ? input
+    : { ...input, callbackMode: args["callbackMode"] };
+}
+
 /** Loop control reads the same envelope used for dispatch, not the display defaults. */
 export function modelDispatchControls(
   toolName: string,

@@ -158,6 +158,12 @@ describe("model tool arguments", () => {
     expect(await modelTargetIssues(FETCH_URL_ALIAS, {}, signed)).toEqual([
       "input.url: required",
     ]);
+    // prod EIiTXHAd: glm-5.3 named generate_image and sent none of its fields.
+    expect(await modelTargetIssues("generate_image", {}, signed)).toEqual([
+      expect.stringContaining(
+        'input is empty. generate_image needs prompt. Send {"toolName":"generate_image","input":{"prompt":...}}',
+      ),
+    ]);
     expect(await modelTargetIssues(WEB_SEARCH_ALIAS, {}, signed)).toEqual([
       "input.query: required",
     ]);
@@ -287,6 +293,19 @@ describe("model tool arguments", () => {
       "Unknown key 'input' in input. Expected { title: string, description?: string }. Put the target fields directly inside the first input object",
     ]);
     expect(unknownToolFields(schema, { title: "Plans" }, "input")).toEqual([]);
+  });
+
+  it("tells a direct tool call carrying another tool's envelope to call that tool", () => {
+    const schema = toolInputToJsonSchema(rename);
+    const [issue] = unknownToolFields(
+      schema,
+      { toolName: "cortex-write", input: { path: "/a.md" } },
+      "arguments",
+    );
+    expect(issue).toContain("Unknown keys 'toolName', 'input' in arguments");
+    expect(issue).toContain(
+      "This tool takes its fields at the top level. To run cortex-write, call that tool directly",
+    );
   });
 
   it("advertises the dispatch envelope and available callback modes", async () => {

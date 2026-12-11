@@ -63,7 +63,9 @@ function summarizeField(field: FieldSchema, depth: number): string {
       return `${field.type} (${bounds.join(", ")})`;
     }
   }
-  return Array.isArray(field.type) ? field.type.join("|") : (field.type ?? "any");
+  return Array.isArray(field.type)
+    ? field.type.join("|")
+    : (field.type ?? "any");
 }
 
 export function toolSchemaSummary(schema: JSONSchema7): string {
@@ -233,7 +235,16 @@ export function unknownToolFields(
       (nested === false || (properties && nested === undefined))
     ) {
       unknown.push(`'${key}'`);
-      if (path === "input" && key === "input" && isRecord(entry)) {
+      if (
+        path === "arguments" &&
+        key === "toolName" &&
+        typeof entry === "string" &&
+        isRecord(value["input"] ?? null)
+      ) {
+        hints.push(
+          `This tool takes its fields at the top level. To run ${loggedToolName(entry)}, call that tool directly with its own fields, or call ${EXECUTE_TOOL_ALIAS} with this toolName and input`,
+        );
+      } else if (path === "input" && key === "input" && isRecord(entry)) {
         hints.push(
           "Put the target fields directly inside the first input object",
         );

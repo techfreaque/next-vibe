@@ -6,6 +6,7 @@ import {
   describeNestedExecuteToolArgs,
   describeToolArgShape,
   normalizeExecuteToolArgs,
+  unwrapSelfToolEnvelope,
 } from "./execute-tool-args";
 
 describe("describeExecuteToolInputEncoding", () => {
@@ -530,5 +531,44 @@ describe("describeExecuteToolValidationStage", () => {
         }),
       ),
     ).toBe("wrapper-target-and-input-valid");
+  });
+});
+
+describe("unwrapSelfToolEnvelope", () => {
+  const cortexFields = ["path", "find", "replace", "newContent", "callbackMode"];
+
+  it("lifts the input of an envelope that names the called tool (prod ShKryx5q)", () => {
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, {
+        toolName: "cortex-edit",
+        input: { path: "/memories/a.md", find: "x", replace: "y" },
+      }),
+    ).toEqual({ path: "/memories/a.md", find: "x", replace: "y" });
+  });
+
+  it("lifts an input-only envelope and keeps a top-level callbackMode (prod l13mPhVa)", () => {
+    expect(
+      unwrapSelfToolEnvelope("rename-thread", ["title", "description", "callbackMode"], {
+        input: { title: "Plans", description: "Q1" },
+        callbackMode: "endLoop",
+      }),
+    ).toEqual({ title: "Plans", description: "Q1", callbackMode: "endLoop" });
+  });
+
+  it("keeps an envelope that names another tool (prod mF_Ewev9)", () => {
+    const args = {
+      toolName: "cortex-write",
+      input: { path: "/memories/a.md", content: "x" },
+    };
+    expect(unwrapSelfToolEnvelope("cortex-edit", cortexFields, args)).toBe(args);
+  });
+
+  it("never touches tools that own an input or toolName field, or ambiguous callbackMode", () => {
+    const own = { input: { a: 1 } };
+    expect(unwrapSelfToolEnvelope("ai-run", ["input", "skill"], own)).toBe(own);
+    const both = { input: { title: "a", callbackMode: "detach" }, callbackMode: "endLoop" };
+    expect(unwrapSelfToolEnvelope("rename-thread", ["title"], both)).toBe(both);
+    const extra = { input: { title: "a" }, title: "b" };
+    expect(unwrapSelfToolEnvelope("rename-thread", ["title"], extra)).toBe(extra);
   });
 });
