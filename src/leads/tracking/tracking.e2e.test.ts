@@ -11,6 +11,7 @@ import { leadEngagements } from "next-vibe/identity/lead/db";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { db } from "../../vibe/database";
@@ -43,7 +44,8 @@ describe("E2E: lead engagement tracking", () => {
 
   e2e.it(
     "records an engagement picked in the form",
-    async ({ open, page, cleanup }) => {
+    async ({ open, page, cleanup, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(trackingEndpoints.POST);
 
       // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- EndpointForm fills controls from a structured value.
@@ -72,7 +74,8 @@ describe("E2E: lead engagement tracking", () => {
 
   e2e.it(
     "blocks a submit without an engagement type",
-    async ({ open }) => {
+    async ({ open, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(trackingEndpoints.POST);
       const result = await form.submit();
       expect(result.sent).toBe(false);
@@ -150,7 +153,8 @@ describe("E2E: lead engagement tracking", () => {
     },
   );
 
-  e2e.it("runs a click-tracking query from the form", async ({ open }) => {
+  e2e.it("runs a click-tracking query from the form", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(trackingEndpoints.GET);
     // The query runs once on mount with its defaults; the form query comes next
     await form.firstCall();

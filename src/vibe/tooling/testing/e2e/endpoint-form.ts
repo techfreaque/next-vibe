@@ -33,6 +33,7 @@ import { recordField, recordOutcome } from "./coverage";
 import type { E2EFieldMeta, E2EFieldValue } from "./field-drivers";
 import { getFieldDriver } from "./field-drivers";
 
+const SUBMIT_SELECTOR = '[data-testid="endpoint-submit"]';
 export type E2EFormData<TEndpoint extends CreateApiEndpointAny> = Partial<
   TEndpoint["types"]["RequestOutput"]
 >;
@@ -422,7 +423,21 @@ export class EndpointForm<TEndpoint extends CreateApiEndpointAny> {
 
   /** SUBMIT_BUTTON widget or the container's auto submit (a type="button"). */
   get submitButton(): Locator {
-    return this.root.locator('[data-testid="endpoint-submit"]').first();
+    return this.root.locator(SUBMIT_SELECTOR).first();
+  }
+
+  /**
+   * The submit the user clicks: inside the form, or the one a /tools page
+   * frame portals into its control panel (the primary action slot).
+   */
+  private async clickableSubmit(): Promise<Locator | null> {
+    if ((await this.submitButton.count()) > 0) {
+      return this.submitButton;
+    }
+    const framed = this.page
+      .locator(`[data-slot-host] > ${SUBMIT_SELECTOR}`)
+      .first();
+    return (await framed.count()) > 0 ? framed : null;
   }
 
   /** Visible form alert (FORM_ALERT widget / role=alert) inside the form. */
@@ -544,8 +559,9 @@ export class EndpointForm<TEndpoint extends CreateApiEndpointAny> {
       .then(() => ({ kind: "errors" as const }))
       .catch(() => null);
 
-    if ((await this.submitButton.count()) > 0) {
-      await this.submitButton.click();
+    const submitButton = await this.clickableSubmit();
+    if (submitButton) {
+      await submitButton.click();
     }
 
     // Native constraint validation blocks synchronously on click — no submit
