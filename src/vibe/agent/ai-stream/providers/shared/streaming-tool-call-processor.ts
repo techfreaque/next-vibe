@@ -7,9 +7,11 @@
 
 import "server-only";
 
+import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { isStreamAbort } from "../../repository/core/constants";
 import {
@@ -178,12 +180,78 @@ export function explainUnparsedToolCall(
   }
   const callName = name[1].replace(/^functions\./, "");
   if (tools && !tools.has(callName)) {
-    return { call: null, reason: "tool-not-offered" };
+    // A complete block naming a tool this prompt did not list (prod
+    // KrP-SsRX 12-06..12-09, Uncensored LM): dropping it lost the call and
+    // the turn ended empty. With execute-tool offered, the call goes through
+    // it, which runs the named tool or answers the model that it does not
+    // exist, so the model reads the real outcome.
+    const wrapped = tools.has(EXECUTE_TOOL_ALIAS)
+      ? unofferedCallViaExecuteTool(body, callName)
+      : null;
+    return wrapped
+      ? { call: wrapped, reason: null }
+      : { call: null, reason: "tool-not-offered" };
   }
   const rawArguments = body.slice(args.index + args[0].length).trim();
   return rawArguments === ""
     ? { call: null, reason: "empty-arguments" }
     : { call: { name: callName, arguments: {}, rawArguments }, reason: null };
+}
+
+const blockJson = z.json();
+
+/**
+ * The first entry of a closed `[{"name", "arguments"}]` (or bare object)
+ * block as an execute-tool call, when it is valid JSON naming `callName` with
+ * object arguments (or a JSON string holding an object).
+ */
+function unofferedCallViaExecuteTool(
+  body: string,
+  callName: string,
+): ParsedToolCall | null {
+  let decoded: ReturnType<typeof blockJson.safeParse>;
+  try {
+    decoded = blockJson.safeParse(JSON.parse(body));
+  } catch {
+    return null;
+  }
+  if (!decoded.success) {
+    return null;
+  }
+  const entry = Array.isArray(decoded.data) ? decoded.data[0] : decoded.data;
+  if (!isJsonObject(entry)) {
+    return null;
+  }
+  const entryName = entry["name"];
+  if (
+    typeof entryName !== "string" ||
+    entryName.replace(/^functions\./, "") !== callName
+  ) {
+    return null;
+  }
+  let input = entry["arguments"];
+  if (typeof input === "string") {
+    try {
+      const parsed = blockJson.safeParse(JSON.parse(input));
+      input = parsed.success ? parsed.data : input;
+    } catch {
+      return null;
+    }
+  }
+  return isJsonObject(input)
+    ? { name: EXECUTE_TOOL_ALIAS, arguments: { toolName: callName, input } }
+    : null;
+}
+
+function isJsonObject(
+  value: z.infer<typeof blockJson> | undefined,
+): value is { [key: string]: z.infer<typeof blockJson> } {
+  return (
+    value !== null &&
+    value !== undefined &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  );
 }
 
 /**

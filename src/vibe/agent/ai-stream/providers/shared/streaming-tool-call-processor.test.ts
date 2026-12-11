@@ -520,6 +520,40 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(unparsedToolCall('[{"arguments": {"q": 1}]', tools)).toBeNull();
   });
 
+  it("sends a complete block naming an unoffered tool through execute-tool", () => {
+    // Prod KrP-SsRX (12-06..12-09): Uncensored LM named a tool its prompt did
+    // not list; the block was dropped and the turn ended empty.
+    const tools = indexPromptTools([
+      { function: { name: "execute-tool" } },
+      { function: { name: "lookup" } },
+    ]);
+    expect(
+      unparsedToolCall(
+        '[{"name": "web-search", "arguments": {"query": "fixture"}}]',
+        tools,
+      ),
+    ).toEqual({
+      name: "execute-tool",
+      arguments: { toolName: "web-search", input: { query: "fixture" } },
+    });
+    expect(
+      unparsedToolCall(
+        '{"name": "web-search", "arguments": "{\\"query\\": \\"fixture\\"}"}',
+        tools,
+      ),
+    ).toEqual({
+      name: "execute-tool",
+      arguments: { toolName: "web-search", input: { query: "fixture" } },
+    });
+    // Unparsable or non-object arguments stay out of the call list.
+    expect(
+      unparsedToolCall('[{"name": "web-search", "arguments": {"q": 1 2}]', tools),
+    ).toBeNull();
+    expect(
+      unparsedToolCall('[{"name": "web-search", "arguments": 5}]', tools),
+    ).toBeNull();
+  });
+
   it("names the structural reason a closed block was not returned", () => {
     const tools = indexPromptTools([{ function: { name: "lookup" } }]);
     const reason = (body: string): string | null =>
