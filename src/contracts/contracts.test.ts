@@ -400,6 +400,22 @@ describe("contracts on the database", () => {
     expect(result.data.underbilled).toBe(120);
   });
 
+  test("price differences become audit findings, one per line", async () => {
+    const { contractPriceFindings } = await import("./audit");
+    const findings = await contractPriceFindings({
+      companyId: company,
+      periodFrom: day(-365),
+      periodTo: day(0),
+    });
+    const own = findings.filter((row) => row.evidence.contractNumber?.endsWith("-0001"));
+    expect(own.map((row) => [row.entityType, row.severity, row.evidence.subKinds])).toEqual([
+      ["CUSTOMER_INVOICE", "MEDIUM", ["CONTRACT_PRICE_BELOW"]],
+      ["CUSTOMER_INVOICE", "MEDIUM", ["CONTRACT_PRICE_BELOW"]],
+    ]);
+    expect(own[0]?.evidence).toMatchObject({ agreedPrice: 80, billedPrice: 70, amount: -100 });
+    expect(new Set(own.map((row) => row.fingerprint)).size).toBe(2);
+  });
+
   test("profitability counts earned invoices and linked bills", async () => {
     const { ContractDetailRepository } = await import("./[contractId]/repository");
     const detail = await ContractDetailRepository.get(

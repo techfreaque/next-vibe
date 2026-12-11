@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "Caída del margen",
     FINANCIAL_WEAKNESS: "Debilidad financiera",
     RATIO_ANOMALY: "Salto de un ratio",
+    CONTRACT_PRICE_MISMATCH: "Precio distinto al del contrato",
   },
   severity: {
     HIGH: "Alta",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "Patrimonio neto negativo",
     HIGH_DEBT_RATIO: "Endeudamiento alto",
     PERIOD_RATIO_SPIKE: "Cambio brusco de un ratio",
+    CONTRACT_PRICE_ABOVE: "Facturado por encima del contrato",
+    CONTRACT_PRICE_BELOW: "Facturado por debajo del contrato",
+    CONTRACT_ITEM_MISSING: "Concepto fuera del contrato",
   },
   metric: {
     GROSS_MARGIN: "Margen bruto",
@@ -120,8 +124,21 @@ export const translations: typeof enTranslations = {
       summary:
         "{{metric}} pasó de {{prior}} a {{current}} ({{deltaPercent}}) frente al periodo anterior.",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "El precio no cuadra con el contrato",
+      summary:
+        "{{documentNumber}} de {{counterparty}} cobra {{lineDescription}} a {{billedPrice}}; el contrato {{contractNumber}} fija {{agreedPrice}}. Impacto {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} de {{counterparty}} cobra {{lineDescription}} a {{billedPrice}}, un concepto que el contrato {{contractNumber}} no incluye.",
+    },
   },
   evidence: {
+    agreedPrice: "Precio pactado",
+    billedPrice: "Precio facturado",
+    contractNumber: "Contrato",
+    documentNumber: "Documento",
+    lineDescription: "Concepto",
+    quantity: "Cantidad",
     account: "Cuenta",
     amount: "Importe",
     billNumber: "Factura",

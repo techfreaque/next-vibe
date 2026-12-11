@@ -125,6 +125,11 @@ function summaryParams(
     ),
     deltaBps: evidence.deltaBps ?? 0,
     deltaPercent: formatRatio(evidence.deltaPercent, locale),
+    contractNumber: evidence.contractNumber ?? "-",
+    documentNumber: evidence.documentNumber ?? "-",
+    lineDescription: evidence.lineDescription ?? "-",
+    agreedPrice: money(evidence.agreedPrice),
+    billedPrice: money(evidence.billedPrice),
   };
 }
 

@@ -13,6 +13,7 @@ export const translations = {
     MARGIN_DETERIORATION: "Margin drop",
     FINANCIAL_WEAKNESS: "Financial weakness",
     RATIO_ANOMALY: "Ratio jump",
+    CONTRACT_PRICE_MISMATCH: "Price differs from contract",
   },
   severity: {
     HIGH: "High",
@@ -43,6 +44,9 @@ export const translations = {
     NEGATIVE_EQUITY: "Negative equity",
     HIGH_DEBT_RATIO: "High debt ratio",
     PERIOD_RATIO_SPIKE: "Sharp ratio move",
+    CONTRACT_PRICE_ABOVE: "Billed above contract",
+    CONTRACT_PRICE_BELOW: "Billed below contract",
+    CONTRACT_ITEM_MISSING: "Item not in the contract",
   },
   metric: {
     GROSS_MARGIN: "Gross margin",
@@ -117,8 +121,21 @@ export const translations = {
       summary:
         "{{metric}} moved from {{prior}} to {{current}} ({{deltaPercent}} change) compared with the previous period.",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "Price differs from the contract",
+      summary:
+        "{{documentNumber}} for {{counterparty}} bills {{lineDescription}} at {{billedPrice}}; contract {{contractNumber}} agrees {{agreedPrice}}. Impact {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} for {{counterparty}} bills {{lineDescription}} at {{billedPrice}}, an item contract {{contractNumber}} does not cover.",
+    },
   },
   evidence: {
+    agreedPrice: "Agreed price",
+    billedPrice: "Billed price",
+    contractNumber: "Contract",
+    documentNumber: "Document",
+    lineDescription: "Item",
+    quantity: "Quantity",
     account: "Account",
     amount: "Amount",
     billNumber: "Bill",

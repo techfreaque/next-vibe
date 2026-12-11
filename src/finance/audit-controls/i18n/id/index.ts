@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "Margin turun",
     FINANCIAL_WEAKNESS: "Kelemahan keuangan",
     RATIO_ANOMALY: "Lonjakan rasio",
+    CONTRACT_PRICE_MISMATCH: "Harga beda dari kontrak",
   },
   severity: {
     HIGH: "Tinggi",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "Ekuitas negatif",
     HIGH_DEBT_RATIO: "Rasio utang tinggi",
     PERIOD_RATIO_SPIKE: "Perubahan rasio tajam",
+    CONTRACT_PRICE_ABOVE: "Ditagih di atas harga kontrak",
+    CONTRACT_PRICE_BELOW: "Ditagih di bawah harga kontrak",
+    CONTRACT_ITEM_MISSING: "Item tidak ada di kontrak",
   },
   metric: {
     GROSS_MARGIN: "Margin kotor",
@@ -119,8 +123,21 @@ export const translations: typeof enTranslations = {
       summary:
         "{{metric}} berubah dari {{prior}} ke {{current}} ({{deltaPercent}}) dibanding periode sebelumnya.",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "Harga tidak sesuai kontrak",
+      summary:
+        "{{documentNumber}} untuk {{counterparty}} menagih {{lineDescription}} seharga {{billedPrice}}, sedangkan kontrak {{contractNumber}} menetapkan {{agreedPrice}}. Dampak {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} untuk {{counterparty}} menagih {{lineDescription}} seharga {{billedPrice}}, padahal item ini tidak ada di kontrak {{contractNumber}}.",
+    },
   },
   evidence: {
+    agreedPrice: "Harga kontrak",
+    billedPrice: "Harga tagihan",
+    contractNumber: "Kontrak",
+    documentNumber: "Dokumen",
+    lineDescription: "Item",
+    quantity: "Jumlah",
     account: "Akun",
     amount: "Jumlah",
     billNumber: "Tagihan",

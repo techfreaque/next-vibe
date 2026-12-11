@@ -295,6 +295,18 @@ export function AuditControlsListWidget(): JSX.Element {
       t("evidence.verifiedOn"),
       ev.verifiedOn ? formatDocDate(ev.verifiedOn, locale) : null,
     );
+    add("contractNumber", t("evidence.contractNumber"), ev.contractNumber);
+    add("documentNumber", t("evidence.documentNumber"), ev.documentNumber);
+    add("lineDescription", t("evidence.lineDescription"), ev.lineDescription);
+    add(
+      "quantity",
+      t("evidence.quantity"),
+      typeof ev.quantity === "number"
+        ? formatNumber(ev.quantity, intlLocale, 2)
+        : null,
+    );
+    add("agreedPrice", t("evidence.agreedPrice"), money(ev.agreedPrice));
+    add("billedPrice", t("evidence.billedPrice"), money(ev.billedPrice));
     add(
       "combinedAmount",
       t("evidence.combinedAmount"),

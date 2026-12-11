@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "Baisse de marge",
     FINANCIAL_WEAKNESS: "Fragilité financière",
     RATIO_ANOMALY: "Saut de ratio",
+    CONTRACT_PRICE_MISMATCH: "Prix différent du contrat",
   },
   severity: {
     HIGH: "Élevée",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "Capitaux propres négatifs",
     HIGH_DEBT_RATIO: "Endettement élevé",
     PERIOD_RATIO_SPIKE: "Variation brutale d'un ratio",
+    CONTRACT_PRICE_ABOVE: "Facturé au-dessus du contrat",
+    CONTRACT_PRICE_BELOW: "Facturé en dessous du contrat",
+    CONTRACT_ITEM_MISSING: "Article hors contrat",
   },
   metric: {
     GROSS_MARGIN: "Marge brute",
@@ -120,8 +124,21 @@ export const translations: typeof enTranslations = {
       summary:
         "{{metric}} est passé de {{prior}} à {{current}} ({{deltaPercent}}) par rapport à la période précédente.",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "Prix différent du contrat",
+      summary:
+        "{{documentNumber}} ({{counterparty}}) facture {{lineDescription}} à {{billedPrice}} alors que le contrat {{contractNumber}} prévoit {{agreedPrice}}. Écart {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} ({{counterparty}}) facture {{lineDescription}} à {{billedPrice}}, un article que le contrat {{contractNumber}} ne couvre pas.",
+    },
   },
   evidence: {
+    agreedPrice: "Prix contractuel",
+    billedPrice: "Prix facturé",
+    contractNumber: "Contrat",
+    documentNumber: "Pièce",
+    lineDescription: "Article",
+    quantity: "Quantité",
     account: "Compte",
     amount: "Montant",
     billNumber: "Facture",

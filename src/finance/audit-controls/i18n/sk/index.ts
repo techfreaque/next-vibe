@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "Pokles marže",
     FINANCIAL_WEAKNESS: "Finančná slabosť",
     RATIO_ANOMALY: "Skok ukazovateľa",
+    CONTRACT_PRICE_MISMATCH: "Cena sa líši od zmluvy",
   },
   severity: {
     HIGH: "Vysoká",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "Záporné vlastné imanie",
     HIGH_DEBT_RATIO: "Vysoká zadlženosť",
     PERIOD_RATIO_SPIKE: "Prudká zmena ukazovateľa",
+    CONTRACT_PRICE_ABOVE: "Fakturované nad zmluvnú cenu",
+    CONTRACT_PRICE_BELOW: "Fakturované pod zmluvnú cenu",
+    CONTRACT_ITEM_MISSING: "Položka nie je v zmluve",
   },
   metric: {
     GROSS_MARGIN: "Hrubá marža",
@@ -119,8 +123,21 @@ export const translations: typeof enTranslations = {
       summary:
         "{{metric}} sa oproti predchádzajúcemu obdobiu zmenil z {{prior}} na {{current}} ({{deltaPercent}}).",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "Cena sa líši od zmluvy",
+      summary:
+        "{{documentNumber}} pre {{counterparty}} účtuje {{lineDescription}} za {{billedPrice}}, zmluva {{contractNumber}} určuje {{agreedPrice}}. Dopad {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} pre {{counterparty}} účtuje {{lineDescription}} za {{billedPrice}}, hoci zmluva {{contractNumber}} túto položku nepokrýva.",
+    },
   },
   evidence: {
+    agreedPrice: "Zmluvná cena",
+    billedPrice: "Fakturovaná cena",
+    contractNumber: "Zmluva",
+    documentNumber: "Doklad",
+    lineDescription: "Položka",
+    quantity: "Množstvo",
     account: "Účet",
     amount: "Suma",
     billNumber: "Faktúra",

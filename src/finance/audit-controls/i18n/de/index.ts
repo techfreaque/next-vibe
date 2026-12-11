@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "Margenrückgang",
     FINANCIAL_WEAKNESS: "Finanzielle Schwäche",
     RATIO_ANOMALY: "Kennzahlensprung",
+    CONTRACT_PRICE_MISMATCH: "Preis weicht vom Vertrag ab",
   },
   severity: {
     HIGH: "Hoch",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "Negatives Eigenkapital",
     HIGH_DEBT_RATIO: "Hoher Verschuldungsgrad",
     PERIOD_RATIO_SPIKE: "Starke Kennzahlenänderung",
+    CONTRACT_PRICE_ABOVE: "Über Vertragspreis berechnet",
+    CONTRACT_PRICE_BELOW: "Unter Vertragspreis berechnet",
+    CONTRACT_ITEM_MISSING: "Position nicht im Vertrag",
   },
   metric: {
     GROSS_MARGIN: "Rohertragsmarge",
@@ -120,8 +124,21 @@ export const translations: typeof enTranslations = {
       summary:
         "{{metric}} hat sich gegenüber der Vorperiode von {{prior}} auf {{current}} verändert ({{deltaPercent}}).",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "Preis weicht vom Vertrag ab",
+      summary:
+        "{{documentNumber}} von {{counterparty}} berechnet {{lineDescription}} mit {{billedPrice}}; Vertrag {{contractNumber}} sieht {{agreedPrice}} vor. Auswirkung {{amount}}.",
+      summaryNotInContract:
+        "{{documentNumber}} von {{counterparty}} berechnet {{lineDescription}} mit {{billedPrice}}, obwohl Vertrag {{contractNumber}} diese Position nicht enthält.",
+    },
   },
   evidence: {
+    agreedPrice: "Vertragspreis",
+    billedPrice: "Berechneter Preis",
+    contractNumber: "Vertrag",
+    documentNumber: "Beleg",
+    lineDescription: "Position",
+    quantity: "Menge",
     account: "Konto",
     amount: "Betrag",
     billNumber: "Rechnung",

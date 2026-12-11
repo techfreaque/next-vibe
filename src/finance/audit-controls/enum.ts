@@ -17,6 +17,7 @@ export const AUDIT_CONTROL_RULES = [
   "MARGIN_DETERIORATION",
   "FINANCIAL_WEAKNESS",
   "RATIO_ANOMALY",
+  "CONTRACT_PRICE_MISMATCH",
 ] as const;
 
 export type AuditControlRule = (typeof AUDIT_CONTROL_RULES)[number];
@@ -37,6 +38,7 @@ export type AuditFindingStatus = (typeof AUDIT_FINDING_STATUSES)[number];
 export const AUDIT_FINDING_ENTITY_TYPES = [
   "JOURNAL_ENTRY",
   "SUPPLIER_BILL",
+  "CUSTOMER_INVOICE",
   "BANK_LINE",
   "FINANCIAL_RATIO",
 ] as const;
@@ -62,6 +64,9 @@ export const AUDIT_FINDING_SUB_KINDS = [
   "NEGATIVE_EQUITY",
   "HIGH_DEBT_RATIO",
   "PERIOD_RATIO_SPIKE",
+  "CONTRACT_PRICE_ABOVE",
+  "CONTRACT_PRICE_BELOW",
+  "CONTRACT_ITEM_MISSING",
 ] as const;
 
 export type AuditFindingSubKind = (typeof AUDIT_FINDING_SUB_KINDS)[number];
@@ -111,6 +116,7 @@ export const AUDIT_FINDING_TITLE_KEYS = [
   "findings.MARGIN_DETERIORATION.title",
   "findings.FINANCIAL_WEAKNESS.title",
   "findings.RATIO_ANOMALY.title",
+  "findings.CONTRACT_PRICE_MISMATCH.title",
 ] as const;
 
 export type AuditFindingTitleKey = (typeof AUDIT_FINDING_TITLE_KEYS)[number];
@@ -128,6 +134,8 @@ export const AUDIT_FINDING_SUMMARY_KEYS = [
   "findings.FINANCIAL_WEAKNESS.summaryNegativeEquity",
   "findings.FINANCIAL_WEAKNESS.summaryDebtRatio",
   "findings.RATIO_ANOMALY.summary",
+  "findings.CONTRACT_PRICE_MISMATCH.summary",
+  "findings.CONTRACT_PRICE_MISMATCH.summaryNotInContract",
 ] as const;
 
 export type AuditFindingSummaryKey =
@@ -201,6 +209,13 @@ export const auditFindingEvidenceSchema = z.object({
   deltaBps: z.number().finite().nullable().optional(),
   deltaPercent: z.number().finite().nullable().optional(),
   affectedAccounts: z.array(auditAffectedAccountSchema).optional(),
+  /** Contract price checks: contract, document and the priced line. */
+  contractNumber: z.string().nullable().optional(),
+  documentNumber: z.string().nullable().optional(),
+  lineDescription: z.string().nullable().optional(),
+  quantity: z.number().finite().nullable().optional(),
+  agreedPrice: z.number().finite().nullable().optional(),
+  billedPrice: z.number().finite().nullable().optional(),
 });
 
 export type AuditFindingEvidence = z.output<typeof auditFindingEvidenceSchema>;
@@ -278,6 +293,10 @@ export const auditRuleOptions = [
   {
     value: "RATIO_ANOMALY",
     label: "rules.RATIO_ANOMALY" as const,
+  },
+  {
+    value: "CONTRACT_PRICE_MISMATCH",
+    label: "rules.CONTRACT_PRICE_MISMATCH" as const,
   },
 ] as const;
 

@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     MARGIN_DETERIORATION: "मार्जिन में गिरावट",
     FINANCIAL_WEAKNESS: "वित्तीय कमज़ोरी",
     RATIO_ANOMALY: "अनुपात में उछाल",
+    CONTRACT_PRICE_MISMATCH: "कीमत कॉन्ट्रैक्ट से अलग",
   },
   severity: {
     HIGH: "ऊंची",
@@ -45,6 +46,9 @@ export const translations: typeof enTranslations = {
     NEGATIVE_EQUITY: "इक्विटी नेगेटिव",
     HIGH_DEBT_RATIO: "ऊंचा डेट रेशियो",
     PERIOD_RATIO_SPIKE: "अनुपात में तेज़ बदलाव",
+    CONTRACT_PRICE_ABOVE: "कॉन्ट्रैक्ट से ज़्यादा बिल किया",
+    CONTRACT_PRICE_BELOW: "कॉन्ट्रैक्ट से कम बिल किया",
+    CONTRACT_ITEM_MISSING: "आइटम कॉन्ट्रैक्ट में नहीं",
   },
   metric: {
     GROSS_MARGIN: "ग्रॉस मार्जिन",
@@ -119,8 +123,21 @@ export const translations: typeof enTranslations = {
       summary:
         "पिछली अवधि के मुकाबले {{metric}} {{prior}} से {{current}} हो गया ({{deltaPercent}})।",
     },
+    CONTRACT_PRICE_MISMATCH: {
+      title: "कीमत कॉन्ट्रैक्ट से मेल नहीं खाती",
+      summary:
+        "{{counterparty}} के {{documentNumber}} में {{lineDescription}} की कीमत {{billedPrice}} है, जबकि कॉन्ट्रैक्ट {{contractNumber}} में {{agreedPrice}} तय है। असर {{amount}}।",
+      summaryNotInContract:
+        "{{counterparty}} के {{documentNumber}} में {{lineDescription}} {{billedPrice}} पर बिल हुआ, पर यह आइटम कॉन्ट्रैक्ट {{contractNumber}} में नहीं है।",
+    },
   },
   evidence: {
+    agreedPrice: "तय कीमत",
+    billedPrice: "बिल की गई कीमत",
+    contractNumber: "कॉन्ट्रैक्ट",
+    documentNumber: "डॉक्यूमेंट",
+    lineDescription: "आइटम",
+    quantity: "मात्रा",
     account: "अकाउंट",
     amount: "रकम",
     billNumber: "बिल",

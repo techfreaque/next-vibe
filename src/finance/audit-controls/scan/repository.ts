@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contractPriceFindings } from "@/contracts/audit";
 
 import { type AuditControlFindingRow, auditControlFindings } from "../db";
 import {
@@ -191,6 +192,7 @@ export class AuditControlsScanRepository {
           approvalThreshold: data.approvalThreshold,
         }),
         ...detectUnrecordedLiabilities({ ...context, bills, bankLines }),
+        ...(await contractPriceFindings(context)),
         ...(ratios.status === "ok"
           ? detectMarginAndRatioAnomalies({
               ...context,
