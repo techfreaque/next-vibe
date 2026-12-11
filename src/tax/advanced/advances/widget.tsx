@@ -103,7 +103,11 @@ export function TaxAdvancesWidget({
               />
               <DetailField
                 label={t("fields.annualAdvance")}
-                value={formatMoney(data.annualAdvance, data.currency, intlLocale)}
+                value={formatMoney(
+                  data.annualAdvance,
+                  data.currency,
+                  intlLocale,
+                )}
               />
               <DetailField
                 label={t("fields.upliftPercent")}

@@ -74,7 +74,8 @@ export const translations = {
       "Splits input VAT on costs used for both taxable and exempt sales, and shows the year-end correction.",
     success: "Coefficient calculated",
     calculate: "Calculate coefficient",
-    deductMore: "Deduct {{amount}} more input VAT in the last return of the year.",
+    deductMore:
+      "Deduct {{amount}} more input VAT in the last return of the year.",
     payBack: "Pay back {{amount}} input VAT in the last return of the year.",
     noChange: "No year-end correction needed.",
   },

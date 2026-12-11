@@ -40,7 +40,8 @@ export const AUDIT_FINDING_ENTITY_TYPES = [
   "FINANCIAL_RATIO",
 ] as const;
 
-export type AuditFindingEntityType = (typeof AUDIT_FINDING_ENTITY_TYPES)[number];
+export type AuditFindingEntityType =
+  (typeof AUDIT_FINDING_ENTITY_TYPES)[number];
 
 export const AUDIT_FINDING_SUB_KINDS = [
   "WEEKEND_POSTING",
@@ -125,7 +126,8 @@ export const AUDIT_FINDING_SUMMARY_KEYS = [
   "findings.RATIO_ANOMALY.summary",
 ] as const;
 
-export type AuditFindingSummaryKey = (typeof AUDIT_FINDING_SUMMARY_KEYS)[number];
+export type AuditFindingSummaryKey =
+  (typeof AUDIT_FINDING_SUMMARY_KEYS)[number];
 
 export function isAuditFindingTitleKey(
   value: string,

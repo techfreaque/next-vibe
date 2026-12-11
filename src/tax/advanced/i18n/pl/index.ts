@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Rok ostatniego ustalonego podatku, od którego liczysz zaliczki. Zwykle rok poprzedni.",
     baseTax: "Podatek za rok bazowy",
-    baseTaxHelp: "Podatek dochodowy za rok bazowy, przed odliczeniem wpłaconych zaliczek.",
+    baseTaxHelp:
+      "Podatek dochodowy za rok bazowy, przed odliczeniem wpłaconych zaliczek.",
     taxableSupplies: "Sprzedaż opodatkowana",
     exemptSupplies: "Sprzedaż zwolniona bez prawa do odliczenia",
     provisionalPercent: "Proporcja stosowana w trakcie roku (%)",
@@ -119,7 +120,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Dane w międzyczasie się zmieniły. Odśwież i spróbuj ponownie.",
+      description:
+        "Dane w międzyczasie się zmieniły. Odśwież i spróbuj ponownie.",
     },
     network: {
       title: "Błąd sieci",

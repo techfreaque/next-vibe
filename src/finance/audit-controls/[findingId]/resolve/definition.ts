@@ -168,7 +168,8 @@ const { POST } = createEndpoint({
 });
 
 export type AuditControlsResolveRequest = typeof POST.types.RequestOutput;
-export type AuditControlsResolveUrlParams = typeof POST.types.UrlVariablesOutput;
+export type AuditControlsResolveUrlParams =
+  typeof POST.types.UrlVariablesOutput;
 export type AuditControlsResolveResponse = typeof POST.types.ResponseOutput;
 
 export default { POST };

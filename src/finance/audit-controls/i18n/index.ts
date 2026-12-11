@@ -18,6 +18,4 @@ export const scopedTranslation = createScopedTranslation({
 export type AuditControlsTranslationKey =
   (typeof scopedTranslation)["ScopedTranslationKey"];
 
-export type AuditControlsT = ReturnType<
-  typeof scopedTranslation.scopedT
->["t"];
+export type AuditControlsT = ReturnType<typeof scopedTranslation.scopedT>["t"];

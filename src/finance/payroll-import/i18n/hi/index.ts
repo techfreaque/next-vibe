@@ -84,8 +84,7 @@ export const translations: typeof enTranslations = {
       "हर पेरोल अकाउंट इस कंपनी का सक्रिय और पोस्ट करने योग्य अकाउंट होना चाहिए।",
     mappingAccountTypeMismatch:
       "अकाउंट {{account}} इस पेरोल लाइन के लिए गलत प्रकार का है (वेतन लागत के लिए खर्च अकाउंट, देय रकम के लिए देनदारी अकाउंट)।",
-    mappingMissing:
-      "पोस्ट करने से पहले इस कंपनी की पेरोल अकाउंट मैपिंग सेट करें।",
+    mappingMissing: "पोस्ट करने से पहले इस कंपनी की पेरोल अकाउंट मैपिंग सेट करें।",
     mappingOtherDeductionsMissing:
       "बैच में अन्य कटौतियां हैं, इसलिए अन्य कटौतियों का देनदारी अकाउंट मैप होना चाहिए।",
     alreadyPosted: "यह पेरोल बैच पहले ही पोस्ट हो चुका है।",
@@ -93,8 +92,7 @@ export const translations: typeof enTranslations = {
     notPosted: "सिर्फ़ पोस्ट किए गए पेरोल बैच रिवर्स हो सकते हैं।",
     unbalancedBatch:
       "पेरोल बैच बराबर नहीं है। हर लाइन और बैच के कुल योग में यह सही होना चाहिए: सकल = शुद्ध + आयकर + कर्मचारी अंशदान + अन्य कटौतियां।",
-    periodClosed:
-      "पोस्टिंग या रिवर्सल की तारीख के लिए कोई खुली अकाउंटिंग अवधि नहीं है।",
+    periodClosed: "पोस्टिंग या रिवर्सल की तारीख के लिए कोई खुली अकाउंटिंग अवधि नहीं है।",
     exchangeRateMissing:
       "भुगतान की तारीख के लिए {{from}} से {{to}} की विनिमय दर उपलब्ध नहीं है।",
     postingFailed: "बराबर पेरोल जर्नल एंट्री बनाई या पोस्ट नहीं की जा सकी।",
@@ -105,11 +103,9 @@ export const translations: typeof enTranslations = {
       emptyPayload: "पेरोल डेटा खाली है।",
       invalidHeader:
         "CSV हेडर यह होना चाहिए: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      invalidJson:
-        "JSON डेटा खराब है या JSON v1 पेरोल फ़ॉर्मेट से मेल नहीं खाता।",
+      invalidJson: "JSON डेटा खराब है या JSON v1 पेरोल फ़ॉर्मेट से मेल नहीं खाता।",
       invalidRowColumnCount: "लाइन {{line}} में ठीक 10 कॉलम नहीं हैं।",
-      invalidEmployeeRef:
-        "लाइन {{line}} में कर्मचारी रेफ़रेंस खाली है या बहुत लंबा है।",
+      invalidEmployeeRef: "लाइन {{line}} में कर्मचारी रेफ़रेंस खाली है या बहुत लंबा है।",
       invalidAmount:
         "लाइन {{line}} में रकम गायब, नेगेटिव या गलत है (दशमलव के बाद अधिकतम 2 अंक)।",
       noLines: "पेरोल डेटा में कर्मचारी की कोई लाइन नहीं है।",
@@ -197,8 +193,7 @@ export const translations: typeof enTranslations = {
       profileDraftMessage:
         "इस देश के सुझाए गए अकाउंट ड्राफ़्ट हैं। पोस्ट करने से पहले अपने पेरोल अकाउंटेंट से अंशदान की मैपिंग की पुष्टि करवाएं।",
       mappingHeading: "पेरोल अकाउंट मैपिंग",
-      mappingSubtitle:
-        "पेरोल जर्नल एंट्री की हर लाइन के लिए लेजर अकाउंट।",
+      mappingSubtitle: "पेरोल जर्नल एंट्री की हर लाइन के लिए लेजर अकाउंट।",
       mappingEmptyTitle: "अभी कोई अकाउंट मैपिंग नहीं",
       mappingEmptyMessage:
         "बैच पोस्ट करने से पहले पेरोल लाइनों को अपने लेजर अकाउंट से मैप करें।",
@@ -206,8 +201,7 @@ export const translations: typeof enTranslations = {
       notMapped: "मैप नहीं है",
       batchesHeading: "पेरोल बैच",
       emptyTitle: "अभी कोई पेरोल बैच नहीं",
-      emptyMessage:
-        "अपने पेरोल सॉफ़्टवेयर से CSV, JSON या सारांश लाइनें इंपोर्ट करें।",
+      emptyMessage: "अपने पेरोल सॉफ़्टवेयर से CSV, JSON या सारांश लाइनें इंपोर्ट करें।",
       employeesCount: "{{count}} कर्मचारी",
       payDateLabel: "भुगतान {{date}}",
       balancedYes: "बराबर",
@@ -230,8 +224,7 @@ export const translations: typeof enTranslations = {
   mapping: {
     title: "पेरोल अकाउंट मैपिंग",
     titleShort: "पेरोल अकाउंट",
-    description:
-      "चुनें कि पेरोल बैच पोस्ट होने पर कौन से लेजर अकाउंट इस्तेमाल हों।",
+    description: "चुनें कि पेरोल बैच पोस्ट होने पर कौन से लेजर अकाउंट इस्तेमाल हों।",
     success: {
       title: "मैपिंग सेव हुई",
       description: "पेरोल अकाउंट मैपिंग सेव हो गई।",
@@ -311,8 +304,7 @@ export const translations: typeof enTranslations = {
       },
       manualLines: {
         label: "मैन्युअल सारांश लाइनें (JSON)",
-        description:
-          "कर्मचारी लाइनों की सूची, सभी रकम पूरे सेंट में।",
+        description: "कर्मचारी लाइनों की सूची, सभी रकम पूरे सेंट में।",
       },
       notes: {
         label: "नोट्स",

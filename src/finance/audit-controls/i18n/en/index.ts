@@ -103,8 +103,7 @@ export const translations = {
         "Quick ratio (L2) is {{current}}, below {{threshold}}: short-term assets do not cover short-term debts.",
       summaryNegativeEquity:
         "Equity is negative at {{current}}: liabilities exceed assets.",
-      summaryDebtRatio:
-        "Debt ratio is {{current}}, above {{threshold}}.",
+      summaryDebtRatio: "Debt ratio is {{current}}, above {{threshold}}.",
     },
     RATIO_ANOMALY: {
       title: "Sharp ratio move",
@@ -193,7 +192,8 @@ export const translations = {
     resolvedValid: "Checked, all fine",
     confirmedIssues: "Confirmed issues",
     empty: "No findings. Run a scan for a period to check the books.",
-    truncatedNotice: "Showing {{shown}} of {{total}} findings. Narrow the filters to see the rest.",
+    truncatedNotice:
+      "Showing {{shown}} of {{total}} findings. Narrow the filters to see the rest.",
     draftTitle: "Draft thresholds",
     draftNotice:
       "The limits behind these checks are drafts for your country. Have your accountant confirm them before you rely on a clean result.",
@@ -234,7 +234,8 @@ export const translations = {
     },
     forbidden: {
       title: "Access denied",
-      description: "You do not have permission for this company's audit checks.",
+      description:
+        "You do not have permission for this company's audit checks.",
     },
     notFound: {
       title: "Not found",

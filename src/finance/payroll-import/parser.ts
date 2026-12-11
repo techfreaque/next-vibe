@@ -39,6 +39,8 @@ export const EXPECTED_CSV_HEADERS = [
 export const MAX_PAYROLL_LINES = 5000;
 /** Per line and per field cap, keeps every batch total inside int4. */
 export const MAX_CENTS_SAFE = 2_000_000_000;
+/** Upper bound for the manual summary JSON text (about 5,000 lines). */
+export const MAX_MANUAL_LINES_TEXT = 2_000_000;
 /** Postgres integer upper bound used by the batch total columns. */
 export const MAX_TOTAL_CENTS = 2_147_483_647;
 export const MAX_EMPLOYEE_REF_LENGTH = 120;
@@ -316,9 +318,7 @@ export function summarizePayrollLines(
   };
 }
 
-function finalizeLines(
-  lines: ParsedPayrollLine[],
-): ParsePayrollOutcome {
+function finalizeLines(lines: ParsedPayrollLine[]): ParsePayrollOutcome {
   const totals = summarizePayrollLines(lines);
   const columnTotals = [
     totals.totalGrossCents,
@@ -437,7 +437,10 @@ export function parsePayrollCsv(rawCsv: string): ParsePayrollOutcome {
     }
 
     const employeeRef = (cells[0] ?? "").trim();
-    if (employeeRef.length === 0 || employeeRef.length > MAX_EMPLOYEE_REF_LENGTH) {
+    if (
+      employeeRef.length === 0 ||
+      employeeRef.length > MAX_EMPLOYEE_REF_LENGTH
+    ) {
       return { ok: false, code: "INVALID_EMPLOYEE_REF", lineNumber };
     }
     const costCentreCode = (cells[1] ?? "").trim() || null;
@@ -510,7 +513,9 @@ const jsonPayrollLineSchema = z.object({
 const jsonPayrollPayloadSchema = z.union([
   z.array(jsonPayrollLineSchema),
   z.object({
-    version: z.union([z.literal("1"), z.literal(1), z.literal("v1")]).optional(),
+    version: z
+      .union([z.literal("1"), z.literal(1), z.literal("v1")])
+      .optional(),
     lines: z.array(jsonPayrollLineSchema),
   }),
 ]);
@@ -650,7 +655,10 @@ export function parseManualPayrollLines(
     }
     const lineNumber = idx + 1;
     const employeeRef = row.employeeRef.trim();
-    if (employeeRef.length === 0 || employeeRef.length > MAX_EMPLOYEE_REF_LENGTH) {
+    if (
+      employeeRef.length === 0 ||
+      employeeRef.length > MAX_EMPLOYEE_REF_LENGTH
+    ) {
       return { ok: false, code: "INVALID_EMPLOYEE_REF", lineNumber };
     }
 
@@ -692,11 +700,45 @@ export function parseManualPayrollLines(
   return finalizeLines(parsedLines);
 }
 
+const manualLineTextSchema = z.array(
+  z.object({
+    employeeRef: z.string(),
+    costCentreCode: z.string().nullable().optional(),
+    grossCents: z.number(),
+    employerSocialCents: z.number(),
+    employerHealthCents: z.number(),
+    employeeSocialCents: z.number(),
+    employeeHealthCents: z.number(),
+    incomeTaxCents: z.number(),
+    otherDeductionsCents: z.number(),
+    netPayableCents: z.number(),
+  }),
+);
+
+/** Manual summary lines arrive as a JSON array text (integer cents). */
+export function parseManualPayrollText(text: string): ParsePayrollOutcome {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    return { ok: false, code: "NO_LINES" };
+  }
+  let decoded: z.infer<ReturnType<typeof z.json>>;
+  try {
+    decoded = JSON.parse(trimmed);
+  } catch {
+    return { ok: false, code: "INVALID_JSON" };
+  }
+  const lines = manualLineTextSchema.safeParse(decoded);
+  if (!lines.success) {
+    return { ok: false, code: "INVALID_JSON" };
+  }
+  return parseManualPayrollLines(lines.data);
+}
+
 /** Entry point for CSV_STANDARD, JSON_V1 and MANUAL_SUMMARY inputs. */
 export function parsePayrollImportPayload(input: {
   sourceFormat: PayrollImportFormat;
   rawPayload?: string | null | undefined;
-  manualLines?: readonly ManualPayrollLineInput[] | null | undefined;
+  manualLines?: string | null | undefined;
 }): ParsePayrollOutcome {
   switch (input.sourceFormat) {
     case "CSV_STANDARD":
@@ -704,7 +746,7 @@ export function parsePayrollImportPayload(input: {
     case "JSON_V1":
       return parsePayrollJson(input.rawPayload ?? "");
     case "MANUAL_SUMMARY":
-      return parseManualPayrollLines(input.manualLines ?? []);
+      return parseManualPayrollText(input.manualLines ?? "");
   }
 }
 
@@ -858,7 +900,9 @@ export function translateLegsToFunctionalCents(
   if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
     return null;
   }
-  const functional = legs.map((leg) => Math.round(leg.amountCents * exchangeRate));
+  const functional = legs.map((leg) =>
+    Math.round(leg.amountCents * exchangeRate),
+  );
   let debits = 0;
   let credits = 0;
   let largestCreditIndex = -1;

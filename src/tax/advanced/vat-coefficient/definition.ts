@@ -33,7 +33,7 @@ const { POST } = createEndpoint({
   description: "coefficient.description" as const,
   category: "tax",
   subCategory: "Tax Reports" as const,
-  icon: "percent" as const,
+  icon: "scale" as const,
   tags: ["tags.tax" as const, "tags.vat" as const],
   ui: { kind: "report", scope: "company" },
   options: { formOptions: { persistForm: false } },

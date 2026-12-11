@@ -34,26 +34,11 @@ import {
   PayrollImportFormatOptions,
 } from "../enum";
 import { scopedTranslation } from "../i18n";
-import { MAX_CENTS_SAFE, MAX_PAYROLL_LINES } from "../parser";
+import { MAX_MANUAL_LINES_TEXT } from "../parser";
 
 const PayrollImportWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.PayrollImportWidget })),
 );
-
-const centsSchema = z.number().int().nonnegative().max(MAX_CENTS_SAFE);
-
-const manualLineSchema = z.object({
-  employeeRef: z.string().trim().min(1).max(120),
-  costCentreCode: z.string().trim().max(80).nullable().optional(),
-  grossCents: centsSchema,
-  employerSocialCents: centsSchema,
-  employerHealthCents: centsSchema,
-  employeeSocialCents: centsSchema,
-  employeeHealthCents: centsSchema,
-  incomeTaxCents: centsSchema,
-  otherDeductionsCents: centsSchema,
-  netPayableCents: centsSchema,
-});
 
 const EXAMPLE_COMPANY_ID = "11111111-1111-4111-8111-111111111111";
 const EXAMPLE_BATCH_ID = "33333333-3333-4333-8333-333333333333";
@@ -155,7 +140,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.JSON,
         label: "import.fields.manualLines.label" as const,
         description: "import.fields.manualLines.description" as const,
-        schema: z.array(manualLineSchema).max(MAX_PAYROLL_LINES).optional(),
+        schema: z.string().max(MAX_MANUAL_LINES_TEXT).optional(),
       }),
       notes: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

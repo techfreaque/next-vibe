@@ -89,7 +89,8 @@ export class PayrollImportRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<ResponseType<PayrollImportResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
-    let rollbackFailure: ResponseType<PayrollImportResponseOutput> | null = null;
+    let rollbackFailure: ResponseType<PayrollImportResponseOutput> | null =
+      null;
 
     try {
       const authResult = await CompanyAuthRepository.requireMember(

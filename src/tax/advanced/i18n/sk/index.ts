@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Rok, z ktorého daňovej povinnosti sa preddavky počítajú. Zvyčajne predchádzajúci rok.",
     baseTax: "Posledná známa daňová povinnosť",
-    baseTaxHelp: "Daň z príjmov za tento rok, pred započítaním zaplatených preddavkov.",
+    baseTaxHelp:
+      "Daň z príjmov za tento rok, pred započítaním zaplatených preddavkov.",
     taxableSupplies: "Zdaniteľné obraty",
     exemptSupplies: "Oslobodené obraty bez nároku na odpočet",
     provisionalPercent: "Koeficient použitý počas roka (%)",

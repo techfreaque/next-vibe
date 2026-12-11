@@ -37593,7 +37593,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "VAT coefficient",
     description:
       "Splits input VAT on costs used for both taxable and exempt sales, and shows the year-end correction.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["tax", "VAT"],

@@ -35,7 +35,11 @@ import {
   journalEntries,
   journalEntryLines,
 } from "@/chart-of-accounts/db";
-import { JournalEntryStatus, JournalSourceType, LineType } from "@/chart-of-accounts/enum";
+import {
+  JournalEntryStatus,
+  JournalSourceType,
+  LineType,
+} from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import {
   accountingDay,
@@ -63,15 +67,12 @@ import { scopedTranslation } from "../../i18n";
 import {
   buildPayrollGlPreview,
   computeLineDiscrepancyCents,
-  parseIsoCalendarDate,
   type ParsedPayrollLine,
+  parseIsoCalendarDate,
   summarizePayrollLines,
   translateLegsToFunctionalCents,
 } from "../../parser";
-import {
-  loadPayrollMapping,
-  toMappingAccounts,
-} from "../../shared";
+import { loadPayrollMapping, toMappingAccounts } from "../../shared";
 import type {
   PayrollPostRequestOutput,
   PayrollPostResponseOutput,
@@ -80,7 +81,9 @@ import type {
 
 type JournalLineView = PayrollPostResponseOutput["journalLines"][number];
 
-function legKeyFromDescription(description: string | null): PayrollLegKey | null {
+function legKeyFromDescription(
+  description: string | null,
+): PayrollLegKey | null {
   if (!description) {
     return null;
   }
@@ -301,13 +304,16 @@ export class PayrollPostRepository {
             totals.employeeCount !== batch.employeeCount ||
             totals.totalGrossCents !== batch.totalGrossCents ||
             totals.totalNetPayableCents !== batch.totalNetPayableCents ||
-            totals.totalEmployerSocialCents !== batch.totalEmployerSocialCents ||
-            totals.totalEmployerHealthCents !== batch.totalEmployerHealthCents ||
-            totals.totalEmployeeSocialCents !== batch.totalEmployeeSocialCents ||
-            totals.totalEmployeeHealthCents !== batch.totalEmployeeHealthCents ||
+            totals.totalEmployerSocialCents !==
+              batch.totalEmployerSocialCents ||
+            totals.totalEmployerHealthCents !==
+              batch.totalEmployerHealthCents ||
+            totals.totalEmployeeSocialCents !==
+              batch.totalEmployeeSocialCents ||
+            totals.totalEmployeeHealthCents !==
+              batch.totalEmployeeHealthCents ||
             totals.totalIncomeTaxCents !== batch.totalIncomeTaxCents ||
-            totals.totalOtherDeductionsCents !==
-              batch.totalOtherDeductionsCents
+            totals.totalOtherDeductionsCents !== batch.totalOtherDeductionsCents
           ) {
             return fail({
               message: t("errors.unbalancedBatch"),
@@ -377,6 +383,7 @@ export class PayrollPostRepository {
               batchCurrency,
               functionalCurrency,
               payDate,
+              observed.companyId,
             );
             if (
               !resolvedRate ||
@@ -457,14 +464,12 @@ export class PayrollPostRepository {
             return tx.rollback();
           }
 
-          await tx
-            .insert(journalEntryLines)
-            .values(
-              journalLines.map((line) => ({
-                ...line,
-                journalEntryId: entry.id,
-              })),
-            );
+          await tx.insert(journalEntryLines).values(
+            journalLines.map((line) => ({
+              ...line,
+              journalEntryId: entry.id,
+            })),
+          );
 
           await tx
             .update(payrollImportBatches)
@@ -680,7 +685,10 @@ export class PayrollPostRepository {
       if (rollbackFailure) {
         return rollbackFailure;
       }
-      logger.error("Failed to post or reverse payroll batch", parseError(error));
+      logger.error(
+        "Failed to post or reverse payroll batch",
+        parseError(error),
+      );
       return fail({
         message: t("errors.server.description"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

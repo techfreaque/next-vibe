@@ -56,7 +56,7 @@ export function PayrollImportWidget({
   // Live client-side verification with the same pure engine as the server.
   const livePreview = useMemo(() => {
     if (sourceFormat === "MANUAL_SUMMARY") {
-      if (!Array.isArray(manualLines) || manualLines.length === 0) {
+      if (typeof manualLines !== "string" || manualLines.trim().length === 0) {
         return null;
       }
       return parsePayrollImportPayload({ sourceFormat, manualLines });

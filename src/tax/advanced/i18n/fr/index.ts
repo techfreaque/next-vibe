@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Année du dernier impôt établi sur lequel reposent les acomptes. En général l'année précédente.",
     baseTax: "Impôt de l'année de référence",
-    baseTaxHelp: "Impôt sur le revenu établi pour l'année de référence, avant déduction des acomptes versés.",
+    baseTaxHelp:
+      "Impôt sur le revenu établi pour l'année de référence, avant déduction des acomptes versés.",
     taxableSupplies: "Chiffre d'affaires taxable",
     exemptSupplies: "Chiffre d'affaires exonéré sans droit à déduction",
     provisionalPercent: "Coefficient appliqué en cours d'année (%)",
@@ -66,8 +67,7 @@ export const translations: typeof enTranslations = {
       "Calcule à partir de l'impôt de l'an dernier la fréquence, le montant et l'échéance de vos acomptes.",
     success: "Échéancier calculé",
     calculate: "Calculer l'échéancier",
-    noAdvances:
-      "Aucun acompte dû : l'impôt reste sous le seuil des acomptes.",
+    noAdvances: "Aucun acompte dû : l'impôt reste sous le seuil des acomptes.",
   },
   coefficient: {
     title: "Coefficient de déduction de TVA",
@@ -76,8 +76,10 @@ export const translations: typeof enTranslations = {
       "Répartit la TVA sur les frais servant à des ventes taxables et exonérées, et montre la régularisation de fin d'année.",
     success: "Coefficient calculé",
     calculate: "Calculer le coefficient",
-    deductMore: "Déduisez {{amount}} de TVA en plus dans la dernière déclaration de l'année.",
-    payBack: "Reversez {{amount}} de TVA dans la dernière déclaration de l'année.",
+    deductMore:
+      "Déduisez {{amount}} de TVA en plus dans la dernière déclaration de l'année.",
+    payBack:
+      "Reversez {{amount}} de TVA dans la dernière déclaration de l'année.",
     noChange: "Aucune régularisation de fin d'année.",
   },
   capitalGoods: {
@@ -111,7 +113,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Accès refusé",
-      description: "Vous n'avez pas accès aux calculs fiscaux de cette société.",
+      description:
+        "Vous n'avez pas accès aux calculs fiscaux de cette société.",
     },
     notFound: {
       title: "Introuvable",
@@ -119,7 +122,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflit",
-      description: "Les données ont changé entre-temps. Rechargez et réessayez.",
+      description:
+        "Les données ont changé entre-temps. Rechargez et réessayez.",
     },
     network: {
       title: "Erreur réseau",
@@ -141,7 +145,9 @@ export const translations: typeof enTranslations = {
       "Ces calculs fiscaux ne sont pas encore configurés pour le pays de cette société.",
     notConfiguredCurrency:
       "Ces calculs fiscaux ne valent que pour les sociétés qui tiennent leurs comptes en {{currency}}.",
-    noSupplies: "Saisissez un chiffre d'affaires taxable ou exonéré supérieur à zéro.",
-    baseYearAfterTaxYear: "L'année de référence doit précéder l'année d'imposition.",
+    noSupplies:
+      "Saisissez un chiffre d'affaires taxable ou exonéré supérieur à zéro.",
+    baseYearAfterTaxYear:
+      "L'année de référence doit précéder l'année d'imposition.",
   },
 };

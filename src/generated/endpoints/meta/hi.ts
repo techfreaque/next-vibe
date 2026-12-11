@@ -37590,7 +37590,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "VAT अनुपात",
     description:
       "टैक्स योग्य और छूट वाली बिक्री, दोनों में लगे खर्चों का इनपुट VAT बांटता है और साल के अंत का सुधार दिखाता है।",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["टैक्स", "VAT"],

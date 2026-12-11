@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Anno dell'ultima imposta determinata su cui si basano gli acconti. Di solito l'anno precedente.",
     baseTax: "Imposta dell'anno di riferimento",
-    baseTaxHelp: "Imposta sul reddito dell'anno di riferimento, prima di scalare gli acconti versati.",
+    baseTaxHelp:
+      "Imposta sul reddito dell'anno di riferimento, prima di scalare gli acconti versati.",
     taxableSupplies: "Volume d'affari imponibile",
     exemptSupplies: "Operazioni esenti senza detrazione",
     provisionalPercent: "Percentuale usata durante l'anno (%)",
@@ -76,8 +77,10 @@ export const translations: typeof enTranslations = {
       "Ripartisce l'IVA sugli acquisti usati per operazioni imponibili ed esenti e mostra la rettifica di fine anno.",
     success: "Pro rata calcolato",
     calculate: "Calcola il pro rata",
-    deductMore: "Detragga altri {{amount}} di IVA nell'ultima liquidazione dell'anno.",
-    payBack: "Restituisca {{amount}} di IVA nell'ultima liquidazione dell'anno.",
+    deductMore:
+      "Detragga altri {{amount}} di IVA nell'ultima liquidazione dell'anno.",
+    payBack:
+      "Restituisca {{amount}} di IVA nell'ultima liquidazione dell'anno.",
     noChange: "Nessuna rettifica di fine anno.",
   },
   capitalGoods: {
@@ -142,6 +145,7 @@ export const translations: typeof enTranslations = {
     notConfiguredCurrency:
       "Questi calcoli fiscali valgono solo per aziende che tengono la contabilità in {{currency}}.",
     noSupplies: "Inserisca operazioni imponibili o esenti maggiori di zero.",
-    baseYearAfterTaxYear: "L'anno di riferimento deve precedere l'anno d'imposta.",
+    baseYearAfterTaxYear:
+      "L'anno di riferimento deve precedere l'anno d'imposta.",
   },
 };

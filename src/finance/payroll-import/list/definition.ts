@@ -663,7 +663,8 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "enums.legKey.OTHER_DEDUCTIONS_PAYABLE" as const,
-        description: "mapping.fields.otherDeductionsAccount.description" as const,
+        description:
+          "mapping.fields.otherDeductionsAccount.description" as const,
         schema: z.uuid().optional(),
         listEndpoint: async () =>
           (await import("@/chart-of-accounts/account/list/definition")).default

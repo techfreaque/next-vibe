@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
         "क्विक रेशियो {{current}} है, {{threshold}} से नीचे: कम अवधि की संपत्ति कम अवधि के कर्ज़ नहीं चुका पाती।",
       summaryNegativeEquity:
         "इक्विटी नेगेटिव है ({{current}}): देनदारियां संपत्ति से ज़्यादा हैं।",
-      summaryDebtRatio:
-        "डेट रेशियो {{current}} है, {{threshold}} से ऊपर।",
+      summaryDebtRatio: "डेट रेशियो {{current}} है, {{threshold}} से ऊपर।",
     },
     RATIO_ANOMALY: {
       title: "अनुपात में तेज़ बदलाव",
@@ -195,15 +194,14 @@ export const translations: typeof enTranslations = {
     resolvedValid: "जांचे, सब ठीक",
     confirmedIssues: "पक्की समस्याएं",
     empty: "कोई नतीजा नहीं। किसी अवधि के लिए जांच चलाएं।",
-    truncatedNotice: "{{total}} में से {{shown}} नतीजे दिख रहे हैं। बाकी देखने के लिए फ़िल्टर कसें।",
+    truncatedNotice:
+      "{{total}} में से {{shown}} नतीजे दिख रहे हैं। बाकी देखने के लिए फ़िल्टर कसें।",
     draftTitle: "सीमाएं ड्राफ़्ट में",
     draftNotice:
       "इन जांचों की सीमाएं आपके देश के लिए ड्राफ़्ट हैं। साफ़ नतीजे पर भरोसा करने से पहले अपने अकाउंटेंट से इनकी पुष्टि करवाएं।",
     notConfiguredTitle: "सेट नहीं है",
-    notConfiguredCountry:
-      "इस कंपनी के देश के लिए जांच अभी सेट नहीं है।",
-    notConfiguredCurrency:
-      "इस कंपनी की मुद्रा के लिए जांच अभी सेट नहीं है।",
+    notConfiguredCountry: "इस कंपनी के देश के लिए जांच अभी सेट नहीं है।",
+    notConfiguredCurrency: "इस कंपनी की मुद्रा के लिए जांच अभी सेट नहीं है।",
     periodLabel: "अवधि",
     detectedLabel: "मिलने की तारीख",
     reviewedAtLabel: "समीक्षा की तारीख",
@@ -267,9 +265,7 @@ export const translations: typeof enTranslations = {
     periodTooLong: "एक जांच अधिकतम 10 साल की होती है।",
     noChange: "नतीजे की यही स्थिति पहले से है।",
     noteRequired: "लिखें कि आपने क्या जांचा।",
-    notConfiguredCountry:
-      "इस कंपनी के देश के लिए जांच अभी सेट नहीं है।",
-    notConfiguredCurrency:
-      "इस कंपनी की मुद्रा के लिए जांच अभी सेट नहीं है।",
+    notConfiguredCountry: "इस कंपनी के देश के लिए जांच अभी सेट नहीं है।",
+    notConfiguredCurrency: "इस कंपनी की मुद्रा के लिए जांच अभी सेट नहीं है।",
   },
 };

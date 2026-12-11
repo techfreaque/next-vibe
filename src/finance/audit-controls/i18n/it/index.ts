@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Verificate, tutto regolare",
     confirmedIssues: "Problemi confermati",
     empty: "Nessuna segnalazione. Avvii un controllo su un periodo.",
-    truncatedNotice: "Mostrate {{shown}} segnalazioni su {{total}}. Restringa i filtri per vedere le altre.",
+    truncatedNotice:
+      "Mostrate {{shown}} segnalazioni su {{total}}. Restringa i filtri per vedere le altre.",
     draftTitle: "Soglie in bozza",
     draftNotice:
       "Le soglie di questi controlli sono bozze per il suo paese. Le faccia confermare dal commercialista prima di fidarsi di un esito pulito.",
@@ -244,7 +245,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "La segnalazione è cambiata nel frattempo. Ricarichi e riprovi.",
+      description:
+        "La segnalazione è cambiata nel frattempo. Ricarichi e riprovi.",
     },
     network: {
       title: "Errore di rete",
@@ -263,7 +265,8 @@ export const translations: typeof enTranslations = {
       description: "Salvi o annulli le modifiche prima di uscire.",
     },
     findingNotFound: "La segnalazione non è stata trovata per questa azienda.",
-    invalidPeriod: "La data di inizio deve essere uguale o precedente alla data di fine.",
+    invalidPeriod:
+      "La data di inizio deve essere uguale o precedente alla data di fine.",
     periodTooLong: "Un controllo copre al massimo 10 anni.",
     noChange: "La segnalazione ha già questo stato.",
     noteRequired: "Scriva cosa ha verificato.",

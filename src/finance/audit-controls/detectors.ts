@@ -17,9 +17,9 @@
 import { createHash } from "node:crypto";
 
 import {
-  type AuditAffectedAccount,
   AUDIT_CONTROL_RULES,
   AUDIT_WEEKDAYS,
+  type AuditAffectedAccount,
   type AuditControlRule,
   type AuditFindingEntityType,
   type AuditFindingEvidence,
@@ -602,7 +602,8 @@ export function detectSuspiciousSupplierPayments(
   input: SupplierBillDetectorInput & { approvalThreshold?: number | undefined },
 ): AuditFindingCandidate[] {
   const { profile } = input;
-  const threshold = input.approvalThreshold ?? profile.supplier.approvalThreshold;
+  const threshold =
+    input.approvalThreshold ?? profile.supplier.approvalThreshold;
   const thresholdCents = toCents(threshold);
   const results: AuditFindingCandidate[] = [];
 
@@ -674,7 +675,8 @@ export function detectSuspiciousSupplierPayments(
         const numbers = cluster
           .map((bill) => bill.billNumber)
           .filter((value): value is string => value !== null);
-        const sameNumber = numbers.length === cluster.length &&
+        const sameNumber =
+          numbers.length === cluster.length &&
           new Set(numbers).size < numbers.length;
         results.push(
           candidate(input, {
@@ -930,7 +932,9 @@ function topAccountDrivers(
 }
 
 function relativeChangePercent(current: number, prior: number): number | null {
-  return prior === 0 ? null : round2(((current - prior) / Math.abs(prior)) * 100);
+  return prior === 0
+    ? null
+    : round2(((current - prior) / Math.abs(prior)) * 100);
 }
 
 export function detectMarginDeterioration(
@@ -1002,11 +1006,15 @@ export function detectFinancialWeakness(
   };
   const period = { periodFrom: input.periodFrom, periodTo: input.periodTo };
 
-  if (current.quickRatio !== null && current.quickRatio < rules.quickRatioMinimum) {
+  if (
+    current.quickRatio !== null &&
+    current.quickRatio < rules.quickRatioMinimum
+  ) {
     results.push(
       candidate(input, {
         ...base,
-        severity: current.quickRatio < rules.quickRatioHighBelow ? "HIGH" : "MEDIUM",
+        severity:
+          current.quickRatio < rules.quickRatioHighBelow ? "HIGH" : "MEDIUM",
         entityId: "QUICK_RATIO_L2",
         summary: "findings.FINANCIAL_WEAKNESS.summaryQuickRatio",
         evidence: {
@@ -1041,11 +1049,15 @@ export function detectFinancialWeakness(
     );
   }
 
-  if (current.debtRatio !== null && current.debtRatio > rules.debtRatioMaximum) {
+  if (
+    current.debtRatio !== null &&
+    current.debtRatio > rules.debtRatioMaximum
+  ) {
     results.push(
       candidate(input, {
         ...base,
-        severity: current.debtRatio > rules.debtRatioHighAbove ? "HIGH" : "MEDIUM",
+        severity:
+          current.debtRatio > rules.debtRatioHighAbove ? "HIGH" : "MEDIUM",
         entityId: "DEBT_RATIO",
         summary: "findings.FINANCIAL_WEAKNESS.summaryDebtRatio",
         evidence: {

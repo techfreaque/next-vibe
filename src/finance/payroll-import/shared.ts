@@ -22,10 +22,7 @@ import {
 } from "./db";
 import type { PayrollLegKey } from "./enum";
 import type { PayrollImportT } from "./i18n";
-import type {
-  ParsePayrollFailureCode,
-  PayrollMappingAccounts,
-} from "./parser";
+import type { ParsePayrollFailureCode, PayrollMappingAccounts } from "./parser";
 import type { PayrollSuggestedCodes } from "./profile";
 
 export type PayrollReader = Pick<typeof db, "select">;
@@ -55,7 +52,9 @@ export const EXPENSE_LEGS: readonly PayrollLegKey[] = [
 export function expectedAccountType(
   leg: PayrollLegKey,
 ): typeof AccountType.EXPENSE | typeof AccountType.LIABILITY {
-  return EXPENSE_LEGS.includes(leg) ? AccountType.EXPENSE : AccountType.LIABILITY;
+  return EXPENSE_LEGS.includes(leg)
+    ? AccountType.EXPENSE
+    : AccountType.LIABILITY;
 }
 
 export function sha256Hex(payload: string): string {
@@ -201,7 +200,7 @@ export function translateParseFailure(
   t: PayrollImportT,
   code: ParsePayrollFailureCode,
   lineNumber: number | undefined,
-): string {
+): ReturnType<PayrollImportT> {
   const line = lineNumber ?? 0;
   switch (code) {
     case "EMPTY_PAYLOAD":

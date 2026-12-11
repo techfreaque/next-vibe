@@ -4,8 +4,8 @@
  */
 
 import type {
-  AdvanceFrequency,
   AdvancedTaxProfile,
+  AdvanceFrequency,
   CapitalGoodsRules,
   CoefficientRules,
 } from "./profile";
@@ -17,6 +17,8 @@ export function toCents(amount: number): number {
 export function fromCents(cents: number): number {
   return cents / 100;
 }
+
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 function lastDayOfMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -57,7 +59,9 @@ export function upliftPercent(
   if (rules.uplift === null || gap < 2) {
     return 0;
   }
-  return rules.uplift.firstPercent + (gap - 2) * rules.uplift.perFurtherYearPercent;
+  return (
+    rules.uplift.firstPercent + (gap - 2) * rules.uplift.perFurtherYearPercent
+  );
 }
 
 export function advanceFrequency(
@@ -95,12 +99,12 @@ export function computeAdvanceSchedule(
             day === "END" ? lastDayOfMonth(input.taxYear, month) : day,
           ),
         )
-      : Array.from({ length: 12 }, (_, index) =>
+      : MONTHS.map((month) =>
           isoDate(
             input.taxYear,
-            index + 1,
+            month,
             rules.monthlyDue === "END"
-              ? lastDayOfMonth(input.taxYear, index + 1)
+              ? lastDayOfMonth(input.taxYear, month)
               : rules.monthlyDue,
           ),
         );
@@ -227,7 +231,8 @@ export function computeCapitalGoodAdjustment(
     rules.smallAnnualAmount !== null &&
     Math.abs(changeBps) < rules.minChangePoints * 100 &&
     Math.abs(calculatedCents) <= toCents(rules.smallAnnualAmount);
-  const belowMateriality = calculatedCents !== 0 && (belowInputVat || belowChange);
+  const belowMateriality =
+    calculatedCents !== 0 && (belowInputVat || belowChange);
 
   const remainingYears: CapitalGoodYear[] = [];
   if (inPeriod) {

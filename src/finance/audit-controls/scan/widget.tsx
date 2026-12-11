@@ -53,15 +53,17 @@ export function AuditControlsScanWidget({
               <DetailField
                 label={t("fields.scannedRules")}
                 value={
-                  data.scannedRules.map((rule) => t(`rules.${rule}`)).join(", ") ||
-                  "-"
+                  data.scannedRules
+                    .map((rule) => t(`rules.${rule}`))
+                    .join(", ") || "-"
                 }
               />
               <DetailField
                 label={t("fields.skippedRules")}
                 value={
-                  data.skippedRules.map((rule) => t(`rules.${rule}`)).join(", ") ||
-                  "-"
+                  data.skippedRules
+                    .map((rule) => t(`rules.${rule}`))
+                    .join(", ") || "-"
                 }
               />
             </DetailGrid>

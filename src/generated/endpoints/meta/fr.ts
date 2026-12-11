@@ -37745,7 +37745,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Coefficient de TVA",
     description:
       "Répartit la TVA sur les frais servant à des ventes taxables et exonérées, et montre la régularisation de fin d'année.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["impôts", "TVA"],

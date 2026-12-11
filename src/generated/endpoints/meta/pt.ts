@@ -37699,7 +37699,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Coeficiente de IVA",
     description:
       "Divide o IVA de custos usados em vendas tributadas e isentas e mostra a regularização de fim de ano.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["impostos", "IVA"],

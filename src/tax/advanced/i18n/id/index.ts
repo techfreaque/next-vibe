@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Tahun pajak terakhir yang ditetapkan sebagai dasar angsuran. Biasanya tahun sebelumnya.",
     baseTax: "Pajak tahun dasar",
-    baseTaxHelp: "Pajak penghasilan yang ditetapkan untuk tahun dasar, sebelum dikurangi angsuran yang sudah dibayar.",
+    baseTaxHelp:
+      "Pajak penghasilan yang ditetapkan untuk tahun dasar, sebelum dikurangi angsuran yang sudah dibayar.",
     taxableSupplies: "Omzet kena pajak",
     exemptSupplies: "Omzet bebas pajak tanpa hak kredit",
     provisionalPercent: "Koefisien yang dipakai selama tahun (%)",
@@ -66,8 +67,7 @@ export const translations: typeof enTranslations = {
       "Dari pajak tahun lalu, menghitung seberapa sering, berapa, dan kapan Anda membayar angsuran pajak penghasilan.",
     success: "Jadwal dihitung",
     calculate: "Hitung jadwal",
-    noAdvances:
-      "Tidak ada angsuran: pajak di bawah batas wajib angsuran.",
+    noAdvances: "Tidak ada angsuran: pajak di bawah batas wajib angsuran.",
   },
   coefficient: {
     title: "Koefisien pengkreditan PPN",
@@ -76,7 +76,8 @@ export const translations: typeof enTranslations = {
       "Membagi pajak masukan atas biaya untuk penjualan kena pajak dan bebas pajak, lalu menunjukkan koreksi akhir tahun.",
     success: "Koefisien dihitung",
     calculate: "Hitung koefisien",
-    deductMore: "Kreditkan tambahan {{amount}} pajak masukan di SPT terakhir tahun ini.",
+    deductMore:
+      "Kreditkan tambahan {{amount}} pajak masukan di SPT terakhir tahun ini.",
     payBack: "Kembalikan {{amount}} pajak masukan di SPT terakhir tahun ini.",
     noChange: "Tidak perlu koreksi akhir tahun.",
   },
@@ -111,7 +112,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Akses ditolak",
-      description: "Anda tidak punya akses ke perhitungan pajak perusahaan ini.",
+      description:
+        "Anda tidak punya akses ke perhitungan pajak perusahaan ini.",
     },
     notFound: {
       title: "Tidak ditemukan",

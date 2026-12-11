@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Données invalides",
-      description: "Vérifiez les informations de l'import de paie et réessayez.",
+      description:
+        "Vérifiez les informations de l'import de paie et réessayez.",
     },
     unauthorized: {
       title: "Non connecté",
@@ -47,7 +48,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Accès refusé",
-      description: "Vous n'avez pas accès aux imports de paie de cette société.",
+      description:
+        "Vous n'avez pas accès aux imports de paie de cette société.",
     },
     notFound: {
       title: "Introuvable",
@@ -55,7 +57,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflit",
-      description: "Ce lot de paie ne peut pas être traité dans son état actuel.",
+      description:
+        "Ce lot de paie ne peut pas être traité dans son état actuel.",
     },
     network: {
       title: "Erreur réseau",
@@ -63,7 +66,8 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Erreur serveur",
-      description: "Une erreur inattendue est survenue pendant le traitement du lot de paie.",
+      description:
+        "Une erreur inattendue est survenue pendant le traitement du lot de paie.",
     },
     unknown: {
       title: "Erreur inattendue",
@@ -71,7 +75,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifications non enregistrées",
-      description: "Enregistrez ou annulez vos modifications avant de quitter la page.",
+      description:
+        "Enregistrez ou annulez vos modifications avant de quitter la page.",
     },
     invalidDate: "La date doit être une date valide au format AAAA-MM-JJ.",
     invalidReversalDate:
@@ -97,7 +102,8 @@ export const translations: typeof enTranslations = {
       "Aucune période comptable ouverte ne couvre la date de comptabilisation ou d'extourne.",
     exchangeRateMissing:
       "Aucun taux de change de {{from}} vers {{to}} n'est disponible à la date de paiement.",
-    postingFailed: "Impossible de créer ou de comptabiliser l'écriture de paie équilibrée.",
+    postingFailed:
+      "Impossible de créer ou de comptabiliser l'écriture de paie équilibrée.",
     reversalFailed: "Impossible d'extourner l'écriture de paie.",
     bankMatchedEntry:
       "L'écriture de paie est rapprochée d'une ligne de relevé bancaire et ne peut pas être extournée.",
@@ -107,14 +113,16 @@ export const translations: typeof enTranslations = {
         "L'en-tête CSV doit être : employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "Les données JSON sont mal formées ou ne suivent pas le format de paie JSON v1.",
-      invalidRowColumnCount: "La ligne {{line}} n'a pas exactement 10 colonnes.",
+      invalidRowColumnCount:
+        "La ligne {{line}} n'a pas exactement 10 colonnes.",
       invalidEmployeeRef:
         "La ligne {{line}} a une référence salarié vide ou trop longue.",
       invalidAmount:
         "La ligne {{line}} contient un montant manquant, négatif ou invalide (2 décimales au plus).",
       noLines: "Les données de paie ne contiennent aucune ligne salarié.",
       tooManyLines: "Un lot de paie peut contenir au plus 5000 lignes salarié.",
-      totalTooLarge: "Un total du lot dépasse le montant maximal pris en charge.",
+      totalTooLarge:
+        "Un total du lot dépasse le montant maximal pris en charge.",
     },
   },
   list: {
@@ -124,7 +132,8 @@ export const translations: typeof enTranslations = {
       "Importez les journaux de paie de votre logiciel de paie, rapprochez-les au centime près et comptabilisez une seule écriture équilibrée au grand livre.",
     success: {
       title: "Lots de paie chargés",
-      description: "Les lots de paie et l'affectation des comptes ont été chargés.",
+      description:
+        "Les lots de paie et l'affectation des comptes ont été chargés.",
     },
     fields: {
       companyId: {
@@ -260,7 +269,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Retour",
       submit: "Enregistrer l'affectation",
-      savedMessage: "Les lots de paie de cette société seront comptabilisés sur les comptes enregistrés.",
+      savedMessage:
+        "Les lots de paie de cette société seront comptabilisés sur les comptes enregistrés.",
       backToList: "Retour aux lots de paie",
       hint: "Les cotisations salariales et patronales passent par les mêmes comptes de dettes sociales et maladie.",
     },
@@ -272,7 +282,8 @@ export const translations: typeof enTranslations = {
       "Collez ou chargez un journal de paie. Les montants sont convertis au centime près, puis chaque ligne et le total du lot sont contrôlés par l'équation de paie.",
     success: {
       title: "Lot de paie importé",
-      description: "Le lot de paie a été lu, doté d'une empreinte SHA-256 et enregistré.",
+      description:
+        "Le lot de paie a été lu, doté d'une empreinte SHA-256 et enregistré.",
     },
     fields: {
       companyId: {
@@ -290,12 +301,14 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Date de paiement",
-        description: "Date de comptabilisation de l'écriture, au format AAAA-MM-JJ.",
+        description:
+          "Date de comptabilisation de l'écriture, au format AAAA-MM-JJ.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Devise",
-        description: "Code devise ISO à 3 lettres. Par défaut, la devise de la société.",
+        description:
+          "Code devise ISO à 3 lettres. Par défaut, la devise de la société.",
         placeholder: "EUR",
       },
       sourceFileName: {

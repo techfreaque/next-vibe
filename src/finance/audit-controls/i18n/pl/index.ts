@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Sprawdzone, w porządku",
     confirmedIssues: "Potwierdzone problemy",
     empty: "Brak ustaleń. Uruchom kontrolę dla wybranego okresu.",
-    truncatedNotice: "Widać {{shown}} z {{total}} ustaleń. Zawęź filtry, aby zobaczyć resztę.",
+    truncatedNotice:
+      "Widać {{shown}} z {{total}} ustaleń. Zawęź filtry, aby zobaczyć resztę.",
     draftTitle: "Limity w wersji roboczej",
     draftNotice:
       "Limity tych kontroli to wersja robocza dla Twojego kraju. Niech księgowy je potwierdzi, zanim uznasz czysty wynik za pewny.",
@@ -244,7 +245,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Ustalenie zmieniło się w międzyczasie. Odśwież i spróbuj ponownie.",
+      description:
+        "Ustalenie zmieniło się w międzyczasie. Odśwież i spróbuj ponownie.",
     },
     network: {
       title: "Błąd sieci",
@@ -263,7 +265,8 @@ export const translations: typeof enTranslations = {
       description: "Zapisz lub odrzuć zmiany, zanim opuścisz stronę.",
     },
     findingNotFound: "Nie znaleziono tego ustalenia dla tej firmy.",
-    invalidPeriod: "Data początkowa musi być taka sama jak końcowa lub wcześniejsza.",
+    invalidPeriod:
+      "Data początkowa musi być taka sama jak końcowa lub wcześniejsza.",
     periodTooLong: "Kontrola obejmuje najwyżej 10 lat.",
     noChange: "Ustalenie ma już ten status.",
     noteRequired: "Napisz, co sprawdzono.",

@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
         "Pohotová likvidita je {{current}}, pod {{threshold}}: krátkodobý majetok nepokryje krátkodobé dlhy.",
       summaryNegativeEquity:
         "Vlastné imanie je záporné ({{current}}): záväzky prevyšujú majetok.",
-      summaryDebtRatio:
-        "Zadlženosť je {{current}}, nad {{threshold}}.",
+      summaryDebtRatio: "Zadlženosť je {{current}}, nad {{threshold}}.",
     },
     RATIO_ANOMALY: {
       title: "Prudká zmena ukazovateľa",
@@ -195,7 +194,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Skontrolované, v poriadku",
     confirmedIssues: "Potvrdené problémy",
     empty: "Žiadne zistenia. Spustite kontrolu za zvolené obdobie.",
-    truncatedNotice: "Zobrazené {{shown}} z {{total}} zistení. Zúžte filtre a uvidíte zvyšok.",
+    truncatedNotice:
+      "Zobrazené {{shown}} z {{total}} zistení. Zúžte filtre a uvidíte zvyšok.",
     draftTitle: "Limity v návrhu",
     draftNotice:
       "Limity za týmito kontrolami sú návrh pre vašu krajinu. Nechajte si ich potvrdiť účtovníkom skôr, než sa spoľahnete na čistý výsledok.",
@@ -244,7 +244,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Zistenie sa medzitým zmenilo. Obnovte stránku a skúste to znova.",
+      description:
+        "Zistenie sa medzitým zmenilo. Obnovte stránku a skúste to znova.",
     },
     network: {
       title: "Chyba siete",
@@ -263,7 +264,8 @@ export const translations: typeof enTranslations = {
       description: "Pred odchodom zmeny uložte alebo zahoďte.",
     },
     findingNotFound: "Zistenie sa pre túto firmu nenašlo.",
-    invalidPeriod: "Dátum začiatku musí byť rovnaký ako dátum konca alebo skorší.",
+    invalidPeriod:
+      "Dátum začiatku musí byť rovnaký ako dátum konca alebo skorší.",
     periodTooLong: "Kontrola pokrýva najviac 10 rokov.",
     noChange: "Zistenie už má tento stav.",
     noteRequired: "Napíšte, čo ste preverili.",

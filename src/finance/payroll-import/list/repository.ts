@@ -132,9 +132,7 @@ export class PayrollImportListRepository {
 
       const where = and(
         inArray(payrollImportBatches.companyId, [...companyNames.keys()]),
-        data.status
-          ? eq(payrollImportBatches.status, data.status)
-          : undefined,
+        data.status ? eq(payrollImportBatches.status, data.status) : undefined,
       );
 
       const [totalRow] = await db
@@ -165,10 +163,7 @@ export class PayrollImportListRepository {
         : undefined;
       const mappingAccounts = toMappingAccounts(mappingRow);
       let mappingLegs: PayrollImportListResponseOutput["mappingLegs"] = [];
-      const accountById = new Map<
-        string,
-        { code: string; name: string }
-      >();
+      const accountById = new Map<string, { code: string; name: string }>();
 
       if (selectedCompanyId) {
         const [companyRow] = await db

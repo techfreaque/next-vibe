@@ -140,7 +140,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie Ihre Änderungen vor dem Verlassen.",
+      description:
+        "Speichern oder verwerfen Sie Ihre Änderungen vor dem Verlassen.",
     },
     notConfigured:
       "Diese Steuerberechnungen sind für das Land dieses Unternehmens noch nicht eingerichtet.",

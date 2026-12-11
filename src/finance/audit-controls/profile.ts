@@ -144,7 +144,9 @@ export function resolveAuditProfileState(
   if (!profile) {
     return { configured: false, reason: "country" };
   }
-  if ((companyCurrency ?? profile.currency).toUpperCase() !== profile.currency) {
+  if (
+    (companyCurrency ?? profile.currency).toUpperCase() !== profile.currency
+  ) {
     return { configured: false, reason: "currency" };
   }
   return { configured: true, profile };

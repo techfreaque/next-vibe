@@ -45,7 +45,8 @@ export const translations = {
     },
     forbidden: {
       title: "Access denied",
-      description: "You do not have permission for this company's payroll imports.",
+      description:
+        "You do not have permission for this company's payroll imports.",
     },
     notFound: {
       title: "Not found",
@@ -53,7 +54,8 @@ export const translations = {
     },
     conflict: {
       title: "Conflict",
-      description: "The payroll batch cannot be processed in its current state.",
+      description:
+        "The payroll batch cannot be processed in its current state.",
     },
     network: {
       title: "Network error",
@@ -61,7 +63,8 @@ export const translations = {
     },
     server: {
       title: "Server error",
-      description: "An unexpected error occurred while processing the payroll batch.",
+      description:
+        "An unexpected error occurred while processing the payroll batch.",
     },
     unknown: {
       title: "Unexpected error",
@@ -95,7 +98,8 @@ export const translations = {
       "No open accounting period covers the requested posting or reversal date.",
     exchangeRateMissing:
       "No exchange rate from {{from}} to {{to}} is available for the pay date.",
-    postingFailed: "Failed to build or post the balanced payroll journal entry.",
+    postingFailed:
+      "Failed to build or post the balanced payroll journal entry.",
     reversalFailed: "Failed to reverse the payroll journal entry.",
     bankMatchedEntry:
       "The payroll journal entry is matched to a bank statement line and cannot be reversed.",
@@ -258,7 +262,8 @@ export const translations = {
     widget: {
       back: "Back",
       submit: "Save mapping",
-      savedMessage: "Payroll batches of this company will post with the saved accounts.",
+      savedMessage:
+        "Payroll batches of this company will post with the saved accounts.",
       backToList: "Back to payroll batches",
       hint: "Employee withholdings and employer contributions share the social and health fund payable accounts.",
     },

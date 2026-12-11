@@ -30,10 +30,10 @@ import { type JSX, useState } from "react";
 import {
   PAYROLL_BATCH_STATUSES,
   type PayrollBatchStatus,
-  type PayrollPostAction,
   payrollBatchStatusLabelKey,
   payrollBatchStatusVariant,
   payrollLegLabelKey,
+  type PayrollPostAction,
 } from "../enum";
 import { formatCentsDecimal } from "../parser";
 import type definition from "./definition";
@@ -134,10 +134,22 @@ export function PayrollImportListWidget({
         {(
           [
             ["list.response.totalGross", batch.totalGrossCents],
-            ["list.response.totalEmployerSocial", batch.totalEmployerSocialCents],
-            ["list.response.totalEmployerHealth", batch.totalEmployerHealthCents],
-            ["list.response.totalEmployeeSocial", batch.totalEmployeeSocialCents],
-            ["list.response.totalEmployeeHealth", batch.totalEmployeeHealthCents],
+            [
+              "list.response.totalEmployerSocial",
+              batch.totalEmployerSocialCents,
+            ],
+            [
+              "list.response.totalEmployerHealth",
+              batch.totalEmployerHealthCents,
+            ],
+            [
+              "list.response.totalEmployeeSocial",
+              batch.totalEmployeeSocialCents,
+            ],
+            [
+              "list.response.totalEmployeeHealth",
+              batch.totalEmployeeHealthCents,
+            ],
             ["list.response.totalIncomeTax", batch.totalIncomeTaxCents],
             [
               "list.response.totalOtherDeductions",

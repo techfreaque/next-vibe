@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Vérifiés, rien à signaler",
     confirmedIssues: "Problèmes confirmés",
     empty: "Aucun constat. Lancez un contrôle sur une période.",
-    truncatedNotice: "{{shown}} constats affichés sur {{total}}. Affinez les filtres pour voir le reste.",
+    truncatedNotice:
+      "{{shown}} constats affichés sur {{total}}. Affinez les filtres pour voir le reste.",
     draftTitle: "Seuils en brouillon",
     draftNotice:
       "Les seuils de ces contrôles sont des brouillons pour votre pays. Faites-les valider par votre expert-comptable avant de vous fier à un résultat sans constat.",
@@ -260,10 +261,12 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Modifications non enregistrées",
-      description: "Enregistrez ou annulez vos modifications avant de quitter la page.",
+      description:
+        "Enregistrez ou annulez vos modifications avant de quitter la page.",
     },
     findingNotFound: "Ce constat est introuvable pour cette société.",
-    invalidPeriod: "La date de début doit être antérieure ou égale à la date de fin.",
+    invalidPeriod:
+      "La date de début doit être antérieure ou égale à la date de fin.",
     periodTooLong: "Un contrôle couvre au plus 10 ans.",
     noChange: "Le constat a déjà ce statut.",
     noteRequired: "Indiquez ce que vous avez vérifié.",

@@ -35,13 +35,19 @@ export function CapitalGoodsWidget({
   const money = (amount: number, currency: string): string =>
     formatMoney(amount, currency, intlLocale);
 
-  const verdict = (): { variant: "info" | "success" | "warning"; title: string } => {
+  const verdict = (): {
+    variant: "info" | "success" | "warning";
+    title: string;
+  } => {
     if (!data) {
       return { variant: "info", title: "" };
     }
     const year = String(data.year);
     if (data.yearNumber === null) {
-      return { variant: "info", title: t("capitalGoods.outsidePeriod", { year }) };
+      return {
+        variant: "info",
+        title: t("capitalGoods.outsidePeriod", { year }),
+      };
     }
     if (data.belowMateriality) {
       return {

@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Año de la última cuota liquidada en la que se basan los pagos a cuenta. Normalmente el año anterior.",
     baseTax: "Cuota del año de referencia",
-    baseTaxHelp: "Impuesto sobre la renta liquidado para el año de referencia, antes de restar los pagos a cuenta.",
+    baseTaxHelp:
+      "Impuesto sobre la renta liquidado para el año de referencia, antes de restar los pagos a cuenta.",
     taxableSupplies: "Operaciones sujetas",
     exemptSupplies: "Operaciones exentas sin derecho a deducción",
     provisionalPercent: "Prorrata aplicada durante el año (%)",
@@ -66,8 +67,7 @@ export const translations: typeof enTranslations = {
       "A partir del impuesto del año pasado calcula cada cuánto, cuánto y hasta cuándo paga a cuenta.",
     success: "Calendario calculado",
     calculate: "Calcular calendario",
-    noAdvances:
-      "Sin pagos a cuenta: la cuota queda por debajo del umbral.",
+    noAdvances: "Sin pagos a cuenta: la cuota queda por debajo del umbral.",
   },
   coefficient: {
     title: "Prorrata de deducción del IVA",
@@ -76,7 +76,8 @@ export const translations: typeof enTranslations = {
       "Reparte el IVA de gastos usados para operaciones sujetas y exentas y muestra la regularización de fin de año.",
     success: "Prorrata calculada",
     calculate: "Calcular prorrata",
-    deductMore: "Deduzca {{amount}} más de IVA en la última autoliquidación del año.",
+    deductMore:
+      "Deduzca {{amount}} más de IVA en la última autoliquidación del año.",
     payBack: "Ingrese {{amount}} de IVA en la última autoliquidación del año.",
     noChange: "No hace falta regularizar a fin de año.",
   },
@@ -119,7 +120,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "Los datos cambiaron mientras tanto. Recargue e inténtelo de nuevo.",
+      description:
+        "Los datos cambiaron mientras tanto. Recargue e inténtelo de nuevo.",
     },
     network: {
       title: "Error de red",
@@ -142,6 +144,7 @@ export const translations: typeof enTranslations = {
     notConfiguredCurrency:
       "Estos cálculos fiscales solo sirven para empresas que llevan la contabilidad en {{currency}}.",
     noSupplies: "Indique operaciones sujetas o exentas mayores que cero.",
-    baseYearAfterTaxYear: "El año de referencia debe ser anterior al ejercicio.",
+    baseYearAfterTaxYear:
+      "El año de referencia debe ser anterior al ejercicio.",
   },
 };

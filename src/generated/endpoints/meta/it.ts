@@ -37713,7 +37713,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Pro rata IVA",
     description:
       "Ripartisce l'IVA sugli acquisti usati per operazioni imponibili ed esenti e mostra la rettifica di fine anno.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["imposte", "IVA"],

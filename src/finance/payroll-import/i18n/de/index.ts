@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Ungültige Eingabe",
-      description: "Prüfen Sie die Angaben zum Lohnimport und versuchen Sie es erneut.",
+      description:
+        "Prüfen Sie die Angaben zum Lohnimport und versuchen Sie es erneut.",
     },
     unauthorized: {
       title: "Nicht angemeldet",
@@ -47,7 +48,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Sie haben keine Berechtigung für die Lohnimporte dieser Firma.",
+      description:
+        "Sie haben keine Berechtigung für die Lohnimporte dieser Firma.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -55,15 +57,18 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Der Lohnstapel kann in seinem aktuellen Status nicht verarbeitet werden.",
+      description:
+        "Der Lohnstapel kann in seinem aktuellen Status nicht verarbeitet werden.",
     },
     network: {
       title: "Netzwerkfehler",
-      description: "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+      description:
+        "Der Server ist nicht erreichbar. Bitte versuchen Sie es erneut.",
     },
     server: {
       title: "Serverfehler",
-      description: "Beim Verarbeiten des Lohnstapels ist ein unerwarteter Fehler aufgetreten.",
+      description:
+        "Beim Verarbeiten des Lohnstapels ist ein unerwarteter Fehler aufgetreten.",
     },
     unknown: {
       title: "Unerwarteter Fehler",
@@ -71,9 +76,11 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+      description:
+        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
     },
-    invalidDate: "Das Datum muss ein gültiges Kalenderdatum im Format JJJJ-MM-TT sein.",
+    invalidDate:
+      "Das Datum muss ein gültiges Kalenderdatum im Format JJJJ-MM-TT sein.",
     invalidReversalDate:
       "Das Stornodatum muss ein gültiges Datum (JJJJ-MM-TT) am oder nach dem Auszahlungstag sein.",
     idempotencyConflict:
@@ -97,7 +104,8 @@ export const translations: typeof enTranslations = {
       "Für das Buchungs- oder Stornodatum gibt es keine offene Buchungsperiode.",
     exchangeRateMissing:
       "Für den Auszahlungstag gibt es keinen Wechselkurs von {{from}} nach {{to}}.",
-    postingFailed: "Die ausgeglichene Lohnbuchung konnte nicht erstellt oder gebucht werden.",
+    postingFailed:
+      "Die ausgeglichene Lohnbuchung konnte nicht erstellt oder gebucht werden.",
     reversalFailed: "Die Lohnbuchung konnte nicht storniert werden.",
     bankMatchedEntry:
       "Die Lohnbuchung ist einer Bankumsatzzeile zugeordnet und kann nicht storniert werden.",
@@ -113,8 +121,10 @@ export const translations: typeof enTranslations = {
       invalidAmount:
         "Zeile {{line}} enthält einen fehlenden, negativen oder ungültigen Betrag (höchstens 2 Nachkommastellen).",
       noLines: "Die Lohndaten enthalten keine Mitarbeiterzeilen.",
-      tooManyLines: "Ein Lohnstapel darf höchstens 5000 Mitarbeiterzeilen enthalten.",
-      totalTooLarge: "Eine Stapelsumme überschreitet den unterstützten Höchstbetrag.",
+      tooManyLines:
+        "Ein Lohnstapel darf höchstens 5000 Mitarbeiterzeilen enthalten.",
+      totalTooLarge:
+        "Eine Stapelsumme überschreitet den unterstützten Höchstbetrag.",
     },
   },
   list: {
@@ -197,8 +207,7 @@ export const translations: typeof enTranslations = {
       profileDraftMessage:
         "Die vorgeschlagenen Konten für dieses Land sind ein Entwurf. Lassen Sie die Zuordnung der Sozialabgaben vor dem Buchen von Ihrem Lohnbuchhalter bestätigen.",
       mappingHeading: "Lohnkonten-Zuordnung",
-      mappingSubtitle:
-        "Sachkonten für jede Zeile der Lohnbuchung.",
+      mappingSubtitle: "Sachkonten für jede Zeile der Lohnbuchung.",
       mappingEmptyTitle: "Noch keine Kontenzuordnung",
       mappingEmptyMessage:
         "Ordnen Sie die Lohnpositionen Ihren Sachkonten zu, bevor Sie einen Stapel buchen.",
@@ -260,7 +269,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Zurück",
       submit: "Zuordnung speichern",
-      savedMessage: "Lohnstapel dieser Firma werden mit den gespeicherten Konten gebucht.",
+      savedMessage:
+        "Lohnstapel dieser Firma werden mit den gespeicherten Konten gebucht.",
       backToList: "Zurück zu den Lohnstapeln",
       hint: "Arbeitnehmer- und Arbeitgeberanteile laufen über dieselben Verbindlichkeitskonten für Sozial- und Krankenversicherung.",
     },
@@ -272,7 +282,8 @@ export const translations: typeof enTranslations = {
       "Lohnjournal einfügen oder hochladen. Beträge werden centgenau übernommen, jede Zeile und die Stapelsumme werden gegen die Lohnformel geprüft.",
     success: {
       title: "Lohnstapel importiert",
-      description: "Der Lohnstapel wurde eingelesen, mit Prüfsumme versehen und gespeichert.",
+      description:
+        "Der Lohnstapel wurde eingelesen, mit Prüfsumme versehen und gespeichert.",
     },
     fields: {
       companyId: {
@@ -295,7 +306,8 @@ export const translations: typeof enTranslations = {
       },
       currency: {
         label: "Währung",
-        description: "ISO-Währungscode mit 3 Buchstaben. Standard ist die Firmenwährung.",
+        description:
+          "ISO-Währungscode mit 3 Buchstaben. Standard ist die Firmenwährung.",
         placeholder: "EUR",
       },
       sourceFileName: {

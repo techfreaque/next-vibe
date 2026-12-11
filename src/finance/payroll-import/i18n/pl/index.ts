@@ -55,7 +55,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "W obecnym statusie tej paczki płacowej nie można przetworzyć.",
+      description:
+        "W obecnym statusie tej paczki płacowej nie można przetworzyć.",
     },
     network: {
       title: "Błąd sieci",
@@ -63,7 +64,8 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Błąd serwera",
-      description: "Podczas przetwarzania paczki płacowej wystąpił nieoczekiwany błąd.",
+      description:
+        "Podczas przetwarzania paczki płacowej wystąpił nieoczekiwany błąd.",
     },
     unknown: {
       title: "Nieoczekiwany błąd",
@@ -97,7 +99,8 @@ export const translations: typeof enTranslations = {
       "Brak otwartego okresu księgowego dla daty księgowania lub storna.",
     exchangeRateMissing:
       "Brak kursu wymiany z {{from}} na {{to}} na dzień wypłaty.",
-    postingFailed: "Nie udało się utworzyć ani zaksięgować zbilansowanego dowodu płacowego.",
+    postingFailed:
+      "Nie udało się utworzyć ani zaksięgować zbilansowanego dowodu płacowego.",
     reversalFailed: "Nie udało się wystornować dowodu płacowego.",
     bankMatchedEntry:
       "Dowód płacowy jest powiązany z pozycją wyciągu bankowego i nie można go wystornować.",
@@ -113,7 +116,8 @@ export const translations: typeof enTranslations = {
       invalidAmount:
         "Wiersz {{line}} ma brakującą, ujemną lub błędną kwotę (najwyżej 2 miejsca po przecinku).",
       noLines: "Dane płacowe nie zawierają żadnych wierszy pracowników.",
-      tooManyLines: "Paczka płacowa może mieć najwyżej 5000 wierszy pracowników.",
+      tooManyLines:
+        "Paczka płacowa może mieć najwyżej 5000 wierszy pracowników.",
       totalTooLarge: "Suma paczki przekracza obsługiwaną kwotę maksymalną.",
     },
   },
@@ -193,12 +197,12 @@ export const translations: typeof enTranslations = {
       profileNotConfiguredTitle: "Brak konfiguracji dla tego kraju",
       profileNotConfiguredMessage:
         "Dla kraju tej firmy nie ma jeszcze profilu płacowego. Możesz importować, uzgadniać i księgować płace na kontach przypisanych samodzielnie. Propozycje kont pojawią się po skonfigurowaniu kraju.",
-      profileDraftTitle: "Profil kraju w wersji roboczej, potrzebna weryfikacja",
+      profileDraftTitle:
+        "Profil kraju w wersji roboczej, potrzebna weryfikacja",
       profileDraftMessage:
         "Proponowane konta dla tego kraju to wersja robocza. Przed księgowaniem niech księgowy płacowy potwierdzi przypisanie składek.",
       mappingHeading: "Przypisanie kont płacowych",
-      mappingSubtitle:
-        "Konta księgowe dla każdej pozycji dowodu płacowego.",
+      mappingSubtitle: "Konta księgowe dla każdej pozycji dowodu płacowego.",
       mappingEmptyTitle: "Brak przypisania kont",
       mappingEmptyMessage:
         "Przypisz pozycje płacowe do kont księgowych, zanim zaksięgujesz paczkę.",
@@ -260,7 +264,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Wstecz",
       submit: "Zapisz przypisanie",
-      savedMessage: "Paczki płacowe tej firmy będą księgowane na zapisanych kontach.",
+      savedMessage:
+        "Paczki płacowe tej firmy będą księgowane na zapisanych kontach.",
       backToList: "Wróć do paczek płacowych",
       hint: "Składki pracownika i pracodawcy trafiają na te same konta zobowiązań wobec ubezpieczeń społecznych i zdrowotnych.",
     },
@@ -272,7 +277,8 @@ export const translations: typeof enTranslations = {
       "Wklej lub wgraj listę płac. Kwoty są przeliczane co do grosza, a każdy wiersz i suma paczki są sprawdzane wzorem płacowym.",
     success: {
       title: "Zaimportowano paczkę płacową",
-      description: "Paczka płacowa została wczytana, opatrzona sumą kontrolną i zapisana.",
+      description:
+        "Paczka płacowa została wczytana, opatrzona sumą kontrolną i zapisana.",
     },
     fields: {
       companyId: {

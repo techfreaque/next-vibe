@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   errors: {
     validation: {
       title: "Datos no válidos",
-      description: "Revise los datos de la importación de nómina e inténtelo de nuevo.",
+      description:
+        "Revise los datos de la importación de nómina e inténtelo de nuevo.",
     },
     unauthorized: {
       title: "Sesión no iniciada",
@@ -47,7 +48,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Acceso denegado",
-      description: "No tiene permiso para las importaciones de nómina de esta empresa.",
+      description:
+        "No tiene permiso para las importaciones de nómina de esta empresa.",
     },
     notFound: {
       title: "No encontrado",
@@ -55,7 +57,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "El lote de nómina no se puede procesar en su estado actual.",
+      description:
+        "El lote de nómina no se puede procesar en su estado actual.",
     },
     network: {
       title: "Error de red",
@@ -63,7 +66,8 @@ export const translations: typeof enTranslations = {
     },
     server: {
       title: "Error del servidor",
-      description: "Se produjo un error inesperado al procesar el lote de nómina.",
+      description:
+        "Se produjo un error inesperado al procesar el lote de nómina.",
     },
     unknown: {
       title: "Error inesperado",
@@ -97,7 +101,8 @@ export const translations: typeof enTranslations = {
       "No hay ningún periodo contable abierto para la fecha de contabilización o de anulación.",
     exchangeRateMissing:
       "No hay tipo de cambio de {{from}} a {{to}} para la fecha de pago.",
-    postingFailed: "No se pudo crear ni contabilizar el asiento de nómina cuadrado.",
+    postingFailed:
+      "No se pudo crear ni contabilizar el asiento de nómina cuadrado.",
     reversalFailed: "No se pudo anular el asiento de nómina.",
     bankMatchedEntry:
       "El asiento de nómina está conciliado con un movimiento bancario y no se puede anular.",
@@ -107,13 +112,15 @@ export const translations: typeof enTranslations = {
         "La cabecera CSV debe ser: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
       invalidJson:
         "Los datos JSON están mal formados o no siguen el formato de nómina JSON v1.",
-      invalidRowColumnCount: "La línea {{line}} no tiene exactamente 10 columnas.",
+      invalidRowColumnCount:
+        "La línea {{line}} no tiene exactamente 10 columnas.",
       invalidEmployeeRef:
         "La línea {{line}} tiene una referencia de empleado vacía o demasiado larga.",
       invalidAmount:
         "La línea {{line}} tiene un importe ausente, negativo o no válido (máximo 2 decimales).",
       noLines: "Los datos de nómina no contienen líneas de empleados.",
-      tooManyLines: "Un lote de nómina admite como máximo 5000 líneas de empleados.",
+      tooManyLines:
+        "Un lote de nómina admite como máximo 5000 líneas de empleados.",
       totalTooLarge: "Un total del lote supera el importe máximo admitido.",
     },
   },
@@ -124,7 +131,8 @@ export const translations: typeof enTranslations = {
       "Importe los diarios de nómina de su programa de nóminas, concílielos al céntimo y contabilice un único asiento cuadrado en el libro mayor.",
     success: {
       title: "Lotes de nómina cargados",
-      description: "Se cargaron los lotes de nómina y la asignación de cuentas.",
+      description:
+        "Se cargaron los lotes de nómina y la asignación de cuentas.",
     },
     fields: {
       companyId: {
@@ -260,7 +268,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Volver",
       submit: "Guardar asignación",
-      savedMessage: "Los lotes de nómina de esta empresa se contabilizarán con las cuentas guardadas.",
+      savedMessage:
+        "Los lotes de nómina de esta empresa se contabilizarán con las cuentas guardadas.",
       backToList: "Volver a los lotes de nómina",
       hint: "Las cotizaciones del trabajador y de la empresa usan las mismas cuentas de pasivo de seguridad social y salud.",
     },
@@ -272,7 +281,8 @@ export const translations: typeof enTranslations = {
       "Pegue o suba un diario de nómina. Los importes se convierten al céntimo exacto y cada línea y el total del lote se comprueban con la ecuación de nómina.",
     success: {
       title: "Lote de nómina importado",
-      description: "El lote de nómina se leyó, recibió su huella SHA-256 y se guardó.",
+      description:
+        "El lote de nómina se leyó, recibió su huella SHA-256 y se guardó.",
     },
     fields: {
       companyId: {
@@ -290,12 +300,14 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Fecha de pago",
-        description: "Fecha de contabilización del asiento, con formato AAAA-MM-DD.",
+        description:
+          "Fecha de contabilización del asiento, con formato AAAA-MM-DD.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Moneda",
-        description: "Código ISO de moneda de 3 letras. Por defecto, la moneda de la empresa.",
+        description:
+          "Código ISO de moneda de 3 letras. Por defecto, la moneda de la empresa.",
         placeholder: "EUR",
       },
       sourceFileName: {

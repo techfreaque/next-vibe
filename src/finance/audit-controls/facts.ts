@@ -286,7 +286,9 @@ const billMetadataSchema = z.object({
   iban: z.string().optional(),
 });
 
-function readBillIban(metadata: z.output<typeof billMetadataSchema> | null) {
+function readBillIban(
+  metadata: z.output<typeof billMetadataSchema> | null,
+): string | null {
   return metadata?.supplierIban ?? metadata?.iban ?? null;
 }
 
@@ -523,7 +525,10 @@ export async function loadRatioFacts(
   ];
   const pnlTypes = [AccountType.REVENUE, AccountType.EXPENSE];
 
-  const balanceSheet = (asOf: Date, next: Date): Promise<AggregatedAccountRow[]> =>
+  const balanceSheet = (
+    asOf: Date,
+    next: Date,
+  ): Promise<AggregatedAccountRow[]> =>
     aggregateAccounts(
       [
         ...scopedConditions,
@@ -532,7 +537,10 @@ export async function loadRatioFacts(
       ],
       scope,
     );
-  const profitLoss = (from: Date, next: Date): Promise<AggregatedAccountRow[]> =>
+  const profitLoss = (
+    from: Date,
+    next: Date,
+  ): Promise<AggregatedAccountRow[]> =>
     aggregateAccounts(
       [
         ...scopedConditions,

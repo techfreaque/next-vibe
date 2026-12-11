@@ -97,7 +97,8 @@ export const translations: typeof enTranslations = {
       "Pre dátum zaúčtovania alebo storna neexistuje otvorené účtovné obdobie.",
     exchangeRateMissing:
       "Pre deň výplaty nie je k dispozícii kurz z {{from}} na {{to}}.",
-    postingFailed: "Vyrovnaný mzdový účtovný doklad sa nepodarilo vytvoriť ani zaúčtovať.",
+    postingFailed:
+      "Vyrovnaný mzdový účtovný doklad sa nepodarilo vytvoriť ani zaúčtovať.",
     reversalFailed: "Mzdový účtovný doklad sa nepodarilo stornovať.",
     bankMatchedEntry:
       "Mzdový doklad je spárovaný s položkou bankového výpisu a nemožno ho stornovať.",
@@ -197,8 +198,7 @@ export const translations: typeof enTranslations = {
       profileDraftMessage:
         "Navrhované účty pre túto krajinu sú návrh. Pred zaúčtovaním nechajte mzdového účtovníka potvrdiť priradenie odvodov.",
       mappingHeading: "Priradenie mzdových účtov",
-      mappingSubtitle:
-        "Účty hlavnej knihy pre každý riadok mzdového dokladu.",
+      mappingSubtitle: "Účty hlavnej knihy pre každý riadok mzdového dokladu.",
       mappingEmptyTitle: "Účty zatiaľ nie sú priradené",
       mappingEmptyMessage:
         "Pred zaúčtovaním dávky priraďte mzdové položky k účtom.",
@@ -272,7 +272,8 @@ export const translations: typeof enTranslations = {
       "Vložte alebo nahrajte mzdový doklad. Sumy sa prevedú presne na centy a každý riadok aj súčet dávky sa overia mzdovým vzorcom.",
     success: {
       title: "Mzdová dávka importovaná",
-      description: "Mzdová dávka bola načítaná, opatrená kontrolným súčtom a uložená.",
+      description:
+        "Mzdová dávka bola načítaná, opatrená kontrolným súčtom a uložená.",
     },
     fields: {
       companyId: {

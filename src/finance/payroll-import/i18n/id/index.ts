@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
       emptyPayload: "Data gaji kosong.",
       invalidHeader:
         "Header CSV harus: employeeRef,costCentreCode,gross,employerSocial,employerHealth,employeeSocial,employeeHealth,incomeTax,otherDeductions,netPayable",
-      invalidJson:
-        "Data JSON rusak atau tidak sesuai format gaji JSON v1.",
+      invalidJson: "Data JSON rusak atau tidak sesuai format gaji JSON v1.",
       invalidRowColumnCount: "Baris {{line}} tidak punya tepat 10 kolom.",
       invalidEmployeeRef:
         "Baris {{line}} punya referensi karyawan yang kosong atau terlalu panjang.",
@@ -197,8 +196,7 @@ export const translations: typeof enTranslations = {
       profileDraftMessage:
         "Saran akun untuk negara ini masih draf. Minta akuntan penggajian Anda mengonfirmasi pemetaan iuran sebelum memposting.",
       mappingHeading: "Pemetaan akun gaji",
-      mappingSubtitle:
-        "Akun buku besar untuk setiap baris jurnal gaji.",
+      mappingSubtitle: "Akun buku besar untuk setiap baris jurnal gaji.",
       mappingEmptyTitle: "Belum ada pemetaan akun",
       mappingEmptyMessage:
         "Petakan baris gaji ke akun buku besar sebelum memposting batch.",
@@ -260,7 +258,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Kembali",
       submit: "Simpan pemetaan",
-      savedMessage: "Batch gaji perusahaan ini akan diposting ke akun yang disimpan.",
+      savedMessage:
+        "Batch gaji perusahaan ini akan diposting ke akun yang disimpan.",
       backToList: "Kembali ke batch gaji",
       hint: "Iuran karyawan dan pemberi kerja memakai akun utang jaminan sosial dan kesehatan yang sama.",
     },
@@ -272,7 +271,8 @@ export const translations: typeof enTranslations = {
       "Tempel atau unggah jurnal gaji. Jumlah diubah ke sen yang tepat, lalu setiap baris dan total batch dicek dengan rumus gaji.",
     success: {
       title: "Batch gaji diimpor",
-      description: "Batch gaji sudah dibaca, diberi sidik SHA-256, dan disimpan.",
+      description:
+        "Batch gaji sudah dibaca, diberi sidik SHA-256, dan disimpan.",
     },
     fields: {
       companyId: {
@@ -295,7 +295,8 @@ export const translations: typeof enTranslations = {
       },
       currency: {
         label: "Mata uang",
-        description: "Kode mata uang ISO 3 huruf. Bawaan: mata uang perusahaan.",
+        description:
+          "Kode mata uang ISO 3 huruf. Bawaan: mata uang perusahaan.",
         placeholder: "EUR",
       },
       sourceFileName: {
@@ -311,8 +312,7 @@ export const translations: typeof enTranslations = {
       },
       manualLines: {
         label: "Baris ringkasan manual (JSON)",
-        description:
-          "Daftar baris karyawan, semua jumlah dalam sen bulat.",
+        description: "Daftar baris karyawan, semua jumlah dalam sen bulat.",
       },
       notes: {
         label: "Catatan",

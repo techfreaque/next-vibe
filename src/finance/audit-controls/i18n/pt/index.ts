@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Verificados, tudo certo",
     confirmedIssues: "Problemas confirmados",
     empty: "Nenhum achado. Rode uma verificação para um período.",
-    truncatedNotice: "Mostrando {{shown}} de {{total}} achados. Refine os filtros para ver o resto.",
+    truncatedNotice:
+      "Mostrando {{shown}} de {{total}} achados. Refine os filtros para ver o resto.",
     draftTitle: "Limites em rascunho",
     draftNotice:
       "Os limites destas verificações são um rascunho para o seu país. Peça ao seu contador que os confirme antes de confiar em um resultado limpo.",
@@ -244,7 +245,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflito",
-      description: "O achado mudou nesse meio-tempo. Recarregue e tente novamente.",
+      description:
+        "O achado mudou nesse meio-tempo. Recarregue e tente novamente.",
     },
     network: {
       title: "Erro de rede",

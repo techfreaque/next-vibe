@@ -37613,7 +37613,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Proporcja VAT",
     description:
       "Dzieli VAT od kosztów służących sprzedaży opodatkowanej i zwolnionej oraz pokazuje korektę na koniec roku.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["podatki", "VAT"],

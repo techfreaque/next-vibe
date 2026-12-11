@@ -105,8 +105,7 @@ export const translations: typeof enTranslations = {
         "Rasio cepat {{current}}, di bawah {{threshold}}: aset jangka pendek tidak menutup utang jangka pendek.",
       summaryNegativeEquity:
         "Ekuitas negatif ({{current}}): utang melebihi aset.",
-      summaryDebtRatio:
-        "Rasio utang {{current}}, di atas {{threshold}}.",
+      summaryDebtRatio: "Rasio utang {{current}}, di atas {{threshold}}.",
     },
     RATIO_ANOMALY: {
       title: "Perubahan rasio tajam",
@@ -195,7 +194,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Sudah dicek, aman",
     confirmedIssues: "Masalah terkonfirmasi",
     empty: "Tidak ada temuan. Jalankan pemeriksaan untuk suatu periode.",
-    truncatedNotice: "Menampilkan {{shown}} dari {{total}} temuan. Persempit filter untuk melihat sisanya.",
+    truncatedNotice:
+      "Menampilkan {{shown}} dari {{total}} temuan. Persempit filter untuk melihat sisanya.",
     draftTitle: "Batas masih draf",
     draftNotice:
       "Batas di balik pemeriksaan ini masih draf untuk negara Anda. Minta akuntan Anda mengonfirmasinya sebelum mengandalkan hasil yang bersih.",
@@ -263,7 +263,8 @@ export const translations: typeof enTranslations = {
       description: "Simpan atau buang perubahan sebelum keluar.",
     },
     findingNotFound: "Temuan tidak ditemukan untuk perusahaan ini.",
-    invalidPeriod: "Tanggal mulai harus sama dengan atau sebelum tanggal akhir.",
+    invalidPeriod:
+      "Tanggal mulai harus sama dengan atau sebelum tanggal akhir.",
     periodTooLong: "Satu pemeriksaan mencakup paling lama 10 tahun.",
     noChange: "Temuan sudah berstatus ini.",
     noteRequired: "Tulis apa yang Anda cek.",

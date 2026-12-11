@@ -47,7 +47,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Acesso negado",
-      description: "Você não tem permissão para as importações da folha desta empresa.",
+      description:
+        "Você não tem permissão para as importações da folha desta empresa.",
     },
     notFound: {
       title: "Não encontrado",
@@ -97,7 +98,8 @@ export const translations: typeof enTranslations = {
       "Nenhum período contábil aberto cobre a data do lançamento ou do estorno.",
     exchangeRateMissing:
       "Não há taxa de câmbio de {{from}} para {{to}} na data de pagamento.",
-    postingFailed: "Não foi possível criar nem lançar o lançamento balanceado da folha.",
+    postingFailed:
+      "Não foi possível criar nem lançar o lançamento balanceado da folha.",
     reversalFailed: "Não foi possível estornar o lançamento da folha.",
     bankMatchedEntry:
       "O lançamento da folha está conciliado com uma linha do extrato bancário e não pode ser estornado.",
@@ -113,7 +115,8 @@ export const translations: typeof enTranslations = {
       invalidAmount:
         "A linha {{line}} tem um valor ausente, negativo ou inválido (no máximo 2 casas decimais).",
       noLines: "Os dados da folha não têm linhas de empregados.",
-      tooManyLines: "Um lote da folha pode ter no máximo 5000 linhas de empregados.",
+      tooManyLines:
+        "Um lote da folha pode ter no máximo 5000 linhas de empregados.",
       totalTooLarge: "Um total do lote passa do valor máximo suportado.",
     },
   },
@@ -260,7 +263,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Voltar",
       submit: "Salvar mapeamento",
-      savedMessage: "Os lotes da folha desta empresa serão lançados nas contas salvas.",
+      savedMessage:
+        "Os lotes da folha desta empresa serão lançados nas contas salvas.",
       backToList: "Voltar aos lotes da folha",
       hint: "As contribuições do empregado e do empregador usam as mesmas contas de passivo previdenciário e de saúde.",
     },
@@ -272,7 +276,8 @@ export const translations: typeof enTranslations = {
       "Cole ou envie os lançamentos da folha. Os valores viram centavos exatos e cada linha e o total do lote são conferidos pela equação da folha.",
     success: {
       title: "Lote da folha importado",
-      description: "O lote da folha foi lido, recebeu uma impressão SHA-256 e foi salvo.",
+      description:
+        "O lote da folha foi lido, recebeu uma impressão SHA-256 e foi salvo.",
     },
     fields: {
       companyId: {
@@ -295,7 +300,8 @@ export const translations: typeof enTranslations = {
       },
       currency: {
         label: "Moeda",
-        description: "Código ISO de moeda com 3 letras. Padrão: moeda da empresa.",
+        description:
+          "Código ISO de moeda com 3 letras. Padrão: moeda da empresa.",
         placeholder: "EUR",
       },
       sourceFileName: {

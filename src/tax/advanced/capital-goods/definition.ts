@@ -147,7 +147,9 @@ const { POST } = createEndpoint({
       remainingYears: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.remainingYears" as const,
-        schema: z.array(z.object({ year: z.number().int(), yearNumber: z.number().int() })),
+        schema: z.array(
+          z.object({ year: z.number().int(), yearNumber: z.number().int() }),
+        ),
       }),
     },
   }),

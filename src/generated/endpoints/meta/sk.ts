@@ -37632,7 +37632,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Koeficient DPH",
     description:
       "Rozdelí DPH z nákladov pre zdaniteľné aj oslobodené plnenia a ukáže ročné vyrovnanie.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["dane", "DPH"],

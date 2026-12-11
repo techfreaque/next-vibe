@@ -37631,7 +37631,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Koefisien PPN",
     description:
       "Membagi pajak masukan atas biaya untuk penjualan kena pajak dan bebas pajak, lalu menunjukkan koreksi akhir tahun.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["pajak", "PPN"],

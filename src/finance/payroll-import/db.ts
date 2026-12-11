@@ -242,7 +242,10 @@ export const payrollImportLines = pgTable(
       table.companyId,
       table.batchId,
     ),
-    check("ck_payroll_import_lines_gross_nonneg", sql`${table.grossCents} >= 0`),
+    check(
+      "ck_payroll_import_lines_gross_nonneg",
+      sql`${table.grossCents} >= 0`,
+    ),
     check(
       "ck_payroll_import_lines_er_social_nonneg",
       sql`${table.employerSocialCents} >= 0`,
@@ -259,12 +262,18 @@ export const payrollImportLines = pgTable(
       "ck_payroll_import_lines_ee_health_nonneg",
       sql`${table.employeeHealthCents} >= 0`,
     ),
-    check("ck_payroll_import_lines_tax_nonneg", sql`${table.incomeTaxCents} >= 0`),
+    check(
+      "ck_payroll_import_lines_tax_nonneg",
+      sql`${table.incomeTaxCents} >= 0`,
+    ),
     check(
       "ck_payroll_import_lines_other_nonneg",
       sql`${table.otherDeductionsCents} >= 0`,
     ),
-    check("ck_payroll_import_lines_net_nonneg", sql`${table.netPayableCents} >= 0`),
+    check(
+      "ck_payroll_import_lines_net_nonneg",
+      sql`${table.netPayableCents} >= 0`,
+    ),
   ],
 );
 
@@ -292,9 +301,7 @@ export type NewPayrollAccountMapping = z.infer<
   typeof insertPayrollAccountMappingSchema
 >;
 
-export type PayrollImportBatch = z.infer<
-  typeof selectPayrollImportBatchSchema
->;
+export type PayrollImportBatch = z.infer<typeof selectPayrollImportBatchSchema>;
 export type NewPayrollImportBatch = z.infer<
   typeof insertPayrollImportBatchSchema
 >;

@@ -8,7 +8,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
-import { db } from "next-vibe/database";
+import type { db } from "next-vibe/database";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 
 import { type AuditControlFindingRow, auditControlFindings } from "./db";
@@ -80,7 +80,9 @@ function summaryParams(
   locale: string,
 ): Record<string, string | number> {
   const money = (value: number | null | undefined): string =>
-    typeof value === "number" ? formatMoney(value, evidence.currency, locale) : "-";
+    typeof value === "number"
+      ? formatMoney(value, evidence.currency, locale)
+      : "-";
   const metric = evidence.metricName ?? null;
   return {
     kindCount: evidence.subKinds.length,
@@ -91,10 +93,14 @@ function summaryParams(
     threshold:
       metric === null
         ? money(evidence.threshold)
-        : formatMetricValue(metric, evidence.threshold, evidence.currency, locale),
+        : formatMetricValue(
+            metric,
+            evidence.threshold,
+            evidence.currency,
+            locale,
+          ),
     supplierName: evidence.supplierName ?? "-",
-    billNumber:
-      evidence.billNumber ?? evidence.billNumbers?.join(", ") ?? "-",
+    billNumber: evidence.billNumber ?? evidence.billNumbers?.join(", ") ?? "-",
     billCount: evidence.billIds?.length ?? 0,
     previousIban: evidence.previousIban ?? "-",
     newIban: evidence.newIban ?? "-",

@@ -37706,7 +37706,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Prorrata de IVA",
     description:
       "Reparte el IVA de gastos usados para operaciones sujetas y exentas y muestra la regularización de fin de año.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["impuestos", "IVA"],

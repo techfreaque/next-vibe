@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Geprüft, in Ordnung",
     confirmedIssues: "Bestätigte Probleme",
     empty: "Keine Befunde. Starten Sie eine Prüfung für einen Zeitraum.",
-    truncatedNotice: "{{shown}} von {{total}} Befunden. Grenzen Sie die Filter ein, um den Rest zu sehen.",
+    truncatedNotice:
+      "{{shown}} von {{total}} Befunden. Grenzen Sie die Filter ein, um den Rest zu sehen.",
     draftTitle: "Grenzwerte im Entwurf",
     draftNotice:
       "Die Grenzwerte hinter diesen Prüfungen sind Entwürfe für Ihr Land. Lassen Sie sie von Ihrem Steuerberater bestätigen, bevor Sie sich auf ein sauberes Ergebnis verlassen.",
@@ -236,7 +237,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Kein Zugriff",
-      description: "Sie haben keine Berechtigung für die Prüfungen dieser Firma.",
+      description:
+        "Sie haben keine Berechtigung für die Prüfungen dieser Firma.",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -244,7 +246,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Der Befund wurde inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+      description:
+        "Der Befund wurde inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
     },
     network: {
       title: "Netzwerkfehler",
@@ -260,7 +263,8 @@ export const translations: typeof enTranslations = {
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",
-      description: "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
+      description:
+        "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie die Seite verlassen.",
     },
     findingNotFound: "Der Prüfbefund wurde für diese Firma nicht gefunden.",
     invalidPeriod: "Das Startdatum muss am oder vor dem Enddatum liegen.",

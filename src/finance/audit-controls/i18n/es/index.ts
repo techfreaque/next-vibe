@@ -195,7 +195,8 @@ export const translations: typeof enTranslations = {
     resolvedValid: "Revisados, todo correcto",
     confirmedIssues: "Problemas confirmados",
     empty: "Sin hallazgos. Ejecute un control para un periodo.",
-    truncatedNotice: "Se muestran {{shown}} de {{total}} hallazgos. Afine los filtros para ver el resto.",
+    truncatedNotice:
+      "Se muestran {{shown}} de {{total}} hallazgos. Afine los filtros para ver el resto.",
     draftTitle: "Límites en borrador",
     draftNotice:
       "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
@@ -244,7 +245,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflicto",
-      description: "El hallazgo cambió mientras tanto. Recargue e inténtelo de nuevo.",
+      description:
+        "El hallazgo cambió mientras tanto. Recargue e inténtelo de nuevo.",
     },
     network: {
       title: "Error de red",
@@ -263,7 +265,8 @@ export const translations: typeof enTranslations = {
       description: "Guarde o descarte los cambios antes de salir.",
     },
     findingNotFound: "No se encontró este hallazgo para esta empresa.",
-    invalidPeriod: "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
+    invalidPeriod:
+      "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
     periodTooLong: "Un control abarca como máximo 10 años.",
     noChange: "El hallazgo ya tiene este estado.",
     noteRequired: "Anote qué revisó.",

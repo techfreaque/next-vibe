@@ -37660,7 +37660,7 @@ const chunk3: EndpointMeta[] = [
     titleShort: "Vorsteuerschlüssel",
     description:
       "Teilt die Vorsteuer auf Kosten, die steuerpflichtigen und steuerfreien Umsätzen dienen, und zeigt die Korrektur zum Jahresende.",
-    icon: "percent",
+    icon: "scale",
     category: "tax",
     subCategory: "Tax Reports",
     tags: ["Steuern", "Umsatzsteuer"],

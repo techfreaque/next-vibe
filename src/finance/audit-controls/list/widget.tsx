@@ -230,7 +230,9 @@ export function AuditControlsListWidget(): JSX.Element {
       }
     };
     const money = (value: number | null | undefined): string | null =>
-      typeof value === "number" ? formatMoney(value, currency, intlLocale) : null;
+      typeof value === "number"
+        ? formatMoney(value, currency, intlLocale)
+        : null;
 
     add("entryNumber", t("evidence.entryNumber"), ev.entryNumber);
     add(
@@ -271,7 +273,9 @@ export function AuditControlsListWidget(): JSX.Element {
     add(
       "historicalCount",
       t("evidence.historicalCount"),
-      typeof ev.historicalCount === "number" ? String(ev.historicalCount) : null,
+      typeof ev.historicalCount === "number"
+        ? String(ev.historicalCount)
+        : null,
     );
     add("supplierName", t("evidence.supplier"), ev.supplierName);
     add("supplierTaxId", t("evidence.supplierTaxId"), ev.supplierTaxId);
@@ -286,7 +290,11 @@ export function AuditControlsListWidget(): JSX.Element {
     add("previousBill", t("evidence.previousBill"), ev.previousBillNumber);
     add("previousIban", t("evidence.previousIban"), ev.previousIban);
     add("newIban", t("evidence.newIban"), ev.newIban);
-    add("combinedAmount", t("evidence.combinedAmount"), money(ev.combinedAmount));
+    add(
+      "combinedAmount",
+      t("evidence.combinedAmount"),
+      money(ev.combinedAmount),
+    );
     if (ev.metricName) {
       add("metric", t("evidence.metric"), t(`metric.${ev.metricName}`));
       add(

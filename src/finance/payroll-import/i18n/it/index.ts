@@ -47,7 +47,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Accesso negato",
-      description: "Non ha i permessi per le importazioni paghe di questa azienda.",
+      description:
+        "Non ha i permessi per le importazioni paghe di questa azienda.",
     },
     notFound: {
       title: "Non trovato",
@@ -55,7 +56,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflitto",
-      description: "Il lotto paghe non può essere elaborato nello stato attuale.",
+      description:
+        "Il lotto paghe non può essere elaborato nello stato attuale.",
     },
     network: {
       title: "Errore di rete",
@@ -97,7 +99,8 @@ export const translations: typeof enTranslations = {
       "Nessun periodo contabile aperto copre la data di registrazione o di storno.",
     exchangeRateMissing:
       "Nessun tasso di cambio da {{from}} a {{to}} disponibile per la data di pagamento.",
-    postingFailed: "Impossibile creare o registrare la scrittura paghe in quadratura.",
+    postingFailed:
+      "Impossibile creare o registrare la scrittura paghe in quadratura.",
     reversalFailed: "Impossibile stornare la scrittura paghe.",
     bankMatchedEntry:
       "La scrittura paghe è abbinata a un movimento dell'estratto conto e non può essere stornata.",
@@ -113,7 +116,8 @@ export const translations: typeof enTranslations = {
       invalidAmount:
         "La riga {{line}} ha un importo mancante, negativo o non valido (al massimo 2 decimali).",
       noLines: "I dati paghe non contengono righe dipendente.",
-      tooManyLines: "Un lotto paghe può contenere al massimo 5000 righe dipendente.",
+      tooManyLines:
+        "Un lotto paghe può contenere al massimo 5000 righe dipendente.",
       totalTooLarge: "Un totale del lotto supera l'importo massimo supportato.",
     },
   },
@@ -260,7 +264,8 @@ export const translations: typeof enTranslations = {
     widget: {
       back: "Indietro",
       submit: "Salva abbinamento",
-      savedMessage: "I lotti paghe di questa azienda verranno registrati sui conti salvati.",
+      savedMessage:
+        "I lotti paghe di questa azienda verranno registrati sui conti salvati.",
       backToList: "Torna ai lotti paghe",
       hint: "Contributi del dipendente e dell'azienda passano dagli stessi conti di debito verso enti previdenziali e sanitari.",
     },
@@ -272,7 +277,8 @@ export const translations: typeof enTranslations = {
       "Incolli o carichi un giornale paghe. Gli importi vengono convertiti al centesimo e ogni riga e il totale del lotto vengono controllati con l'equazione delle paghe.",
     success: {
       title: "Lotto paghe importato",
-      description: "Il lotto paghe è stato letto, dotato di impronta SHA-256 e salvato.",
+      description:
+        "Il lotto paghe è stato letto, dotato di impronta SHA-256 e salvato.",
     },
     fields: {
       companyId: {
@@ -290,12 +296,14 @@ export const translations: typeof enTranslations = {
       },
       payDate: {
         label: "Data di pagamento",
-        description: "Data di registrazione della scrittura nel formato AAAA-MM-GG.",
+        description:
+          "Data di registrazione della scrittura nel formato AAAA-MM-GG.",
         placeholder: "2026-02-10",
       },
       currency: {
         label: "Valuta",
-        description: "Codice valuta ISO di 3 lettere. Predefinita la valuta aziendale.",
+        description:
+          "Codice valuta ISO di 3 lettere. Predefinita la valuta aziendale.",
         placeholder: "EUR",
       },
       sourceFileName: {

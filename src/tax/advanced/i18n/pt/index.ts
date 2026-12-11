@@ -22,7 +22,8 @@ export const translations: typeof enTranslations = {
     baseYearHelp:
       "Ano do último imposto apurado em que as antecipações se baseiam. Normalmente o ano anterior.",
     baseTax: "Imposto do ano-base",
-    baseTaxHelp: "Imposto de renda apurado no ano-base, antes de abater as antecipações pagas.",
+    baseTaxHelp:
+      "Imposto de renda apurado no ano-base, antes de abater as antecipações pagas.",
     taxableSupplies: "Faturamento tributado",
     exemptSupplies: "Faturamento isento sem direito a crédito",
     provisionalPercent: "Coeficiente usado durante o ano (%)",
@@ -119,7 +120,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflito",
-      description: "Os dados mudaram nesse meio-tempo. Recarregue e tente novamente.",
+      description:
+        "Os dados mudaram nesse meio-tempo. Recarregue e tente novamente.",
     },
     network: {
       title: "Erro de rede",
