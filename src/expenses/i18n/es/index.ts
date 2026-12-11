@@ -458,6 +458,10 @@ export const translations: typeof enTranslations = {
       "Elija una cuenta bancaria, de caja o de deuda a corto plazo de esta empresa.",
     employeePayableMissing:
       'No hay cuenta para deudas con empleados. Cree una cuenta de pasivo con el subtipo "Gastos a reembolsar a empleados" (EMPLOYEE_PAYABLE) o asígnelo a una cuenta existente.',
+    postingReversed:
+      "El asiento de este informe se anuló. Vuelve a contabilizarlo antes de pagarlo.",
+    paidBeforePosting:
+      "La fecha de pago es anterior a la fecha de contabilización {{date}}. Elige el {{date}} o una fecha posterior.",
     periodClosed:
       "No hay ningún periodo contable abierto para el {{date}}. Abra el periodo o elija otra fecha.",
     posting:

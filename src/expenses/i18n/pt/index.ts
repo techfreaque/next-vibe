@@ -464,6 +464,10 @@ export const translations: typeof enTranslations = {
       "Escolha uma conta bancária, de caixa ou de dívida de curto prazo desta empresa.",
     employeePayableMissing:
       'Não há conta para reembolsos a funcionários. Crie uma conta de passivo com o subtipo "Reembolsos a pagar a funcionários" (EMPLOYEE_PAYABLE) ou defina esse subtipo em uma conta existente.',
+    postingReversed:
+      "O lançamento deste relatório foi estornado. Lance o relatório de novo antes de pagá-lo.",
+    paidBeforePosting:
+      "A data de pagamento é anterior à data de lançamento {{date}}. Escolha {{date}} ou uma data posterior.",
     periodClosed:
       "Não há período contábil aberto para {{date}}. Abra o período ou escolha outra data.",
     posting:

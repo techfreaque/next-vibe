@@ -466,6 +466,10 @@ export const translations: typeof enTranslations = {
       "Wählen Sie ein Bank-, Kassen- oder kurzfristiges Verbindlichkeitskonto dieses Unternehmens.",
     employeePayableMissing:
       "Kein Konto für Verbindlichkeiten gegenüber Mitarbeitern. Legen Sie ein Passivkonto mit dem Untertyp „Verbindlichkeiten gegenüber Mitarbeitern (Auslagen)“ (EMPLOYEE_PAYABLE) an oder setzen Sie ihn bei einem bestehenden Konto.",
+    postingReversed:
+      "Die Buchung dieser Abrechnung wurde storniert. Buche die Abrechnung erneut, bevor du sie auszahlst.",
+    paidBeforePosting:
+      "Das Zahlungsdatum liegt vor dem Buchungsdatum {{date}}. Wähle den {{date}} oder ein späteres Datum.",
     periodClosed:
       "Keine offene Buchungsperiode für {{date}}. Öffnen Sie die Periode oder wählen Sie ein anderes Datum.",
     posting:

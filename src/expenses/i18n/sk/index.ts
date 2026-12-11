@@ -457,6 +457,10 @@ export const translations: typeof enTranslations = {
       "Vyberte bankový účet, pokladňu alebo účet krátkodobých záväzkov tejto firmy.",
     employeePayableMissing:
       "Chýba účet záväzkov voči zamestnancom. Vytvorte účet pasív s podtypom „Záväzky voči zamestnancom (výdavky)“ (EMPLOYEE_PAYABLE) alebo tento podtyp nastavte na existujúcom účte.",
+    postingReversed:
+      "Zaúčtovanie tohto výkazu bolo stornované. Pred vyplatením ho zaúčtujte znova.",
+    paidBeforePosting:
+      "Dátum platby je pred dátumom zaúčtovania {{date}}. Vyberte {{date}} alebo neskorší dátum.",
     periodClosed:
       "Pre {{date}} nie je otvorené účtovné obdobie. Otvorte obdobie alebo vyberte iný dátum.",
     posting:

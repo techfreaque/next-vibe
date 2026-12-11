@@ -458,6 +458,10 @@ export const translations: typeof enTranslations = {
       "Wybierz rachunek bankowy, kasę lub konto zobowiązań krótkoterminowych tej firmy.",
     employeePayableMissing:
       "Brak konta rozrachunków z pracownikami. Utwórz konto pasywów z podtypem „Rozrachunki z pracownikami (wydatki)” (EMPLOYEE_PAYABLE) albo ustaw ten podtyp na istniejącym koncie.",
+    postingReversed:
+      "Księgowanie tego rozliczenia zostało wycofane. Zaksięguj je ponownie, zanim je wypłacisz.",
+    paidBeforePosting:
+      "Data płatności jest wcześniejsza niż data księgowania {{date}}. Wybierz {{date}} lub późniejszą.",
     periodClosed:
       "Brak otwartego okresu księgowego dla {{date}}. Otwórz okres lub wybierz inną datę.",
     posting:

@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
@@ -84,6 +85,29 @@ export class ExpenseReportPostRepository {
           );
         }
         const totals = await refreshReportTotals(tx, report.id);
+        // A dimension archived since the line was added takes no postings.
+        const dimensionIds = [
+          ...new Set(lines.flatMap((line) => line.dimensionId ?? [])),
+        ];
+        if (dimensionIds.length > 0) {
+          const active = await tx
+            .select({ id: accountingDimensions.id })
+            .from(accountingDimensions)
+            .where(
+              and(
+                inArray(accountingDimensions.id, dimensionIds),
+                eq(accountingDimensions.companyId, report.companyId),
+                eq(accountingDimensions.isActive, true),
+              ),
+            );
+          if (active.length !== dimensionIds.length) {
+            return expensesFail(
+              locale,
+              "errors.dimensionInvalid",
+              ErrorResponseTypes.VALIDATION_ERROR,
+            );
+          }
+        }
 
         const date = data.postingDate ?? accountingCalendarDay(new Date());
         if (!(await findOpenPeriod(tx, report.companyId, date))) {

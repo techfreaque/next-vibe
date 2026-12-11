@@ -230,7 +230,12 @@ export async function linkedEmployee(
     .select()
     .from(hrEmployees)
     .where(
-      and(eq(hrEmployees.companyId, companyId), eq(hrEmployees.userId, userId)),
+      and(
+        eq(hrEmployees.companyId, companyId),
+        eq(hrEmployees.userId, userId),
+        // A former employee files no new reports.
+        eq(hrEmployees.isActive, true),
+      ),
     )
     .limit(1);
   return row;

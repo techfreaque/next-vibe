@@ -451,6 +451,10 @@ export const translations = {
       "Pick a bank, cash or short-term debt account of this company.",
     employeePayableMissing:
       'No account for employee payables. Create a liability account with the subtype "Payables to employees (expenses)" (EMPLOYEE_PAYABLE) or set it on an existing one.',
+    postingReversed:
+      "The posting of this report was reversed. Post the report again before you pay it.",
+    paidBeforePosting:
+      "The payment date is before the posting date {{date}}. Pick {{date}} or later.",
     periodClosed:
       "No open accounting period for {{date}}. Open the period or pick another date.",
     posting:

@@ -121,7 +121,8 @@ const { POST } = createEndpoint({
         label: "fields.amount.label" as const,
         description: "fields.amount.description" as const,
         columns: 4,
-        schema: z.coerce.number().positive().max(99_999_999),
+        // At least one cent: smaller amounts round to 0 and cannot post.
+        schema: z.coerce.number().min(0.01).max(99_999_999),
       }),
       taxRate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

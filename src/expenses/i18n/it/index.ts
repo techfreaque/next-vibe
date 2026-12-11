@@ -459,6 +459,10 @@ export const translations: typeof enTranslations = {
       "Selezionare un conto bancario, di cassa o di debito a breve termine di questa azienda.",
     employeePayableMissing:
       'Manca il conto dei debiti verso dipendenti. Creare un conto di passività con il sottotipo "Debiti verso dipendenti per note spese" (EMPLOYEE_PAYABLE) o assegnarlo a un conto esistente.',
+    postingReversed:
+      "La registrazione di questa nota spese è stata stornata. Registrala di nuovo prima di pagarla.",
+    paidBeforePosting:
+      "La data di pagamento è precedente alla data di registrazione {{date}}. Scegli il {{date}} o una data successiva.",
     periodClosed:
       "Nessun periodo contabile aperto per il {{date}}. Aprire il periodo o scegliere un'altra data.",
     posting:

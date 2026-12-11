@@ -466,6 +466,10 @@ export const translations: typeof enTranslations = {
       "Choisissez un compte de banque, de caisse ou de dette à court terme de cette entreprise.",
     employeePayableMissing:
       "Aucun compte pour les dettes envers les salariés. Créez un compte de passif avec le sous-type « Notes de frais à rembourser aux salariés » (EMPLOYEE_PAYABLE) ou attribuez-le à un compte existant.",
+    postingReversed:
+      "L'écriture de cette note de frais a été extournée. Comptabilisez-la à nouveau avant de la payer.",
+    paidBeforePosting:
+      "La date de paiement précède la date de comptabilisation du {{date}}. Choisissez le {{date}} ou une date ultérieure.",
     periodClosed:
       "Aucune période comptable ouverte au {{date}}. Ouvrez la période ou choisissez une autre date.",
     posting:

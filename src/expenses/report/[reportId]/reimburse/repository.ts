@@ -17,9 +17,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { accountNodes, journalEntryLines } from "@/chart-of-accounts/db";
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
+  JournalEntryStatus,
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
@@ -104,6 +109,32 @@ export class ExpenseReportReimburseRepository {
             ErrorResponseTypes.CONFLICT,
           );
         }
+        // Pay only against a posting that still stands.
+        const [posted] = await tx
+          .select({
+            date: journalEntries.date,
+            status: journalEntries.status,
+            reversedById: journalEntries.reversedById,
+          })
+          .from(journalEntries)
+          .where(
+            and(
+              eq(journalEntries.id, report.journalEntryId),
+              eq(journalEntries.companyId, report.companyId),
+            ),
+          )
+          .limit(1);
+        if (
+          !posted ||
+          posted.status !== JournalEntryStatus.POSTED ||
+          posted.reversedById
+        ) {
+          return expensesFail(
+            locale,
+            "errors.postingReversed",
+            ErrorResponseTypes.CONFLICT,
+          );
+        }
         const [payable] = await tx
           .select({
             accountId: journalEntryLines.accountId,
@@ -132,6 +163,14 @@ export class ExpenseReportReimburseRepository {
         }
 
         const date = data.paidAt ?? accountingCalendarDay(new Date());
+        if (isoDay(date) < isoDay(posted.date)) {
+          return expensesFail(
+            locale,
+            "errors.paidBeforePosting",
+            ErrorResponseTypes.VALIDATION_ERROR,
+            { date: isoDay(posted.date) },
+          );
+        }
         if (!(await findOpenPeriod(tx, report.companyId, date))) {
           return expensesFail(
             locale,

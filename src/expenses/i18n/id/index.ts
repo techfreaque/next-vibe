@@ -459,6 +459,10 @@ export const translations: typeof enTranslations = {
       "Pilih akun bank, kas, atau utang jangka pendek milik perusahaan ini.",
     employeePayableMissing:
       'Belum ada akun utang kepada karyawan. Buat akun kewajiban dengan subtipe "Utang penggantian biaya karyawan" (EMPLOYEE_PAYABLE) atau atur subtipe itu pada akun yang sudah ada.',
+    postingReversed:
+      "Pencatatan laporan ini sudah dibatalkan. Catat ulang laporan sebelum Anda membayarnya.",
+    paidBeforePosting:
+      "Tanggal pembayaran lebih awal dari tanggal pencatatan {{date}}. Pilih {{date}} atau sesudahnya.",
     periodClosed:
       "Tidak ada periode akuntansi terbuka untuk {{date}}. Buka periodenya atau pilih tanggal lain.",
     posting:
