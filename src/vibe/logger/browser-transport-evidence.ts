@@ -19,6 +19,8 @@ interface EdgeResponse {
   edgeRequestId: string | null;
   node: string;
   status: number;
+  /** Endpoint path + method of the call that got this edge answer. */
+  endpoint?: string;
 }
 
 const edgeResponses: EdgeResponse[] = [];

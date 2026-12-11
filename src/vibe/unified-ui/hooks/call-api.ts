@@ -2106,6 +2106,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
             edgeRequestId: readEdgeRequestTimingHeader(timing),
             node: edgeNode,
             status: response.status,
+            // Which call got this answer: a nearby 403 next to two instant
+            // "Failed to fetch" reports could not be traced (prod 985074ea /
+            // b0e7ea05, 12-11 17:21, no edge access log for it).
+            endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
           });
         }
         if (

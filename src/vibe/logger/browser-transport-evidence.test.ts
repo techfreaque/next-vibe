@@ -17,6 +17,7 @@ it("relates a historical socket failure to the closest distinct HTTP observation
     edgeRequestId: "edge-after",
     node: "edge-a",
     status: 200,
+    endpoint: "credits/GET",
   });
   recordBrowserEdgeResponse({
     at: closeAt + 3_000,
@@ -43,6 +44,7 @@ it("relates a historical socket failure to the closest distinct HTTP observation
       edgeRequestId: "edge-after",
       node: "edge-a",
       status: 200,
+      endpoint: "credits/GET",
       offsetMs: 23,
     },
   });
