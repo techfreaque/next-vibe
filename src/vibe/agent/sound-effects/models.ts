@@ -144,17 +144,34 @@ export function resolveSoundEffectSeconds(
   return Math.min(model.maxSeconds, Math.max(model.minSeconds, seconds));
 }
 
-/** Credits a clip of `seconds` costs: list price x standard markup, rounded up to 0.1. */
+/**
+ * What Venice bills for one clip, in provider credits (1 credit = $0.01):
+ * the per-second price rounded UP to a whole cent per job. POST
+ * /api/v1/audio/quote (2026-12-11): Sonilo SFX 2 s $0.01, 5 s $0.02, 10 s
+ * $0.03, 30 s $0.07; MMAudio 10 s $0.01. Billed linearly, 57 Sonilo clips on
+ * 2026-12-09 cost Venice ~$0.30 more than the ledger recorded.
+ */
+export function soundEffectProviderCredits(
+  model: SoundEffectModel,
+  seconds: number,
+): number {
+  return Math.ceil(model.creditCostPerSecond * seconds - 1e-9);
+}
+
+/** Credits a clip of `seconds` costs: provider bill x standard markup, rounded up to 0.1. */
 export function soundEffectCredits(
   model: SoundEffectModel,
   seconds: number,
 ): number {
-  return chargeForRouteCredits(model, model.creditCostPerSecond * seconds);
+  return chargeForRouteCredits(
+    model,
+    soundEffectProviderCredits(model, seconds),
+  );
 }
 
-/** Credits per second as shown next to each model (one-second clip price). */
+/** Credits per second as shown next to each model (the linear list rate). */
 export function soundEffectRatePerSecond(model: SoundEffectModel): number {
-  return soundEffectCredits(model, 1);
+  return chargeForRouteCredits(model, model.creditCostPerSecond);
 }
 
 /** Models whose provider is configured on this instance. */

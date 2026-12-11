@@ -44,6 +44,7 @@ import {
   SoundEffectModelId,
   soundEffectCredits,
   soundEffectModels,
+  soundEffectProviderCredits,
 } from "./models";
 import { SoundEffectRepository } from "./repository";
 
@@ -94,10 +95,29 @@ describe("sound effect pricing", () => {
     );
   });
 
-  it("bills every route at the standard markup over its list price", () => {
+  it("prices each clip at Venice's whole-cent job bill", () => {
+    // POST https://api.venice.ai/api/v1/audio/quote, 2026-12-11.
+    const quotes: [SoundEffectModelId, number, number][] = [
+      [SoundEffectModelId.SONILO_SFX_V1_1, 2, 0.01],
+      [SoundEffectModelId.SONILO_SFX_V1_1, 5, 0.02],
+      [SoundEffectModelId.SONILO_SFX_V1_1, 10, 0.03],
+      [SoundEffectModelId.SONILO_SFX_V1_1, 30, 0.07],
+      [SoundEffectModelId.ELEVENLABS_SFX_V2, 20, 0.05],
+      [SoundEffectModelId.MMAUDIO_V2, 10, 0.01],
+    ];
+    for (const [id, seconds, usd] of quotes) {
+      expect(
+        soundEffectProviderCredits(soundEffectModels[id], seconds) *
+          CREDIT_VALUE_USD,
+      ).toBeCloseTo(usd, 6);
+    }
+  });
+
+  it("bills every route at the standard markup over its provider bill", () => {
     for (const model of Object.values(soundEffectModels)) {
       const seconds = 10;
-      const providerUsd = model.creditCostPerSecond * seconds * CREDIT_VALUE_USD;
+      const providerUsd =
+        soundEffectProviderCredits(model, seconds) * CREDIT_VALUE_USD;
       const chargedUsd = soundEffectCredits(model, seconds) * CREDIT_VALUE_USD;
       // At least the markup that keeps the 30% net margin rule.
       expect(chargedUsd).toBeGreaterThanOrEqual(
