@@ -7,11 +7,13 @@ export const translations: typeof enTranslations = {
   },
   billId: {
     label: "Rechnung",
-    description: "Rechnung, die mit der Anzahlung beim Lieferanten verrechnet wird",
+    description:
+      "Rechnung, die mit der Anzahlung beim Lieferanten verrechnet wird",
   },
   amount: {
     label: "Zu verrechnender Betrag",
-    description: "Leer lassen, um so viel zu verrechnen, wie Rechnung und Anzahlung zulassen.",
+    description:
+      "Leer lassen, um so viel zu verrechnen, wie Rechnung und Anzahlung zulassen.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -28,7 +30,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Anzahlung beim Lieferanten",
     titleShort: "Anzahlung",
-    description: "Offener Betrag dieser Rechnung und das Guthaben, das der Lieferant noch für Sie hält.",
+    description:
+      "Offener Betrag dieser Rechnung und das Guthaben, das der Lieferant noch für Sie hält.",
     success: {
       title: "Anzahlung geladen",
       description: "Anzahlung beim Lieferanten geladen",
@@ -37,10 +40,12 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Lieferantenanzahlung verrechnen",
     titleShort: "Anzahlung verrechnen",
-    description: "Diese Rechnung mit Geld begleichen, das Sie dem Lieferanten vorab gezahlt oder bei einer früheren Rechnung zu viel überwiesen haben.",
+    description:
+      "Diese Rechnung mit Geld begleichen, das Sie dem Lieferanten vorab gezahlt oder bei einer früheren Rechnung zu viel überwiesen haben.",
     success: {
       title: "Anzahlung verrechnet",
-      description: "Die Rechnung wurde mit der Anzahlung beim Lieferanten beglichen",
+      description:
+        "Die Rechnung wurde mit der Anzahlung beim Lieferanten beglichen",
     },
   },
   errors: {
@@ -58,7 +63,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Zum Begleichen von Rechnungen brauchen Sie die Rolle Buchhaltung",
+      description:
+        "Zum Begleichen von Rechnungen brauchen Sie die Rolle Buchhaltung",
     },
     notFound: {
       title: "Rechnung nicht gefunden",
@@ -78,16 +84,24 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Rechnung nicht ausgleichbar",
-      description: "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
+      description:
+        "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen",
     },
-    amountPrecision: "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
-    notOpen: "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
-    noSupplier: "Diese Rechnung nennt keinen Lieferanten. Tragen Sie ihn zuerst ein.",
-    noAdvance: "Dieser Lieferant hält in dieser Währung keine Anzahlung von Ihnen.",
+    amountPrecision:
+      "Geben Sie einen positiven Betrag mit höchstens zwei Nachkommastellen ein.",
+    notOpen:
+      "Nur genehmigte Rechnungen mit offenem Betrag lassen sich mit einer Anzahlung verrechnen.",
+    noSupplier:
+      "Diese Rechnung nennt keinen Lieferanten. Tragen Sie ihn zuerst ein.",
+    noAdvance:
+      "Dieser Lieferant hält in dieser Währung keine Anzahlung von Ihnen.",
     moreThanOpen: "Der Betrag übersteigt den offenen Betrag der Rechnung.",
-    moreThanAdvance: "Der Betrag übersteigt die Anzahlung, die der Lieferant noch hält.",
-    advanceAccount: "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Legen Sie eines mit dem Typ Geleistete Anzahlungen an.",
-    approvalPosting: "Die Rechnung braucht eine gebuchte Verbindlichkeit, bevor eine Anzahlung verrechnet werden kann.",
+    moreThanAdvance:
+      "Der Betrag übersteigt die Anzahlung, die der Lieferant noch hält.",
+    advanceAccount:
+      "Diese Firma hat kein aktives Konto für geleistete Anzahlungen. Legen Sie eines mit dem Typ Geleistete Anzahlungen an.",
+    approvalPosting:
+      "Die Rechnung braucht eine gebuchte Verbindlichkeit, bevor eine Anzahlung verrechnet werden kann.",
     posting: "Prüfen Sie Datum, offene Buchungsperiode und Buchungskonten.",
   },
   widget: {
@@ -100,7 +114,8 @@ export const translations: typeof enTranslations = {
     open: "Offen: {{amount}}",
     available: "Restliche Anzahlung: {{amount}}",
     noAdvanceTitle: "Keine Anzahlung zum Verrechnen",
-    noAdvanceMessage: "Zahlen Sie einem Lieferanten mehr als die Rechnung, erfassen Sie die Zahlung mit der Option, den Überschuss als Anzahlung zu behalten.",
+    noAdvanceMessage:
+      "Zahlen Sie einem Lieferanten mehr als die Rechnung, erfassen Sie die Zahlung mit der Option, den Überschuss als Anzahlung zu behalten.",
     apply: "Anzahlung verrechnen",
     viewBill: "Rechnung ansehen",
     retry: "Erneut versuchen",

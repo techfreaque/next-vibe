@@ -9,7 +9,8 @@ export const translations = {
   },
   amount: {
     label: "Amount to apply",
-    description: "Leave empty to apply as much as the bill and the advance allow.",
+    description:
+      "Leave empty to apply as much as the bill and the advance allow.",
     placeholder: "0.00",
   },
   appliedAt: {
@@ -26,7 +27,8 @@ export const translations = {
   get: {
     title: "Supplier advance",
     titleShort: "Advance",
-    description: "Open amount of this bill and the advance its supplier still holds for you.",
+    description:
+      "Open amount of this bill and the advance its supplier still holds for you.",
     success: {
       title: "Advance loaded",
       description: "Supplier advance loaded",
@@ -35,7 +37,8 @@ export const translations = {
   post: {
     title: "Apply supplier advance",
     titleShort: "Apply advance",
-    description: "Settle this bill from money you paid the supplier in advance or overpaid on an earlier bill.",
+    description:
+      "Settle this bill from money you paid the supplier in advance or overpaid on an earlier bill.",
     success: {
       title: "Advance applied",
       description: "The bill was settled from the supplier's advance",
@@ -76,7 +79,8 @@ export const translations = {
     },
     conflict: {
       title: "Bill cannot be settled",
-      description: "Only approved bills with an open amount can take an advance",
+      description:
+        "Only approved bills with an open amount can take an advance",
     },
     amountPrecision: "Enter a positive amount with at most two decimal places.",
     notOpen: "Only approved bills with an open amount can take an advance.",
@@ -84,9 +88,12 @@ export const translations = {
     noAdvance: "This supplier holds no advance from you in this currency.",
     moreThanOpen: "The amount exceeds the open amount of the bill.",
     moreThanAdvance: "The amount exceeds the advance the supplier still holds.",
-    advanceAccount: "This company has no active supplier advances account. Add one with the type Supplier advances paid.",
-    approvalPosting: "The bill needs a posted payable before an advance can be applied.",
-    posting: "Check the date, the open accounting period and the posting accounts.",
+    advanceAccount:
+      "This company has no active supplier advances account. Add one with the type Supplier advances paid.",
+    approvalPosting:
+      "The bill needs a posted payable before an advance can be applied.",
+    posting:
+      "Check the date, the open accounting period and the posting accounts.",
   },
   widget: {
     loading: "Loading bill…",
@@ -98,7 +105,8 @@ export const translations = {
     open: "Open: {{amount}}",
     available: "Advance left: {{amount}}",
     noAdvanceTitle: "No advance to apply",
-    noAdvanceMessage: "When you pay a supplier more than a bill, record the payment with the option to keep the excess as supplier advance.",
+    noAdvanceMessage:
+      "When you pay a supplier more than a bill, record the payment with the option to keep the excess as supplier advance.",
     apply: "Apply advance",
     viewBill: "View bill",
     retry: "Try again",

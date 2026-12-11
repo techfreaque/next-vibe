@@ -56,7 +56,6 @@ import {
   findAdvanceAccount,
   findWriteOffAccount,
 } from "@/payment/settlement";
-
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import {
@@ -466,7 +465,12 @@ export class InvoiceRecordPaymentRepository {
               : AccountSubtype.BANK;
 
           let writeOff:
-            | { accountId: string; units: number; description: string }
+            | {
+                accountId: string;
+                units: number;
+                description: string;
+                taxUnits: number;
+              }
             | undefined;
           let advance:
             | { accountId: string; units: number; description: string }
@@ -498,15 +502,18 @@ export class InvoiceRecordPaymentRepository {
             // The residual lowers the taxable amount (e.g. DE § 17 UStG):
             // its VAT share comes back out of output VAT.
             let taxUnits = 0;
-            if (getCountryProfile(companyRow?.country).settlementVatCorrection) {
+            if (
+              getCountryProfile(companyRow?.country).settlementVatCorrection
+            ) {
               const [mix] = await tx
                 .select({
                   tax: sql<number>`coalesce(sum(${paymentInvoiceLines.taxAmount}), 0)`.mapWith(
                     Number,
                   ),
-                  gross: sql<number>`coalesce(sum(${paymentInvoiceLines.lineTotal}), 0)`.mapWith(
-                    Number,
-                  ),
+                  gross:
+                    sql<number>`coalesce(sum(${paymentInvoiceLines.lineTotal}), 0)`.mapWith(
+                      Number,
+                    ),
                 })
                 .from(paymentInvoiceLines)
                 .where(eq(paymentInvoiceLines.invoiceId, invoice.id));

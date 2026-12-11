@@ -119,7 +119,7 @@ describe("project to invoice", () => {
             projectId,
             taskId,
             employeeId,
-            entryDate,
+            entryDate: new Date(`${entryDate}T00:00:00.000Z`),
             hours: amount,
             description: "Migration work",
             hourlyRate,
@@ -226,7 +226,7 @@ describe("project to invoice", () => {
         data: {
           projectId,
           employeeId: employee.data.employee.id,
-          entryDate: "2026-11-25",
+          entryDate: new Date("2026-11-25T00:00:00.000Z"),
           hours: 5,
           description: "Race work",
         },

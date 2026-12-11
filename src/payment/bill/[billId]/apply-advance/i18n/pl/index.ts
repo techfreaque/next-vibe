@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Kwota do rozliczenia",
-    description: "Zostaw puste, by rozliczyć tyle, ile pozwalają faktura i zaliczka.",
+    description:
+      "Zostaw puste, by rozliczyć tyle, ile pozwalają faktura i zaliczka.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -28,7 +29,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Zaliczka u dostawcy",
     titleShort: "Zaliczka",
-    description: "Kwota otwarta tej faktury i zaliczka, którą dostawca wciąż ma od Ciebie.",
+    description:
+      "Kwota otwarta tej faktury i zaliczka, którą dostawca wciąż ma od Ciebie.",
     success: {
       title: "Zaliczka wczytana",
       description: "Zaliczka u dostawcy wczytana",
@@ -37,7 +39,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Rozlicz zaliczkę u dostawcy",
     titleShort: "Rozlicz zaliczkę",
-    description: "Opłać tę fakturę z pieniędzy wpłaconych dostawcy z góry lub nadpłaconych przy wcześniejszej fakturze.",
+    description:
+      "Opłać tę fakturę z pieniędzy wpłaconych dostawcy z góry lub nadpłaconych przy wcześniejszej fakturze.",
     success: {
       title: "Zaliczka rozliczona",
       description: "Faktura została opłacona z zaliczki u dostawcy",
@@ -78,16 +81,21 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Nie można rozliczyć faktury",
-      description: "Zaliczkę można rozliczyć tylko z zatwierdzoną fakturą z kwotą otwartą",
+      description:
+        "Zaliczkę można rozliczyć tylko z zatwierdzoną fakturą z kwotą otwartą",
     },
-    amountPrecision: "Podaj kwotę dodatnią z najwyżej dwoma miejscami po przecinku.",
-    notOpen: "Zaliczkę można rozliczyć tylko z zatwierdzoną fakturą z kwotą otwartą.",
+    amountPrecision:
+      "Podaj kwotę dodatnią z najwyżej dwoma miejscami po przecinku.",
+    notOpen:
+      "Zaliczkę można rozliczyć tylko z zatwierdzoną fakturą z kwotą otwartą.",
     noSupplier: "Ta faktura nie wskazuje dostawcy. Najpierw go dodaj.",
     noAdvance: "Ten dostawca nie ma od Ciebie zaliczki w tej walucie.",
     moreThanOpen: "Kwota przekracza kwotę otwartą faktury.",
     moreThanAdvance: "Kwota przekracza zaliczkę, którą dostawca jeszcze ma.",
-    advanceAccount: "Firma nie ma aktywnego konta zaliczek dla dostawców. Dodaj konto typu Zaliczki wpłacone dostawcom.",
-    approvalPosting: "Faktura musi mieć zaksięgowane zobowiązanie, zanim rozliczysz zaliczkę.",
+    advanceAccount:
+      "Firma nie ma aktywnego konta zaliczek dla dostawców. Dodaj konto typu Zaliczki wpłacone dostawcom.",
+    approvalPosting:
+      "Faktura musi mieć zaksięgowane zobowiązanie, zanim rozliczysz zaliczkę.",
     posting: "Sprawdź datę, otwarty okres księgowy i konta księgowe.",
   },
   widget: {
@@ -100,7 +108,8 @@ export const translations: typeof enTranslations = {
     open: "Otwarte: {{amount}}",
     available: "Pozostała zaliczka: {{amount}}",
     noAdvanceTitle: "Brak zaliczki do rozliczenia",
-    noAdvanceMessage: "Gdy płacisz dostawcy więcej niż wynosi faktura, zapisz płatność z opcją zachowania nadwyżki jako zaliczki.",
+    noAdvanceMessage:
+      "Gdy płacisz dostawcy więcej niż wynosi faktura, zapisz płatność z opcją zachowania nadwyżki jako zaliczki.",
     apply: "Rozlicz zaliczkę",
     viewBill: "Pokaż fakturę",
     retry: "Spróbuj ponownie",

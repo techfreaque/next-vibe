@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Lieferantenzahlung stornieren",
-  description: "Geben Sie den Grund für die Korrektur an. Die ursprüngliche Buchung bleibt im Journal.",
+  description:
+    "Geben Sie den Grund für die Korrektur an. Die ursprüngliche Buchung bleibt im Journal.",
   billId: "Rechnungsreferenz",
   entryId: "Buchungsreferenz der Zahlung",
   date: "Stornodatum",
@@ -20,13 +21,17 @@ export const translations: typeof enTranslations = {
   confirm: "Storno buchen",
   success: {
     title: "Zahlung storniert",
-    description: "Der offene Betrag der Rechnung berücksichtigt jetzt das Storno.",
+    description:
+      "Der offene Betrag der Rechnung berücksichtigt jetzt das Storno.",
   },
   invalidDate: "Wählen Sie ein Datum zwischen dem Zahlungsdatum und heute.",
   noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
-  invalidPayment: "Diese Zahlung lässt sich für diese Rechnung nicht stornieren.",
-  advanceUsed: "Ein Teil der Überzahlung wurde bereits mit einer anderen Rechnung verrechnet. Stornieren Sie zuerst diese Verrechnung.",
-  invalidLines: "Die gespeicherten Zahlungszeilen sind unvollständig oder gehören zu einer anderen Währung oder Firma.",
+  invalidPayment:
+    "Diese Zahlung lässt sich für diese Rechnung nicht stornieren.",
+  advanceUsed:
+    "Ein Teil der Überzahlung wurde bereits mit einer anderen Rechnung verrechnet. Stornieren Sie zuerst diese Verrechnung.",
+  invalidLines:
+    "Die gespeicherten Zahlungszeilen sind unvollständig oder gehören zu einer anderen Währung oder Firma.",
   errors: {
     unauthorized: {
       title: "Nicht angemeldet",
@@ -50,7 +55,8 @@ export const translations: typeof enTranslations = {
     },
     forbidden: {
       title: "Zugriff verweigert",
-      description: "Zum Stornieren von Zahlungen brauchen Sie die Rolle Buchhaltung",
+      description:
+        "Zum Stornieren von Zahlungen brauchen Sie die Rolle Buchhaltung",
     },
     notFound: {
       title: "Nicht gefunden",
@@ -58,7 +64,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Konflikt",
-      description: "Diese Zahlung ist bereits storniert oder lässt sich nicht stornieren",
+      description:
+        "Diese Zahlung ist bereits storniert oder lässt sich nicht stornieren",
     },
     unsavedChanges: {
       title: "Ungespeicherte Änderungen",

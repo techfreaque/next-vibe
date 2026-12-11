@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Batalkan pembayaran pemasok",
-  description: "Catat alasan pembayaran ini dikoreksi. Jurnal aslinya tetap ada.",
+  description:
+    "Catat alasan pembayaran ini dikoreksi. Jurnal aslinya tetap ada.",
   billId: "Referensi tagihan",
   entryId: "Referensi posting pembayaran",
   date: "Tanggal pembalikan",
@@ -25,8 +26,10 @@ export const translations: typeof enTranslations = {
   invalidDate: "Pilih tanggal dari tanggal pembayaran sampai hari ini.",
   noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
   invalidPayment: "Pembayaran ini tidak dapat dibalik untuk tagihan ini.",
-  advanceUsed: "Sebagian kelebihan bayar dari pembayaran ini sudah diterapkan ke tagihan lain. Batalkan penerapan itu dulu.",
-  invalidLines: "Baris pembayaran yang tersimpan tidak lengkap atau milik mata uang atau perusahaan lain.",
+  advanceUsed:
+    "Sebagian kelebihan bayar dari pembayaran ini sudah diterapkan ke tagihan lain. Batalkan penerapan itu dulu.",
+  invalidLines:
+    "Baris pembayaran yang tersimpan tidak lengkap atau milik mata uang atau perusahaan lain.",
   errors: {
     unauthorized: {
       title: "Tidak diizinkan",

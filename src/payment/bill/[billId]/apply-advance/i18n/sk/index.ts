@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Suma na zúčtovanie",
-    description: "Nechajte prázdne a zúčtuje sa toľko, koľko dovolí faktúra aj preddavok.",
+    description:
+      "Nechajte prázdne a zúčtuje sa toľko, koľko dovolí faktúra aj preddavok.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -28,7 +29,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Preddavok dodávateľovi",
     titleShort: "Preddavok",
-    description: "Neuhradená suma faktúry a preddavok, ktorý od vás dodávateľ ešte má.",
+    description:
+      "Neuhradená suma faktúry a preddavok, ktorý od vás dodávateľ ešte má.",
     success: {
       title: "Preddavok načítaný",
       description: "Preddavok dodávateľovi načítaný",
@@ -37,7 +39,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Zúčtovať preddavok dodávateľovi",
     titleShort: "Zúčtovať preddavok",
-    description: "Uhraďte túto faktúru z peňazí, ktoré ste dodávateľovi zaplatili vopred alebo preplatili pri skoršej faktúre.",
+    description:
+      "Uhraďte túto faktúru z peňazí, ktoré ste dodávateľovi zaplatili vopred alebo preplatili pri skoršej faktúre.",
     success: {
       title: "Preddavok zúčtovaný",
       description: "Faktúra bola uhradená z preddavku u dodávateľa",
@@ -78,16 +81,21 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Faktúru nemožno uhradiť",
-      description: "Preddavok sa dá zúčtovať len so schválenou faktúrou s otvorenou sumou",
+      description:
+        "Preddavok sa dá zúčtovať len so schválenou faktúrou s otvorenou sumou",
     },
-    amountPrecision: "Zadajte kladnú sumu s najviac dvoma desatinnými miestami.",
-    notOpen: "Preddavok sa dá zúčtovať len so schválenou faktúrou s otvorenou sumou.",
+    amountPrecision:
+      "Zadajte kladnú sumu s najviac dvoma desatinnými miestami.",
+    notOpen:
+      "Preddavok sa dá zúčtovať len so schválenou faktúrou s otvorenou sumou.",
     noSupplier: "Faktúra neuvádza dodávateľa. Najprv ho doplňte.",
     noAdvance: "Tento dodávateľ od vás nemá v tejto mene žiadny preddavok.",
     moreThanOpen: "Suma prevyšuje otvorenú sumu faktúry.",
     moreThanAdvance: "Suma prevyšuje preddavok, ktorý dodávateľ ešte má.",
-    advanceAccount: "Firma nemá aktívny účet poskytnutých preddavkov. Pridajte účet typu Poskytnuté preddavky dodávateľom.",
-    approvalPosting: "Faktúra potrebuje zaúčtovaný záväzok, než zúčtujete preddavok.",
+    advanceAccount:
+      "Firma nemá aktívny účet poskytnutých preddavkov. Pridajte účet typu Poskytnuté preddavky dodávateľom.",
+    approvalPosting:
+      "Faktúra potrebuje zaúčtovaný záväzok, než zúčtujete preddavok.",
     posting: "Skontrolujte dátum, otvorené účtovné obdobie a účty.",
   },
   widget: {
@@ -100,7 +108,8 @@ export const translations: typeof enTranslations = {
     open: "Otvorené: {{amount}}",
     available: "Zostatok preddavku: {{amount}}",
     noAdvanceTitle: "Žiadny preddavok na zúčtovanie",
-    noAdvanceMessage: "Ak dodávateľovi zaplatíte viac než faktúru, zaznamenajte platbu s voľbou ponechať prebytok ako preddavok.",
+    noAdvanceMessage:
+      "Ak dodávateľovi zaplatíte viac než faktúru, zaznamenajte platbu s voľbou ponechať prebytok ako preddavok.",
     apply: "Zúčtovať preddavok",
     viewBill: "Zobraziť faktúru",
     retry: "Skúsiť znova",

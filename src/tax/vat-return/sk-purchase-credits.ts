@@ -69,9 +69,7 @@ export async function loadSlovakSupplierCredits(
       base: sql<number>`sum(${vendorCreditNoteLines.lineTotal} - ${vendorCreditNoteLines.taxAmount})`.mapWith(
         Number,
       ),
-      tax: sql<number>`sum(${vendorCreditNoteLines.taxAmount})`.mapWith(
-        Number,
-      ),
+      tax: sql<number>`sum(${vendorCreditNoteLines.taxAmount})`.mapWith(Number),
     })
     .from(vendorCreditNoteLines)
     .innerJoin(
@@ -178,9 +176,10 @@ export async function loadSlovakExpenseReceipts(
       tax: sql<number>`coalesce(sum(${expenseLines.taxAmount}), 0)`.mapWith(
         Number,
       ),
-      deducted: sql<number>`coalesce(sum(case when ${expenseInputVatDeducted} then ${expenseLines.taxAmount} else 0 end), 0)`.mapWith(
-        Number,
-      ),
+      deducted:
+        sql<number>`coalesce(sum(case when ${expenseInputVatDeducted} then ${expenseLines.taxAmount} else 0 end), 0)`.mapWith(
+          Number,
+        ),
     })
     .from(expenseLines)
     .innerJoin(expenseReports, eq(expenseLines.reportId, expenseReports.id))
