@@ -72,6 +72,21 @@ export async function withDraftOrder<T>(
   });
 }
 
+/** Next company PO number for the current year (PO-YYYY-NNNN); lock the company row first. */
+export async function nextPurchaseOrderNumber(
+  tx: PurchaseTransaction,
+  companyId: string,
+): Promise<string> {
+  const yearPrefix = `PO-${new Date().getUTCFullYear()}-`;
+  const [next] = await tx
+    .select({
+      value: sql<string>`coalesce(max(substring(${purchaseOrders.poNumber} from ${`^${yearPrefix}([0-9]+)$`})::numeric),0)+1`,
+    })
+    .from(purchaseOrders)
+    .where(eq(purchaseOrders.companyId, companyId));
+  return `${yearPrefix}${String(next?.value ?? 1).padStart(4, "0")}`;
+}
+
 export async function validOrderReferences(
   tx: PurchaseTransaction,
   companyId: string,

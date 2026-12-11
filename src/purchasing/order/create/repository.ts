@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -25,7 +25,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { purchaseOrders } from "../../db";
 import { PurchaseOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { validOrderReferences } from "../draft";
+import { nextPurchaseOrderNumber, validOrderReferences } from "../draft";
 import type {
   OrderCreateRequestOutput,
   OrderCreateResponseOutput,
@@ -76,14 +76,7 @@ export class OrderCreateRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
-        const yearPrefix = `PO-${new Date().getUTCFullYear()}-`;
-        const [next] = await tx
-          .select({
-            value: sql<string>`coalesce(max(substring(${purchaseOrders.poNumber} from ${`^${yearPrefix}([0-9]+)$`})::numeric),0)+1`,
-          })
-          .from(purchaseOrders)
-          .where(eq(purchaseOrders.companyId, data.companyId));
-        const poNumber = `${yearPrefix}${String(next.value).padStart(4, "0")}`;
+        const poNumber = await nextPurchaseOrderNumber(tx, data.companyId);
         const [created] = await tx
           .insert(purchaseOrders)
           .values({
