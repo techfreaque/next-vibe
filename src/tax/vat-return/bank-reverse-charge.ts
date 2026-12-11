@@ -55,14 +55,17 @@ export function normalizeCounterpartyName(value: string): string {
 
 /**
  * Vendors whose bank counterparty names occur in the counterparty or the
- * booking text. Payments through an intermediary such as PayPal carry the
+ * booking text (the one matcher for "which supplier is this bank payment":
+ * VAT return, existing-booking match and Purchasing spend all use it). Payments through an intermediary such as PayPal carry the
  * intermediary as counterparty and name the real supplier only in the text.
  */
-export function matchReverseChargeVendors(
-  vendors: readonly ReverseChargeVendor[],
+export function matchReverseChargeVendors<
+  V extends { names: readonly string[] },
+>(
+  vendors: readonly V[],
   counterparty: string,
   description?: string | null,
-): ReverseChargeVendor[] {
+): V[] {
   const text = normalizeCounterpartyName(
     `${counterparty} ${description ?? ""}`,
   );

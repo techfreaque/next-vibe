@@ -93,6 +93,68 @@ const { GET } = createEndpoint({
             label: "vendorGet.get.widget.receivingCount",
             schema: z.number().int().nonnegative().optional(),
           }),
+          spendYear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.year",
+            hidden: true,
+            schema: z.number().int().optional(),
+          }),
+          billCountYear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.billCount",
+            schema: z.number().int().optional(),
+          }),
+          billTotalsYear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.billTotals",
+            schema: z
+              .array(z.object({ currency: z.string(), amount: z.number() }))
+              .optional(),
+          }),
+          paidFromBankYear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.paidFromBank",
+            schema: z
+              .array(z.object({ currency: z.string(), amount: z.number() }))
+              .optional(),
+          }),
+          paymentsWithoutBillYear: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.withoutBill",
+            schema: z.number().int().optional(),
+          }),
+          bills: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.bills",
+            schema: z
+              .array(
+                z.object({
+                  id: z.uuid(),
+                  number: z.string().nullable(),
+                  date: z.string(),
+                  currency: z.string(),
+                  total: z.number(),
+                  status: z.string(),
+                }),
+              )
+              .optional(),
+          }),
+          bankPayments: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "spend.bankPayments",
+            schema: z
+              .array(
+                z.object({
+                  id: z.uuid(),
+                  bookedDate: z.string(),
+                  amount: z.number(),
+                  currency: z.string(),
+                  text: z.string(),
+                  billId: z.uuid().nullable(),
+                }),
+              )
+              .optional(),
+          }),
           name: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "vendorGet.get.response.name" as const,
@@ -278,6 +340,31 @@ const { GET } = createEndpoint({
           companyName: "Tatra Ledger Studio",
           orderCount: 4,
           receivingCount: 2,
+          spendYear: 2026,
+          billCountYear: 12,
+          billTotalsYear: [{ currency: "EUR", amount: 6240.1 }],
+          paidFromBankYear: [{ currency: "EUR", amount: 6240.1 }],
+          paymentsWithoutBillYear: 1,
+          bills: [
+            {
+              id: "00000000-0000-4000-8000-000000000041",
+              number: "ACM-2026-118",
+              date: "2026-11-28T00:00:00.000Z",
+              currency: "EUR",
+              total: 512.4,
+              status: "enums.billStatus.PAID",
+            },
+          ],
+          bankPayments: [
+            {
+              id: "00000000-0000-4000-8000-000000000051",
+              bookedDate: "2026-11-30",
+              amount: 512.4,
+              currency: "EUR",
+              text: "ACME GMBH · ACM-2026-118",
+              billId: "00000000-0000-4000-8000-000000000041",
+            },
+          ],
           name: "Acme GmbH",
           code: "ACM-001",
           email: "orders@acme.com",

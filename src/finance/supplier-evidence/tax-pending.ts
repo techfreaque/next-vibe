@@ -127,6 +127,7 @@ export async function parkMailboxTaxPending(
     .insert(paymentBills)
     .values({
       companyId: input.companyId,
+      vendorId: vendor.id,
       supplierName: vendor.name,
       supplierVatNumber: vendor.vatNumber,
       billNumber: input.reference.trim(),

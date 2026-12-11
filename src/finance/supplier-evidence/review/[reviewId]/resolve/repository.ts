@@ -637,6 +637,7 @@ export class SupplierDocumentReviewResolveRepository {
           .insert(paymentBills)
           .values({
             companyId: data.companyId,
+            vendorId: nextMatchedVendorId,
             supplierName: nextSupplierName,
             supplierVatNumber: nextSupplierVat,
             billNumber: nextDocumentNumber,

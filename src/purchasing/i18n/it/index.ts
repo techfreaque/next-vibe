@@ -1,6 +1,53 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Pagato questo mese",
+    paidYear: "Pagato nel {{year}}",
+    billsYear: "Fatture {{year}}",
+    withoutBill: "Pagamenti senza fattura",
+    withoutBillHint:
+      "Pagamenti bancari ai fornitori nel {{year}} senza fattura allegata",
+    topVendors: "Fornitori principali {{year}}",
+    recentBills: "Ultime fatture",
+    noSpend:
+      "Nel {{year}} non ci sono ancora fatture fornitori né pagamenti bancari.",
+    colSupplier: "Fornitore",
+    colPaid: "Pagato",
+    colBills: "Fatture",
+    colMissing: "Senza fattura",
+    colDate: "Data",
+    colNumber: "Numero",
+    colTotal: "Importo",
+    colStatus: "Stato",
+    colText: "Causale bancaria",
+    colAmount: "Importo",
+    allBills: "Tutte le fatture",
+    year: "Anno",
+    yearHint: "Anno solare per spese e fatture. Vuoto indica l'anno in corso.",
+    billCount: "Fatture",
+    billTotals: "Fatturato",
+    paidFromBank: "Pagato dal conto",
+    lastBillDate: "Ultima fattura",
+    bills: "Fatture",
+    bankPayments: "Pagamenti bancari",
+    sortName: "Nome",
+    sortSpend: "Spesa",
+    noBills: "Nessuna fattura da questo fornitore per ora.",
+    noPayments: "Nessun pagamento bancario abbinato a questo fornitore.",
+    noPaymentsHint:
+      "I pagamenti vengono abbinati tramite i nomi dell'estratto conto salvati sul fornitore.",
+    billLinked: "Fattura allegata",
+    billMissing: "Senza fattura",
+    openBill: "Apri fattura",
+    billStatus: {
+      DRAFT: "Bozza",
+      RECEIVED: "Ricevuta",
+      APPROVED: "Approvata",
+      PAID: "Pagata",
+      DISPUTED: "Contestata",
+    },
+  },
   reverseChargeServices:
     "Applica il reverse charge tedesco ai servizi del fornitore ad aliquota ordinaria",
   bankCounterpartyNames: {

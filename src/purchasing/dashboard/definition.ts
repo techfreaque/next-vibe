@@ -57,6 +57,88 @@ const { GET } = createEndpoint({
         labelField: "name",
       }),
 
+      year: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "spend.year" as const,
+        description: "spend.yearHint" as const,
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+      }),
+
+      spendYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.paidFromBank",
+        schema: z
+          .array(z.object({ currency: z.string(), amount: z.number() }))
+          .optional(),
+      }),
+      spendMonth: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.paidMonth",
+        schema: z
+          .array(z.object({ currency: z.string(), amount: z.number() }))
+          .optional(),
+      }),
+      spendPeriodYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.year",
+        hidden: true,
+        schema: z.number().int().optional(),
+      }),
+      billCountYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.billCount",
+        schema: z.number().int().optional(),
+      }),
+      bankPaymentCountYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.bankPayments",
+        schema: z.number().int().optional(),
+      }),
+      paymentsWithoutBillYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.withoutBill",
+        schema: z.number().int().optional(),
+      }),
+      topVendors: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.topVendors",
+        schema: z
+          .array(
+            z.object({
+              vendorId: z.uuid(),
+              name: z.string(),
+              paid: z.array(
+                z.object({ currency: z.string(), amount: z.number() }),
+              ),
+              billed: z.array(
+                z.object({ currency: z.string(), amount: z.number() }),
+              ),
+              billCount: z.number().int(),
+              paymentsWithoutBill: z.number().int(),
+            }),
+          )
+          .optional(),
+      }),
+      recentBills: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.recentBills",
+        schema: z
+          .array(
+            z.object({
+              id: z.uuid(),
+              vendorId: z.uuid().nullable(),
+              supplier: z.string(),
+              number: z.string().nullable(),
+              date: z.string(),
+              currency: z.string(),
+              total: z.number(),
+              status: z.string(),
+            }),
+          )
+          .optional(),
+      }),
+
       overdueDeliveryCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "dashboard.get.widget.overdue",
@@ -175,10 +257,39 @@ const { GET } = createEndpoint({
     requests: {
       default: {
         companyId: undefined,
+        year: undefined,
       },
     },
     responses: {
       default: {
+        spendPeriodYear: 2026,
+        spendYear: [{ currency: "EUR", amount: 18420.55 }],
+        spendMonth: [{ currency: "EUR", amount: 1630.2 }],
+        billCountYear: 214,
+        bankPaymentCountYear: 362,
+        paymentsWithoutBillYear: 41,
+        topVendors: [
+          {
+            vendorId: "00000000-0000-4000-8000-000000000031",
+            name: "Mlin Paper",
+            paid: [{ currency: "EUR", amount: 6240.1 }],
+            billed: [{ currency: "EUR", amount: 6240.1 }],
+            billCount: 12,
+            paymentsWithoutBill: 1,
+          },
+        ],
+        recentBills: [
+          {
+            id: "00000000-0000-4000-8000-000000000041",
+            vendorId: "00000000-0000-4000-8000-000000000031",
+            supplier: "Mlin Paper",
+            number: "MP-2026-118",
+            date: "2026-11-28T00:00:00.000Z",
+            currency: "EUR",
+            total: 512.4,
+            status: "enums.billStatus.PAID",
+          },
+        ],
         draftCount: 3,
         confirmedCount: 5,
         awaitingReceiptCount: 2,

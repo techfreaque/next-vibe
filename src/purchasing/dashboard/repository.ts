@@ -36,10 +36,19 @@ import { BillStatus } from "@/payment/enum";
 import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
 import { PurchaseOrderStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
+import {
+  loadVendorSpend,
+  monthPeriod,
+  toMoneyTotals,
+  yearPeriod,
+} from "../vendor/spend";
 import type {
   PurchasingDashboardRequestOutput,
   PurchasingDashboardResponseOutput,
 } from "./definition";
+
+const paidSum = (rows: readonly { amount: number }[]): number =>
+  rows.reduce((sum, row) => sum + row.amount, 0);
 
 export class PurchasingDashboardRepository {
   static async getDashboard(
@@ -69,6 +78,7 @@ export class PurchasingDashboardRepository {
           overdueDeliveryCount: 0,
           moneyByCurrency: [],
           deliveries: [],
+          spendPeriodYear: data.year ?? new Date().getUTCFullYear(),
         });
       }
 
@@ -86,7 +96,13 @@ export class PurchasingDashboardRepository {
         PurchaseOrderStatus.CONFIRMED,
         PurchaseOrderStatus.PARTIALLY_RECEIVED,
       ]);
-      const [counts, vendors, openValues, settled, upcoming] =
+      const year = data.year ?? now.getUTCFullYear();
+      const period = yearPeriod(year);
+      const month =
+        year === now.getUTCFullYear()
+          ? monthPeriod(year, now.getUTCMonth())
+          : null;
+      const [counts, vendors, openValues, settled, upcoming, spend, bills] =
         await Promise.all([
           db
             .select({
@@ -175,7 +191,89 @@ export class PurchasingDashboardRepository {
               asc(purchaseOrders.id),
             )
             .limit(6),
+          loadVendorSpend({ companyIds, period }),
+          db
+            .select({
+              id: paymentBills.id,
+              vendorId: paymentBills.vendorId,
+              supplierName: paymentBills.supplierName,
+              vendorName: purchasingVendors.name,
+              number: paymentBills.billNumber,
+              date: paymentBills.billDate,
+              currency: paymentBills.currency,
+              total: paymentBills.total,
+              status: paymentBills.status,
+              yearCount: sql<number>`count(*) over ()`.mapWith(Number),
+            })
+            .from(paymentBills)
+            .leftJoin(
+              purchasingVendors,
+              and(
+                eq(purchasingVendors.id, paymentBills.vendorId),
+                eq(purchasingVendors.companyId, paymentBills.companyId),
+              ),
+            )
+            .where(
+              and(
+                inArray(paymentBills.companyId, companyIds),
+                gte(paymentBills.billDate, period.from),
+                lt(paymentBills.billDate, period.until),
+              ),
+            )
+            .orderBy(desc(paymentBills.billDate), desc(paymentBills.createdAt))
+            .limit(8),
         ]);
+      const yearTotals = new Map<string, number>();
+      const monthTotals = new Map<string, number>();
+      for (const payment of spend.payments) {
+        yearTotals.set(
+          payment.currency,
+          (yearTotals.get(payment.currency) ?? 0) + payment.amount,
+        );
+        if (
+          month &&
+          payment.bookedDate >= month.from.toISOString().slice(0, 10) &&
+          payment.bookedDate < month.until.toISOString().slice(0, 10)
+        ) {
+          monthTotals.set(
+            payment.currency,
+            (monthTotals.get(payment.currency) ?? 0) + payment.amount,
+          );
+        }
+      }
+      const vendorNames = new Map(
+        (spend.byVendor.size
+          ? await db
+              .select({
+                id: purchasingVendors.id,
+                name: purchasingVendors.name,
+              })
+              .from(purchasingVendors)
+              .where(
+                and(
+                  inArray(purchasingVendors.companyId, companyIds),
+                  inArray(purchasingVendors.id, [...spend.byVendor.keys()]),
+                ),
+              )
+          : []
+        ).map((row) => [row.id, row.name]),
+      );
+      const topVendors = [...spend.byVendor.values()]
+        .filter((row) => row.paidFromBank.length > 0 || row.billCount > 0)
+        .toSorted(
+          (a, b) =>
+            paidSum(b.paidFromBank) - paidSum(a.paidFromBank) ||
+            b.billCount - a.billCount,
+        )
+        .slice(0, 8)
+        .map((row) => ({
+          vendorId: row.vendorId,
+          name: vendorNames.get(row.vendorId) ?? row.vendorId,
+          paid: row.paidFromBank,
+          billed: row.billTotals,
+          billCount: row.billCount,
+          paymentsWithoutBill: row.paymentsWithoutBill,
+        }));
       const currencies = [
         ...new Set([
           ...companies.flatMap((company) =>
@@ -198,6 +296,24 @@ export class PurchasingDashboardRepository {
             openValues.find((row) => row.currency === currency)?.amount ?? 0,
           settledBills:
             settled.find((row) => row.currency === currency)?.amount ?? 0,
+        })),
+        spendPeriodYear: year,
+        spendYear: toMoneyTotals(yearTotals),
+        spendMonth: month ? toMoneyTotals(monthTotals) : undefined,
+        billCountYear: bills[0]?.yearCount ?? 0,
+        bankPaymentCountYear: spend.payments.length,
+        paymentsWithoutBillYear: spend.payments.filter((row) => !row.billId)
+          .length,
+        topVendors,
+        recentBills: bills.map((row) => ({
+          id: row.id,
+          vendorId: row.vendorId,
+          supplier: row.vendorName ?? row.supplierName,
+          number: row.number,
+          date: row.date.toISOString(),
+          currency: row.currency,
+          total: row.total,
+          status: row.status,
         })),
         deliveries: upcoming.map((row) => ({
           ...row,

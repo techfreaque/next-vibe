@@ -1,6 +1,53 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Bezahlt diesen Monat",
+    paidYear: "Bezahlt {{year}}",
+    billsYear: "Rechnungen {{year}}",
+    withoutBill: "Zahlungen ohne Beleg",
+    withoutBillHint:
+      "Bankzahlungen an Lieferanten {{year}}, zu denen noch keine Rechnung hinterlegt ist",
+    topVendors: "Größte Lieferanten {{year}}",
+    recentBills: "Neueste Rechnungen",
+    noSpend: "{{year}} noch keine Lieferantenrechnungen oder Bankzahlungen.",
+    colSupplier: "Lieferant",
+    colPaid: "Bezahlt",
+    colBills: "Rechnungen",
+    colMissing: "Ohne Beleg",
+    colDate: "Datum",
+    colNumber: "Nummer",
+    colTotal: "Betrag",
+    colStatus: "Status",
+    colText: "Buchungstext",
+    colAmount: "Betrag",
+    allBills: "Alle Rechnungen",
+    year: "Jahr",
+    yearHint:
+      "Kalenderjahr für Ausgaben und Rechnungen. Leer heißt laufendes Jahr.",
+    billCount: "Rechnungen",
+    billTotals: "Rechnungsbetrag",
+    paidFromBank: "Vom Konto bezahlt",
+    lastBillDate: "Letzte Rechnung",
+    bills: "Rechnungen",
+    bankPayments: "Bankzahlungen",
+    sortName: "Name",
+    sortSpend: "Ausgaben",
+    noBills: "Von diesem Lieferanten liegt noch keine Rechnung vor.",
+    noPayments: "Keine Bankzahlung diesem Lieferanten zugeordnet.",
+    noPaymentsHint:
+      "Zahlungen werden über die Namen auf Kontoauszügen zugeordnet, die beim Lieferanten hinterlegt sind.",
+    billLinked: "Rechnung hinterlegt",
+    billMissing: "Kein Beleg",
+    openBill: "Rechnung öffnen",
+    billStatus: {
+      DRAFT: "Entwurf",
+      RECEIVED: "Eingegangen",
+      APPROVED: "Freigegeben",
+      PAID: "Bezahlt",
+      DISPUTED: "Beanstandet",
+    },
+  },
   reverseChargeServices:
     "Reverse Charge nach § 13b für Dienstleistungen zum Regelsatz anwenden",
   bankCounterpartyNames: {

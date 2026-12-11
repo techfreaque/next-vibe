@@ -1,6 +1,12 @@
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
+import { calculateBillLine } from "@/payment/bill/create/amounts";
+import {
+  LINE_SETTLEMENT_V1,
+  supportsLineCentSettlement,
+} from "@/tax/line-settlement";
+
 import { ProviderSources } from "../enum";
 
 export const operationValues = [
@@ -70,4 +76,43 @@ export function evidenceAmounts(
     tax: taxUnits / 10_000,
     net: (grossUnits - taxUnits) / 10_000,
   };
+}
+
+/**
+ * The one bill line of a supplier document with the stated gross and tax.
+ * Tax-inclusive receipts give a rate like 1.60 / 8.40 = 0.190476 that only
+ * reproduces the printed tax when the line settles to cents (as manual bills
+ * do), so that policy is tried first; the four-decimal line stays for
+ * sub-cent amounts. Null when neither reproduces the document.
+ */
+export function evidenceBillLine(
+  amount: { gross: number; tax: number; net: number },
+  currency: string,
+): {
+  line: ReturnType<typeof calculateBillLine>;
+  lineSettlement: typeof LINE_SETTLEMENT_V1 | undefined;
+} | null {
+  if (amount.net <= 0) {
+    return null;
+  }
+  const input = {
+    quantity: 1,
+    unitPrice: amount.net,
+    taxRate: amount.tax / amount.net,
+  };
+  const policies: readonly (typeof LINE_SETTLEMENT_V1 | undefined)[] =
+    supportsLineCentSettlement(currency)
+      ? [LINE_SETTLEMENT_V1, undefined]
+      : [undefined];
+  for (const lineSettlement of policies) {
+    const line = calculateBillLine(input, lineSettlement);
+    if (
+      line.taxRate <= 1 &&
+      line.lineTotal === amount.gross &&
+      line.taxAmount === amount.tax
+    ) {
+      return { line, lineSettlement };
+    }
+  }
+  return null;
 }

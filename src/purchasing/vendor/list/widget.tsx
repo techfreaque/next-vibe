@@ -12,9 +12,11 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -22,15 +24,23 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useState } from "react";
 
+import { formatMoneyTotals, moneySortValue } from "../spend-display";
 import type definition from "./definition";
 import type { VendorListGetResponseOutput } from "./definition";
 
 type Vendor = NonNullable<VendorListGetResponseOutput["vendors"]>[number];
 type VendorFilter = "all" | "active" | "inactive";
+type VendorSort = "spend" | "name";
+
+function spendOf(vendor: Vendor): number {
+  return (
+    moneySortValue(vendor.paidFromBank) || moneySortValue(vendor.billTotals)
+  );
+}
 
 const FILTERS: readonly VendorFilter[] = ["all", "active", "inactive"];
 const GRID =
-  "@3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_4.5rem_6.5rem_1rem]";
+  "@3xl:grid-cols-[minmax(0,1.6fr)_4.5rem_minmax(0,1fr)_6.5rem_6.5rem_1rem]";
 
 export function VendorListWidget(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -45,6 +55,9 @@ export function VendorListWidget(
   const isPickerMode = !!onPick;
   const [filter, setFilter] = useState<VendorFilter>("active");
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<VendorSort>("spend");
+  const locale = useWidgetLocale();
+  const year = String(data?.spendYear ?? "");
 
   const openVendor = (vendor: Vendor): void => {
     if (onPick) {
@@ -78,7 +91,11 @@ export function VendorListWidget(
   };
 
   const vendors = (data?.vendors ?? []).toSorted((a, b) =>
-    a.name.localeCompare(b.name),
+    sort === "spend"
+      ? spendOf(b) - spendOf(a) ||
+        (b.billCount ?? 0) - (a.billCount ?? 0) ||
+        a.name.localeCompare(b.name)
+      : a.name.localeCompare(b.name),
   );
   const counts: Record<VendorFilter, number> = {
     all: vendors.length,
@@ -102,12 +119,10 @@ export function VendorListWidget(
         ? t("vendorList.get.widget.active")
         : t("vendorList.get.widget.inactive");
 
-  const terms = (vendor: Vendor): string =>
-    vendor.defaultPaymentTermsDays === null
-      ? "-"
-      : t("vendorList.get.widget.paymentTerms", {
-          days: String(vendor.defaultPaymentTermsDays),
-        });
+  const paid = (vendor: Vendor): string =>
+    formatMoneyTotals(vendor.paidFromBank, locale) ??
+    formatMoneyTotals(vendor.billTotals, locale) ??
+    "-";
 
   const back =
     navigation.canGoBack && !isPickerMode ? (
@@ -163,6 +178,21 @@ export function VendorListWidget(
         <>
           <Div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between">
             <Div className="flex gap-2 overflow-x-auto">
+              {(["spend", "name"] as const).map((value) => (
+                <Button
+                  key={value}
+                  type="button"
+                  size="sm"
+                  className="min-h-10 shrink-0 @2xl:min-h-9"
+                  aria-pressed={sort === value}
+                  variant={sort === value ? "secondary" : "ghost"}
+                  onClick={() => setSort(value)}
+                >
+                  {value === "spend"
+                    ? t("spend.sortSpend")
+                    : t("spend.sortName")}
+                </Button>
+              ))}
               {FILTERS.map((value) => (
                 <Button
                   key={value}
@@ -196,11 +226,11 @@ export function VendorListWidget(
               className={`hidden gap-4 border-b px-4 py-2.5 text-xs font-medium text-muted-foreground @3xl:grid ${GRID}`}
             >
               <Span>{t("vendorList.get.widget.colVendor")}</Span>
-              <Span>{t("vendorList.get.widget.colContact")}</Span>
-              <Span>
-                {t("vendorList.get.response.defaultPaymentTermsDays")}
+              <Span className="text-right">{t("spend.colBills")}</Span>
+              <Span className="text-right">
+                {t("spend.paidYear", { year })}
               </Span>
-              <Span>{t("vendorList.get.widget.colCurrency")}</Span>
+              <Span>{t("spend.lastBillDate")}</Span>
               <Span>{t("vendorList.get.widget.colStatus")}</Span>
               <Span />
             </Div>
@@ -235,13 +265,14 @@ export function VendorListWidget(
                         <Span className="block break-words text-sm font-semibold">
                           {vendor.name}
                         </Span>
-                        {vendor.code || vendor.vatNumber ? (
-                          <Span className="block text-xs text-muted-foreground">
+                        {vendor.code || vendor.vatNumber || vendor.email ? (
+                          <Span className="block break-all text-xs text-muted-foreground @3xl:break-words">
                             {[
                               vendor.code,
                               vendor.vatNumber
                                 ? `${t("vendorList.get.widget.vatLabel")} ${vendor.vatNumber}`
                                 : null,
+                              vendor.email,
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -260,19 +291,24 @@ export function VendorListWidget(
                         />
                       </Div>
                     </Div>
-                    <Span className="min-w-0 break-all text-sm text-muted-foreground @3xl:break-words">
-                      {vendor.email ?? (
-                        <Span className="hidden @3xl:inline">-</Span>
-                      )}
-                    </Span>
-                    <Span className="text-xs text-muted-foreground @3xl:text-sm">
+                    <Span className="text-xs tabular-nums text-muted-foreground @3xl:text-right @3xl:text-sm @3xl:text-foreground">
                       <Span className="@3xl:hidden">
-                        {`${vendor.defaultCurrency} · `}
+                        {`${t("spend.colBills")} `}
                       </Span>
-                      {terms(vendor)}
+                      {vendor.billCount ?? 0}
+                      {vendor.paymentsWithoutBill ? (
+                        <Span className="ml-2 text-warning @3xl:hidden">
+                          {`${t("spend.colMissing")} ${vendor.paymentsWithoutBill}`}
+                        </Span>
+                      ) : null}
                     </Span>
-                    <Span className="hidden text-sm tabular-nums @3xl:block">
-                      {vendor.defaultCurrency}
+                    <Span className="text-sm font-medium tabular-nums @3xl:text-right">
+                      {paid(vendor)}
+                    </Span>
+                    <Span className="hidden text-sm text-muted-foreground @3xl:block">
+                      {vendor.lastBillDate
+                        ? formatDocDate(vendor.lastBillDate, locale)
+                        : "-"}
                     </Span>
                     <Div className="hidden @3xl:block">
                       <StatusPill

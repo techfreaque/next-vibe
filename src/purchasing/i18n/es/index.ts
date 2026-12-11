@@ -1,6 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Pagado este mes",
+    paidYear: "Pagado en {{year}}",
+    billsYear: "Facturas en {{year}}",
+    withoutBill: "Pagos sin factura",
+    withoutBillHint:
+      "Pagos bancarios a proveedores en {{year}} que aún no tienen factura",
+    topVendors: "Principales proveedores {{year}}",
+    recentBills: "Últimas facturas",
+    noSpend:
+      "Todavía no hay facturas de proveedores ni pagos bancarios en {{year}}.",
+    colSupplier: "Proveedor",
+    colPaid: "Pagado",
+    colBills: "Facturas",
+    colMissing: "Sin factura",
+    colDate: "Fecha",
+    colNumber: "Número",
+    colTotal: "Importe",
+    colStatus: "Estado",
+    colText: "Concepto bancario",
+    colAmount: "Importe",
+    allBills: "Todas las facturas",
+    year: "Año",
+    yearHint:
+      "Año natural para gastos y facturas. Vacío significa el año en curso.",
+    billCount: "Facturas",
+    billTotals: "Facturado",
+    paidFromBank: "Pagado desde el banco",
+    lastBillDate: "Última factura",
+    bills: "Facturas",
+    bankPayments: "Pagos bancarios",
+    sortName: "Nombre",
+    sortSpend: "Gasto",
+    noBills: "Aún no hay facturas de este proveedor.",
+    noPayments: "Ningún pago bancario coincide con este proveedor.",
+    noPaymentsHint:
+      "Los pagos se asignan por los nombres de extracto bancario guardados en el proveedor.",
+    billLinked: "Factura adjunta",
+    billMissing: "Sin factura",
+    openBill: "Abrir factura",
+    billStatus: {
+      DRAFT: "Borrador",
+      RECEIVED: "Recibida",
+      APPROVED: "Aprobada",
+      PAID: "Pagada",
+      DISPUTED: "En disputa",
+    },
+  },
   reverseChargeServices:
     "Autoliquidar el IVA alemán por los servicios de este proveedor al tipo general",
   bankCounterpartyNames: {

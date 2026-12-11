@@ -2067,6 +2067,13 @@
       "when": 1796998313720,
       "tag": "20261211141153_round_silver_fox",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1796998350000,
+      "tag": "20261211141230_payment_bills_vendor_column",
+      "breakpoints": true
     }
   ]
 }

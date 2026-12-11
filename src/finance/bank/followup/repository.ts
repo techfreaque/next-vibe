@@ -275,7 +275,11 @@ export class BankFollowupRepository {
       if (reopen.length > 0) {
         await tx
           .update(paymentInvoices)
-          .set({ status: InvoiceStatus.OPEN, paidAt: null, updatedAt: new Date() })
+          .set({
+            status: InvoiceStatus.OPEN,
+            paidAt: null,
+            updatedAt: new Date(),
+          })
           .where(inArray(paymentInvoices.id, reopen));
       }
     }
@@ -311,7 +315,11 @@ export class BankFollowupRepository {
       if (reopen.length > 0) {
         await tx
           .update(paymentBills)
-          .set({ status: BillStatus.APPROVED, paidAt: null, updatedAt: new Date() })
+          .set({
+            status: BillStatus.APPROVED,
+            paidAt: null,
+            updatedAt: new Date(),
+          })
           .where(inArray(paymentBills.id, reopen));
       }
     }
@@ -446,6 +454,7 @@ export class BankFollowupRepository {
     await tx.insert(paymentBills).values({
       id: billId,
       companyId: statement.companyId,
+      vendorId,
       supplierName: vendor.name,
       supplierVatNumber: vendor.vatNumber,
       billNumber: null,

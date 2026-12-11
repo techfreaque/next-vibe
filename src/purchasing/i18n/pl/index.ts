@@ -1,6 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Zapłacono w tym miesiącu",
+    paidYear: "Zapłacono w {{year}}",
+    billsYear: "Faktury w {{year}}",
+    withoutBill: "Płatności bez faktury",
+    withoutBillHint:
+      "Płatności bankowe do dostawców w {{year}}, do których nie ma jeszcze faktury",
+    topVendors: "Najwięksi dostawcy {{year}}",
+    recentBills: "Najnowsze faktury",
+    noSpend:
+      "W {{year}} nie ma jeszcze faktur od dostawców ani płatności bankowych.",
+    colSupplier: "Dostawca",
+    colPaid: "Zapłacono",
+    colBills: "Faktury",
+    colMissing: "Bez faktury",
+    colDate: "Data",
+    colNumber: "Numer",
+    colTotal: "Kwota",
+    colStatus: "Status",
+    colText: "Tytuł przelewu",
+    colAmount: "Kwota",
+    allBills: "Wszystkie faktury",
+    year: "Rok",
+    yearHint:
+      "Rok kalendarzowy dla wydatków i faktur. Puste pole oznacza bieżący rok.",
+    billCount: "Faktury",
+    billTotals: "Zafakturowano",
+    paidFromBank: "Zapłacono z konta",
+    lastBillDate: "Ostatnia faktura",
+    bills: "Faktury",
+    bankPayments: "Płatności bankowe",
+    sortName: "Nazwa",
+    sortSpend: "Wydatki",
+    noBills: "Od tego dostawcy nie ma jeszcze faktur.",
+    noPayments: "Żadna płatność bankowa nie pasuje do tego dostawcy.",
+    noPaymentsHint:
+      "Płatności dopasowujemy po nazwach z wyciągów bankowych zapisanych u dostawcy.",
+    billLinked: "Faktura dołączona",
+    billMissing: "Brak faktury",
+    openBill: "Otwórz fakturę",
+    billStatus: {
+      DRAFT: "Szkic",
+      RECEIVED: "Otrzymana",
+      APPROVED: "Zatwierdzona",
+      PAID: "Zapłacona",
+      DISPUTED: "Sporna",
+    },
+  },
   reverseChargeServices:
     "Rozliczaj niemiecki VAT od usług tego dostawcy według stawki podstawowej",
   bankCounterpartyNames: {

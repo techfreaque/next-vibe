@@ -1,6 +1,53 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Pago neste mês",
+    paidYear: "Pago em {{year}}",
+    billsYear: "Contas em {{year}}",
+    withoutBill: "Pagamentos sem conta",
+    withoutBillHint:
+      "Pagamentos bancários a fornecedores em {{year}} ainda sem conta anexada",
+    topVendors: "Maiores fornecedores {{year}}",
+    recentBills: "Contas mais recentes",
+    noSpend:
+      "Ainda não há contas de fornecedores nem pagamentos bancários em {{year}}.",
+    colSupplier: "Fornecedor",
+    colPaid: "Pago",
+    colBills: "Contas",
+    colMissing: "Sem conta",
+    colDate: "Data",
+    colNumber: "Número",
+    colTotal: "Valor",
+    colStatus: "Status",
+    colText: "Histórico bancário",
+    colAmount: "Valor",
+    allBills: "Todas as contas",
+    year: "Ano",
+    yearHint: "Ano civil para gastos e contas. Vazio significa o ano atual.",
+    billCount: "Contas",
+    billTotals: "Faturado",
+    paidFromBank: "Pago pelo banco",
+    lastBillDate: "Última conta",
+    bills: "Contas",
+    bankPayments: "Pagamentos bancários",
+    sortName: "Nome",
+    sortSpend: "Gasto",
+    noBills: "Ainda não há contas deste fornecedor.",
+    noPayments: "Nenhum pagamento bancário corresponde a este fornecedor.",
+    noPaymentsHint:
+      "Os pagamentos são associados pelos nomes de extrato bancário cadastrados no fornecedor.",
+    billLinked: "Conta anexada",
+    billMissing: "Sem conta",
+    openBill: "Abrir conta",
+    billStatus: {
+      DRAFT: "Rascunho",
+      RECEIVED: "Recebida",
+      APPROVED: "Aprovada",
+      PAID: "Paga",
+      DISPUTED: "Contestada",
+    },
+  },
   reverseChargeServices:
     "Autoliquidar o IVA alemão à taxa normal pelos serviços deste fornecedor",
   bankCounterpartyNames: {

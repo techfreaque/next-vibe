@@ -25,7 +25,51 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { purchasingVendors } from "../../db";
 import { scopedTranslation } from "../../i18n";
 import { backfillVendorPartners } from "../partner-sync";
+import { loadVendorSpend, type MoneyTotal, yearPeriod } from "../spend";
 import type { VendorListGetRequestOutput } from "./definition";
+
+interface VendorRow {
+  id: string;
+  name: string;
+  code: string | null;
+  email: string | null;
+  vatNumber: string | null;
+  defaultCurrency: string;
+  defaultPaymentTermsDays: number | null;
+  isActive: boolean;
+  createdAt: Date;
+}
+
+type VendorWithSpend = VendorRow & {
+  billCount: number;
+  billTotals: MoneyTotal[];
+  paidFromBank: MoneyTotal[];
+  paymentsWithoutBill: number;
+  lastBillDate: Date | null;
+};
+
+/** Bills and bank payments of the year, read from the books' own tables. */
+async function withSpend(
+  vendors: VendorRow[],
+  companyIds: string[],
+  year: number,
+): Promise<VendorWithSpend[]> {
+  const { byVendor } = await loadVendorSpend({
+    companyIds,
+    period: yearPeriod(year),
+  });
+  return vendors.map((vendor) => {
+    const spend = byVendor.get(vendor.id);
+    return {
+      ...vendor,
+      billCount: spend?.billCount ?? 0,
+      billTotals: spend?.billTotals ?? [],
+      paidFromBank: spend?.paidFromBank ?? [],
+      paymentsWithoutBill: spend?.paymentsWithoutBill ?? 0,
+      lastBillDate: spend?.lastBillDate ?? null,
+    };
+  });
+}
 
 export class VendorListRepository {
   static async listVendors(
@@ -35,20 +79,12 @@ export class VendorListRepository {
     locale: CountryLanguage = defaultLocale,
   ): Promise<
     ResponseType<{
-      vendors: {
-        id: string;
-        name: string;
-        code: string | null;
-        email: string | null;
-        vatNumber: string | null;
-        defaultCurrency: string;
-        defaultPaymentTermsDays: number | null;
-        isActive: boolean;
-        createdAt: Date;
-      }[];
+      vendors: VendorWithSpend[];
+      spendYear: number;
     }>
   > {
     const { t } = scopedTranslation.scopedT(locale);
+    const year = data.year ?? new Date().getUTCFullYear();
 
     try {
       if (data.companyId) {
@@ -81,7 +117,10 @@ export class VendorListRepository {
           .from(purchasingVendors)
           .where(eq(purchasingVendors.companyId, data.companyId));
 
-        return success({ vendors });
+        return success({
+          vendors: await withSpend(vendors, [data.companyId], year),
+          spendYear: year,
+        });
       }
 
       // No companyId — return vendors for all companies the user is a member of
@@ -100,7 +139,7 @@ export class VendorListRepository {
 
       const companyIds = memberRows.map((r) => r.companyId);
       if (companyIds.length === 0) {
-        return success({ vendors: [] });
+        return success({ vendors: [], spendYear: year });
       }
       await backfillVendorPartners(companyIds, logger);
 
@@ -119,7 +158,10 @@ export class VendorListRepository {
         .from(purchasingVendors)
         .where(inArray(purchasingVendors.companyId, companyIds));
 
-      return success({ vendors });
+      return success({
+        vendors: await withSpend(vendors, companyIds, year),
+        spendYear: year,
+      });
     } catch (error) {
       logger.error("Failed to list vendors", parseError(error));
       return fail({

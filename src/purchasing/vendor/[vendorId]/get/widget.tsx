@@ -1,14 +1,28 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { MetricGrid } from "next-vibe/ui/components/metric-grid";
+import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { Span } from "next-vibe/ui/components/span";
+import {
+  StatusPill,
+  type StatusPillVariant,
+} from "next-vibe/ui/components/status-pill";
 import {
   AdminRecordDetail,
   type AdminRecordFact,
 } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -28,9 +42,158 @@ import { type JSX, useMemo } from "react";
 import { z } from "zod";
 
 import { RecordVendorPricesPanel } from "../../../vendor-price/list/widget";
+import { billStatusDisplay, formatMoneyTotals } from "../../spend-display";
 import deactivateDefinition from "../deactivate/definition";
 import { RecordVendorMailBindingsPanel } from "../mail-bindings/widget";
 import type definition from "./definition";
+import type { VendorGetResponseOutput } from "./definition";
+
+type VendorResult = VendorGetResponseOutput["result"];
+
+function renderPill(
+  status: string,
+  variant: StatusPillVariant,
+  label: string,
+): JSX.Element {
+  return <StatusPill status={status} variant={variant} label={label} />;
+}
+
+/** This supplier's bills and the bank payments made to it. */
+function VendorSpendPanels({
+  result,
+  interactive,
+  onOpenBill,
+  t,
+  locale,
+}: {
+  result: VendorResult;
+  interactive: boolean;
+  onOpenBill: (billId: string) => void;
+  t: ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
+  locale: ReturnType<typeof useWidgetLocale>;
+}): JSX.Element {
+  const bills = result.bills ?? [];
+  const payments = result.bankPayments ?? [];
+  return (
+    <Div className="flex flex-col gap-4">
+      <Div className="flex min-w-0 flex-col gap-2">
+        <Span className="text-base font-semibold">{t("spend.bills")}</Span>
+        {bills.length === 0 ? (
+          <Div className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("spend.noBills")}
+          </Div>
+        ) : (
+          <RecordTable
+            label={t("spend.bills")}
+            columns={[
+              { id: "date", label: t("spend.colDate") },
+              { id: "number", label: t("spend.colNumber") },
+              { id: "status", label: t("spend.colStatus") },
+              { id: "total", label: t("spend.colTotal"), numeric: true },
+            ]}
+            rows={bills.map((row) => {
+              const status = billStatusDisplay(row.status);
+              return {
+                id: row.id,
+                onOpen: interactive ? () => onOpenBill(row.id) : undefined,
+                cells: {
+                  date: formatDocDate(row.date, locale),
+                  number: row.number ?? "-",
+                  status: renderPill(row.status, status.variant, t(status.key)),
+                  total: formatMoney(row.total, row.currency, locale),
+                },
+              };
+            })}
+            compact={
+              <Div className="divide-y rounded-lg border bg-card">
+                {bills.map((row) => (
+                  <ListItem
+                    key={row.id}
+                    title={row.number ?? formatDocDate(row.date, locale)}
+                    subtitle={[
+                      formatDocDate(row.date, locale),
+                      t(billStatusDisplay(row.status).key),
+                    ].join(" · ")}
+                    meta={
+                      <Span className="tabular-nums">
+                        {formatMoney(row.total, row.currency, locale)}
+                      </Span>
+                    }
+                    onClick={interactive ? () => onOpenBill(row.id) : undefined}
+                  />
+                ))}
+              </Div>
+            }
+          />
+        )}
+      </Div>
+      <Div className="flex min-w-0 flex-col gap-2">
+        <Span className="text-base font-semibold">
+          {t("spend.bankPayments")}
+        </Span>
+        {payments.length === 0 ? (
+          <Div className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            <Span>{t("spend.noPayments")}</Span>
+            <Span className="text-xs">{t("spend.noPaymentsHint")}</Span>
+          </Div>
+        ) : (
+          <RecordTable
+            label={t("spend.bankPayments")}
+            columns={[
+              { id: "date", label: t("spend.colDate") },
+              { id: "text", label: t("spend.colText") },
+              { id: "bill", label: t("spend.colBills") },
+              { id: "amount", label: t("spend.colAmount"), numeric: true },
+            ]}
+            rows={payments.map((row) => {
+              const billId = row.billId;
+              return {
+                id: row.id,
+                onOpen:
+                  interactive && billId ? () => onOpenBill(billId) : undefined,
+                cells: {
+                  date: formatDocDate(row.bookedDate, locale),
+                  text: row.text || "-",
+                  bill: renderPill(
+                    billId ? "linked" : "missing",
+                    billId ? "success" : "warning",
+                    t(billId ? "spend.billLinked" : "spend.billMissing"),
+                  ),
+                  amount: formatMoney(row.amount, row.currency, locale),
+                },
+              };
+            })}
+            compact={
+              <Div className="divide-y rounded-lg border bg-card">
+                {payments.map((row) => {
+                  const billId = row.billId;
+                  return (
+                    <ListItem
+                      key={row.id}
+                      title={formatMoney(row.amount, row.currency, locale)}
+                      subtitle={[
+                        formatDocDate(row.bookedDate, locale),
+                        t(billId ? "spend.billLinked" : "spend.billMissing"),
+                        row.text,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      onClick={
+                        interactive && billId
+                          ? () => onOpenBill(billId)
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </Div>
+            }
+          />
+        )}
+      </Div>
+    </Div>
+  );
+}
 
 export function VendorGetWidget({
   field,
@@ -139,6 +302,38 @@ export function VendorGetWidget({
       }),
     );
   };
+
+  const openBill = (billId: string): void => {
+    void import("@/payment/bill/[billId]/get/definition").then((mod) =>
+      navigation.push(mod.default.GET, { urlPathParams: { billId } }),
+    );
+  };
+  const spendYear = String(result?.spendYear ?? "");
+  const overview = result ? (
+    <MetricGrid columns={4}>
+      <MetricCard
+        label={t("spend.paidYear", { year: spendYear })}
+        value={formatMoneyTotals(result.paidFromBankYear, locale)}
+        wrapLabel
+      />
+      <MetricCard
+        label={t("spend.billTotals")}
+        value={formatMoneyTotals(result.billTotalsYear, locale)}
+        wrapLabel
+      />
+      <MetricCard
+        label={t("spend.billsYear", { year: spendYear })}
+        value={result.billCountYear ?? 0}
+        wrapLabel
+      />
+      <MetricCard
+        label={t("spend.withoutBill")}
+        value={result.paymentsWithoutBillYear ?? 0}
+        variant={result.paymentsWithoutBillYear ? "warning" : "default"}
+        wrapLabel
+      />
+    </MetricGrid>
+  ) : undefined;
 
   const address = result
     ? [
@@ -346,6 +541,7 @@ export function VendorGetWidget({
         ) : undefined
       }
       facts={facts}
+      overview={overview}
       technicalDetails={
         result
           ? [
@@ -382,6 +578,15 @@ export function VendorGetWidget({
             : { kind: "loading", label: t("vendorGet.get.widget.loading") }
       }
     >
+      {result ? (
+        <VendorSpendPanels
+          result={result}
+          interactive={interactive}
+          onOpenBill={openBill}
+          t={t}
+          locale={locale}
+        />
+      ) : null}
       {interactive && result ? (
         <>
           <RecordVendorPricesPanel

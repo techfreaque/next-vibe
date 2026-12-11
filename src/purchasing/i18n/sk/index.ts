@@ -1,6 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Zaplatené tento mesiac",
+    paidYear: "Zaplatené v roku {{year}}",
+    billsYear: "Faktúry {{year}}",
+    withoutBill: "Platby bez faktúry",
+    withoutBillHint:
+      "Bankové platby dodávateľom v roku {{year}}, ku ktorým ešte nie je faktúra",
+    topVendors: "Najväčší dodávatelia {{year}}",
+    recentBills: "Najnovšie faktúry",
+    noSpend:
+      "V roku {{year}} zatiaľ nie sú faktúry od dodávateľov ani bankové platby.",
+    colSupplier: "Dodávateľ",
+    colPaid: "Zaplatené",
+    colBills: "Faktúry",
+    colMissing: "Bez faktúry",
+    colDate: "Dátum",
+    colNumber: "Číslo",
+    colTotal: "Suma",
+    colStatus: "Stav",
+    colText: "Text platby",
+    colAmount: "Suma",
+    allBills: "Všetky faktúry",
+    year: "Rok",
+    yearHint:
+      "Kalendárny rok pre výdavky a faktúry. Prázdne znamená aktuálny rok.",
+    billCount: "Faktúry",
+    billTotals: "Fakturované",
+    paidFromBank: "Zaplatené z účtu",
+    lastBillDate: "Posledná faktúra",
+    bills: "Faktúry",
+    bankPayments: "Bankové platby",
+    sortName: "Názov",
+    sortSpend: "Výdavky",
+    noBills: "Od tohto dodávateľa zatiaľ nie je žiadna faktúra.",
+    noPayments: "K tomuto dodávateľovi sa nepriradila žiadna banková platba.",
+    noPaymentsHint:
+      "Platby sa priraďujú podľa mien z bankových výpisov uložených pri dodávateľovi.",
+    billLinked: "Faktúra priložená",
+    billMissing: "Bez faktúry",
+    openBill: "Otvoriť faktúru",
+    billStatus: {
+      DRAFT: "Koncept",
+      RECEIVED: "Prijatá",
+      APPROVED: "Schválená",
+      PAID: "Zaplatená",
+      DISPUTED: "Sporná",
+    },
+  },
   reverseChargeServices:
     "Preniesť nemeckú DPH pri službách od tohto dodávateľa v základnej sadzbe",
   bankCounterpartyNames: {

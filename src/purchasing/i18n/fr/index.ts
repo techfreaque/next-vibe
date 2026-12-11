@@ -1,6 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Payé ce mois-ci",
+    paidYear: "Payé en {{year}}",
+    billsYear: "Factures en {{year}}",
+    withoutBill: "Paiements sans facture",
+    withoutBillHint:
+      "Paiements bancaires aux fournisseurs en {{year}} sans facture jointe",
+    topVendors: "Principaux fournisseurs {{year}}",
+    recentBills: "Dernières factures",
+    noSpend:
+      "Aucune facture fournisseur ni paiement bancaire en {{year}} pour l'instant.",
+    colSupplier: "Fournisseur",
+    colPaid: "Payé",
+    colBills: "Factures",
+    colMissing: "Sans facture",
+    colDate: "Date",
+    colNumber: "Numéro",
+    colTotal: "Montant",
+    colStatus: "Statut",
+    colText: "Libellé bancaire",
+    colAmount: "Montant",
+    allBills: "Toutes les factures",
+    year: "Année",
+    yearHint:
+      "Année civile des dépenses et factures. Vide signifie l'année en cours.",
+    billCount: "Factures",
+    billTotals: "Facturé",
+    paidFromBank: "Payé par la banque",
+    lastBillDate: "Dernière facture",
+    bills: "Factures",
+    bankPayments: "Paiements bancaires",
+    sortName: "Nom",
+    sortSpend: "Dépenses",
+    noBills: "Aucune facture de ce fournisseur pour l'instant.",
+    noPayments: "Aucun paiement bancaire rattaché à ce fournisseur.",
+    noPaymentsHint:
+      "Les paiements sont rattachés via les noms de relevé bancaire enregistrés sur ce fournisseur.",
+    billLinked: "Facture jointe",
+    billMissing: "Sans facture",
+    openBill: "Ouvrir la facture",
+    billStatus: {
+      DRAFT: "Brouillon",
+      RECEIVED: "Reçue",
+      APPROVED: "Validée",
+      PAID: "Payée",
+      DISPUTED: "Contestée",
+    },
+  },
   reverseChargeServices:
     "Autoliquider la TVA allemande au taux normal sur les services de ce fournisseur",
   bankCounterpartyNames: {

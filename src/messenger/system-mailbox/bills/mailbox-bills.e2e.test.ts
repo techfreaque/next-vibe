@@ -237,6 +237,7 @@ describe("E2E: email supplier bill review", () => {
           total: paymentBills.total,
           taxAmount: paymentBills.taxAmount,
           status: paymentBills.status,
+          vendorId: paymentBills.vendorId,
         })
         .from(paymentBills)
         .where(eq(paymentBills.id, billId));
@@ -246,6 +247,8 @@ describe("E2E: email supplier bill review", () => {
         total: 12.3,
         taxAmount: 0.3,
         status: BillStatus.DRAFT,
+        // Purchasing reads the supplier from the column, not the metadata.
+        vendorId,
       });
       await page
         .getByRole("button", { name: String(t("openBill")), exact: true })
@@ -575,6 +578,7 @@ describe("E2E: email supplier bill review", () => {
           total: paymentBills.total,
           tax: paymentBills.taxAmount,
           entryId: paymentBills.journalEntryId,
+          vendorId: paymentBills.vendorId,
         })
         .from(paymentBills)
         .where(eq(paymentBills.id, freshBillId));
@@ -584,6 +588,7 @@ describe("E2E: email supplier bill review", () => {
         total: 12.3,
         tax: 0.3,
         entryId: null,
+        vendorId,
       });
 
       expect(

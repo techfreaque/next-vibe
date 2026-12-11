@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { evidenceAmounts, evidenceDay, parseEvidenceAmount } from "./rules";
+import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
+
+import {
+  evidenceAmounts,
+  evidenceBillLine,
+  evidenceDay,
+  parseEvidenceAmount,
+} from "./rules";
 
 describe("supplier evidence exact amounts and days", () => {
   it("converts known amounts without rounding estimates", () => {
@@ -28,5 +35,31 @@ describe("supplier evidence exact amounts and days", () => {
     );
     expect(evidenceDay("2026-02-29")).toBeNull();
     expect(evidenceDay("2026-01-01T00:00:00-05:00")).toBeNull();
+  });
+});
+
+describe("supplier evidence bill line", () => {
+  it("keeps the printed tax of a tax-inclusive receipt (10.00 EUR incl. 1.60)", () => {
+    const amount = evidenceAmounts("10.00", "1.60", true);
+    expect(amount).not.toBeNull();
+    if (!amount) return;
+    const result = evidenceBillLine(amount, "EUR");
+    expect(result?.lineSettlement).toBe(LINE_SETTLEMENT_V1);
+    expect(result?.line.taxAmount).toBe(1.6);
+    expect(result?.line.lineTotal).toBe(10);
+  });
+
+  it("keeps zero-tax and sub-cent receipts exact", () => {
+    const usd = evidenceAmounts("9.08", "0", true);
+    expect(usd && evidenceBillLine(usd, "USD")?.line.lineTotal).toBe(9.08);
+    const subCent = evidenceAmounts("0.0049", "0", true);
+    expect(
+      subCent && evidenceBillLine(subCent, "USD")?.line.lineTotal,
+    ).toBe(0.0049);
+  });
+
+  it("rejects a tax larger than the net amount", () => {
+    const amount = evidenceAmounts("10.00", "6.00", true);
+    expect(amount && evidenceBillLine(amount, "EUR")).toBeNull();
   });
 });

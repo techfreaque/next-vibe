@@ -64,6 +64,19 @@ const { GET } = createEndpoint({
         description: "vendorList.companyId.description" as const,
         schema: z.string().uuid().optional(),
       }),
+      year: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "spend.year" as const,
+        description: "spend.yearHint" as const,
+        schema: z.coerce.number().int().min(2000).max(2100).optional(),
+      }),
+      spendYear: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "spend.year" as const,
+        hidden: true,
+        schema: z.number().int().optional(),
+      }),
 
       vendors: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -119,6 +132,36 @@ const { GET } = createEndpoint({
               label: "vendorList.get.response.createdAt" as const,
               fieldType: FieldDataType.DATETIME,
               schema: z.coerce.date(),
+            }),
+            billCount: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "spend.billCount" as const,
+              schema: z.number().int().optional(),
+            }),
+            billTotals: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "spend.billTotals" as const,
+              schema: z
+                .array(z.object({ currency: z.string(), amount: z.number() }))
+                .optional(),
+            }),
+            paidFromBank: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "spend.paidFromBank" as const,
+              schema: z
+                .array(z.object({ currency: z.string(), amount: z.number() }))
+                .optional(),
+            }),
+            paymentsWithoutBill: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "spend.withoutBill" as const,
+              schema: z.number().int().optional(),
+            }),
+            lastBillDate: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "spend.lastBillDate" as const,
+              fieldType: FieldDataType.DATE,
+              schema: z.coerce.date().nullable().optional(),
             }),
           },
         }),
@@ -181,6 +224,7 @@ const { GET } = createEndpoint({
     requests: {
       default: {
         companyId: undefined,
+        year: undefined,
       },
     },
     responses: {
@@ -196,8 +240,14 @@ const { GET } = createEndpoint({
             defaultPaymentTermsDays: 30,
             isActive: true,
             createdAt: new Date("2024-01-01T00:00:00.000Z"),
+            billCount: 12,
+            billTotals: [{ currency: "EUR", amount: 6240.1 }],
+            paidFromBank: [{ currency: "EUR", amount: 6240.1 }],
+            paymentsWithoutBill: 0,
+            lastBillDate: new Date("2026-11-28T00:00:00.000Z"),
           },
         ],
+        spendYear: 2026,
       },
     },
   },

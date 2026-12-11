@@ -8,6 +8,7 @@ import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -25,7 +26,18 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { billStatusDisplay, formatMoneyTotals } from "../vendor/spend-display";
 import type definition from "./definition";
+
+function renderBillStatus(status: string, label: string): JSX.Element {
+  return (
+    <StatusPill
+      status={status}
+      variant={billStatusDisplay(status).variant}
+      label={label}
+    />
+  );
+}
 
 export function PurchasingDashboardWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
@@ -96,9 +108,35 @@ export function PurchasingDashboardWidget(): JSX.Element {
     })();
   };
 
+  const openVendor = (vendorId: string): void => {
+    void import("../vendor/[vendorId]/get/definition").then((mod) =>
+      navigation.push(mod.default.GET, { urlPathParams: { vendorId } }),
+    );
+  };
+
+  const openBill = (billId: string): void => {
+    void import("@/payment/bill/[billId]/get/definition").then((mod) =>
+      navigation.push(mod.default.GET, { urlPathParams: { billId } }),
+    );
+  };
+
+  const handleAllBills = (e?: ButtonMouseEvent): void => {
+    e?.stopPropagation();
+    void import("@/payment/bill/list/definition").then((mod) =>
+      navigation.push(mod.default.GET, { data: { companyId } }),
+    );
+  };
+
   if (!data) {
     return <LoadingBlock message={t("dashboard.get.widget.loading")} />;
   }
+  const year = String(data.spendPeriodYear ?? "");
+  const topVendors = data.topVendors ?? [];
+  const recentBills = data.recentBills ?? [];
+  const hasSpend =
+    topVendors.length > 0 ||
+    recentBills.length > 0 ||
+    Boolean(data.bankPaymentCountYear);
   const expectedDate = (
     date: string | null,
     overdue?: boolean,
@@ -132,6 +170,171 @@ export function PurchasingDashboardWidget(): JSX.Element {
             )
           }
         />
+      )}
+      <MetricGrid
+        columns={4}
+        className={
+          embedded
+            ? "grid-cols-2 gap-2 [&>*]:px-3 [&>*]:py-2.5 [&>*>div:first-child>span]:whitespace-normal"
+            : undefined
+        }
+      >
+        <MetricCard
+          label={t("spend.paidMonth")}
+          value={formatMoneyTotals(data.spendMonth, locale)}
+          wrapLabel
+        />
+        <MetricCard
+          label={t("spend.paidYear", { year })}
+          value={formatMoneyTotals(data.spendYear, locale)}
+          description={
+            data.bankPaymentCountYear
+              ? `${t("spend.bankPayments")}: ${data.bankPaymentCountYear}`
+              : undefined
+          }
+          wrapLabel
+        />
+        <MetricCard
+          label={t("spend.billsYear", { year })}
+          value={data.billCountYear ?? 0}
+          onClick={interactive ? () => handleAllBills() : undefined}
+          wrapLabel
+        />
+        <MetricCard
+          label={t("spend.withoutBill")}
+          value={data.paymentsWithoutBillYear ?? 0}
+          description={t("spend.withoutBillHint", { year })}
+          variant={data.paymentsWithoutBillYear ? "warning" : "default"}
+          wrapLabel
+        />
+      </MetricGrid>
+      {!hasSpend ? (
+        <Div className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+          {t("spend.noSpend", { year })}
+        </Div>
+      ) : (
+        <Div className="grid gap-4 @4xl:grid-cols-2">
+          <Div className="flex min-w-0 flex-col gap-2">
+            <Span className="text-base font-semibold">
+              {t("spend.topVendors", { year })}
+            </Span>
+            <RecordTable
+              label={t("spend.topVendors", { year })}
+              columns={[
+                { id: "supplier", label: t("spend.colSupplier") },
+                { id: "bills", label: t("spend.colBills"), numeric: true },
+                {
+                  id: "missing",
+                  label: t("spend.colMissing"),
+                  numeric: true,
+                },
+                { id: "paid", label: t("spend.sortSpend"), numeric: true },
+              ]}
+              rows={topVendors.map((row) => ({
+                id: row.vendorId,
+                onOpen: interactive
+                  ? () => openVendor(row.vendorId)
+                  : undefined,
+                cells: {
+                  supplier: row.name,
+                  bills: row.billCount,
+                  missing: row.paymentsWithoutBill ? (
+                    <Span className="font-medium text-warning">
+                      {row.paymentsWithoutBill}
+                    </Span>
+                  ) : (
+                    0
+                  ),
+                  paid:
+                    formatMoneyTotals(row.paid, locale) ??
+                    formatMoneyTotals(row.billed, locale) ??
+                    "-",
+                },
+              }))}
+              compact={
+                <Div className="divide-y rounded-lg border bg-card">
+                  {topVendors.map((row) => (
+                    <ListItem
+                      key={row.vendorId}
+                      title={row.name}
+                      subtitle={`${t("spend.colBills")} ${row.billCount} · ${t("spend.colMissing")} ${row.paymentsWithoutBill}`}
+                      meta={
+                        <Span className="tabular-nums">
+                          {formatMoneyTotals(row.paid, locale) ??
+                            formatMoneyTotals(row.billed, locale) ??
+                            "-"}
+                        </Span>
+                      }
+                      onClick={
+                        interactive ? () => openVendor(row.vendorId) : undefined
+                      }
+                    />
+                  ))}
+                </Div>
+              }
+            />
+          </Div>
+          <Div className="flex min-w-0 flex-col gap-2">
+            <Div className="flex flex-wrap items-center justify-between gap-2">
+              <Span className="text-base font-semibold">
+                {t("spend.recentBills")}
+              </Span>
+              {interactive && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleAllBills}
+                >
+                  {t("spend.allBills")}
+                </Button>
+              )}
+            </Div>
+            <RecordTable
+              label={t("spend.recentBills")}
+              columns={[
+                { id: "date", label: t("spend.colDate") },
+                { id: "supplier", label: t("spend.colSupplier") },
+                { id: "status", label: t("spend.colStatus") },
+                { id: "total", label: t("spend.colTotal"), numeric: true },
+              ]}
+              rows={recentBills.map((row) => {
+                const status = billStatusDisplay(row.status);
+                return {
+                  id: row.id,
+                  onOpen: interactive ? () => openBill(row.id) : undefined,
+                  cells: {
+                    date: formatDocDate(row.date, locale),
+                    supplier: row.number
+                      ? `${row.supplier} · ${row.number}`
+                      : row.supplier,
+                    status: renderBillStatus(row.status, t(status.key)),
+                    total: formatMoney(row.total, row.currency, locale),
+                  },
+                };
+              })}
+              compact={
+                <Div className="divide-y rounded-lg border bg-card">
+                  {recentBills.map((row) => (
+                    <ListItem
+                      key={row.id}
+                      title={row.supplier}
+                      subtitle={[formatDocDate(row.date, locale), row.number]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      meta={
+                        <Span className="tabular-nums">
+                          {formatMoney(row.total, row.currency, locale)}
+                        </Span>
+                      }
+                      onClick={interactive ? () => openBill(row.id) : undefined}
+                    />
+                  ))}
+                </Div>
+              }
+            />
+          </Div>
+        </Div>
       )}
       <MetricGrid
         columns={4}

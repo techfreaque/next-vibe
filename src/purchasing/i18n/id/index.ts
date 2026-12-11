@@ -1,6 +1,53 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  spend: {
+    paidMonth: "Dibayar bulan ini",
+    paidYear: "Dibayar pada {{year}}",
+    billsYear: "Tagihan {{year}}",
+    withoutBill: "Pembayaran tanpa tagihan",
+    withoutBillHint:
+      "Pembayaran bank ke pemasok pada {{year}} yang belum punya tagihan",
+    topVendors: "Pemasok terbesar {{year}}",
+    recentBills: "Tagihan terbaru",
+    noSpend: "Belum ada tagihan pemasok atau pembayaran bank pada {{year}}.",
+    colSupplier: "Pemasok",
+    colPaid: "Dibayar",
+    colBills: "Tagihan",
+    colMissing: "Tanpa tagihan",
+    colDate: "Tanggal",
+    colNumber: "Nomor",
+    colTotal: "Jumlah",
+    colStatus: "Status",
+    colText: "Keterangan bank",
+    colAmount: "Jumlah",
+    allBills: "Semua tagihan",
+    year: "Tahun",
+    yearHint:
+      "Tahun kalender untuk belanja dan tagihan. Kosong berarti tahun berjalan.",
+    billCount: "Tagihan",
+    billTotals: "Ditagih",
+    paidFromBank: "Dibayar dari bank",
+    lastBillDate: "Tagihan terakhir",
+    bills: "Tagihan",
+    bankPayments: "Pembayaran bank",
+    sortName: "Nama",
+    sortSpend: "Belanja",
+    noBills: "Belum ada tagihan dari pemasok ini.",
+    noPayments: "Tidak ada pembayaran bank yang cocok dengan pemasok ini.",
+    noPaymentsHint:
+      "Pembayaran dicocokkan lewat nama di mutasi bank yang tersimpan pada pemasok ini.",
+    billLinked: "Tagihan terlampir",
+    billMissing: "Tanpa tagihan",
+    openBill: "Buka tagihan",
+    billStatus: {
+      DRAFT: "Draf",
+      RECEIVED: "Diterima",
+      APPROVED: "Disetujui",
+      PAID: "Lunas",
+      DISPUTED: "Disengketakan",
+    },
+  },
   reverseChargeServices:
     "Hitung sendiri PPN Jerman tarif standar atas jasa pemasok ini",
   bankCounterpartyNames: {

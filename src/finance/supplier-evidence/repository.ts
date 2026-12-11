@@ -47,7 +47,6 @@ import {
 import { outreachDeals } from "@/leads/outreach/db";
 import { creatorDealBillDate } from "@/leads/outreach/deal/bill-date";
 import { paymentAccountingEvidence } from "@/payment/accounting/db";
-import { calculateBillLine } from "@/payment/bill/create/amounts";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
@@ -77,6 +76,7 @@ import {
 } from "./processor-fee-ownership";
 import {
   evidenceAmounts,
+  evidenceBillLine,
   evidenceCurrencies,
   evidenceDay,
   operationValues,
@@ -633,21 +633,12 @@ export class SupplierEvidenceRepository {
       return SupplierEvidenceRepository.invalid(t);
     }
 
-    const line = isBill
-      ? calculateBillLine({
-          quantity: 1,
-          unitPrice: amount.net,
-          taxRate: amount.tax / amount.net,
-        })
-      : null;
-    if (
-      line &&
-      (line.taxRate > 1 ||
-        line.lineTotal !== amount.gross ||
-        line.taxAmount !== amount.tax)
-    ) {
+    const settled = isBill ? evidenceBillLine(amount, currency) : null;
+    if (isBill && !settled) {
       return SupplierEvidenceRepository.invalid(t);
     }
+    const line = settled?.line ?? null;
+    const lineSettlement = settled?.lineSettlement;
 
     if (invoiceReference) {
       const [linked] = await tx
@@ -923,6 +914,7 @@ export class SupplierEvidenceRepository {
               supplierDocumentLinkedAfterPosting: posted,
               supplierDocumentDate: date.toISOString().slice(0, 10),
               supplierDocumentTaxAmount: taxDecimal,
+              ...(lineSettlement && !posted ? { lineSettlement } : {}),
             },
           )}::jsonb`,
           ...(posted
@@ -953,6 +945,7 @@ export class SupplierEvidenceRepository {
       await tx.insert(paymentBills).values({
         id: billId,
         companyId,
+        vendorId,
         supplierName: vendor.name,
         supplierVatNumber: vendor.vatNumber,
         billNumber: invoiceNumber,
@@ -963,6 +956,7 @@ export class SupplierEvidenceRepository {
         metadata: {
           vendorId,
           supplierEvidenceId: id,
+          ...(lineSettlement ? { lineSettlement } : {}),
           sourcePaidAt:
             (payout?.status === PayoutStatus.COMPLETED
               ? payout.processedAt
