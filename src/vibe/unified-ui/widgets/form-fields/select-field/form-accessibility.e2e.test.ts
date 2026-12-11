@@ -43,6 +43,7 @@ describe("Accessible administration form fields", () => {
     "focuses a required select when submission is blocked",
     async (fixtures) => {
       const { page } = fixtures;
+      await fixtures.loginAs(await resolveTestAdminUser());
       const { t } = leadCreateTranslation.scopedT(E2E_LOCALE);
       const source = page.getByRole("combobox", {
         name: t("post.source.label"),
