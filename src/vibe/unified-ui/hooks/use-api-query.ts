@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -24,6 +25,7 @@ import { success } from "../../core/route/response.schema";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type { ReactHooksTranslationKey } from "./i18n";
+import { onNextNetworkReachable } from "./network-reachable";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
 import { consumeServerRefetch } from "./server-refetch";
@@ -54,6 +56,9 @@ function hasRequiredPathParams(
     return value !== undefined && value !== null && String(value) !== "";
   });
 }
+
+/** Reads again after network-loss failures, per streak of such failures. */
+const LOST_READ_MAX_RETRIES = 2;
 
 /** A cached result callApi marked as lost before any HTTP response. */
 export function isNoHttpResponseFailure<TData>(
@@ -385,6 +390,34 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
     queryRef.current = query;
     hasAllPathParamsRef.current = hasAllPathParams;
   });
+  // A read the network lost before any HTTP response reads again once any
+  // request gets an answer (network-reachable.ts): the reconnect refetch can
+  // fail too when the browser fires `online` before the link works (Firefox).
+  // At most twice per loss streak, so an endpoint that only ever fails at the
+  // transport cannot loop on other requests' successes.
+  const lostReadRetriesRef = useRef(0);
+  const lostRead = enabled && isNoHttpResponseFailure(query.data);
+  const lostReadAt = lostRead ? query.dataUpdatedAt : 0;
+  useEffect(() => {
+    // Each new lost result (dataUpdatedAt) arms one wake-up.
+    if (!lostRead || lostReadAt === 0) {
+      lostReadRetriesRef.current = 0;
+      return undefined;
+    }
+    if (lostReadRetriesRef.current >= LOST_READ_MAX_RETRIES) {
+      return undefined;
+    }
+    return onNextNetworkReachable(() => {
+      // The answer may be this query's own reconnect read: it is in flight
+      // and settles the loss itself (a new failure re-arms this effect).
+      if (activeClient.getQueryState(queryKey)?.fetchStatus === "fetching") {
+        return;
+      }
+      lostReadRetriesRef.current += 1;
+      void queryRef.current.refetch();
+    });
+  }, [lostRead, lostReadAt, activeClient, queryKey]);
+
   const refetch = useCallback(async () => {
     if (!hasAllPathParamsRef.current) {
       return queryRef.current.data ?? success(undefined as never);

@@ -205,6 +205,103 @@ describe("useApiQuery read lost offline", () => {
     }
   });
 
+  it("reads again on the next HTTP answer when the reconnect read fails too", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryClientProvider, onlineManager } = await import(
+      "@tanstack/react-query"
+    );
+    const { useApiQuery } = await import("./use-api-query");
+    const { queryClient } = await import("./store");
+    const { onNextNetworkReachable } = await import("./network-reachable");
+    const { default: creditsDefinition } = await import(
+      "../../../credits/definition"
+    );
+
+    let latestSuccess: boolean | undefined;
+    function Balance(): JSX.Element | null {
+      const query = useApiQuery({
+        endpoint: creditsDefinition.GET,
+        logger,
+        user,
+        options: {},
+      });
+      latestSuccess = query.response?.success;
+      return null;
+    }
+
+    fetchedUrls.length = 0;
+    browserOnline = false;
+    networkUp = false;
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Balance />
+          </QueryClientProvider>,
+        );
+      });
+      await settle();
+      expect(latestSuccess).toBe(false);
+
+      // prod 42EF_zBN: Firefox fires online before the link works, so the
+      // reconnect read (and callApi's retry) fail as well.
+      browserOnline = true;
+      await act(async () => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      });
+      // callApi retries a lost read (with backoff when the drop looks
+      // concurrent): wait until that read has settled as lost.
+      for (let i = 0; i < 100 && queryClient.isFetching() > 0; i++) {
+        await settle();
+      }
+      const afterReconnect = fetchedUrls.length;
+      expect(afterReconnect).toBeGreaterThan(1);
+      expect(latestSuccess).toBe(false);
+
+      // Any later HTTP answer proves the network: another view's read gets
+      // a response, which wakes the lost read, and that now succeeds.
+      networkUp = true;
+      let woke = false;
+      const off = onNextNetworkReachable(() => {
+        woke = true;
+      });
+      function OtherView(): JSX.Element | null {
+        useApiQuery({
+          endpoint: creditsDefinition.GET,
+          logger,
+          user,
+          options: { queryKey: "other-view-read" },
+        });
+        return null;
+      }
+      const otherRoot = createRoot(dom.window.document.createElement("div"));
+      await act(async () => {
+        otherRoot.render(
+          <QueryClientProvider client={queryClient}>
+            <OtherView />
+          </QueryClientProvider>,
+        );
+      });
+      await settle();
+      await act(async () => {
+        otherRoot.unmount();
+      });
+      off();
+      await settle();
+      expect(woke).toBe(true);
+      expect(fetchedUrls.length).toBeGreaterThanOrEqual(afterReconnect + 2);
+      expect(latestSuccess).toBe(true);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      queryClient.clear();
+    }
+  });
+
   it("keeps a server failure for its staleTime and logs it", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");

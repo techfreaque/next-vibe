@@ -88,6 +88,7 @@ import {
   describeNetworkEvents,
   trackNetworkEvents,
 } from "./network-events";
+import { markNetworkReachable } from "./network-reachable";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
@@ -2058,6 +2059,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     }
     diag.headersReceivedAt = Date.now();
     diag.status = response.status;
+    // Any HTTP response proves the network is back for reads it lost.
+    markNetworkReachable();
     diag.redirected = response.redirected;
     diag.via = response.headers.get("via");
     diag.responseRequestId = readEdgeRequestId(
