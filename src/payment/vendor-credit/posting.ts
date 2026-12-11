@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -49,7 +49,12 @@ import { revalueStock } from "@/purchasing/order/three-way-match";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { paymentBillLines } from "../db";
-import type { VendorCreditNote, VendorCreditNoteLine } from "./db";
+import {
+  type VendorCreditNote,
+  type VendorCreditNoteLine,
+  vendorCreditNotes,
+} from "./db";
+import { VendorCreditStatus } from "./enum";
 import type { VendorCreditTranslationKey } from "./i18n";
 import type { Bill } from "./shared";
 
@@ -464,21 +469,46 @@ export async function buildCreditNotePosting(
   ) {
     const share =
       bill.subtotal > 0 ? Math.min(1, note.subtotal / bill.subtotal) : 0;
-    const eurAmount = round2(charge.eurAmount * share);
+    // Earlier credit notes on the bill: the one that credits the rest of
+    // the bill reverses exactly the reverse-charge VAT still standing, so
+    // 33.33 / 33.33 / 33.34 add up to the bill's 19.00, not 18.99.
+    const [prior] = await tx
+      .select({
+        subtotal: sql<string>`coalesce(sum(${vendorCreditNotes.subtotal}), 0)`,
+        eurAmount: sql<string>`coalesce(sum((${vendorCreditNotes.metadata}->'reverseCharge'->>'eurAmount')::numeric), 0)`,
+      })
+      .from(vendorCreditNotes)
+      .where(
+        and(
+          eq(vendorCreditNotes.originalBillId, bill.id),
+          ne(vendorCreditNotes.id, note.id),
+          ne(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
+          ne(vendorCreditNotes.status, VendorCreditStatus.DRAFT),
+        ),
+      );
+    const creditsRest =
+      decimalToUnits(prior?.subtotal ?? 0) + decimalToUnits(note.subtotal) >=
+      decimalToUnits(bill.subtotal);
+    const eurAmount = creditsRest
+      ? Math.max(0, round2(charge.eurAmount - Number(prior?.eurAmount ?? 0)))
+      : round2(charge.eurAmount * share);
     if (eurAmount > 0) {
+      // Mirror the bill's own reverse-charge legs: same accounts, same
+      // currency (whatever the bill posted them in).
       const vatPayable = posting.find(
         (p) =>
           p.type === LineType.CREDIT &&
-          p.subtype === AccountSubtype.VAT_PAYABLE &&
-          p.currency.toUpperCase() === "EUR",
+          p.subtype === AccountSubtype.VAT_PAYABLE,
       );
+      const chargeCurrency = vatPayable?.currency.toUpperCase() ?? "EUR";
       const cost = posting.find(
         (p) =>
           p.type === LineType.DEBIT &&
-          p.currency.toUpperCase() === "EUR" &&
+          p.currency.toUpperCase() === chargeCurrency &&
           vatPayable !== undefined &&
           p.amount === vatPayable.amount &&
-          !NON_COST_SUBTYPES.includes(p.subtype),
+          p.subtype !== AccountSubtype.VAT_PAYABLE &&
+          p.subtype !== AccountSubtype.ACCOUNTS_PAYABLE,
       );
       lines.push(
         {
@@ -486,7 +516,7 @@ export async function buildCreditNotePosting(
           accountNodeId: vatPayable?.accountId,
           type: LineType.DEBIT,
           amount: eurAmount,
-          currency: "EUR",
+          currency: chargeCurrency,
           description: labels.reverseCharge,
         },
         {
@@ -494,7 +524,7 @@ export async function buildCreditNotePosting(
           accountNodeId: cost?.accountId,
           type: LineType.CREDIT,
           amount: eurAmount,
-          currency: "EUR",
+          currency: chargeCurrency,
           description: labels.reverseCharge,
         },
       );

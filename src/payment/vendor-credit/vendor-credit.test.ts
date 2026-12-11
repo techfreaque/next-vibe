@@ -826,6 +826,59 @@ describe("supplier credit notes", () => {
     });
   });
 
+  it("credits a 3 x 1.20 line unit by unit and the last unit takes the VAT cent left (M10)", async () => {
+    const { billId, lineId } = await insertApprovedBill({
+      quantity: 3,
+      unitPrice: 1.2,
+    });
+    for (const expected of [0.23, 0.23, 0.22]) {
+      const created = await create({
+        originalBillId: billId,
+        lines: [{ originalBillLineId: lineId, quantity: 1 }],
+      });
+      expect(created.success).toBe(true);
+      const id = await noteId(created);
+      const { rows } = await pg.query<{ tax: number; total: number }>(
+        "SELECT tax_amount::float8 AS tax, line_total::float8 AS total FROM vendor_credit_note_lines WHERE credit_note_id = $1",
+        [id],
+      );
+      expect(rows[0]?.tax).toBe(expected);
+    }
+    const { rows } = await pg.query<{ tax: number; total: number }>(
+      `SELECT sum(l.tax_amount)::float8 AS tax, sum(l.line_total)::float8 AS total
+         FROM vendor_credit_note_lines l WHERE l.original_bill_line_id = $1`,
+      [lineId],
+    );
+    expect(rows[0]).toEqual({ tax: 0.68, total: 4.28 });
+  });
+
+  it("reverses exactly the bill's reverse-charge VAT over three partial credits (M10)", async () => {
+    const { billId, lineId } = await insertApprovedBill({
+      quantity: 1,
+      unitPrice: 100,
+      taxRate: 0,
+      reverseCharge: true,
+    });
+    for (const quantity of [0.3333, 0.3333, 0.3334]) {
+      const id = await noteId(
+        await create({
+          originalBillId: billId,
+          lines: [{ originalBillLineId: lineId, quantity }],
+        }),
+      );
+      expect((await post(id)).success).toBe(true);
+    }
+    const { rows } = await pg.query<{ reversed: number }>(
+      `SELECT sum(l.amount)::float8 AS reversed
+         FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+         JOIN vendor_credit_notes n ON n.id = e.source_id
+        WHERE n.original_bill_id = $1 AND e.source_type = $2
+          AND l.account_id = $3 AND l.type = $4`,
+      [billId, JournalSourceType.AP_CREDIT_NOTE, vatOutId, LineType.DEBIT],
+    );
+    expect(rows[0]?.reversed).toBe(19);
+  });
+
   it("keeps every entry balanced", async () => {
     const { rows } = await pg.query<{ unbalanced: number }>(
       `SELECT count(*)::int AS unbalanced FROM (

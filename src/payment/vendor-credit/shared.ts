@@ -44,7 +44,7 @@ import {
   getVendorCreditRemainingSubquery,
   vendorCreditRemaining,
 } from "@/finance/document-balance";
-import { decimalToUnits } from "@/payment/settlement";
+import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 import { catalogProducts } from "@/products/db";
 import { calculateSettledTaxLine } from "@/tax/line-settlement";
 
@@ -378,6 +378,36 @@ export async function prepareLine(
           ne(vendorCreditNotes.status, VendorCreditStatus.VOIDED),
         ),
       );
+    // The credit that takes the last units of the bill line gets exactly
+    // what is left of its VAT and gross: per-unit rounding (3 x 0.23 for a
+    // 0.68 tax line) must neither block it nor leave a cent behind.
+    const completesLine =
+      decimalToUnits(prior?.quantity ?? 0) +
+        decimalToUnits(amounts.quantity) ===
+      decimalToUnits(billLine.quantity);
+    if (completesLine) {
+      const taxLeft =
+        decimalToUnits(billLine.taxAmount) -
+        decimalToUnits(prior?.taxAmount ?? 0);
+      const totalLeft =
+        decimalToUnits(billLine.lineTotal) -
+        decimalToUnits(prior?.lineTotal ?? 0);
+      const fullPrice =
+        decimalToUnits(unitPrice) === decimalToUnits(billLine.unitPrice);
+      const netUnits =
+        decimalToUnits(amounts.lineTotal) - decimalToUnits(amounts.taxAmount);
+      const taxUnits = fullPrice
+        ? taxLeft
+        : Math.min(decimalToUnits(amounts.taxAmount), taxLeft);
+      const totalUnits = fullPrice
+        ? totalLeft
+        : Math.min(netUnits + taxUnits, totalLeft);
+      if (taxUnits >= 0 && totalUnits > 0) {
+        amounts.taxAmount = unitsToAmount(taxUnits);
+        amounts.lineTotal = unitsToAmount(totalUnits);
+        amounts.netAmount = unitsToAmount(totalUnits - taxUnits);
+      }
+    }
     if (
       decimalToUnits(prior?.quantity ?? 0) + decimalToUnits(amounts.quantity) >
         decimalToUnits(billLine.quantity) ||
