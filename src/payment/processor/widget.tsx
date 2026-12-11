@@ -911,6 +911,28 @@ export function PaymentProcessorWidget({
                       locale,
                     ),
                     t(transaction.status),
+                    ...(transaction.refundedAmount === null
+                      ? []
+                      : [
+                          transaction.refundedAt
+                            ? t("widget.refundedOn", {
+                                amount: formatCurrency(
+                                  transaction.refundedAmount,
+                                  transaction.currency,
+                                  locale,
+                                ),
+                                date: formatUtc(
+                                  transaction.refundedAt,
+                                  locale,
+                                  "PP",
+                                ),
+                              })
+                            : `${t("response.refundedAmount")} ${formatCurrency(
+                                transaction.refundedAmount,
+                                transaction.currency,
+                                locale,
+                              )}`,
+                        ]),
                     transaction.userEmail,
                     transaction.kind ? t(transaction.kind) : t("widget.setup"),
                     t(transaction.provider),
