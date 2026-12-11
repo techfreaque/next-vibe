@@ -152,6 +152,21 @@ export const category: CategoryDefinition = {
       }),
       items: [
         {
+          alias: "payment-plan",
+          label: menuLabel({
+            en: "Payment plan",
+            de: "Zahlungsplan",
+            pl: "Plan płatności",
+            fr: "Échéancier de paiement",
+            it: "Piano pagamenti",
+            es: "Plan de pagos",
+            sk: "Plán úhrad",
+            hi: "पेमेंट प्लान",
+            pt: "Plano de pagamentos",
+            id: "Rencana pembayaran",
+          }),
+        },
+        {
           alias: "payment-batch-list",
           label: menuLabel({
             en: "Payment runs",

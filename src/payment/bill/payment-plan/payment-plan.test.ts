@@ -1,0 +1,565 @@
+/**
+ * Payment plan on isolated PGlite with the real migration SQL for
+ * payment_bill_schedules: computed pay dates (due date, reachable Skonto,
+ * overdue), hand overrides and holds, and the release into a payment batch.
+ */
+
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
+import { BillStatus } from "@/payment/enum";
+
+import { PlanDateSource, PlanStatus } from "./enum";
+
+const pg = new PGlite();
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+
+const logger = createEndpointLogger(false, defaultLocale);
+const locale = defaultLocale;
+
+const companyId = crypto.randomUUID();
+const accountantId = crypto.randomUUID();
+const viewerId = crypto.randomUUID();
+const vendorId = crypto.randomUUID();
+const termId = crypto.randomUUID();
+
+const DEBTOR_IBAN_DE = "DE89370400440532013000";
+const CREDITOR_IBAN_AT = "AT611904300234573201";
+
+function day(offset: number): string {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+async function runMigrationFor(table: string): Promise<void> {
+  const file = new URL(
+    "../../../../drizzle/20261211162538_sourcing_payment_plan.sql",
+    import.meta.url,
+  );
+  for (const statement of (await Bun.file(file).text()).split(
+    "--> statement-breakpoint",
+  )) {
+    if (statement.includes(`"${table}"`) && !statement.includes("purchase")) {
+      await pg.exec(statement);
+    }
+  }
+}
+
+beforeAll(async () => {
+  await pg.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id uuid PRIMARY KEY,
+      email text NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS companies (
+      id uuid PRIMARY KEY,
+      name text NOT NULL,
+      currency text DEFAULT 'EUR',
+      country text DEFAULT 'SK',
+      is_active boolean NOT NULL DEFAULT true,
+      owner_user_id uuid NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS company_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      invited_by_user_id uuid,
+      joined_at timestamp NOT NULL DEFAULT now(),
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS company_payment_settings (
+      company_id uuid PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+      bank_account_holder text,
+      bank_iban text,
+      bank_bic text,
+      stripe_enabled boolean NOT NULL DEFAULT false,
+      stripe_account_label text,
+      stripe_clearing_account_id uuid,
+      auto_book_stripe_payments boolean NOT NULL DEFAULT true,
+      recurring_invoices_enabled boolean NOT NULL DEFAULT false,
+      updated_by_user_id uuid,
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS payment_bills (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      supplier_name text NOT NULL,
+      supplier_vat_number text,
+      bill_number text,
+      bill_date timestamp NOT NULL DEFAULT now(),
+      due_date timestamp,
+      currency text NOT NULL DEFAULT 'EUR',
+      status text NOT NULL DEFAULT 'DRAFT',
+      subtotal numeric(12, 4) NOT NULL DEFAULT 0,
+      tax_amount numeric(12, 4) NOT NULL DEFAULT 0,
+      total numeric(12, 4) NOT NULL DEFAULT 0,
+      notes text,
+      journal_entry_id uuid,
+      paid_at timestamp,
+      metadata jsonb,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now(),
+      vendor_id uuid,
+      purchase_order_id uuid
+    );
+    CREATE TABLE IF NOT EXISTS account_nodes (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      type text NOT NULL,
+      subtype text NOT NULL,
+      code text NOT NULL,
+      is_active boolean NOT NULL DEFAULT true,
+      is_postable boolean NOT NULL DEFAULT true
+    );
+    CREATE TABLE IF NOT EXISTS journal_entries (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL,
+      period_id uuid,
+      entry_number text,
+      date timestamp NOT NULL DEFAULT now(),
+      description text,
+      memo text,
+      status text NOT NULL,
+      reversal_of_id uuid,
+      reversed_by_id uuid,
+      posted_at timestamp,
+      posted_by_user_id uuid,
+      source_type text,
+      source_id uuid,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS journal_entry_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      journal_entry_id uuid NOT NULL REFERENCES journal_entries(id),
+      account_id uuid NOT NULL REFERENCES account_nodes(id),
+      type text NOT NULL,
+      amount numeric(14, 4) NOT NULL,
+      currency text NOT NULL,
+      functional_amount numeric(14, 4),
+      functional_currency text,
+      exchange_rate numeric(16, 8),
+      description text,
+      sort_order int DEFAULT 0,
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_batches (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+      batch_number text NOT NULL,
+      status text NOT NULL DEFAULT 'PENDING_APPROVAL',
+      currency text NOT NULL,
+      debtor_name text NOT NULL,
+      debtor_iban text NOT NULL,
+      debtor_bic text,
+      requested_execution_date date NOT NULL,
+      item_count integer NOT NULL,
+      control_sum numeric(14, 2) NOT NULL,
+      idempotency_key text,
+      prepared_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      approved_by_user_id uuid REFERENCES users(id) ON DELETE RESTRICT,
+      approved_at timestamp,
+      approval_note text,
+      exported_by_user_id uuid REFERENCES users(id) ON DELETE RESTRICT,
+      exported_at timestamp,
+      export_sha256 text,
+      revision integer NOT NULL DEFAULT 1,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now(),
+      CONSTRAINT uq_payment_batches_company_number UNIQUE (company_id, batch_number),
+      CONSTRAINT uq_payment_batches_company_idempotency UNIQUE (company_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_batches_company_status
+      ON payment_batches (company_id, status);
+    CREATE INDEX IF NOT EXISTS idx_payment_batches_company_created
+      ON payment_batches (company_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS payment_batch_items (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      batch_id uuid NOT NULL REFERENCES payment_batches(id) ON DELETE CASCADE,
+      company_id uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
+      bill_id uuid NOT NULL REFERENCES payment_bills(id) ON DELETE RESTRICT,
+      supplier_name text NOT NULL,
+      bill_number text NOT NULL,
+      creditor_iban text NOT NULL,
+      creditor_bic text,
+      remittance_info text NOT NULL,
+      end_to_end_id text NOT NULL,
+      amount numeric(14, 2) NOT NULL,
+      currency text NOT NULL,
+      bill_open_amount_at_prep numeric(14, 2) NOT NULL,
+      created_at timestamp NOT NULL DEFAULT now(),
+      CONSTRAINT uq_payment_batch_items_batch_bill UNIQUE (batch_id, bill_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_batch_items_company_bill
+      ON payment_batch_items (company_id, bill_id);
+    CREATE TABLE IF NOT EXISTS payment_terms (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      name text,
+      name_key text,
+      note text,
+      is_active boolean NOT NULL DEFAULT true,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS payment_term_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      term_id uuid NOT NULL REFERENCES payment_terms(id) ON DELETE CASCADE,
+      sequence integer NOT NULL DEFAULT 0,
+      percent numeric(7, 4) NOT NULL,
+      days integer NOT NULL DEFAULT 0,
+      end_of_month boolean NOT NULL DEFAULT false,
+      discount_percent numeric(7, 4),
+      discount_days integer,
+      created_at timestamp NOT NULL DEFAULT now(),
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+  `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  await pg.exec(
+    "ALTER TABLE contact_partners ADD COLUMN IF NOT EXISTS vendor_payment_terms_id uuid",
+  );
+  await runMigrationFor("payment_bill_schedules");
+
+  await pg.query(
+    `INSERT INTO users (id, email) VALUES ($1, 'accountant@example.test'), ($2, 'viewer@example.test')`,
+    [accountantId, viewerId],
+  );
+  await pg.query(
+    `INSERT INTO companies (id, name, currency, country, owner_user_id) VALUES ($1, 'Plan Fixture GmbH', 'EUR', 'AT', $2)`,
+    [companyId, accountantId],
+  );
+  await pg.query(
+    `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $4), ($1, $3, $5)`,
+    [
+      companyId,
+      accountantId,
+      viewerId,
+      CompanyMemberRole.ACCOUNTANT,
+      CompanyMemberRole.VIEWER,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO company_payment_settings (company_id, bank_account_holder, bank_iban, bank_bic) VALUES ($1, 'Plan Fixture GmbH', $2, 'COBADEFFXXX')`,
+    [companyId, DEBTOR_IBAN_DE],
+  );
+  // 2 % Skonto within 10 days, net 30.
+  await pg.query(
+    `INSERT INTO payment_terms (id, company_id, name) VALUES ($1, $2, '2/10 net 30')`,
+    [termId, companyId],
+  );
+  await pg.query(
+    `INSERT INTO payment_term_lines (term_id, percent, days, discount_percent, discount_days) VALUES ($1, 100, 30, 2, 10)`,
+    [termId],
+  );
+  await pg.query(
+    `INSERT INTO contact_partners (id, company_id, name, is_vendor, vendor_payment_terms_id) VALUES ($1, $2, 'Skonto Supplies', true, $3)`,
+    [vendorId, companyId, termId],
+  );
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function insertBill(params: {
+  billNumber: string;
+  status: string;
+  total: number;
+  billDate: string;
+  dueDate?: string;
+  vendorId?: string;
+  iban?: boolean;
+}): Promise<string> {
+  const id = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, status, subtotal, tax_amount, total, vendor_id, metadata)
+     VALUES ($1, $2, $3, $4, $5::timestamp, $6::timestamp, 'EUR', $7, $8, 0, $8, $9, $10::jsonb)`,
+    [
+      id,
+      companyId,
+      params.vendorId ? "Skonto Supplies" : `Supplier ${params.billNumber}`,
+      params.billNumber,
+      params.billDate,
+      params.dueDate ?? null,
+      params.status,
+      params.total,
+      params.vendorId ?? null,
+      params.iban === false
+        ? null
+        : JSON.stringify({ creditorIban: CREDITOR_IBAN_AT }),
+    ],
+  );
+  return id;
+}
+
+describe("payment plan", () => {
+  let skontoBill = "";
+  let overdueBill = "";
+  let receivedBill = "";
+  let noIbanBill = "";
+  let laterBill = "";
+
+  it("plans each open bill on its due date or last Skonto day", async () => {
+    const { PaymentPlanRepository } = await import("./repository");
+    skontoBill = await insertBill({
+      billNumber: "B-SKONTO",
+      status: BillStatus.APPROVED,
+      total: 1000,
+      billDate: day(-2),
+      vendorId,
+    });
+    overdueBill = await insertBill({
+      billNumber: "B-OVERDUE",
+      status: BillStatus.APPROVED,
+      total: 300,
+      billDate: day(-40),
+      dueDate: day(-1),
+    });
+    receivedBill = await insertBill({
+      billNumber: "B-RECEIVED",
+      status: BillStatus.RECEIVED,
+      total: 80,
+      billDate: day(-1),
+      dueDate: day(5),
+    });
+    noIbanBill = await insertBill({
+      billNumber: "B-NOIBAN",
+      status: BillStatus.APPROVED,
+      total: 55.5,
+      billDate: day(-3),
+      dueDate: day(3),
+      iban: false,
+    });
+    laterBill = await insertBill({
+      billNumber: "B-LATER",
+      status: BillStatus.APPROVED,
+      total: 999,
+      billDate: day(-1),
+      dueDate: day(60),
+    });
+    await insertBill({
+      billNumber: "B-PAID",
+      status: BillStatus.PAID,
+      total: 10,
+      billDate: day(-5),
+      dueDate: day(2),
+    });
+
+    const forbidden = await PaymentPlanRepository.plan(
+      { companyId },
+      crypto.randomUUID(),
+      logger,
+      locale,
+    );
+    expect(forbidden.success).toBe(false);
+
+    const plan = await PaymentPlanRepository.plan(
+      { companyId },
+      viewerId,
+      logger,
+      locale,
+    );
+    expect(plan.success).toBe(true);
+    if (!plan.success) {
+      return;
+    }
+    expect(plan.data.canManage).toBe(false);
+    const byNumber = new Map(plan.data.rows.map((row) => [row.billNumber, row]));
+    expect(byNumber.has("B-PAID")).toBe(false);
+    expect(byNumber.has("B-LATER")).toBe(false);
+
+    const skonto = byNumber.get("B-SKONTO");
+    expect(skonto?.dateSource).toBe(PlanDateSource.DISCOUNT);
+    expect(skonto?.plannedDate).toBe(day(8));
+    expect(skonto?.dueDate).toBe(day(28));
+    expect(skonto?.discountAmount).toBe("20.00");
+    expect(skonto?.plannedAmount).toBe("980.00");
+    expect(skonto?.status).toBe(PlanStatus.PLANNED);
+
+    const overdue = byNumber.get("B-OVERDUE");
+    expect(overdue?.status).toBe(PlanStatus.OVERDUE);
+    expect(overdue?.dateSource).toBe(PlanDateSource.DUE_DATE);
+
+    expect(byNumber.get("B-RECEIVED")?.approved).toBe(false);
+    expect(byNumber.get("B-NOIBAN")?.hasIban).toBe(false);
+
+    const eur = plan.data.totals.find((total) => total.currency === "EUR");
+    // 980 + 300 + 80 + 55.50; Skonto still reachable 20.
+    expect(eur?.due).toBe("1415.50");
+    expect(eur?.overdue).toBe("300.00");
+    expect(eur?.discounts).toBe("20.00");
+    // The overdue bill is due today.
+    expect(
+      plan.data.days.find((entry) => entry.date === day(0))?.amount,
+    ).toBe("300.00");
+
+    const longer = await PaymentPlanRepository.plan(
+      { companyId, until: day(90) },
+      viewerId,
+      logger,
+      locale,
+    );
+    expect(
+      longer.success && longer.data.rows.some((row) => row.billId === laterBill),
+    ).toBe(true);
+  });
+
+  it("moves, part-pays, holds and resets a bill", async () => {
+    const { PaymentPlanScheduleRepository } = await import(
+      "./schedule/repository"
+    );
+    const viewer = await PaymentPlanScheduleRepository.schedule(
+      { billId: overdueBill, plannedDate: day(2) },
+      viewerId,
+      logger,
+      locale,
+    );
+    expect(viewer.success).toBe(false);
+    if (!viewer.success) {
+      expect(viewer.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+    }
+
+    const past = await PaymentPlanScheduleRepository.schedule(
+      { billId: overdueBill, plannedDate: day(-3) },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(past.success).toBe(false);
+
+    const tooMuch = await PaymentPlanScheduleRepository.schedule(
+      { billId: overdueBill, amount: 301 },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(tooMuch.success).toBe(false);
+
+    const moved = await PaymentPlanScheduleRepository.schedule(
+      { billId: overdueBill, plannedDate: day(2), amount: 120 },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(moved.success).toBe(true);
+    if (moved.success) {
+      expect(moved.data.row.plannedDate).toBe(day(2));
+      expect(moved.data.row.dateSource).toBe(PlanDateSource.MANUAL);
+      expect(moved.data.row.plannedAmount).toBe("120.00");
+      expect(moved.data.row.status).toBe(PlanStatus.PLANNED);
+    }
+
+    const held = await PaymentPlanScheduleRepository.schedule(
+      { billId: receivedBill, onHold: true, holdReason: "Wrong quantity" },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(held.success && held.data.row.status).toBe(PlanStatus.HELD);
+
+    const reset = await PaymentPlanScheduleRepository.schedule(
+      { billId: receivedBill, reset: true },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(reset.success && reset.data.row.status).toBe(PlanStatus.PLANNED);
+    const rows = await pg.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM payment_bill_schedules WHERE bill_id = $1",
+      [receivedBill],
+    );
+    expect(rows.rows[0]?.n).toBe(0);
+  });
+
+  it("releases approved planned bills into one payment batch", async () => {
+    const { PaymentPlanReleaseRepository } = await import(
+      "./release/repository"
+    );
+    const { PaymentPlanScheduleRepository } = await import(
+      "./schedule/repository"
+    );
+    const { PaymentPlanRepository } = await import("./repository");
+
+    const empty = await PaymentPlanReleaseRepository.release(
+      { companyId, payDate: day(-10) },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(empty.success).toBe(false);
+
+    const released = await PaymentPlanReleaseRepository.release(
+      { companyId, payDate: day(10) },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(released.success).toBe(true);
+    if (!released.success) {
+      return;
+    }
+    // Skonto bill (980.00) + moved part payment (120.00).
+    expect(released.data.itemCount).toBe(2);
+    expect(released.data.controlSum).toBe("1100.00");
+    expect(released.data.executionDate).toBe(day(10));
+    const reasons = new Map(
+      released.data.skipped.map((bill) => [bill.billNumber, bill.reason]),
+    );
+    expect(reasons.get("B-RECEIVED")).toBe("notApproved");
+    expect(reasons.get("B-NOIBAN")).toBe("noIban");
+
+    const items = await pg.query<{ bill_id: string; amount: string }>(
+      "SELECT bill_id, amount FROM payment_batch_items WHERE batch_id = $1 ORDER BY amount",
+      [released.data.batchId],
+    );
+    expect(items.rows).toEqual([
+      { bill_id: overdueBill, amount: "120.00" },
+      { bill_id: skontoBill, amount: "980.00" },
+    ]);
+
+    const plan = await PaymentPlanRepository.plan(
+      { companyId },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(
+      plan.success &&
+        plan.data.rows.find((row) => row.billId === skontoBill)?.status,
+    ).toBe(PlanStatus.IN_BATCH);
+
+    const locked = await PaymentPlanScheduleRepository.schedule(
+      { billId: skontoBill, plannedDate: day(20) },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(locked.success).toBe(false);
+    if (!locked.success) {
+      expect(locked.errorType).toBe(ErrorResponseTypes.CONFLICT);
+    }
+
+    // A second release finds nothing new to pay.
+    const again = await PaymentPlanReleaseRepository.release(
+      { companyId, payDate: day(10) },
+      accountantId,
+      logger,
+      locale,
+    );
+    expect(again.success).toBe(false);
+  });
+});

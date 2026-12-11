@@ -13,4 +13,140 @@ export const translations = {
       billDate: "Bill date",
     },
   },
+  tags: {
+    bills: "supplier bills",
+    paymentPlan: "payment plan",
+  },
+  plan: {
+    title: "Payment plan",
+    titleShort: "Plan",
+    description:
+      "When each open supplier bill gets paid and how much. Discounts are paid on their last day, everything else on its due date.",
+    success: "Payment plan loaded",
+    show: "Show plan",
+    release: "Create payment run",
+    batches: "Payment runs",
+    empty: "Nothing to pay",
+    emptyMessage: "No received or approved supplier bills are open.",
+    notApproved: "not approved yet",
+    change: "Change",
+    hold: "Hold",
+    unhold: "Release hold",
+  },
+  schedule: {
+    title: "Change payment",
+    titleShort: "Payment",
+    description:
+      "Move the pay date, pay only part of the bill, or hold it back. Leave a field empty to keep it.",
+    success: "Saved",
+    submit: "Save",
+  },
+  release: {
+    title: "Create payment run",
+    titleShort: "Payment run",
+    description:
+      "Puts every approved bill planned up to the pay date into one payment run. A second person approves it before the bank file can be exported.",
+    success: "Payment run created",
+    submit: "Create payment run",
+    created:
+      "{{count}} bills, {{amount}}, execution date {{date}}. It now waits for approval.",
+    openBatch: "Open payment run",
+    skippedTitle: "{{count}} bills left out",
+    reasons: {
+      held: "on hold",
+      notApproved: "not approved yet",
+      noIban: "no bank account (IBAN) on the bill",
+    },
+  },
+  fields: {
+    companyId: "Company",
+    until: "Plan until",
+    untilHint:
+      "Shows bills to pay up to this day (YYYY-MM-DD). Empty means four weeks ahead.",
+    totals: "Totals",
+    days: "Payments per day",
+    bills: "Bills",
+    billId: "Bill",
+    plannedDate: "Pay on",
+    plannedDateHint: "Day the bill should go out (YYYY-MM-DD).",
+    datePlaceholder: "2026-12-31",
+    plannedAmount: "Amount to pay",
+    plannedAmountHint: "For a part payment. Empty pays the open amount.",
+    onHold: "Hold back",
+    onHoldHint: "A held bill stays out of payment runs until you release it.",
+    holdReason: "Reason for holding",
+    note: "Note",
+    reset: "Back to automatic",
+    resetHint:
+      "Removes your changes; the plan uses the due date or discount date again.",
+    payDate: "Pay everything planned up to",
+    payDateHint:
+      "All approved bills planned on or before this day (YYYY-MM-DD).",
+    currency: "Currency",
+    currencyHint:
+      "One payment run per currency. Empty means the company currency.",
+    batchNumber: "Payment run",
+    billCount: "Bills",
+    executionDate: "Execution date",
+    skipped: "Left out",
+    due: "To pay",
+    overdue: "Of that overdue",
+    discounts: "Discounts still available",
+    amount: "Amount",
+    supplier: "Supplier",
+    billNumber: "Bill number",
+    dueDate: "Due",
+    dateSource: "Why this day",
+    status: "Status",
+  },
+  errors: {
+    validation: {
+      title: "Check your input",
+      description: "Some fields are missing or invalid.",
+    },
+    network: {
+      title: "Network error",
+      description: "The server could not be reached. Try again.",
+    },
+    unauthorized: {
+      title: "Sign in required",
+      description: "Sign in to continue.",
+    },
+    forbidden: {
+      title: "No access",
+      description:
+        "You need accountant, admin or owner rights in this company to change the payment plan.",
+    },
+    notFound: {
+      title: "Not found",
+      description: "This bill or company does not exist.",
+    },
+    server: {
+      title: "Something went wrong",
+      description: "The change was not saved. Try again.",
+    },
+    unknown: {
+      title: "Unexpected error",
+      description: "Something unexpected happened. Try again.",
+    },
+    unsavedChanges: {
+      title: "Unsaved changes",
+      description: "You have changes that are not saved yet.",
+    },
+    conflict: {
+      title: "Not possible right now",
+      description:
+        "The record changed or is in the wrong state. Reload and try again.",
+    },
+    untilInPast: "The plan end date is in the past.",
+    billNotFound: "This bill does not exist.",
+    billNotOpen:
+      "This bill is paid, voided or still a draft, so it is not in the plan.",
+    billInBatch:
+      "This bill is already in payment run {{batchNumber}}. Cancel the run to change it.",
+    dateInPast: "The pay date is in the past.",
+    amountAboveOpen: "The amount is higher than what is still open ({{open}}).",
+    nothingToPay:
+      "No approved bills in {{currency}} are planned up to {{date}}.",
+  },
 };
