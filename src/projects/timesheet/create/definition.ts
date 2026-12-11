@@ -92,7 +92,8 @@ const { POST } = createEndpoint({
         description: "fields.hours.description" as const,
         placeholder: "fields.hours.placeholder" as const,
         columns: 3,
-        schema: z.coerce.number().positive().max(24),
+        // At least 0.01 h: less rounds to 0 at the stored precision.
+        schema: z.coerce.number().min(0.01).max(24),
       }),
       description: timesheetEntryDescriptionField,
       billable: timesheetBillableField,

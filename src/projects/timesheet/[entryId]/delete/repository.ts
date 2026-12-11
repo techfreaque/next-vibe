@@ -22,7 +22,11 @@ import {
   projectsServerError,
 } from "../../../shared/access";
 import { releaseVoidedEntries } from "../../../shared/billing";
-import { canChangeEntry, refuseIfInvoiced } from "../../write";
+import {
+  canChangeEntry,
+  loadOpenProject,
+  refuseIfInvoiced,
+} from "../../write";
 import type { TimesheetDeleteResponseOutput } from "./definition";
 
 export class TimesheetDeleteRepository {
@@ -54,6 +58,16 @@ export class TimesheetDeleteRepository {
         const invoiced = await refuseIfInvoiced(tx, entry.invoiceId, locale);
         if (!invoiced.success) {
           return invoiced;
+        }
+        // Hours of a done or cancelled project stay as they were closed.
+        const open = await loadOpenProject(
+          tx,
+          member.companyId,
+          entry.projectId,
+          locale,
+        );
+        if (!open.success) {
+          return open;
         }
         await tx
           .delete(timesheetEntries)

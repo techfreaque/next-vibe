@@ -32,6 +32,7 @@ import {
   checkDailyHours,
   checkEntryRate,
   checkTask,
+  loadOpenProject,
   refuseIfInvoiced,
 } from "../../write";
 import type {
@@ -69,6 +70,16 @@ export class TimesheetUpdateRepository {
         const invoiced = await refuseIfInvoiced(tx, entry.invoiceId, locale);
         if (!invoiced.success) {
           return invoiced;
+        }
+        // Hours of a done or cancelled project stay as they were closed.
+        const open = await loadOpenProject(
+          tx,
+          member.companyId,
+          entry.projectId,
+          locale,
+        );
+        if (!open.success) {
+          return open;
         }
         const task = await checkTask(tx, entry.projectId, data.taskId, locale);
         if (!task.success) {
