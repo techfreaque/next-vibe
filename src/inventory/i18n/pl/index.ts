@@ -530,6 +530,7 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
+    shortfallCatchUp: "Korekta kosztu jednostek wydanych przed przyjęciem towaru",
     booked: "Zaksięgowano w księdze głównej",
     notBooked: "Stan magazynu zmieniony, bez księgowania",
     openChart: "Otwórz plan kont",
@@ -544,6 +545,8 @@ export const translations: typeof enTranslations = {
       reason: "Nie zaksięgowano, ponieważ",
     },
     errors: {
+      noPeriod:
+        "Żaden okres księgowy nie obejmuje tej daty. Najpierw utwórz okres, potem zaksięguj ruch magazynowy.",
       periodClosed:
         "Okres księgowy dla tej daty jest zamknięty. Otwórz go ponownie lub wybierz inną datę.",
       invalidAccount:

@@ -541,6 +541,7 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "Ajuste de custo das unidades baixadas antes da entrada do estoque",
     booked: "Lançado no razão",
     notBooked: "Estoque atualizado, nenhum lançamento contábil",
     openChart: "Abrir plano de contas",
@@ -555,6 +556,8 @@ export const translations: typeof enTranslations = {
       reason: "Não lançado porque",
     },
     errors: {
+      noPeriod:
+        "Nenhum período contábil cobre esta data. Crie o período primeiro e depois registre a movimentação de estoque.",
       periodClosed:
         "O período contábil desta data está fechado. Reabra-o ou escolha outra data.",
       invalidAccount:

@@ -533,6 +533,7 @@ export const translations: typeof enTranslations = {
     },
   },
   valuation: {
+    shortfallCatchUp: "Doúčtovanie nákladov na jednotky vydané pred príjmom tovaru",
     booked: "Zaúčtované v hlavnej knihe",
     notBooked: "Zásoba sa zmenila, nič sa nezaúčtovalo",
     openChart: "Otvoriť účtový rozvrh",
@@ -547,6 +548,8 @@ export const translations: typeof enTranslations = {
       reason: "Nezaúčtované, pretože",
     },
     errors: {
+      noPeriod:
+        "Pre tento dátum neexistuje účtovné obdobie. Najprv vytvorte obdobie, potom zaúčtujte pohyb zásob.",
       periodClosed:
         "Účtovné obdobie pre tento dátum je uzavreté. Otvorte ho znova alebo zvoľte iný dátum.",
       invalidAccount:

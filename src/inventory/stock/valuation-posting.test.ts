@@ -399,4 +399,129 @@ describe("stock valuation postings", () => {
     );
     expect(rows).toEqual([]);
   });
+
+  it("refuses a move on a date no period covers when the company keeps periods (M18)", async () => {
+    const companyD = crypto.randomUUID();
+    const warehouseD = crypto.randomUUID();
+    const productD = crypto.randomUUID();
+    await pg.query(`INSERT INTO companies (id, currency) VALUES ($1, 'EUR')`, [
+      companyD,
+    ]);
+    await pg.query(
+      `INSERT INTO company_members (company_id, user_id, role) VALUES ($1, $2, $3)`,
+      [companyD, user, CompanyMemberRole.OWNER],
+    );
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, name, code) VALUES ($1, $2, 'Main', 'D')`,
+      [warehouseD, companyD],
+    );
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id) VALUES ($1, $2, $3)`,
+      [productD, companyD, user],
+    );
+    for (const [code, type, subtype] of [
+      ["1140", AccountType.ASSET, AccountSubtype.INVENTORY],
+      ["5000", AccountType.EXPENSE, AccountSubtype.COGS],
+    ]) {
+      await pg.query(
+        `INSERT INTO account_nodes (company_id, code, type, subtype) VALUES ($1, $2, $3, $4)`,
+        [companyD, code, type, subtype],
+      );
+    }
+    // Only last century's year exists: today has no period.
+    await pg.query(
+      `INSERT INTO accounting_periods (company_id, start_date, end_date, status) VALUES ($1, '1999-01-01', '1999-12-31', $2)`,
+      [companyD, PeriodStatus.OPEN],
+    );
+    const { InventoryStockReceiveRepository } =
+      await import("./receive/repository");
+    const result = await InventoryStockReceiveRepository.receiveStock(
+      { warehouseId: warehouseD, productId: productD, quantity: 3, unitCost: 2 },
+      user,
+      logger,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+    expect(await counts(warehouseD)).toEqual({ movements: 0, entries: 0 });
+  });
+
+  it("books the cost catch-up when stock arrives over a negative level and stores the movement cost (M18)", async () => {
+    const warehouseWarn = crypto.randomUUID();
+    const productNeg = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, name, code, negative_stock_policy) VALUES ($1, $2, 'Shop', 'A-WARN', 'WARN')`,
+      [warehouseWarn, companyA],
+    );
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id) VALUES ($1, $2, $3)`,
+      [productNeg, companyA, user],
+    );
+    const { InventoryStockReceiveRepository } =
+      await import("./receive/repository");
+    const { InventoryStockIssueRepository } = await import("./issue/repository");
+    const { InventoryStockAdjustRepository } =
+      await import("./adjust/repository");
+    const at = { warehouseId: warehouseWarn, productId: productNeg };
+    expect(
+      (
+        await InventoryStockReceiveRepository.receiveStock(
+          { ...at, quantity: 1, unitCost: 10 },
+          user,
+          logger,
+        )
+      ).success,
+    ).toBe(true);
+    // 6 out of 1 on hand: -5 units left at 10.00.
+    expect(
+      (
+        await InventoryStockIssueRepository.issueStock(
+          { ...at, quantity: 6 },
+          user,
+          logger,
+        )
+      ).success,
+    ).toBe(true);
+    const received = await InventoryStockReceiveRepository.receiveStock(
+      { ...at, quantity: 10, unitCost: 20 },
+      user,
+      logger,
+    );
+    expect(received.success).toBe(true);
+    // The 5 units issued short really cost 20.00, not 10.00: 50.00 to COGS.
+    expect(
+      await entryLines(
+        received.success ? received.data.result.valuation.journalEntryId : null,
+      ),
+    ).toEqual([
+      { code: "1140", type: LineType.DEBIT, amount: 200 },
+      { code: "5000", type: LineType.CREDIT, amount: 200 },
+      { code: "5000", type: LineType.DEBIT, amount: 50 },
+      { code: "1140", type: LineType.CREDIT, amount: 50 },
+    ]);
+    // A positive adjustment without a cost keeps the average on the movement.
+    expect(
+      (
+        await InventoryStockAdjustRepository.adjustStock(
+          { ...at, quantity: 1, reason: "Found" },
+          user,
+          logger,
+        )
+      ).success,
+    ).toBe(true);
+    const { rows } = await pg.query<{ cost: number | null }>(
+      `SELECT unit_cost::float8 AS cost FROM stock_movements WHERE warehouse_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [warehouseWarn],
+    );
+    expect(rows).toEqual([{ cost: 20 }]);
+    // Ledger and stock agree: 6 units x 20.00 on hand.
+    const { rows: value } = await pg.query<{ gl: number }>(
+      `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.DEBIT}' THEN l.amount ELSE -l.amount END), 0)::float8 AS gl
+       FROM journal_entry_lines l JOIN stock_movements m ON m.journal_entry_id = l.journal_entry_id
+       WHERE m.warehouse_id = $1 AND l.account_id = $2`,
+      [warehouseWarn, inventoryA],
+    );
+    expect(value).toEqual([{ gl: 120 }]);
+  });
 });

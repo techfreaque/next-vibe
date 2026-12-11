@@ -306,6 +306,7 @@ export class OrderReceiveRepository {
           );
           const movementIds: string[] = [];
           const valuationLines: StockValuationLine[] = [];
+          let shortfallCostDifference = 0;
           for (const line of lines) {
             const quantity = requested.get(line.id);
             if (!quantity) {
@@ -348,6 +349,7 @@ export class OrderReceiveRepository {
                 return tx.rollback();
               }
               movementIds.push(movement.data.movementId);
+              shortfallCostDifference += movement.data.shortfallCostDifference;
               valuationLines.push({
                 amount: movementValue(quantity, unitCost),
                 description: `${po.poNumber}: ${line.description}`,
@@ -369,6 +371,7 @@ export class OrderReceiveRepository {
               lines: valuationLines,
               counterSubtype: AccountSubtype.GOODS_RECEIVED_NOT_INVOICED,
               movementIds,
+              shortfallCostDifference,
             });
             if (!posted.success) {
               failure = posted;

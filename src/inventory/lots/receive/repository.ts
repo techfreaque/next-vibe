@@ -268,6 +268,7 @@ export class InventoryLotReceiveRepository {
             counterAccountId: data.counterAccountId,
             counterSubtype: AccountSubtype.COGS,
             movementIds: [stockMove.data.movementId],
+            shortfallCostDifference: stockMove.data.shortfallCostDifference,
           });
           if (!valuation.success) {
             rollbackFailure = valuation;

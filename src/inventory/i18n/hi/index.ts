@@ -523,6 +523,7 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "स्टॉक आने से पहले निकाली गई इकाइयों की लागत का समायोजन",
     booked: "लेजर में दर्ज हो गया",
     notBooked: "स्टॉक बदला, लेजर में कुछ दर्ज नहीं हुआ",
     openChart: "खातों का चार्ट खोलें",
@@ -537,6 +538,8 @@ export const translations: typeof enTranslations = {
       reason: "दर्ज नहीं हुआ क्योंकि",
     },
     errors: {
+      noPeriod:
+        "इस तारीख के लिए कोई लेखा अवधि नहीं है। पहले अवधि बनाएं, फिर स्टॉक मूवमेंट दर्ज करें।",
       periodClosed: "इस तारीख की लेखा अवधि बंद है। उसे फिर खोलें या दूसरी तारीख चुनें।",
       invalidAccount: "प्रति खाता इस कंपनी का नहीं है या उसमें एंट्री नहीं हो सकती।",
       postingFailed: "इन्वेंटरी मूल्य दर्ज नहीं हो सका। कुछ भी सेव नहीं हुआ।",

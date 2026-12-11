@@ -525,6 +525,7 @@ export const translations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "Cost catch-up for units issued before stock arrived",
     booked: "Booked to the ledger",
     notBooked: "Stock moved, nothing booked to the ledger",
     openChart: "Open chart of accounts",
@@ -539,6 +540,8 @@ export const translations = {
       reason: "Not booked because",
     },
     errors: {
+      noPeriod:
+        "No accounting period covers this date. Create the period first, then move the stock.",
       periodClosed:
         "The accounting period for this date is closed. Reopen it or pick another date.",
       invalidAccount:

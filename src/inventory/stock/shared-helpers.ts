@@ -55,6 +55,13 @@ export async function applyStockMovement(
     quantityAvailable: number;
     unitCost: number | null;
     negativeStockWarning: boolean;
+    /**
+     * Stock in over a negative level: the units issued short left Inventory
+     * at the old average cost; this is what they really cost on top
+     * (positive) or less (negative), functional currency, cents. Book it
+     * Dr COGS / Cr Inventory, or the ledger drifts from the stock value.
+     */
+    shortfallCostDifference: number;
   }>
 > {
   if (!tx) {
@@ -157,8 +164,25 @@ export async function applyStockMovement(
       ? sql`case when ${stockLevels.unitCost} is null or ${stockLevels.quantityOnHand} <= 0 then ${unitCost}::numeric
       else (${stockLevels.quantityOnHand} * ${stockLevels.unitCost} + ${quantity}::numeric * ${unitCost}::numeric) / (${stockLevels.quantityOnHand} + ${quantity}::numeric) end`
       : stockLevels.unitCost;
+  // The cost the movement is valued at: the moving average for stock out
+  // and for stock in without a cost of its own.
   const movementUnitCost =
-    quantity < 0 ? (level?.unitCost ?? null) : (unitCost ?? null);
+    quantity < 0 || unitCost === undefined
+      ? (level?.unitCost ?? null)
+      : unitCost;
+  const shortUnits =
+    quantity > 0 && level
+      ? Math.min(quantityUnits, Math.max(0, -Math.round(level.onHand * 10_000)))
+      : 0;
+  const shortfallCostDifference =
+    shortUnits > 0 && movementUnitCost !== null
+      ? Math.round(
+          ((shortUnits / 10_000) *
+            (movementUnitCost - (level?.unitCost ?? 0)) *
+            10_000) /
+            100,
+        ) / 100
+      : 0;
   const [saved] = await tx
     .insert(stockLevels)
     .values({ warehouseId, productId, quantityOnHand: quantity, unitCost })
@@ -194,6 +218,7 @@ export async function applyStockMovement(
     ...saved,
     unitCost: movementUnitCost ?? saved.unitCost,
     negativeStockWarning,
+    shortfallCostDifference,
     quantityAvailable:
       (Math.round(saved.quantityOnHand * 10_000) -
         Math.round(saved.quantityReserved * 10_000)) /

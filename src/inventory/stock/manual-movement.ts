@@ -102,6 +102,7 @@ export async function recordValuedStockMovement(opts: {
               counterAccountId: opts.counterAccountId,
               counterSubtype: AccountSubtype.COGS,
               movementIds: [movement.data.movementId],
+              shortfallCostDifference: movement.data.shortfallCostDifference,
             });
       if (!valuation.success) {
         failure = valuation;

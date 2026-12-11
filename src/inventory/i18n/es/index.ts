@@ -541,6 +541,7 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "Ajuste de coste de unidades entregadas antes de la entrada de stock",
     booked: "Contabilizado en el libro mayor",
     notBooked: "Existencias actualizadas, sin asiento contable",
     openChart: "Abrir plan de cuentas",
@@ -555,6 +556,8 @@ export const translations: typeof enTranslations = {
       reason: "No contabilizado porque",
     },
     errors: {
+      noPeriod:
+        "Ningún periodo contable cubre esta fecha. Crea primero el periodo y luego registra el movimiento de stock.",
       periodClosed:
         "El periodo contable de esta fecha está cerrado. Reábrelo o elige otra fecha.",
       invalidAccount:

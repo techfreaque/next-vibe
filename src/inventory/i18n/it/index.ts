@@ -535,6 +535,7 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "Rettifica del costo delle unità scaricate prima dell'arrivo della merce",
     booked: "Registrato in contabilità generale",
     notBooked: "Giacenza aggiornata, nessuna registrazione contabile",
     openChart: "Apri il piano dei conti",
@@ -549,6 +550,8 @@ export const translations: typeof enTranslations = {
       reason: "Non registrato perché",
     },
     errors: {
+      noPeriod:
+        "Nessun periodo contabile copre questa data. Crea prima il periodo, poi registra il movimento di magazzino.",
       periodClosed:
         "Il periodo contabile di questa data è chiuso. Riaprilo o scegli un'altra data.",
       invalidAccount:

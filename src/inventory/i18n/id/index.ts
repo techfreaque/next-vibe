@@ -537,6 +537,7 @@ export const translations: typeof enTranslations = {
 
   // Stock adjust
   valuation: {
+    shortfallCatchUp: "Penyesuaian biaya unit yang dikeluarkan sebelum stok masuk",
     booked: "Sudah dijurnal ke buku besar",
     notBooked: "Stok berubah, tidak ada jurnal",
     openChart: "Buka bagan akun",
@@ -551,6 +552,8 @@ export const translations: typeof enTranslations = {
       reason: "Tidak dijurnal karena",
     },
     errors: {
+      noPeriod:
+        "Tidak ada periode akuntansi untuk tanggal ini. Buat periodenya dulu, lalu catat pergerakan stok.",
       periodClosed:
         "Periode akuntansi untuk tanggal ini sudah ditutup. Buka kembali atau pilih tanggal lain.",
       invalidAccount:

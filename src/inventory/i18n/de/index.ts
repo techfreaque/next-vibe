@@ -535,6 +535,7 @@ export const translations: typeof enTranslations = {
   },
 
   valuation: {
+    shortfallCatchUp: "Kostennachbuchung für Einheiten, die vor dem Wareneingang ausgegeben wurden",
     booked: "Im Hauptbuch gebucht",
     notBooked: "Bestand bewegt, keine Buchung im Hauptbuch",
     openChart: "Kontenplan öffnen",
@@ -549,6 +550,8 @@ export const translations: typeof enTranslations = {
       reason: "Nicht gebucht, weil",
     },
     errors: {
+      noPeriod:
+        "Für dieses Datum gibt es keine Buchungsperiode. Legen Sie zuerst die Periode an und buchen Sie dann die Lagerbewegung.",
       periodClosed:
         "Die Buchungsperiode für dieses Datum ist abgeschlossen. Öffnen Sie sie wieder oder wählen Sie ein anderes Datum.",
       invalidAccount:

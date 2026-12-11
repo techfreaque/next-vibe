@@ -9,8 +9,10 @@
  *
  * Amounts are in the company's functional currency, rounded to cents per line.
  * Companies without an Inventory or counter account, or without any accounting
- * period for the date, move stock without a booking and get a skip reason back.
- * A closed or locked period refuses the whole operation (CONFLICT).
+ * period at all, move stock without a booking and get a skip reason back.
+ * A closed or locked period, or a date no period covers in a company that
+ * keeps periods, refuses the whole operation (CONFLICT): the move would
+ * otherwise change stock value without ever reaching the ledger.
  */
 
 import "server-only";
@@ -169,13 +171,14 @@ export async function isPostableCompanyAccount(
 
 /**
  * "open" when an open period covers the date, "closed" when only a closed or
- * locked period does, "none" when the company has no period for the date.
+ * locked period does, "missing" when the company keeps periods but none
+ * covers the date, "none" when the company has no period at all.
  */
 export async function valuationPeriodState(
   tx: LedgerTransaction,
   companyId: string,
   date: Date,
-): Promise<"open" | "closed" | "none"> {
+): Promise<"open" | "closed" | "missing" | "none"> {
   if (await findOpenPeriod(tx, companyId, date)) {
     return "open";
   }
@@ -190,7 +193,15 @@ export async function valuationPeriodState(
       ),
     )
     .limit(1);
-  return period ? "closed" : "none";
+  if (period) {
+    return "closed";
+  }
+  const [anyPeriod] = await tx
+    .select({ id: accountingPeriods.id })
+    .from(accountingPeriods)
+    .where(eq(accountingPeriods.companyId, companyId))
+    .limit(1);
+  return anyPeriod ? "missing" : "none";
 }
 
 export interface StockValuationLine {
@@ -217,6 +228,11 @@ export interface StockValuationParams {
   counterSubtype: SubtypeValue;
   /** Stock movements to link to the posted entry. */
   movementIds: string[];
+  /**
+   * Stock in over negative stock: cost difference of the units issued short
+   * (see applyStockMovement). Positive: Dr COGS / Cr Inventory.
+   */
+  shortfallCostDifference?: number;
 }
 
 /**
@@ -289,6 +305,12 @@ export async function postStockValuation(
       errorType: ErrorResponseTypes.CONFLICT,
     });
   }
+  if (periodState === "missing") {
+    return fail({
+      message: t("valuation.errors.noPeriod"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
   if (periodState === "none") {
     return success(skippedValuation(ValuationSkipReason.NO_OPEN_PERIOD));
   }
@@ -318,6 +340,35 @@ export async function postStockValuation(
     currency: functionalCurrency,
     description: params.description,
   };
+  const catchUp = roundMoney(params.shortfallCostDifference ?? 0);
+  const catchUpLines: AutoPostLine[] = [];
+  if (catchUp !== 0) {
+    const cogsAccountId =
+      (await findPostableAccountBySubtype(
+        tx,
+        params.companyId,
+        AccountSubtype.COGS,
+      )) ?? counterAccountId;
+    const description = t("valuation.shortfallCatchUp");
+    catchUpLines.push(
+      {
+        subtype: AccountSubtype.COGS,
+        accountNodeId: cogsAccountId,
+        type: catchUp > 0 ? LineType.DEBIT : LineType.CREDIT,
+        amount: Math.abs(catchUp),
+        currency: functionalCurrency,
+        description,
+      },
+      {
+        subtype: AccountSubtype.INVENTORY,
+        accountNodeId: inventoryAccountId,
+        type: catchUp > 0 ? LineType.CREDIT : LineType.DEBIT,
+        amount: Math.abs(catchUp),
+        currency: functionalCurrency,
+        description,
+      },
+    );
+  }
   const journalEntryId = await postJournalEntry(
     {
       companyId: params.companyId,
@@ -327,10 +378,12 @@ export async function postStockValuation(
       sourceId: params.sourceId,
       postedByUserId: params.userId,
       logger: params.logger,
-      lines:
-        params.direction === "IN"
+      lines: [
+        ...(params.direction === "IN"
           ? [...inventoryLines, counterLine]
-          : [counterLine, ...inventoryLines],
+          : [counterLine, ...inventoryLines]),
+        ...catchUpLines,
+      ],
     },
     tx,
   );
