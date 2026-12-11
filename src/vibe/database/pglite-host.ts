@@ -35,7 +35,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { setInterval } from "node:timers";
 
 import { z } from "zod";
 
@@ -152,7 +151,7 @@ export function startHostHeartbeat(
   };
   beat();
   const timer = setInterval(beat, PGLITE_HEARTBEAT_INTERVAL_MS);
-  timer.unref();
+  allowProcessExit(timer);
   const stop = (): void => {
     clearInterval(timer);
     clearHostHeartbeat(stateDir);
@@ -327,4 +326,15 @@ export async function reclaimFromNonPreferredHost(
   }
   clearHostHeartbeat(stateDir, pid);
   return { action: "stopped-stalled-host", pid, staleMs: diagnosis.staleMs };
+}
+
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setInterval overload the active
+ * lib picked).
+ */
+function allowProcessExit(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
 }

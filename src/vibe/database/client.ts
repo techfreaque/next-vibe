@@ -8,7 +8,6 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join, resolve as resolvePath } from "node:path";
-import { setInterval } from "node:timers";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -532,7 +531,7 @@ function schedulePgliteAnalyze(engine: PGlite): void {
     () => void analyze(),
     PGLITE_ANALYZE_INTERVAL_MS,
   );
-  globalThis.__vibePgliteAnalyzeTimer.unref();
+  allowProcessExit(globalThis.__vibePgliteAnalyzeTimer);
 }
 
 async function ensurePgliteOwner(
@@ -1002,4 +1001,15 @@ export function wrapPgliteQueryFix(raw: PGlite): PGlite {
   });
   pgliteQueryFixCache.set(raw, wrapped);
   return wrapped;
+}
+
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setInterval overload the active
+ * lib picked).
+ */
+function allowProcessExit(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
 }
