@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Support-Ticket als gelöst markieren",
+    titleShort: "Als gelöst markieren",
+    description:
+      "Bestätigen Sie, dass eines Ihrer Support-Tickets gelöst ist. Es wird als gelöst geschlossen; eine neue Nachricht öffnet es wieder.",
+    response: {
+      success: "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht öffnen Sie es jederzeit wieder.",
+    },
+    success: {
+      title: "Ticket gelöst",
+      description: "Schön, dass es funktioniert. Das Ticket ist als gelöst geschlossen.",
+    },
+  },
+
+  autoResolve: {
+    title: "Ruhende Support-Tickets automatisch lösen",
+    titleShort: "Tickets automatisch lösen",
+    description:
+      "Setzt Tickets, die seit 7 Tagen ohne Antwort auf den Kunden warten, auf gelöst. Schreibt der Kunde später, öffnet sich das Ticket wieder. Läuft täglich.",
+    dryRun: {
+      label: "Probelauf",
+      description: "Nur fällige Tickets zählen, nichts ändern.",
+    },
+    resolved: "Gelöst",
+    due: "Fällig",
+    success: {
+      title: "Durchlauf beendet",
+      description: "Ruhende Tickets sind auf gelöst gesetzt.",
+    },
+    taskName: "Support-Tickets: automatisch lösen",
+    taskDescription:
+      "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
+  },
+
   admin: {
     list: {
       title: "Support-Warteschlange",
@@ -250,6 +284,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Wartet auf Ihre Antwort",
     waitingHint:
       "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
+    markSolved: "Problem gelöst",
+    autoResolveHint: "Kommt binnen {{days}} Tagen keine Antwort, schließen wir es als gelöst.",
     backToList: "Alle Tickets",
     openedOn: "Eröffnet am {{date}}",
     send: "Senden",

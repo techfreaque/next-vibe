@@ -11,6 +11,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
+import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Send } from "next-vibe/ui/components/icons/Send";
 import { Li } from "next-vibe/ui/components/li";
@@ -36,12 +37,16 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { type JSX, type ReactNode, useState } from "react";
 
 import { ContactStatus } from "../../enum";
-import { TICKET_MESSAGE_MAX_CHARS } from "../constants";
+import {
+  TICKET_AUTO_RESOLVE_DAYS,
+  TICKET_MESSAGE_MAX_CHARS,
+} from "../constants";
 import { TicketAuthorType } from "../enum";
 import type { SupportTicketsT } from "../i18n";
 import type definitions from "./definition";
 import type { SupportTicketMessage } from "./definition";
 import replyDefinitions from "./reply/definition";
+import resolveDefinitions from "./resolve/definition";
 
 type TicketStatusValue = (typeof ContactStatus)[keyof typeof ContactStatus];
 type AuthorValue = (typeof TicketAuthorType)[keyof typeof TicketAuthorType];
@@ -262,6 +267,8 @@ export function SupportTicketDetailWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const read = useWidgetEndpointMutations()?.read;
+  const [resolving, setResolving] = useState(false);
+  const [resolveError, setResolveError] = useState<string | null>(null);
 
   if (!value) {
     return (
@@ -293,6 +300,25 @@ export function SupportTicketDetailWidget(): JSX.Element {
     }
     await read?.refetch();
     return null;
+  };
+
+  const markSolved = async (): Promise<void> => {
+    setResolving(true);
+    setResolveError(null);
+    const response = await apiClient.mutate(
+      resolveDefinitions.POST,
+      logger,
+      user,
+      undefined,
+      { ticketId: ticket.id },
+      locale,
+    );
+    setResolving(false);
+    if (!response.success) {
+      setResolveError(response.message);
+      return;
+    }
+    await read?.refetch();
   };
 
   if (isCli) {
@@ -347,7 +373,8 @@ export function SupportTicketDetailWidget(): JSX.Element {
         </Div>
         {ticket.status === ContactStatus.WAITING_FOR_USER && (
           <Div className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-3 text-sm">
-            {t("widget.waitingHint")}
+            {t("widget.waitingHint")}{" "}
+            {t("widget.autoResolveHint", { days: TICKET_AUTO_RESOLVE_DAYS })}
           </Div>
         )}
       </Div>
@@ -360,7 +387,34 @@ export function SupportTicketDetailWidget(): JSX.Element {
           sendLabel={t("widget.send")}
           hint={finished ? t("widget.reopenHint") : t("widget.replyHint")}
           onSend={sendReply}
+          extra={
+            finished ? undefined : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void markSolved()}
+                disabled={resolving}
+                className="gap-1.5"
+              >
+                {resolving ? (
+                  <Loader2
+                    className="size-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckCircle className="size-3.5" aria-hidden="true" />
+                )}
+                {t("widget.markSolved")}
+              </Button>
+            )
+          }
         />
+      )}
+      {resolveError && (
+        <Span role="alert" className="text-sm text-destructive">
+          {resolveError}
+        </Span>
       )}
     </WidgetShell>
   );

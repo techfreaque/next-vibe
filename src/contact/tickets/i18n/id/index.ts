@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Tandai tiket dukungan sudah beres",
+    titleShort: "Tandai beres",
+    description:
+      "Konfirmasi bahwa salah satu tiket dukungan Anda sudah beres. Statusnya jadi selesai; kirim pesan lagi untuk membukanya kembali.",
+    response: {
+      success: "Tiket {{ticketRef}} sudah selesai. Tulis lagi kapan saja untuk membukanya kembali.",
+    },
+    success: {
+      title: "Tiket selesai",
+      description: "Senang semuanya sudah jalan. Tiket ditutup sebagai selesai.",
+    },
+  },
+
+  autoResolve: {
+    title: "Selesaikan otomatis tiket tanpa balasan",
+    titleShort: "Selesaikan tiket otomatis",
+    description:
+      "Menandai selesai tiket yang menunggu pelanggan dan sudah 7 hari tanpa balasan. Jika pelanggan menulis lagi, tiket terbuka kembali. Berjalan setiap hari.",
+    dryRun: {
+      label: "Uji coba",
+      description: "Hanya hitung tiket yang jatuh tempo, tanpa mengubah apa pun.",
+    },
+    resolved: "Diselesaikan",
+    due: "Jatuh tempo",
+    success: {
+      title: "Pemeriksaan selesai",
+      description: "Tiket tanpa balasan sudah diselesaikan.",
+    },
+    taskName: "Tiket dukungan: selesaikan otomatis",
+    taskDescription:
+      "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
+  },
+
   admin: {
     list: {
       title: "Antrean dukungan",
@@ -249,6 +283,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Menunggu balasan Anda",
     waitingHint:
       "Tim dukungan sudah menjawab. Kalau masalahnya belum beres, balas di bawah dan tiket akan terbuka lagi.",
+    markSolved: "Sudah beres",
+    autoResolveHint: "Tanpa balasan dalam {{days}} hari, tiket ditutup sebagai selesai.",
     backToList: "Semua tiket",
     openedOn: "Dibuka {{date}}",
     send: "Kirim",

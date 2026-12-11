@@ -13,6 +13,16 @@ export const SUPPORT_TICKET_ADMIN_UPDATE_ALIAS =
   "support-ticket-admin-update" as const;
 export const SUPPORT_TICKET_ADMIN_REPLY_ALIAS =
   "support-ticket-admin-reply" as const;
+export const SUPPORT_TICKET_RESOLVE_ALIAS = "support-ticket-resolve" as const;
+export const SUPPORT_TICKETS_AUTO_RESOLVE_ALIAS =
+  "support-tickets-auto-resolve" as const;
+export const SUPPORT_TICKETS_AUTO_RESOLVE_TASK_ID =
+  "support-tickets-auto-resolve" as const;
+
+/** A ticket waiting for the customer this many days without an answer is resolved. */
+export const TICKET_AUTO_RESOLVE_DAYS = 7;
+/** Tickets resolved per UPDATE statement in the auto-resolve sweep. */
+export const TICKET_AUTO_RESOLVE_BATCH = 500;
 
 /** Longest message body a ticket accepts (user or support). */
 export const TICKET_MESSAGE_MAX_CHARS = 20_000;

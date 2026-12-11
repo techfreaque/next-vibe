@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Oznacz zgłoszenie jako rozwiązane",
+    titleShort: "Oznacz jako rozwiązane",
+    description:
+      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
+    response: {
+      success: "Zgłoszenie {{ticketRef}} jest rozwiązane. Napisz w nim w dowolnej chwili, a otworzy się ponownie.",
+    },
+    success: {
+      title: "Zgłoszenie rozwiązane",
+      description: "Super, że działa. Zgłoszenie jest zamknięte jako rozwiązane.",
+    },
+  },
+
+  autoResolve: {
+    title: "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
+    titleShort: "Autozamykanie zgłoszeń",
+    description:
+      "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+    dryRun: {
+      label: "Próba",
+      description: "Tylko policz zaległe zgłoszenia, niczego nie zmieniaj.",
+    },
+    resolved: "Rozwiązane",
+    due: "Do zamknięcia",
+    success: {
+      title: "Przegląd zakończony",
+      description: "Zgłoszenia bez odpowiedzi są rozwiązane.",
+    },
+    taskName: "Zgłoszenia: automatyczne rozwiązywanie",
+    taskDescription:
+      "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
+  },
+
   admin: {
     list: {
       title: "Kolejka supportu",
@@ -248,6 +282,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Czeka na twoją odpowiedź",
     waitingHint:
       "Support odpowiedział. Jeśli problem nie jest rozwiązany, odpisz poniżej, a zgłoszenie otworzy się ponownie.",
+    markSolved: "Rozwiązane",
+    autoResolveHint: "Bez odpowiedzi w ciągu {{days}} dni zamkniemy je jako rozwiązane.",
     backToList: "Wszystkie zgłoszenia",
     openedOn: "Otwarte {{date}}",
     send: "Wyślij",

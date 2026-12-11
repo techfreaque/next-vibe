@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Marcar chamado de suporte como resolvido",
+    titleShort: "Marcar como resolvido",
+    description:
+      "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
+    response: {
+      success: "O chamado {{ticketRef}} está resolvido. Escreva nele quando quiser para reabrir.",
+    },
+    success: {
+      title: "Chamado resolvido",
+      description: "Que bom que funcionou. O chamado foi encerrado como resolvido.",
+    },
+  },
+
+  autoResolve: {
+    title: "Resolver automaticamente chamados sem resposta",
+    titleShort: "Resolver chamados automaticamente",
+    description:
+      "Marca como resolvidos os chamados que aguardam o cliente há 7 dias sem resposta. Se o cliente escrever depois, o chamado é reaberto. Roda todo dia.",
+    dryRun: {
+      label: "Simulação",
+      description: "Só conta os chamados pendentes, sem alterar nada.",
+    },
+    resolved: "Resolvidos",
+    due: "Pendentes",
+    success: {
+      title: "Varredura concluída",
+      description: "Os chamados sem resposta foram resolvidos.",
+    },
+    taskName: "Chamados de suporte: resolução automática",
+    taskDescription:
+      "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
+  },
+
   admin: {
     list: {
       title: "Fila de suporte",
@@ -249,6 +283,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Aguardando sua resposta",
     waitingHint:
       "O suporte respondeu. Se ainda não resolveu, responda abaixo e o chamado é reaberto.",
+    markSolved: "Já resolveu",
+    autoResolveHint: "Sem resposta em {{days}} dias, o chamado é encerrado como resolvido.",
     backToList: "Todos os chamados",
     openedOn: "Aberto em {{date}}",
     send: "Enviar",

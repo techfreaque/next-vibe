@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Marcar un ticket de soporte como resuelto",
+    titleShort: "Marcar como resuelto",
+    description:
+      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
+    response: {
+      success: "El ticket {{ticketRef}} está resuelto. Escribe en él cuando quieras y se vuelve a abrir.",
+    },
+    success: {
+      title: "Ticket resuelto",
+      description: "Nos alegra que funcione. El ticket queda cerrado como resuelto.",
+    },
+  },
+
+  autoResolve: {
+    title: "Resolver solos los tickets sin respuesta",
+    titleShort: "Autorresolver tickets",
+    description:
+      "Marca como resueltos los tickets que esperan al cliente y llevan 7 días sin respuesta. Si el cliente escribe después, se vuelven a abrir. Se ejecuta a diario.",
+    dryRun: {
+      label: "Simulación",
+      description: "Solo cuenta los tickets pendientes, sin cambiar nada.",
+    },
+    resolved: "Resueltos",
+    due: "Pendientes",
+    success: {
+      title: "Revisión terminada",
+      description: "Los tickets sin respuesta están resueltos.",
+    },
+    taskName: "Tickets de soporte: resolución automática",
+    taskDescription:
+      "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
+  },
+
   admin: {
     list: {
       title: "Cola de soporte",
@@ -250,6 +284,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Esperando tu respuesta",
     waitingHint:
       "Soporte ya respondió. Si aún no está resuelto, responde abajo y el ticket se vuelve a abrir.",
+    markSolved: "Ya está resuelto",
+    autoResolveHint: "Si no respondes en {{days}} días, se cierra como resuelto.",
     backToList: "Todos los tickets",
     openedOn: "Abierto el {{date}}",
     send: "Enviar",

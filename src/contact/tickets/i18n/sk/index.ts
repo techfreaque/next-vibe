@@ -139,6 +139,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Označiť tiket podpory ako vyriešený",
+    titleShort: "Označiť ako vyriešený",
+    description:
+      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
+    response: {
+      success: "Tiket {{ticketRef}} je vyriešený. Kedykoľvek doň napíšte a znova sa otvorí.",
+    },
+    success: {
+      title: "Tiket vyriešený",
+      description: "Teší nás, že to funguje. Tiket je uzavretý ako vyriešený.",
+    },
+  },
+
+  autoResolve: {
+    title: "Automaticky vyriešiť tikety bez odpovede",
+    titleShort: "Automatické riešenie tiketov",
+    description:
+      "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+    dryRun: {
+      label: "Skúšobný beh",
+      description: "Iba spočíta tikety na vyriešenie, nič nemení.",
+    },
+    resolved: "Vyriešené",
+    due: "Na vyriešenie",
+    success: {
+      title: "Kontrola dokončená",
+      description: "Tikety bez odpovede sú vyriešené.",
+    },
+    taskName: "Tikety podpory: automatické riešenie",
+    taskDescription:
+      "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
+  },
+
   admin: {
     list: {
       title: "Fronta podpory",
@@ -248,6 +282,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "Čaká sa na vašu odpoveď",
     waitingHint:
       "Podpora odpovedala. Ak to ešte nie je vyriešené, odpovedzte nižšie a tiket sa znova otvorí.",
+    markSolved: "Je to vyriešené",
+    autoResolveHint: "Ak do {{days}} dní neodpoviete, uzavrieme ho ako vyriešený.",
     backToList: "Všetky tikety",
     openedOn: "Otvorené {{date}}",
     send: "Odoslať",

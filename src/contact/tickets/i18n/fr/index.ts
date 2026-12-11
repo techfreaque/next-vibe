@@ -140,6 +140,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Marquer un ticket de support comme résolu",
+    titleShort: "Marquer comme résolu",
+    description:
+      "Confirmez qu'un de vos tickets de support est réglé. Il passe en résolu ; un nouveau message le rouvre.",
+    response: {
+      success: "Le ticket {{ticketRef}} est résolu. Écrivez-y à tout moment pour le rouvrir.",
+    },
+    success: {
+      title: "Ticket résolu",
+      description: "Ravis que ça fonctionne. Le ticket est clôturé comme résolu.",
+    },
+  },
+
+  autoResolve: {
+    title: "Résoudre d'office les tickets sans réponse",
+    titleShort: "Résolution auto des tickets",
+    description:
+      "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+    dryRun: {
+      label: "Simulation",
+      description: "Compter seulement les tickets concernés, sans rien modifier.",
+    },
+    resolved: "Résolus",
+    due: "Concernés",
+    success: {
+      title: "Passage terminé",
+      description: "Les tickets sans réponse sont résolus.",
+    },
+    taskName: "Tickets de support : résolution automatique",
+    taskDescription:
+      "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
+  },
+
   admin: {
     list: {
       title: "File du support",
@@ -250,6 +284,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "En attente de votre réponse",
     waitingHint:
       "Le support a répondu. Si le problème n'est pas encore réglé, répondez ci-dessous et le ticket sera rouvert.",
+    markSolved: "C'est réglé",
+    autoResolveHint: "Sans réponse sous {{days}} jours, il sera clôturé comme résolu.",
     backToList: "Tous les tickets",
     openedOn: "Ouvert le {{date}}",
     send: "Envoyer",

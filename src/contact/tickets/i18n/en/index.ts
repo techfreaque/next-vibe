@@ -137,6 +137,40 @@ export const translations = {
     },
   },
 
+  resolve: {
+    title: "Mark a support ticket as solved",
+    titleShort: "Mark solved",
+    description:
+      "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
+    response: {
+      success: "Ticket {{ticketRef}} is resolved. Write on it any time to open it again.",
+    },
+    success: {
+      title: "Ticket resolved",
+      description: "Glad it works. The ticket is closed as resolved.",
+    },
+  },
+
+  autoResolve: {
+    title: "Auto-resolve quiet support tickets",
+    titleShort: "Auto-resolve tickets",
+    description:
+      "Resolves tickets that wait for the customer and got no answer for 7 days. A later customer message opens them again. Runs daily.",
+    dryRun: {
+      label: "Dry run",
+      description: "Only count the tickets that are due. Change nothing.",
+    },
+    resolved: "Resolved",
+    due: "Due",
+    success: {
+      title: "Sweep finished",
+      description: "Quiet tickets are resolved.",
+    },
+    taskName: "Support tickets: auto-resolve",
+    taskDescription:
+      "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
+  },
+
   admin: {
     list: {
       title: "Support queue",
@@ -245,6 +279,8 @@ export const translations = {
     waitingForYou: "Waiting for your reply",
     waitingHint:
       "Support answered. If it is not solved yet, reply below and the ticket opens again.",
+    markSolved: "It's solved",
+    autoResolveHint: "No reply within {{days}} days closes it as resolved.",
     backToList: "All tickets",
     openedOn: "Opened {{date}}",
     send: "Send",

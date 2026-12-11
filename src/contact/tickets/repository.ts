@@ -17,6 +17,7 @@ import {
   eq,
   ilike,
   inArray,
+  lt,
   ne,
   or,
   type SQL,
@@ -50,6 +51,7 @@ import type {
   SupportTicketReplyRequestOutput,
   SupportTicketReplyResponseOutput,
 } from "./[ticketId]/reply/definition";
+import type { SupportTicketResolveResponseOutput } from "./[ticketId]/resolve/definition";
 import type {
   SupportTicketAdminResponseOutput,
   SupportTicketAdminUpdateRequestOutput,
@@ -63,10 +65,16 @@ import type {
   SupportTicketsAdminListRequestOutput,
   SupportTicketsAdminListResponseOutput,
 } from "./admin/list/definition";
+import type {
+  SupportTicketsAutoResolveRequestOutput,
+  SupportTicketsAutoResolveResponseOutput,
+} from "./auto-resolve/definition";
 import {
   formatTicketRef,
   parseTicketRef,
   parseTicketSubjectTag,
+  TICKET_AUTO_RESOLVE_BATCH,
+  TICKET_AUTO_RESOLVE_DAYS,
   TICKET_PREVIEW_CHARS,
 } from "./constants";
 import { contactTicketMessages } from "./db";
@@ -489,6 +497,114 @@ export class SupportTicketRepository {
       });
     } catch (error) {
       return dbFailure(t, logger, "customer reply", parseError(error));
+    }
+  }
+
+  /**
+   * The customer confirms the ticket is solved: it becomes resolved. Already
+   * resolved or closed tickets stay as they are. A later message reopens it.
+   */
+  static async resolveOwn(
+    urlPathParams: SupportTicketDetailUrlParams,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketResolveResponseOutput>> {
+    const match = ticketMatch(urlPathParams.ticketId);
+    if (!match) {
+      return notFound(t, urlPathParams.ticketId);
+    }
+    try {
+      const [contact] = await db
+        .select({
+          id: contacts.id,
+          status: contacts.status,
+          ticketNumber: contacts.ticketNumber,
+        })
+        .from(contacts)
+        .where(and(match, ownerMatch(user)))
+        .limit(1);
+      if (!contact) {
+        return notFound(t, urlPathParams.ticketId);
+      }
+      const ticketRef = formatTicketRef(contact.ticketNumber);
+      const finished =
+        contact.status === ContactStatus.RESOLVED ||
+        contact.status === ContactStatus.CLOSED;
+      if (!finished) {
+        const now = new Date();
+        await db
+          .update(contacts)
+          .set({
+            status: ContactStatus.RESOLVED,
+            lastActivityAt: now,
+            updatedAt: now,
+          })
+          .where(eq(contacts.id, contact.id));
+        logger.info("Support ticket: customer confirmed solved", {
+          ticketRef,
+          previousStatus: contact.status,
+        });
+      }
+      return success({
+        success: t("resolve.response.success", { ticketRef }),
+        ticketRef,
+        ticketStatus: finished ? contact.status : ContactStatus.RESOLVED,
+      });
+    } catch (error) {
+      return dbFailure(t, logger, "customer resolve", parseError(error));
+    }
+  }
+
+  /**
+   * Resolves tickets waiting for the customer with no activity for
+   * TICKET_AUTO_RESOLVE_DAYS, in batches. A later customer message reopens
+   * them (REOPEN_ON_USER_MESSAGE).
+   */
+  static async autoResolveStale(
+    data: SupportTicketsAutoResolveRequestOutput,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<ResponseType<SupportTicketsAutoResolveResponseOutput>> {
+    const cutoff = new Date(
+      Date.now() - TICKET_AUTO_RESOLVE_DAYS * 24 * 60 * 60 * 1000,
+    );
+    const stale = and(
+      eq(contacts.status, ContactStatus.WAITING_FOR_USER),
+      lt(contacts.lastActivityAt, cutoff),
+    );
+    try {
+      if (data.dryRun) {
+        const [due] = await db
+          .select({ value: count() })
+          .from(contacts)
+          .where(stale);
+        return success({ resolved: 0, due: due?.value ?? 0 });
+      }
+      let resolved = 0;
+      for (;;) {
+        const batch = db
+          .select({ id: contacts.id })
+          .from(contacts)
+          .where(stale)
+          .limit(TICKET_AUTO_RESOLVE_BATCH);
+        const updated = await db
+          .update(contacts)
+          .set({ status: ContactStatus.RESOLVED, updatedAt: new Date() })
+          .where(and(inArray(contacts.id, batch), stale))
+          .returning({ id: contacts.id });
+        resolved += updated.length;
+        if (updated.length < TICKET_AUTO_RESOLVE_BATCH) {
+          break;
+        }
+      }
+      logger.info("Support tickets auto-resolved", {
+        resolved,
+        afterDays: TICKET_AUTO_RESOLVE_DAYS,
+      });
+      return success({ resolved, due: resolved });
+    } catch (error) {
+      return dbFailure(t, logger, "auto-resolve", parseError(error));
     }
   }
 

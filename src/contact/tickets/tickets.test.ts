@@ -6,6 +6,8 @@
  * - Internal notes never reach the customer endpoints.
  * - A support reply is saved, mailed with "[#T-n]" and the ticket link, and
  *   sets "waiting for customer"; a customer reply reopens and mails support.
+ * - A customer can confirm a ticket solved; tickets waiting a week for the
+ *   customer auto-resolve, and a later reply reopens them.
  * - Support replies go out from the support mailbox when one is configured
  *   (platform mailer otherwise); a mailbox mail with "[#T-n]" to the
  *   requester is filed on the ticket, so the list preview shows support's
@@ -60,6 +62,7 @@ import {
   formatTicketRef,
   parseTicketRef,
   parseTicketSubjectTag,
+  TICKET_AUTO_RESOLVE_DAYS,
   ticketPagePath,
 } from "./constants";
 import { contactTicketMessages } from "./db";
@@ -427,6 +430,88 @@ describe("support tickets", () => {
       t,
     );
     expect(other_.success).toBe(false);
+  });
+
+  it("a customer confirms a ticket solved; others get 404", async () => {
+    const { id, ticketNumber } = await openTicket(
+      owner.user,
+      `Solved by itself. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+    const foreign = await SupportTicketRepository.resolveOwn(
+      { ticketId: ref },
+      other.user,
+      logger,
+      t,
+    );
+    expect(foreign.success).toBe(false);
+
+    const resolved = await SupportTicketRepository.resolveOwn(
+      { ticketId: ref },
+      owner.user,
+      logger,
+      t,
+    );
+    expect(resolved.success, JSON.stringify(resolved)).toBe(true);
+    expect(resolved.success && resolved.data.ticketStatus).toBe(
+      ContactStatus.RESOLVED,
+    );
+    const [row] = await db
+      .select({ status: contacts.status })
+      .from(contacts)
+      .where(eq(contacts.id, id));
+    expect(row?.status).toBe(ContactStatus.RESOLVED);
+  });
+
+  it("tickets waiting a week for the customer auto-resolve and reopen on reply", async () => {
+    stubSmtp();
+    const stale = await openTicket(owner.user, `Stale waiting. ${stamp}`);
+    const fresh = await openTicket(owner.user, `Fresh waiting. ${stamp}`);
+    const weekAgo = new Date(
+      Date.now() - (TICKET_AUTO_RESOLVE_DAYS * 24 + 1) * 60 * 60 * 1000,
+    );
+    await db
+      .update(contacts)
+      .set({ status: ContactStatus.WAITING_FOR_USER, lastActivityAt: weekAgo })
+      .where(eq(contacts.id, stale.id));
+    await db
+      .update(contacts)
+      .set({ status: ContactStatus.WAITING_FOR_USER })
+      .where(eq(contacts.id, fresh.id));
+
+    const dry = await SupportTicketRepository.autoResolveStale(
+      { dryRun: true },
+      logger,
+      t,
+    );
+    expect(dry.success && dry.data.due).toBeGreaterThanOrEqual(1);
+    expect(dry.success && dry.data.resolved).toBe(0);
+
+    const sweep = await SupportTicketRepository.autoResolveStale(
+      { dryRun: false },
+      logger,
+      t,
+    );
+    expect(sweep.success, JSON.stringify(sweep)).toBe(true);
+    expect(sweep.success && sweep.data.resolved).toBeGreaterThanOrEqual(1);
+    const rows = await db
+      .select({ id: contacts.id, status: contacts.status })
+      .from(contacts)
+      .where(inArray(contacts.id, [stale.id, fresh.id]));
+    const statusOf = (contactId: string): string | undefined =>
+      rows.find((row) => row.id === contactId)?.status;
+    expect(statusOf(stale.id)).toBe(ContactStatus.RESOLVED);
+    expect(statusOf(fresh.id)).toBe(ContactStatus.WAITING_FOR_USER);
+
+    const reply = await SupportTicketRepository.replyOwn(
+      { message: "Still broken after all." },
+      { ticketId: formatTicketRef(stale.ticketNumber) },
+      owner.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(reply.success && reply.data.ticketStatus).toBe(ContactStatus.NEW);
   });
 
   it("the AI tool runner reaches the customer endpoints and refuses support ones", async () => {

@@ -141,6 +141,40 @@ export const translations: typeof enTranslations = {
     },
   },
 
+  resolve: {
+    title: "Segnare un ticket di assistenza come risolto",
+    titleShort: "Segna come risolto",
+    description:
+      "Confermi che uno dei suoi ticket di assistenza è risolto. Passa a risolto; un nuovo messaggio lo riapre.",
+    response: {
+      success: "Il ticket {{ticketRef}} è risolto. Scriva quando vuole per riaprirlo.",
+    },
+    success: {
+      title: "Ticket risolto",
+      description: "Bene che funzioni. Il ticket è chiuso come risolto.",
+    },
+  },
+
+  autoResolve: {
+    title: "Chiudere da soli i ticket senza risposta",
+    titleShort: "Risoluzione automatica ticket",
+    description:
+      "Segna come risolti i ticket in attesa del cliente senza risposta da 7 giorni. Se il cliente scrive dopo, il ticket si riapre. Gira ogni giorno.",
+    dryRun: {
+      label: "Prova a vuoto",
+      description: "Conta solo i ticket da chiudere, senza modificare nulla.",
+    },
+    resolved: "Risolti",
+    due: "Da chiudere",
+    success: {
+      title: "Controllo completato",
+      description: "I ticket senza risposta sono risolti.",
+    },
+    taskName: "Ticket di assistenza: risoluzione automatica",
+    taskDescription:
+      "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
+  },
+
   admin: {
     list: {
       title: "Coda di assistenza",
@@ -251,6 +285,8 @@ export const translations: typeof enTranslations = {
     waitingForYou: "In attesa della sua risposta",
     waitingHint:
       "L'assistenza ha risposto. Se il problema non è ancora risolto, risponda qui sotto e il ticket si riapre.",
+    markSolved: "È risolto",
+    autoResolveHint: "Senza risposta entro {{days}} giorni, viene chiuso come risolto.",
     backToList: "Tutti i ticket",
     openedOn: "Aperto il {{date}}",
     send: "Invia",
