@@ -743,6 +743,25 @@ it("reports invalid dated rates and unavailable evidence without inventing a tax
     .update(paymentBills)
     .set({ status: BillStatus.APPROVED })
     .where(eq(paymentBills.id, missing.id));
+  // A paid bill attached to its already booked bank payment has no posting
+  // of its own by design and is not a finding.
+  const evidenceOnly = await seedVatBill({
+    companyId,
+    date: at("2026-11-04"),
+    country: "AT",
+    number: "BANK-EVIDENCE",
+    rate: 0,
+    recorded: 0,
+  });
+  await database
+    .update(paymentBills)
+    .set({
+      status: BillStatus.PAID,
+      metadata: {
+        settledByExistingBooking: { bankStatementLineId: crypto.randomUUID() },
+      },
+    })
+    .where(eq(paymentBills.id, evidenceOnly.id));
   expect(await prepare(companyId, "2026-11")).toMatchObject({
     success: true,
     data: {

@@ -294,6 +294,10 @@ export async function loadVatEvidence(
                 BillStatus.APPROVED,
                 BillStatus.PAID,
               ]),
+              // Evidence mode: the bill only documents a bank payment that
+              // is already booked; it never gets a posting of its own and
+              // its tax comes from that bank booking.
+              sql`not coalesce(${paymentBills.metadata} ? 'settledByExistingBooking', false)`,
             ),
           ),
         ),
