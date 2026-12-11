@@ -106252,6 +106252,3466 @@
     "credits": 0
   },
   {
+    "toolName": "finance-payroll-import-post",
+    "title": "Contabilizar nómina",
+    "titleShort": "Contabilizar nómina",
+    "description": "Contabilice un lote de nómina conciliado como un único asiento cuadrado en el libro mayor, o anule un lote contabilizado.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "batchId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Lote de nómina",
+          "description": "Lote de nómina que se contabiliza o se anula.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "batchNumber",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "action": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Acción",
+          "description": "Contabilizar el lote en el libro mayor o anularlo.",
+          "options": [
+            {
+              "value": "POST",
+              "label": "enums.postAction.POST"
+            },
+            {
+              "value": "REVERSE",
+              "label": "enums.postAction.REVERSE"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "POST": "POST",
+                    "REVERSE": "REVERSE"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "POST": "POST",
+                  "REVERSE": "REVERSE"
+                },
+                "options": ["POST", "REVERSE"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Clave de idempotencia",
+          "description": "Repetir la llamada con la misma clave devuelve el resultado original sin contabilizar dos veces.",
+          "placeholder": "post-pay-2026-01-001",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fecha de anulación",
+          "description": "Por defecto, la fecha de pago. Debe ser igual o posterior y estar en un periodo abierto.",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalReason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motivo de la anulación",
+          "description": "Nota opcional guardada en la anulación.",
+          "placeholder": "Nómina calculada mal",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID del lote",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "Número de lote",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "Estado",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Moneda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "Sueldos brutos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "Sueldos netos a pagar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalEntryId": {
+          "type": "text",
+          "label": "ID del asiento",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalJournalEntryId": {
+          "type": "text",
+          "label": "ID del asiento de anulación",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "postedAt": {
+          "type": "text",
+          "label": "Contabilizado el",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversedAt": {
+          "type": "text",
+          "label": "Anulado el",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "Llamada repetida",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Aviso",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "Línea del asiento",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                      },
+                      "options": [
+                        "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "side": {
+                "type": "text",
+                "label": "Lado",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DEBIT": "DEBIT",
+                      "CREDIT": "CREDIT"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DEBIT": "DEBIT",
+                    "CREDIT": "CREDIT"
+                  },
+                  "options": ["DEBIT", "CREDIT"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "Código de cuenta",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "Nombre de la cuenta",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amountCents": {
+                "type": "text",
+                "label": "Importe",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finanzas", "nóminas", "importación", "conciliación"],
+    "aliases": ["finance-payroll-import-post"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import",
+    "title": "Importar diario de nómina",
+    "titleShort": "Importar nómina",
+    "description": "Pegue o suba un diario de nómina. Los importes se convierten al céntimo exacto y cada línea y el total del lote se comprueban con la ecuación de nómina.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "description": "Empresa a la que pertenece la nómina.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFormat": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Formato",
+          "description": "Formato de los datos de nómina.",
+          "options": [
+            {
+              "value": "CSV_STANDARD",
+              "label": "enums.importFormat.CSV_STANDARD"
+            },
+            {
+              "value": "JSON_V1",
+              "label": "enums.importFormat.JSON_V1"
+            },
+            {
+              "value": "MANUAL_SUMMARY",
+              "label": "enums.importFormat.MANUAL_SUMMARY"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "CSV_STANDARD": "CSV_STANDARD",
+                  "JSON_V1": "JSON_V1",
+                  "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                },
+                "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriod": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Periodo de nómina",
+          "description": "Mes que cubre la nómina, con formato AAAA-MM.",
+          "placeholder": "2026-01",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fecha de pago",
+          "description": "Fecha de contabilización del asiento, con formato AAAA-MM-DD.",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Moneda",
+          "description": "Código ISO de moneda de 3 letras. Por defecto, la moneda de la empresa.",
+          "placeholder": "EUR",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFileName": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nombre del archivo de origen",
+          "description": "Nombre opcional del archivo de nómina exportado.",
+          "placeholder": "nomina-2026-01.csv",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "rawPayload": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Datos de nómina",
+          "description": "Texto CSV o JSON tal como lo exporta el programa de nóminas.",
+          "placeholder": "employeeRef,costCentreCode,gross,...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "manualLines": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Líneas resumen manuales (JSON)",
+          "description": "Lista de líneas de empleados, todos los importes en céntimos enteros.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "employeeRef": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "costCentreCode": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "grossCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "incomeTaxCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "otherDeductionsCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "netPayableCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "employeeRef": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "costCentreCode": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "grossCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "incomeTaxCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "otherDeductionsCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "netPayableCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "notes": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Notas",
+          "description": "Notas internas opcionales para este lote.",
+          "placeholder": "Nómina mensual ordinaria",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Clave de idempotencia",
+          "description": "Clave opcional: un reintento devuelve el mismo lote en lugar de importarlo dos veces.",
+          "placeholder": "import-2026-01-v1",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID del lote",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "Número de lote",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "Estado",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriodResponse": {
+          "type": "text",
+          "label": "Periodo de nómina",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payDateResponse": {
+          "type": "text",
+          "label": "Fecha de pago",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currencyResponse": {
+          "type": "text",
+          "label": "Moneda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceSha256": {
+          "type": "text",
+          "label": "SHA-256 del origen",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "employeeCount": {
+          "type": "text",
+          "label": "Empleados",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "Sueldos brutos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerSocialCents": {
+          "type": "text",
+          "label": "Seguridad social de la empresa",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerHealthCents": {
+          "type": "text",
+          "label": "Seguro de salud de la empresa",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeSocialCents": {
+          "type": "text",
+          "label": "Seguridad social del trabajador",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeHealthCents": {
+          "type": "text",
+          "label": "Seguro de salud del trabajador",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalIncomeTaxCents": {
+          "type": "text",
+          "label": "IRPF retenido",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalOtherDeductionsCents": {
+          "type": "text",
+          "label": "Otras retenciones",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "Sueldos netos a pagar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isBalanced": {
+          "type": "text",
+          "label": "Cuadrado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepancyCents": {
+          "type": "text",
+          "label": "Diferencia",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepantLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "employeeRef": {
+                "type": "text",
+                "label": "Referencia del empleado",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lineDiscrepancyCents": {
+                "type": "text",
+                "label": "Diferencia",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "Llamada repetida",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Aviso",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finanzas", "nóminas", "importación", "conciliación"],
+    "aliases": ["finance-payroll-import"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import-list",
+    "title": "Importación de nóminas externas",
+    "titleShort": "Importar nóminas",
+    "description": "Importe los diarios de nómina de su programa de nóminas, concílielos al céntimo y contabilice un único asiento cuadrado en el libro mayor.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "description": "Empresa cuyos lotes de nómina quiere ver.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Estado",
+          "description": "Filtrar los lotes de nómina por estado.",
+          "placeholder": "Todos los estados",
+          "options": [
+            {
+              "value": "DRAFT",
+              "label": "enums.batchStatus.DRAFT"
+            },
+            {
+              "value": "RECONCILED",
+              "label": "enums.batchStatus.RECONCILED"
+            },
+            {
+              "value": "POSTED",
+              "label": "enums.batchStatus.POSTED"
+            },
+            {
+              "value": "REVERSED",
+              "label": "enums.batchStatus.REVERSED"
+            }
+          ],
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "DRAFT": "DRAFT",
+                  "RECONCILED": "RECONCILED",
+                  "POSTED": "POSTED",
+                  "REVERSED": "REVERSED"
+                },
+                "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Página",
+          "description": "Número de página de la lista de lotes.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Lotes por página",
+          "description": "Número de lotes por página.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "totalCount": {
+          "type": "text",
+          "label": "Total de lotes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentPage": {
+          "type": "text",
+          "label": "Página",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSizeApplied": {
+          "type": "text",
+          "label": "Lotes por página",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageCount": {
+          "type": "text",
+          "label": "Página",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "ID de la empresa seleccionada",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyName": {
+          "type": "text",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyCurrency": {
+          "type": "text",
+          "label": "Moneda de la empresa",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileStatus": {
+          "type": "text",
+          "label": "Estado del perfil de país",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+                "NOT_CONFIGURED": "NOT_CONFIGURED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+              "NOT_CONFIGURED": "NOT_CONFIGURED"
+            },
+            "options": ["DRAFT_NEEDS_REVIEW", "NOT_CONFIGURED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "Perfil de país",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingConfigured": {
+          "type": "text",
+          "label": "Asignación de cuentas configurada",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Aviso",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingLegs": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "Línea del asiento",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                      "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                      "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                      "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                      "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                      "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                      "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                      "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                  },
+                  "options": [
+                    "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "Código de cuenta",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "Nombre de la cuenta",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountCode": {
+                "type": "text",
+                "label": "Cuenta sugerida",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "batches": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyName": {
+                "type": "text",
+                "label": "Empresa",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "batchNumber": {
+                "type": "text",
+                "label": "Número de lote",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payrollPeriod": {
+                "type": "text",
+                "label": "Periodo de nómina",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payDate": {
+                "type": "text",
+                "label": "Fecha de pago",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFormat": {
+                "type": "text",
+                "label": "Formato de origen",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CSV_STANDARD": "CSV_STANDARD",
+                      "JSON_V1": "JSON_V1",
+                      "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  },
+                  "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFileName": {
+                "type": "text",
+                "label": "Archivo de origen",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceSha256": {
+                "type": "text",
+                "label": "SHA-256 del origen",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Moneda",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "employeeCount": {
+                "type": "text",
+                "label": "Empleados",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalGrossCents": {
+                "type": "text",
+                "label": "Sueldos brutos",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerSocialCents": {
+                "type": "text",
+                "label": "Seguridad social de la empresa",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerHealthCents": {
+                "type": "text",
+                "label": "Seguro de salud de la empresa",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeSocialCents": {
+                "type": "text",
+                "label": "Seguridad social del trabajador",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeHealthCents": {
+                "type": "text",
+                "label": "Seguro de salud del trabajador",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalIncomeTaxCents": {
+                "type": "text",
+                "label": "IRPF retenido",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalOtherDeductionsCents": {
+                "type": "text",
+                "label": "Otras retenciones",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalNetPayableCents": {
+                "type": "text",
+                "label": "Sueldos netos a pagar",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "isBalanced": {
+                "type": "text",
+                "label": "Cuadrado",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepancyCents": {
+                "type": "text",
+                "label": "Diferencia",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "text",
+                "label": "Estado",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DRAFT": "DRAFT",
+                      "RECONCILED": "RECONCILED",
+                      "POSTED": "POSTED",
+                      "REVERSED": "REVERSED"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  },
+                  "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversalJournalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "notes": {
+                "type": "text",
+                "label": "Notas",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "Importado el",
+                "schema": {
+                  "def": {
+                    "type": "date",
+                    "coerce": true
+                  },
+                  "type": "date"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "postedAt": {
+                "type": "text",
+                "label": "Contabilizado el",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversedAt": {
+                "type": "text",
+                "label": "Anulado el",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepantLines": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "employeeRef": {
+                      "type": "text",
+                      "label": "Referencia del empleado",
+                      "schema": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "lineDiscrepancyCents": {
+                      "type": "text",
+                      "label": "Diferencia",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              },
+              "glPreview": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "legKey": {
+                      "type": "text",
+                      "label": "Línea del asiento",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                            "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                            "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                            "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                            "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                            "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                            "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                            "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        },
+                        "options": [
+                          "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE"
+                        ]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "side": {
+                      "type": "text",
+                      "label": "Lado",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "DEBIT": "DEBIT",
+                            "CREDIT": "CREDIT"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "DEBIT": "DEBIT",
+                          "CREDIT": "CREDIT"
+                        },
+                        "options": ["DEBIT", "CREDIT"]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountCode": {
+                      "type": "text",
+                      "label": "Código de cuenta",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountName": {
+                      "type": "text",
+                      "label": "Nombre de la cuenta",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "amountCents": {
+                      "type": "text",
+                      "label": "Importe",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finanzas", "nóminas", "importación", "conciliación"],
+    "aliases": ["finance-payroll-import-list"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-mapping-save",
+    "title": "Asignación de cuentas de nómina",
+    "titleShort": "Cuentas de nómina",
+    "description": "Elija las cuentas del libro mayor que se usan al contabilizar un lote de nómina.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "description": "Empresa a la que se aplica esta asignación.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossWageExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Gasto de sueldos brutos",
+          "description": "Cuenta de gasto de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerSocialExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Seguridad social a cargo de la empresa",
+          "description": "Cuenta de gasto de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerHealthExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Seguro de salud a cargo de la empresa",
+          "description": "Cuenta de gasto de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "netWagesPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Remuneraciones netas pendientes de pago",
+          "description": "Cuenta de pasivo de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "incomeTaxPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Retenciones de IRPF a ingresar",
+          "description": "Cuenta de pasivo de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "socialFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Organismos de la seguridad social acreedores",
+          "description": "Cuenta de pasivo de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "healthFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Seguro de salud acreedor",
+          "description": "Cuenta de pasivo de esta empresa.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "otherDeductionsPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Otras retenciones a ingresar",
+          "description": "Cuenta de pasivo opcional, necesaria solo si los lotes incluyen otras retenciones.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saved": {
+          "type": "text",
+          "label": "Guardado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingId": {
+          "type": "text",
+          "label": "ID de la asignación",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "Actualizado el",
+          "schema": {
+            "def": {
+              "type": "date",
+              "coerce": true
+            },
+            "type": "date"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Aviso",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["finanzas", "nóminas", "importación", "conciliación"],
+    "aliases": ["finance-payroll-mapping-save"],
+    "credits": 0
+  },
+  {
     "toolName": "supplier-document-review-detail",
     "title": "Revisar y resolver documento de proveedor",
     "titleShort": "Resolver revisión",
@@ -249458,6 +252918,7 @@
                       "B2": "B2",
                       "B31": "B31",
                       "C1": "C1",
+                      "C2": "C2",
                       "D1": "D1",
                       "D2": "D2"
                     }
@@ -249470,10 +252931,21 @@
                     "B2": "B2",
                     "B31": "B31",
                     "C1": "C1",
+                    "C2": "C2",
                     "D1": "D1",
                     "D2": "D2"
                   },
-                  "options": ["A1", "A2", "B1", "B2", "B31", "C1", "D1", "D2"]
+                  "options": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "B31",
+                    "C1",
+                    "C2",
+                    "D1",
+                    "D2"
+                  ]
                 },
                 "usage": {
                   "response": true
@@ -249714,16 +253186,23 @@
                               "entries": {
                                 "invoice": "invoice",
                                 "creditNote": "creditNote",
-                                "bill": "bill"
+                                "bill": "bill",
+                                "expenseReport": "expenseReport"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             },
-                            "options": ["invoice", "creditNote", "bill"]
+                            "options": [
+                              "invoice",
+                              "creditNote",
+                              "bill",
+                              "expenseReport"
+                            ]
                           },
                           "sourceId": {
                             "def": {
@@ -249987,16 +253466,23 @@
                             "entries": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "invoice": "invoice",
                             "creditNote": "creditNote",
-                            "bill": "bill"
+                            "bill": "bill",
+                            "expenseReport": "expenseReport"
                           },
-                          "options": ["invoice", "creditNote", "bill"]
+                          "options": [
+                            "invoice",
+                            "creditNote",
+                            "bill",
+                            "expenseReport"
+                          ]
                         },
                         "sourceId": {
                           "def": {

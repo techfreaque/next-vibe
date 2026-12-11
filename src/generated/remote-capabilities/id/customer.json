@@ -106244,6 +106244,3466 @@
     "credits": 0
   },
   {
+    "toolName": "finance-payroll-import-post",
+    "title": "Posting Jurnal Gaji",
+    "titleShort": "Posting Gaji",
+    "description": "Posting batch gaji yang sudah terekonsiliasi sebagai satu jurnal seimbang ke buku besar, atau batalkan batch yang sudah diposting.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "batchId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Batch gaji",
+          "description": "Batch gaji yang diposting atau dibatalkan.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "batchNumber",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "action": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Tindakan",
+          "description": "Posting batch ke buku besar atau batalkan.",
+          "options": [
+            {
+              "value": "POST",
+              "label": "enums.postAction.POST"
+            },
+            {
+              "value": "REVERSE",
+              "label": "enums.postAction.REVERSE"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "POST": "POST",
+                    "REVERSE": "REVERSE"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "POST": "POST",
+                  "REVERSE": "REVERSE"
+                },
+                "options": ["POST", "REVERSE"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Kunci idempotensi",
+          "description": "Mengulang panggilan dengan kunci yang sama mengembalikan hasil awal tanpa posting ganda.",
+          "placeholder": "post-pay-2026-01-001",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tanggal pembatalan",
+          "description": "Bawaan: tanggal pembayaran. Harus sama atau setelahnya dan berada di periode terbuka.",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalReason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Alasan pembatalan",
+          "description": "Catatan opsional yang disimpan pada pembatalan.",
+          "placeholder": "Proses gaji salah",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID batch",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "Nomor batch",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "Status",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Mata uang",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "Gaji bruto",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "Gaji bersih yang harus dibayar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalEntryId": {
+          "type": "text",
+          "label": "ID jurnal",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalJournalEntryId": {
+          "type": "text",
+          "label": "ID jurnal pembatalan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "postedAt": {
+          "type": "text",
+          "label": "Diposting pada",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversedAt": {
+          "type": "text",
+          "label": "Dibatalkan pada",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "Panggilan ulang",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "Baris jurnal",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                      },
+                      "options": [
+                        "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "side": {
+                "type": "text",
+                "label": "Sisi",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DEBIT": "DEBIT",
+                      "CREDIT": "CREDIT"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DEBIT": "DEBIT",
+                    "CREDIT": "CREDIT"
+                  },
+                  "options": ["DEBIT", "CREDIT"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "Kode akun",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "Nama akun",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amountCents": {
+                "type": "text",
+                "label": "Jumlah",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["keuangan", "penggajian", "impor", "rekonsiliasi"],
+    "aliases": ["finance-payroll-import-post"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import",
+    "title": "Impor Jurnal Gaji",
+    "titleShort": "Impor Gaji",
+    "description": "Tempel atau unggah jurnal gaji. Jumlah diubah ke sen yang tepat, lalu setiap baris dan total batch dicek dengan rumus gaji.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "description": "Perusahaan pemilik data gaji.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFormat": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Format",
+          "description": "Format data gaji.",
+          "options": [
+            {
+              "value": "CSV_STANDARD",
+              "label": "enums.importFormat.CSV_STANDARD"
+            },
+            {
+              "value": "JSON_V1",
+              "label": "enums.importFormat.JSON_V1"
+            },
+            {
+              "value": "MANUAL_SUMMARY",
+              "label": "enums.importFormat.MANUAL_SUMMARY"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "CSV_STANDARD": "CSV_STANDARD",
+                  "JSON_V1": "JSON_V1",
+                  "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                },
+                "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriod": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Periode gaji",
+          "description": "Bulan gaji dengan format YYYY-MM.",
+          "placeholder": "2026-01",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tanggal pembayaran",
+          "description": "Tanggal jurnal diposting, format YYYY-MM-DD.",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Mata uang",
+          "description": "Kode mata uang ISO 3 huruf. Bawaan: mata uang perusahaan.",
+          "placeholder": "EUR",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFileName": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nama file sumber",
+          "description": "Nama opsional file gaji yang diekspor.",
+          "placeholder": "gaji-2026-01.csv",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "rawPayload": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Data gaji",
+          "description": "Teks CSV atau JSON persis seperti hasil ekspor aplikasi penggajian.",
+          "placeholder": "employeeRef,costCentreCode,gross,...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "manualLines": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "Baris ringkasan manual (JSON)",
+          "description": "Daftar baris karyawan, semua jumlah dalam sen bulat.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "employeeRef": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "costCentreCode": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "grossCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "incomeTaxCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "otherDeductionsCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "netPayableCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "employeeRef": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "costCentreCode": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "grossCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "incomeTaxCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "otherDeductionsCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "netPayableCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "notes": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Catatan",
+          "description": "Catatan internal opsional untuk batch ini.",
+          "placeholder": "Penggajian bulanan rutin",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Kunci idempotensi",
+          "description": "Kunci opsional: percobaan ulang mengembalikan batch yang sama, bukan impor ganda.",
+          "placeholder": "import-2026-01-v1",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "ID batch",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "Nomor batch",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "Status",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriodResponse": {
+          "type": "text",
+          "label": "Periode gaji",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payDateResponse": {
+          "type": "text",
+          "label": "Tanggal pembayaran",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currencyResponse": {
+          "type": "text",
+          "label": "Mata uang",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceSha256": {
+          "type": "text",
+          "label": "SHA-256 sumber",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "employeeCount": {
+          "type": "text",
+          "label": "Karyawan",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "Gaji bruto",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerSocialCents": {
+          "type": "text",
+          "label": "Jaminan sosial pemberi kerja",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerHealthCents": {
+          "type": "text",
+          "label": "Jaminan kesehatan pemberi kerja",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeSocialCents": {
+          "type": "text",
+          "label": "Jaminan sosial karyawan",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeHealthCents": {
+          "type": "text",
+          "label": "Jaminan kesehatan karyawan",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalIncomeTaxCents": {
+          "type": "text",
+          "label": "Pajak penghasilan dipotong",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalOtherDeductionsCents": {
+          "type": "text",
+          "label": "Potongan lainnya",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "Gaji bersih yang harus dibayar",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isBalanced": {
+          "type": "text",
+          "label": "Seimbang",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepancyCents": {
+          "type": "text",
+          "label": "Selisih",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepantLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "employeeRef": {
+                "type": "text",
+                "label": "Referensi karyawan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lineDiscrepancyCents": {
+                "type": "text",
+                "label": "Selisih",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "Panggilan ulang",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["keuangan", "penggajian", "impor", "rekonsiliasi"],
+    "aliases": ["finance-payroll-import"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import-list",
+    "title": "Impor Gaji dari Aplikasi Eksternal",
+    "titleShort": "Impor Gaji",
+    "description": "Impor jurnal gaji dari aplikasi penggajian Anda, rekonsiliasi sampai ke sen, lalu posting satu jurnal seimbang ke buku besar.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "description": "Perusahaan yang batch gajinya ingin dilihat.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Status",
+          "description": "Saring batch gaji menurut status.",
+          "placeholder": "Semua status",
+          "options": [
+            {
+              "value": "DRAFT",
+              "label": "enums.batchStatus.DRAFT"
+            },
+            {
+              "value": "RECONCILED",
+              "label": "enums.batchStatus.RECONCILED"
+            },
+            {
+              "value": "POSTED",
+              "label": "enums.batchStatus.POSTED"
+            },
+            {
+              "value": "REVERSED",
+              "label": "enums.batchStatus.REVERSED"
+            }
+          ],
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "DRAFT": "DRAFT",
+                  "RECONCILED": "RECONCILED",
+                  "POSTED": "POSTED",
+                  "REVERSED": "REVERSED"
+                },
+                "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Halaman",
+          "description": "Nomor halaman daftar batch.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Batch per halaman",
+          "description": "Jumlah batch per halaman.",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "totalCount": {
+          "type": "text",
+          "label": "Total batch",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentPage": {
+          "type": "text",
+          "label": "Halaman",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSizeApplied": {
+          "type": "text",
+          "label": "Batch per halaman",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageCount": {
+          "type": "text",
+          "label": "Halaman",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "ID perusahaan terpilih",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyName": {
+          "type": "text",
+          "label": "Perusahaan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyCurrency": {
+          "type": "text",
+          "label": "Mata uang perusahaan",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileStatus": {
+          "type": "text",
+          "label": "Status profil negara",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+                "NOT_CONFIGURED": "NOT_CONFIGURED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+              "NOT_CONFIGURED": "NOT_CONFIGURED"
+            },
+            "options": ["DRAFT_NEEDS_REVIEW", "NOT_CONFIGURED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "Profil negara",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingConfigured": {
+          "type": "text",
+          "label": "Pemetaan akun sudah diatur",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingLegs": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "Baris jurnal",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                      "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                      "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                      "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                      "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                      "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                      "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                      "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                  },
+                  "options": [
+                    "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "Kode akun",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "Nama akun",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountCode": {
+                "type": "text",
+                "label": "Akun yang disarankan",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "batches": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyName": {
+                "type": "text",
+                "label": "Perusahaan",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "batchNumber": {
+                "type": "text",
+                "label": "Nomor batch",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payrollPeriod": {
+                "type": "text",
+                "label": "Periode gaji",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payDate": {
+                "type": "text",
+                "label": "Tanggal pembayaran",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFormat": {
+                "type": "text",
+                "label": "Format sumber",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CSV_STANDARD": "CSV_STANDARD",
+                      "JSON_V1": "JSON_V1",
+                      "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  },
+                  "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFileName": {
+                "type": "text",
+                "label": "File sumber",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceSha256": {
+                "type": "text",
+                "label": "SHA-256 sumber",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Mata uang",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "employeeCount": {
+                "type": "text",
+                "label": "Karyawan",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalGrossCents": {
+                "type": "text",
+                "label": "Gaji bruto",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerSocialCents": {
+                "type": "text",
+                "label": "Jaminan sosial pemberi kerja",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerHealthCents": {
+                "type": "text",
+                "label": "Jaminan kesehatan pemberi kerja",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeSocialCents": {
+                "type": "text",
+                "label": "Jaminan sosial karyawan",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeHealthCents": {
+                "type": "text",
+                "label": "Jaminan kesehatan karyawan",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalIncomeTaxCents": {
+                "type": "text",
+                "label": "Pajak penghasilan dipotong",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalOtherDeductionsCents": {
+                "type": "text",
+                "label": "Potongan lainnya",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalNetPayableCents": {
+                "type": "text",
+                "label": "Gaji bersih yang harus dibayar",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "isBalanced": {
+                "type": "text",
+                "label": "Seimbang",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepancyCents": {
+                "type": "text",
+                "label": "Selisih",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "text",
+                "label": "Status",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DRAFT": "DRAFT",
+                      "RECONCILED": "RECONCILED",
+                      "POSTED": "POSTED",
+                      "REVERSED": "REVERSED"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  },
+                  "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversalJournalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "notes": {
+                "type": "text",
+                "label": "Catatan",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "Diimpor pada",
+                "schema": {
+                  "def": {
+                    "type": "date",
+                    "coerce": true
+                  },
+                  "type": "date"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "postedAt": {
+                "type": "text",
+                "label": "Diposting pada",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversedAt": {
+                "type": "text",
+                "label": "Dibatalkan pada",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepantLines": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "employeeRef": {
+                      "type": "text",
+                      "label": "Referensi karyawan",
+                      "schema": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "lineDiscrepancyCents": {
+                      "type": "text",
+                      "label": "Selisih",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              },
+              "glPreview": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "legKey": {
+                      "type": "text",
+                      "label": "Baris jurnal",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                            "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                            "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                            "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                            "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                            "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                            "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                            "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        },
+                        "options": [
+                          "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE"
+                        ]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "side": {
+                      "type": "text",
+                      "label": "Sisi",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "DEBIT": "DEBIT",
+                            "CREDIT": "CREDIT"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "DEBIT": "DEBIT",
+                          "CREDIT": "CREDIT"
+                        },
+                        "options": ["DEBIT", "CREDIT"]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountCode": {
+                      "type": "text",
+                      "label": "Kode akun",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountName": {
+                      "type": "text",
+                      "label": "Nama akun",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "amountCents": {
+                      "type": "text",
+                      "label": "Jumlah",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["keuangan", "penggajian", "impor", "rekonsiliasi"],
+    "aliases": ["finance-payroll-import-list"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-mapping-save",
+    "title": "Pemetaan Akun Gaji",
+    "titleShort": "Akun Gaji",
+    "description": "Pilih akun buku besar yang dipakai saat batch gaji diposting.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Perusahaan",
+          "description": "Perusahaan yang memakai pemetaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossWageExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Beban gaji bruto",
+          "description": "Akun beban milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerSocialExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Beban jaminan sosial pemberi kerja",
+          "description": "Akun beban milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerHealthExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Beban jaminan kesehatan pemberi kerja",
+          "description": "Akun beban milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "netWagesPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Utang gaji bersih",
+          "description": "Akun liabilitas milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "incomeTaxPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Utang pajak penghasilan yang dipotong",
+          "description": "Akun liabilitas milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "socialFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Utang iuran jaminan sosial",
+          "description": "Akun liabilitas milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "healthFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Utang iuran jaminan kesehatan",
+          "description": "Akun liabilitas milik perusahaan ini.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "otherDeductionsPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Utang potongan lainnya",
+          "description": "Akun liabilitas opsional, hanya perlu jika batch berisi potongan lainnya.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saved": {
+          "type": "text",
+          "label": "Disimpan",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingId": {
+          "type": "text",
+          "label": "ID pemetaan",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "Diperbarui pada",
+          "schema": {
+            "def": {
+              "type": "date",
+              "coerce": true
+            },
+            "type": "date"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "Catatan",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["keuangan", "penggajian", "impor", "rekonsiliasi"],
+    "aliases": ["finance-payroll-mapping-save"],
+    "credits": 0
+  },
+  {
     "toolName": "supplier-document-review-detail",
     "title": "Tinjau & Selesaikan Dokumen Pemasok",
     "titleShort": "Selesaikan Tinjauan",
@@ -249438,6 +252898,7 @@
                       "B2": "B2",
                       "B31": "B31",
                       "C1": "C1",
+                      "C2": "C2",
                       "D1": "D1",
                       "D2": "D2"
                     }
@@ -249450,10 +252911,21 @@
                     "B2": "B2",
                     "B31": "B31",
                     "C1": "C1",
+                    "C2": "C2",
                     "D1": "D1",
                     "D2": "D2"
                   },
-                  "options": ["A1", "A2", "B1", "B2", "B31", "C1", "D1", "D2"]
+                  "options": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "B31",
+                    "C1",
+                    "C2",
+                    "D1",
+                    "D2"
+                  ]
                 },
                 "usage": {
                   "response": true
@@ -249694,16 +253166,23 @@
                               "entries": {
                                 "invoice": "invoice",
                                 "creditNote": "creditNote",
-                                "bill": "bill"
+                                "bill": "bill",
+                                "expenseReport": "expenseReport"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             },
-                            "options": ["invoice", "creditNote", "bill"]
+                            "options": [
+                              "invoice",
+                              "creditNote",
+                              "bill",
+                              "expenseReport"
+                            ]
                           },
                           "sourceId": {
                             "def": {
@@ -249967,16 +253446,23 @@
                             "entries": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "invoice": "invoice",
                             "creditNote": "creditNote",
-                            "bill": "bill"
+                            "bill": "bill",
+                            "expenseReport": "expenseReport"
                           },
-                          "options": ["invoice", "creditNote", "bill"]
+                          "options": [
+                            "invoice",
+                            "creditNote",
+                            "bill",
+                            "expenseReport"
+                          ]
                         },
                         "sourceId": {
                           "def": {

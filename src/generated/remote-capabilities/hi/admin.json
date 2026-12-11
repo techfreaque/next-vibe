@@ -197023,6 +197023,3466 @@
     "credits": 0
   },
   {
+    "toolName": "finance-payroll-import-post",
+    "title": "पेरोल जर्नल पोस्ट करें",
+    "titleShort": "पेरोल पोस्ट करें",
+    "description": "मिलान किए गए पेरोल बैच को जनरल लेजर में एक बराबर जर्नल एंट्री के रूप में पोस्ट करें, या पोस्ट किया गया बैच रिवर्स करें।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "batchId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "पेरोल बैच",
+          "description": "पोस्ट या रिवर्स करने वाला पेरोल बैच।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "batchNumber",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "action": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "कार्रवाई",
+          "description": "बैच को जनरल लेजर में पोस्ट करें या रिवर्स करें।",
+          "options": [
+            {
+              "value": "POST",
+              "label": "enums.postAction.POST"
+            },
+            {
+              "value": "REVERSE",
+              "label": "enums.postAction.REVERSE"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "POST": "POST",
+                    "REVERSE": "REVERSE"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "POST": "POST",
+                  "REVERSE": "REVERSE"
+                },
+                "options": ["POST", "REVERSE"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "आइडेम्पोटेंसी की",
+          "description": "उसी की से दोबारा कॉल करने पर मूल नतीजा लौटता है, दो बार पोस्ट नहीं होता।",
+          "placeholder": "post-pay-2026-01-001",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रिवर्सल की तारीख",
+          "description": "डिफ़ॉल्ट: भुगतान की तारीख। उसी दिन या बाद की और खुली अवधि में होनी चाहिए।",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalReason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "रिवर्सल का कारण",
+          "description": "रिवर्सल पर सेव होने वाला वैकल्पिक नोट।",
+          "placeholder": "गलत पेरोल रन",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "बैच ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "बैच नंबर",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "स्थिति",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "सकल वेतन",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "देय शुद्ध वेतन",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalEntryId": {
+          "type": "text",
+          "label": "जर्नल एंट्री ID",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalJournalEntryId": {
+          "type": "text",
+          "label": "रिवर्सल जर्नल एंट्री ID",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "postedAt": {
+          "type": "text",
+          "label": "पोस्ट का समय",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversedAt": {
+          "type": "text",
+          "label": "रिवर्स का समय",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "दोहराया गया कॉल",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "सूचना",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "जर्नल लाइन",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                      },
+                      "options": [
+                        "GROSS_WAGE_EXPENSE",
+                        "EMPLOYER_SOCIAL_EXPENSE",
+                        "EMPLOYER_HEALTH_EXPENSE",
+                        "NET_WAGES_PAYABLE",
+                        "INCOME_TAX_PAYABLE",
+                        "SOCIAL_FUND_PAYABLE",
+                        "HEALTH_FUND_PAYABLE",
+                        "OTHER_DEDUCTIONS_PAYABLE"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "side": {
+                "type": "text",
+                "label": "पक्ष",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DEBIT": "DEBIT",
+                      "CREDIT": "CREDIT"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DEBIT": "DEBIT",
+                    "CREDIT": "CREDIT"
+                  },
+                  "options": ["DEBIT", "CREDIT"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "अकाउंट कोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "अकाउंट का नाम",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amountCents": {
+                "type": "text",
+                "label": "रकम",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["फ़ाइनेंस", "पेरोल", "इंपोर्ट", "मिलान"],
+    "aliases": ["finance-payroll-import-post"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import",
+    "title": "पेरोल जर्नल इंपोर्ट करें",
+    "titleShort": "पेरोल इंपोर्ट करें",
+    "description": "पेरोल जर्नल पेस्ट या अपलोड करें। रकम सटीक पैसे में बदली जाती है और हर लाइन व बैच के कुल योग की पेरोल समीकरण से जांच होती है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिसका पेरोल है।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFormat": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "फ़ॉर्मेट",
+          "description": "पेरोल डेटा का फ़ॉर्मेट।",
+          "options": [
+            {
+              "value": "CSV_STANDARD",
+              "label": "enums.importFormat.CSV_STANDARD"
+            },
+            {
+              "value": "JSON_V1",
+              "label": "enums.importFormat.JSON_V1"
+            },
+            {
+              "value": "MANUAL_SUMMARY",
+              "label": "enums.importFormat.MANUAL_SUMMARY"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "CSV_STANDARD": "CSV_STANDARD",
+                  "JSON_V1": "JSON_V1",
+                  "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                },
+                "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriod": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "पेरोल अवधि",
+          "description": "पेरोल का महीना, YYYY-MM फ़ॉर्मेट में।",
+          "placeholder": "2026-01",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भुगतान की तारीख",
+          "description": "जर्नल एंट्री पोस्ट होने की तारीख, YYYY-MM-DD फ़ॉर्मेट में।",
+          "placeholder": "2026-02-10",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "मुद्रा",
+          "description": "3 अक्षर का ISO मुद्रा कोड। डिफ़ॉल्ट: कंपनी की मुद्रा।",
+          "placeholder": "EUR",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceFileName": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "स्रोत फ़ाइल का नाम",
+          "description": "एक्सपोर्ट की गई पेरोल फ़ाइल का वैकल्पिक नाम।",
+          "placeholder": "payroll-2026-01.csv",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "rawPayload": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "पेरोल डेटा",
+          "description": "CSV या JSON टेक्स्ट, बिल्कुल वैसा जैसा पेरोल सॉफ़्टवेयर ने एक्सपोर्ट किया।",
+          "placeholder": "employeeRef,costCentreCode,gross,...",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "manualLines": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "मैन्युअल सारांश लाइनें (JSON)",
+          "description": "कर्मचारी लाइनों की सूची, सभी रकम पूरे सेंट में।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "employeeRef": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}, {}, {}]
+                          },
+                          "type": "string"
+                        },
+                        "costCentreCode": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}, {}]
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          },
+                          "type": "optional"
+                        },
+                        "grossCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employerHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeSocialCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "employeeHealthCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "incomeTaxCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "otherDeductionsCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "netPayableCents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {},
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "employeeRef": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}, {}, {}]
+                        },
+                        "type": "string"
+                      },
+                      "costCentreCode": {
+                        "def": {
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        },
+                        "type": "optional"
+                      },
+                      "grossCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employerHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeSocialCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "employeeHealthCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "incomeTaxCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "otherDeductionsCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "netPayableCents": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "notes": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "नोट्स",
+          "description": "इस बैच के लिए वैकल्पिक आंतरिक नोट्स।",
+          "placeholder": "सामान्य मासिक पेरोल",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "idempotencyKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "आइडेम्पोटेंसी की",
+          "description": "वैकल्पिक की: दोबारा भेजने पर वही बैच लौटता है, दो बार इंपोर्ट नहीं होता।",
+          "placeholder": "import-2026-01-v1",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "id": {
+          "type": "text",
+          "label": "बैच ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "batchNumber": {
+          "type": "text",
+          "label": "बैच नंबर",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "text",
+          "label": "स्थिति",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT": "DRAFT",
+                "RECONCILED": "RECONCILED",
+                "POSTED": "POSTED",
+                "REVERSED": "REVERSED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT": "DRAFT",
+              "RECONCILED": "RECONCILED",
+              "POSTED": "POSTED",
+              "REVERSED": "REVERSED"
+            },
+            "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payrollPeriodResponse": {
+          "type": "text",
+          "label": "पेरोल अवधि",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "payDateResponse": {
+          "type": "text",
+          "label": "भुगतान की तारीख",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currencyResponse": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sourceSha256": {
+          "type": "text",
+          "label": "स्रोत का SHA-256",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "employeeCount": {
+          "type": "text",
+          "label": "कर्मचारी",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalGrossCents": {
+          "type": "text",
+          "label": "सकल वेतन",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerSocialCents": {
+          "type": "text",
+          "label": "नियोक्ता का सामाजिक सुरक्षा अंशदान",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployerHealthCents": {
+          "type": "text",
+          "label": "नियोक्ता का स्वास्थ्य बीमा अंशदान",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeSocialCents": {
+          "type": "text",
+          "label": "कर्मचारी का सामाजिक सुरक्षा अंशदान",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalEmployeeHealthCents": {
+          "type": "text",
+          "label": "कर्मचारी का स्वास्थ्य बीमा अंशदान",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalIncomeTaxCents": {
+          "type": "text",
+          "label": "काटा गया आयकर",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalOtherDeductionsCents": {
+          "type": "text",
+          "label": "अन्य कटौतियां",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totalNetPayableCents": {
+          "type": "text",
+          "label": "देय शुद्ध वेतन",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isBalanced": {
+          "type": "text",
+          "label": "बराबर",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepancyCents": {
+          "type": "text",
+          "label": "अंतर",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "discrepantLines": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "employeeRef": {
+                "type": "text",
+                "label": "कर्मचारी रेफ़रेंस",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lineDiscrepancyCents": {
+                "type": "text",
+                "label": "अंतर",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "label": "दोहराया गया कॉल",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "सूचना",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["फ़ाइनेंस", "पेरोल", "इंपोर्ट", "मिलान"],
+    "aliases": ["finance-payroll-import"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-import-list",
+    "title": "बाहरी पेरोल इंपोर्ट",
+    "titleShort": "पेरोल इंपोर्ट",
+    "description": "अपने पेरोल सॉफ़्टवेयर से पेरोल जर्नल इंपोर्ट करें, पैसे-पैसे तक मिलान करें और जनरल लेजर में एक बराबर जर्नल एंट्री पोस्ट करें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिसके पेरोल बैच देखने हैं।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "स्थिति",
+          "description": "पेरोल बैच को स्थिति के हिसाब से फ़िल्टर करें।",
+          "placeholder": "सभी स्थितियां",
+          "options": [
+            {
+              "value": "DRAFT",
+              "label": "enums.batchStatus.DRAFT"
+            },
+            {
+              "value": "RECONCILED",
+              "label": "enums.batchStatus.RECONCILED"
+            },
+            {
+              "value": "POSTED",
+              "label": "enums.batchStatus.POSTED"
+            },
+            {
+              "value": "REVERSED",
+              "label": "enums.batchStatus.REVERSED"
+            }
+          ],
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "DRAFT": "DRAFT",
+                  "RECONCILED": "RECONCILED",
+                  "POSTED": "POSTED",
+                  "REVERSED": "REVERSED"
+                },
+                "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "पेज",
+          "description": "बैच सूची का पेज नंबर।",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "प्रति पेज बैच",
+          "description": "हर पेज पर बैच की संख्या।",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "totalCount": {
+          "type": "text",
+          "label": "कुल बैच",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentPage": {
+          "type": "text",
+          "label": "पेज",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSizeApplied": {
+          "type": "text",
+          "label": "प्रति पेज बैच",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageCount": {
+          "type": "text",
+          "label": "पेज",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "चुनी गई कंपनी की ID",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyName": {
+          "type": "text",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyCurrency": {
+          "type": "text",
+          "label": "कंपनी की मुद्रा",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileStatus": {
+          "type": "text",
+          "label": "देश प्रोफ़ाइल की स्थिति",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+                "NOT_CONFIGURED": "NOT_CONFIGURED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "DRAFT_NEEDS_REVIEW": "DRAFT_NEEDS_REVIEW",
+              "NOT_CONFIGURED": "NOT_CONFIGURED"
+            },
+            "options": ["DRAFT_NEEDS_REVIEW", "NOT_CONFIGURED"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "देश प्रोफ़ाइल",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingConfigured": {
+          "type": "text",
+          "label": "अकाउंट मैपिंग सेट है",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "सूचना",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingLegs": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "legKey": {
+                "type": "text",
+                "label": "जर्नल लाइन",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                      "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                      "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                      "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                      "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                      "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                      "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                      "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                  },
+                  "options": [
+                    "GROSS_WAGE_EXPENSE",
+                    "EMPLOYER_SOCIAL_EXPENSE",
+                    "EMPLOYER_HEALTH_EXPENSE",
+                    "NET_WAGES_PAYABLE",
+                    "INCOME_TAX_PAYABLE",
+                    "SOCIAL_FUND_PAYABLE",
+                    "HEALTH_FUND_PAYABLE",
+                    "OTHER_DEDUCTIONS_PAYABLE"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountCode": {
+                "type": "text",
+                "label": "अकाउंट कोड",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "accountName": {
+                "type": "text",
+                "label": "अकाउंट का नाम",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "suggestedAccountCode": {
+                "type": "text",
+                "label": "सुझाया गया अकाउंट",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "batches": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid_2_columns",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "companyName": {
+                "type": "text",
+                "label": "कंपनी",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "batchNumber": {
+                "type": "text",
+                "label": "बैच नंबर",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payrollPeriod": {
+                "type": "text",
+                "label": "पेरोल अवधि",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "payDate": {
+                "type": "text",
+                "label": "भुगतान की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFormat": {
+                "type": "text",
+                "label": "स्रोत फ़ॉर्मेट",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CSV_STANDARD": "CSV_STANDARD",
+                      "JSON_V1": "JSON_V1",
+                      "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CSV_STANDARD": "CSV_STANDARD",
+                    "JSON_V1": "JSON_V1",
+                    "MANUAL_SUMMARY": "MANUAL_SUMMARY"
+                  },
+                  "options": ["CSV_STANDARD", "JSON_V1", "MANUAL_SUMMARY"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceFileName": {
+                "type": "text",
+                "label": "स्रोत फ़ाइल",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "sourceSha256": {
+                "type": "text",
+                "label": "स्रोत का SHA-256",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "मुद्रा",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "employeeCount": {
+                "type": "text",
+                "label": "कर्मचारी",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalGrossCents": {
+                "type": "text",
+                "label": "सकल वेतन",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerSocialCents": {
+                "type": "text",
+                "label": "नियोक्ता का सामाजिक सुरक्षा अंशदान",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployerHealthCents": {
+                "type": "text",
+                "label": "नियोक्ता का स्वास्थ्य बीमा अंशदान",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeSocialCents": {
+                "type": "text",
+                "label": "कर्मचारी का सामाजिक सुरक्षा अंशदान",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalEmployeeHealthCents": {
+                "type": "text",
+                "label": "कर्मचारी का स्वास्थ्य बीमा अंशदान",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalIncomeTaxCents": {
+                "type": "text",
+                "label": "काटा गया आयकर",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalOtherDeductionsCents": {
+                "type": "text",
+                "label": "अन्य कटौतियां",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalNetPayableCents": {
+                "type": "text",
+                "label": "देय शुद्ध वेतन",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "isBalanced": {
+                "type": "text",
+                "label": "बराबर",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepancyCents": {
+                "type": "text",
+                "label": "अंतर",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "text",
+                "label": "स्थिति",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "DRAFT": "DRAFT",
+                      "RECONCILED": "RECONCILED",
+                      "POSTED": "POSTED",
+                      "REVERSED": "REVERSED"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "DRAFT": "DRAFT",
+                    "RECONCILED": "RECONCILED",
+                    "POSTED": "POSTED",
+                    "REVERSED": "REVERSED"
+                  },
+                  "options": ["DRAFT", "RECONCILED", "POSTED", "REVERSED"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "journalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversalJournalEntryId": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "notes": {
+                "type": "text",
+                "label": "नोट्स",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "इंपोर्ट का समय",
+                "schema": {
+                  "def": {
+                    "type": "date",
+                    "coerce": true
+                  },
+                  "type": "date"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "postedAt": {
+                "type": "text",
+                "label": "पोस्ट का समय",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reversedAt": {
+                "type": "text",
+                "label": "रिवर्स का समय",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "date",
+                        "coerce": true
+                      },
+                      "type": "date"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "discrepantLines": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "employeeRef": {
+                      "type": "text",
+                      "label": "कर्मचारी रेफ़रेंस",
+                      "schema": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "lineDiscrepancyCents": {
+                      "type": "text",
+                      "label": "अंतर",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              },
+              "glPreview": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "grid_2_columns",
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "legKey": {
+                      "type": "text",
+                      "label": "जर्नल लाइन",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                            "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                            "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                            "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                            "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                            "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                            "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                            "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "GROSS_WAGE_EXPENSE": "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE": "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE": "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE": "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE": "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE": "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE": "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE": "OTHER_DEDUCTIONS_PAYABLE"
+                        },
+                        "options": [
+                          "GROSS_WAGE_EXPENSE",
+                          "EMPLOYER_SOCIAL_EXPENSE",
+                          "EMPLOYER_HEALTH_EXPENSE",
+                          "NET_WAGES_PAYABLE",
+                          "INCOME_TAX_PAYABLE",
+                          "SOCIAL_FUND_PAYABLE",
+                          "HEALTH_FUND_PAYABLE",
+                          "OTHER_DEDUCTIONS_PAYABLE"
+                        ]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "side": {
+                      "type": "text",
+                      "label": "पक्ष",
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "DEBIT": "DEBIT",
+                            "CREDIT": "CREDIT"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "DEBIT": "DEBIT",
+                          "CREDIT": "CREDIT"
+                        },
+                        "options": ["DEBIT", "CREDIT"]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountCode": {
+                      "type": "text",
+                      "label": "अकाउंट कोड",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "accountName": {
+                      "type": "text",
+                      "label": "अकाउंट का नाम",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "amountCents": {
+                      "type": "text",
+                      "label": "रकम",
+                      "schema": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["फ़ाइनेंस", "पेरोल", "इंपोर्ट", "मिलान"],
+    "aliases": ["finance-payroll-import-list"],
+    "credits": 0
+  },
+  {
+    "toolName": "finance-payroll-mapping-save",
+    "title": "पेरोल अकाउंट मैपिंग",
+    "titleShort": "पेरोल अकाउंट",
+    "description": "चुनें कि पेरोल बैच पोस्ट होने पर कौन से लेजर अकाउंट इस्तेमाल हों।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिस पर यह मैपिंग लागू है।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "grossWageExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "सकल वेतन खर्च",
+          "description": "इस कंपनी का खर्च अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerSocialExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "नियोक्ता का सामाजिक सुरक्षा खर्च",
+          "description": "इस कंपनी का खर्च अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "employerHealthExpenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "नियोक्ता का स्वास्थ्य बीमा खर्च",
+          "description": "इस कंपनी का खर्च अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "netWagesPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "देय शुद्ध वेतन",
+          "description": "इस कंपनी का देनदारी अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "incomeTaxPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "काटा गया आयकर (देय)",
+          "description": "इस कंपनी का देनदारी अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "socialFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "देय सामाजिक सुरक्षा अंशदान",
+          "description": "इस कंपनी का देनदारी अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "healthFundPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "देय स्वास्थ्य बीमा अंशदान",
+          "description": "इस कंपनी का देनदारी अकाउंट।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "otherDeductionsPayableAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "अन्य कटौतियां (देय)",
+          "description": "वैकल्पिक देनदारी अकाउंट, सिर्फ़ तब ज़रूरी जब बैच में अन्य कटौतियां हों।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saved": {
+          "type": "text",
+          "label": "सेव हुआ",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "mappingId": {
+          "type": "text",
+          "label": "मैपिंग ID",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "अपडेट का समय",
+          "schema": {
+            "def": {
+              "type": "date",
+              "coerce": true
+            },
+            "type": "date"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disclaimer": {
+          "type": "text",
+          "label": "सूचना",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "finance",
+    "tags": ["फ़ाइनेंस", "पेरोल", "इंपोर्ट", "मिलान"],
+    "aliases": ["finance-payroll-mapping-save"],
+    "credits": 0
+  },
+  {
     "toolName": "finance-status",
     "title": "फ़ाइनेंस",
     "titleShort": "लागत और मार्जिन",
@@ -527037,6 +530497,7 @@
                       "B2": "B2",
                       "B31": "B31",
                       "C1": "C1",
+                      "C2": "C2",
                       "D1": "D1",
                       "D2": "D2"
                     }
@@ -527049,10 +530510,21 @@
                     "B2": "B2",
                     "B31": "B31",
                     "C1": "C1",
+                    "C2": "C2",
                     "D1": "D1",
                     "D2": "D2"
                   },
-                  "options": ["A1", "A2", "B1", "B2", "B31", "C1", "D1", "D2"]
+                  "options": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "B31",
+                    "C1",
+                    "C2",
+                    "D1",
+                    "D2"
+                  ]
                 },
                 "usage": {
                   "response": true
@@ -527293,16 +530765,23 @@
                               "entries": {
                                 "invoice": "invoice",
                                 "creditNote": "creditNote",
-                                "bill": "bill"
+                                "bill": "bill",
+                                "expenseReport": "expenseReport"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             },
-                            "options": ["invoice", "creditNote", "bill"]
+                            "options": [
+                              "invoice",
+                              "creditNote",
+                              "bill",
+                              "expenseReport"
+                            ]
                           },
                           "sourceId": {
                             "def": {
@@ -527566,16 +531045,23 @@
                             "entries": {
                               "invoice": "invoice",
                               "creditNote": "creditNote",
-                              "bill": "bill"
+                              "bill": "bill",
+                              "expenseReport": "expenseReport"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "invoice": "invoice",
                             "creditNote": "creditNote",
-                            "bill": "bill"
+                            "bill": "bill",
+                            "expenseReport": "expenseReport"
                           },
-                          "options": ["invoice", "creditNote", "bill"]
+                          "options": [
+                            "invoice",
+                            "creditNote",
+                            "bill",
+                            "expenseReport"
+                          ]
                         },
                         "sourceId": {
                           "def": {
