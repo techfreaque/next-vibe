@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import {
   compareHydratedText,
   isHydrationTextMismatch,
+  readHydrationClientEnvironment,
   textShape,
 } from "./hydration-mismatch-evidence";
 
@@ -45,6 +46,37 @@ describe("compareHydratedText", () => {
       page("<main><p>A</p><p>B</p><script>var x = 2</script></main>"),
     );
     expect(result.differences.map((d) => d.kind)).toEqual(["client-only"]);
+  });
+
+  it("reports changed text before layout nodes the recovery render dropped", () => {
+    // A phone loses the desktop sidebar once React re-renders on the client:
+    // six server-only labels come first in document order, the real
+    // mismatch (a date) comes last and must still be reported.
+    const sidebar = ["Private", "Incognito", "Shared", "Public", "Background", "Remote"]
+      .map((label) => `<button>${label}</button>`)
+      .join("");
+    const result = compareHydratedText(
+      page(`<aside><nav>${sidebar}</nav></aside><main><span>January 7</span></main>`),
+      page("<aside></aside><main><span>January 8</span></main>"),
+    );
+    expect(result.differenceCount).toBe(7);
+    expect(result.changedCount).toBe(1);
+    expect(result.differences[0]).toMatchObject({
+      path: "main>span#0",
+      kind: "changed",
+    });
+    expect(result.differences.slice(1).map((d) => d.kind)).toEqual(
+      Array.from({ length: 4 }, () => "server-only"),
+    );
+  });
+});
+
+describe("readHydrationClientEnvironment", () => {
+  it("names the language, locale and time zone that default formatting uses", () => {
+    const env = readHydrationClientEnvironment();
+    expect(typeof env.timeZone).toBe("string");
+    expect(typeof env.intlLocale).toBe("string");
+    expect(Number.isInteger(env.utcOffsetMinutes)).toBe(true);
   });
 });
 

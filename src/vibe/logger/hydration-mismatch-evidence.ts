@@ -9,6 +9,15 @@
  * and /user/settings (Upc1ad00, CSssMuqt, _6hQmr577, ybPUQS0r, kQ3slqhd,
  * EsI1dcVL) could not be reproduced locally; the first located node names the
  * component to fix.
+ *
+ * Prod 2026-12-11: after #418 React throws the server DOM away and renders on
+ * the client with the real viewport, so a phone (392 px) loses the desktop
+ * sidebar that hydration rendered (useWindowSize hydrates with the server
+ * size). Those layout nodes are "server-only" and filled all five report
+ * slots, hiding the node that really differed. Same-path text changes are the
+ * hydration suspects and are reported first; the browser's language and time
+ * zone travel along because locale or zone dependent formatting is the usual
+ * cause of a mismatch that only one visitor hits.
  */
 
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
@@ -36,8 +45,17 @@ export interface HydrationMismatchEvidence {
   serverTextNodes: number;
   clientTextNodes: number;
   differenceCount: number;
+  /** Same path, different text: the likely hydration culprits. */
+  changedCount: number;
   differences: HydrationTextDifference[];
 }
+
+/** Rank: changed text first, then nodes only one side has (layout). */
+const KIND_RANK: Record<HydrationTextDifference["kind"], number> = {
+  changed: 0,
+  "server-only": 1,
+  "client-only": 2,
+};
 
 export function textShape(text: string): TextShape {
   const value = text.trim();
@@ -130,11 +148,35 @@ export function compareHydratedText(
       });
     }
   }
+  // Stable sort: document order within each kind.
+  const ranked = differences.toSorted(
+    (a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind],
+  );
   return {
     serverTextNodes: serverText.size,
     clientTextNodes: clientText.size,
     differenceCount: differences.length,
-    differences: differences.slice(0, MAX_REPORTED),
+    changedCount: differences.filter((d) => d.kind === "changed").length,
+    differences: ranked.slice(0, MAX_REPORTED),
+  };
+}
+
+export interface HydrationClientEnvironment {
+  /** Locale Intl resolves with no argument. */
+  intlLocale: string | null;
+  /** Time zone dates format in without an explicit timeZone. */
+  timeZone: string | null;
+  /** Minutes east of UTC right now. */
+  utcOffsetMinutes: number;
+}
+
+/** The client settings that make the same render differ from the server's. */
+export function readHydrationClientEnvironment(): HydrationClientEnvironment {
+  const resolved = Intl.DateTimeFormat().resolvedOptions();
+  return {
+    intlLocale: resolved.locale ?? null,
+    timeZone: resolved.timeZone ?? null,
+    utcOffsetMinutes: -new Date().getTimezoneOffset(),
   };
 }
 

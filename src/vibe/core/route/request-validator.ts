@@ -135,6 +135,36 @@ function deepParseJsonStrings(
  * Validate CLI request data
  * Types flow naturally from schemas - no explicit type parameters needed
  */
+/**
+ * What kind of value a rejected url param held, never the value: tells a
+ * client sending a thread id or a token where an instance id belongs apart
+ * from a slug that is merely too long (prod 2026-12-11: 52 rejected
+ * remote-connection GETs from one client, cause unknown from the log).
+ */
+export function urlParamValueShape(value: string): string {
+  if (
+    /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(value)
+  ) {
+    return "uuid";
+  }
+  if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(value)) {
+    return "jwt-like";
+  }
+  if (value.includes("@")) {
+    return "email-like";
+  }
+  if (/^https?:/i.test(value) || value.includes("/")) {
+    return "url-or-path";
+  }
+  if (value.includes("=") || value.includes("?") || value.includes("&")) {
+    return "query-like";
+  }
+  if (/^[a-z\d]+(?:[-_.][a-z\d]+)*$/i.test(value)) {
+    return "slug";
+  }
+  return "other";
+}
+
 export function validateHandlerRequestData<
   TRequestSchema extends z.ZodTypeAny,
   TUrlSchema extends z.ZodTypeAny,
@@ -214,6 +244,12 @@ export function validateHandlerRequestData<
       nonStringUrlParamKeys: Object.entries(context.urlParameters ?? {})
         .filter(([, value]) => typeof value !== "string")
         .map(([key]) => key),
+      urlParamValueShapes: Object.entries(context.urlParameters ?? {}).map(
+        ([key, value]) =>
+          typeof value === "string"
+            ? `${key}:${urlParamValueShape(value)}:${value.length}`
+            : `${key}:${typeof value}`,
+      ),
     });
 
     const urlValidation = validateData(

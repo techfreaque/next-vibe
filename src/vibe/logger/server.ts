@@ -75,6 +75,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "signupReferralContext",
   "httpFailureDetail",
   "validationIssueShapes",
+  "urlParamValueShapes",
   "csrfCallerContext",
   "taskTimings",
   "wsActivity",

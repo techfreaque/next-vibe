@@ -19,6 +19,7 @@ import {
   getCurrentUrl,
 } from "next-vibe/ui/lib/location";
 import {
+  getLanguage,
   getMaxTouchPoints,
   getUserActivation,
   getUserAgent,
@@ -77,6 +78,7 @@ import {
 import {
   isHydrationTextMismatch,
   locateHydrationMismatch,
+  readHydrationClientEnvironment,
 } from "./hydration-mismatch-evidence";
 import { OperationalOutcome } from "./operational-outcomes";
 import { renderLoopMetadata } from "./render-loop-monitor";
@@ -1572,7 +1574,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           serverTextNodes: evidence.serverTextNodes,
           clientTextNodes: evidence.clientTextNodes,
           differenceCount: evidence.differenceCount,
+          changedCount: evidence.changedCount,
           differences: JSON.stringify(evidence.differences),
+          ...readHydrationClientEnvironment(),
+          browserLanguage: getLanguage(),
         });
       });
     }
