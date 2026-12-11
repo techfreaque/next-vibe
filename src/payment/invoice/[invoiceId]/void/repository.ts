@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -30,7 +30,7 @@ import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
-import { paymentInvoiceLines, paymentInvoices } from "../../../db";
+import { paymentInvoices } from "../../../db";
 import { InvoiceStatus } from "../../../enum";
 import {
   type DimensionShare,
@@ -214,31 +214,22 @@ export class InvoiceVoidRepository {
               errorType: ErrorResponseTypes.CONFLICT,
             });
           }
-          // Dimension tags from the invoice lines follow the reversal, so the
-          // P&L by dimension nets to zero for a voided invoice.
-          const [taggedLine] = await tx
-            .select({ id: paymentInvoiceLines.id })
-            .from(paymentInvoiceLines)
-            .where(
-              and(
-                eq(paymentInvoiceLines.invoiceId, invoice.id),
-                isNotNull(paymentInvoiceLines.dimensionId),
-              ),
-            )
-            .limit(1);
-          if (taggedLine) {
-            const shares = await dimensionSharesByLine(
-              tx,
-              invoice.companyId,
-              lines.map((line) => line.id),
-            );
-            const tags = new Map<number, DimensionShare[]>();
-            for (const [index, line] of lines.entries()) {
-              const lineShares = shares.get(line.id);
-              if (lineShares?.length) {
-                tags.set(index, lineShares);
-              }
+          // Dimension tags of the original posting (line dimensions and later
+          // allocations alike) follow the reversal, so the P&L by dimension
+          // nets to zero for a voided invoice.
+          const shares = await dimensionSharesByLine(
+            tx,
+            invoice.companyId,
+            lines.map((line) => line.id),
+          );
+          const tags = new Map<number, DimensionShare[]>();
+          for (const [index, line] of lines.entries()) {
+            const lineShares = shares.get(line.id);
+            if (lineShares?.length) {
+              tags.set(index, lineShares);
             }
+          }
+          if (tags.size > 0) {
             await tagPostedLines(tx, {
               companyId: invoice.companyId,
               journalEntryId: reversalId,

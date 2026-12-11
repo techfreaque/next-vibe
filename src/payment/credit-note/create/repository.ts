@@ -44,6 +44,7 @@ import { InvoiceStatus } from "../../enum";
 import {
   type DimensionShare,
   dimensionSharesByLine,
+  groupRevenue,
   splitProportionally,
   tagPostedLines,
 } from "../../invoice/line/accounting";
@@ -397,18 +398,26 @@ export class CreditNoteCreateRepository {
             currency,
           },
         ];
-        // Credit revenue back in proportion to each original revenue line,
-        // with the dimension tags those lines carry.
-        const originalShares = originalLines.some((line) => line.dimensionId)
-          ? await dimensionSharesByLine(
-              tx,
-              data.companyId,
-              revenueLines.map((line) => line.id),
-            )
-          : new Map<string, DimensionShare[]>();
+        // Credit revenue back to the original revenue lines with the
+        // dimension tags they carry, also tags added later through
+        // dimension allocation (not only line-level dimensions).
+        const originalShares = await dimensionSharesByLine(
+          tx,
+          data.companyId,
+          revenueLines.map((line) => line.id),
+        );
         const dimensionTags = new Map<number, DimensionShare[]>();
         const revenueParts =
-          netCents > 0 ? splitProportionally(revenueCents, netCents) : [];
+          netCents > 0
+            ? creditRevenueParts({
+                originalLines,
+                creditLines,
+                partial: Boolean(data.lineItems?.length),
+                revenueCents,
+                originalNetCents,
+                netCents,
+              })
+            : [];
         for (const [index, line] of revenueLines.entries()) {
           const cents = revenueParts[index] ?? 0;
           if (cents <= 0) {
@@ -537,4 +546,95 @@ export class CreditNoteCreateRepository {
       });
     }
   }
+}
+
+/**
+ * Revenue debit per original revenue posting line. A partial credit note
+ * names its tax rates: each rate's net goes back only to the revenue groups
+ * whose original lines carry that rate (a returned 19% item never reduces
+ * the 7% service revenue). Falls back to a plain proportional split when
+ * the posted revenue lines cannot be traced to the invoice lines.
+ */
+function creditRevenueParts(params: {
+  originalLines: readonly {
+    revenueAccountId: string | null;
+    dimensionId: string | null;
+    lineTotal: number;
+    taxAmount: number;
+    taxRate: number;
+  }[];
+  creditLines: readonly {
+    lineTotal: number;
+    taxAmount: number;
+    taxRate: number;
+  }[];
+  partial: boolean;
+  revenueCents: readonly number[];
+  originalNetCents: number;
+  netCents: number;
+}): number[] {
+  const proportional = splitProportionally(
+    params.revenueCents,
+    params.netCents,
+  );
+  if (!params.partial) {
+    return proportional;
+  }
+  const groups = groupRevenue(
+    params.originalLines.map((line) => ({
+      accountId: line.revenueAccountId,
+      dimensionId: line.dimensionId,
+      lineTotal: line.lineTotal,
+      taxAmount: line.taxAmount,
+    })),
+    params.originalNetCents,
+  );
+  if (
+    !groups ||
+    groups.length !== params.revenueCents.length ||
+    groups.some((group, index) => group.cents !== params.revenueCents[index])
+  ) {
+    return proportional;
+  }
+  const groupOf = (line: {
+    revenueAccountId: string | null;
+    dimensionId: string | null;
+  }): number =>
+    groups.findIndex(
+      (group) =>
+        group.accountId === line.revenueAccountId &&
+        group.dimensionId === line.dimensionId,
+    );
+  const netUnits = (line: { lineTotal: number; taxAmount: number }): number =>
+    Math.abs(
+      Math.round(line.lineTotal * 10_000) - Math.round(line.taxAmount * 10_000),
+    );
+  const rates = [...new Set(params.creditLines.map((line) => line.taxRate))];
+  const rateCents = splitProportionally(
+    rates.map((rate) =>
+      params.creditLines
+        .filter((line) => line.taxRate === rate)
+        .reduce((sum, line) => sum + netUnits(line), 0),
+    ),
+    params.netCents,
+  );
+  const parts = groups.map(() => 0);
+  for (const [rateIndex, rate] of rates.entries()) {
+    const weights = groups.map(() => 0);
+    for (const line of params.originalLines) {
+      const index = groupOf(line);
+      if (line.taxRate === rate && index >= 0) {
+        weights[index] = (weights[index] ?? 0) + netUnits(line);
+      }
+    }
+    if (weights.every((weight) => weight === 0)) {
+      return proportional;
+    }
+    splitProportionally(weights, rateCents[rateIndex] ?? 0).forEach(
+      (cents, index) => {
+        parts[index] = (parts[index] ?? 0) + cents;
+      },
+    );
+  }
+  return parts;
 }

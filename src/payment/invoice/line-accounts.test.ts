@@ -201,6 +201,7 @@ async function addLine(
     unitPrice: number;
     revenueAccountId?: string;
     dimensionId?: string;
+    taxRate?: number;
   },
 ): Promise<Awaited<
   ReturnType<
@@ -429,6 +430,62 @@ it("credits half of a split invoice back per account with its dimension", async 
       amount: "25.0000",
       percentage: "100.0000",
     },
+  ]);
+});
+
+it("credits a returned 19% item only against the revenue of the 19% lines", async () => {
+  const invoiceId = await draftInvoice();
+  expect(
+    (
+      await addLine(invoiceId, {
+        description: "Goods",
+        unitPrice: 100,
+        revenueAccountId: goodsRevenueId,
+      })
+    ).success,
+  ).toBe(true);
+  expect(
+    (
+      await addLine(invoiceId, {
+        description: "Consulting",
+        unitPrice: 100,
+        revenueAccountId: serviceRevenueId,
+        taxRate: 0.07,
+      })
+    ).success,
+  ).toBe(true);
+  const { InvoiceSendRepository } =
+    await import("./[invoiceId]/send/repository");
+  expect(
+    (await InvoiceSendRepository.sendInvoice(ownerId, { invoiceId }, logger))
+      .success,
+  ).toBe(true);
+  const { CreditNoteCreateRepository } =
+    await import("../credit-note/create/repository");
+  const credit = await CreditNoteCreateRepository.createCreditNote(
+    ownerId,
+    {
+      companyId,
+      invoiceId,
+      reason: "Goods returned",
+      lineItems: [
+        { description: "Goods", quantity: 1, unitPrice: 100, taxRate: 19 },
+      ],
+    },
+    logger,
+  );
+  expect(credit.success).toBe(true);
+  if (!credit.success) {
+    return;
+  }
+  const lines = await postedLines(
+    credit.data.creditNote.id,
+    JournalSourceType.AR_INVOICE,
+  );
+  expect(shape(lines)).toEqual([
+    { account_id: receivableId, type: LineType.CREDIT, amount: "119.0000" },
+    { account_id: goodsRevenueId, type: LineType.DEBIT, amount: "100.0000" },
+    { account_id: vatPayableId, type: LineType.DEBIT, amount: "19.0000" },
   ]);
 });
 
