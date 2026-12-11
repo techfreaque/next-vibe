@@ -17,7 +17,10 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import { chatMessages } from "../../agent/chat/db";
 import { defaultLocale } from "../../core/i18n/core/config";
-import type { ResponseType } from "../../core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -43,6 +46,13 @@ import type {
 } from "./definition";
 import type { AwaitTaskT } from "./i18n";
 
+/** Id prefixes of the task rows a dispatch creates (task-id.ts, completion.ts). */
+const DISPATCHED_TASK_ID = /^(?:local-bg|local-wu|remote-ws|remote-direct|escalated)-/;
+
+export function isDispatchedTaskId(taskId: string): boolean {
+  return DISPATCHED_TASK_ID.test(taskId);
+}
+
 export class AwaitTaskRepository {
   static async awaitTask(
     data: AwaitTaskRequestOutput,
@@ -53,11 +63,32 @@ export class AwaitTaskRepository {
     platform: Platform,
   ): Promise<ResponseType<AwaitTaskResponseOutput>> {
     const { taskId } = data;
+    // Non-admins await only their own calls. A row without an owner (a system
+    // cron job, a guest's call) is never theirs: await-task returns its last
+    // result and then deletes the row.
+    const isAdmin =
+      !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+    const ownsCall = (ownerUserId: string | null): boolean =>
+      isAdmin || (!user.isPublic && ownerUserId === user.id);
+    const forbidden = (ownerUserId: string | null): ErrorResponseType => {
+      logger.warn("[AwaitTask] User attempted to await a call they don't own", {
+        taskId,
+        taskUserId: ownerUserId,
+        requestUserId: user.id,
+      });
+      return fail({
+        message: t("post.errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    };
 
     try {
       // ── Remote pending call (no DB task row — remote dispatch via execute-tool) ──
       // These live in the in-memory pending-calls registry, not in cronTasks.
       const pendingCall = await PendingCalls.getReconciled(taskId);
+      if (pendingCall && !ownsCall(pendingCall.userId)) {
+        return forbidden(pendingCall.userId);
+      }
       if (pendingCall) {
         // Suppress any wakeUp signal for the original dispatch tool message —
         // await-task is taking over delivery.
@@ -230,7 +261,13 @@ export class AwaitTaskRepository {
       const lookupStartedAt = performance.now();
       const maxLookupAttempts = 5;
       let task = null;
-      for (let attempt = 0; attempt < maxLookupAttempts; attempt++) {
+      // Only rows a dispatch created (execute-tool background/wakeUp, an
+      // escalated tool): a scheduled job is never awaited, and never deleted.
+      for (
+        let attempt = 0;
+        isDispatchedTaskId(taskId) && attempt < maxLookupAttempts;
+        attempt++
+      ) {
         const [found] = await db
           .select()
           .from(cronTasks)
@@ -270,19 +307,8 @@ export class AwaitTaskRepository {
         });
       }
 
-      // Non-admin users can only await their own tasks
-      const isAdmin =
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-      if (!isAdmin && task.userId !== null && task.userId !== user.id) {
-        logger.warn("[AwaitTask] User attempted to await task they don't own", {
-          taskId,
-          taskUserId: task.userId,
-          requestUserId: user.id,
-        });
-        return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
+      if (!ownsCall(task.userId)) {
+        return forbidden(task.userId);
       }
 
       const originalToolName = task.routeId ?? undefined;

@@ -9,7 +9,20 @@
  * static edge back to ./local. One owner, no copy, no edge across the seam.
  */
 
+import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { Environment } from "next-vibe/env/env-util";
+
+/**
+ * Fixture record/replay only runs in development and test (fetch-cache.ts).
+ * Everywhere else a toolCallId is a per-turn counter for some providers, so a
+ * deterministic id would collide across users and threads: the task-row
+ * upsert would hand one account's task row to another.
+ */
+function fixtureIdsAllowed(): boolean {
+  const env = coreEnv.NODE_ENV;
+  return env === Environment.DEVELOPMENT || env === Environment.TEST;
+}
 
 /**
  * Generate a task ID for local async tasks and remote dispatch callIds.
@@ -48,7 +61,7 @@ export function generateTaskId(
     .replaceAll(/[^a-zA-Z0-9]+/g, "-")
     .replaceAll(/^-+|-+$/g, "");
   const deterministic = `${prefix}-${token}`;
-  if (toolExecutionContext) {
+  if (toolExecutionContext && fixtureIdsAllowed()) {
     return deterministic;
   }
   return `${deterministic}-${Math.random().toString(36).slice(2, 8)}`;
