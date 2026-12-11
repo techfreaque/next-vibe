@@ -88,6 +88,11 @@ test("records HTTP enum and length constraints without logging submitted values"
           code: "too_big",
           inputType: "string",
           expectedType: null,
+          receivedFormatShape: {
+            length: 13,
+            charset: "word",
+            knownPrefix: null,
+          },
           bound: 5,
           inclusive: true,
         },
@@ -311,4 +316,41 @@ test("names the shape of a rejected uuid without logging it (prod Nr4XixgPV6F1oF
     }),
   );
   expect(JSON.stringify(error.mock.calls)).not.toContain("Ab12Cd34");
+});
+
+test("names the shape of an over-long string without logging it (prod 0d0defd2)", () => {
+  const error = mock<EndpointLogger["error"]>();
+  const result = validateData(
+    { instanceId: "3f2b9c1e-0d4a-4e5b-9c7d-1a2b3c4d5e6f" },
+    z.object({ instanceId: z.string().max(32) }),
+    { ...logger, error },
+    Platform.NEXT_API,
+    "fixture/GET/url-params",
+    "en-US",
+    undefined,
+    undefined,
+    true,
+  );
+  expect(result.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "Validation error details",
+    expect.objectContaining({
+      validationIssueShapes: [
+        {
+          path: ["instanceId"],
+          code: "too_big",
+          inputType: "string",
+          expectedType: null,
+          receivedFormatShape: {
+            length: 36,
+            charset: "hex-dash",
+            knownPrefix: null,
+          },
+          bound: 32,
+          inclusive: true,
+        },
+      ],
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("0d4a-4e5b");
 });

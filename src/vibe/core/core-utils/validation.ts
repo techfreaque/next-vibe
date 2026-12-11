@@ -332,7 +332,12 @@ function describeIssueShape(issue: ZodIssue): {
       /^[a-z][a-z0-9_-]{0,31}$/.test(issue.format) && {
         format: issue.format,
       }),
-    ...(issue.code === "invalid_format" &&
+    // Length refusals get the same value-free shape: prod 0d0defd2 (12-11)
+    // looped GET remote-connection/:instanceId with an id over 32 chars and
+    // the log could not say whether it was a UUID, a URL or a name.
+    ...((issue.code === "invalid_format" ||
+      issue.code === "too_big" ||
+      issue.code === "too_small") &&
       typeof issue.input === "string" &&
       !issue.path.some(
         (part) => typeof part === "string" && SENSITIVE_PATH_PATTERN.test(part),
