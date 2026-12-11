@@ -985,3 +985,107 @@ it("accepts 0% small-business invoices without a legal snapshot and compares a r
     },
   });
 });
+
+it("leaves opening-balance anchors and their reversals out of the VAT check", async () => {
+  const { makeVatAccounts } = await import("./reconciliation-fixture");
+  const companyId = await company("DE");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-01-01"),
+    at("2026-12-31"),
+  );
+  const invoice = crypto.randomUUID();
+  const bill = crypto.randomUUID();
+  const removedBill = crypto.randomUUID();
+  const invoiceAnchor = crypto.randomUUID();
+  const billAnchor = crypto.randomUUID();
+  const removedAnchor = crypto.randomUUID();
+  const removedReversal = crypto.randomUUID();
+  const openingItem = { importId: crypto.randomUUID() };
+  await database.insert(paymentInvoices).values({
+    id: invoice,
+    companyId,
+    providerInvoiceId: "OLD-INV-1",
+    invoiceNumber: "OLD-INV-1",
+    amount: "120.00",
+    status: InvoiceStatus.OPEN,
+    currency: "EUR",
+    journalEntryId: invoiceAnchor,
+    metadata: { openingItem },
+  });
+  await database.insert(paymentBills).values({
+    id: bill,
+    companyId,
+    supplierName: "Old Supplier",
+    billNumber: "OLD-BILL-1",
+    billDate: at("2025-12-15"),
+    currency: "EUR",
+    subtotal: 80,
+    taxAmount: 0,
+    total: 80,
+    status: BillStatus.APPROVED,
+    journalEntryId: billAnchor,
+    metadata: { openingItem },
+  });
+  const entry = (
+    id: string,
+    entryNumber: string,
+    sourceType: typeof JournalSourceType.AR_INVOICE | typeof JournalSourceType.AP_BILL,
+    sourceId: string,
+    extra: Partial<typeof journalEntries.$inferInsert> = {},
+  ): typeof journalEntries.$inferInsert => ({
+    id,
+    companyId,
+    periodId: accounts.period,
+    entryNumber,
+    description: "Opening item",
+    date: at("2026-01-01"),
+    sourceType,
+    sourceId,
+    status: JournalEntryStatus.POSTED,
+    ...extra,
+  });
+  // The removed bill's anchor was reversed with the import; the bill row is gone.
+  await database.insert(journalEntries).values([
+    entry(invoiceAnchor, "JE-OB-1", JournalSourceType.AR_INVOICE, invoice),
+    entry(billAnchor, "JE-OB-2", JournalSourceType.AP_BILL, bill),
+    entry(removedAnchor, "JE-OB-3", JournalSourceType.AP_BILL, removedBill, {
+      status: JournalEntryStatus.REVERSED,
+      reversedById: removedReversal,
+    }),
+    entry(removedReversal, "JE-OB-4", JournalSourceType.AP_BILL, removedBill, {
+      reversalOfId: removedAnchor,
+      date: at("2026-02-10"),
+    }),
+  ]);
+  const both = (
+    journalEntryId: string,
+    accountId: string,
+    amount: number,
+  ): (typeof journalEntryLines.$inferInsert)[] =>
+    [LineType.DEBIT, LineType.CREDIT].map((type) => ({
+      journalEntryId,
+      accountId,
+      type,
+      amount,
+      currency: "EUR",
+    }));
+  await database
+    .insert(journalEntryLines)
+    .values([
+      ...both(invoiceAnchor, accounts.receivable, 120),
+      ...both(billAnchor, accounts.payable, 80),
+      ...both(removedAnchor, accounts.payable, 50),
+      ...both(removedReversal, accounts.payable, 50),
+    ]);
+  for (const period of ["2026-01", "2026-02"]) {
+    const report = await prepare(companyId, period);
+    expect(report.success, report.success ? "" : report.message).toBe(true);
+    if (report.success) {
+      expect(report.data.reconciliation).toMatchObject({
+        checked: 0,
+        affected: 0,
+      });
+    }
+  }
+});

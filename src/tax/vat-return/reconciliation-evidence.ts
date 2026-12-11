@@ -169,6 +169,11 @@ export async function loadVatEvidence(
           JournalSourceType.AP_BILL,
           JournalSourceType.AR_INVOICE,
         ]),
+        // Opening-balance anchors (and their reversals) debit and credit the
+        // same receivable / payable account: no revenue, expense or VAT leg,
+        // so nothing to reconcile. The document's VAT was declared before
+        // go-live; its tax comes in through the opening entry, not here.
+        sql`not exists (select 1 from ${journalEntryLines} where ${journalEntryLines.journalEntryId} = ${journalEntries.id} having count(*) > 1 and count(distinct ${journalEntryLines.accountId}) = 1)`,
         or(
           and(gte(journalEntries.date, start), lt(journalEntries.date, end)),
           and(
