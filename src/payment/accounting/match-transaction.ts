@@ -17,6 +17,27 @@ const testPayment = z.object({
   seed: testFlag,
 });
 
+const whopExtraPayment = z.object({ checkoutSessionId: z.string() });
+
+/**
+ * A further payment on a Whop checkout link gets its own row keyed by its
+ * payment id (see providers/whop/checkout-payment.ts); the link it paid is in
+ * metadata.checkoutSessionId. That row is the sale's row, not a mismatch.
+ */
+function paidOwnRowOfCheckout(
+  row: typeof paymentTransactions.$inferSelect,
+  checkoutId: string,
+  paymentIntentId: string | null | undefined,
+): boolean {
+  const metadata = whopExtraPayment.safeParse(row.metadata);
+  return (
+    !!paymentIntentId &&
+    row.providerSessionId === paymentIntentId &&
+    metadata.success &&
+    metadata.data.checkoutSessionId === checkoutId
+  );
+}
+
 export async function matchAccountingTransaction(
   reader: Pick<typeof db, "select">,
   evidence: AccountingEvidence,
@@ -59,35 +80,50 @@ export async function matchAccountingTransaction(
     return undefined;
   }
 
-  if (evidence.sourceKind === "sale") {
-    const test = testPayment.safeParse(row.metadata);
-    const markedTest =
-      row.providerSessionId?.startsWith("cs_test_") ||
-      (test.success &&
-        (String(test.data.livemode).toLowerCase() === "false" ||
-          [test.data.testMode, test.data.test, test.data.seed].some(
-            (value) => String(value).toLowerCase() === "true",
-          )));
-    const production =
-      evidence.merchantId.startsWith("production:") ||
-      evidence.merchantId.startsWith("live:") ||
-      provider === PaymentProvider.NOWPAYMENTS;
-    if (
-      (production && markedTest) ||
-      (checkoutId &&
-        row.providerSessionId &&
-        row.providerSessionId !== checkoutId) ||
-      (invoiceReference &&
-        row.providerInvoiceId &&
-        row.providerInvoiceId !== invoiceReference) ||
-      (paymentIntentId &&
-        row.providerPaymentIntentId &&
-        row.providerPaymentIntentId !== paymentIntentId) ||
-      row.currency !== evidence.currency ||
-      decimalToMinor(row.amount) !== evidence.grossMinor
-    ) {
-      return undefined;
-    }
+  if (
+    evidence.sourceKind === "sale" &&
+    !saleRowMatchesEvidence(row, evidence)
+  ) {
+    return undefined;
   }
   return row;
+}
+
+/** Whether a matched row is really the row of this sale (amount, ids, live). */
+export function saleRowMatchesEvidence(
+  row: typeof paymentTransactions.$inferSelect,
+  evidence: AccountingEvidence,
+): boolean {
+  const { checkoutId, invoiceReference, paymentIntentId, provider } = evidence;
+  const whop = provider === PaymentProvider.WHOP;
+  const test = testPayment.safeParse(row.metadata);
+  const markedTest =
+    row.providerSessionId?.startsWith("cs_test_") ||
+    (test.success &&
+      (String(test.data.livemode).toLowerCase() === "false" ||
+        [test.data.testMode, test.data.test, test.data.seed].some(
+          (value) => String(value).toLowerCase() === "true",
+        )));
+  const production =
+    evidence.merchantId.startsWith("production:") ||
+    evidence.merchantId.startsWith("live:") ||
+    provider === PaymentProvider.NOWPAYMENTS;
+  if (
+    (production && markedTest) ||
+    (checkoutId &&
+      row.providerSessionId &&
+      row.providerSessionId !== checkoutId &&
+      !(whop && paidOwnRowOfCheckout(row, checkoutId, paymentIntentId))) ||
+    (invoiceReference &&
+      row.providerInvoiceId &&
+      row.providerInvoiceId !== invoiceReference) ||
+    (paymentIntentId &&
+      row.providerPaymentIntentId &&
+      row.providerPaymentIntentId !== paymentIntentId) ||
+    row.currency !== evidence.currency ||
+    decimalToMinor(row.amount) !== evidence.grossMinor
+  ) {
+    return false;
+  }
+  return true;
 }
