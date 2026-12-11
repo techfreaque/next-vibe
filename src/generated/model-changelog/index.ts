@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 1003
+ * events: 1007
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,56 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 /** Newest first. */
 export const MODEL_CHANGELOG_EVENTS: readonly ModelChangelogEvent[] = [
+  {
+    date: "2026-12-11",
+    commit: "4cdfeb6410",
+    type: "repriced",
+    modelId: "firered-image-edit",
+    modelType: "image",
+    name: "FireRed Image Edit",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "image", from: 6.44616, to: 6.76847 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "4cdfeb6410",
+    type: "repriced",
+    modelId: "qwen-edit",
+    modelType: "image",
+    name: "Qwen Edit Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "image", from: 6.44616, to: 6.76847 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "4cdfeb6410",
+    type: "repriced",
+    modelId: "kimi-k3.1-pro-uncensored",
+    modelType: "text",
+    name: "Kimi K3.1 Pro Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 2.24493, to: 2.88634 },
+      { metric: "output", from: 4.48987, to: 5.77268 },
+    ],
+  },
+  {
+    date: "2026-12-11",
+    commit: "4cdfeb6410",
+    type: "repriced",
+    modelId: "grok-4.7",
+    modelType: "text",
+    name: "Grok 4.7",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 3.63679, to: 4.07321 },
+      { metric: "output", from: 10.9104, to: 12.2196 },
+    ],
+  },
   {
     date: "2026-12-08",
     commit: "561586b90a",
