@@ -1,0 +1,1 @@
+ALTER TABLE "timesheet_entries" ADD COLUMN "hourly_cost" numeric(12, 4);

@@ -99,8 +99,10 @@ export async function projectFigures(
       toInvoiceHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${timesheetEntries.billable} and ${timesheetEntries.invoiceId} is null and ${projects.billingMode} = ${ProjectBillingMode.TIME_AND_MATERIALS}), 0)`,
       toInvoiceAmount: sql<string>`coalesce(sum(${timesheetEntries.hours} * coalesce(${timesheetEntries.hourlyRate}, ${projects.hourlyRate}, 0)) filter (where ${timesheetEntries.billable} and ${timesheetEntries.invoiceId} is null and ${projects.billingMode} = ${ProjectBillingMode.TIME_AND_MATERIALS}), 0)`,
       invoicedHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${timesheetEntries.invoiceId} is not null), 0)`,
-      costAmount: sql<string>`coalesce(sum(${timesheetEntries.hours} * ${hrEmployees.hourlyCost}) filter (where ${hrEmployees.hourlyCost} is not null), 0)`,
-      costUnknownHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where ${hrEmployees.hourlyCost} is null), 0)`,
+      // Cost snapshot of the entry; entries from before snapshots existed
+      // fall back to the employee's current cost.
+      costAmount: sql<string>`coalesce(sum(${timesheetEntries.hours} * coalesce(${timesheetEntries.hourlyCost}, ${hrEmployees.hourlyCost})) filter (where coalesce(${timesheetEntries.hourlyCost}, ${hrEmployees.hourlyCost}) is not null), 0)`,
+      costUnknownHours: sql<string>`coalesce(sum(${timesheetEntries.hours}) filter (where coalesce(${timesheetEntries.hourlyCost}, ${hrEmployees.hourlyCost}) is null), 0)`,
     })
     .from(timesheetEntries)
     .innerJoin(projects, eq(projects.id, timesheetEntries.projectId))

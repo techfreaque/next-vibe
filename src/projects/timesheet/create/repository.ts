@@ -77,8 +77,8 @@ export class TimesheetCreateRepository {
           return employee;
         }
         // Serialize the daily total per employee.
-        await tx
-          .select({ id: hrEmployees.id })
+        const [costRow] = await tx
+          .select({ hourlyCost: hrEmployees.hourlyCost })
           .from(hrEmployees)
           .where(eq(hrEmployees.id, employee.data))
           .for("update");
@@ -121,6 +121,9 @@ export class TimesheetCreateRepository {
             description: data.description.trim(),
             billable: data.billable ?? defaultBillable(project.data),
             hourlyRate: optionalNumber(data.hourlyRate) ?? null,
+            // Cost of the hour as it was then: a later raise or a new cost
+            // rate never rewrites the project's past margin.
+            hourlyCost: costRow?.hourlyCost ?? null,
             createdByUserId: userId,
           })
           .returning({

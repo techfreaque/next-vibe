@@ -210,6 +210,8 @@ export const timesheetEntries = pgTable(
     billable: boolean("billable").notNull().default(true),
     /** Sale rate snapshot when billed (project rate unless overridden). */
     hourlyRate: numeric("hourly_rate", { precision: 12, scale: 4 }),
+    /** Employee cost per hour when the time was logged (company currency). */
+    hourlyCost: numeric("hourly_cost", { precision: 12, scale: 4 }),
     /** Soft ref to payment_invoices once billed. */
     invoiceId: uuid("invoice_id"),
     /** Soft ref to payment_invoice_lines once billed. */

@@ -6,13 +6,14 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { exchangeRates } from "@/chart-of-accounts/db";
+import { hrEmployees } from "@/hr/db";
 import employeeCreate from "@/hr/employee/create/definition";
 import creditNoteCreate from "@/payment/credit-note/create/definition";
 import invoiceSend from "@/payment/invoice/[invoiceId]/send/definition";
@@ -187,6 +188,13 @@ describe("project profitability", () => {
       expect(draft?.cost).toBe(400);
       expect(draft?.margin).toBe(-400);
       expect(draft?.currency).toBe("EUR");
+
+      // A later raise does not rewrite the cost of hours already logged.
+      await db
+        .update(hrEmployees)
+        .set({ hourlyCost: "60" })
+        .where(eq(hrEmployees.id, employee.data.employee.id));
+      expect((await readProfit(projectId))?.cost).toBe(400);
 
       // Sent: 1,000 USD net at 0.80 = 800 EUR.
       await send(invoiceId);
