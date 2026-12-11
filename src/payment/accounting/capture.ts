@@ -5,6 +5,7 @@ import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { platformCatalogSku } from "@/products/catalog/platform-sku";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
@@ -80,13 +81,7 @@ export async function captureVerifiedAccountingEvidence(
       : [];
   const productId = event.data.metadata?.productId;
   const interval = event.data.metadata?.billingInterval;
-  const offerId =
-    productId &&
-    (interval === "YEARLY" ||
-      interval === "year" ||
-      interval?.endsWith(".yearly"))
-      ? `${productId}-yearly`
-      : productId;
+  const offerId = productId && platformCatalogSku(productId, interval);
   let evidence = readVerifiedAccountingEvidence(
     body,
     provider,

@@ -47,7 +47,7 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "layers",
   order: 8,
-  appHome: ["inventory-dashboard"],
+  appHome: ["inventory-dashboard", "inventory-digital-stock"],
   launcher: { group: "operations", order: 2 },
   createActions: [
     "inventory_transfer_create_POST",
@@ -57,6 +57,7 @@ export const category: CategoryDefinition = {
   landing: {
     overview: { alias: "inventory-dashboard", scope: "company" },
     destinations: [
+      "inventory-digital-stock",
       "inventory-stock",
       "inventory-warehouses",
       "inventory-transfers",
@@ -66,6 +67,20 @@ export const category: CategoryDefinition = {
       "inventory_warehouse_create_POST",
     ],
     destinationDescriptions: {
+      "inventory-digital-stock": {
+        "en-US": "Credit at each AI provider and the plans you sell.",
+        "en-GLOBAL": "Credit at each AI provider and the plans you sell.",
+        "de-DE": "Guthaben je KI-Anbieter und die Tarife, die Sie verkaufen.",
+        "pl-PL": "Środki u każdego dostawcy AI i plany, które sprzedajesz.",
+        "fr-FR":
+          "Le crédit chez chaque fournisseur d'IA et les offres que vous vendez.",
+        "it-IT": "Il credito presso ogni fornitore di IA e i piani che vende.",
+        "es-ES": "El saldo en cada proveedor de IA y los planes que vende.",
+        "sk-SK": "Kredit u každého poskytovateľa AI a plány, ktoré predávate.",
+        "hi-IN": "हर AI प्रोवाइडर के पास क्रेडिट और आपके बेचे जाने वाले प्लान।",
+        "pt-BR": "O crédito em cada provedor de IA e os planos que você vende.",
+        "id-ID": "Saldo di setiap penyedia AI dan paket yang Anda jual.",
+      },
       "inventory-stock": {
         "en-US": "Stock per warehouse, with low-stock warnings.",
         "en-GLOBAL": "Stock per warehouse, with low-stock warnings.",
@@ -138,6 +153,7 @@ export const category: CategoryDefinition = {
       }),
       items: [
         "inventory-stock",
+        "inventory-digital-stock",
         "inventory-transfers",
         "inventory-stocktake-list",
         {
