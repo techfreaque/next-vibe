@@ -278,6 +278,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Pred odoslaním potvrďte spárovanie.",
     splitTotalMismatch:
       "Súčet rozdelených položiek sa musí presne rovnať sume bankového riadku.",
+    splitMissingRate:
+      "Chýba kurz {{from}}/{{to}} k {{date}}. Doplňte ho v kurzoch mien a riadok rozdeľte znova.",
     splitTargetInvalid:
       "Skontrolujte, či vybraná faktúra, doklad alebo účet patrí tejto firme a zodpovedá smeru platby.",
   },

@@ -276,6 +276,8 @@ export const translations = {
     confirmation: "Confirm the match before submitting.",
     splitTotalMismatch:
       "Split allocations must add up to the exact bank line amount.",
+    splitMissingRate:
+      "No exchange rate {{from}} to {{to}} for {{date}}. Add it under exchange rates, then split the line again.",
     splitTargetInvalid:
       "Check that each selected invoice, bill or account belongs to this company and matches the line direction.",
   },

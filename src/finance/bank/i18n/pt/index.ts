@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Confirme a conciliação antes de enviar.",
     splitTotalMismatch:
       "A soma das parcelas do rateio deve ser igual ao valor exato da transação.",
+    splitMissingRate:
+      "Sem taxa de câmbio de {{from}} para {{to}} em {{date}}. Adicione-a nas taxas de câmbio e divida a linha novamente.",
     splitTargetInvalid:
       "Confira se as faturas, contas a pagar e contas contábeis selecionadas pertencem à empresa e correspondem ao sentido da transação (entrada ou saída).",
   },

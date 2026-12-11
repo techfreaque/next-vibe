@@ -279,6 +279,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Conferma la riconciliazione prima di salvare.",
     splitTotalMismatch:
       "Le quote suddivise devono sommare esattamente all'importo della riga bancaria.",
+    splitMissingRate:
+      "Nessun tasso di cambio {{from}}/{{to}} per il {{date}}. Aggiungilo nei tassi di cambio e ripartisci di nuovo la riga.",
     splitTargetInvalid:
       "Verifica che ogni fattura, spesa o conto appartenga a questa azienda e rispetti il segno del movimento.",
   },

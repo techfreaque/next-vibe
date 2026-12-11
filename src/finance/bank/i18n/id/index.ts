@@ -283,6 +283,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Konfirmasikan pencocokan sebelum mengirim.",
     splitTotalMismatch:
       "Jumlah semua alokasi harus sama persis dengan nominal transaksi bank.",
+    splitMissingRate:
+      "Tidak ada kurs {{from}} ke {{to}} untuk {{date}}. Tambahkan di kurs mata uang, lalu bagi baris ini lagi.",
     splitTargetInvalid:
       "Pastikan setiap faktur, tagihan, atau akun pilihan milik perusahaan ini dan sesuai dengan arah transaksi.",
   },

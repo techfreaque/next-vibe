@@ -280,6 +280,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Confirma la conciliación antes de guardar.",
     splitTotalMismatch:
       "Las partidas divididas deben sumar exactamente el importe del movimiento bancario.",
+    splitMissingRate:
+      "No hay tipo de cambio de {{from}} a {{to}} para el {{date}}. Añádelo en tipos de cambio y vuelve a dividir la línea.",
     splitTargetInvalid:
       "Comprueba que cada factura, gasto o cuenta pertenece a esta empresa y coincide con el sentido del pago.",
   },

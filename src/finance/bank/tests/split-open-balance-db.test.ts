@@ -603,3 +603,69 @@ describe("bank split guards and release", () => {
     expect(entry?.reversedById).not.toBeNull();
   });
 });
+
+describe("foreign-currency bank splits (M2)", () => {
+  it("relieves a USD invoice at its booked rate and books the realized FX gain", async () => {
+    const usdInvoiceId = crypto.randomUUID();
+    const entryId = crypto.randomUUID();
+    const usdBankId = crypto.randomUUID();
+    await pg.exec(`
+      CREATE TABLE IF NOT EXISTS exchange_rates (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(), base_currency text, quote_currency text,
+        rate numeric(16,8), rate_date date, source text, company_id uuid,
+        created_by_user_id uuid, created_at timestamp DEFAULT now()
+      );
+      INSERT INTO exchange_rates (base_currency, quote_currency, rate, rate_date, source, company_id)
+        VALUES ('USD', 'EUR', 0.95, '2026-11-20', 'MANUAL', '${companyId}');
+      INSERT INTO journal_entries (id, company_id, period_id, entry_number, date, description, status, source_type, source_id)
+        VALUES ('${entryId}', '${companyId}', '${periodId}', 'JE-USD-1', '2026-11-10', 'USD invoice', '${JournalEntryStatus.POSTED}', 'enums.journalSourceType.AR_INVOICE', '${usdInvoiceId}');
+      INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, functional_amount, functional_currency, exchange_rate, sort_order) VALUES
+        ('${entryId}', '${arAccountId}', '${LineType.DEBIT}', 100, 'USD', 90, 'EUR', 0.9, 0),
+        ('${entryId}', '${gainAccountId}', '${LineType.CREDIT}', 100, 'USD', 90, 'EUR', 0.9, 1);
+      INSERT INTO payment_invoices (id, user_id, company_id, provider_invoice_id, invoice_number, amount, currency, status, journal_entry_id, metadata)
+        VALUES ('${usdInvoiceId}', '${userId}', '${companyId}', 'INV-USD-1', 'INV-USD-1', 100.00, 'USD', '${InvoiceStatus.OPEN}', '${entryId}', '{}'::jsonb);
+      INSERT INTO account_nodes (id, company_id, code, name, type, subtype, is_active, is_postable)
+        VALUES ('${usdBankId}', '${companyId}', '1220', 'USD Bank', '${AccountType.ASSET}', '${AccountSubtype.BANK}', true, true);
+      INSERT INTO bank_account_reconciliation_settings (account_id, company_id, booked_currency, configured_by_user_id)
+        VALUES ('${usdBankId}', '${companyId}', 'USD', '${userId}');
+    `);
+    const { BankReconciliationRepository } = await import("../repository");
+    const imported = await BankReconciliationRepository.importStatement(
+      userId,
+      {
+        companyId,
+        accountId: usdBankId,
+        csv: [BANK_STATEMENT_HEADER, "tx-usd-1,2026-11-20,+100.0000,USD"].join("\n"),
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(imported.success).toBe(true);
+    const split = await splitOne("tx-usd-1", "invoice", usdInvoiceId, "100.0000");
+    expect(split.success).toBe(true);
+    if (!split.success) {
+      return;
+    }
+    const lines = await testDb
+      .select({
+        account: journalEntryLines.accountId,
+        type: journalEntryLines.type,
+        functional: journalEntryLines.functionalAmount,
+      })
+      .from(journalEntryLines)
+      .where(eq(journalEntryLines.journalEntryId, split.data.createdJournalEntryId ?? ""));
+    const functional = (accountId: string): number =>
+      lines
+        .filter(({ account }) => account === accountId)
+        .reduce((sum, line) => sum + (line.type === LineType.DEBIT ? 1 : -1) * Number(line.functional), 0);
+    // Bank 100 USD at 0.95 = 95 EUR in; AR relieved at the booked 90; 5 EUR gain.
+    expect(functional(usdBankId)).toBe(95);
+    expect(functional(arAccountId)).toBe(-90);
+    expect(functional(gainAccountId)).toBe(-5);
+    const [invoice] = await testDb
+      .select({ status: paymentInvoices.status })
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, usdInvoiceId));
+    expect(invoice?.status).toBe(InvoiceStatus.PAID);
+  });
+});

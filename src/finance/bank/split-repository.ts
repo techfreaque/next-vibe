@@ -27,6 +27,7 @@ import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
+import { requireExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -37,6 +38,7 @@ import {
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { remainingControlFunctionalUnits } from "@/payment/settlement";
 
 import { bankStatementLines, bankStatementLineSplits } from "./db";
 import { scopedTranslation } from "./i18n";
@@ -250,6 +252,126 @@ export class BankSplitRepository {
         if (postingAllocations.length > 0) {
           let bankPostingUnits = BigInt(0);
           const counterLines: AutoPostLine[] = [];
+          // A foreign-currency line moves bank and other accounts at the
+          // booking-day rate, but relieves AR/AP at the rate each document
+          // was booked at; the difference is realized FX (like a receipt).
+          const functionalCurrency = (
+            company.currency ?? line.currency
+          ).toUpperCase();
+          const foreign = line.currency.toUpperCase() !== functionalCurrency;
+          let settlementRate = 1;
+          if (foreign) {
+            const current = await requireExchangeRate(
+              tx,
+              line.currency,
+              functionalCurrency,
+              line.bookedDate,
+              data.companyId,
+            );
+            if (!current.rate) {
+              return fail({
+                message: t("check.splitMissingRate", {
+                  from: current.missing.fromCurrency,
+                  to: current.missing.toCurrency,
+                  date: current.missing.date,
+                }),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              });
+            }
+            settlementRate = current.rate.rate;
+          }
+          const atSettlementRate = (amount: number): Partial<AutoPostLine> =>
+            foreign
+              ? {
+                  functionalAmount:
+                    Math.round(amount * settlementRate * 10_000) / 10_000,
+                  functionalCurrency,
+                  exchangeRate: settlementRate,
+                }
+              : {};
+          /** Control line of a foreign document at its historical rate. */
+          const atHistoricalRate = async (doc: {
+            side: "AR" | "AP";
+            id: string;
+            journalEntryId: string | null;
+            currency: string;
+            totalUnits: number;
+            openUnits: number;
+            units: number;
+          }): Promise<Partial<AutoPostLine> | null> => {
+            if (!foreign) {
+              return {};
+            }
+            const [control] = doc.journalEntryId
+              ? await tx
+                  .select({
+                    accountId: journalEntryLines.accountId,
+                    amount: journalEntryLines.amount,
+                    functionalAmount: journalEntryLines.functionalAmount,
+                    exchangeRate: journalEntryLines.exchangeRate,
+                  })
+                  .from(journalEntryLines)
+                  .innerJoin(
+                    accountNodes,
+                    eq(accountNodes.id, journalEntryLines.accountId),
+                  )
+                  .where(
+                    and(
+                      eq(journalEntryLines.journalEntryId, doc.journalEntryId),
+                      eq(journalEntryLines.currency, doc.currency),
+                      eq(
+                        accountNodes.subtype,
+                        doc.side === "AR"
+                          ? AccountSubtype.ACCOUNTS_RECEIVABLE
+                          : AccountSubtype.ACCOUNTS_PAYABLE,
+                      ),
+                      eq(
+                        journalEntryLines.type,
+                        doc.side === "AR" ? LineType.DEBIT : LineType.CREDIT,
+                      ),
+                    ),
+                  )
+                  .limit(1)
+              : [];
+            const amount = Number(control?.amount ?? 0);
+            const booked =
+              control?.functionalAmount === null ||
+              control?.functionalAmount === undefined
+                ? null
+                : Number(control.functionalAmount);
+            const rate =
+              control?.exchangeRate !== null &&
+              control?.exchangeRate !== undefined
+                ? Number(control.exchangeRate)
+                : booked !== null && amount > 0
+                  ? booked / amount
+                  : null;
+            if (!control || rate === null || !(rate > 0)) {
+              return null;
+            }
+            const closing =
+              doc.units === doc.openUnits && booked !== null
+                ? await remainingControlFunctionalUnits(tx, {
+                    side: doc.side,
+                    companyId: data.companyId,
+                    documentId: doc.id,
+                    controlAccountId: control.accountId,
+                    currency: doc.currency,
+                    bookedUnits: doc.totalUnits,
+                    bookedFunctionalUnits: Math.round(booked * 10_000),
+                    openUnits: doc.openUnits,
+                  })
+                : undefined;
+            return {
+              accountNodeId: control.accountId,
+              functionalAmount:
+                closing !== undefined
+                  ? closing / 10_000
+                  : Math.round(doc.units * rate) / 10_000,
+              functionalCurrency,
+              exchangeRate: rate,
+            };
+          };
 
           for (const alloc of postingAllocations) {
             bankPostingUnits += alloc.units;
@@ -299,6 +421,21 @@ export class BankSplitRepository {
                   errorType: ErrorResponseTypes.VALIDATION_ERROR,
                 });
               }
+              const receivableFx = await atHistoricalRate({
+                side: "AR",
+                id: inv.id,
+                journalEntryId: inv.journalEntryId,
+                currency: inv.currency,
+                totalUnits: Math.round(Number(inv.amount) * 10_000),
+                openUnits: openCents * 100,
+                units: allocCents * 100,
+              });
+              if (!receivableFx) {
+                return fail({
+                  message: t("check.splitTargetInvalid"),
+                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
+                });
+              }
               counterLines.push({
                 subtype: AccountSubtype.ACCOUNTS_RECEIVABLE,
                 type: LineType.CREDIT,
@@ -307,6 +444,7 @@ export class BankSplitRepository {
                 description:
                   alloc.description ??
                   `AR receipt ${inv.invoiceNumber ?? inv.providerInvoiceId}`,
+                ...receivableFx,
               });
               settledInvoices.push({
                 id: inv.id,
@@ -359,6 +497,21 @@ export class BankSplitRepository {
                   errorType: ErrorResponseTypes.VALIDATION_ERROR,
                 });
               }
+              const payableFx = await atHistoricalRate({
+                side: "AP",
+                id: bill.id,
+                journalEntryId: bill.journalEntryId,
+                currency: bill.currency,
+                totalUnits: Math.round(bill.total * 10_000),
+                openUnits: Number(billUnitsVal),
+                units: Number(-alloc.units),
+              });
+              if (!payableFx) {
+                return fail({
+                  message: t("check.splitTargetInvalid"),
+                  errorType: ErrorResponseTypes.VALIDATION_ERROR,
+                });
+              }
               counterLines.push({
                 subtype: AccountSubtype.ACCOUNTS_PAYABLE,
                 type: LineType.DEBIT,
@@ -366,6 +519,7 @@ export class BankSplitRepository {
                 currency: line.currency,
                 description:
                   alloc.description ?? `AP payment ${bill.billNumber}`,
+                ...payableFx,
               });
               settledBills.push({
                 id: bill.id,
@@ -398,6 +552,7 @@ export class BankSplitRepository {
                 amount: absAmount,
                 currency: line.currency,
                 description: alloc.description ?? acct.name,
+                ...atSettlementRate(absAmount),
               });
             }
           }
@@ -419,10 +574,44 @@ export class BankSplitRepository {
                     amount: Math.abs(Number(bankPostingUnits)) / 10_000,
                     currency: line.currency,
                     description: `Bank split ${line.transactionId}`,
+                    ...atSettlementRate(
+                      Math.abs(Number(bankPostingUnits)) / 10_000,
+                    ),
                   },
                 ]),
             ...counterLines,
           ];
+          if (foreign) {
+            const functionalUnits = (entry: AutoPostLine): number =>
+              Math.round((entry.functionalAmount ?? 0) * 10_000);
+            const imbalance = journalLines.reduce(
+              (sum, entry) =>
+                sum +
+                (entry.type === LineType.DEBIT ? 1 : -1) *
+                  functionalUnits(entry),
+              0,
+            );
+            if (imbalance !== 0) {
+              const amount = Math.abs(imbalance) / 10_000;
+              const pair = `${line.currency.toUpperCase()}/${functionalCurrency}`;
+              journalLines.push({
+                subtype:
+                  imbalance > 0
+                    ? AccountSubtype.FINANCIAL_INCOME
+                    : AccountSubtype.FINANCIAL_EXPENSE,
+                type: imbalance > 0 ? LineType.CREDIT : LineType.DEBIT,
+                amount,
+                currency: functionalCurrency,
+                functionalAmount: amount,
+                functionalCurrency,
+                exchangeRate: 1,
+                description:
+                  imbalance > 0
+                    ? `Realized FX gain (${pair})`
+                    : `Realized FX loss (${pair})`,
+              });
+            }
+          }
 
           createdJournalEntryId = await postJournalEntry(
             {
@@ -449,10 +638,7 @@ export class BankSplitRepository {
               .from(journalEntryLines)
               .where(
                 and(
-                  eq(
-                    journalEntryLines.journalEntryId,
-                    createdJournalEntryId,
-                  ),
+                  eq(journalEntryLines.journalEntryId, createdJournalEntryId),
                   eq(journalEntryLines.accountId, line.accountId),
                 ),
               )

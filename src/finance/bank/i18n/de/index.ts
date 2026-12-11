@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
     confirmation: "Bestätigen Sie den Abgleich vor dem Speichern.",
     splitTotalMismatch:
       "Die Teilbeträge müssen exakt dem Betrag der Bankzeile entsprechen.",
+    splitMissingRate:
+      "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen und teilen Sie die Zeile dann erneut auf.",
     splitTargetInvalid:
       "Prüfen Sie, ob jede Rechnung, Eingangsrechnung oder jedes Konto zu dieser Firma und Zahlungsrichtung passt.",
   },
