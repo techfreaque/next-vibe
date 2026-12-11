@@ -294,6 +294,14 @@ export default checkConfig.eslint?.buildFlatConfig?.(
     }
     if (oxc.typeAware !== undefined) {
       settings["oxc.typeAware"] = oxc.typeAware;
+      if (oxc.typeAware) {
+        // Type-aware rules run through tsrs-lint (same headless protocol as
+        // tsgolint, which is not installed).
+        // VS Code variable, not a JS template placeholder.
+        const workspaceFolder = ["$", "{workspaceFolder}"].join("");
+        settings["oxc.path.tsgolint"] =
+          `${workspaceFolder}/node_modules/tsrs/bin/tsrs-lint`;
+      }
     }
     if (oxc.traceServer) {
       settings["oxc.trace.server"] = oxc.traceServer;

@@ -11,6 +11,7 @@
   "oxc.configPath": ".tmp/.oxlintrc.json",
   "oxc.fmt.configPath": ".tmp/.oxfmtrc.json",
   "oxc.typeAware": true,
+  "oxc.path.tsgolint": "${workspaceFolder}/node_modules/tsrs/bin/tsrs-lint",
   "oxc.fixKind": "safe_fix",
   "prettier.enable": true,
   "prettier.requireConfig": true,
