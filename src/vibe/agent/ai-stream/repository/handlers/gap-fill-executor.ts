@@ -51,6 +51,10 @@ import {
   isBridgeFail,
   resolveVideoBridgeModel,
 } from "./bridge-call";
+import {
+  type BridgeProviderTimeMeter,
+  measureBridgeProviderTime,
+} from "./bridge-provider-time";
 
 /** Times one bridge call for the turn's slow-phase evidence. */
 type BridgeTracker = (
@@ -123,7 +127,8 @@ export class GapFillExecutor {
           return call();
         }
         const startedAt = performance.now();
-        const result = await call();
+        const meter: BridgeProviderTimeMeter = { ms: 0, attempts: 0 };
+        const result = await measureBridgeProviderTime(meter, call);
         const bridgeModel =
           modality === "video"
             ? resolveVideoBridgeModel(bridge.bridgeContext, user, availability)
@@ -143,6 +148,7 @@ export class GapFillExecutor {
           modality,
           bridgeModel: bridgeModel?.id ?? null,
           elapsedMs: Math.round(performance.now() - startedAt),
+          providerMs: meter.attempts > 0 ? Math.round(meter.ms) : undefined,
           outcome:
             result === null
               ? "cancelled"

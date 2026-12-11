@@ -150,6 +150,12 @@ export const OperationalOutcome = {
   ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
+  // A slow turn phase that was a wait on an upstream service (model
+  // provider first byte/stream, embedding API, scraping supplier, bridge
+  // model) with our own share of the phase under the slow threshold. The
+  // full timing evidence stays in the info log; our own slow phases warn.
+  AI_UPSTREAM_SLOW_WAIT:
+    "[AI Stream] Turn phase waited on a slow upstream service",
   AI_TEXT_REPLY_ENDED_BY_DONE:
     "[AI Stream] Text reply ended by [DONE] without a finish reason",
   PROVIDER_ATTEMPT_RECOVERED_ON_RETRY:

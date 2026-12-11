@@ -57,6 +57,7 @@ import {
   ModalityResolver,
 } from "../core/modality-resolver";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import { addBridgeProviderTime } from "./bridge-provider-time";
 import {
   AUDIO_CONTENT_REFUSAL_FALLBACK_IDS,
   type BridgeFailureClass,
@@ -720,7 +721,11 @@ export async function runBridgeChain(params: {
       current = next;
       continue;
     }
+    const attemptsBefore = attempts.length;
     const outcome = await params.attempt(current, attempts);
+    addBridgeProviderTime(
+      attempts.slice(attemptsBefore).map((attempt) => attempt.durationMs),
+    );
     if (outcome.kind === "aborted") {
       const lastAttempt = attempts.at(-1);
       const abortReason = lastAttempt?.abortReason ?? "unknown";

@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { recordFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { TurnTiming } from "./turn-timing";
 
@@ -99,13 +100,16 @@ it.each([
     97_066,
   ],
 ] satisfies [string, Completion, string, number][])(
-  "keeps warning for %s and names that part",
+  "counts %s as an upstream wait and names that part",
   (_case, completion, slowPhase, slowPhaseMs) => {
     const { warn, info } = logProviderStep(97_066, completion);
-    expect(warn).toHaveBeenCalledWith(
-      "[AI Stream] Slow turn phase",
+    // All of it was measured inside the provider call: nothing of ours was slow.
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
       expect.objectContaining({
         slowPhase,
+        upstreamMs: slowPhaseMs,
         slowTurnTiming: expect.objectContaining({ slowPhaseMs }),
       }),
     );
@@ -116,7 +120,7 @@ it.each([
   },
 );
 
-it("counts a steady compaction summary and keeps warning when it stalled", () => {
+it("counts a steady compaction summary and a stalled one as an upstream wait", () => {
   const run = (
     firstSummaryMs: number,
   ): {
@@ -166,14 +170,23 @@ it("counts a steady compaction summary and keeps warning when it stalled", () =>
       steadyGenerations: [expect.objectContaining({ phase: "compaction" })],
     }),
   );
+  // Prod 2026-12-10 (r1VohP): 182k input tokens, first summary token after
+  // 125 s; 0.5 s of the phase was outside the provider call.
   const stalled = run(24_000);
-  expect(stalled.warn).toHaveBeenCalledWith(
-    "[AI Stream] Slow turn phase",
-    expect.objectContaining({ slowPhase: "compaction" }),
+  expect(stalled.warn).not.toHaveBeenCalled();
+  expect(stalled.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+    expect.objectContaining({
+      slowPhase: "compaction",
+      upstreamMs: 26_262,
+      slowTurnTiming: expect.objectContaining({
+        compactionProvider: expect.objectContaining({ firstSummaryMs: 24_000 }),
+      }),
+    }),
   );
 });
 
-it("names the stages of a slow system prompt build", () => {
+it("counts a system prompt build that waited on the embedding API, with its stages", () => {
   // Prod 2026-12-04..12-07 (mtBg6t): the system prompt phase took 35 s and the
   // row named no stage.
   let now = 0;
@@ -191,18 +204,22 @@ it("names the stages of a slow system prompt build", () => {
     now = 35_007;
     end();
     const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
     timing.log(
-      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      { ...logger, warn, info },
       ChatModelId.GLM_5_3_UNCENSORED,
       "openuncensored",
       "run-fixture",
     );
-    expect(warn).toHaveBeenCalledWith("[AI Stream] Slow turn phase", {
+    // Prod 2026-12-08 (mtBg6t): 24.5 of 24.6 s were the OpenRouter embedding
+    // call; our own prompt reads took milliseconds.
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(OperationalOutcome.AI_UPSTREAM_SLOW_WAIT, {
       model: ChatModelId.GLM_5_3_UNCENSORED,
       provider: "openuncensored",
       slowPhase: "systemPrompt",
-      // The embedding API wait groups apart from our own prompt reads.
       slowCause: "message-embed-wait",
+      upstreamMs: 33_950,
       slowTurnTiming: expect.objectContaining({
         slowPhaseMs: 35_007,
         systemPromptStages: {
@@ -215,7 +232,7 @@ it("names the stages of a slow system prompt build", () => {
       }),
     });
     // Longest stage first.
-    expect(JSON.stringify(warn.mock.calls[0])).toMatch(
+    expect(JSON.stringify(info.mock.calls.at(-1))).toMatch(
       /"fragments":34900,"cortex:vector-search":34100,"cortex:message-embed-wait":33950/,
     );
   } finally {
@@ -253,7 +270,7 @@ it("names endLoop speech inside a slow step finalization (prod X81Ur0)", () => {
   }
 });
 
-it("names the embedding wait inside a slow step preparation", () => {
+it("counts a step preparation that waited on the embedding API", () => {
   // Prod 2026-12-10 (nVhlry): step preparation took 21.7 s, all of it the
   // cortex refresh waiting on a 24 s OpenRouter embedding call.
   let now = 0;
@@ -280,17 +297,20 @@ it("names the embedding wait inside a slow step preparation", () => {
     prepared?.();
     timing.startStep(1);
     const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
     timing.log(
-      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      { ...logger, warn, info },
       ChatModelId.GLM_5_3_UNCENSORED,
       "openuncensored",
       "run-fixture",
     );
-    expect(warn).toHaveBeenCalledWith(
-      "[AI Stream] Slow turn phase",
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
       expect.objectContaining({
         slowPhase: "step-preparation",
         slowCause: "message-embed-wait",
+        upstreamMs: 21_600,
       }),
     );
   } finally {
@@ -387,4 +407,223 @@ it("rates a dropped stream without usage by its streamed chars", () => {
   } finally {
     clock.mockRestore();
   }
+});
+
+it("keeps warning when our own share of a system prompt build is slow", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const end = timing.phase("systemPrompt");
+    timing.recordSystemPromptStage("cortex:message-embed-wait", 10_000);
+    timing.recordSystemPromptStage("fragments", 34_900);
+    now = 35_007;
+    end();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    timing.log(
+      { ...logger, warn, info },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      "run-fixture",
+    );
+    // 25 s of the build were ours, not the embedding API's.
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({ slowPhase: "systemPrompt", slowCause: undefined }),
+    );
+    expect(info).not.toHaveBeenCalledWith(
+      OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+      expect.anything(),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("counts a slow provider first byte, and an own slow phase in the same turn still warns", () => {
+  // Prod 2026-12-11 13:44 (K9_Tmd): OpenUncensored GLM 5.3 answered the first
+  // byte after 71 s; every phase of ours took under 200 ms.
+  const run = (finalizationMs: number): {
+    warn: ReturnType<typeof mock>;
+    info: ReturnType<typeof mock>;
+  } => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      timing.startStep(0);
+      now = 520;
+      const attempt = timing.startAttempt();
+      now = 71_493;
+      attempt?.headers(200);
+      attempt?.observeRead(64, now, "chunk");
+      now = 94_999;
+      attempt?.observeRead(0, now, "eof");
+      attempt?.end("eof");
+      timing.sdkStepEnded(0, 94_485, 94_485, {}, {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          finishReason: "stop",
+          outputTokens: 1_841,
+          reasoningTokens: 1_810,
+          hasText: true,
+          firstOutputMs: 70_978,
+          longestOutputGapMs: 958,
+        },
+      });
+      const finish = timing.finishStep();
+      now += finalizationMs;
+      finish();
+      const warn = mock<typeof logger.warn>(() => undefined);
+      const info = mock<typeof logger.info>(() => undefined);
+      timing.log(
+        { ...logger, warn, info },
+        ChatModelId.GLM_5_3_UNCENSORED,
+        "openuncensored",
+        "run-fixture",
+      );
+      return { warn, info };
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  const upstream = run(5);
+  expect(upstream.warn).not.toHaveBeenCalled();
+  expect(upstream.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+    expect.objectContaining({
+      provider: "openuncensored",
+      slowPhase: "provider-first-byte",
+      upstreamMs: 70_973,
+      slowTurnTiming: expect.objectContaining({ slowPhaseMs: 70_973 }),
+    }),
+  );
+  const own = run(25_000);
+  expect(own.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "step-finalization" }),
+  );
+  expect(own.info).not.toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+    expect.anything(),
+  );
+});
+
+it("counts a bridge phase spent in the bridge model's request", () => {
+  // Prod 2026-12-11 07:23 (jU6Xpk): GLM 5.3 Flash described a video in 25.9 s.
+  const run = (providerMs: number | undefined): {
+    warn: ReturnType<typeof mock>;
+    info: ReturnType<typeof mock>;
+  } => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const end = timing.phase("attachmentBridge");
+      timing.recordAttachmentBridgeCall({
+        source: "attachment",
+        modality: "video",
+        bridgeModel: "video-model",
+        elapsedMs: 25_901,
+        providerMs,
+        outcome: "described",
+      });
+      now = 25_911;
+      end();
+      const warn = mock<typeof logger.warn>(() => undefined);
+      const info = mock<typeof logger.info>(() => undefined);
+      timing.log(
+        { ...logger, warn, info },
+        ChatModelId.GLM_5_3_UNCENSORED,
+        "openuncensored",
+        "run-fixture",
+      );
+      return { warn, info };
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  const measured = run(25_640);
+  expect(measured.warn).not.toHaveBeenCalled();
+  expect(measured.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+    expect.objectContaining({
+      slowPhase: "attachmentBridge",
+      slowCause: "video",
+      upstreamMs: 25_640,
+    }),
+  );
+  // Without a measured model call the phase stays our warning.
+  expect(run(undefined).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "attachmentBridge" }),
+  );
+});
+
+it("counts a fetch-url call spent at the scraping supplier", () => {
+  // Prod 2026-12-11 08:32 (ppUNMV): 20.6 s tool, 19.7 s of it the supplier's
+  // browser lane after its request lane failed; 108 ms of our own work.
+  const run = (ownMs: number): {
+    warn: ReturnType<typeof mock>;
+    info: ReturnType<typeof mock>;
+  } => {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    recordFetchUrlTurnTiming("slow", {
+      winningLane: "browser",
+      laneMemory: "none",
+      fetchMs: 19_845,
+      ownMs,
+      waitBeforeWinningLaneMs: 1,
+      supplierMs: 17_094,
+      supplierTransitMs: 2_642,
+      otherLane: { mode: "request", outcome: "failed" },
+    });
+    timing.sdkStepEnded(0, 23_497, 2_892, { slow: 20_597 }, {
+      toolCalls: [
+        {
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: { toolName: "fetch-url", input: { url: "private URL" } },
+        },
+      ],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "slow",
+          toolName: "execute-tool",
+          input: {},
+          output: {
+            result: { statusCode: 200, timeElapsed: 17_094, content: "page" },
+          },
+        },
+      ],
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    timing.log(
+      { ...logger, warn, info },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+    return { warn, info };
+  };
+  const supplier = run(108);
+  expect(supplier.warn).not.toHaveBeenCalled();
+  expect(supplier.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowCause: "fetch-url",
+      upstreamMs: 19_737,
+    }),
+  );
+  // Our own HTML conversion taking most of the fetch stays a warning.
+  expect(run(19_500).warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "tool-execution", slowCause: "fetch-url" }),
+  );
 });

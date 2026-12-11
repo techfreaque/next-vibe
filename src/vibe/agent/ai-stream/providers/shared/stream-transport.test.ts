@@ -5,6 +5,7 @@ import { stepCountIs, streamText, tool } from "ai";
 import { expect, it, type Mock, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
@@ -141,10 +142,13 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
   timing.recordOutputChars("toolInput", 11);
 
   const warn = mock<typeof logger.warn>(() => undefined);
-  timing.log({ ...logger, warn }, ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "nano-gpt", undefined);
+  const info = mock<typeof logger.info>(() => undefined);
+  timing.log({ ...logger, warn, info }, ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "nano-gpt", undefined);
 
-  expect(warn).toHaveBeenCalledWith(
-    "[AI Stream] Slow turn phase",
+  // The whole step was the provider's call: counted as an upstream wait.
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
     expect.objectContaining({
       slowPhase: "provider-stream",
       slowTurnTiming: expect.objectContaining({
@@ -156,7 +160,7 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
   const snapshot = JSON.stringify(timing.snapshot());
   expect(snapshot).not.toContain("fixture-provider-request");
   expect(snapshot).not.toContain("providerOutputChars");
-  expect(JSON.stringify(warn.mock.calls)).not.toContain("private-fixture-header");
+  expect(JSON.stringify(info.mock.calls)).not.toContain("private-fixture-header");
 });
 
 it("attributes preparation after an SDK step to the pending step and isolates its provider attempts", () => {
@@ -382,6 +386,7 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   const warn = mock<typeof logger.warn>(() => undefined);
+  const info = mock<typeof logger.info>(() => undefined);
   try {
     const timing = new TurnTiming(0);
     timing.startStep(0);
@@ -391,17 +396,23 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
     attempt?.observeRead(32, now, "chunk");
     attempt?.end("eof");
     timing.log(
-      { ...logger, warn },
+      { ...logger, warn, info },
       ChatModelId.QWEN_3_8_27B_UNCENSORED,
       "openuncensored",
       undefined,
     );
+    // Sent to first byte is all provider time: counted, never our warning.
+    expect(warn).not.toHaveBeenCalled();
     if (firstByteMs < 34_758) {
-      expect(warn).not.toHaveBeenCalled();
+      expect(info).not.toHaveBeenCalledWith(
+        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+        expect.anything(),
+      );
     } else {
-      expect(warn).toHaveBeenCalledWith(
-        "[AI Stream] Slow turn phase",
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
         expect.objectContaining({
+          upstreamMs: firstByteMs,
           model: ChatModelId.QWEN_3_8_27B_UNCENSORED,
           provider: "openuncensored",
           slowPhase: "provider-first-byte",
@@ -421,6 +432,7 @@ it.each(["chunk", "eof"] satisfies ("chunk" | "eof")[])(
   "reports whether a slow provider body read waited for a chunk or EOF (%s)",
   (result) => {
     const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
     let now = 0;
     const clock = spyOn(performance, "now").mockImplementation(() => now);
     try {
@@ -452,13 +464,14 @@ it.each(["chunk", "eof"] satisfies ("chunk" | "eof")[])(
         },
       });
       timing.log(
-        { ...logger, warn },
+        { ...logger, warn, info },
         ChatModelId.GLM_5_3_UNCENSORED,
         "openuncensored",
         undefined,
       );
-      expect(warn).toHaveBeenCalledWith(
-        "[AI Stream] Slow turn phase",
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
         expect.objectContaining({
           slowPhase: "provider-body-read",
           slowTurnTiming: expect.objectContaining({

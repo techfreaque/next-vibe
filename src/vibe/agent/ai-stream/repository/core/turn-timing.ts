@@ -56,8 +56,24 @@ export type AttachmentBridgeCall = {
   /** Bridge model resolved for the modality (a fallback may have answered). */
   bridgeModel: string | null;
   elapsedMs: number;
+  /**
+   * Time inside the bridge models' requests (every attempt, fallbacks
+   * included), measured around each provider call. Undefined when the bridge
+   * made no measured model call.
+   */
+  providerMs?: number;
   outcome: "described" | "failed" | "cancelled" | "unchanged";
   failReason?: string;
+};
+
+type SlowCandidate = {
+  phase: string;
+  ms: number;
+  stepIndex: number | undefined;
+  attemptIndex: number | undefined;
+  thresholdMs: number;
+  /** Part of the phase spent waiting on an upstream service. */
+  upstreamMs: number | undefined;
 };
 
 type SteadyGeneration = {
@@ -792,25 +808,62 @@ export class TurnTiming {
         }
       };
     }
-    let slowPhase: string | undefined;
-    let slowPhaseMs = SLOW_PHASE_MS;
-    let slowStepIndex: number | undefined;
-    let slowAttemptIndex: number | undefined;
-    let slowPhaseThresholdMs: number | undefined;
+    // A slow phase is either our own time (prompt build, DB, step
+    // preparation, publishing, our tool code) or a wait on an upstream
+    // service measured around its request: the model provider, the embedding
+    // API, the scraping supplier, a bridge model. Our own slow phase always
+    // warns. A slow phase whose time outside the upstream wait stays under
+    // SLOW_PHASE_MS is a provider/supplier latency the turn already waits
+    // out correctly: it is counted (AI_UPSTREAM_SLOW_WAIT) with the full
+    // evidence in the info log, and never hides an own slow phase.
+    let ownSlow: SlowCandidate | undefined;
+    let upstreamSlow: SlowCandidate | undefined;
     const consider = (
       phase: string,
       ms: number | undefined,
       stepIndex?: number,
       attemptIndex?: number,
       minimumMs = SLOW_PHASE_MS,
+      upstreamMs?: number,
     ): void => {
-      if (ms !== undefined && ms >= minimumMs && ms >= slowPhaseMs) {
-        slowPhase = phase;
-        slowPhaseMs = ms;
-        slowStepIndex = stepIndex;
-        slowAttemptIndex = attemptIndex;
-        slowPhaseThresholdMs = minimumMs;
+      if (ms === undefined || ms < minimumMs) {
+        return;
       }
+      const waitedUpstream =
+        upstreamMs !== undefined && ms - upstreamMs < SLOW_PHASE_MS;
+      const best = waitedUpstream ? upstreamSlow : ownSlow;
+      if (best && ms < best.ms) {
+        return;
+      }
+      const candidate: SlowCandidate = {
+        phase,
+        ms,
+        stepIndex,
+        attemptIndex,
+        thresholdMs: minimumMs,
+        upstreamMs: waitedUpstream ? Math.min(ms, upstreamMs) : undefined,
+      };
+      if (waitedUpstream) {
+        upstreamSlow = candidate;
+      } else {
+        ownSlow = candidate;
+      }
+    };
+    const phaseUpstreamMs = (phase: string): number | undefined => {
+      if (phase === "compaction") {
+        return this.initialCompactionProvider?.sdkProviderMs;
+      }
+      if (phase === "systemPrompt") {
+        return this.systemPromptStages.get(MESSAGE_EMBED_WAIT_STAGE);
+      }
+      if (phase === "attachmentBridge") {
+        // Bridge calls run in parallel: the slowest model call is the wait.
+        const measured = this.attachmentBridgeCalls.flatMap((call) =>
+          call.providerMs === undefined ? [] : [call.providerMs],
+        );
+        return measured.length ? Math.max(...measured) : undefined;
+      }
+      return undefined;
     };
     const steadyGenerations: SteadyGeneration[] = [];
     for (const [phase, ms] of Object.entries(timing.phases)) {
@@ -821,18 +874,35 @@ export class TurnTiming {
       if (steady) {
         steadyGenerations.push({ phase: "compaction", ...steady });
       } else {
-        consider(phase, ms);
+        consider(
+          phase,
+          ms,
+          undefined,
+          undefined,
+          SLOW_PHASE_MS,
+          phaseUpstreamMs(phase),
+        );
       }
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
     const unsent = timing.unsentStepPreparation;
     if (unsent) {
       const compactionMs = unsent.preparationBreakdown?.compaction ?? 0;
-      consider("step-compaction", compactionMs, unsent.index);
+      consider(
+        "step-compaction",
+        compactionMs,
+        unsent.index,
+        undefined,
+        SLOW_PHASE_MS,
+        this.stepCompactionProvider.get(unsent.index)?.sdkProviderMs,
+      );
       consider(
         "step-preparation",
         (unsent.prepareMs ?? 0) - compactionMs,
         unsent.index,
+        undefined,
+        SLOW_PHASE_MS,
+        unsent.preparationBreakdown?.cortexEmbedWait,
       );
     }
     consider("step-credit-hold", unsent?.creditHoldMs, unsent?.index);
@@ -850,7 +920,17 @@ export class TurnTiming {
     );
     for (const step of timing.steps) {
       consider("between-steps", step.betweenStepsUnattributedMs, step.index);
-      consider("tool-execution", step.longestToolMs, step.index);
+      const fetchLanes = step.longestToolFetchUrl?.lanes;
+      consider(
+        "tool-execution",
+        step.longestToolMs,
+        step.index,
+        undefined,
+        SLOW_PHASE_MS,
+        // The scraping supplier's lanes, apart from our own cache lookup and
+        // HTML conversion (fetch-url-content/turn-timing-evidence.ts).
+        fetchLanes ? fetchLanes.fetchMs - fetchLanes.ownMs : undefined,
+      );
       const compactionMs = step.preparationBreakdown?.compaction ?? 0;
       const steadyStepCompaction =
         compactionMs >= SLOW_PHASE_MS
@@ -866,12 +946,22 @@ export class TurnTiming {
           ...steadyStepCompaction,
         });
       } else {
-        consider("step-compaction", compactionMs, step.index);
+        consider(
+          "step-compaction",
+          compactionMs,
+          step.index,
+          undefined,
+          SLOW_PHASE_MS,
+          this.stepCompactionProvider.get(step.index)?.sdkProviderMs,
+        );
       }
       consider(
         "step-preparation",
         (step.prepareMs ?? 0) - compactionMs,
         step.index,
+        undefined,
+        SLOW_PHASE_MS,
+        step.preparationBreakdown?.cortexEmbedWait,
       );
       consider("step-credit-hold", step.creditHoldMs, step.index);
       consider(
@@ -894,6 +984,9 @@ export class TurnTiming {
               ? firstByteThreshold
               : SLOW_PHASE_MS;
           hasSlowProviderWait ||= elapsedMs >= minimumMs;
+          const answered =
+            attempt.firstByteAtMs !== undefined ||
+            attempt.headersAtMs !== undefined;
           consider(
             attempt.firstByteAtMs !== undefined
               ? "provider-first-byte"
@@ -904,12 +997,22 @@ export class TurnTiming {
             step.index,
             attemptIndex,
             minimumMs,
+            // Request sent to first answer, all of it the provider's time. A
+            // request that ended with no answer at all stays our warning.
+            answered ? elapsedMs : undefined,
           );
         }
         const bodyWaitMs = attempt.longestBodyReadWaitMs ?? 0;
         if ((attempt.bodyReadCount ?? 0) > 1 && bodyWaitMs >= SLOW_PHASE_MS) {
           hasSlowProviderWait = true;
-          consider("provider-body-read", bodyWaitMs, step.index, attemptIndex);
+          consider(
+            "provider-body-read",
+            bodyWaitMs,
+            step.index,
+            attemptIndex,
+            SLOW_PHASE_MS,
+            bodyWaitMs,
+          );
         }
       }
       const steadyStream =
@@ -981,6 +1084,7 @@ export class TurnTiming {
             step.index,
             undefined,
             generationThreshold,
+            step.sdkProviderMs,
           );
         }
         consider(
@@ -989,15 +1093,20 @@ export class TurnTiming {
           step.index,
           undefined,
           firstByteThreshold,
+          completion?.firstOutputMs,
         );
         consider(
           "provider-output-gap",
           completion?.longestOutputGapMs,
           step.index,
+          undefined,
+          SLOW_PHASE_MS,
+          completion?.longestOutputGapMs,
         );
       }
     }
-    if (!slowPhase && steadyGenerations.length > 0) {
+    const slow = ownSlow ?? upstreamSlow;
+    if (!slow && steadyGenerations.length > 0) {
       logger.info(OperationalOutcome.AI_STEADY_LONG_GENERATION, {
         model,
         provider,
@@ -1005,7 +1114,14 @@ export class TurnTiming {
         steadyGenerations,
       });
     }
-    if (slowPhase) {
+    if (slow) {
+      const {
+        phase: slowPhase,
+        ms: slowPhaseMs,
+        stepIndex: slowStepIndex,
+        attemptIndex: slowAttemptIndex,
+        thresholdMs: slowPhaseThresholdMs,
+      } = slow;
       const slowestToolCallId =
         slowPhase === "tool-execution" && slowStepIndex !== undefined
           ? this.slowestToolCallIds.get(slowStepIndex)
@@ -1037,49 +1153,61 @@ export class TurnTiming {
         unsent: unsent?.index === slowStepIndex ? unsent : undefined,
         slowestBridgeCall: slowBridgeCalls?.[0],
       });
-      logger.warn("[AI Stream] Slow turn phase", {
-        model,
-        provider,
-        slowPhase,
-        slowCause,
-        slowTurnTiming: {
-          runId,
-          slowPhaseMs,
-          slowPhaseThresholdMs,
-          slowStepIndex,
-          slowAttemptIndex,
-          providerAttempts: providerAttempts?.length
-            ? providerAttempts
-            : undefined,
-          providerOutputChars: providerStep
-            ? this.stepOutputChars.get(providerStep)
-            : undefined,
-          toolMessageTag: toolMessageId
-            ? createHash("sha256")
-                .update(toolMessageId)
-                .digest("base64url")
-                .slice(0, 12)
-            : undefined,
-          compactionProvider:
-            slowPhase === "compaction"
-              ? this.initialCompactionProvider
-              : slowPhase === "step-compaction" && slowStepIndex !== undefined
-                ? this.stepCompactionProvider.get(slowStepIndex)
-                : undefined,
-          systemPromptStages:
-            slowPhase === "systemPrompt" && this.systemPromptStages.size > 0
-              ? Object.fromEntries(
-                  [...this.systemPromptStages]
-                    .toSorted(([, a], [, b]) => b - a)
-                    .slice(0, 8),
-                )
+      const slowTurnTiming = {
+        runId,
+        slowPhaseMs,
+        slowPhaseThresholdMs,
+        slowStepIndex,
+        slowAttemptIndex,
+        providerAttempts: providerAttempts?.length
+          ? providerAttempts
+          : undefined,
+        providerOutputChars: providerStep
+          ? this.stepOutputChars.get(providerStep)
+          : undefined,
+        toolMessageTag: toolMessageId
+          ? createHash("sha256")
+              .update(toolMessageId)
+              .digest("base64url")
+              .slice(0, 12)
+          : undefined,
+        compactionProvider:
+          slowPhase === "compaction"
+            ? this.initialCompactionProvider
+            : slowPhase === "step-compaction" && slowStepIndex !== undefined
+              ? this.stepCompactionProvider.get(slowStepIndex)
               : undefined,
-          attachmentBridgeCalls: slowBridgeCalls?.length
-            ? slowBridgeCalls
+        systemPromptStages:
+          slowPhase === "systemPrompt" && this.systemPromptStages.size > 0
+            ? Object.fromEntries(
+                [...this.systemPromptStages]
+                  .toSorted(([, a], [, b]) => b - a)
+                  .slice(0, 8),
+              )
             : undefined,
-          timing,
-        },
-      });
+        attachmentBridgeCalls: slowBridgeCalls?.length
+          ? slowBridgeCalls
+          : undefined,
+        timing,
+      };
+      if (slow === ownSlow) {
+        logger.warn("[AI Stream] Slow turn phase", {
+          model,
+          provider,
+          slowPhase,
+          slowCause,
+          slowTurnTiming,
+        });
+      } else {
+        logger.info(OperationalOutcome.AI_UPSTREAM_SLOW_WAIT, {
+          model,
+          provider,
+          slowPhase,
+          slowCause,
+          upstreamMs: slow.upstreamMs,
+          slowTurnTiming,
+        });
+      }
     }
   }
 }
