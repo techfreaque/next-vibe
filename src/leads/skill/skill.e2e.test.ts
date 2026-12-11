@@ -1,7 +1,8 @@
 /**
  * E2E: lead skill attribution (first touch).
- *  - Real trigger: a visitor quick-adds a skill variant on the skill page.
- *  - The /tools form makes the same call by hand.
+ *  - Real trigger: a visitor adds a skill on a creator profile.
+ *  - A second add keeps the first attribution.
+ *  - The server rejects a call without a skill.
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
@@ -14,21 +15,25 @@ import {
 } from "next-vibe/agent/skills/enum";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import { leads } from "next-vibe/identity/lead/db";
-import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
-import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  E2E_HYDRATION_TIMEOUT_MS,
+  E2E_LOCALE,
+} from "next-vibe/tooling/testing/e2e/config";
+import type { E2ESubmitSent } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { visitorRequest } from "next-vibe/tooling/testing/e2e/visitor-request";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
+import { z } from "zod";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { db } from "../../vibe/database";
 import leadSkillEndpoints from "./definition";
-import { scopedTranslation } from "./i18n";
 
 const endpoint = leadSkillEndpoints.PATCH;
-const skillsT = skillsScopedTranslation.scopedT("en-GLOBAL").t;
 
 async function createSkill(
   cleanup: E2EFixtures["cleanup"],
@@ -76,49 +81,79 @@ async function visitorLeadSkill(
   return lead?.skillId;
 }
 
+function escapeRegex(text: string): string {
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+}
+
+/**
+ * Add `name` to the visitor's skills from the creator profile, the way a
+ * visitor does, and return the attribution call it fires.
+ */
+async function addSkill(
+  { page, capture }: Pick<E2EFixtures, "page" | "capture">,
+  name: string,
+  locale: CountryLanguage,
+): Promise<E2ESubmitSent<typeof endpoint>> {
+  const { t } = skillsScopedTranslation.scopedT(locale);
+  const addLabel = t("get.card.actions.add");
+  // The profile shows two rows of skills before "Show N more"
+  const [showBefore, showAfter] = t("get.section.showMore", { count: 999 }).split("999");
+  const showMore = page.getByRole("button", {
+    name: new RegExp(`^${escapeRegex(showBefore ?? "")}\\d+${escapeRegex(showAfter ?? "")}$`),
+  });
+  const card = page
+    .locator("div")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .filter({ has: page.getByRole("button", { name: addLabel, exact: true }) })
+    .last();
+  // The real <button>: AddToFavoritesButton wraps it in a role="button" div
+  const button = card.locator("button", {
+    hasText: new RegExp(`^${escapeRegex(addLabel)}$`),
+  });
+  await page
+    .getByText(name, { exact: true })
+    .or(showMore)
+    .first()
+    .waitFor({ state: "attached", timeout: E2E_HYDRATION_TIMEOUT_MS });
+  // The cards are hand-built (no [data-hydrated] marker), so they render
+  // before React owns them: wait until a button carries React's props.
+  const hydrated = await (
+    (await button.count()) > 0 ? button : showMore
+  ).evaluate(
+    (el, timeoutMs) =>
+      new Promise<boolean>((resolve) => {
+        const deadline = Date.now() + timeoutMs;
+        const check = (): void => {
+          if (Object.keys(el).some((k) => k.startsWith("__reactProps"))) {
+            resolve(true);
+          } else if (Date.now() > deadline) {
+            resolve(false);
+          } else {
+            setTimeout(check, 250);
+          }
+        };
+        check();
+      }),
+    E2E_HYDRATION_TIMEOUT_MS,
+  );
+  expect(hydrated, "creator page never hydrated").toBe(true);
+  if ((await button.count()) === 0) {
+    await showMore.click();
+  }
+  await button.scrollIntoViewIfNeeded();
+  return await capture(endpoint, async () => {
+    await button.click();
+  });
+}
+
 describe("E2E: lead skill attribution", () => {
   const e2e = useE2E("leads/skill");
 
-  e2e.it("quick-adding a skill on a creator profile attributes it to the visitor", async ({ goto, page, context, capture, cleanup }) => {
+  e2e.it("adding a skill on a creator profile attributes it to the visitor", async ({ goto, page, context, capture, cleanup }) => {
     const { skillId, creatorId, name } = await createSkill(cleanup);
 
     await goto(`/creator/${creatorId}`);
-    // Each skill renders as a hover card; its actions reveal on hover
-    const card = page
-      .locator('[class*="group/card"]')
-      .filter({ hasText: name });
-    const quickAdd = card.getByRole("button", {
-      name: skillsT("get.card.actions.quick"),
-      exact: true,
-    });
-    // The card is hand-built (no [data-hydrated] marker) and its actions are
-    // CSS hover-revealed, so they show before React owns them: wait until the
-    // button carries React's props, then hover the card open.
-    await quickAdd.waitFor({ state: "attached", timeout: E2E_HYDRATION_TIMEOUT_MS });
-    const hydrated = await quickAdd.evaluate(
-      (el, timeoutMs) =>
-        new Promise<boolean>((resolve) => {
-          const deadline = Date.now() + timeoutMs;
-          const check = (): void => {
-            if (Object.keys(el).some((k) => k.startsWith("__reactProps"))) {
-              resolve(true);
-            } else if (Date.now() > deadline) {
-              resolve(false);
-            } else {
-              setTimeout(check, 250);
-            }
-          };
-          check();
-        }),
-      E2E_HYDRATION_TIMEOUT_MS,
-    );
-    expect(hydrated, "creator page never hydrated").toBe(true);
-    await card.scrollIntoViewIfNeeded();
-    await card.hover();
-
-    const call = await capture(endpoint, async () => {
-      await quickAdd.click();
-    });
+    const call = await addSkill({ page, capture }, name, E2E_LOCALE);
     expect(call.requestBody).toEqual({ skillId });
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
     if (!call.response.success) return;
@@ -126,45 +161,31 @@ describe("E2E: lead skill attribution", () => {
     expect(await visitorLeadSkill(context)).toBe(skillId);
   });
 
+  // The endpoint serves guests only and no page hosts its form (signed-out
+  // visitors get a sign-in hub at /tools), so first touch is proven where a
+  // visitor makes the call: two adds on the creator profile.
   for (const locale of ["en-US", "de-DE"] as const) {
-    e2e.it(`selects a published skill by name and preserves first touch in ${locale}`, async (fixture) => {
-      const { page, context, cleanup } = fixture;
+    e2e.it(`keeps the first added skill as the visitor's attribution in ${locale}`, async ({ goto, page, context, capture, cleanup }) => {
       const first = await createSkill(cleanup);
       const second = await createSkill(cleanup);
-      const path = "/tools/leads/skill/PATCH";
-      const { t: reviewT } = scopedTranslation.scopedT(locale);
-      const { t: browserT } = skillsScopedTranslation.scopedT(locale);
-      const picker = page.locator('button[name="skillId"]');
-      const search = page.getByPlaceholder(browserT("get.search.placeholder")).last();
-      const submit = page.getByTestId("endpoint-submit").filter({ visible: true });
-      const pick = async (name: string): Promise<void> => {
-        await picker.click();
-        await search.fill(name);
-        await page.getByText(name, { exact: true }).filter({ visible: true }).first().click();
-        await page.getByText(name, { exact: true }).filter({ visible: true }).last().waitFor();
-      };
-      await fixture.goto(path, locale);
-      await saveAdminReviewScreenshots(page, "leads_skill_PATCH", locale);
-      await pick(first.name);
-      const attributed = await fixture.capture(endpoint, () => submit.click());
-      expect(attributed.requestBody).toEqual({ skillId: first.slug });
-      expect(attributed.response).toMatchObject({ success: true, data: { success: true } });
-      await page.getByText(reviewT("patch.success.title"), { exact: true }).first().waitFor();
 
-      await pick(second.name);
-      const skipped = await fixture.capture(endpoint, () => submit.click());
-      expect(skipped.requestBody).toEqual({ skillId: second.slug });
+      await goto(`/creator/${first.creatorId}`, locale);
+      const attributed = await addSkill({ page, capture }, first.name, locale);
+      expect(attributed.requestBody).toEqual({ skillId: first.skillId });
+      expect(attributed.response).toMatchObject({ success: true, data: { success: true } });
+
+      const skipped = await addSkill({ page, capture }, second.name, locale);
+      expect(skipped.requestBody).toEqual({ skillId: second.skillId });
       expect(skipped.response).toMatchObject({ success: true, data: { success: false } });
-      await page.getByText(reviewT("patch.skipped.title"), { exact: true }).first().waitFor();
       expect(await visitorLeadSkill(context)).toBe(first.skillId);
     });
   }
 
-  e2e.it("requires a skill selection before sending", async ({ open }) => {
-    const form = await open(endpoint);
-    const result = await form.submit();
-    expect(result.sent).toBe(false);
-    if (result.sent) return;
-    expect(Object.keys(result.fieldErrors)).toEqual(["skillId"]);
+  e2e.it("rejects an attribution without a skill on the server", async ({ page, baseUrl }) => {
+    const rejected = await visitorRequest(page, baseUrl, endpoint, {}, "/user/signup");
+    expect(rejected.status, JSON.stringify(rejected.body)).toBe(400);
+    expect(z.object({ success: z.literal(false) }).parse(rejected.body)).toEqual({
+      success: false,
+    });
   });
 });
