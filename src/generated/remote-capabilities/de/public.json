@@ -7337,6 +7337,987 @@
     "credits": 0
   },
   {
+    "toolName": "status",
+    "title": "Systemstatus",
+    "titleShort": "Status",
+    "description": "Läuft alles? Aktueller Zustand von Website, Datenbank und KI-Chat, die Verfügbarkeit der letzten 90 Tage und jede Störung mit Verlauf.",
+    "fields": {
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "overall": {
+          "type": "text",
+          "label": "Gesamt",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.state.operational": "enums.state.operational",
+                "enums.state.degraded": "enums.state.degraded",
+                "enums.state.down": "enums.state.down",
+                "enums.state.maintenance": "enums.state.maintenance",
+                "enums.state.noData": "enums.state.noData"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.state.operational": "enums.state.operational",
+              "enums.state.degraded": "enums.state.degraded",
+              "enums.state.down": "enums.state.down",
+              "enums.state.maintenance": "enums.state.maintenance",
+              "enums.state.noData": "enums.state.noData"
+            },
+            "options": [
+              "enums.state.operational",
+              "enums.state.degraded",
+              "enums.state.down",
+              "enums.state.maintenance",
+              "enums.state.noData"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "checkedAt": {
+          "type": "text",
+          "label": "Letzte Prüfung",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "components": {
+          "type": "text",
+          "label": "Bereiche",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "component": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.component.platform": "enums.component.platform",
+                          "enums.component.database": "enums.component.database",
+                          "enums.component.aiChat": "enums.component.aiChat"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.component.platform": "enums.component.platform",
+                        "enums.component.database": "enums.component.database",
+                        "enums.component.aiChat": "enums.component.aiChat"
+                      },
+                      "options": [
+                        "enums.component.platform",
+                        "enums.component.database",
+                        "enums.component.aiChat"
+                      ]
+                    },
+                    "state": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.state.operational": "enums.state.operational",
+                          "enums.state.degraded": "enums.state.degraded",
+                          "enums.state.down": "enums.state.down",
+                          "enums.state.maintenance": "enums.state.maintenance",
+                          "enums.state.noData": "enums.state.noData"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.state.operational": "enums.state.operational",
+                        "enums.state.degraded": "enums.state.degraded",
+                        "enums.state.down": "enums.state.down",
+                        "enums.state.maintenance": "enums.state.maintenance",
+                        "enums.state.noData": "enums.state.noData"
+                      },
+                      "options": [
+                        "enums.state.operational",
+                        "enums.state.degraded",
+                        "enums.state.down",
+                        "enums.state.maintenance",
+                        "enums.state.noData"
+                      ]
+                    },
+                    "uptime": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "latencyMs": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "days": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "date": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "state": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "enums.state.operational": "enums.state.operational",
+                                    "enums.state.degraded": "enums.state.degraded",
+                                    "enums.state.down": "enums.state.down",
+                                    "enums.state.maintenance": "enums.state.maintenance",
+                                    "enums.state.noData": "enums.state.noData"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "enums.state.operational": "enums.state.operational",
+                                  "enums.state.degraded": "enums.state.degraded",
+                                  "enums.state.down": "enums.state.down",
+                                  "enums.state.maintenance": "enums.state.maintenance",
+                                  "enums.state.noData": "enums.state.noData"
+                                },
+                                "options": [
+                                  "enums.state.operational",
+                                  "enums.state.degraded",
+                                  "enums.state.down",
+                                  "enums.state.maintenance",
+                                  "enums.state.noData"
+                                ]
+                              },
+                              "uptime": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "date": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "state": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.state.operational": "enums.state.operational",
+                                  "enums.state.degraded": "enums.state.degraded",
+                                  "enums.state.down": "enums.state.down",
+                                  "enums.state.maintenance": "enums.state.maintenance",
+                                  "enums.state.noData": "enums.state.noData"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.state.operational": "enums.state.operational",
+                                "enums.state.degraded": "enums.state.degraded",
+                                "enums.state.down": "enums.state.down",
+                                "enums.state.maintenance": "enums.state.maintenance",
+                                "enums.state.noData": "enums.state.noData"
+                              },
+                              "options": [
+                                "enums.state.operational",
+                                "enums.state.degraded",
+                                "enums.state.down",
+                                "enums.state.maintenance",
+                                "enums.state.noData"
+                              ]
+                            },
+                            "uptime": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "component": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.component.platform": "enums.component.platform",
+                        "enums.component.database": "enums.component.database",
+                        "enums.component.aiChat": "enums.component.aiChat"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.component.platform": "enums.component.platform",
+                      "enums.component.database": "enums.component.database",
+                      "enums.component.aiChat": "enums.component.aiChat"
+                    },
+                    "options": [
+                      "enums.component.platform",
+                      "enums.component.database",
+                      "enums.component.aiChat"
+                    ]
+                  },
+                  "state": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.state.operational": "enums.state.operational",
+                        "enums.state.degraded": "enums.state.degraded",
+                        "enums.state.down": "enums.state.down",
+                        "enums.state.maintenance": "enums.state.maintenance",
+                        "enums.state.noData": "enums.state.noData"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.state.operational": "enums.state.operational",
+                      "enums.state.degraded": "enums.state.degraded",
+                      "enums.state.down": "enums.state.down",
+                      "enums.state.maintenance": "enums.state.maintenance",
+                      "enums.state.noData": "enums.state.noData"
+                    },
+                    "options": [
+                      "enums.state.operational",
+                      "enums.state.degraded",
+                      "enums.state.down",
+                      "enums.state.maintenance",
+                      "enums.state.noData"
+                    ]
+                  },
+                  "uptime": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "latencyMs": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "days": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "date": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "state": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.state.operational": "enums.state.operational",
+                                  "enums.state.degraded": "enums.state.degraded",
+                                  "enums.state.down": "enums.state.down",
+                                  "enums.state.maintenance": "enums.state.maintenance",
+                                  "enums.state.noData": "enums.state.noData"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.state.operational": "enums.state.operational",
+                                "enums.state.degraded": "enums.state.degraded",
+                                "enums.state.down": "enums.state.down",
+                                "enums.state.maintenance": "enums.state.maintenance",
+                                "enums.state.noData": "enums.state.noData"
+                              },
+                              "options": [
+                                "enums.state.operational",
+                                "enums.state.degraded",
+                                "enums.state.down",
+                                "enums.state.maintenance",
+                                "enums.state.noData"
+                              ]
+                            },
+                            "uptime": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "date": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "state": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "enums.state.operational": "enums.state.operational",
+                                "enums.state.degraded": "enums.state.degraded",
+                                "enums.state.down": "enums.state.down",
+                                "enums.state.maintenance": "enums.state.maintenance",
+                                "enums.state.noData": "enums.state.noData"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "enums.state.operational": "enums.state.operational",
+                              "enums.state.degraded": "enums.state.degraded",
+                              "enums.state.down": "enums.state.down",
+                              "enums.state.maintenance": "enums.state.maintenance",
+                              "enums.state.noData": "enums.state.noData"
+                            },
+                            "options": [
+                              "enums.state.operational",
+                              "enums.state.degraded",
+                              "enums.state.down",
+                              "enums.state.maintenance",
+                              "enums.state.noData"
+                            ]
+                          },
+                          "uptime": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "incidents": {
+          "type": "text",
+          "label": "Störungen",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "title": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "impact": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.impact.minor": "enums.impact.minor",
+                          "enums.impact.major": "enums.impact.major",
+                          "enums.impact.maintenance": "enums.impact.maintenance"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.impact.minor": "enums.impact.minor",
+                        "enums.impact.major": "enums.impact.major",
+                        "enums.impact.maintenance": "enums.impact.maintenance"
+                      },
+                      "options": [
+                        "enums.impact.minor",
+                        "enums.impact.major",
+                        "enums.impact.maintenance"
+                      ]
+                    },
+                    "state": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                          "enums.incidentState.investigating": "enums.incidentState.investigating",
+                          "enums.incidentState.identified": "enums.incidentState.identified",
+                          "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                          "enums.incidentState.resolved": "enums.incidentState.resolved"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                        "enums.incidentState.investigating": "enums.incidentState.investigating",
+                        "enums.incidentState.identified": "enums.incidentState.identified",
+                        "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                        "enums.incidentState.resolved": "enums.incidentState.resolved"
+                      },
+                      "options": [
+                        "enums.incidentState.scheduled",
+                        "enums.incidentState.investigating",
+                        "enums.incidentState.identified",
+                        "enums.incidentState.monitoring",
+                        "enums.incidentState.resolved"
+                      ]
+                    },
+                    "components": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.component.platform": "enums.component.platform",
+                              "enums.component.database": "enums.component.database",
+                              "enums.component.aiChat": "enums.component.aiChat"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.component.platform": "enums.component.platform",
+                            "enums.component.database": "enums.component.database",
+                            "enums.component.aiChat": "enums.component.aiChat"
+                          },
+                          "options": [
+                            "enums.component.platform",
+                            "enums.component.database",
+                            "enums.component.aiChat"
+                          ]
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "enums.component.platform": "enums.component.platform",
+                            "enums.component.database": "enums.component.database",
+                            "enums.component.aiChat": "enums.component.aiChat"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "enums.component.platform": "enums.component.platform",
+                          "enums.component.database": "enums.component.database",
+                          "enums.component.aiChat": "enums.component.aiChat"
+                        },
+                        "options": [
+                          "enums.component.platform",
+                          "enums.component.database",
+                          "enums.component.aiChat"
+                        ]
+                      }
+                    },
+                    "startedAt": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "resolvedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "updates": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "state": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                    "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                    "enums.incidentState.identified": "enums.incidentState.identified",
+                                    "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                    "enums.incidentState.resolved": "enums.incidentState.resolved"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                  "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                  "enums.incidentState.identified": "enums.incidentState.identified",
+                                  "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                  "enums.incidentState.resolved": "enums.incidentState.resolved"
+                                },
+                                "options": [
+                                  "enums.incidentState.scheduled",
+                                  "enums.incidentState.investigating",
+                                  "enums.incidentState.identified",
+                                  "enums.incidentState.monitoring",
+                                  "enums.incidentState.resolved"
+                                ]
+                              },
+                              "message": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "state": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                  "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                  "enums.incidentState.identified": "enums.incidentState.identified",
+                                  "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                  "enums.incidentState.resolved": "enums.incidentState.resolved"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                "enums.incidentState.identified": "enums.incidentState.identified",
+                                "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                "enums.incidentState.resolved": "enums.incidentState.resolved"
+                              },
+                              "options": [
+                                "enums.incidentState.scheduled",
+                                "enums.incidentState.investigating",
+                                "enums.incidentState.identified",
+                                "enums.incidentState.monitoring",
+                                "enums.incidentState.resolved"
+                              ]
+                            },
+                            "message": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "title": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "impact": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.impact.minor": "enums.impact.minor",
+                        "enums.impact.major": "enums.impact.major",
+                        "enums.impact.maintenance": "enums.impact.maintenance"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.impact.minor": "enums.impact.minor",
+                      "enums.impact.major": "enums.impact.major",
+                      "enums.impact.maintenance": "enums.impact.maintenance"
+                    },
+                    "options": [
+                      "enums.impact.minor",
+                      "enums.impact.major",
+                      "enums.impact.maintenance"
+                    ]
+                  },
+                  "state": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                        "enums.incidentState.investigating": "enums.incidentState.investigating",
+                        "enums.incidentState.identified": "enums.incidentState.identified",
+                        "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                        "enums.incidentState.resolved": "enums.incidentState.resolved"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                      "enums.incidentState.investigating": "enums.incidentState.investigating",
+                      "enums.incidentState.identified": "enums.incidentState.identified",
+                      "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                      "enums.incidentState.resolved": "enums.incidentState.resolved"
+                    },
+                    "options": [
+                      "enums.incidentState.scheduled",
+                      "enums.incidentState.investigating",
+                      "enums.incidentState.identified",
+                      "enums.incidentState.monitoring",
+                      "enums.incidentState.resolved"
+                    ]
+                  },
+                  "components": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "enums.component.platform": "enums.component.platform",
+                            "enums.component.database": "enums.component.database",
+                            "enums.component.aiChat": "enums.component.aiChat"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "enums.component.platform": "enums.component.platform",
+                          "enums.component.database": "enums.component.database",
+                          "enums.component.aiChat": "enums.component.aiChat"
+                        },
+                        "options": [
+                          "enums.component.platform",
+                          "enums.component.database",
+                          "enums.component.aiChat"
+                        ]
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.component.platform": "enums.component.platform",
+                          "enums.component.database": "enums.component.database",
+                          "enums.component.aiChat": "enums.component.aiChat"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.component.platform": "enums.component.platform",
+                        "enums.component.database": "enums.component.database",
+                        "enums.component.aiChat": "enums.component.aiChat"
+                      },
+                      "options": [
+                        "enums.component.platform",
+                        "enums.component.database",
+                        "enums.component.aiChat"
+                      ]
+                    }
+                  },
+                  "startedAt": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "resolvedAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "updates": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "state": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                  "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                  "enums.incidentState.identified": "enums.incidentState.identified",
+                                  "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                  "enums.incidentState.resolved": "enums.incidentState.resolved"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                "enums.incidentState.identified": "enums.incidentState.identified",
+                                "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                "enums.incidentState.resolved": "enums.incidentState.resolved"
+                              },
+                              "options": [
+                                "enums.incidentState.scheduled",
+                                "enums.incidentState.investigating",
+                                "enums.incidentState.identified",
+                                "enums.incidentState.monitoring",
+                                "enums.incidentState.resolved"
+                              ]
+                            },
+                            "message": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "state": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                                "enums.incidentState.investigating": "enums.incidentState.investigating",
+                                "enums.incidentState.identified": "enums.incidentState.identified",
+                                "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                                "enums.incidentState.resolved": "enums.incidentState.resolved"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "enums.incidentState.scheduled": "enums.incidentState.scheduled",
+                              "enums.incidentState.investigating": "enums.incidentState.investigating",
+                              "enums.incidentState.identified": "enums.incidentState.identified",
+                              "enums.incidentState.monitoring": "enums.incidentState.monitoring",
+                              "enums.incidentState.resolved": "enums.incidentState.resolved"
+                            },
+                            "options": [
+                              "enums.incidentState.scheduled",
+                              "enums.incidentState.investigating",
+                              "enums.incidentState.identified",
+                              "enums.incidentState.monitoring",
+                              "enums.incidentState.resolved"
+                            ]
+                          },
+                          "message": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Systemstatus"],
+    "aliases": ["status", "system-status"],
+    "credits": 0
+  },
+  {
     "toolName": "subscription_GET",
     "title": "Abonnement abrufen",
     "titleShort": "Mein Abo",

@@ -5421,7 +5421,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Visão geral",
           "id-ID": "Ringkasan",
         },
-        items: ["accounting-dashboard"],
+        items: ["accounting-dashboard", "client-overview"],
       },
       Accounts: {
         icon: "book-open",
@@ -5592,6 +5592,23 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           "coa-year-end",
+          {
+            heading: {
+              "en-US": "Group companies",
+              "en-GLOBAL": "Group companies",
+              "de-DE": "Konzernfirmen",
+              "pl-PL": "Firmy w grupie",
+              "fr-FR": "Sociétés du groupe",
+              "it-IT": "Società del gruppo",
+              "es-ES": "Empresas del grupo",
+              "sk-SK": "Firmy v skupine",
+              "hi-IN": "ग्रुप कंपनियाँ",
+              "pt-BR": "Empresas do grupo",
+              "id-ID": "Perusahaan grup",
+            },
+          },
+          "intercompany-transactions",
+          "intercompany-links",
         ],
       },
       Ledger: {
@@ -5948,6 +5965,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "id-ID": "Angka utama",
             },
           },
+          "intercompany-elimination",
         ],
       },
       Periods: {
@@ -12232,6 +12250,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "hi-IN": "कंपनी प्रोफ़ाइल",
               "pt-BR": "Perfil da empresa",
               "id-ID": "Profil perusahaan",
+            },
+          },
+          {
+            alias: "custom-fields",
+            labels: {
+              "en-US": "Custom fields",
+              "en-GLOBAL": "Custom fields",
+              "de-DE": "Eigene Felder",
+              "pl-PL": "Własne pola",
+              "fr-FR": "Champs personnalisés",
+              "it-IT": "Campi personalizzati",
+              "es-ES": "Campos propios",
+              "sk-SK": "Vlastné polia",
+              "hi-IN": "अपने फ़ील्ड",
+              "pt-BR": "Campos próprios",
+              "id-ID": "Kolom khusus",
             },
           },
           {
