@@ -6,6 +6,7 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import mountEndpoints from "./definition";
@@ -70,7 +71,8 @@ describe("E2E: vibe-frame mount", () => {
     );
   });
 
-  e2e.it("mints frame URLs from the form", async ({ open }) => {
+  e2e.it("mints frame URLs from the form", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     const result = await form.submit();
     expect(result.sent).toBe(true);
