@@ -356,6 +356,8 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} má ešte aktívnych zamestnancov: {{employees}} a aktívnych pododdelení: {{children}}. Najprv ich presuňte.",
     employeeInactive: "Tento zamestnanec je archivovaný.",
+    hoursExceedSpan:
+      "{{hours}} hodín sa nezmestí do {{days}} dní. Zadajte najviac 24 hodín za deň.",
     crossYear:
       "Rozdeľte túto dovolenku na konci roka: jedna žiadosť do 31. decembra {{year}}, druhá od 1. januára. Každý rok čerpá dni zo svojho nároku.",
     unitInUse:

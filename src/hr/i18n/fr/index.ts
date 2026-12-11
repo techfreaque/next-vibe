@@ -363,6 +363,8 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} compte encore {{employees}} salariés actifs et {{children}} sous-services actifs. Déplacez-les d'abord.",
     employeeInactive: "Ce salarié est archivé.",
+    hoursExceedSpan:
+      "{{hours}} heures ne tiennent pas en {{days}} jours. Saisissez au plus 24 heures par jour.",
     crossYear:
       "Coupez ce congé en fin d'année : une demande jusqu'au 31 décembre {{year}}, une autre à partir du 1er janvier. Chaque année décompte ses propres jours.",
     unitInUse:

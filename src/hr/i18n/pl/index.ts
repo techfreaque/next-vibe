@@ -357,6 +357,8 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} ma jeszcze aktywnych pracowników: {{employees}} i aktywnych poddziałów: {{children}}. Najpierw ich przenieś.",
     employeeInactive: "Ten pracownik jest w archiwum.",
+    hoursExceedSpan:
+      "{{hours}} godzin nie mieści się w {{days}} dniach. Wpisz najwyżej 24 godziny na dzień.",
     crossYear:
       "Podziel ten urlop na koniec roku: jeden wniosek do 31 grudnia {{year}}, drugi od 1 stycznia. Każdy rok rozlicza swoje dni z własnej puli.",
     unitInUse:

@@ -347,6 +347,8 @@ export const translations = {
     departmentInUse:
       "{{name}} still has {{employees}} active employees and {{children}} active sub-departments. Move them first.",
     employeeInactive: "This employee is archived.",
+    hoursExceedSpan:
+      "{{hours}} hours do not fit into {{days}} days. Enter at most 24 hours per day.",
     crossYear:
       "Split this leave at the year end: one request until 31 December {{year}}, one from 1 January. Each year's balance pays its own days.",
     unitInUse:

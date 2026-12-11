@@ -25,7 +25,7 @@ import {
   type HrTimeOffType,
   hrTimeOffTypes,
 } from "../../db";
-import { TimeOffRequestStatus } from "../../enum";
+import { TimeOffRequestStatus, TimeOffUnit } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type { HrReader } from "../../shared/access";
 import {
@@ -82,6 +82,24 @@ export async function checkRequestFits(
       message: t("errors.typeInactive"),
       errorType: ErrorResponseTypes.CONFLICT,
     });
+  }
+  // Hours must fit into the requested days (24 per calendar day).
+  if (input.type.unit === TimeOffUnit.HOURS) {
+    const days =
+      Math.round(
+        (Date.parse(`${input.endDate}T00:00:00.000Z`) -
+          Date.parse(`${input.startDate}T00:00:00.000Z`)) /
+          86_400_000,
+      ) + 1;
+    if (input.amount > days * 24) {
+      return fail({
+        message: t("errors.hoursExceedSpan", {
+          hours: String(input.amount),
+          days: String(days),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
   }
   // Balances are per calendar year: one request can only draw on one year.
   if (

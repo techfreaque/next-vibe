@@ -358,6 +358,8 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} ainda tem {{employees}} funcionários ativos e {{children}} subdepartamentos ativos. Mova-os primeiro.",
     employeeInactive: "Este funcionário está arquivado.",
+    hoursExceedSpan:
+      "{{hours}} horas não cabem em {{days}} dias. Informe no máximo 24 horas por dia.",
     crossYear:
       "Divida esta ausência no fim do ano: um pedido até 31 de dezembro de {{year}} e outro a partir de 1 de janeiro. Cada ano desconta os seus próprios dias.",
     unitInUse:

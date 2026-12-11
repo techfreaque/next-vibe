@@ -350,6 +350,8 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} में अभी {{employees}} सक्रिय कर्मचारी और {{children}} सक्रिय सब-डिपार्टमेंट हैं। पहले उन्हें कहीं और ले जाएँ।",
     employeeInactive: "यह कर्मचारी आर्काइव हो चुका है।",
+    hoursExceedSpan:
+      "{{hours}} घंटे {{days}} दिनों में नहीं आते। हर दिन के लिए ज़्यादा से ज़्यादा 24 घंटे लिखें।",
     crossYear:
       "इस छुट्टी को साल के अंत पर दो हिस्सों में बाँटें: एक अनुरोध 31 दिसंबर {{year}} तक, दूसरा 1 जनवरी से। हर साल के दिन उसी साल के बैलेंस से कटते हैं।",
     unitInUse:

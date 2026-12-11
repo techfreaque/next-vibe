@@ -119,7 +119,24 @@ export async function prepareEmployeeValues(
     }
     values.iban = iban ? normalizeIban(iban) : null;
   }
-  if (values.startDate && values.endDate && values.endDate < values.startDate) {
+  // On update a single date is checked against the stored other one.
+  const [stored] = selfId
+    ? await reader
+        .select({
+          startDate: hrEmployees.startDate,
+          endDate: hrEmployees.endDate,
+          departmentId: hrEmployees.departmentId,
+          managerId: hrEmployees.managerId,
+        })
+        .from(hrEmployees)
+        .where(
+          and(eq(hrEmployees.id, selfId), eq(hrEmployees.companyId, companyId)),
+        )
+        .limit(1)
+    : [];
+  const startDate = values.startDate ?? stored?.startDate ?? null;
+  const endDate = values.endDate ?? stored?.endDate ?? null;
+  if (startDate && endDate && endDate < startDate) {
     return hrInvalid(t("errors.invalidDates"));
   }
 
@@ -131,6 +148,10 @@ export async function prepareEmployeeValues(
         and(
           eq(hrDepartments.id, values.departmentId),
           eq(hrDepartments.companyId, companyId),
+          // An archived department takes no new employees.
+          values.departmentId === stored?.departmentId
+            ? undefined
+            : eq(hrDepartments.isActive, true),
         ),
       )
       .limit(1);
@@ -149,13 +170,23 @@ export async function prepareEmployeeValues(
     while (cursor && !seen.has(cursor)) {
       seen.add(cursor);
       const [row] = await reader
-        .select({ id: hrEmployees.id, managerId: hrEmployees.managerId })
+        .select({
+          id: hrEmployees.id,
+          managerId: hrEmployees.managerId,
+          isActive: hrEmployees.isActive,
+        })
         .from(hrEmployees)
         .where(
           and(eq(hrEmployees.id, cursor), eq(hrEmployees.companyId, companyId)),
         )
         .limit(1);
-      if (!row) {
+      // A newly picked manager must be an active employee.
+      if (
+        !row ||
+        (row.id === values.managerId &&
+          values.managerId !== stored?.managerId &&
+          !row.isActive)
+      ) {
         return hrInvalid(t("errors.unknownManager"));
       }
       if (selfId && row.managerId === selfId) {

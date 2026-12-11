@@ -19,11 +19,12 @@ import {
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { hrTimeOffTypes } from "../db";
+import { hrEmployees, hrTimeOffTypes } from "../db";
 import departmentCreate from "../department/create/definition";
 import departmentUpdate from "../department/[departmentId]/update/definition";
 import employeeArchive from "../employee/[employeeId]/archive/definition";
 import employeeGet from "../employee/[employeeId]/get/definition";
+import employeeUpdate from "../employee/[employeeId]/update/definition";
 import employeeCreate from "../employee/create/definition";
 import employeeList from "../employee/list/definition";
 import { HrStatusFilter, TimeOffRequestStatus, TimeOffUnit } from "../enum";
@@ -781,6 +782,83 @@ describe("hr", () => {
         user: owner,
       });
       expect(afterReportsLeft.success).toBe(true);
+    },
+    TIMEOUT,
+  );
+  it(
+    "bounds hourly leave by its days and checks one changed date and new references",
+    async () => {
+      const [hourly] = await db
+        .insert(hrTimeOffTypes)
+        .values({
+          companyId,
+          name: "Doctor visit",
+          code: "DOC",
+          unit: TimeOffUnit.HOURS,
+          requiresAllocation: false,
+        })
+        .returning({ id: hrTimeOffTypes.id });
+      const tooMany = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: {
+          employeeId: workerEmployeeId,
+          typeId: hourly?.id ?? "",
+          startDate: day(`${YEAR}-11-07`),
+          endDate: day(`${YEAR}-11-07`),
+          hours: 2000,
+        },
+        user: worker,
+      });
+      expect(!tooMany.success && tooMany.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+
+      const started = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeUpdate.PATCH,
+        urlPathParams: { employeeId: workerEmployeeId },
+        data: { startDate: day(`${YEAR}-01-01`) },
+        user: owner,
+      });
+      expect(started.success).toBe(true);
+      // Only an end date, before the stored start date.
+      const ended = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeUpdate.PATCH,
+        urlPathParams: { employeeId: workerEmployeeId },
+        data: { endDate: day(`${YEAR - 1}-06-30`) },
+        user: owner,
+      });
+      expect(!ended.success && ended.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
+
+      // An archived employee cannot become someone's manager.
+      const former = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeCreate.POST,
+        data: { companyId, name: "Former Lead" },
+        user: owner,
+      });
+      expect(former.success).toBe(true);
+      if (!former.success) {
+        return;
+      }
+      await db
+        .update(hrEmployees)
+        .set({ isActive: false })
+        .where(eq(hrEmployees.id, former.data.employee.id));
+      const reassigned = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeUpdate.PATCH,
+        urlPathParams: { employeeId: workerEmployeeId },
+        data: { managerId: former.data.employee.id },
+        user: owner,
+      });
+      expect(!reassigned.success && reassigned.errorType).toBe(
+        ErrorResponseTypes.VALIDATION_ERROR,
+      );
     },
     TIMEOUT,
   );
