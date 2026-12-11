@@ -2281,7 +2281,7 @@
   {
     "toolName": "credits-balance",
     "title": "Pobierz saldo kredytów",
-    "titleShort": "Saldo",
+    "titleShort": "Saldo kredytów",
     "description": "Pobierz aktualne saldo kredytów z podziałem",
     "fields": {
       "usage": {
@@ -2590,7 +2590,7 @@
   {
     "toolName": "credits-history",
     "title": "Pobierz historię kredytów",
-    "titleShort": "Historia",
+    "titleShort": "Historia kredytów",
     "description": "Pobierz stronicowaną historię transakcji kredytowych",
     "fields": {
       "usage": {

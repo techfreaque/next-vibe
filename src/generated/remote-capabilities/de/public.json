@@ -2273,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "Credit-Guthaben abrufen",
-    "titleShort": "Guthaben",
+    "titleShort": "Credit-Guthaben",
     "description": "Aktuelles Credit-Guthaben mit Aufschlüsselung abrufen",
     "fields": {
       "usage": {
@@ -2582,7 +2582,7 @@
   {
     "toolName": "credits-history",
     "title": "Credit-Verlauf abrufen",
-    "titleShort": "Verlauf",
+    "titleShort": "Credit-Verlauf",
     "description": "Paginierten Credit-Transaktionsverlauf abrufen",
     "fields": {
       "usage": {
