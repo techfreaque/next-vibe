@@ -230,6 +230,7 @@ export const aiToolPolicy: AiToolPolicyEntry[] = [
   { toolName: "finance-absorbed-costs", category: "finance" },
   { toolName: "accounting-import-apply", category: "finance" },
   { toolName: "accounting-import-review", category: "finance" },
+  { toolName: "bank-balance-check", category: "finance" },
   { toolName: "bank-connections", category: "finance" },
   { toolName: "bank-connection-sync", category: "finance" },
   { toolName: "connect-bank", category: "finance" },

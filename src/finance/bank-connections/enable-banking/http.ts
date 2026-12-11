@@ -44,7 +44,7 @@ export function createEnableBankingTransport(
       init.method === "GET"
         ? url.pathname === "/application" ||
           url.pathname === "/aspsps" ||
-          /^\/accounts\/[a-f0-9-]{36}\/(?:transactions|details)$/iu.test(
+          /^\/accounts\/[a-f0-9-]{36}\/(?:transactions|details|balances)$/iu.test(
             url.pathname,
           )
         : init.method === "POST" &&

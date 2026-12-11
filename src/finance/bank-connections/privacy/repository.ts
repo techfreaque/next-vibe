@@ -23,7 +23,12 @@ import {
   normalizedStatementRowsSchema,
   type StatementSourceRow,
 } from "../../bank/statement-format";
-import type { BankFeedRow } from "../adapter";
+import type { BankFeedRow, BankFeedWindow } from "../adapter";
+import {
+  addPrivateDays,
+  type OutsideMovement,
+  replacePrivateDays,
+} from "../balances/days";
 import { bankFeedMappings } from "../db";
 import {
   decryptConsentValue,
@@ -39,6 +44,7 @@ import { scopedTranslation } from "./i18n";
 import {
   classifyBankRow,
   matchingSupplier,
+  MAX_PRIVACY_RULES,
   normalizeMatch,
   type PrivacyMode,
   type PrivacyRule,
@@ -61,6 +67,8 @@ export interface ScreenBankRows extends BankPrivacyScope {
   rows: readonly BankFeedRow[];
   dryRun: boolean;
   matchedOnly?: boolean;
+  /** The bank window the rows came from: its days get their out-of-books totals recomputed. */
+  window?: BankFeedWindow;
 }
 
 export interface ScreenedBankRows {
@@ -255,16 +263,39 @@ const stripReviewEvidence = {
 export async function purgeBankPrivacyEvidence(
   mappingId?: string,
 ): Promise<void> {
-  await db
-    .update(bankPrivacyReview)
-    .set({ ...stripReviewEvidence, state: "expired", decidedAt: new Date() })
-    .where(
-      and(
-        inArray(bankPrivacyReview.state, reviewStates),
-        lte(bankPrivacyReview.expiresAt, new Date()),
-        mappingId ? eq(bankPrivacyReview.mappingId, mappingId) : undefined,
-      ),
-    );
+  const now = new Date();
+  const due = and(
+    inArray(bankPrivacyReview.state, reviewStates),
+    lte(bankPrivacyReview.expiresAt, now),
+    mappingId ? eq(bankPrivacyReview.mappingId, mappingId) : undefined,
+  );
+  await db.transaction(async (tx) => {
+    const expiring = await tx
+      .select({
+        mappingId: bankPrivacyReview.mappingId,
+        bookedDate: bankPrivacyReview.bookedDate,
+        amount: bankPrivacyReview.signedAmount,
+      })
+      .from(bankPrivacyReview)
+      .where(due)
+      .for("update");
+    await tx
+      .update(bankPrivacyReview)
+      .set({ ...stripReviewEvidence, state: "expired", decidedAt: now })
+      .where(due);
+    // Expired movements never reach the books: keep their day total for the balance check.
+    const byMapping = new Map<string, OutsideMovement[]>();
+    for (const row of expiring) {
+      if (row.bookedDate && row.amount) {
+        const rows = byMapping.get(row.mappingId) ?? [];
+        rows.push({ bookedDate: row.bookedDate, amount: row.amount });
+        byMapping.set(row.mappingId, rows);
+      }
+    }
+    for (const [mapping, rows] of byMapping) {
+      await addPrivateDays(tx, mapping, rows);
+    }
+  });
 }
 
 export function screenBankRows(
@@ -404,6 +435,9 @@ async function screenRows(
       previous.map(({ identity, status }) => [identity, status]),
     );
     const evidenceRows: (typeof bankPrivacyReview.$inferInsert)[] = [];
+    // Movements that stay out of the books (private, expired, discarded): only their day totals
+    // are kept, so the bank balance still reconciles after the details are gone.
+    const outside: OutsideMovement[] = [];
     const seen = new Map<string, StatementSourceRow>();
     const now = new Date();
     for (const { row, identity } of entries) {
@@ -434,6 +468,13 @@ async function screenRows(
           prior === "approving")
       ) {
         outcome.discardedCount++;
+        if (
+          prior !== "business" &&
+          prior !== "review" &&
+          prior !== "approving"
+        ) {
+          outside.push(row);
+        }
         continue;
       }
       const include =
@@ -463,6 +504,9 @@ async function screenRows(
         ) {
           outcome.privateCount++;
         }
+        if (prior === "private" || prior === "expired") {
+          outside.push(row);
+        }
         if (prior === "review" || prior === "approving") {
           outcome.held++;
         }
@@ -470,6 +514,7 @@ async function screenRows(
       }
       if (decision === "private") {
         outcome.privateCount++;
+        outside.push(row);
         evidenceRows.push({
           mappingId: mapping.id,
           sourceIdentity: identity,
@@ -532,6 +577,15 @@ async function screenRows(
         }
         outcome.business = screened;
       }
+    }
+    if (
+      !input.dryRun &&
+      input.window &&
+      !(await replacePrivateDays(db, mapping.id, input.window, outside))
+    ) {
+      logger.error("Bank privacy screening could not total private days", {
+        stage: "private-days",
+      });
     }
     return success(outcome);
   } catch {
@@ -658,8 +712,8 @@ async function changePolicy(
   }) =>
     | { mode: PrivacyMode; retentionDays: number; rules: PrivacyRule[] }
     | undefined,
-): Promise<boolean> {
-  return db.transaction(async (tx) => {
+): Promise<boolean | "full"> {
+  return db.transaction(async (tx): Promise<boolean | "full"> => {
     const [guard] = await tx
       .select({ id: bankFeedMappings.id })
       .from(bankFeedMappings)
@@ -681,7 +735,13 @@ async function changePolicy(
       retentionDays: config?.retentionDays ?? 30,
       rules,
     });
-    if (!next || !privacyRulesSchema.safeParse(next.rules).success) {
+    if (!next) {
+      return false;
+    }
+    if (next.rules.length > MAX_PRIVACY_RULES) {
+      return "full";
+    }
+    if (!privacyRulesSchema.safeParse(next.rules).success) {
       return false;
     }
     const values = {
@@ -996,6 +1056,12 @@ export class BankPrivacyRepository {
                 : current.rules,
             },
       );
+      if (updated === "full") {
+        return fail({
+          message: t("errors.rulesFull", { max: MAX_PRIVACY_RULES }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       if (!updated) {
         return fail({
           message: t("errors.invalid"),
@@ -1089,18 +1155,28 @@ export class BankPrivacyRepository {
         }
       }
       if (data.disposition === "private") {
-        const [removed] = await db
-          .update(bankPrivacyReview)
-          .set({ ...stripReviewEvidence, state: "private", decidedAt: now })
-          .where(
-            and(
-              eq(bankPrivacyReview.mappingId, mapping.id),
-              eq(bankPrivacyReview.sourceIdentity, data.identity),
-              eq(bankPrivacyReview.state, "review"),
-              gt(bankPrivacyReview.expiresAt, now),
-            ),
-          )
-          .returning({ key: bankPrivacyReview.sourceIdentity });
+        const { bookedDate, signedAmount } = record;
+        const removed = await db.transaction(async (tx) => {
+          const [stripped] = await tx
+            .update(bankPrivacyReview)
+            .set({ ...stripReviewEvidence, state: "private", decidedAt: now })
+            .where(
+              and(
+                eq(bankPrivacyReview.mappingId, mapping.id),
+                eq(bankPrivacyReview.sourceIdentity, data.identity),
+                eq(bankPrivacyReview.state, "review"),
+                gt(bankPrivacyReview.expiresAt, now),
+              ),
+            )
+            .returning({ key: bankPrivacyReview.sourceIdentity });
+          // The movement leaves the books for good: its day total keeps the balance check whole.
+          if (stripped && bookedDate && signedAmount) {
+            await addPrivateDays(tx, mapping.id, [
+              { bookedDate, amount: signedAmount },
+            ]);
+          }
+          return stripped;
+        });
         if (!removed) {
           return fail({
             message: t("errors.conflict"),
@@ -1168,19 +1244,20 @@ export class BankPrivacyRepository {
       }
       let ruleSaved = false;
       if (rule) {
-        ruleSaved = await changePolicy(mapping, (current) => ({
-          ...current,
-          rules: changeRules(
-            current.rules,
-            {
-              ...rule,
-              result: data.disposition,
-              supplierId:
-                data.disposition === "business" ? data.supplierId : undefined,
-            },
-            false,
-          ),
-        }));
+        ruleSaved =
+          (await changePolicy(mapping, (current) => ({
+            ...current,
+            rules: changeRules(
+              current.rules,
+              {
+                ...rule,
+                result: data.disposition,
+                supplierId:
+                  data.disposition === "business" ? data.supplierId : undefined,
+              },
+              false,
+            ),
+          }))) === true;
       }
       return success({
         result: data.disposition,

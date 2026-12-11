@@ -11,6 +11,11 @@ export const translations: typeof enTranslations = {
   mode: "मोड",
   retention: "रखने की अवधि (दिन)",
   rules: "नियम",
+  rulesUsed: "{{max}} में से {{count}} नियम इस्तेमाल हुए",
+  rulesSearch: "नियम खोजें",
+  rulesPrevious: "पिछला",
+  rulesNext: "अगला",
+  rulesPage: "पेज {{page}} / {{pages}}",
   suggestions: "सप्लायर जिन्हें आप जोड़ सकते हैं",
   inbox: "रिव्यू इनबॉक्स",
   decision: "इस ट्रांज़ैक्शन का निर्णय",
@@ -63,6 +68,8 @@ export const translations: typeof enTranslations = {
     remove: "नियम हटाएं",
   },
   errors: {
+    rulesFull:
+      "इस बैंक कनेक्शन में पहले से {{max}} नियम हैं। जिन नियमों की ज़रूरत नहीं, उन्हें हटाएँ, फिर नया जोड़ें।",
     forbidden: "यह बैंक कनेक्शन आपका नहीं है।",
     invalid: "फ़ील्ड जांचें और फिर से कोशिश करें।",
     conflict: "यह ट्रांज़ैक्शन बदल गया है या इसका समय समाप्त हो गया है।",

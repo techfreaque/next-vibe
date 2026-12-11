@@ -176,4 +176,49 @@ export const translations: typeof enTranslations = {
     "Tutti i movimenti importati sono abbinati. I nuovi arrivano con il prossimo import.",
   reviewAction: "Verifica ora ({{count}})",
   matchAction: "Abbina i movimenti ({{count}})",
+  balances: {
+    title: "Verifica del saldo bancario",
+    titleShort: "Verifica saldo",
+    description:
+      "Confronta ogni giorno il saldo comunicato dalla banca con la sua contabilità. I pagamenti privati contano solo come totale giornaliero.",
+    from: "Dal",
+    to: "Al",
+    feeds: "Conti bancari",
+    rangeInvalid:
+      "Scelga una data di inizio precedente a quella di fine, al massimo 400 giorni di distanza.",
+    booksInto: "Registra su {{account}}",
+    latest: "Saldo bancario {{amount}} al {{date}}",
+    types: {
+      CLBD: "Saldo di fine giornata",
+      ITBD: "Registrato finora in quel giorno",
+      XPCD: "Include pagamenti ancora in sospeso",
+    },
+    noBalance:
+      "Nessun saldo salvato finora. La prossima sincronizzazione con la banca lo legge.",
+    needTwo:
+      "La verifica parte quando ci sono saldi di due giorni diversi. La sincronizzazione giornaliera ne aggiunge uno al giorno.",
+    mismatchSummary:
+      "Giorni con differenza: {{count}}. In quel giorno manca una registrazione o una è sbagliata.",
+    allMatch: "Ogni giorno torna. Banca e contabilità coincidono.",
+    table: "Verifica giornaliera del saldo di {{name}}",
+    columns: {
+      day: "Giorno",
+      balance: "Saldo bancario",
+      bankChange: "Variazione banca",
+      ledgerChange: "Registrato",
+      privateSum: "Privato",
+      notBooked: "Non ancora registrato",
+      difference: "Esito",
+    },
+    total: "Dal {{from}} al {{to}}",
+    compact: "Banca {{bank}} · registrato {{booked}} · privato {{private}}",
+    matches: "Torna",
+    off: "Differenza di {{amount}}",
+    formula:
+      "Variazione banca = registrato + privato + non ancora registrato. Non ancora registrato comprende i movimenti senza registrazione e i pagamenti in attesa della sua decisione.",
+    noFeeds: "Nessun collegamento bancario",
+    noFeedsHint:
+      "Colleghi una banca in Conti bancari. La verifica parte con la prima sincronizzazione.",
+    openCheck: "Verifica i saldi",
+  },
 };

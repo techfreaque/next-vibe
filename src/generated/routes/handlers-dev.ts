@@ -512,6 +512,9 @@ async function importRouteRange1(path: string): Promise<GenericHandlerBase | nul
     case "bank-auto-match":
       return (await import("@/finance/bank/auto-match/route")).tools
         .POST as GenericHandlerBase;
+    case "bank-balance-check":
+      return (await import("@/finance/bank-connections/balances/route")).tools
+        .GET as GenericHandlerBase;
     case "bank-confirm-match":
       return (await import("@/finance/bank/match/route")).tools
         .POST as GenericHandlerBase;
@@ -2221,6 +2224,9 @@ async function importRouteRange6(path: string): Promise<GenericHandlerBase | nul
     case "finance_bank-connections_enable-banking_connect_POST":
       return (
         await import("@/finance/bank-connections/enable-banking/connect/route")
+    case "finance_bank-connections_balances_GET":
+      return (await import("@/finance/bank-connections/balances/route")).tools
+        .GET as GenericHandlerBase;
       ).tools.POST as GenericHandlerBase;
     case "finance_bank-connections_maintenance_POST":
       return (await import("@/finance/bank-connections/maintenance/route"))
@@ -7055,6 +7061,7 @@ const ROUTE_PREWARM_PATHS: string[] = [
   "bank-match-candidates",
   "bank-privacy",
   "bank-reconciliation-settings",
+  "bank-balance-check",
   "bank-split-match",
   "bank-statement-followup",
   "bank-statement-import",

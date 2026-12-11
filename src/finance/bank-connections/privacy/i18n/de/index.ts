@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
   mode: "Kontomodus",
   retention: "Aufbewahrung in Tagen",
   rules: "Regeln",
+  rulesUsed: "{{count}} von {{max}} Regeln belegt",
+  rulesSearch: "Regeln durchsuchen",
+  rulesPrevious: "Zurück",
+  rulesNext: "Weiter",
+  rulesPage: "Seite {{page}} von {{pages}}",
   suggestions: "Vorgeschlagene Lieferanten",
   inbox: "Offene Prüfungen",
   decision: "Entscheidung über die Buchung",
@@ -67,6 +72,8 @@ export const translations: typeof enTranslations = {
     remove: "Regel entfernen",
   },
   errors: {
+    rulesFull:
+      "Für diese Bankverbindung gibt es schon {{max}} Regeln. Löschen Sie Regeln, die Sie nicht mehr brauchen, und legen Sie dann die neue an.",
     forbidden: "Diese Bankverbindung gehört Ihnen nicht.",
     invalid: "Prüfen Sie die Eingaben und versuchen Sie es erneut.",
     conflict: "Die Bewegung wurde geändert oder der Beleg ist abgelaufen.",

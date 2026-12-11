@@ -171,4 +171,49 @@ export const translations: typeof enTranslations = {
     "Všetky importované pohyby sú priradené. Nové prídu s ďalším importom.",
   reviewAction: "Skontrolovať teraz ({{count}})",
   matchAction: "Priradiť pohyby ({{count}})",
+  balances: {
+    title: "Kontrola zostatku v banke",
+    titleShort: "Kontrola zostatku",
+    description:
+      "Porovnáva zostatok, ktorý hlási banka, s vaším účtovníctvom, deň po dni. Súkromné platby sa počítajú len ako denný súčet.",
+    from: "Od",
+    to: "Do",
+    feeds: "Bankové účty",
+    rangeInvalid:
+      "Vyberte začiatočný dátum pred koncovým, najviac 400 dní od seba.",
+    booksInto: "Účtuje na {{account}}",
+    latest: "Zostatok v banke {{amount}} k {{date}}",
+    types: {
+      CLBD: "Zostatok na konci dňa",
+      ITBD: "Doteraz zaúčtované v ten deň",
+      XPCD: "Obsahuje ešte čakajúce platby",
+    },
+    noBalance:
+      "Zatiaľ nie je uložený žiadny zostatok. Najbližšia synchronizácia s bankou ho načíta.",
+    needTwo:
+      "Kontrola sa spustí, keď budú uložené zostatky z dvoch rôznych dní. Denná synchronizácia pridá jeden každý deň.",
+    mismatchSummary:
+      "Dni s rozdielom: {{count}}. V ten deň chýba zaúčtovanie alebo je nesprávne.",
+    allMatch: "Každý deň sedí. Banka a účtovníctvo sa zhodujú.",
+    table: "Denná kontrola zostatku pre {{name}}",
+    columns: {
+      day: "Deň",
+      balance: "Zostatok v banke",
+      bankChange: "Zmena v banke",
+      ledgerChange: "Zaúčtované",
+      privateSum: "Súkromné",
+      notBooked: "Ešte nezaúčtované",
+      difference: "Výsledok",
+    },
+    total: "{{from}} až {{to}}",
+    compact: "Banka {{bank}} · zaúčtované {{booked}} · súkromné {{private}}",
+    matches: "Sedí",
+    off: "Rozdiel {{amount}}",
+    formula:
+      "Zmena v banke = zaúčtované + súkromné + ešte nezaúčtované. Nezaúčtované sú bankové pohyby bez zaúčtovania a platby, ktoré čakajú na vaše rozhodnutie.",
+    noFeeds: "Žiadne prepojenie s bankou",
+    noFeedsHint:
+      "Prepojte banku v časti Bankové účty. Kontrola začne prvou synchronizáciou.",
+    openCheck: "Skontrolovať zostatky",
+  },
 };

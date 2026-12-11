@@ -437,6 +437,10 @@ export const endpointHotPaths: Record<
     relPath: "finance/bank/auto-match/definition.ts",
     method: "POST",
   },
+  "bank-balance-check": {
+    relPath: "finance/bank-connections/balances/definition.ts",
+    method: "GET",
+  },
   "bank-confirm-match": {
     relPath: "finance/bank/match/definition.ts",
     method: "POST",
@@ -2181,6 +2185,10 @@ export const endpointHotPaths: Record<
   "finance_bank-connections_enable-banking_connect_POST": {
     relPath: "finance/bank-connections/enable-banking/connect/definition.ts",
     method: "POST",
+  },
+  "finance_bank-connections_balances_GET": {
+    relPath: "finance/bank-connections/balances/definition.ts",
+    method: "GET",
   },
   "finance_bank-connections_maintenance_POST": {
     relPath: "finance/bank-connections/maintenance/definition.ts",

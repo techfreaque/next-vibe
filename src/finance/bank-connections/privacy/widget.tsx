@@ -56,8 +56,10 @@ import { z } from "zod";
 
 import { scopedTranslation as feedTranslation } from "../i18n";
 import definitions from "./definition";
+import { MAX_PRIVACY_RULES } from "./rules";
 
 const policyOnly = { PATCH: definitions.PATCH };
+const RULES_PER_PAGE = 25;
 const pickedSupplierNames = new Map<string, string>();
 
 type Review = (typeof definitions.GET.types.ResponseOutput)["reviews"][number];
@@ -457,6 +459,24 @@ export function PrivacyInbox(): JSX.Element {
   );
   const scope = data?.connectionIdSelected;
   const feedT = feedTranslation.scopedT(locale).t;
+  const [ruleQuery, setRuleQuery] = useState("");
+  const [rulePage, setRulePage] = useState(0);
+  const rules = data?.rules;
+  const matchingRules = useMemo(() => {
+    const query = ruleQuery.trim().toLowerCase();
+    return (rules ?? []).filter(
+      (rule) => !query || rule.literal.toLowerCase().includes(query),
+    );
+  }, [rules, ruleQuery]);
+  const rulePages = Math.max(
+    1,
+    Math.ceil(matchingRules.length / RULES_PER_PAGE),
+  );
+  const shownRulePage = Math.min(rulePage, rulePages - 1);
+  const shownRules = matchingRules.slice(
+    shownRulePage * RULES_PER_PAGE,
+    (shownRulePage + 1) * RULES_PER_PAGE,
+  );
   const mode = data?.mode ?? "mixed";
   const refetch = useCallback(async (): Promise<void> => {
     await mutations?.read?.refetch();
@@ -572,8 +592,27 @@ export function PrivacyInbox(): JSX.Element {
             )}
             {!!data?.rules.length && (
               <Div className="space-y-2 border-t pt-3">
-                <P className="font-semibold">{t("rules")}</P>
-                {data.rules.map((rule) => {
+                <Div className="flex flex-wrap items-center justify-between gap-2">
+                  <P className="font-semibold">{t("rules")}</P>
+                  <P className="text-sm text-muted-foreground">
+                    {t("rulesUsed", {
+                      count: data.rules.length,
+                      max: MAX_PRIVACY_RULES,
+                    })}
+                  </P>
+                </Div>
+                {data.rules.length > RULES_PER_PAGE && (
+                  <Input
+                    value={ruleQuery}
+                    placeholder={t("rulesSearch")}
+                    aria-label={t("rulesSearch")}
+                    onChange={(event) => {
+                      setRuleQuery(event.target.value);
+                      setRulePage(0);
+                    }}
+                  />
+                )}
+                {shownRules.map((rule) => {
                   const supplier = data.ruleSuppliers?.find(
                     ({ id }) => id === rule.supplierId,
                   );
@@ -608,6 +647,34 @@ export function PrivacyInbox(): JSX.Element {
                     </Div>
                   );
                 })}
+                {rulePages > 1 && (
+                  <Div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={shownRulePage === 0}
+                      onClick={() => setRulePage(shownRulePage - 1)}
+                    >
+                      {t("rulesPrevious")}
+                    </Button>
+                    <P className="text-sm text-muted-foreground">
+                      {t("rulesPage", {
+                        page: shownRulePage + 1,
+                        pages: rulePages,
+                      })}
+                    </P>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={shownRulePage >= rulePages - 1}
+                      onClick={() => setRulePage(shownRulePage + 1)}
+                    >
+                      {t("rulesNext")}
+                    </Button>
+                  </Div>
+                )}
               </Div>
             )}
             {interactive && !!data?.suggestions.length && (

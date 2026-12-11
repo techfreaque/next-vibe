@@ -9,6 +9,11 @@ export const translations = {
   mode: "Mode",
   retention: "Retention in days",
   rules: "Rules",
+  rulesUsed: "{{count}} of {{max}} rules used",
+  rulesSearch: "Search rules",
+  rulesPrevious: "Previous",
+  rulesNext: "Next",
+  rulesPage: "Page {{page}} of {{pages}}",
   suggestions: "Suppliers you could add",
   inbox: "Review inbox",
   decision: "Decision for this movement",
@@ -61,6 +66,8 @@ export const translations = {
     remove: "Remove rule",
   },
   errors: {
+    rulesFull:
+      "This feed already has {{max}} rules. Remove rules you no longer need, then add the new one.",
     forbidden: "This bank connection is not yours.",
     invalid: "Check the fields and try again.",
     conflict: "This movement has changed or its evidence has expired.",

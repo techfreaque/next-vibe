@@ -341,6 +341,9 @@ async function importEndpoint(
     case "bank-auto-match":
       return (await import("@/finance/bank/auto-match/definition")).default
         .POST;
+    case "bank-balance-check":
+      return (await import("@/finance/bank-connections/balances/definition"))
+        .default.GET;
     case "bank-confirm-match":
       return (await import("@/finance/bank/match/definition")).default.POST;
     case "bank-connection-sync":
@@ -1697,6 +1700,9 @@ async function importEndpoint(
         .POST;
     case "finance_bank-connections_enable-banking_connect_POST":
       return (
+    case "finance_bank-connections_balances_GET":
+      return (await import("@/finance/bank-connections/balances/definition"))
+        .default.GET;
         await import("@/finance/bank-connections/enable-banking/connect/definition")
       ).default.POST;
     case "finance_bank-connections_maintenance_POST":
@@ -5897,6 +5903,7 @@ const ENDPOINT_PREWARM_PATHS: string[] = [
   "bank-connection-sync",
   "bank-feed-maintenance",
   "bank-match-candidates",
+  "bank-balance-check",
   "bank-privacy",
   "bank-reconciliation-settings",
   "bank-split-match",

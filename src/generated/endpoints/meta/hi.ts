@@ -10669,6 +10669,68 @@ const chunk1: EndpointMeta[] = [
     },
   },
   {
+  {
+    toolName: "bank-balance-check",
+    method: "GET",
+    path: ["finance", "bank-connections", "balances"],
+    allowedRoles: [
+      "enums.userRole.admin",
+      "enums.userRole.aiToolOff",
+      "enums.userRole.mcpOff",
+    ],
+    aliases: [],
+    admin: { role: "destination" },
+    uiHints: { companyInput: true },
+    title: "बैंक बैलेंस मिलान",
+    titleShort: "बैलेंस मिलान",
+    description:
+      "बैंक जो बैलेंस बताता है, उसे हर दिन आपकी बुक्स से मिलाता है। प्राइवेट पेमेंट सिर्फ़ दिन के कुल जोड़ में गिने जाते हैं।",
+    icon: "scale",
+    category: "finance",
+    subCategory: "Bank reconciliation",
+    tags: ["बैंक कनेक्शन"],
+    examples: {
+      inputs: {
+        default: { companyId: "00000000-0000-4000-8000-000000000001" },
+      },
+      responses: {
+        default: {
+          from: "2026-11-11",
+          to: "2026-12-11",
+          feeds: [
+            {
+              feedId: "00000000-0000-4000-8000-000000000002",
+              name: "Checking account",
+              ledgerLabel: "1210 · Bank",
+              currency: "EUR",
+              latest: {
+                day: "2026-12-11",
+                amount: "1520.0000",
+                currency: "EUR",
+                type: "ITBD",
+              },
+              periods: [
+                {
+                  after: "2026-12-10",
+                  through: "2026-12-11",
+                  openingBalance: "1600.0000",
+                  closingBalance: "1520.0000",
+                  bankChange: "-80.0000",
+                  ledgerChange: "-50.0000",
+                  privateSum: "-30.0000",
+                  privateCount: 2,
+                  openLines: "0.0000",
+                  pendingReview: "0.0000",
+                  difference: "0.0000",
+                },
+              ],
+              total: null,
+            },
+          ],
+        },
+      },
+    },
+  },
     toolName: "bank-connections",
     method: "GET",
     path: ["finance", "bank-connections"],

@@ -174,4 +174,49 @@ export const translations: typeof enTranslations = {
     "Alle importierten Umsätze sind zugeordnet. Neue kommen mit dem nächsten Import.",
   reviewAction: "Jetzt prüfen ({{count}})",
   matchAction: "Umsätze zuordnen ({{count}})",
+  balances: {
+    title: "Kontostand-Abgleich",
+    titleShort: "Kontostand-Abgleich",
+    description:
+      "Vergleicht den Kontostand Ihrer Bank Tag für Tag mit Ihrer Buchhaltung. Private Zahlungen zählen nur als Tagessumme.",
+    from: "Von",
+    to: "Bis",
+    feeds: "Bankkonten",
+    rangeInvalid:
+      "Wählen Sie ein Startdatum vor dem Enddatum, höchstens 400 Tage auseinander.",
+    booksInto: "Bucht auf {{account}}",
+    latest: "Kontostand {{amount}} am {{date}}",
+    types: {
+      CLBD: "Tagesendsaldo",
+      ITBD: "Bisher gebuchter Stand des Tages",
+      XPCD: "Enthält noch vorgemerkte Zahlungen",
+    },
+    noBalance:
+      "Noch kein Kontostand gespeichert. Der nächste Bankabruf liest ihn ein.",
+    needTwo:
+      "Der Abgleich startet, sobald Kontostände von zwei verschiedenen Tagen vorliegen. Der tägliche Abruf speichert jeden Tag einen.",
+    mismatchSummary:
+      "Tage mit Differenz: {{count}}. An diesen Tagen fehlt eine Buchung oder eine ist falsch.",
+    allMatch: "Jeder Tag stimmt. Bank und Buchhaltung passen zusammen.",
+    table: "Täglicher Kontostand-Abgleich für {{name}}",
+    columns: {
+      day: "Tag",
+      balance: "Kontostand",
+      bankChange: "Veränderung Bank",
+      ledgerChange: "Gebucht",
+      privateSum: "Privat",
+      notBooked: "Noch nicht gebucht",
+      difference: "Ergebnis",
+    },
+    total: "{{from}} bis {{to}}",
+    compact: "Bank {{bank}} · gebucht {{booked}} · privat {{private}}",
+    matches: "Stimmt",
+    off: "Differenz {{amount}}",
+    formula:
+      "Veränderung Bank = gebucht + privat + noch nicht gebucht. Noch nicht gebucht sind Bankumsätze ohne Buchung und Zahlungen, die auf Ihre Prüfung warten.",
+    noFeeds: "Kein Bankabruf eingerichtet",
+    noFeedsHint:
+      "Verbinden Sie unter Bankkonten eine Bank. Der Abgleich beginnt mit dem ersten Abruf.",
+    openCheck: "Kontostände prüfen",
+  },
 };

@@ -9,6 +9,7 @@ import type {
   BankFeedResult,
   BankFeedRow,
 } from "../adapter";
+import { type BankFeedBalance, pickBankBalance } from "../balances/balance";
 import { type BankTransport, createEnableBankingTransport } from "./http";
 
 const cash = z.object({
@@ -35,6 +36,43 @@ const responseSchema = z.object({
   transactions: z.array(transaction),
   continuation_key: z.string().nullish(),
 });
+
+const balancesSchema = z.object({
+  balances: z.array(
+    z.object({
+      balance_amount: cash,
+      balance_type: z.string(),
+      credit_debit_indicator: z.enum(["CRDT", "DBIT"]).nullish(),
+      reference_date: z.string().nullish(),
+      last_change_date_time: z.string().nullish(),
+    }),
+  ),
+});
+
+/** GET /accounts/{uid}/balances: the closing booked balance, else the booked-so-far one. */
+export function enableBankingBalance(
+  data: z.input<typeof balancesSchema>,
+  currency: string | null,
+  today: string,
+): BankFeedResult<BankFeedBalance> {
+  const balance = pickBankBalance(
+    data.balances.map((entry) => ({
+      type: entry.balance_type,
+      day:
+        entry.reference_date ??
+        entry.last_change_date_time?.slice(0, 10) ??
+        null,
+      amount: entry.balance_amount.amount,
+      debit: entry.credit_debit_indicator === "DBIT",
+      currency: entry.balance_amount.currency,
+    })),
+    currency,
+    today,
+  );
+  return balance
+    ? { success: true, data: balance }
+    : { success: false, reason: "invalidResponse" };
+}
 
 function signedAmount(value: string, debit: boolean): string | undefined {
   const amount = statementAmount(value.replace(/^[+-]/u, ""), ".");
@@ -92,7 +130,30 @@ export function createEnableBankingAdapter(
   transport: BankTransport,
 ): BankFeedAdapter {
   const send = createEnableBankingTransport(appId, privateKey, transport);
+  const accountPath = `/accounts/${encodeURIComponent(accountReference)}`;
   return {
+    async readBalance(currency, today) {
+      try {
+        const response = await send(`${accountPath}/balances`, {
+          method: "GET",
+        });
+        if (response.status === 401 || response.status === 403) {
+          return { success: false, reason: "consent" };
+        }
+        if (response.status === 429) {
+          return { success: false, reason: "rateLimit" };
+        }
+        if (!response.ok) {
+          return { success: false, reason: "unavailable" };
+        }
+        const result = balancesSchema.safeParse(await response.json());
+        return result.success
+          ? enableBankingBalance(result.data, currency, today)
+          : { success: false, reason: "invalidResponse" };
+      } catch {
+        return { success: false, reason: "unavailable" };
+      }
+    },
     async readPage(period, cursor) {
       const url = new URL(
         `https://api.enablebanking.com/accounts/${encodeURIComponent(

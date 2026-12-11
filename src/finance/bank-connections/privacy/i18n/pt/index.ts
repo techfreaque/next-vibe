@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
   mode: "Modo",
   retention: "Prazo de retenção em dias",
   rules: "Regras",
+  rulesUsed: "{{count}} de {{max}} regras em uso",
+  rulesSearch: "Buscar regras",
+  rulesPrevious: "Anterior",
+  rulesNext: "Próxima",
+  rulesPage: "Página {{page}} de {{pages}}",
   suggestions: "Sugestões de fornecedores",
   inbox: "Fila de revisão",
   decision: "Como tratar esta movimentação",
@@ -66,6 +71,8 @@ export const translations: typeof enTranslations = {
     remove: "Remover regra",
   },
   errors: {
+    rulesFull:
+      "Esta conexão já tem {{max}} regras. Remova as que não usa mais e depois adicione a nova.",
     forbidden: "Você não tem acesso a esta conexão bancária.",
     invalid: "Confira os campos e tente de novo.",
     conflict: "A movimentação mudou ou o comprovante expirou.",

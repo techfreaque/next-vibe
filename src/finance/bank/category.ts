@@ -131,7 +131,24 @@ export const category: CategoryDefinition = {
         pt: "Contas bancárias",
         id: "Rekening bank",
       }),
-      items: ["bank-connections"],
+      items: [
+        "bank-connections",
+        {
+          alias: "bank-balance-check",
+          label: menuLabel({
+            en: "Balance check",
+            de: "Kontostand-Abgleich",
+            pl: "Kontrola salda",
+            fr: "Contrôle du solde",
+            it: "Verifica saldo",
+            es: "Control de saldo",
+            sk: "Kontrola zostatku",
+            hi: "बैलेंस मिलान",
+            pt: "Conferência de saldo",
+            id: "Cek saldo",
+          }),
+        },
+      ],
     },
     appMenuCashBook: {
       icon: "wallet",

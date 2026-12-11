@@ -2025,6 +2025,13 @@
       "when": 1796919629718,
       "tag": "20261210162029_warehouse_transfer_status_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1796976614514,
+      "tag": "20261211081014_bank_feed_day_balances",
+      "breakpoints": true
     }
   ]
 }

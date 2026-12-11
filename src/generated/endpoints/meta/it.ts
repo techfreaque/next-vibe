@@ -10705,6 +10705,68 @@ const chunk1: EndpointMeta[] = [
     },
   },
   {
+  {
+    toolName: "bank-balance-check",
+    method: "GET",
+    path: ["finance", "bank-connections", "balances"],
+    allowedRoles: [
+      "enums.userRole.admin",
+      "enums.userRole.aiToolOff",
+      "enums.userRole.mcpOff",
+    ],
+    aliases: [],
+    admin: { role: "destination" },
+    uiHints: { companyInput: true },
+    title: "Verifica del saldo bancario",
+    titleShort: "Verifica saldo",
+    description:
+      "Confronta ogni giorno il saldo comunicato dalla banca con la sua contabilità. I pagamenti privati contano solo come totale giornaliero.",
+    icon: "scale",
+    category: "finance",
+    subCategory: "Bank reconciliation",
+    tags: ["Collegamento bancario"],
+    examples: {
+      inputs: {
+        default: { companyId: "00000000-0000-4000-8000-000000000001" },
+      },
+      responses: {
+        default: {
+          from: "2026-11-11",
+          to: "2026-12-11",
+          feeds: [
+            {
+              feedId: "00000000-0000-4000-8000-000000000002",
+              name: "Checking account",
+              ledgerLabel: "1210 · Bank",
+              currency: "EUR",
+              latest: {
+                day: "2026-12-11",
+                amount: "1520.0000",
+                currency: "EUR",
+                type: "ITBD",
+              },
+              periods: [
+                {
+                  after: "2026-12-10",
+                  through: "2026-12-11",
+                  openingBalance: "1600.0000",
+                  closingBalance: "1520.0000",
+                  bankChange: "-80.0000",
+                  ledgerChange: "-50.0000",
+                  privateSum: "-30.0000",
+                  privateCount: 2,
+                  openLines: "0.0000",
+                  pendingReview: "0.0000",
+                  difference: "0.0000",
+                },
+              ],
+              total: null,
+            },
+          ],
+        },
+      },
+    },
+  },
     toolName: "bank-connections",
     method: "GET",
     path: ["finance", "bank-connections"],

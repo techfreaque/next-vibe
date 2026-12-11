@@ -173,4 +173,50 @@ export const translations: typeof enTranslations = {
     "Toutes les opérations importées sont rapprochées. Les nouvelles arrivent avec le prochain import.",
   reviewAction: "Vérifier maintenant ({{count}})",
   matchAction: "Rapprocher les opérations ({{count}})",
+  balances: {
+    title: "Contrôle du solde bancaire",
+    titleShort: "Contrôle du solde",
+    description:
+      "Compare chaque jour le solde annoncé par votre banque avec votre comptabilité. Les paiements privés ne comptent que comme total journalier.",
+    from: "Du",
+    to: "Au",
+    feeds: "Comptes bancaires",
+    rangeInvalid:
+      "Choisissez une date de début avant la date de fin, avec 400 jours d’écart au plus.",
+    booksInto: "Comptabilisé sur {{account}}",
+    latest: "Solde bancaire {{amount}} au {{date}}",
+    types: {
+      CLBD: "Solde de clôture du jour",
+      ITBD: "Comptabilisé jusqu’ici ce jour-là",
+      XPCD: "Inclut des paiements encore en attente",
+    },
+    noBalance:
+      "Aucun solde enregistré pour l’instant. La prochaine synchronisation bancaire le récupère.",
+    needTwo:
+      "Le contrôle démarre dès que des soldes de deux jours différents sont enregistrés. La synchronisation quotidienne en ajoute un par jour.",
+    mismatchSummary:
+      "Jours avec un écart : {{count}}. Ce jour-là, une écriture manque ou est fausse.",
+    allMatch:
+      "Chaque jour concorde. La banque et la comptabilité sont d’accord.",
+    table: "Contrôle quotidien du solde de {{name}}",
+    columns: {
+      day: "Jour",
+      balance: "Solde bancaire",
+      bankChange: "Variation banque",
+      ledgerChange: "Comptabilisé",
+      privateSum: "Privé",
+      notBooked: "Pas encore comptabilisé",
+      difference: "Résultat",
+    },
+    total: "{{from}} au {{to}}",
+    compact: "Banque {{bank}} · comptabilisé {{booked}} · privé {{private}}",
+    matches: "Concorde",
+    off: "Écart de {{amount}}",
+    formula:
+      "Variation banque = comptabilisé + privé + pas encore comptabilisé. Pas encore comptabilisé regroupe les opérations bancaires sans écriture et les paiements qui attendent votre décision.",
+    noFeeds: "Aucune connexion bancaire",
+    noFeedsHint:
+      "Connectez une banque dans Comptes bancaires. Le contrôle démarre avec la première synchronisation.",
+    openCheck: "Contrôler les soldes",
+  },
 };

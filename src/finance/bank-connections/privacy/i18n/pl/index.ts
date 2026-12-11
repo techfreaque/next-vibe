@@ -13,6 +13,11 @@ export const translations: typeof enTranslations = {
   mode: "Tryb",
   retention: "Przechowywanie w dniach",
   rules: "Reguły",
+  rulesUsed: "Wykorzystane reguły: {{count}} z {{max}}",
+  rulesSearch: "Szukaj reguł",
+  rulesPrevious: "Wstecz",
+  rulesNext: "Dalej",
+  rulesPage: "Strona {{page}} z {{pages}}",
   suggestions: "Sugerowani dostawcy",
   inbox: "Do sprawdzenia",
   decision: "Decyzja w sprawie operacji",
@@ -65,6 +70,8 @@ export const translations: typeof enTranslations = {
     remove: "Usuń regułę",
   },
   errors: {
+    rulesFull:
+      "To połączenie ma już {{max}} reguł. Usuń te, których nie potrzebujesz, i dodaj nową.",
     forbidden: "To połączenie bankowe nie należy do Ciebie.",
     invalid: "Sprawdź pola i spróbuj ponownie.",
     conflict: "Operacja uległa zmianie lub jej dane wygasły.",

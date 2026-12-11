@@ -14,6 +14,11 @@ export const translations: typeof enTranslations = {
   mode: "Mode",
   retention: "Conservation en jours",
   rules: "Règles",
+  rulesUsed: "{{count}} règles sur {{max}} utilisées",
+  rulesSearch: "Rechercher une règle",
+  rulesPrevious: "Précédent",
+  rulesNext: "Suivant",
+  rulesPage: "Page {{page}} sur {{pages}}",
   suggestions: "Fournisseurs suggérés",
   inbox: "Opérations à examiner",
   decision: "Décision concernant cette opération",
@@ -66,6 +71,8 @@ export const translations: typeof enTranslations = {
     remove: "Supprimer la règle",
   },
   errors: {
+    rulesFull:
+      "Cette connexion compte déjà {{max}} règles. Supprimez celles qui ne servent plus, puis ajoutez la nouvelle.",
     forbidden: "Cette connexion bancaire ne vous appartient pas.",
     invalid: "Vérifiez les champs et réessayez.",
     conflict: "L’opération a changé ou ses justificatifs ont expiré.",

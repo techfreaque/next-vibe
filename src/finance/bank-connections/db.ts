@@ -1,6 +1,8 @@
 import {
   boolean,
   date,
+  integer,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -13,6 +15,7 @@ import { users } from "next-vibe/identity/user/db";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 
+import { bankBalanceTypes } from "./balances/balance";
 import { enableBankingConsentAccounts } from "./enable-banking/consent/db";
 
 /** High-water mark for an explicitly bound company bank feed. No access tokens are stored here. */
@@ -63,4 +66,28 @@ export const bankFeedMappings = pgTable(
       table.consentAccountId,
     ),
   ],
+);
+
+/**
+ * One row per feed and booking day: the bank's own balance when a sync read it, and the sum of
+ * the movements that stay out of the books (private or expired) so a reconciliation still adds
+ * up after their details are erased. Only totals are kept here, never a single movement.
+ */
+export const bankFeedDays = pgTable(
+  "finance_bank_feed_days",
+  {
+    mappingId: uuid("mapping_id")
+      .notNull()
+      .references(() => bankFeedMappings.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    closingBalance: numeric("closing_balance", { precision: 14, scale: 4 }),
+    balanceType: text("balance_type", { enum: bankBalanceTypes }),
+    balanceCurrency: text("balance_currency"),
+    balanceReadAt: timestamp("balance_read_at", { withTimezone: true }),
+    privateSum: numeric("private_sum", { precision: 14, scale: 4 })
+      .notNull()
+      .default("0"),
+    privateCount: integer("private_count").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.mappingId, table.day] })],
 );

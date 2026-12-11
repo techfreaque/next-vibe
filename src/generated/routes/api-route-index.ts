@@ -240,6 +240,7 @@ export const API_ROUTE_INDEX: ReadonlyArray<readonly [string, string]> = [
   ["finance/accounting-import/apply", "POST"],
   ["finance/bank-connections", "GET,POST"],
   ["finance/bank-connections/enable-banking/callback", "GET"],
+  ["finance/bank-connections/balances", "GET"],
   ["finance/bank-connections/enable-banking/connect", "POST"],
   ["finance/bank-connections/maintenance", "POST"],
   ["finance/bank-connections/privacy", "GET,PATCH,POST"],

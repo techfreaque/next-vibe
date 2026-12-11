@@ -169,4 +169,49 @@ export const translations: typeof enTranslations = {
     "Wszystkie zaimportowane transakcje są dopasowane. Nowe przyjdą z kolejnym importem.",
   reviewAction: "Sprawdź teraz ({{count}})",
   matchAction: "Dopasuj transakcje ({{count}})",
+  balances: {
+    title: "Kontrola salda bankowego",
+    titleShort: "Kontrola salda",
+    description:
+      "Porównuje saldo podawane przez bank z Twoimi księgami, dzień po dniu. Płatności prywatne liczą się tylko jako suma dzienna.",
+    from: "Od",
+    to: "Do",
+    feeds: "Rachunki bankowe",
+    rangeInvalid:
+      "Wybierz datę początkową przed końcową, najwyżej 400 dni różnicy.",
+    booksInto: "Księguje na {{account}}",
+    latest: "Saldo w banku {{amount}} na dzień {{date}}",
+    types: {
+      CLBD: "Saldo na koniec dnia",
+      ITBD: "Zaksięgowane do tej pory tego dnia",
+      XPCD: "Zawiera płatności jeszcze oczekujące",
+    },
+    noBalance:
+      "Brak zapisanego salda. Następna synchronizacja z bankiem je pobierze.",
+    needTwo:
+      "Kontrola ruszy, gdy zapisane będą salda z dwóch różnych dni. Codzienna synchronizacja dodaje jedno dziennie.",
+    mismatchSummary:
+      "Dni z różnicą: {{count}}. Tego dnia brakuje księgowania albo jest błędne.",
+    allMatch: "Każdy dzień się zgadza. Bank i księgi są zgodne.",
+    table: "Dzienna kontrola salda dla {{name}}",
+    columns: {
+      day: "Dzień",
+      balance: "Saldo w banku",
+      bankChange: "Zmiana w banku",
+      ledgerChange: "Zaksięgowane",
+      privateSum: "Prywatne",
+      notBooked: "Jeszcze niezaksięgowane",
+      difference: "Wynik",
+    },
+    total: "{{from}} do {{to}}",
+    compact: "Bank {{bank}} · zaksięgowane {{booked}} · prywatne {{private}}",
+    matches: "Zgadza się",
+    off: "Różnica {{amount}}",
+    formula:
+      "Zmiana w banku = zaksięgowane + prywatne + jeszcze niezaksięgowane. Niezaksięgowane to operacje bankowe bez księgowania i płatności czekające na Twoją decyzję.",
+    noFeeds: "Brak połączenia z bankiem",
+    noFeedsHint:
+      "Połącz bank w zakładce Konta bankowe. Kontrola salda zacznie się po pierwszej synchronizacji.",
+    openCheck: "Sprawdź salda",
+  },
 };

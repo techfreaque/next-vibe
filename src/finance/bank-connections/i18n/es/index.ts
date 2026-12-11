@@ -175,4 +175,49 @@ export const translations: typeof enTranslations = {
     "Todos los movimientos importados están conciliados. Los nuevos llegan con la próxima importación.",
   reviewAction: "Revisar ahora ({{count}})",
   matchAction: "Conciliar movimientos ({{count}})",
+  balances: {
+    title: "Control del saldo bancario",
+    titleShort: "Control de saldo",
+    description:
+      "Compara el saldo que informa su banco con su contabilidad, día a día. Los pagos privados solo cuentan como total diario.",
+    from: "Desde",
+    to: "Hasta",
+    feeds: "Cuentas bancarias",
+    rangeInvalid:
+      "Elija una fecha de inicio anterior a la final, con 400 días de diferencia como máximo.",
+    booksInto: "Se contabiliza en {{account}}",
+    latest: "Saldo bancario {{amount}} el {{date}}",
+    types: {
+      CLBD: "Saldo al cierre del día",
+      ITBD: "Contabilizado hasta ahora ese día",
+      XPCD: "Incluye pagos aún pendientes",
+    },
+    noBalance:
+      "Todavía no hay saldo guardado. La próxima sincronización con el banco lo lee.",
+    needTwo:
+      "El control empieza cuando hay saldos de dos días distintos. La sincronización diaria guarda uno cada día.",
+    mismatchSummary:
+      "Días con diferencia: {{count}}. Ese día falta un asiento o hay uno incorrecto.",
+    allMatch: "Todos los días cuadran. Banco y contabilidad coinciden.",
+    table: "Control diario del saldo de {{name}}",
+    columns: {
+      day: "Día",
+      balance: "Saldo bancario",
+      bankChange: "Cambio en el banco",
+      ledgerChange: "Contabilizado",
+      privateSum: "Privado",
+      notBooked: "Sin contabilizar",
+      difference: "Resultado",
+    },
+    total: "{{from}} a {{to}}",
+    compact: "Banco {{bank}} · contabilizado {{booked}} · privado {{private}}",
+    matches: "Cuadra",
+    off: "Diferencia de {{amount}}",
+    formula:
+      "Cambio en el banco = contabilizado + privado + sin contabilizar. Sin contabilizar son movimientos bancarios sin asiento y pagos que esperan su revisión.",
+    noFeeds: "No hay conexión bancaria",
+    noFeedsHint:
+      "Conecte un banco en Cuentas bancarias. El control empieza con la primera sincronización.",
+    openCheck: "Comprobar saldos",
+  },
 };

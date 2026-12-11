@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { generateKeyPairSync,verify } from "node:crypto";
 
 import { readBankSigningKey } from "../env";
-import { createEnableBankingAdapter } from "./adapter";
+import { createEnableBankingAdapter, enableBankingBalance } from "./adapter";
 import { applicationAccess } from "./application";
 import { createEnableBankingTransport } from "./http";
 
@@ -73,5 +73,28 @@ describe("Enable Banking read access",()=>{
     expect(result.data.rows[0]?.amount).toBe("-10.2400");
     expect(result.data.rows[0]?.nativeAmount).toBe("-12.0000");
     expect(result.data.rows[0]?.counterparty).toBe("Fixture supplier");
+  });
+  it("reads the booked account balance and reports provider refusals without guessing",async()=>{
+    const paths:string[]=[];
+    let status=200;
+    const adapter=createEnableBankingAdapter(app,pem,app,async(url,init)=>{
+      paths.push(url.pathname);
+      expect(init.method).toBe("GET");
+      return status===200
+        ? Response.json({balances:[
+            {name:"Available",balance_amount:{amount:"5000.00",currency:"EUR"},balance_type:"CLAV",reference_date:"2026-01-10"},
+            {name:"Booked",balance_amount:{amount:"1234.56",currency:"EUR"},balance_type:"ITBD",last_change_date_time:"2026-01-10T09:30:00Z"},
+            {name:"Overdraft",balance_amount:{amount:"12.00",currency:"EUR"},balance_type:"CLBD",credit_debit_indicator:"DBIT",reference_date:"2026-01-09"},
+          ]})
+        : new Response(null,{status});
+    });
+    expect(await adapter.readBalance?.("EUR","2026-01-10")).toEqual({success:true,data:{day:"2026-01-09",amount:"-12.0000",currency:"EUR",type:"CLBD"}});
+    expect(paths).toEqual([`/accounts/${app}/balances`]);
+    expect(await adapter.readBalance?.("USD","2026-01-10")).toEqual({success:false,reason:"invalidResponse"});
+    status=429;
+    expect(await adapter.readBalance?.("EUR","2026-01-10")).toEqual({success:false,reason:"rateLimit"});
+    status=401;
+    expect(await adapter.readBalance?.("EUR","2026-01-10")).toEqual({success:false,reason:"consent"});
+    expect(enableBankingBalance({balances:[{balance_amount:{amount:"7",currency:"EUR"},balance_type:"ITBD"}]},null,"2026-01-10")).toEqual({success:true,data:{day:"2026-01-10",amount:"7.0000",currency:"EUR",type:"ITBD"}});
   });
 });

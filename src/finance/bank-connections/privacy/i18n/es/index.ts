@@ -13,6 +13,11 @@ export const translations: typeof enTranslations = {
   mode: "Modo",
   retention: "Conservación en días",
   rules: "Reglas",
+  rulesUsed: "{{count}} de {{max}} reglas en uso",
+  rulesSearch: "Buscar reglas",
+  rulesPrevious: "Anterior",
+  rulesNext: "Siguiente",
+  rulesPage: "Página {{page}} de {{pages}}",
   suggestions: "Proveedores sugeridos",
   inbox: "Movimientos para revisar",
   decision: "Decisión sobre el movimiento",
@@ -65,6 +70,8 @@ export const translations: typeof enTranslations = {
     remove: "Eliminar regla",
   },
   errors: {
+    rulesFull:
+      "Esta conexión ya tiene {{max}} reglas. Elimine las que ya no necesite y luego añada la nueva.",
     forbidden: "Esta conexión bancaria no te pertenece.",
     invalid: "Revisa los campos e inténtalo de nuevo.",
     conflict: "El movimiento cambió o su evidencia caducó.",

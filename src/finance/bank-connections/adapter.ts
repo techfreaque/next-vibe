@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { StatementSourceRow } from "../bank/statement-format";
+import type { BankFeedBalance } from "./balances/balance";
 
 export interface BankFeedWindow {
   /** Dates are inclusive booking days in the bank's statement timezone. */
@@ -35,6 +36,14 @@ export interface BankFeedAdapter {
     period: BankFeedWindow,
     cursor: string | null,
   ): Promise<BankFeedResult<BankFeedPage>>;
+  /**
+   * The account's current booked balance. Optional: a provider without balances still syncs.
+   * Each call is one more request against the bank's daily unattended limit (PSD2: four).
+   */
+  readBalance?(
+    currency: string | null,
+    today: string,
+  ): Promise<BankFeedResult<BankFeedBalance>>;
 }
 
 const day = z.iso.date();

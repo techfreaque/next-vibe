@@ -12,6 +12,11 @@ export const translations: typeof enTranslations = {
   mode: "Režim",
   retention: "Uchovávanie v dňoch",
   rules: "Pravidlá",
+  rulesUsed: "Použité pravidlá: {{count}} z {{max}}",
+  rulesSearch: "Hľadať pravidlá",
+  rulesPrevious: "Späť",
+  rulesNext: "Ďalej",
+  rulesPage: "Strana {{page}} z {{pages}}",
   suggestions: "Navrhovaní dodávatelia",
   inbox: "Pohyby na kontrolu",
   decision: "Rozhodnutie o pohybe",
@@ -64,6 +69,8 @@ export const translations: typeof enTranslations = {
     remove: "Odstrániť pravidlo",
   },
   errors: {
+    rulesFull:
+      "Toto prepojenie už má {{max}} pravidiel. Odstráňte tie, ktoré už nepotrebujete, a potom pridajte nové.",
     forbidden: "Toto bankové prepojenie Vám nepatrí.",
     invalid: "Skontrolujte údaje a skúste znova.",
     conflict: "Pohyb sa zmenil alebo platnosť dokladu vypršala.",

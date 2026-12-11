@@ -168,4 +168,48 @@ export const translations = {
     "All imported transactions are matched. New ones arrive with the next import.",
   reviewAction: "Review now ({{count}})",
   matchAction: "Match transactions ({{count}})",
+  balances: {
+    title: "Bank balance check",
+    titleShort: "Balance check",
+    description:
+      "Compares the balance your bank reports with your books, day by day. Private payments count only as a daily total.",
+    from: "From",
+    to: "To",
+    feeds: "Bank accounts",
+    rangeInvalid:
+      "Pick a start date before the end date, at most 400 days apart.",
+    booksInto: "Books into {{account}}",
+    latest: "Bank balance {{amount}} on {{date}}",
+    types: {
+      CLBD: "Closing balance of that day",
+      ITBD: "Booked so far that day",
+      XPCD: "Includes payments still pending",
+    },
+    noBalance: "No bank balance stored yet. The next bank sync reads it.",
+    needTwo:
+      "The check starts once balances from two different days are stored. The daily sync adds one each day.",
+    mismatchSummary:
+      "Days with a difference: {{count}}. Look for a missing or wrong booking on those days.",
+    allMatch: "Every day matches. Bank and books agree.",
+    table: "Daily balance check for {{name}}",
+    columns: {
+      day: "Day",
+      balance: "Bank balance",
+      bankChange: "Bank change",
+      ledgerChange: "Booked",
+      privateSum: "Private",
+      notBooked: "Not booked yet",
+      difference: "Result",
+    },
+    total: "{{from}} to {{to}}",
+    compact: "Bank {{bank}} · booked {{booked}} · private {{private}}",
+    matches: "Matches",
+    off: "Off by {{amount}}",
+    formula:
+      "Bank change = booked + private + not booked yet. Not booked yet covers bank lines without a booking and payments waiting for your review.",
+    noFeeds: "No bank feed set up",
+    noFeedsHint:
+      "Connect a bank under Bank accounts. The balance check starts with the first sync.",
+    openCheck: "Check balances",
+  },
 };

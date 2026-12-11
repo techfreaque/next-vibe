@@ -173,4 +173,49 @@ export const translations: typeof enTranslations = {
     "Semua transaksi yang diimpor sudah cocok. Transaksi baru masuk pada impor berikutnya.",
   reviewAction: "Periksa sekarang ({{count}})",
   matchAction: "Cocokkan transaksi ({{count}})",
+  balances: {
+    title: "Cek saldo bank",
+    titleShort: "Cek saldo",
+    description:
+      "Membandingkan saldo yang dilaporkan bank dengan pembukuan Anda, hari demi hari. Pembayaran pribadi hanya dihitung sebagai total harian.",
+    from: "Dari",
+    to: "Sampai",
+    feeds: "Rekening bank",
+    rangeInvalid:
+      "Pilih tanggal mulai sebelum tanggal akhir, paling jauh 400 hari.",
+    booksInto: "Dibukukan ke {{account}}",
+    latest: "Saldo bank {{amount}} pada {{date}}",
+    types: {
+      CLBD: "Saldo akhir hari itu",
+      ITBD: "Yang sudah dibukukan hari itu sejauh ini",
+      XPCD: "Termasuk pembayaran yang masih tertunda",
+    },
+    noBalance:
+      "Belum ada saldo tersimpan. Sinkronisasi bank berikutnya akan membacanya.",
+    needTwo:
+      "Pengecekan dimulai setelah ada saldo dari dua hari berbeda. Sinkronisasi harian menambah satu setiap hari.",
+    mismatchSummary:
+      "Hari dengan selisih: {{count}}. Pada hari itu ada pembukuan yang hilang atau salah.",
+    allMatch: "Semua hari cocok. Bank dan pembukuan sama.",
+    table: "Cek saldo harian untuk {{name}}",
+    columns: {
+      day: "Hari",
+      balance: "Saldo bank",
+      bankChange: "Perubahan di bank",
+      ledgerChange: "Dibukukan",
+      privateSum: "Pribadi",
+      notBooked: "Belum dibukukan",
+      difference: "Hasil",
+    },
+    total: "{{from}} sampai {{to}}",
+    compact: "Bank {{bank}} · dibukukan {{booked}} · pribadi {{private}}",
+    matches: "Cocok",
+    off: "Selisih {{amount}}",
+    formula:
+      "Perubahan di bank = dibukukan + pribadi + belum dibukukan. Belum dibukukan berisi mutasi bank tanpa jurnal dan pembayaran yang menunggu keputusan Anda.",
+    noFeeds: "Belum ada koneksi bank",
+    noFeedsHint:
+      "Hubungkan bank di menu Rekening bank. Pengecekan dimulai dengan sinkronisasi pertama.",
+    openCheck: "Cek saldo",
+  },
 };

@@ -23,7 +23,14 @@ export const privacyRuleSchema = z
         )),
   );
 
-export const privacyRulesSchema = z.array(privacyRuleSchema).max(40);
+/**
+ * Rules per bank feed. A busy mixed account (Revolut) passed the first cap of 40 within weeks;
+ * matching stays linear (rows x rules), so 500 keeps a 1,000-row window well under a second.
+ */
+export const MAX_PRIVACY_RULES = 500;
+export const privacyRulesSchema = z
+  .array(privacyRuleSchema)
+  .max(MAX_PRIVACY_RULES);
 export type PrivacyRule = z.infer<typeof privacyRuleSchema>;
 export type PrivacyMode = z.infer<typeof privacyMode>;
 export type Disposition = z.infer<typeof disposition>;

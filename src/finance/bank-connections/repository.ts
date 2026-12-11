@@ -17,6 +17,7 @@ import { AccountSubtype } from "@/chart-of-accounts/enum";
 import { BankReconciliationRepository } from "../bank/repository";
 import type { StatementSourceRow } from "../bank/statement-format";
 import { type BankFeedAdapter, collectBankWindow } from "./adapter";
+import { storeBankBalance } from "./balances/days";
 import { bankFeedCheckpoints, bankFeedMappings } from "./db";
 import type {
   BankConnectionsOutput,
@@ -185,6 +186,37 @@ function configuredAdapter(reference: string): BankFeedAdapter | undefined {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external bank API; private transactions must bypass replay caches
     (url, init) => fetch(url, init),
   );
+}
+
+/**
+ * Store the bank's own balance for the day, so the balance check compares the books with the
+ * bank without asking the owner. A failure never undoes the imported bookings.
+ */
+async function readFeedBalance(
+  adapter: BankFeedAdapter,
+  mappingId: string,
+  feedId: string,
+  today: string,
+  now: Date,
+  logger: EndpointLogger,
+): Promise<void> {
+  if (!adapter.readBalance) {
+    return;
+  }
+  const [feed] = await db
+    .select({ currency: enableBankingConsentAccounts.currency })
+    .from(enableBankingConsentAccounts)
+    .where(eq(enableBankingConsentAccounts.id, feedId));
+  const balance = await adapter.readBalance(feed?.currency ?? null, today);
+  if (!balance.success) {
+    logger.error("Bank feed sync could not read the account balance", {
+      provider: "enable-banking",
+      stage: "balance",
+      reason: balance.reason,
+    });
+    return;
+  }
+  await storeBankBalance(mappingId, balance.data, now);
 }
 
 export async function syncBankFeed(
@@ -363,6 +395,7 @@ export async function syncBankFeed(
   const supplierAttribution = new Map<string, string | null>();
   let covered = period;
   let through = checkpoint?.through;
+  let windowsRead = 0;
   // A preview reads one window; a sync walks forward until today so the first run after an
   // authorization reaches the whole history while the bank still serves it.
   for (let run = 0; run < BANK_WINDOWS_PER_RUN; run++) {
@@ -397,6 +430,7 @@ export async function syncBankFeed(
         dryRun: input.dryRun,
         matchedOnly: input.matchedOnly,
         rows: page.data,
+        window: current,
       },
       logger,
       locale,
@@ -481,9 +515,20 @@ export async function syncBankFeed(
       }
     });
     through = current.to;
+    windowsRead++;
     if (current.to >= today) {
       break;
     }
+  }
+  if (windowsRead > 0) {
+    await readFeedBalance(
+      adapter,
+      mapping.id,
+      input.feedId,
+      today,
+      now,
+      logger,
+    );
   }
   const suppliers = await supplierTotals(
     input.companyId,

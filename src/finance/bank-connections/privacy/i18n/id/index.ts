@@ -12,6 +12,11 @@ export const translations: typeof enTranslations = {
   mode: "Mode",
   retention: "Masa simpan (hari)",
   rules: "Aturan",
+  rulesUsed: "{{count}} dari {{max}} aturan terpakai",
+  rulesSearch: "Cari aturan",
+  rulesPrevious: "Sebelumnya",
+  rulesNext: "Berikutnya",
+  rulesPage: "Halaman {{page}} dari {{pages}}",
   suggestions: "Saran pemasok",
   inbox: "Transaksi untuk diperiksa",
   decision: "Keputusan untuk transaksi ini",
@@ -64,6 +69,8 @@ export const translations: typeof enTranslations = {
     remove: "Hapus aturan",
   },
   errors: {
+    rulesFull:
+      "Koneksi ini sudah punya {{max}} aturan. Hapus aturan yang tidak lagi dipakai, lalu tambahkan yang baru.",
     forbidden: "Koneksi bank ini bukan milik Anda.",
     invalid: "Periksa isian lalu coba lagi.",
     conflict:

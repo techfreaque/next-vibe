@@ -172,4 +172,49 @@ export const translations: typeof enTranslations = {
     "Todas as movimentações importadas estão conciliadas. As novas chegam na próxima importação.",
   reviewAction: "Revisar agora ({{count}})",
   matchAction: "Conciliar movimentações ({{count}})",
+  balances: {
+    title: "Conferência do saldo bancário",
+    titleShort: "Conferência de saldo",
+    description:
+      "Compara o saldo informado pelo banco com a sua contabilidade, dia a dia. Pagamentos privados contam só como total diário.",
+    from: "De",
+    to: "Até",
+    feeds: "Contas bancárias",
+    rangeInvalid:
+      "Escolha uma data inicial antes da final, com no máximo 400 dias de diferença.",
+    booksInto: "Lança em {{account}}",
+    latest: "Saldo bancário {{amount}} em {{date}}",
+    types: {
+      CLBD: "Saldo de fechamento do dia",
+      ITBD: "Lançado até agora nesse dia",
+      XPCD: "Inclui pagamentos ainda pendentes",
+    },
+    noBalance:
+      "Ainda não há saldo salvo. A próxima sincronização com o banco vai lê-lo.",
+    needTwo:
+      "A conferência começa quando houver saldos de dois dias diferentes. A sincronização diária salva um por dia.",
+    mismatchSummary:
+      "Dias com diferença: {{count}}. Nesse dia falta um lançamento ou há um errado.",
+    allMatch: "Todos os dias batem. Banco e contabilidade estão de acordo.",
+    table: "Conferência diária do saldo de {{name}}",
+    columns: {
+      day: "Dia",
+      balance: "Saldo bancário",
+      bankChange: "Variação no banco",
+      ledgerChange: "Lançado",
+      privateSum: "Privado",
+      notBooked: "Ainda não lançado",
+      difference: "Resultado",
+    },
+    total: "{{from}} a {{to}}",
+    compact: "Banco {{bank}} · lançado {{booked}} · privado {{private}}",
+    matches: "Bate",
+    off: "Diferença de {{amount}}",
+    formula:
+      "Variação no banco = lançado + privado + ainda não lançado. Ainda não lançado são movimentos bancários sem lançamento e pagamentos que aguardam a sua decisão.",
+    noFeeds: "Nenhuma conexão bancária",
+    noFeedsHint:
+      "Conecte um banco em Contas bancárias. A conferência começa com a primeira sincronização.",
+    openCheck: "Conferir saldos",
+  },
 };

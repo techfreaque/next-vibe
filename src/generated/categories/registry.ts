@@ -6412,7 +6412,25 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "pt-BR": "Contas bancárias",
           "id-ID": "Rekening bank",
         },
-        items: ["bank-connections"],
+        items: [
+          "bank-connections",
+          {
+            alias: "bank-balance-check",
+            labels: {
+              "en-US": "Balance check",
+              "en-GLOBAL": "Balance check",
+              "de-DE": "Kontostand-Abgleich",
+              "pl-PL": "Kontrola salda",
+              "fr-FR": "Contrôle du solde",
+              "it-IT": "Verifica saldo",
+              "es-ES": "Control de saldo",
+              "sk-SK": "Kontrola zostatku",
+              "hi-IN": "बैलेंस मिलान",
+              "pt-BR": "Conferência de saldo",
+              "id-ID": "Cek saldo",
+            },
+          },
+        ],
       },
       appMenuCashBook: {
         icon: "wallet",

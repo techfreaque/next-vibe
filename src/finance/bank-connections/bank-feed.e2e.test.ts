@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
@@ -23,7 +23,8 @@ import {
 
 import { bankStatementLines } from "../bank/db";
 import type { BankFeedAdapter } from "./adapter";
-import { bankFeedCheckpoints, bankFeedMappings } from "./db";
+import { checkBankBalances } from "./balances/repository";
+import { bankFeedCheckpoints, bankFeedDays, bankFeedMappings } from "./db";
 import definition from "./definition";
 import { scopedTranslation as feedTranslation } from "./i18n";
 import { encryptConsentValue } from "./enable-banking/consent/crypto";
@@ -895,6 +896,207 @@ describe("Owner-authorized bank feed", () => {
           ({ state, evidence }) => state === "business" && evidence === null,
         ),
       ).toBe(true);
+    },
+  );
+  e2e.it(
+    "stores the bank balance and private day totals so the balance check adds up without the details",
+    async (fixtures) => {
+      const { companyId, userId, accountId, feedId, date } =
+        await prepareBankFeedFixture(fixtures);
+      const logger = createEndpointLogger(false, E2E_LOCALE);
+      const previousDay = new Date(Date.parse(`${date}T00:00:00Z`) - 86400000)
+        .toISOString()
+        .slice(0, 10);
+      const common = { companyId, accountId, feedId, startDay: previousDay };
+      let balanceReads = 0;
+      const row = (id: string, amount: string, counterparty: string) => ({
+        bookedDate: date,
+        transactionId: id,
+        amount,
+        currency: "EUR",
+        counterparty,
+      });
+      const adapter: BankFeedAdapter = {
+        readPage: async () => ({
+          success: true,
+          data: {
+            next: null,
+            rows: [
+              row("business-1", "-5.0000", "Synthetic Cloud"),
+              row("private-1", "-12.3400", "Private Grocer"),
+              row("private-2", "-0.6600", "Private Grocer"),
+              row("unknown-1", "-3.0000", "Unknown Shop"),
+            ],
+          },
+        }),
+        readBalance: async (currency, today) => {
+          balanceReads++;
+          expect(currency).toBe("EUR");
+          return {
+            success: true,
+            data: { day: today, amount: "79.0000", currency: "EUR", type: "ITBD" },
+          };
+        },
+      };
+      const sync = (dryRun: boolean, setupOnly?: boolean) =>
+        syncBankFeed(
+          userId,
+          { ...common, dryRun, setupOnly, matchedOnly: false },
+          logger,
+          E2E_LOCALE,
+          () => adapter,
+        );
+      expect((await sync(true, true)).success).toBe(true);
+      for (const [literal, result] of [
+        ["Synthetic Cloud", "business"],
+        ["Private Grocer", "private"],
+      ] as const) {
+        expect(
+          await BankPrivacyRepository.patch(
+            {
+              connectionId: feedId,
+              operation: "set",
+              field: "counterparty",
+              literal,
+              match: "equals",
+              result,
+            },
+            userId,
+            E2E_LOCALE,
+            logger,
+          ),
+        ).toMatchObject({ success: true });
+      }
+      const [mapping] = await db
+        .select({ id: bankFeedMappings.id })
+        .from(bankFeedMappings)
+        .where(eq(bankFeedMappings.consentAccountId, feedId));
+      if (!mapping) {
+        throw new Error("feed mapping missing");
+      }
+      const days = () =>
+        db
+          .select({
+            day: bankFeedDays.day,
+            balance: bankFeedDays.closingBalance,
+            privateSum: bankFeedDays.privateSum,
+            privateCount: bankFeedDays.privateCount,
+          })
+          .from(bankFeedDays)
+          .where(eq(bankFeedDays.mappingId, mapping.id));
+
+      // A preview reads no balance and stores no totals.
+      expect((await sync(true)).success).toBe(true);
+      expect(balanceReads).toBe(0);
+      expect(await days()).toEqual([]);
+
+      expect(await sync(false)).toMatchObject({
+        success: true,
+        data: { result: { imported: 1, privateCount: 2, held: 1 } },
+      });
+      expect(balanceReads).toBe(1);
+      const stored = {
+        day: date,
+        balance: "79.0000",
+        privateSum: "-13.0000",
+        privateCount: 2,
+      };
+      expect(await days()).toEqual([stored]);
+      // The seven-day overlap reads the same day again: totals are replaced, never doubled.
+      expect((await sync(false)).success).toBe(true);
+      expect(await days()).toEqual([stored]);
+
+      // The day before closed at 100: the bank lost 21, explained by 5 not booked yet,
+      // 13 private and 3 waiting for review.
+      await db.insert(bankFeedDays).values({
+        mappingId: mapping.id,
+        day: previousDay,
+        closingBalance: "100.0000",
+        balanceType: "CLBD",
+        balanceCurrency: "EUR",
+      });
+      const check = () =>
+        checkBankBalances(
+          {
+            companyId,
+            dateFrom: new Date(`${previousDay}T00:00:00Z`),
+            dateTo: new Date(`${date}T00:00:00Z`),
+          },
+          userId,
+          logger,
+          E2E_LOCALE,
+        );
+      expect(await check()).toMatchObject({
+        success: true,
+        data: {
+          feeds: [
+            {
+              feedId,
+              latest: { day: date, amount: "79.0000", type: "ITBD" },
+              periods: [
+                {
+                  after: previousDay,
+                  through: date,
+                  bankChange: "-21.0000",
+                  ledgerChange: "0.0000",
+                  privateSum: "-13.0000",
+                  privateCount: 2,
+                  openLines: "-5.0000",
+                  pendingReview: "-3.0000",
+                  difference: "0.0000",
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+      // Marking the unknown movement private erases its details but keeps it in the day total.
+      const [review] = await db
+        .select({ identity: bankPrivacyReview.sourceIdentity })
+        .from(bankPrivacyReview)
+        .where(
+          and(
+            eq(bankPrivacyReview.mappingId, mapping.id),
+            eq(bankPrivacyReview.state, "review"),
+          ),
+        );
+      expect(
+        await BankPrivacyRepository.post(
+          {
+            connectionId: feedId,
+            identity: review?.identity ?? "",
+            disposition: "private",
+            always: false,
+          },
+          userId,
+          E2E_LOCALE,
+          logger,
+        ),
+      ).toMatchObject({ success: true });
+      expect(await check()).toMatchObject({
+        success: true,
+        data: {
+          feeds: [
+            {
+              periods: [
+                {
+                  privateSum: "-16.0000",
+                  privateCount: 3,
+                  pendingReview: "0.0000",
+                  difference: "0.0000",
+                },
+              ],
+            },
+          ],
+        },
+      });
+      expect((await sync(false)).success).toBe(true);
+      expect(await days()).toContainEqual({
+        ...stored,
+        privateSum: "-16.0000",
+        privateCount: 3,
+      });
     },
   );
   e2e.it(

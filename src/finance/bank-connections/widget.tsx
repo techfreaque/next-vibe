@@ -406,14 +406,30 @@ export function BankFeedListWidget(): JSX.Element {
         subtitle={t("description")}
         actions={
           interactive && companyId ? (
-            <Button
-              variant={accounts.length ? "outline" : "default"}
-              type="button"
-              size="sm"
-              onClick={connect}
-            >
-              {t("connect")}
-            </Button>
+            <>
+              {accounts.some(({ accountId }) => accountId) && (
+                <Button
+                  variant="outline"
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    void import("./balances/definition").then((m) =>
+                      push(m.default.GET, { data: { companyId } }),
+                    )
+                  }
+                >
+                  {t("balances.openCheck")}
+                </Button>
+              )}
+              <Button
+                variant={accounts.length ? "outline" : "default"}
+                type="button"
+                size="sm"
+                onClick={connect}
+              >
+                {t("connect")}
+              </Button>
+            </>
           ) : undefined
         }
       />
