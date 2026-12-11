@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     intro: "Nessuna sorpresa in produzione. Questi sono i paletti fissi.",
     stateless:
       "Stateless. La Responses API gira con store impostato a false e rifiuta previous_response_id. Invia tutta la cronologia a ogni turno. Vale per ogni endpoint.",
-    maxTokens: "L'output è limitato a {{maxTokens}} token per richiesta.",
+    maxTokens: "Nessun tetto di output nostro: una richiesta può arrivare al limite di output completo del modello.",
     rateLimit:
       "Nessun limite fisso di richieste. L'utilizzo viene scalato per chiamata dal tuo saldo di crediti e si applica un'ampia protezione anti-abuso. I 429 dei provider passano con l'header Retry-After.",
     countTokens:

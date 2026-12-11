@@ -63,7 +63,6 @@ import {
   v1OutcomeFor,
   type V1OutcomeVerdict,
 } from "../request-outcomes/recorder";
-import { V1_MAX_OUTPUT_TOKENS } from "./constants";
 import {
   extractUpstreamRateLimit,
   providerAccountHoldError,
@@ -174,7 +173,7 @@ export interface V1CallInput {
   toolChoice: InferenceToolChoice | undefined;
   temperature: number | undefined;
   topP: number | undefined;
-  /** as requested by the client; clamped to V1_MAX_OUTPUT_TOKENS */
+  /** as requested by the client; clamped to the route's own output limit */
   maxOutputTokens: number | undefined;
   stopSequences: string[] | undefined;
   request: Request | undefined;
@@ -320,10 +319,16 @@ export async function prepareV1Call(
     };
   }
 
+  // The route's own output limit (output-token-limit.ts) bounds every call
+  // and is the default when the client sends none, so the host never applies
+  // a lower default of its own (16,384 cut GLM 5.3, 2026-12-08). There is no
+  // API cap of our own below it: relaying instances and clients get the full
+  // length the model writes.
+  const routeLimit = stepOutputTokenLimit(model, input.estimatedInputTokens);
   const requestedMaxOutputTokens =
     input.maxOutputTokens === undefined
       ? undefined
-      : Math.min(input.maxOutputTokens, V1_MAX_OUTPUT_TOKENS);
+      : minDefined(input.maxOutputTokens, routeLimit);
   const estimatedCost = calculateCreditCost(
     model,
     input.estimatedInputTokens,
@@ -406,16 +411,8 @@ export async function prepareV1Call(
       ),
     };
   }
-  // The route's own output limit (output-token-limit.ts) bounds every call
-  // and is the default when the client sends none, so the host never applies
-  // a lower default of its own (16,384 cut GLM 5.3, 2026-12-08).
-  const routeLimit = stepOutputTokenLimit(model, input.estimatedInputTokens);
-  const routeDefault =
-    routeLimit === undefined
-      ? undefined
-      : Math.min(routeLimit, V1_MAX_OUTPUT_TOKENS);
   const maxOutputTokens = minDefined(
-    minDefined(requestedMaxOutputTokens ?? routeDefault, routeLimit),
+    requestedMaxOutputTokens ?? routeLimit,
     outputCap.kind === "capped" ? outputCap.maxOutputTokens : undefined,
   );
 

@@ -505,4 +505,57 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       }
     });
   }
+
+  it("passes a client max_tokens above 32,768 upstream, bounded only by the route's own limit", async () => {
+    const served = listUserCallableModels(payer.user, await getEnvAvailability());
+    const long = served
+      .filter(
+        (option) =>
+          option.apiProvider === ApiProvider.OPENROUTER &&
+          !isUncensoredContent(option.content) &&
+          typeof option.outputTokenCost === "number" &&
+          (option.maxOutputTokens ?? 0) > 65_536,
+      )
+      .toSorted((a, b) => (a.outputTokenCost ?? 0) - (b.outputTokenCost ?? 0))[0];
+    expect(long).toBeDefined();
+    if (!long?.maxOutputTokens) {
+      return;
+    }
+    const sent: Array<number | undefined> = [];
+    const base = runnerWith(openRouterMeta(0.001));
+    const capturing: InferenceRunner = {
+      generate: (request) => {
+        sent.push(request.maxOutputTokens);
+        return base.generate(request);
+      },
+      stream: (request) => {
+        sent.push(request.maxOutputTokens);
+        return base.stream(request);
+      },
+    };
+    for (const requested of [60_000, long.maxOutputTokens * 2]) {
+      const data = {
+        model: long.id,
+        stream: false,
+        max_tokens: requested,
+        messages: [{ role: "user" as const, content: "hi" }],
+      };
+      const request = v1Request("/messages", key, JSON.stringify(data));
+      const out = await V1MessagesRepository.create({
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        runner: capturing,
+        data,
+        user: await authed(request),
+        request,
+      });
+      expect(out.response.status).toBe(200);
+      await out.response.text();
+    }
+    expect(sent[0]).toBe(60_000);
+    expect(sent[1]).toBeGreaterThan(60_000);
+    expect(sent[1]).toBeLessThanOrEqual(long.maxOutputTokens);
+  });
 });

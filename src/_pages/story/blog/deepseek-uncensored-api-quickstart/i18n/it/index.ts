@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     cap: "Ogni chiave può avere un tetto di spesa mensile. Esaurito quello, la chiave riceve 402 fino al mese successivo o finché non alzi il tetto.",
     free: "I crediti gratuiti e bonus non pagano le chiamate API. Un account gratuito può creare una chiave, ma le chiamate restituiscono 402 paid_plan_required fino al primo acquisto (piani da {{subPrice}} al mese).",
     output:
-      "L'output ha un tetto di {{maxTokens}} token per richiesta. Con un saldo basso il tetto scende ancora: l'API genera solo ciò che i tuoi crediti possono pagare.",
+      "Nessun tetto di output nostro: una richiesta arriva al limite di output completo del modello. Con un saldo basso il limite scende: l'API genera solo ciò che i tuoi crediti possono pagare.",
   },
   mistakes: {
     title: "Errori comuni dell'API e come risolverli",
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "La risposta si interrompe a metà frase",
       cause:
-        "Raggiunto max_tokens, il tetto di {{maxTokens}} token o il limite del saldo.",
+        "Raggiunto max_tokens, il limite di output del modello o il limite del saldo.",
       fix: "Alza max_tokens entro il tetto oppure ricarica.",
     },
     stock: {

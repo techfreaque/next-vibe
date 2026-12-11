@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
     cap: "Każdy klucz może mieć miesięczny limit wydatków. Gdy się wyczerpie, ten klucz dostaje 402 do nowego miesiąca albo do podniesienia limitu.",
     free: "Darmowe i bonusowe kredyty nie płacą za wywołania API. Darmowe konto może utworzyć klucz, ale wywołania zwracają 402 paid_plan_required aż do pierwszego zakupu (plany od {{subPrice}} miesięcznie).",
     output:
-      "Odpowiedź ma limit {{maxTokens}} tokenów na zapytanie. Niskie saldo obniża go jeszcze bardziej: API generuje tylko tyle, ile pokryją twoje kredyty.",
+      "Bez naszego limitu odpowiedzi: zapytanie może wykorzystać pełny limit wyjścia modelu. Niskie saldo go obniża: API generuje tylko tyle, ile pokryją twoje kredyty.",
   },
   mistakes: {
     title: "Typowe błędy w API i jak je naprawić",
@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "Odpowiedź urywa się w pół zdania",
       cause:
-        "Osiągnięto max_tokens, limit {{maxTokens}} tokenów albo granicę salda.",
+        "Osiągnięto max_tokens, limit wyjścia modelu albo granicę salda.",
       fix: "Podnieś max_tokens w ramach limitu albo doładuj kredyty.",
     },
     stock: {

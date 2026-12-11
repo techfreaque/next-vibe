@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       streamOptions:
         "`{ include_usage: true }` menambahkan chunk usage terakhir.",
       maxTokens:
-        "Batas atas token yang dihasilkan. `max_completion_tokens` diutamakan. Maksimal {{maxTokens}}.",
+        "Batas atas token yang dihasilkan. `max_completion_tokens` diutamakan. Tanpa nilai, berlaku batas output penuh model; nilai yang lebih tinggi diturunkan ke batas itu.",
       temperature: "0 sampai 2. Diabaikan oleh model yang tidak mendukungnya.",
       topP: "0 sampai 1.",
       stop: "Satu string stop atau daftarnya.",

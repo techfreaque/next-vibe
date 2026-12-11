@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       streamOptions:
         "`{ include_usage: true }` adiciona um chunk final de uso.",
       maxTokens:
-        "Limite máximo de tokens gerados. `max_completion_tokens` tem prioridade. Máximo de {{maxTokens}}.",
+        "Limite máximo de tokens gerados. `max_completion_tokens` tem prioridade. Sem valor, vale o limite de saída completo do modelo; valores maiores são reduzidos a esse limite.",
       temperature: "De 0 a 2. Ignorado por modelos que não suportam.",
       topP: "De 0 a 1.",
       stop: "Uma string de parada ou uma lista delas.",

@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     intro: "As arestas duras, antes de ir para produção.",
     stateless:
       "Sem estado. Nenhuma conversa fica guardada do nosso lado. Envie o histórico completo a cada turno.",
-    maxTokens: "A saída é limitada a {{maxTokens}} tokens por requisição.",
+    maxTokens: "Sem limite de saída nosso: cada requisição pode ir até o limite de saída completo do modelo.",
     rateLimit:
       "Sem limite de taxa fixo. O uso é cobrado por requisição dos seus créditos, com uma proteção generosa contra abuso. Erros 429 do provedor passam direto com um cabeçalho Retry-After.",
     tools:

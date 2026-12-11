@@ -57,7 +57,6 @@ import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import { ProductIds, productsRepository } from "@/products/platform-products";
-import { V1_MAX_OUTPUT_TOKENS } from "@/v1/shared/constants";
 
 import {
   ArticleBody,
@@ -292,9 +291,6 @@ export function TanstackPage({
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const docs = buildDocsSnippets(baseUrl);
   const tools = buildCodingToolSnippets({ baseUrl });
-  const limits = {
-    maxTokens: V1_MAX_OUTPUT_TOKENS,
-  };
   const prices = {
     subPrice,
     subCredits,
@@ -598,8 +594,8 @@ export function TanstackPage({
           <ArticleList
             items={[
               t("limits.stateless"),
-              t("limits.maxTokens", limits),
-              t("limits.rateLimit", limits),
+              t("limits.maxTokens"),
+              t("limits.rateLimit"),
               t("limits.countTokens"),
               t("limits.tools"),
               t("limits.consent"),

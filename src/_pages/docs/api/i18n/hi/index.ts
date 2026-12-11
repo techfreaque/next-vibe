@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
       stream: "server-sent events के लिए true। डिफ़ॉल्ट false।",
       streamOptions: "`{ include_usage: true }` एक आखिरी usage chunk जोड़ता है।",
       maxTokens:
-        "जनरेट होने वाले टोकन की ऊपरी सीमा। `max_completion_tokens` को प्राथमिकता मिलती है। ज़्यादा से ज़्यादा {{maxTokens}}।",
+        "जनरेट होने वाले टोकन की ऊपरी सीमा। `max_completion_tokens` को प्राथमिकता मिलती है। न भेजें तो मॉडल की पूरी आउटपुट सीमा लागू होती है; उससे बड़ा मान उसी सीमा तक घटा दिया जाता है।",
       temperature: "0 से 2। जो मॉडल इसे सपोर्ट नहीं करते, वे इसे अनदेखा करते हैं।",
       topP: "0 से 1।",
       stop: "एक stop string या उनकी लिस्ट।",

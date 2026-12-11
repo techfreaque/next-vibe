@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
       streamOptions:
         "`{ include_usage: true }` pridá na koniec streamu údaje o spotrebe.",
       maxTokens:
-        "Horný limit vygenerovaných tokenov. Prednosť má `max_completion_tokens`. Najviac {{maxTokens}} tokenov.",
+        "Horný limit vygenerovaných tokenov. Prednosť má `max_completion_tokens`. Bez hodnoty platí plný výstupný limit modelu; vyššiu hodnotu znížime na tento limit.",
       temperature: "Od 0 do 2. Modely bez podpory tohto parametra ho ignorujú.",
       topP: "Od 0 do 1.",
       stop: "Reťazec alebo zoznam reťazcov, ktoré ukončia generovanie.",

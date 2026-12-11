@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     cap: "Setiap key bisa diberi batas belanja bulanan. Begitu habis, key itu menerima 402 sampai bulan berikutnya atau sampai batasnya dinaikkan.",
     free: "Kredit gratis dan bonus tidak pernah bisa membayar panggilan API. Akun gratis boleh membuat key, tetapi panggilan mengembalikan 402 paid_plan_required sampai pembelian pertama (paket mulai {{subPrice}} per bulan).",
     output:
-      "Output dibatasi {{maxTokens}} token per request. Saldo yang menipis menurunkan batas itu lagi: API hanya menghasilkan sebanyak yang bisa dibayar kredit Anda.",
+      "Tanpa batas output dari kami: satu request bisa memakai batas output penuh model. Saldo yang menipis menurunkan batas itu: API hanya menghasilkan sebanyak yang bisa dibayar kredit Anda.",
   },
   mistakes: {
     title: "Kesalahan umum di API dan solusinya",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "Jawaban berhenti di tengah kalimat",
       cause:
-        "max_tokens tercapai, batas {{maxTokens}} token, atau batas saldo.",
+        "max_tokens tercapai, batas output model, atau batas saldo.",
       fix: "Naikkan max_tokens dalam batas yang ada, atau isi ulang saldo.",
     },
     stock: {

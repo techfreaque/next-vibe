@@ -92,7 +92,7 @@ export const translations = {
     intro: "The hard edges, before you ship.",
     stateless:
       "Stateless. No conversation is kept on our side. Send the full history every turn.",
-    maxTokens: "Output is capped at {{maxTokens}} tokens per request.",
+    maxTokens: "No output cap of our own: a request can run to the model's full output limit.",
     rateLimit:
       "No fixed rate limit. Usage is billed per request from your credits, and generous abuse protection applies. Upstream provider 429s pass through with a Retry-After header.",
     tools:

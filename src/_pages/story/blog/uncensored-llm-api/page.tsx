@@ -42,7 +42,6 @@ import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/platform-products";
-import { V1_MAX_OUTPUT_TOKENS } from "@/v1/shared/constants";
 
 import {
   ArticleBody,
@@ -231,7 +230,6 @@ export function TanstackPage({
     count: rows.length,
     subPrice,
     ownModel: own?.name ?? "",
-    maxTokens: V1_MAX_OUTPUT_TOKENS,
     example: example?.id ?? "",
     markup: us.markup,
     packCreditsFormatted: formatNumber(Number(us.packCredits), locale),

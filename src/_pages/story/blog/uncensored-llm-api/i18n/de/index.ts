@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     intro: "Die harten Kanten, bevor du live gehst.",
     stateless:
       "Zustandslos. Bei uns wird kein Gespräch gespeichert. Schick jedes Mal den vollen Verlauf mit.",
-    maxTokens: "Die Ausgabe ist auf {{maxTokens}} Token pro Request begrenzt.",
+    maxTokens: "Keine eigene Ausgabegrenze: Ein Request darf das volle Ausgabelimit des Modells ausschöpfen.",
     rateLimit:
       "Kein festes Ratenlimit. Abrechnung pro Anfrage aus deinem Guthaben, mit großzügigem Missbrauchsschutz. HTTP 429 vom Modellanbieter wird mit Retry-After-Header durchgereicht.",
     tools:

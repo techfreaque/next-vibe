@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     cap: "Jeder Schlüssel kann ein monatliches Ausgabenlimit tragen. Ist es aufgebraucht, bekommt dieser Schlüssel 402, bis der Monat wechselt oder du das Limit anhebst.",
     free: "Gratis- und Bonus-Credits bezahlen keine API-Aufrufe. Ein kostenloses Konto darf einen Schlüssel anlegen, aber Aufrufe liefern 402 paid_plan_required bis zum ersten Kauf (Pläne ab {{subPrice}} im Monat).",
     output:
-      "Die Ausgabe ist auf {{maxTokens}} Token pro Request begrenzt. Ein knappes Guthaben senkt die Grenze weiter: Die API erzeugt nur, was deine Credits bezahlen.",
+      "Keine eigene Ausgabegrenze: Ein Request darf das volle Ausgabelimit des Modells ausschöpfen. Ein knappes Guthaben senkt die Grenze: Die API erzeugt nur, was deine Credits bezahlen.",
   },
   mistakes: {
     title: "Typische API-Fehler und ihre Lösung",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "Antwort bricht mitten im Satz ab",
       cause:
-        "max_tokens erreicht, die Grenze von {{maxTokens}} Token oder das Guthabenlimit.",
+        "max_tokens erreicht, das Ausgabelimit des Modells oder das Guthabenlimit.",
       fix: "max_tokens innerhalb der Grenze erhöhen oder Guthaben aufladen.",
     },
     stock: {

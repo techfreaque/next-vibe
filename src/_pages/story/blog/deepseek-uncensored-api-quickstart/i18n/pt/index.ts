@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     cap: "Cada chave pode ter um limite de gasto mensal. Quando ele acaba, essa chave recebe 402 até o mês seguinte ou até você aumentar o limite.",
     free: "Créditos grátis e de bônus nunca pagam chamadas de API. Uma conta gratuita pode criar uma chave, mas as chamadas retornam 402 paid_plan_required até a primeira compra (planos a partir de {{subPrice}} por mês).",
     output:
-      "A saída é limitada a {{maxTokens}} tokens por requisição. Saldo baixo reduz esse limite ainda mais: a API só gera o que os seus créditos conseguem pagar.",
+      "Sem limite de saída nosso: cada requisição vai até o limite de saída completo do modelo. Saldo baixo reduz esse limite: a API só gera o que os seus créditos conseguem pagar.",
   },
   mistakes: {
     title: "Erros comuns na API e como corrigir",
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "A resposta para no meio da frase",
       cause:
-        "max_tokens atingido, o limite de {{maxTokens}} tokens ou o limite do saldo.",
+        "max_tokens atingido, o limite de saída do modelo ou o limite do saldo.",
       fix: "Aumente max_tokens dentro do limite, ou recarregue.",
     },
     stock: {

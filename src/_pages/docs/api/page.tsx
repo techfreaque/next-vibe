@@ -36,7 +36,6 @@ import {
   V1_MAX_AUDIO_BYTES,
   V1_MAX_EMBEDDING_INPUTS,
   V1_MAX_IMAGES_PER_CALL,
-  V1_MAX_OUTPUT_TOKENS,
   V1_MAX_SPEECH_CHARACTERS,
 } from "@/v1/shared/constants";
 
@@ -612,9 +611,7 @@ export function TanstackPage({
                   rows={PARAM_KEYS.map(([field, key]) => ({
                     key: field,
                     term: field,
-                    text: t(`chat.params.${key}`, {
-                      maxTokens: V1_MAX_OUTPUT_TOKENS,
-                    }),
+                    text: t(`chat.params.${key}`),
                   }))}
                 />
               </SubBlock>

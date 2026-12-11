@@ -184,7 +184,7 @@ export const translations = {
       stream: "true for server-sent events. Default false.",
       streamOptions: "`{ include_usage: true }` adds a final usage chunk.",
       maxTokens:
-        "Upper bound on generated tokens. `max_completion_tokens` takes precedence. Capped at {{maxTokens}}.",
+        "Upper bound on generated tokens. `max_completion_tokens` takes precedence. Without it, the model's full output limit applies; higher values are lowered to that limit.",
       temperature: "0 to 2. Ignored by models that do not support it.",
       topP: "0 to 1.",
       stop: "A stop string or a list of them.",

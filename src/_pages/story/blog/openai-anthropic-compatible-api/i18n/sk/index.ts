@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
       "S týmito hranicami treba počítať už pri návrhu produkčnej aplikácie.",
     stateless:
       "API neuchováva stav. Pri Responses API sa používa store nastavené na false a previous_response_id sa odmieta. Pri každom volaní odošli celú históriu. Platí to pre všetky koncové body.",
-    maxTokens: "Výstup má limit {{maxTokens}} tokenov na požiadavku.",
+    maxTokens: "Žiadny vlastný strop výstupu: jedna požiadavka môže využiť celý výstupný limit modelu.",
     rateLimit:
       "Bez pevného limitu požiadaviek. Platíš za každé volanie zo svojich kreditov a platí veľkorysá ochrana proti zneužitiu. Chyby 429 od poskytovateľov posielame ďalej s hlavičkou Retry-After.",
     countTokens:

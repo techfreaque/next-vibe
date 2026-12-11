@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     intro: "Tanpa kejutan di produksi. Inilah batas kerasnya.",
     stateless:
       "Stateless. Responses API berjalan dengan store bernilai false dan menolak previous_response_id. Kirim riwayat lengkap di setiap giliran. Itu berlaku untuk semua endpoint.",
-    maxTokens: "Output dibatasi {{maxTokens}} token per permintaan.",
+    maxTokens: "Tanpa batas output dari kami: satu permintaan bisa memakai batas output penuh model.",
     rateLimit:
       "Tanpa rate limit tetap. Pemakaian ditagih per permintaan dari kredit Anda, dengan perlindungan penyalahgunaan yang longgar. 429 dari penyedia di hulu diteruskan dengan header Retry-After.",
     countTokens:

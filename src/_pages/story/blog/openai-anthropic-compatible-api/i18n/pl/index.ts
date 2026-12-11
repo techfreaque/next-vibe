@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
     stateless:
       "Bezstanowo. Responses API działa ze store ustawionym na false i odrzuca previous_response_id. Wysyłaj pełną historię w każdej turze. Dotyczy to każdego endpointu.",
     maxTokens:
-      "Odpowiedź jest ograniczona do {{maxTokens}} tokenów na zapytanie.",
+      "Bez naszego limitu odpowiedzi: zapytanie może wykorzystać pełny limit wyjścia modelu.",
     rateLimit:
       "Brak sztywnego limitu zapytań. Rozliczenie za każde wywołanie z Twoich kredytów i wysoka ochrona przed nadużyciami. Odpowiedzi 429 od dostawcy modelu przekazujemy dalej z nagłówkiem Retry-After.",
     countTokens:

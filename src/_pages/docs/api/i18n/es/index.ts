@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       stream: "verdadero para eventos de servidor-sentido. Falso por defecto.",
       streamOptions: "`{ include_usage: true }` añade un trozo de uso final.",
       maxTokens:
-        "`max_completion_tokens` tiene prioridad. Capped en {{maxTokens}}.",
+        "Límite superior de tokens generados. `max_completion_tokens` tiene prioridad. Sin valor se aplica el límite de salida completo del modelo; un valor mayor se reduce a ese límite.",
       temperature: "0 a 2. Ignorado por modelos que no lo soportan.",
       topP: "0 a 1.",
       stop: "Una cadena de parada o una lista de ellos.",

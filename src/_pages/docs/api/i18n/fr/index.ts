@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       streamOptions:
         "`{ include_usage: true }` ajoute un dernier chunk d'usage.",
       maxTokens:
-        "Plafond de tokens générés. `max_completion_tokens` est prioritaire. Limité à {{maxTokens}}.",
+        "Plafond de tokens générés. `max_completion_tokens` est prioritaire. Sans valeur, la limite de sortie complète du modèle s'applique ; une valeur plus haute est ramenée à cette limite.",
       temperature:
         "De 0 à 2. Ignoré par les modèles qui ne le prennent pas en charge.",
       topP: "De 0 à 1.",

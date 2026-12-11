@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     intro: "Batas tegasnya, sebelum Anda rilis.",
     stateless:
       "Stateless. Tidak ada percakapan yang disimpan di sisi kami. Kirim seluruh riwayat setiap giliran.",
-    maxTokens: "Output dibatasi {{maxTokens}} token per permintaan.",
+    maxTokens: "Tanpa batas output dari kami: satu permintaan bisa memakai batas output penuh model.",
     rateLimit:
       "Tidak ada rate limit tetap. Pemakaian ditagih per permintaan dari kredit Anda, dan perlindungan penyalahgunaan yang longgar berlaku. Error 429 dari penyedia diteruskan dengan header Retry-After.",
     tools:

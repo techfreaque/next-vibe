@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     intro: "Sin sorpresas en producción. Estos son los límites duros.",
     stateless:
       "Sin estado. La API Responses funciona con store en false y rechaza previous_response_id. Envía el historial completo en cada turno. Lo mismo vale para todos los endpoints.",
-    maxTokens: "La salida tiene un tope de {{maxTokens}} tokens por petición.",
+    maxTokens: "Sin tope de salida propio: cada petición puede llegar al límite de salida completo del modelo.",
     rateLimit:
       "Sin límite fijo de peticiones. El consumo se cobra por solicitud desde tus créditos y se aplica una protección antiabuso generosa. Los 429 de los proveedores pasan con la cabecera Retry-After.",
     countTokens:

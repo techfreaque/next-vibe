@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       streamOptions:
         "`{ include_usage: true }` hängt einen letzten Usage-Chunk an.",
       maxTokens:
-        "Obergrenze für erzeugte Token. `max_completion_tokens` hat Vorrang. Gedeckelt bei {{maxTokens}}.",
+        "Obergrenze für erzeugte Token. `max_completion_tokens` hat Vorrang. Ohne Angabe gilt das volle Ausgabelimit des Modells; höhere Werte senken wir auf dieses Limit.",
       temperature: "0 bis 2. Wird von Modellen ohne Unterstützung ignoriert.",
       topP: "0 bis 1.",
       stop: "Ein Stopp-String oder eine Liste davon.",

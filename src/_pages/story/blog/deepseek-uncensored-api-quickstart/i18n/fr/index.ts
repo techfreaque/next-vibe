@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     cap: "Chaque clé peut avoir un plafond de dépense mensuel. Une fois atteint, cette clé reçoit 402 jusqu'au mois suivant ou jusqu'à ce que vous releviez le plafond.",
     free: "Les crédits gratuits et bonus ne paient pas les appels API. Un compte gratuit peut créer une clé, mais les appels renvoient 402 paid_plan_required jusqu'au premier achat (abonnements à partir de {{subPrice}} par mois).",
     output:
-      "La sortie est plafonnée à {{maxTokens}} tokens par requête. Un solde bas abaisse encore ce plafond : l'API ne génère que ce que vos crédits peuvent payer.",
+      "Aucun plafond de sortie de notre côté : une requête va jusqu'à la limite de sortie complète du modèle. Un solde bas abaisse cette limite : l'API ne génère que ce que vos crédits peuvent payer.",
   },
   mistakes: {
     title: "Erreurs API courantes et leur correction",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "La réponse s'arrête en pleine phrase",
       cause:
-        "max_tokens atteint, le plafond de {{maxTokens}} tokens, ou la limite du solde.",
+        "max_tokens atteint, la limite de sortie du modèle, ou la limite du solde.",
       fix: "Augmentez max_tokens dans la limite du plafond, ou rechargez.",
     },
     stock: {

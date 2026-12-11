@@ -187,7 +187,7 @@ export const translations = {
     intro: "No surprises in production. These are the hard edges.",
     stateless:
       "Stateless. The Responses API runs with store set to false and rejects previous_response_id. Send the full history every turn. That holds for every endpoint.",
-    maxTokens: "Output is capped at {{maxTokens}} tokens per request.",
+    maxTokens: "No output cap of our own: a request can run to the model's full output limit.",
     rateLimit:
       "No fixed rate limit. Usage is billed per request from your credits, and generous abuse protection applies. Upstream provider 429s pass through with a Retry-After header.",
     countTokens:

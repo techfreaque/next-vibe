@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     intro: "Les angles durs, avant la mise en production.",
     stateless:
       "Sans état. Aucune conversation n'est conservée chez nous. Envoyez l'historique complet à chaque tour.",
-    maxTokens: "La sortie est plafonnée à {{maxTokens}} tokens par requête.",
+    maxTokens: "Aucun plafond de sortie de notre côté : une requête peut aller jusqu'à la limite de sortie complète du modèle.",
     rateLimit:
       "Aucune limite de débit fixe. Facturation à la requête sur vos crédits, avec une protection anti-abus généreuse. Les 429 des fournisseurs de modèles passent avec un en-tête Retry-After.",
     tools:

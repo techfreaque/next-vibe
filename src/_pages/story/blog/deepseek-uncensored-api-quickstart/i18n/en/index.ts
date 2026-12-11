@@ -87,7 +87,7 @@ export const translations = {
     cap: "Each key can carry a monthly spend cap. Once it is used up, that key gets 402 until the next month or a higher cap.",
     free: "Free and bonus credits never pay for API calls. A free account may create a key, but calls return 402 paid_plan_required until the first purchase (plans from {{subPrice}} a month).",
     output:
-      "Output is capped at {{maxTokens}} tokens per request. A low balance lowers that cap further: the API only generates what your credits can pay for.",
+      "No output cap of our own: a request runs to the model's full output limit. A low balance lowers it: the API only generates what your credits can pay for.",
   },
   mistakes: {
     title: "Common API mistakes and their fixes",
@@ -137,7 +137,7 @@ export const translations = {
     cutoff: {
       symptom: "Answer stops mid-sentence",
       cause:
-        "max_tokens hit, the {{maxTokens}} token cap, or the balance limit.",
+        "max_tokens hit, the model's output limit, or the balance limit.",
       fix: "Raise max_tokens within the cap, or top up.",
     },
     stock: {

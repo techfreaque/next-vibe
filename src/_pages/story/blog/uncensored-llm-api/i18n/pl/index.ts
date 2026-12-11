@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     intro: "Twarde krawędzie, zanim wypuścisz produkt.",
     stateless:
       "Bezstanowo. Nie przechowujemy rozmowy. Za każdym razem wysyłaj pełną historię.",
-    maxTokens: "Odpowiedź ma limit {{maxTokens}} tokenów na zapytanie.",
+    maxTokens: "Bez naszego limitu odpowiedzi: zapytanie może wykorzystać pełny limit wyjścia modelu.",
     rateLimit:
       "Brak sztywnego limitu zapytań. Rozliczenie za każde wywołanie z Twoich kredytów i wysoka ochrona przed nadużyciami. Odpowiedzi 429 od dostawcy modelu przekazujemy dalej z nagłówkiem Retry-After.",
     tools:

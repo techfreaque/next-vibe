@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     intro: "Over si ich pred nasadením.",
     stateless:
       "API je bezstavové. Konverzácie u nás nezostávajú. Pri každej správe pošli celú históriu.",
-    maxTokens: "Jedna požiadavka môže vrátiť najviac {{maxTokens}} tokenov.",
+    maxTokens: "Žiadny vlastný strop výstupu: jedna požiadavka môže využiť celý výstupný limit modelu.",
     rateLimit:
       "Bez pevného limitu požiadaviek. Platíš za každé volanie zo svojich kreditov a platí veľkorysá ochrana proti zneužitiu. Chyby 429 od poskytovateľov posielame ďalej s hlavičkou Retry-After.",
     tools:

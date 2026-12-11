@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
     cap: "Každý kľúč môže mať mesačný limit výdavkov. Keď sa minie, kľúč dostáva 402 do ďalšieho mesiaca alebo kým limit nezvýšite.",
     free: "Bezplatné a bonusové kredity za volania API neplatia. Bezplatný účet môže vytvoriť kľúč, no volania vracajú 402 paid_plan_required až do prvého nákupu (plány od {{subPrice}} mesačne).",
     output:
-      "Výstup má strop {{maxTokens}} tokenov na požiadavku. Nízky zostatok ho zníži ešte viac: API vygeneruje len to, čo vaše kredity zaplatia.",
+      "Žiadny vlastný strop výstupu: požiadavka môže využiť celý výstupný limit modelu. Nízky zostatok ho zníži: API vygeneruje len to, čo vaše kredity zaplatia.",
   },
   mistakes: {
     title: "Časté chyby v API a ich riešenie",
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     cutoff: {
       symptom: "Odpoveď sa preruší uprostred vety",
       cause:
-        "Dosiahnutý max_tokens, strop {{maxTokens}} tokenov alebo limit zostatku.",
+        "Dosiahnutý max_tokens, výstupný limit modelu alebo limit zostatku.",
       fix: "Zvýšte max_tokens v rámci stropu alebo dobite kredity.",
     },
     stock: {

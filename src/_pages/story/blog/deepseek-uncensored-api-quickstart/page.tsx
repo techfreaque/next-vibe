@@ -6,7 +6,7 @@
  *
  * Model ids, context, tool support and prices come from the registry via
  * loadModelRowsByIds (API-callable rows only). Base URL, unlock price, key
- * prefix and output cap come from the API config. External facts (DeepSeek's
+ * prefix come from the API config. External facts (DeepSeek's
  * own API, the build's model card) are dated in SOURCES.
  */
 
@@ -47,7 +47,6 @@ import {
   API_KEYS_PAGE_PATH,
 } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
-import { V1_MAX_OUTPUT_TOKENS } from "@/v1/shared/constants";
 
 import {
   ArticleBody,
@@ -271,7 +270,6 @@ export function TanstackPage({
     modelId: first?.id ?? "",
     modelName: first?.name ?? "",
     stockId,
-    maxTokens: V1_MAX_OUTPUT_TOKENS,
     keyPrefix: API_KEY_PREFIX,
     envName: API_KEY_ENV,
     baseUrl,

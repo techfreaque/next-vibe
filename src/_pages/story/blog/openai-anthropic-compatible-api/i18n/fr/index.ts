@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     intro: "Pas de surprise en production. Voici les arêtes vives.",
     stateless:
       "Sans état. La Responses API tourne avec store à false et refuse previous_response_id. Envoyez l'historique complet à chaque tour. Cela vaut pour tous les endpoints.",
-    maxTokens: "La sortie est plafonnée à {{maxTokens}} tokens par requête.",
+    maxTokens: "Aucun plafond de sortie de notre côté : une requête peut aller jusqu'à la limite de sortie complète du modèle.",
     rateLimit:
       "Aucune limite de débit fixe. Facturation à la requête sur vos crédits, avec une protection anti-abus généreuse. Les 429 des fournisseurs passent avec un en-tête Retry-After.",
     countTokens:

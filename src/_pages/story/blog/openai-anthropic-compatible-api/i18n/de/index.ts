@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
     intro: "Keine Überraschungen in Produktion. Das sind die harten Kanten.",
     stateless:
       "Zustandslos. Die Responses API läuft mit store auf false und lehnt previous_response_id ab. Schick in jedem Turn den vollständigen Verlauf. Das gilt für jeden Endpoint.",
-    maxTokens: "Der Output ist auf {{maxTokens}} Tokens pro Request begrenzt.",
+    maxTokens: "Keine eigene Ausgabegrenze: Ein Request darf das volle Ausgabelimit des Modells ausschöpfen.",
     rateLimit:
       "Kein festes Ratenlimit. Abrechnung pro Anfrage aus deinem Guthaben, mit großzügigem Missbrauchsschutz. HTTP 429 vom Modellanbieter wird mit Retry-After-Header durchgereicht.",
     countTokens:
