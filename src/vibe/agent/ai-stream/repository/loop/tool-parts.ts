@@ -514,6 +514,43 @@ async function logValidationFailure(
 }
 
 /**
+ * The loop stopped on a limit the user is shown (the balance could not pay
+ * another step, or the user's own per-turn credit or step limit), so the
+ * model could not answer the refusal in this turn. It is stored as the tool
+ * result and rides the next turn's history.
+ * - No next request at all. Prod 6rxeCp + kfk2vz (2026-12-08 13:51,
+ *   UncensoredLM image call, 1 step, then "balance cannot pay another step").
+ * - The next request carried this refusal and was accepted (2xx), but the
+ *   step it started did not finish with an answer before the limit stopped
+ *   the turn. Prod fyJT4TRh (2026-12-08 11:11, UncensoredLM generate_image
+ *   with unknown style/nsfw keys: one later 2xx request carrying the
+ *   refusal, then the balance stop).
+ */
+export function stoppedAtUserLimit(
+  requests: {
+    laterProviderRequests: number;
+    laterSuccessfulRequestsCarryingReceipt: number;
+  },
+  turnEnd: {
+    aborted: boolean;
+    creditBudgetStopped: boolean;
+    turnCreditLimit: boolean;
+    turnStepLimit: number | null;
+  },
+): boolean {
+  const limitStop =
+    turnEnd.creditBudgetStopped ||
+    turnEnd.turnCreditLimit ||
+    turnEnd.turnStepLimit !== null;
+  return (
+    limitStop &&
+    !turnEnd.aborted &&
+    (requests.laterProviderRequests === 0 ||
+      requests.laterSuccessfulRequestsCarryingReceipt > 0)
+  );
+}
+
+/**
  * A model mistake the model read back counts as an outcome; one it never read
  * (the turn ended first, or the request lost it) stays a warning that says
  * which. Returns false when this turn cannot prove delivery.
@@ -553,19 +590,7 @@ function reportOnDelivery(
       renameRepairsExhausted: ctx.renameRepairsExhausted,
       awaitingConfirmation: ctx.stepHasToolsAwaitingConfirmation,
     };
-    // No next request existed because the loop stopped before it on a limit
-    // the user is shown: the balance could not pay another step, or the
-    // user's own per-turn credit or step limit was reached. The rejection is
-    // stored as the tool result and rides the next turn's history. Prod
-    // 6rxeCp + kfk2vz (2026-12-08 13:51, UncensoredLM image call, 1 step,
-    // then "balance cannot pay another step"): the system behaved correctly.
-    const stoppedByUserLimit =
-      requests.laterProviderRequests === 0 &&
-      !turnEnd.aborted &&
-      (turnEnd.creditBudgetStopped ||
-        turnEnd.turnCreditLimit ||
-        turnEnd.turnStepLimit !== null);
-    if (stoppedByUserLimit) {
+    if (stoppedAtUserLimit(requests, turnEnd)) {
       logger.info(
         OperationalOutcome.MODEL_TOOL_VALIDATION_TURN_STOPPED,
         metadata,
