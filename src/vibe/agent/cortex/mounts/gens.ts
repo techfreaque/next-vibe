@@ -26,8 +26,10 @@ import { isDeletedMediaResult } from "../../chat/storage/deleted-media";
 import {
   normalizeStoredMediaCall,
   readStoredChatMediaResult,
+  VIDEO_TOOL_RESULT_NAMES,
 } from "../../chat/storage/tool-media-result";
 import {
+  storedMediaCallCandidates,
   storedMediaResultFilter,
   storedVideoResultFilter,
 } from "../../chat/storage/video-result-filter";
@@ -100,6 +102,11 @@ function chatGenFilter(userId: string, type?: GenType): SQL | undefined {
     eq(chatMessages.role, ChatMessageRole.TOOL),
     isNotNull(chatMessages.metadata),
     sql`(${chatMessages.metadata}->'toolCall'->'result') IS NOT NULL`,
+    storedMediaCallCandidates([
+      ...(!type || type === "images" ? [GEN_TOOLS.images] : []),
+      ...(!type || type === "audio" ? [GEN_TOOLS.audio] : []),
+      ...(!type || type === "video" ? VIDEO_TOOL_RESULT_NAMES : []),
+    ]),
     // Direct calls and calls made through execute-tool alike.
     or(
       !type || type === "images"

@@ -31,8 +31,10 @@ import { ChatMessageRole, ThreadStatus } from "../chat/enum";
 import {
   normalizeStoredMediaCall,
   readStoredChatMediaResult as readStudioChatResult,
+  VIDEO_TOOL_RESULT_NAMES,
 } from "../chat/storage/tool-media-result";
 import {
+  storedMediaCallCandidates,
   storedMediaResultFilter,
   storedVideoResultFilter,
 } from "../chat/storage/video-result-filter";
@@ -112,15 +114,19 @@ export function chatFilter(
   const otherTools = (
     kind ? TOOL_NAMES[kind] : Object.values(TOOL_NAMES).flat()
   ).filter((name) => name !== VIDEO_GEN_ALIAS);
+  const withVideo = !kind || kind === "video";
   return and(
     ownsThread(user),
     ne(chatThreads.status, ThreadStatus.DELETED),
     ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
     eq(chatMessages.role, ChatMessageRole.TOOL),
+    storedMediaCallCandidates(
+      withVideo ? [...otherTools, ...VIDEO_TOOL_RESULT_NAMES] : otherTools,
+    ),
     // Direct calls and calls made through execute-tool alike.
     or(
       otherTools.length ? storedMediaResultFilter(otherTools) : undefined,
-      !kind || kind === "video" ? storedVideoResultFilter() : undefined,
+      withVideo ? storedVideoResultFilter() : undefined,
     ),
   );
 }

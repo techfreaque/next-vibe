@@ -10,6 +10,26 @@ import { VIDEO_TOOL_RESULT_NAMES } from "./tool-media-result";
 const MEDIA_RESULT_KEYS = ["imageUrl", "videoUrl", "audioUrl", "response"];
 
 /**
+ * Index-backed candidate rows for `storedMediaResultFilter`: tool rows with a
+ * stored result whose tool is one of `names` or execute-tool. Matches the
+ * partial index `chat_messages_thread_tool_call_idx` (thread_id, trimmed tool
+ * name), so the planner walks only the media calls of the caller's threads
+ * instead of evaluating the jsonb result filter on every tool row of every
+ * account (25 s on prod, holding pool connections). Put it at the top level
+ * of the WHERE clause, next to the thread filter.
+ */
+export function storedMediaCallCandidates(names: readonly string[]): SQL {
+  const call = sql`${chatMessages.metadata}->'toolCall'`;
+  const nameList = sql.join(
+    [...new Set([...names, EXECUTE_TOOL_ALIAS])].map((name) => sql`${name}`),
+    sql`, `,
+  );
+  return sql`(${chatMessages.role} = 'tool'
+    AND (${call}->'result') IS NOT NULL
+    AND TRIM(${call}->>'toolName') IN (${nameList}))`;
+}
+
+/**
  * Completed results of the named tools, called directly or through
  * execute-tool (`args.toolName`, output under `result.result`; a deferred
  * completion stores it in `result`). Dispatch acknowledgments, failed,
