@@ -156,8 +156,10 @@ export type SubCategoryKey =
   | "appMenuCashBook"
   | "appMenuOffsetting"
   | "appMenuOrders"
+  | "appMenuContracts"
   | "Sales: Orders"
   | "Sales: Pricelists"
+  | "Sales: Commissions"
   | "appMenuPipeline"
   | "appMenuActivities"
   | "CRM: Pipeline"
@@ -169,7 +171,9 @@ export type SubCategoryKey =
   | "POS: Terminals"
   | "POS: Products"
   | "appMenuContacts"
+  | "Contacts: Verification"
   | "Contacts: Partners"
+  | "appMenuSourcing"
   | "appMenuSuppliers"
   | "Purchasing: Orders"
   | "Purchasing: Vendors"
@@ -5739,6 +5743,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
           },
           {
+            alias: "nonprofit-statements",
+            labels: {
+              "en-US": "Non-profit statements",
+              "en-GLOBAL": "Non-profit statements",
+              "de-DE": "Abschluss für Vereine",
+              "pl-PL": "Sprawozdanie organizacji non-profit",
+              "fr-FR": "Comptes associatifs",
+              "it-IT": "Rendiconto per enti non profit",
+              "es-ES": "Cuentas de entidades sin ánimo de lucro",
+              "sk-SK": "Výkazy neziskovej organizácie",
+              "hi-IN": "नॉन-प्रॉफ़िट विवरण",
+              "pt-BR": "Demonstrações de entidade sem fins lucrativos",
+              "id-ID": "Laporan organisasi nirlaba",
+            },
+          },
+          {
             heading: {
               "en-US": "Open balances",
               "en-GLOBAL": "Open balances",
@@ -6267,6 +6287,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: [
           {
+            alias: "payment-plan",
+            labels: {
+              "en-US": "Payment plan",
+              "en-GLOBAL": "Payment plan",
+              "de-DE": "Zahlungsplan",
+              "pl-PL": "Plan płatności",
+              "fr-FR": "Échéancier de paiement",
+              "it-IT": "Piano pagamenti",
+              "es-ES": "Plan de pagos",
+              "sk-SK": "Plán úhrad",
+              "hi-IN": "पेमेंट प्लान",
+              "pt-BR": "Plano de pagamentos",
+              "id-ID": "Rencana pembayaran",
+            },
+          },
+          {
             alias: "payment-batch-list",
             labels: {
               "en-US": "Payment runs",
@@ -6717,6 +6753,76 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Pesanan",
         },
       },
+      appMenuContracts: {
+        icon: "handshake",
+        order: 1,
+        label: "Contracts",
+        labels: {
+          "en-US": "Contracts",
+          "en-GLOBAL": "Contracts",
+          "de-DE": "Verträge",
+          "pl-PL": "Umowy",
+          "fr-FR": "Contrats",
+          "it-IT": "Contratti",
+          "es-ES": "Contratos",
+          "sk-SK": "Zmluvy",
+          "hi-IN": "कॉन्ट्रैक्ट",
+          "pt-BR": "Contratos",
+          "id-ID": "Kontrak",
+        },
+        items: [
+          {
+            alias: "contracts",
+            labels: {
+              "en-US": "Customer contracts",
+              "en-GLOBAL": "Customer contracts",
+              "de-DE": "Kundenverträge",
+              "pl-PL": "Umowy z klientami",
+              "fr-FR": "Contrats clients",
+              "it-IT": "Contratti clienti",
+              "es-ES": "Contratos de clientes",
+              "sk-SK": "Zmluvy so zákazníkmi",
+              "hi-IN": "ग्राहक कॉन्ट्रैक्ट",
+              "pt-BR": "Contratos de clientes",
+              "id-ID": "Kontrak pelanggan",
+            },
+            args: { kind: "enums.kind.customer" },
+          },
+          {
+            alias: "contracts-profitability",
+            labels: {
+              "en-US": "Contract profitability",
+              "en-GLOBAL": "Contract profitability",
+              "de-DE": "Vertragsrentabilität",
+              "pl-PL": "Rentowność umów",
+              "fr-FR": "Rentabilité des contrats",
+              "it-IT": "Redditività dei contratti",
+              "es-ES": "Rentabilidad de contratos",
+              "sk-SK": "Ziskovosť zmlúv",
+              "hi-IN": "कॉन्ट्रैक्ट मुनाफ़ा",
+              "pt-BR": "Rentabilidade dos contratos",
+              "id-ID": "Profitabilitas kontrak",
+            },
+          },
+          {
+            alias: "contracts-price-check",
+            labels: {
+              "en-US": "Contract price check",
+              "en-GLOBAL": "Contract price check",
+              "de-DE": "Preisabgleich mit Vertrag",
+              "pl-PL": "Kontrola cen z umową",
+              "fr-FR": "Contrôle des prix contractuels",
+              "it-IT": "Verifica prezzi da contratto",
+              "es-ES": "Control de precios del contrato",
+              "sk-SK": "Kontrola cien podľa zmluvy",
+              "hi-IN": "कॉन्ट्रैक्ट प्राइस जांच",
+              "pt-BR": "Conferência de preços do contrato",
+              "id-ID": "Cek harga kontrak",
+            },
+            args: { kind: "enums.kind.customer" },
+          },
+        ],
+      },
       "Sales: Pricelists": {
         icon: "tag",
         order: 1,
@@ -6733,6 +6839,24 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "प्राइस लिस्ट",
           "pt-BR": "Tabelas de preços",
           "id-ID": "Daftar harga",
+        },
+      },
+      "Sales: Commissions": {
+        icon: "coins",
+        order: 2,
+        label: "Commissions",
+        labels: {
+          "en-US": "Commissions",
+          "en-GLOBAL": "Commissions",
+          "de-DE": "Provisionen",
+          "pl-PL": "Prowizje",
+          "fr-FR": "Commissions",
+          "it-IT": "Provvigioni",
+          "es-ES": "Comisiones",
+          "sk-SK": "Provízie",
+          "hi-IN": "कमीशन",
+          "pt-BR": "Comissões",
+          "id-ID": "Komisi",
         },
       },
     },
@@ -7398,6 +7522,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
             args: { role: "enums.partnerRoleFilter.user" },
           },
+          "contacts-verifications",
         ],
       },
       "Contacts: Partners": {
@@ -7416,6 +7541,24 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "एड्रेस बुक",
           "pt-BR": "Agenda de contatos",
           "id-ID": "Buku alamat",
+        },
+      },
+      "Contacts: Verification": {
+        icon: "user-check",
+        order: 1,
+        label: "Register checks",
+        labels: {
+          "en-US": "Register checks",
+          "en-GLOBAL": "Register checks",
+          "de-DE": "Registerprüfung",
+          "pl-PL": "Weryfikacja w rejestrach",
+          "fr-FR": "Vérification registres",
+          "it-IT": "Verifica registri",
+          "es-ES": "Verificación en registros",
+          "sk-SK": "Overenie v registroch",
+          "hi-IN": "रजिस्टर जांच",
+          "pt-BR": "Verificação em registros",
+          "id-ID": "Cek register",
         },
       },
     },
@@ -7493,6 +7636,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     createActions: [
       "purchasing_order_create_POST",
       "purchasing_vendor_create_POST",
+      "purchasing_sourcing_requisitions_create_POST",
     ],
     appHome: ["purchasing-dashboard"],
     launcher: { group: "operations", order: 1 },
@@ -7571,9 +7715,77 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Pemasok",
         },
       },
+      appMenuSourcing: {
+        icon: "scale",
+        order: 2,
+        label: "Sourcing",
+        labels: {
+          "en-US": "Sourcing",
+          "en-GLOBAL": "Sourcing",
+          "de-DE": "Beschaffung",
+          "pl-PL": "Pozyskiwanie",
+          "fr-FR": "Approvisionnement",
+          "it-IT": "Approvvigionamento",
+          "es-ES": "Abastecimiento",
+          "sk-SK": "Obstarávanie",
+          "hi-IN": "सोर्सिंग",
+          "pt-BR": "Suprimentos",
+          "id-ID": "Pengadaan",
+        },
+        items: [
+          {
+            alias: "purchasing-requisitions",
+            labels: {
+              "en-US": "Purchase requests",
+              "en-GLOBAL": "Purchase requests",
+              "de-DE": "Bestellanforderungen",
+              "pl-PL": "Zapotrzebowania",
+              "fr-FR": "Demandes d'achat",
+              "it-IT": "Richieste di acquisto",
+              "es-ES": "Solicitudes de compra",
+              "sk-SK": "Požiadavky na nákup",
+              "hi-IN": "खरीद अनुरोध",
+              "pt-BR": "Requisições de compra",
+              "id-ID": "Permintaan pembelian",
+            },
+          },
+          {
+            alias: "purchasing-rfqs",
+            labels: {
+              "en-US": "Requests for quotation",
+              "en-GLOBAL": "Requests for quotation",
+              "de-DE": "Angebotsanfragen",
+              "pl-PL": "Zapytania ofertowe",
+              "fr-FR": "Demandes de prix",
+              "it-IT": "Richieste di offerta",
+              "es-ES": "Solicitudes de presupuesto",
+              "sk-SK": "Dopyty na ceny",
+              "hi-IN": "कोटेशन अनुरोध",
+              "pt-BR": "Cotações",
+              "id-ID": "Permintaan penawaran",
+            },
+          },
+          {
+            alias: "purchasing-vendor-performance",
+            labels: {
+              "en-US": "Supplier performance",
+              "en-GLOBAL": "Supplier performance",
+              "de-DE": "Lieferantenbewertung",
+              "pl-PL": "Ocena dostawców",
+              "fr-FR": "Évaluation fournisseurs",
+              "it-IT": "Valutazione fornitori",
+              "es-ES": "Evaluación de proveedores",
+              "sk-SK": "Hodnotenie dodávateľov",
+              "hi-IN": "सप्लायर रेटिंग",
+              "pt-BR": "Avaliação de fornecedores",
+              "id-ID": "Penilaian pemasok",
+            },
+          },
+        ],
+      },
       appMenuSuppliers: {
         icon: "tag",
-        order: 2,
+        order: 3,
         label: "Supplier prices",
         labels: {
           "en-US": "Supplier prices",
@@ -7604,6 +7816,60 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
               "pt-BR": "Preços de fornecedores",
               "id-ID": "Harga pemasok",
             },
+          },
+        ],
+      },
+      appMenuContracts: {
+        icon: "handshake",
+        order: 4,
+        label: "Contracts",
+        labels: {
+          "en-US": "Contracts",
+          "en-GLOBAL": "Contracts",
+          "de-DE": "Verträge",
+          "pl-PL": "Umowy",
+          "fr-FR": "Contrats",
+          "it-IT": "Contratti",
+          "es-ES": "Contratos",
+          "sk-SK": "Zmluvy",
+          "hi-IN": "कॉन्ट्रैक्ट",
+          "pt-BR": "Contratos",
+          "id-ID": "Kontrak",
+        },
+        items: [
+          {
+            alias: "contracts",
+            labels: {
+              "en-US": "Supplier contracts",
+              "en-GLOBAL": "Supplier contracts",
+              "de-DE": "Lieferantenverträge",
+              "pl-PL": "Umowy z dostawcami",
+              "fr-FR": "Contrats fournisseurs",
+              "it-IT": "Contratti fornitori",
+              "es-ES": "Contratos de proveedores",
+              "sk-SK": "Zmluvy s dodávateľmi",
+              "hi-IN": "सप्लायर कॉन्ट्रैक्ट",
+              "pt-BR": "Contratos de fornecedores",
+              "id-ID": "Kontrak pemasok",
+            },
+            args: { kind: "enums.kind.vendor" },
+          },
+          {
+            alias: "contracts-price-check",
+            labels: {
+              "en-US": "Contract price check",
+              "en-GLOBAL": "Contract price check",
+              "de-DE": "Preisabgleich mit Vertrag",
+              "pl-PL": "Kontrola cen z umową",
+              "fr-FR": "Contrôle des prix contractuels",
+              "it-IT": "Verifica prezzi da contratto",
+              "es-ES": "Control de precios del contrato",
+              "sk-SK": "Kontrola cien podľa zmluvy",
+              "hi-IN": "कॉन्ट्रैक्ट प्राइस जांच",
+              "pt-BR": "Conferência de preços do contrato",
+              "id-ID": "Cek harga kontrak",
+            },
+            args: { kind: "enums.kind.vendor" },
           },
         ],
       },
