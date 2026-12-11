@@ -1396,6 +1396,57 @@ describe("finance ingest (mocked externals)", () => {
     expect(mails).toHaveLength(expectedRecipients.length * 2);
   });
 
+  it("reads uncensored.ai live again before a low-balance mail and skips it after a top-up", async () => {
+    // The run reads 100 credits on the key; Max assigns a top-up before the
+    // mail goes out, so the recheck sees 1,100 and nothing is sent.
+    let walletReads = 0;
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (): undefined => undefined,
+      ...uncensoredDashboardDeps(() => {
+        walletReads += 1;
+        return walletReads === 1
+          ? { wallet: 0, remaining: 100, allocated: 200 }
+          : { wallet: 0, remaining: 1100, allocated: 1200 };
+      }),
+    };
+    const recovered = await ingest(IngestScope.BALANCES);
+    expect(walletReads).toBeGreaterThan(1);
+    expect(
+      recovered.alerts.filter((a) => a.subject === FinanceSource.UNCENSORED_AI),
+    ).toEqual([]);
+    expect(mails).toHaveLength(0);
+    const [state] = await db
+      .select({ severity: financeSourceStatus.lowBalanceSeverity })
+      .from(financeSourceStatus)
+      .where(eq(financeSourceStatus.source, FinanceSource.UNCENSORED_AI));
+    expect(state?.severity ?? null).toBeNull();
+  });
+
+  it("names unassigned uncensored.ai wallet credits instead of asking for a top-up", async () => {
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (): undefined => undefined,
+      ...uncensoredDashboardDeps(() => ({
+        wallet: 1000,
+        remaining: 136,
+        allocated: 9920,
+      })),
+    };
+    const result = await ingest(IngestScope.BALANCES);
+    const alert = result.alerts.find(
+      (a) => a.subject === FinanceSource.UNCENSORED_AI,
+    );
+    expect(alert?.delivery).toBe("sent");
+    expect(alert?.message).toContain(
+      "136 credits ($6.80) remaining on active API keys, below $10.00",
+    );
+    expect(alert?.message).toContain(
+      "1000 bought credits ($50.00) sit unassigned in the account wallet: assign them to the active API key, no top-up needed.",
+    );
+    expect(alert?.message).not.toContain("top-up settings");
+  });
+
   it("uses uncensored.ai's credit counter and falls back across a counter reset", async () => {
     await db.insert(financeThresholds).values({
       key: ThresholdKey.UNCENSORED_AI_LOW_BALANCE_USD,

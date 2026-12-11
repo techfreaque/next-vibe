@@ -517,6 +517,26 @@ export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
     FinanceSource.OPEN_UNCENSORED,
   ]);
 
+/**
+ * What to do about a low key balance. Bought credits can sit unassigned in
+ * the account wallet (uncensored.ai: a top-up lands there, only credits on the
+ * key serve calls), so a top-up request would buy credits the account has.
+ */
+function unassignedAdvice(
+  unassigned: { credits: number; balance: number } | undefined,
+  balance: number,
+  warningFloor: number,
+  amount: (value: number) => string,
+): string {
+  if (unassigned === undefined || unassigned.credits <= 0) {
+    return "Check the account's credits and top-up settings.";
+  }
+  const parked = `${unassigned.credits} bought credits (${amount(unassigned.balance)}) sit unassigned in the account wallet`;
+  return balance + unassigned.balance >= warningFloor
+    ? `${parked}: assign them to the active API key, no top-up needed.`
+    : `${parked}: assign them to the active API key and top up, the total stays below ${amount(warningFloor)}.`;
+}
+
 export function detectCreditLowBalance(input: {
   provider: typeof FinanceSourceValue;
   providerLabel: string;
@@ -525,6 +545,8 @@ export function detectCreditLowBalance(input: {
   /** "usd" for a dollar wallet; credits otherwise */
   unit?: "usd" | "credits";
   activeKeyCredits?: number;
+  /** Bought credits still in the account wallet, not on any API key. */
+  unassigned?: { credits: number; balance: number };
   criticalFraction?: number;
 }): AlertCandidate | null {
   const { provider, providerLabel, balance, warningFloor, activeKeyCredits } =
@@ -548,7 +570,7 @@ export function detectCreditLowBalance(input: {
     severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
     subject: provider,
     dedupKey: `low-balance:${provider}:${critical ? "critical" : "warning"}`,
-    message: `Low ${providerLabel} balance: ${remaining}, below ${amount(threshold)}. Check the account's credits and top-up settings.`,
+    message: `Low ${providerLabel} balance: ${remaining}, below ${amount(threshold)}. ${unassignedAdvice(input.unassigned, balance, warningFloor, amount)}`,
     metadata:
       activeKeyCredits === undefined
         ? { balanceCredits: balance, thresholdCredits: threshold }
@@ -556,6 +578,9 @@ export function detectCreditLowBalance(input: {
             balanceCredits: activeKeyCredits,
             balanceUsd: round2(balance),
             thresholdUsd: round2(threshold),
+            ...(input.unassigned === undefined
+              ? {}
+              : { unassignedCredits: input.unassigned.credits }),
           },
   };
 }

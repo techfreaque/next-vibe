@@ -148,7 +148,7 @@ import {
   type RevenuePull,
   type StripeLedgerPort,
 } from "./sources/revenue";
-import type { RevenueEventInput } from "./sources/types";
+import type { ProviderReadingOk, RevenueEventInput } from "./sources/types";
 import type { FinanceStatusResponseOutput } from "./status/definition";
 import type {
   FinanceThresholdSetRequestOutput,
@@ -689,6 +689,7 @@ export class FinanceRepository {
       for (const observation of balances) {
         const alert = await FinanceRepository.raiseLowBalanceAlert(
           observation,
+          thresholds,
           data.dryRun,
           now,
           userId,
@@ -936,8 +937,6 @@ export class FinanceRepository {
         note = note ? `${note}; ${usageNote}` : usageNote;
       }
 
-      const autoTopUp = AUTO_TOP_UP_THRESHOLDS[provider];
-
       if (delta) {
         runSpend.set(provider, delta.spendUsd);
         if (adapter.dailyWalletDebits) {
@@ -1013,50 +1012,16 @@ export class FinanceRepository {
           });
       }
 
-      if (autoTopUp && balanceUsd !== null && Number.isFinite(balanceUsd)) {
-        balances.push({
-          provider,
-          candidate: null,
-          autoTopUp: {
-            balanceUsd,
-            floorUsd: thresholds[autoTopUp.floorUsd],
-            graceHours: thresholds[autoTopUp.graceHours],
-          },
-        });
-      } else if (provider === FinanceSource.UNCENSORED_AI) {
-        const activeKeyCredits = account?.spendableNative;
-        if (activeKeyCredits !== undefined) {
-          const floorUsd = thresholds.uncensoredAiLowBalanceUsd;
-          balances.push({
-            provider,
-            floorUsd,
-            candidate: detectCreditLowBalance({
-              provider,
-              providerLabel: adapter.label,
-              balance: activeKeyCredits * UNCENSORED_CREDIT_USD,
-              warningFloor: floorUsd,
-              unit: "usd",
-              activeKeyCredits,
-              criticalFraction:
-                FINANCE_CONFIG.uncensoredAiLowBalanceCriticalFraction,
-            }),
-          });
-        }
-      } else {
-        const creditFloor = CREDIT_BALANCE_THRESHOLDS[provider];
-        const judgedNative = account?.spendableNative ?? balanceNative;
-        if (creditFloor && judgedNative !== null) {
-          balances.push({
-            provider,
-            candidate: detectCreditLowBalance({
-              provider,
-              providerLabel: adapter.label,
-              balance: judgedNative,
-              warningFloor: thresholds[creditFloor],
-              unit: USD_BALANCE_FLOOR_SOURCES.has(provider) ? "usd" : "credits",
-            }),
-          });
-        }
+      const observation = FinanceRepository.lowBalanceObservation({
+        provider,
+        label: adapter.label,
+        account,
+        balanceUsd,
+        balanceNative,
+        thresholds,
+      });
+      if (observation) {
+        balances.push(observation);
       }
 
       return {
@@ -1077,6 +1042,147 @@ export class FinanceRepository {
         status: SourceRunStatus.FAILED,
         reason: parseError(error).message,
       };
+    }
+  }
+
+  /**
+   * What one provider reading means for its low-balance floor: an auto top-up
+   * wallet (grace window), the uncensored.ai key balance, or a plain credit or
+   * USD floor. null when the provider has no floor.
+   */
+  private static lowBalanceObservation(input: {
+    provider: (typeof ProviderSources)[number];
+    label: string;
+    account: ProviderReadingOk | null;
+    balanceUsd: number | null;
+    balanceNative: number | null;
+    thresholds: Thresholds;
+  }): LowBalanceObservation | null {
+    const { provider, label, account, balanceUsd, balanceNative, thresholds } =
+      input;
+    const autoTopUp = AUTO_TOP_UP_THRESHOLDS[provider];
+    if (autoTopUp && balanceUsd !== null && Number.isFinite(balanceUsd)) {
+      return {
+        provider,
+        candidate: null,
+        autoTopUp: {
+          balanceUsd,
+          floorUsd: thresholds[autoTopUp.floorUsd],
+          graceHours: thresholds[autoTopUp.graceHours],
+        },
+      };
+    }
+    if (provider === FinanceSource.UNCENSORED_AI) {
+      const activeKeyCredits = account?.spendableNative;
+      if (activeKeyCredits === undefined) {
+        return null;
+      }
+      const floorUsd = thresholds.uncensoredAiLowBalanceUsd;
+      return {
+        provider,
+        floorUsd,
+        candidate: detectCreditLowBalance({
+          provider,
+          providerLabel: label,
+          balance: activeKeyCredits * UNCENSORED_CREDIT_USD,
+          warningFloor: floorUsd,
+          unit: "usd",
+          activeKeyCredits,
+          // A top-up lands in the account wallet; only credits assigned to
+          // the key serve calls (2026-12-11: 1,000 bought, 136 on the key).
+          unassigned:
+            account === null || account.balanceNative === null
+              ? undefined
+              : {
+                  credits: Math.max(
+                    0,
+                    account.balanceNative - activeKeyCredits,
+                  ),
+                  balance:
+                    Math.max(0, account.balanceNative - activeKeyCredits) *
+                    UNCENSORED_CREDIT_USD,
+                },
+          criticalFraction:
+            FINANCE_CONFIG.uncensoredAiLowBalanceCriticalFraction,
+        }),
+      };
+    }
+    const creditFloor = CREDIT_BALANCE_THRESHOLDS[provider];
+    const judgedNative = account?.spendableNative ?? balanceNative;
+    if (!creditFloor || judgedNative === null) {
+      return null;
+    }
+    return {
+      provider,
+      candidate: detectCreditLowBalance({
+        provider,
+        providerLabel: label,
+        balance: judgedNative,
+        warningFloor: thresholds[creditFloor],
+        unit: USD_BALANCE_FLOOR_SOURCES.has(provider) ? "usd" : "credits",
+      }),
+    };
+  }
+
+  /**
+   * Read one provider's balance again right before its low-balance mail: the
+   * run's own reading can be minutes old (a revenue pull runs in between),
+   * and a top-up made meanwhile must not trigger a top-up request (2026-12-11:
+   * an "add credits" mail went out on an hour-old 144-credit reading). null
+   * when the provider cannot be read now or the reading has no floor figure:
+   * the run's reading stands.
+   */
+  private static async liveLowBalanceObservation(
+    provider: typeof FinanceSourceValue,
+    thresholds: Thresholds,
+    now: Date,
+    logger: EndpointLogger,
+  ): Promise<LowBalanceObservation | null> {
+    const deps = FinanceRepository.deps;
+    const adapter = PROVIDER_ADAPTERS.find((a) => a.source === provider);
+    const source = ProviderSources.find((s) => s === provider);
+    if (!adapter || adapter.endpoint === null || source === undefined) {
+      return null;
+    }
+    const apiKey = deps.apiKey(source);
+    const credentials = adapter.dashboard
+      ? deps.dashboardCredentials(source)
+      : null;
+    try {
+      const dashboard =
+        adapter.dashboard && credentials
+          ? await adapter.dashboard.fetchBalance(deps.http, credentials, now)
+          : null;
+      const account = dashboard?.status === "ok" ? dashboard : null;
+      const result =
+        account ??
+        (apiKey
+          ? await adapter.fetchBalance(deps.http, apiKey, deps.usageLedger)
+          : null);
+      if (result === null || result.status !== "ok") {
+        logger.info(
+          "[Finance] Low-balance recheck could not read the provider",
+          {
+            provider,
+            reason: result?.reason ?? "no credentials",
+          },
+        );
+        return null;
+      }
+      return FinanceRepository.lowBalanceObservation({
+        provider: source,
+        label: adapter.label,
+        account,
+        balanceUsd: result.balanceUsd,
+        balanceNative: result.balanceNative,
+        thresholds,
+      });
+    } catch (error) {
+      logger.info("[Finance] Low-balance recheck could not read the provider", {
+        provider,
+        reason: parseError(error).message,
+      });
+      return null;
     }
   }
 
@@ -2221,15 +2327,66 @@ export class FinanceRepository {
 
   // ─── Alerts ────────────────────────────────────────────────────────────────
 
+  /**
+   * A reading below its floor is read again live before anything is claimed
+   * or mailed; the live reading replaces it (a recovered balance clears the
+   * level). Readings above the floor need no second call.
+   */
+  private static async recheckLowBalance(
+    observation: LowBalanceObservation,
+    thresholds: Thresholds,
+    now: Date,
+    logger: EndpointLogger,
+  ): Promise<LowBalanceObservation> {
+    const belowFloor =
+      observation.candidate !== null ||
+      (observation.autoTopUp !== undefined &&
+        observation.autoTopUp.floorUsd > 0 &&
+        observation.autoTopUp.balanceUsd < observation.autoTopUp.floorUsd);
+    if (!belowFloor) {
+      return observation;
+    }
+    const live = await FinanceRepository.liveLowBalanceObservation(
+      observation.provider,
+      thresholds,
+      now,
+      logger,
+    );
+    // Unreadable now, or the live reading carries no floor figure: the run's
+    // reading stands.
+    if (live === null) {
+      return observation;
+    }
+    if (
+      live.candidate === null &&
+      (live.autoTopUp === undefined ||
+        live.autoTopUp.balanceUsd >= live.autoTopUp.floorUsd)
+    ) {
+      logger.info("[Finance] Low balance recovered before the alert", {
+        provider: observation.provider,
+        runBalanceUsd: observation.autoTopUp?.balanceUsd ?? null,
+        liveBalanceUsd: live.autoTopUp?.balanceUsd ?? null,
+      });
+    }
+    return live;
+  }
+
   /** Claim a crossing and advance the provider's level together, before sending. */
   private static async raiseLowBalanceAlert(
-    observation: LowBalanceObservation,
+    runObservation: LowBalanceObservation,
+    thresholds: Thresholds,
     dryRun: boolean,
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<AlertReport | null> {
+    const observation = await FinanceRepository.recheckLowBalance(
+      runObservation,
+      thresholds,
+      now,
+      logger,
+    );
     const { provider, autoTopUp } = observation;
     const floorUsd = autoTopUp?.floorUsd ?? observation.floorUsd ?? null;
     const claim = await db.transaction(async (tx) => {
