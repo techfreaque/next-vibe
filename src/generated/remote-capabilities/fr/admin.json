@@ -46105,6 +46105,10 @@
             {
               "value": "DISPOSAL_SCRAP",
               "label": "eventType.DISPOSAL_SCRAP"
+            },
+            {
+              "value": "LOW_VALUE_EXPENSE",
+              "label": "eventType.LOW_VALUE_EXPENSE"
             }
           ],
           "schema": {
@@ -46117,7 +46121,8 @@
                     "ACQUISITION_POST": "ACQUISITION_POST",
                     "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                     "DISPOSAL_SALE": "DISPOSAL_SALE",
-                    "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                    "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                    "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                   }
                 },
                 "type": "enum",
@@ -46125,13 +46130,15 @@
                   "ACQUISITION_POST": "ACQUISITION_POST",
                   "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                   "DISPOSAL_SALE": "DISPOSAL_SALE",
-                  "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                  "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                  "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                 },
                 "options": [
                   "ACQUISITION_POST",
                   "TECHNICAL_IMPROVEMENT",
                   "DISPOSAL_SALE",
-                  "DISPOSAL_SCRAP"
+                  "DISPOSAL_SCRAP",
+                  "LOW_VALUE_EXPENSE"
                 ]
               }
             },
@@ -46276,7 +46283,8 @@
                           "ACQUISITION_POST": "ACQUISITION_POST",
                           "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                           "DISPOSAL_SALE": "DISPOSAL_SALE",
-                          "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                          "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                          "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                         }
                       },
                       "type": "enum",
@@ -46284,13 +46292,15 @@
                         "ACQUISITION_POST": "ACQUISITION_POST",
                         "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                         "DISPOSAL_SALE": "DISPOSAL_SALE",
-                        "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                        "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                        "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                       },
                       "options": [
                         "ACQUISITION_POST",
                         "TECHNICAL_IMPROVEMENT",
                         "DISPOSAL_SALE",
-                        "DISPOSAL_SCRAP"
+                        "DISPOSAL_SCRAP",
+                        "LOW_VALUE_EXPENSE"
                       ]
                     },
                     "eventDate": {
@@ -46651,7 +46661,8 @@
                         "ACQUISITION_POST": "ACQUISITION_POST",
                         "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                         "DISPOSAL_SALE": "DISPOSAL_SALE",
-                        "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                        "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                        "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                       }
                     },
                     "type": "enum",
@@ -46659,13 +46670,15 @@
                       "ACQUISITION_POST": "ACQUISITION_POST",
                       "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                       "DISPOSAL_SALE": "DISPOSAL_SALE",
-                      "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                      "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                      "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
                     },
                     "options": [
                       "ACQUISITION_POST",
                       "TECHNICAL_IMPROVEMENT",
                       "DISPOSAL_SALE",
-                      "DISPOSAL_SCRAP"
+                      "DISPOSAL_SCRAP",
+                      "LOW_VALUE_EXPENSE"
                     ]
                   },
                   "eventDate": {
@@ -47502,7 +47515,8 @@
                 "ACQUISITION_POST": "ACQUISITION_POST",
                 "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
                 "DISPOSAL_SALE": "DISPOSAL_SALE",
-                "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+                "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+                "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
               }
             },
             "type": "enum",
@@ -47510,13 +47524,15 @@
               "ACQUISITION_POST": "ACQUISITION_POST",
               "TECHNICAL_IMPROVEMENT": "TECHNICAL_IMPROVEMENT",
               "DISPOSAL_SALE": "DISPOSAL_SALE",
-              "DISPOSAL_SCRAP": "DISPOSAL_SCRAP"
+              "DISPOSAL_SCRAP": "DISPOSAL_SCRAP",
+              "LOW_VALUE_EXPENSE": "LOW_VALUE_EXPENSE"
             },
             "options": [
               "ACQUISITION_POST",
               "TECHNICAL_IMPROVEMENT",
               "DISPOSAL_SALE",
-              "DISPOSAL_SCRAP"
+              "DISPOSAL_SCRAP",
+              "LOW_VALUE_EXPENSE"
             ]
           },
           "usage": {
@@ -49145,6 +49161,3395 @@
     "category": "assets",
     "tags": ["Amortissement comptable"],
     "aliases": ["assets-depreciation-review"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-count-approve",
+    "title": "Valider l'inventaire",
+    "titleShort": "Valider",
+    "description": "Clôt l'inventaire. Les biens trouvés ailleurs passent à l'emplacement saisi, les manquants sont listés pour sortie.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "countId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Inventaire",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "approvalNote": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Note de validation",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "movedApplied": {
+          "type": "text",
+          "label": "Déplacé",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "movedSkipped": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "damaged": {
+          "type": "text",
+          "label": "Endommagé",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unregistered": {
+          "type": "text",
+          "label": "Hors registre",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missingAssets": {
+          "type": "text",
+          "label": "Manquant",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "assetId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "assetId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "inventoryNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "inventaire des immobilisations"],
+    "aliases": ["assets-count-approve"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-count",
+    "title": "Inventaire",
+    "titleShort": "Inventaire",
+    "description": "Cochez chaque bien puis validez l'inventaire quand toutes les lignes sont faites.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "countId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Inventaire",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "count": {
+          "type": "text",
+          "label": "Inventaire",
+          "schema": {
+            "def": {
+              "type": "object",
+              "shape": {
+                "id": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "countNumber": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "countDate": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "status": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.countStatus.open": "enums.countStatus.open",
+                      "enums.countStatus.approved": "enums.countStatus.approved"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.countStatus.open": "enums.countStatus.open",
+                    "enums.countStatus.approved": "enums.countStatus.approved"
+                  },
+                  "options": [
+                    "enums.countStatus.open",
+                    "enums.countStatus.approved"
+                  ]
+                },
+                "scopeLocation": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "scopeDepartment": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "tallies": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "expected": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "pending": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "found": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "moved": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "damaged": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "missing": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      "unregistered": {
+                        "def": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "companyId": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "notes": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "approvedAt": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "approvalNote": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "lines": {
+          "type": "text",
+          "label": "Lignes",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "assetId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "description": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "expectedLocation": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "expectedResponsible": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "bookCost": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "result": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.countResult.pending": "enums.countResult.pending",
+                          "enums.countResult.found": "enums.countResult.found",
+                          "enums.countResult.moved": "enums.countResult.moved",
+                          "enums.countResult.damaged": "enums.countResult.damaged",
+                          "enums.countResult.missing": "enums.countResult.missing",
+                          "enums.countResult.unregistered": "enums.countResult.unregistered"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.countResult.pending": "enums.countResult.pending",
+                        "enums.countResult.found": "enums.countResult.found",
+                        "enums.countResult.moved": "enums.countResult.moved",
+                        "enums.countResult.damaged": "enums.countResult.damaged",
+                        "enums.countResult.missing": "enums.countResult.missing",
+                        "enums.countResult.unregistered": "enums.countResult.unregistered"
+                      },
+                      "options": [
+                        "enums.countResult.pending",
+                        "enums.countResult.found",
+                        "enums.countResult.moved",
+                        "enums.countResult.damaged",
+                        "enums.countResult.missing",
+                        "enums.countResult.unregistered"
+                      ]
+                    },
+                    "observedLocation": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "note": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "countedAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "assetId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "inventoryNumber": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "description": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "expectedLocation": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "expectedResponsible": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "bookCost": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "result": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.countResult.pending": "enums.countResult.pending",
+                        "enums.countResult.found": "enums.countResult.found",
+                        "enums.countResult.moved": "enums.countResult.moved",
+                        "enums.countResult.damaged": "enums.countResult.damaged",
+                        "enums.countResult.missing": "enums.countResult.missing",
+                        "enums.countResult.unregistered": "enums.countResult.unregistered"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.countResult.pending": "enums.countResult.pending",
+                      "enums.countResult.found": "enums.countResult.found",
+                      "enums.countResult.moved": "enums.countResult.moved",
+                      "enums.countResult.damaged": "enums.countResult.damaged",
+                      "enums.countResult.missing": "enums.countResult.missing",
+                      "enums.countResult.unregistered": "enums.countResult.unregistered"
+                    },
+                    "options": [
+                      "enums.countResult.pending",
+                      "enums.countResult.found",
+                      "enums.countResult.moved",
+                      "enums.countResult.damaged",
+                      "enums.countResult.missing",
+                      "enums.countResult.unregistered"
+                    ]
+                  },
+                  "observedLocation": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "note": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "countedAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "missingCost": {
+          "type": "text",
+          "label": "Coût des biens manquants",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRecord": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "inventaire des immobilisations"],
+    "aliases": ["assets-count"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-count-record",
+    "title": "Saisir un résultat d'inventaire",
+    "titleShort": "Saisir",
+    "description": "Qu'avez-vous constaté pour ce bien ? Pour un objet hors registre, laissez la ligne vide et décrivez-le.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "countId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Inventaire",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "lineId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Ligne",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "result": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Résultat",
+          "options": [
+            {
+              "value": "enums.countResult.found",
+              "label": "enums.countResult.found"
+            },
+            {
+              "value": "enums.countResult.moved",
+              "label": "enums.countResult.moved"
+            },
+            {
+              "value": "enums.countResult.damaged",
+              "label": "enums.countResult.damaged"
+            },
+            {
+              "value": "enums.countResult.missing",
+              "label": "enums.countResult.missing"
+            },
+            {
+              "value": "enums.countResult.unregistered",
+              "label": "enums.countResult.unregistered"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.countResult.found": "enums.countResult.found",
+                "enums.countResult.moved": "enums.countResult.moved",
+                "enums.countResult.damaged": "enums.countResult.damaged",
+                "enums.countResult.missing": "enums.countResult.missing",
+                "enums.countResult.unregistered": "enums.countResult.unregistered"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.countResult.found": "enums.countResult.found",
+              "enums.countResult.moved": "enums.countResult.moved",
+              "enums.countResult.damaged": "enums.countResult.damaged",
+              "enums.countResult.missing": "enums.countResult.missing",
+              "enums.countResult.unregistered": "enums.countResult.unregistered"
+            },
+            "options": [
+              "enums.countResult.found",
+              "enums.countResult.moved",
+              "enums.countResult.damaged",
+              "enums.countResult.missing",
+              "enums.countResult.unregistered"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "observedLocation": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Trouvé où",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "description": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Description de l'objet",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Remarque",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "recordedLineId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pending": {
+          "type": "text",
+          "label": "À compter",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "inventaire des immobilisations"],
+    "aliases": ["assets-count-record"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-count-create",
+    "title": "Lancer un inventaire",
+    "titleShort": "Lancer l'inventaire",
+    "description": "Liste tous les biens du registre à la date de l'inventaire (ou un seul emplacement ou service) pour les cocher sur place.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "countDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date de l'inventaire",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeLocation": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Uniquement cet emplacement",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeDepartmentId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Uniquement ce service",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "notes": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Notes",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "countId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "countNumber": {
+          "type": "text",
+          "label": "Inventaire",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "lineCount": {
+          "type": "text",
+          "label": "Lignes",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "inventaire des immobilisations"],
+    "aliases": ["assets-count-create"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-counts",
+    "title": "Inventaire des immobilisations",
+    "titleShort": "Inventaires",
+    "description": "Inventaire physique de vos immobilisations : ce qui a été trouvé, ce qui a bougé, ce qui manque.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "counts": {
+          "type": "text",
+          "label": "Inventaires",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "countNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "countDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.countStatus.open": "enums.countStatus.open",
+                          "enums.countStatus.approved": "enums.countStatus.approved"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.countStatus.open": "enums.countStatus.open",
+                        "enums.countStatus.approved": "enums.countStatus.approved"
+                      },
+                      "options": [
+                        "enums.countStatus.open",
+                        "enums.countStatus.approved"
+                      ]
+                    },
+                    "scopeLocation": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "scopeDepartment": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "tallies": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "expected": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "pending": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "found": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "moved": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "damaged": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "missing": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "unregistered": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                {}
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "countNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "countDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.countStatus.open": "enums.countStatus.open",
+                        "enums.countStatus.approved": "enums.countStatus.approved"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.countStatus.open": "enums.countStatus.open",
+                      "enums.countStatus.approved": "enums.countStatus.approved"
+                    },
+                    "options": [
+                      "enums.countStatus.open",
+                      "enums.countStatus.approved"
+                    ]
+                  },
+                  "scopeLocation": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "scopeDepartment": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "tallies": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "expected": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "pending": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "found": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "moved": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "damaged": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "missing": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "unregistered": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              {}
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "inventaire des immobilisations"],
+    "aliases": ["assets-counts"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-low-value-expense",
+    "title": "Passer un bien de faible valeur en charges",
+    "titleShort": "Passer en charges",
+    "description": "Comptabilise tout le coût en une écriture sur un compte de charges. Le bien reste suivi pour l'inventaire et la responsabilité, sans amortissement.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Immobilisation",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "eventDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date de comptabilisation",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "expenseAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Compte de charges",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearingAccountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Compte où figure l'achat",
+          "description": "En général le compte d'attente des acquisitions sur lequel la facture fournisseur a été passée.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "notes": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Notes",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "eventId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalEntryId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "journalEntryNumber": {
+          "type": "text",
+          "label": "Écriture",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "amount": {
+          "type": "text",
+          "label": "Coût d'acquisition",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "idempotentReplay": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "biens de faible valeur"],
+    "aliases": ["assets-low-value-expense"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-low-value",
+    "title": "Biens de faible valeur",
+    "titleShort": "Faible valeur",
+    "description": "Les biens sous votre seuil : en charges tout de suite, et toujours suivis pour l'inventaire et la responsabilité.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threshold": {
+          "type": "text",
+          "label": "Seuil de faible valeur",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "thresholdCurrency": {
+          "type": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "thresholdSource": {
+          "type": "text",
+          "label": "Seuil fixé par",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "company": "company",
+                "profile": "profile",
+                "none": "none"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "company": "company",
+              "profile": "profile",
+              "none": "none"
+            },
+            "options": ["company", "profile", "none"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "legalBasis": {
+          "type": "text",
+          "label": "Base légale",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "otherCurrencyCount": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "items": {
+          "type": "text",
+          "label": "Immobilisations",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "assetId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "acquisitionCost": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "acquiredOn": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "location": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "responsiblePerson": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "state": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.lowValueState.candidate": "enums.lowValueState.candidate",
+                          "enums.lowValueState.expensed": "enums.lowValueState.expensed",
+                          "enums.lowValueState.capitalized": "enums.lowValueState.capitalized"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.lowValueState.candidate": "enums.lowValueState.candidate",
+                        "enums.lowValueState.expensed": "enums.lowValueState.expensed",
+                        "enums.lowValueState.capitalized": "enums.lowValueState.capitalized"
+                      },
+                      "options": [
+                        "enums.lowValueState.candidate",
+                        "enums.lowValueState.expensed",
+                        "enums.lowValueState.capitalized"
+                      ]
+                    },
+                    "expensedOn": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "journalEntryNumber": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "assetId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "inventoryNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "acquisitionCost": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "acquiredOn": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "location": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "responsiblePerson": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "state": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.lowValueState.candidate": "enums.lowValueState.candidate",
+                        "enums.lowValueState.expensed": "enums.lowValueState.expensed",
+                        "enums.lowValueState.capitalized": "enums.lowValueState.capitalized"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.lowValueState.candidate": "enums.lowValueState.candidate",
+                      "enums.lowValueState.expensed": "enums.lowValueState.expensed",
+                      "enums.lowValueState.capitalized": "enums.lowValueState.capitalized"
+                    },
+                    "options": [
+                      "enums.lowValueState.candidate",
+                      "enums.lowValueState.expensed",
+                      "enums.lowValueState.capitalized"
+                    ]
+                  },
+                  "expensedOn": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "journalEntryNumber": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "biens de faible valeur"],
+    "aliases": ["assets-low-value"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-low-value-policy",
+    "title": "Seuil de faible valeur",
+    "titleShort": "Fixer le seuil",
+    "description": "Votre politique comptable : les biens jusqu'à ce montant passent en charges à l'achat et restent suivis hors bilan.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "threshold": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Seuil de faible valeur",
+          "description": "Les biens jusqu'à ce montant passent directement en charges et restent suivis hors bilan.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {},
+                {},
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [
+                {},
+                {},
+                {},
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "savedThreshold": {
+          "type": "text",
+          "label": "Seuil de faible valeur",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedCurrency": {
+          "type": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "biens de faible valeur"],
+    "aliases": ["assets-low-value-policy"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-transfer",
+    "title": "Transférer un bien",
+    "titleShort": "Transférer",
+    "description": "Confie un bien à un autre emplacement, une autre personne ou un autre service. L'ancienne et la nouvelle affectation restent dans l'historique.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Immobilisation",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transferDate": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Date du transfert",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "date",
+              "check": "string_format",
+              "pattern": {},
+              "checks": [
+                {
+                  "def": {
+                    "type": "custom",
+                    "check": "custom"
+                  },
+                  "type": "custom"
+                }
+              ]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toLocation": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nouvel emplacement",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toDepartmentId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nouveau service",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toEmployeeId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Nouveau détenteur",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "toResponsible": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nouveau responsable",
+          "description": "Laissez vide pour reprendre le nom du nouveau détenteur.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motif",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "transferId": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "location": {
+          "type": "text",
+          "label": "Emplacement",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "responsiblePerson": {
+          "type": "text",
+          "label": "Responsable",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "transferts d'immobilisations"],
+    "aliases": ["assets-transfer"],
+    "credits": 0
+  },
+  {
+    "toolName": "assets-transfers",
+    "title": "Transferts d'immobilisations",
+    "titleShort": "Transferts",
+    "description": "Qui avait quel bien, où et depuis quand : chaque mouvement entre emplacements, personnes et services.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Entreprise",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Immobilisation",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "departmentId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Service",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "canManage": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "transfers": {
+          "type": "text",
+          "label": "Transferts",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "assetId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "assetName": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "transferDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "source": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.transferSource.transfer": "enums.transferSource.transfer",
+                          "enums.transferSource.count": "enums.transferSource.count",
+                          "enums.transferSource.edit": "enums.transferSource.edit"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.transferSource.transfer": "enums.transferSource.transfer",
+                        "enums.transferSource.count": "enums.transferSource.count",
+                        "enums.transferSource.edit": "enums.transferSource.edit"
+                      },
+                      "options": [
+                        "enums.transferSource.transfer",
+                        "enums.transferSource.count",
+                        "enums.transferSource.edit"
+                      ]
+                    },
+                    "fromLocation": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "toLocation": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "fromResponsible": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "toResponsible": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "fromDepartment": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "toDepartment": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "fromEmployee": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "toEmployee": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "reason": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "id": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "assetId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "inventoryNumber": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "assetName": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "transferDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "source": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.transferSource.transfer": "enums.transferSource.transfer",
+                        "enums.transferSource.count": "enums.transferSource.count",
+                        "enums.transferSource.edit": "enums.transferSource.edit"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.transferSource.transfer": "enums.transferSource.transfer",
+                      "enums.transferSource.count": "enums.transferSource.count",
+                      "enums.transferSource.edit": "enums.transferSource.edit"
+                    },
+                    "options": [
+                      "enums.transferSource.transfer",
+                      "enums.transferSource.count",
+                      "enums.transferSource.edit"
+                    ]
+                  },
+                  "fromLocation": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "toLocation": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "fromResponsible": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "toResponsible": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "fromDepartment": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "toDepartment": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "fromEmployee": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "toEmployee": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "reason": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "assets",
+    "tags": ["immobilisations", "transferts d'immobilisations"],
+    "aliases": ["assets-transfers"],
     "credits": 0
   },
   {
@@ -211236,6 +214641,8 @@
                                     "itemRate": "itemRate",
                                     "itemDuplicate": "itemDuplicate",
                                     "itemExists": "itemExists",
+                                    "itemAccount": "itemAccount",
+                                    "itemAccountRequired": "itemAccountRequired",
                                     "receivableMismatch": "receivableMismatch",
                                     "payableMismatch": "payableMismatch",
                                     "reasonRequired": "reasonRequired",
@@ -211259,6 +214666,8 @@
                                   "itemRate": "itemRate",
                                   "itemDuplicate": "itemDuplicate",
                                   "itemExists": "itemExists",
+                                  "itemAccount": "itemAccount",
+                                  "itemAccountRequired": "itemAccountRequired",
                                   "receivableMismatch": "receivableMismatch",
                                   "payableMismatch": "payableMismatch",
                                   "reasonRequired": "reasonRequired",
@@ -211280,6 +214689,8 @@
                                   "itemRate",
                                   "itemDuplicate",
                                   "itemExists",
+                                  "itemAccount",
+                                  "itemAccountRequired",
                                   "receivableMismatch",
                                   "payableMismatch",
                                   "reasonRequired",
@@ -211390,6 +214801,8 @@
                                   "itemRate": "itemRate",
                                   "itemDuplicate": "itemDuplicate",
                                   "itemExists": "itemExists",
+                                  "itemAccount": "itemAccount",
+                                  "itemAccountRequired": "itemAccountRequired",
                                   "receivableMismatch": "receivableMismatch",
                                   "payableMismatch": "payableMismatch",
                                   "reasonRequired": "reasonRequired",
@@ -211413,6 +214826,8 @@
                                 "itemRate": "itemRate",
                                 "itemDuplicate": "itemDuplicate",
                                 "itemExists": "itemExists",
+                                "itemAccount": "itemAccount",
+                                "itemAccountRequired": "itemAccountRequired",
                                 "receivableMismatch": "receivableMismatch",
                                 "payableMismatch": "payableMismatch",
                                 "reasonRequired": "reasonRequired",
@@ -211434,6 +214849,8 @@
                                 "itemRate",
                                 "itemDuplicate",
                                 "itemExists",
+                                "itemAccount",
+                                "itemAccountRequired",
                                 "receivableMismatch",
                                 "payableMismatch",
                                 "reasonRequired",
@@ -211538,6 +214955,18 @@
                             },
                             "type": "string"
                           },
+                          "accountCode": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
                           "issueDate": {
                             "def": {
                               "type": "nullable",
@@ -211637,6 +215066,8 @@
                                     "itemRate": "itemRate",
                                     "itemDuplicate": "itemDuplicate",
                                     "itemExists": "itemExists",
+                                    "itemAccount": "itemAccount",
+                                    "itemAccountRequired": "itemAccountRequired",
                                     "receivableMismatch": "receivableMismatch",
                                     "payableMismatch": "payableMismatch",
                                     "reasonRequired": "reasonRequired",
@@ -211660,6 +215091,8 @@
                                   "itemRate": "itemRate",
                                   "itemDuplicate": "itemDuplicate",
                                   "itemExists": "itemExists",
+                                  "itemAccount": "itemAccount",
+                                  "itemAccountRequired": "itemAccountRequired",
                                   "receivableMismatch": "receivableMismatch",
                                   "payableMismatch": "payableMismatch",
                                   "reasonRequired": "reasonRequired",
@@ -211681,6 +215114,8 @@
                                   "itemRate",
                                   "itemDuplicate",
                                   "itemExists",
+                                  "itemAccount",
+                                  "itemAccountRequired",
                                   "receivableMismatch",
                                   "payableMismatch",
                                   "reasonRequired",
@@ -211783,6 +215218,18 @@
                           },
                           "type": "string"
                         },
+                        "accountCode": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        },
                         "issueDate": {
                           "def": {
                             "type": "nullable",
@@ -211882,6 +215329,8 @@
                                   "itemRate": "itemRate",
                                   "itemDuplicate": "itemDuplicate",
                                   "itemExists": "itemExists",
+                                  "itemAccount": "itemAccount",
+                                  "itemAccountRequired": "itemAccountRequired",
                                   "receivableMismatch": "receivableMismatch",
                                   "payableMismatch": "payableMismatch",
                                   "reasonRequired": "reasonRequired",
@@ -211905,6 +215354,8 @@
                                 "itemRate": "itemRate",
                                 "itemDuplicate": "itemDuplicate",
                                 "itemExists": "itemExists",
+                                "itemAccount": "itemAccount",
+                                "itemAccountRequired": "itemAccountRequired",
                                 "receivableMismatch": "receivableMismatch",
                                 "payableMismatch": "payableMismatch",
                                 "reasonRequired": "reasonRequired",
@@ -211926,6 +215377,8 @@
                                 "itemRate",
                                 "itemDuplicate",
                                 "itemExists",
+                                "itemAccount",
+                                "itemAccountRequired",
                                 "receivableMismatch",
                                 "payableMismatch",
                                 "reasonRequired",
@@ -212058,6 +215511,8 @@
                           "itemRate": "itemRate",
                           "itemDuplicate": "itemDuplicate",
                           "itemExists": "itemExists",
+                          "itemAccount": "itemAccount",
+                          "itemAccountRequired": "itemAccountRequired",
                           "receivableMismatch": "receivableMismatch",
                           "payableMismatch": "payableMismatch",
                           "reasonRequired": "reasonRequired",
@@ -212081,6 +215536,8 @@
                         "itemRate": "itemRate",
                         "itemDuplicate": "itemDuplicate",
                         "itemExists": "itemExists",
+                        "itemAccount": "itemAccount",
+                        "itemAccountRequired": "itemAccountRequired",
                         "receivableMismatch": "receivableMismatch",
                         "payableMismatch": "payableMismatch",
                         "reasonRequired": "reasonRequired",
@@ -212102,6 +215559,8 @@
                         "itemRate",
                         "itemDuplicate",
                         "itemExists",
+                        "itemAccount",
+                        "itemAccountRequired",
                         "receivableMismatch",
                         "payableMismatch",
                         "reasonRequired",
@@ -212129,6 +215588,8 @@
                         "itemRate": "itemRate",
                         "itemDuplicate": "itemDuplicate",
                         "itemExists": "itemExists",
+                        "itemAccount": "itemAccount",
+                        "itemAccountRequired": "itemAccountRequired",
                         "receivableMismatch": "receivableMismatch",
                         "payableMismatch": "payableMismatch",
                         "reasonRequired": "reasonRequired",
@@ -212152,6 +215613,8 @@
                       "itemRate": "itemRate",
                       "itemDuplicate": "itemDuplicate",
                       "itemExists": "itemExists",
+                      "itemAccount": "itemAccount",
+                      "itemAccountRequired": "itemAccountRequired",
                       "receivableMismatch": "receivableMismatch",
                       "payableMismatch": "payableMismatch",
                       "reasonRequired": "reasonRequired",
@@ -212173,6 +215636,8 @@
                       "itemRate",
                       "itemDuplicate",
                       "itemExists",
+                      "itemAccount",
+                      "itemAccountRequired",
                       "receivableMismatch",
                       "payableMismatch",
                       "reasonRequired",
@@ -555584,7 +559049,8 @@
                                 "invoice": "invoice",
                                 "creditNote": "creditNote",
                                 "bill": "bill",
-                                "expenseReport": "expenseReport"
+                                "expenseReport": "expenseReport",
+                                "supplierCreditNote": "supplierCreditNote"
                               }
                             },
                             "type": "enum",
@@ -555592,13 +559058,15 @@
                               "invoice": "invoice",
                               "creditNote": "creditNote",
                               "bill": "bill",
-                              "expenseReport": "expenseReport"
+                              "expenseReport": "expenseReport",
+                              "supplierCreditNote": "supplierCreditNote"
                             },
                             "options": [
                               "invoice",
                               "creditNote",
                               "bill",
-                              "expenseReport"
+                              "expenseReport",
+                              "supplierCreditNote"
                             ]
                           },
                           "sourceId": {
@@ -555864,7 +559332,8 @@
                               "invoice": "invoice",
                               "creditNote": "creditNote",
                               "bill": "bill",
-                              "expenseReport": "expenseReport"
+                              "expenseReport": "expenseReport",
+                              "supplierCreditNote": "supplierCreditNote"
                             }
                           },
                           "type": "enum",
@@ -555872,13 +559341,15 @@
                             "invoice": "invoice",
                             "creditNote": "creditNote",
                             "bill": "bill",
-                            "expenseReport": "expenseReport"
+                            "expenseReport": "expenseReport",
+                            "supplierCreditNote": "supplierCreditNote"
                           },
                           "options": [
                             "invoice",
                             "creditNote",
                             "bill",
-                            "expenseReport"
+                            "expenseReport",
+                            "supplierCreditNote"
                           ]
                         },
                         "sourceId": {
