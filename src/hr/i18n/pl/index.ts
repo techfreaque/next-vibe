@@ -357,6 +357,10 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} ma jeszcze aktywnych pracowników: {{employees}} i aktywnych poddziałów: {{children}}. Najpierw ich przenieś.",
     employeeInactive: "Ten pracownik jest w archiwum.",
+    crossYear:
+      "Podziel ten urlop na koniec roku: jeden wniosek do 31 grudnia {{year}}, drugi od 1 stycznia. Każdy rok rozlicza swoje dni z własnej puli.",
+    unitInUse:
+      "Ten typ ma już przydziały lub wnioski. Jednostki nie da się zmienić: utwórz nowy typ.",
     typeInactive: "Ten rodzaj nieobecności jest w archiwum.",
     hoursRequired: "Podaj godziny: ten rodzaj liczy się w godzinach.",
     noWorkingDays:

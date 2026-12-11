@@ -8,6 +8,8 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  ErrorResponseTypes,
+  fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
@@ -17,7 +19,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { hrTimeOffTypes } from "../../../../db";
+import {
+  hrTimeOffAllocations,
+  hrTimeOffRequests,
+  hrTimeOffTypes,
+} from "../../../../db";
+import { scopedTranslation } from "../../../../i18n";
 import { hrServerError, loadTimeOffType } from "../../../../shared/access";
 import { timeOffTypeName } from "../../../../shared/time-off";
 import type {
@@ -45,6 +52,29 @@ export class TimeOffTypeUpdateRepository {
         return access;
       }
       const type = access.data.row;
+      const { t } = scopedTranslation.scopedT(locale);
+      // Allocations and requests are amounts in the type's unit: switching
+      // days to hours would silently reinterpret them.
+      if (data.unit !== undefined && data.unit !== type.unit) {
+        const [allocation] = await db
+          .select({ id: hrTimeOffAllocations.id })
+          .from(hrTimeOffAllocations)
+          .where(eq(hrTimeOffAllocations.typeId, type.id))
+          .limit(1);
+        const [request] = allocation
+          ? []
+          : await db
+              .select({ id: hrTimeOffRequests.id })
+              .from(hrTimeOffRequests)
+              .where(eq(hrTimeOffRequests.typeId, type.id))
+              .limit(1);
+        if (allocation || request) {
+          return fail({
+            message: t("errors.unitInUse"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+      }
       // Saving the displayed default name unchanged keeps it translatable.
       const name =
         data.name === undefined ||

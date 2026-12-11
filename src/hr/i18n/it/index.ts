@@ -363,6 +363,10 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} ha ancora {{employees}} dipendenti attivi e {{children}} sottoreparti attivi. Prima li sposti.",
     employeeInactive: "Questo dipendente è archiviato.",
+    crossYear:
+      "Divida questo congedo a fine anno: una richiesta fino al 31 dicembre {{year}} e una dal 1° gennaio. Ogni anno scala i propri giorni.",
+    unitInUse:
+      "Questo tipo ha già assegnazioni o richieste. L'unità non può cambiare: crei un nuovo tipo.",
     typeInactive: "Questo tipo di assenza è archiviato.",
     hoursRequired: "Inserisca le ore: questo tipo si conteggia in ore.",
     noWorkingDays:

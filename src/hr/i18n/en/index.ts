@@ -347,6 +347,10 @@ export const translations = {
     departmentInUse:
       "{{name}} still has {{employees}} active employees and {{children}} active sub-departments. Move them first.",
     employeeInactive: "This employee is archived.",
+    crossYear:
+      "Split this leave at the year end: one request until 31 December {{year}}, one from 1 January. Each year's balance pays its own days.",
+    unitInUse:
+      "This type already has allocations or requests. Its unit can't change: create a new type instead.",
     typeInactive: "This time off type is archived.",
     hoursRequired: "Enter the hours: this type is counted in hours.",
     noWorkingDays: "These dates contain no working day (Monday to Friday).",

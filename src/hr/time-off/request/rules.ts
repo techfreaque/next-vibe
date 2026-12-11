@@ -59,7 +59,7 @@ export async function lockEmployee(
 export async function checkRequestFits(
   reader: HrReader,
   input: {
-    employee: Pick<HrEmployee, "id" | "companyId" | "name">;
+    employee: Pick<HrEmployee, "id" | "companyId" | "name" | "isActive">;
     type: HrTimeOffType;
     startDate: string;
     endDate: string;
@@ -69,6 +69,32 @@ export async function checkRequestFits(
   locale: CountryLanguage,
 ): Promise<ResponseType<true>> {
   const { t } = scopedTranslation.scopedT(locale);
+  // Drafts of an archived employee or type stay drafts (submit and approve
+  // re-run this check).
+  if (!input.employee.isActive) {
+    return fail({
+      message: t("errors.employeeInactive"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
+  if (!input.type.isActive) {
+    return fail({
+      message: t("errors.typeInactive"),
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+  }
+  // Balances are per calendar year: one request can only draw on one year.
+  if (
+    input.type.requiresAllocation &&
+    yearOf(input.startDate) !== yearOf(input.endDate)
+  ) {
+    return fail({
+      message: t("errors.crossYear", {
+        year: String(yearOf(input.startDate)),
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
   const [overlap] = await reader
     .select({
       startDate: hrTimeOffRequests.startDate,

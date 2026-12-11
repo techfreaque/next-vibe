@@ -359,6 +359,10 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} masih punya {{employees}} karyawan aktif dan {{children}} sub-departemen aktif. Pindahkan dulu.",
     employeeInactive: "Karyawan ini sudah diarsipkan.",
+    crossYear:
+      "Pisahkan cuti ini di akhir tahun: satu pengajuan sampai 31 Desember {{year}}, satu lagi mulai 1 Januari. Setiap tahun memotong saldonya sendiri.",
+    unitInUse:
+      "Jenis ini sudah punya alokasi atau pengajuan. Satuannya tidak bisa diubah: buat jenis baru.",
     typeInactive: "Jenis cuti ini sudah diarsipkan.",
     hoursRequired: "Isi jumlah jam: jenis ini dihitung per jam.",
     noWorkingDays:

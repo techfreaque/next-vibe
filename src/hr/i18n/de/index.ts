@@ -359,6 +359,10 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} hat noch {{employees}} aktive Mitarbeiter und {{children}} aktive Unterabteilungen. Verschieben Sie diese zuerst.",
     employeeInactive: "Dieser Mitarbeiter ist archiviert.",
+    crossYear:
+      "Teilen Sie den Urlaub am Jahresende: ein Antrag bis 31. Dezember {{year}}, einer ab 1. Januar. Jedes Jahr wird mit seinem eigenen Kontingent verrechnet.",
+    unitInUse:
+      "Diese Abwesenheitsart hat schon Kontingente oder Anträge. Die Einheit bleibt fest: legen Sie dafür eine neue Art an.",
     typeInactive: "Diese Abwesenheitsart ist archiviert.",
     hoursRequired: "Geben Sie die Stunden an: Diese Art zählt in Stunden.",
     noWorkingDays:

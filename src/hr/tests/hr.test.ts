@@ -26,7 +26,7 @@ import employeeArchive from "../employee/[employeeId]/archive/definition";
 import employeeGet from "../employee/[employeeId]/get/definition";
 import employeeCreate from "../employee/create/definition";
 import employeeList from "../employee/list/definition";
-import { HrStatusFilter, TimeOffRequestStatus } from "../enum";
+import { HrStatusFilter, TimeOffRequestStatus, TimeOffUnit } from "../enum";
 import allocationCreate from "../time-off/allocation/create/definition";
 import balanceDefinition from "../time-off/balance/definition";
 import requestApprove from "../time-off/request/[requestId]/approve/definition";
@@ -685,6 +685,68 @@ describe("hr", () => {
       expect(approved.success && approved.data.request.status).toBe(
         TimeOffRequestStatus.APPROVED,
       );
+    },
+    TIMEOUT,
+  );
+  it(
+    "refuses cross-year leave, drafts of an archived type and a unit change in use",
+    async () => {
+      const crossYear = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: {
+          employeeId: workerEmployeeId,
+          typeId: paidTypeId,
+          startDate: day(`${YEAR}-12-27`),
+          endDate: day(`${YEAR + 1}-01-07`),
+        },
+        user: worker,
+      });
+      expect(crossYear.success).toBe(false);
+
+      const unitChange = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: typeUpdate.PATCH,
+        urlPathParams: { typeId: paidTypeId },
+        data: { unit: TimeOffUnit.HOURS },
+        user: owner,
+      });
+      expect(unitChange.success).toBe(false);
+
+      const draft = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: {
+          employeeId: workerEmployeeId,
+          typeId: sickTypeId,
+          startDate: day(`${YEAR}-10-04`),
+          endDate: day(`${YEAR}-10-05`),
+        },
+        user: worker,
+      });
+      expect(draft.success).toBe(true);
+      if (!draft.success) {
+        return;
+      }
+      const setActive = (isActive: boolean) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: typeUpdate.PATCH,
+          urlPathParams: { typeId: sickTypeId },
+          data: { isActive },
+          user: owner,
+        });
+      expect((await setActive(false)).success).toBe(true);
+      const submit = () =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: requestSubmit.POST,
+          urlPathParams: { requestId: draft.data.request.id },
+          user: worker,
+        });
+      expect((await submit()).success).toBe(false);
+      expect((await setActive(true)).success).toBe(true);
+      expect((await submit()).success).toBe(true);
     },
     TIMEOUT,
   );

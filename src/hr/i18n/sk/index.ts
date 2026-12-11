@@ -356,6 +356,10 @@ export const translations: typeof enTranslations = {
     departmentInUse:
       "{{name}} má ešte aktívnych zamestnancov: {{employees}} a aktívnych pododdelení: {{children}}. Najprv ich presuňte.",
     employeeInactive: "Tento zamestnanec je archivovaný.",
+    crossYear:
+      "Rozdeľte túto dovolenku na konci roka: jedna žiadosť do 31. decembra {{year}}, druhá od 1. januára. Každý rok čerpá dni zo svojho nároku.",
+    unitInUse:
+      "Tento typ už má pridelené nároky alebo žiadosti. Jednotku nemožno zmeniť: vytvorte nový typ.",
     typeInactive: "Tento druh neprítomnosti je archivovaný.",
     hoursRequired: "Zadajte hodiny: tento druh sa počíta v hodinách.",
     noWorkingDays:
