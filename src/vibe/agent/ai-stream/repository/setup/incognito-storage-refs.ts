@@ -13,9 +13,9 @@ import {
   checkStorageFileAccess,
   parseStorageUrl,
 } from "next-vibe/agent/chat/storage/url-utils";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { WidgetData } from "next-vibe/core/utils/json";
 
 type StorageRef = { threadId: string; fileId: string };
 type AccessCheck = (ref: StorageRef, user: JwtPayloadType) => Promise<boolean>;
@@ -102,7 +102,11 @@ export async function restrictIncognitoHistoryStorage(
     const droppedAttachments =
       (metadata.attachments?.length ?? 0) - (attachments?.length ?? 0);
     removed += droppedAttachments + (keepMedia ? 0 : 1);
-    if (droppedAttachments === 0 && keepMedia && toolCall === metadata.toolCall) {
+    if (
+      droppedAttachments === 0 &&
+      keepMedia &&
+      toolCall === metadata.toolCall
+    ) {
       result.push(message);
       continue;
     }

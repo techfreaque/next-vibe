@@ -47,7 +47,8 @@ import type {
 import type { AwaitTaskT } from "./i18n";
 
 /** Id prefixes of the task rows a dispatch creates (task-id.ts, completion.ts). */
-const DISPATCHED_TASK_ID = /^(?:local-bg|local-wu|remote-ws|remote-direct|escalated)-/;
+const DISPATCHED_TASK_ID =
+  /^(?:local-bg|local-wu|remote-ws|remote-direct|escalated)-/;
 
 export function isDispatchedTaskId(taskId: string): boolean {
   return DISPATCHED_TASK_ID.test(taskId);
@@ -289,8 +290,9 @@ export class AwaitTaskRepository {
           taskId,
           refusalDetail: {
             dispatchKind:
-              /^(local-bg|local-wu|remote-ws|remote-direct)-/.exec(taskId)?.[1] ??
-              "unknown",
+              /^(local-bg|local-wu|remote-ws|remote-direct)-/.exec(
+                taskId,
+              )?.[1] ?? "unknown",
             lookupAttempts: maxLookupAttempts,
             lookupElapsedMs: Math.round(performance.now() - lookupStartedAt),
             pendingDispatchFound: false,
