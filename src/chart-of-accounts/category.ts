@@ -417,7 +417,7 @@ export const category: CategoryDefinition = {
       icon: "home",
       order: 0,
       label: appMenuWords.overview,
-      items: ["accounting-dashboard"],
+      items: ["accounting-dashboard", "client-overview"],
     },
     appMenuBookkeeping: {
       icon: "book-open",
@@ -543,6 +543,22 @@ export const category: CategoryDefinition = {
           }),
         },
         "coa-year-end",
+        {
+          heading: menuLabel({
+            en: "Group companies",
+            de: "Konzernfirmen",
+            pl: "Firmy w grupie",
+            fr: "Sociétés du groupe",
+            it: "Società del gruppo",
+            es: "Empresas del grupo",
+            sk: "Firmy v skupine",
+            hi: "ग्रुप कंपनियाँ",
+            pt: "Empresas do grupo",
+            id: "Perusahaan grup",
+          }),
+        },
+        "intercompany-transactions",
+        "intercompany-links",
       ],
     },
     appMenuReports: {
@@ -848,6 +864,7 @@ export const category: CategoryDefinition = {
             id: "Angka utama",
           }),
         },
+        "intercompany-elimination",
       ],
     },
     appMenuSettings: {

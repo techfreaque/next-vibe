@@ -149,7 +149,7 @@ interface CompanyScope {
 
 type Candidate = AttentionItem;
 
-async function companyCandidates({
+export async function companyCandidates({
   companyId,
   role,
   userId,
