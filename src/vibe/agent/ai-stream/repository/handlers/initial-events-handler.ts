@@ -137,7 +137,14 @@ export class InitialEventsHandler {
     if (isVoiceMode) {
       metadata["isTranscribing"] = true;
     }
-    if (userMessageMetadata?.attachments?.length) {
+    // Only an upload still in flight: FILES_UPLOADED is the one event that
+    // clears the flag, and incognito (no upload) or an upload that settled
+    // before this echo never sends another (the bubble stayed on "uploading"
+    // forever, 2026-12-09).
+    if (
+      userMessageMetadata?.attachments?.length &&
+      dbWriter.attachmentUploadPending
+    ) {
       metadata["isUploadingAttachments"] = true;
     }
 

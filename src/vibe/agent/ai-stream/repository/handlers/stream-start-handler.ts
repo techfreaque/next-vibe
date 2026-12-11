@@ -160,6 +160,13 @@ export class StreamStartHandler {
             mimeType: string;
             size: number;
           }>;
+          placeholders?: Array<{
+            id: string;
+            url: string;
+            filename: string;
+            mimeType: string;
+            size: number;
+          }>;
         }>
       | undefined;
     isNewThread: boolean;

@@ -34,6 +34,8 @@ export interface AttachmentUploadOutcome {
   success: boolean;
   userMessageId: string;
   attachments?: StoredAttachment[];
+  /** Failure: the byte-free placeholders the user-message row keeps. */
+  placeholders?: StoredAttachment[];
 }
 
 /** Upload result shape (mirrors ResponseType without importing route code). */

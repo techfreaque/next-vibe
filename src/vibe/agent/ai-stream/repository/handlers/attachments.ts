@@ -182,6 +182,13 @@ export class FileUploadEventHandler {
             mimeType: string;
             size: number;
           }>;
+          placeholders?: Array<{
+            id: string;
+            url: string;
+            filename: string;
+            mimeType: string;
+            size: number;
+          }>;
         }>
       | undefined;
     userMessageId: string | null;
@@ -200,8 +207,10 @@ export class FileUploadEventHandler {
     } = params;
 
     if (fileUploadPromise && userMessageId) {
+      dbWriter.attachmentUploadPending = true;
       void fileUploadPromise
         .then((result) => {
+          dbWriter.attachmentUploadPending = false;
           if (result.success && result.attachments) {
             logger.debug(
               "[File Processing] File upload completed - emitting FILES_UPLOADED event",
@@ -229,17 +238,28 @@ export class FileUploadEventHandler {
                 .catch(() => undefined);
             }
           } else {
+            // The bubble still says "uploading": end that state with what
+            // the row holds (the byte-free placeholders), as a reload shows
+            // it. chainAttachmentPersist already logged the cause as an error.
+            dbWriter.emitFilesUploaded({
+              threadId,
+              messageId: result.userMessageId,
+              attachments: result.placeholders ?? [],
+            });
             logger.warn(
-              "[File Processing] File upload failed - no event emitted",
+              "[File Processing] File upload failed - upload state ended without stored files",
               {
                 messageId: result.userMessageId,
                 success: result.success,
+                placeholderCount: result.placeholders?.length ?? 0,
               },
             );
           }
           return undefined;
         })
         .catch((error) => {
+          // chainAttachmentPersist never rejects: only the handler above can.
+          dbWriter.attachmentUploadPending = false;
           logger.error("[File Processing] File upload promise rejected", {
             error: parseError(error),
             messageId: userMessageId,

@@ -482,7 +482,13 @@ export async function createUserMessageWithAttachments(params: {
         threadId,
         files: attachmentMetadata,
         logger,
-      }).then((result) => {
+      }).then((result): AttachmentUploadOutcome => {
+        if (!result.success) {
+          return {
+            ...result,
+            placeholders: toStoredAttachments(attachmentMetadata),
+          };
+        }
         // The current turn keeps its inline bytes. It can also name each
         // stored file once the background upload and row update have finished.
         result.attachments?.forEach((stored, index) => {

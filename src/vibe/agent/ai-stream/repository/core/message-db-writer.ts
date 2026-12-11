@@ -70,6 +70,13 @@ export class MessageDbWriter {
   totalCreditsDeducted = 0;
   /** Live credit holds of this turn's model requests (see DbWriterState). */
   creditHoldIds: string[] = [];
+  /**
+   * The user message's attachments are still being stored (server mode,
+   * FileUploadEventHandler). Only then does its MESSAGE_CREATED echo say
+   * "uploading": incognito never uploads, and an upload that already settled
+   * sent its FILES_UPLOADED before the echo.
+   */
+  attachmentUploadPending = false;
   /** Tracks the thread ID of the last assistant message - used for embedding sync */
   lastThreadId: string | null = null;
   /** In-flight embed of the just-written assistant message (fired at content-done,
