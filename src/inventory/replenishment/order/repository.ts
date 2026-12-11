@@ -38,6 +38,9 @@ import type {
 
 type Order = ReplenishmentOrderResponseOutput["orders"][number];
 
+/** The replenishment run in progress per company on this server. */
+const runningByCompany = new Map<string, Promise<void>>();
+
 export class ReplenishmentOrderRepository {
   static async order(
     userId: string,
@@ -64,63 +67,32 @@ export class ReplenishmentOrderRepository {
         });
       }
       const { companyId } = access.data;
-      const selection = [
-        ...new Set([
-          ...(data.stockLevelIds ?? []),
-          ...(data.stockLevelId ? [data.stockLevelId] : []),
-        ]),
-      ];
-      const rows = await replenishmentRows(db, companyId, userId, {
-        warehouseId: data.warehouseId,
-        stockLevelIds: selection.length > 0 ? selection : undefined,
-      });
-      const withoutVendor = rows.filter((row) => row.noVendor);
-      if (selection.length > 0 && withoutVendor.length > 0) {
-        return fail({
-          message: t("errors.noVendor", {
-            products: withoutVendor
-              .map((row) => `${row.productName} (${row.warehouseName})`)
-              .join(", "),
-          }),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
-
-      const groups = new Map<string, ReplenishmentRow[]>();
-      for (const row of rows) {
-        if (!row.vendorId || !row.currency) {
-          continue;
-        }
-        const key = `${row.vendorId}:${row.warehouseId}:${row.currency}`;
-        groups.set(key, [...(groups.get(key) ?? []), row]);
-      }
-
-      const orders: Order[] = [];
-      for (const group of groups.values()) {
-        const created = await ReplenishmentOrderRepository.createDraft(
+      // One run per company at a time on this server: a second click waits
+      // for the first run's drafts and then sees them as on order instead
+      // of ordering the same shortfall again. (A DB lock would hold a pool
+      // connection while the drafts need others, and starve the pool.)
+      const previous = runningByCompany.get(companyId) ?? Promise.resolve();
+      const run = previous.then(() =>
+        ReplenishmentOrderRepository.orderForCompany(
           companyId,
           userId,
-          group,
+          data,
           logger,
           locale,
-        );
-        if (!created.success) {
-          return created;
+        ),
+      );
+      const settled = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      runningByCompany.set(companyId, settled);
+      try {
+        return await run;
+      } finally {
+        if (runningByCompany.get(companyId) === settled) {
+          runningByCompany.delete(companyId);
         }
-        orders.push(created.data);
       }
-      logger.info("Replenishment drafts created", {
-        companyId,
-        orders: orders.length,
-        skipped: withoutVendor.length,
-      });
-      return success({
-        orders,
-        withoutVendor: withoutVendor.map((row) => ({
-          productName: row.productName,
-          warehouseName: row.warehouseName,
-        })),
-      });
     } catch (error) {
       logger.error("Failed to order replenishment", parseError(error));
       return fail({
@@ -128,6 +100,73 @@ export class ReplenishmentOrderRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  private static async orderForCompany(
+    companyId: string,
+    userId: string,
+    data: ReplenishmentOrderRequestOutput,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<ReplenishmentOrderResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const selection = [
+      ...new Set([
+        ...(data.stockLevelIds ?? []),
+        ...(data.stockLevelId ? [data.stockLevelId] : []),
+      ]),
+    ];
+    const rows = await replenishmentRows(db, companyId, userId, {
+      warehouseId: data.warehouseId,
+      stockLevelIds: selection.length > 0 ? selection : undefined,
+    });
+    const withoutVendor = rows.filter((row) => row.noVendor);
+    if (selection.length > 0 && withoutVendor.length > 0) {
+      return fail({
+        message: t("errors.noVendor", {
+          products: withoutVendor
+            .map((row) => `${row.productName} (${row.warehouseName})`)
+            .join(", "),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
+    const groups = new Map<string, ReplenishmentRow[]>();
+    for (const row of rows) {
+      if (!row.vendorId || !row.currency) {
+        continue;
+      }
+      const key = `${row.vendorId}:${row.warehouseId}:${row.currency}`;
+      groups.set(key, [...(groups.get(key) ?? []), row]);
+    }
+
+    const orders: Order[] = [];
+    for (const group of groups.values()) {
+      const created = await ReplenishmentOrderRepository.createDraft(
+        companyId,
+        userId,
+        group,
+        logger,
+        locale,
+      );
+      if (!created.success) {
+        return created;
+      }
+      orders.push(created.data);
+    }
+    logger.info("Replenishment drafts created", {
+      companyId,
+      orders: orders.length,
+      skipped: withoutVendor.length,
+    });
+    return success({
+      orders,
+      withoutVendor: withoutVendor.map((row) => ({
+        productName: row.productName,
+        warehouseName: row.warehouseName,
+      })),
+    });
   }
 
   /**

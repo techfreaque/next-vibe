@@ -391,7 +391,9 @@ describe("Vendor prices and replenishment", () => {
   it(
     "creates one draft PO for vendor B with 50 at B's price, and a second run orders nothing",
     async () => {
-      const first = await order();
+      // Two clicks at once: the second waits and finds the shortfall on order.
+      const [first, parallel] = await Promise.all([order(), order()]);
+      expect(parallel.success && parallel.data.orders).toEqual([]);
       expect(first.success).toBe(true);
       if (!first.success) {
         return;
