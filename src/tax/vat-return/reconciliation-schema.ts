@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const findingSchema = z.object({
-  source: z.enum(["invoice", "creditNote", "bill"]),
+  source: z.enum(["invoice", "creditNote", "bill", "expenseReport"]),
   sourceId: z.uuid().nullable(),
   reference: z.string(),
   journalEntryId: z.uuid().nullable(),

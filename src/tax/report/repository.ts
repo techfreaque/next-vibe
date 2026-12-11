@@ -37,6 +37,7 @@ import {
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
 import { companies, companyMembers } from "@/companies/db";
+import { expenseLines, expenseReports } from "@/expenses/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import {
   paymentBillLines,
@@ -68,6 +69,11 @@ import type {
   TaxReportResponseOutput,
 } from "./definition";
 import { TaxReportDirection, type TaxReportDirectionValue } from "./enum";
+import {
+  expenseInputVatDeducted,
+  expensePostingJoin,
+  postedExpenseScope,
+} from "./expense-vat";
 
 export class TaxReportRepository {
   static async getReport(
@@ -342,6 +348,31 @@ export class TaxReportRepository {
           ),
         );
 
+      // Posted expense reports: receipt VAT in the period of the posting,
+      // deductible when the posting deducted it. Rates are stored in
+      // percentage points.
+      const expenseRows = db
+        .select({
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`case when ${expenseInputVatDeducted}
+              then ${TaxReportDirection.PURCHASES}::text else ${TaxReportDirection.NON_DEDUCTIBLE}::text end`.as(
+            "direction",
+          ),
+          rate: sql<number | null>`${expenseLines.taxRate} / 100`
+            .mapWith(Number)
+            .as("rate"),
+          taxableAmount:
+            sql`${expenseLines.amount} - ${expenseLines.taxAmount}`.as(
+              "taxable_amount",
+            ),
+          taxAmount: sql`${expenseLines.taxAmount}`.as("tax_amount"),
+        })
+        .from(expenseLines)
+        .innerJoin(expenseReports, eq(expenseLines.reportId, expenseReports.id))
+        .innerJoin(journalEntries, expensePostingJoin)
+        .where(postedExpenseScope(company.id, currency, start, end));
+
       // An issued invoice with saved lines is the document for a shared sale.
       // The exact journal link avoids guessing from dates or amounts.
       const linkedInvoice = db
@@ -433,6 +464,7 @@ export class TaxReportRepository {
         .unionAll(reverseChargeLines)
         .unionAll(vendorCreditLines)
         .unionAll(vendorCreditReverseCharge)
+        .unionAll(expenseRows)
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");

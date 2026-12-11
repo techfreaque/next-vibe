@@ -85,7 +85,10 @@ import {
   type KvReverseChargeIssued,
   type KvTotals,
 } from "./sk-kvdph";
-import { loadSlovakSupplierCredits } from "./sk-purchase-credits";
+import {
+  loadSlovakExpenseReceipts,
+  loadSlovakSupplierCredits,
+} from "./sk-purchase-credits";
 import { NO_VAT_XML_EXPORT, prepareVatXmlExport } from "./xml-validation";
 
 const DIRECTIONS: Record<
@@ -838,6 +841,12 @@ export class VatReturnRepository {
       b31.base = round2(b31.base + credits.b31.base);
       b31.tax = round2(b31.tax + credits.b31.tax);
       b31.deducted = round2(b31.deducted + credits.b31.deducted);
+      // Expense report receipts are simplified documents without a supplier
+      // VAT id: B.3.1 totals.
+      const receipts = await loadSlovakExpenseReceipts(company.id, start, end);
+      b31.base = round2(b31.base + receipts.base);
+      b31.tax = round2(b31.tax + receipts.tax);
+      b31.deducted = round2(b31.deducted + receipts.deducted);
 
       const d1 = emptyTotals();
       for (const row of rows) {

@@ -7,7 +7,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
-import { JournalEntryStatus, JournalSourceType } from "@/chart-of-accounts/enum";
+import {
+  AccountSubtype,
+  JournalEntryStatus,
+  JournalSourceType,
+} from "@/chart-of-accounts/enum";
+import { ExpenseReportStatus } from "@/expenses/enum";
 import { BillStatus } from "@/payment/enum";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
@@ -34,6 +39,10 @@ beforeAll(async () => {
       credit_note_number text, original_bill_id uuid, issue_date timestamp, currency text,
       status text, journal_entry_id uuid, metadata jsonb
     );
+    CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid);
+    CREATE TABLE expense_reports (id uuid PRIMARY KEY, company_id uuid, currency text, status text, journal_entry_id uuid);
+    CREATE TABLE expense_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), report_id uuid, amount numeric(14,4), tax_amount numeric(14,4));
     CREATE TABLE vendor_credit_note_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), credit_note_id uuid,
       tax_rate numeric(8,4), tax_amount numeric(14,4), line_total numeric(14,4)
@@ -173,4 +182,46 @@ it("puts Slovak supplier credit notes in B.1, C.2 and B.3.1", async () => {
     { number: "CN-EU-1", base: -1000, tax: -190, deducted: -190 },
   ]);
   expect(credits.b31).toEqual({ base: -10, tax: -2.3, deducted: -2.3 });
+});
+
+it("adds posted expense receipts with VAT to the Slovak B.3.1 totals", async () => {
+  const vatIn = crypto.randomUUID();
+  const deducted = crypto.randomUUID();
+  const kept = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO account_nodes (id, company_id, subtype) VALUES ($1, $2, '${AccountSubtype.VAT_RECEIVABLE}')`,
+    [vatIn, companyId],
+  );
+  for (const [reportId, deducts] of [
+    [deducted, true],
+    [kept, false],
+  ] as const) {
+    const entryId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO journal_entries (id, company_id, date, status, source_type, source_id)
+       VALUES ($1, $2, '2026-11-20', $3, $4, $5)`,
+      [entryId, companyId, JournalEntryStatus.POSTED, JournalSourceType.EXPENSE_REPORT, reportId],
+    );
+    if (deducts) {
+      await pg.query(
+        "INSERT INTO journal_entry_lines (journal_entry_id, account_id) VALUES ($1, $2)",
+        [entryId, vatIn],
+      );
+    }
+    await pg.query(
+      `INSERT INTO expense_reports (id, company_id, currency, status, journal_entry_id)
+       VALUES ($1, $2, 'EUR', $3, $4)`,
+      [reportId, companyId, ExpenseReportStatus.POSTED, entryId],
+    );
+    await pg.query(
+      "INSERT INTO expense_lines (report_id, amount, tax_amount) VALUES ($1, 123, 23), ($1, 10, 0)",
+      [reportId],
+    );
+  }
+  const { loadSlovakExpenseReceipts } = await import("./sk-purchase-credits");
+  expect(await loadSlovakExpenseReceipts(companyId, start, end)).toEqual({
+    base: 200,
+    tax: 46,
+    deducted: 23,
+  });
 });

@@ -10,9 +10,11 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
+  AccountSubtype,
   JournalEntryStatus,
   JournalSourceType,
 } from "@/chart-of-accounts/enum";
+import { ExpenseReportStatus } from "@/expenses/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
@@ -72,6 +74,16 @@ beforeAll(async () => {
     CREATE TABLE pos_refunds (id uuid PRIMARY KEY, order_id uuid, currency text, created_at timestamp);
     CREATE TABLE pos_refund_lines (refund_id uuid, order_item_id uuid, line_total numeric(12,4), tax_amount numeric(12,4));
     CREATE TABLE pos_payments (order_id uuid, amount numeric(12,4));
+    CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
+    CREATE TABLE journal_entry_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4));
+    CREATE TABLE expense_reports (
+      id uuid PRIMARY KEY, company_id uuid, report_number text, currency text, status text,
+      tax_amount numeric(14,4), journal_entry_id uuid
+    );
+    CREATE TABLE expense_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), report_id uuid, amount numeric(14,4),
+      tax_rate numeric(7,4), tax_amount numeric(14,4)
+    );
 
     INSERT INTO companies (id, currency, name) VALUES
       ('${companyId}', 'EUR', 'Alpha Company'), ('${otherCompanyId}', 'EUR', 'Beta Company');
@@ -507,6 +519,57 @@ test("gives back input VAT for posted supplier credit notes in their issue perio
           direction: TaxReportDirection.NON_DEDUCTIBLE,
           taxableAmount: -10,
           taxAmount: -1.9,
+        },
+      ]),
+    },
+  });
+});
+
+test("reports receipt VAT of posted expense reports in the posting period", async () => {
+  await pg.exec(`
+    INSERT INTO account_nodes VALUES ('${id(101)}', '${companyId}', '${AccountSubtype.VAT_RECEIVABLE}');
+    INSERT INTO journal_entries VALUES
+      ('${id(111)}', '${companyId}', '2026-09-20', '${JournalEntryStatus.POSTED}', '${JournalSourceType.EXPENSE_REPORT}', '${id(121)}'),
+      ('${id(112)}', '${companyId}', '2026-09-21', '${JournalEntryStatus.POSTED}', '${JournalSourceType.EXPENSE_REPORT}', '${id(122)}'),
+      ('${id(113)}', '${companyId}', '2026-10-02', '${JournalEntryStatus.POSTED}', '${JournalSourceType.EXPENSE_REPORT}', '${id(123)}');
+    INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount) VALUES
+      ('${id(111)}', '${id(101)}', 'DEBIT', 22.5);
+    INSERT INTO expense_reports VALUES
+      ('${id(121)}', '${companyId}', 'EXP-1', 'EUR', '${ExpenseReportStatus.PAID}', 22.5, '${id(111)}'),
+      ('${id(122)}', '${companyId}', 'EXP-2', 'EUR', '${ExpenseReportStatus.POSTED}', 1.9, '${id(112)}'),
+      ('${id(123)}', '${companyId}', 'EXP-3', 'EUR', '${ExpenseReportStatus.POSTED}', 19, '${id(113)}'),
+      ('${id(124)}', '${companyId}', 'EXP-4', 'EUR', '${ExpenseReportStatus.APPROVED}', 19, null);
+    INSERT INTO expense_lines (report_id, amount, tax_rate, tax_amount) VALUES
+      ('${id(121)}', 119, 19, 19), ('${id(121)}', 53.5, 7, 3.5),
+      ('${id(122)}', 11.9, 19, 1.9),
+      ('${id(123)}', 119, 19, 19), ('${id(124)}', 119, 19, 19);
+  `);
+  const { TaxReportRepository } = await import("./repository");
+  const result = await TaxReportRepository.getReport(
+    {
+      companyId,
+      dateFrom: new Date("2026-09-01"),
+      dateTo: new Date("2026-09-30"),
+    },
+    userId,
+    createEndpointLogger(false, defaultLocale),
+    defaultLocale,
+  );
+  // EXP-1 deducted 19% + 7% (22.50), EXP-2 kept its VAT in the expense,
+  // EXP-3 is booked in October, EXP-4 is not posted.
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      totals: expect.arrayContaining([
+        {
+          direction: TaxReportDirection.PURCHASES,
+          taxableAmount: 150,
+          taxAmount: 22.5,
+        },
+        {
+          direction: TaxReportDirection.NON_DEDUCTIBLE,
+          taxableAmount: 10,
+          taxAmount: 1.9,
         },
       ]),
     },

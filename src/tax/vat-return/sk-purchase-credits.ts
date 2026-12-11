@@ -2,7 +2,8 @@
  * Received supplier credit notes for the Slovak control statement (KV DPH).
  * A note on a reverse-charge bill is a negative B.1 row; a note from a
  * Slovak VAT payer is a C.2 correction of the original B.2 invoice; any
- * other domestic VAT credit lowers the B.3.1 totals.
+ * other domestic VAT credit lowers the B.3.1 totals. Expense report
+ * receipts carry no supplier VAT id and add to B.3.1.
  */
 
 import "server-only";
@@ -11,6 +12,8 @@ import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
+import { journalEntries } from "@/chart-of-accounts/db";
+import { expenseLines, expenseReports } from "@/expenses/db";
 import { paymentBills } from "@/payment/db";
 import {
   vendorCreditNoteLines,
@@ -19,6 +22,11 @@ import {
 import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { normalizeIdentifier, vatIdCountry } from "../compliance/identifiers";
+import {
+  expenseInputVatDeducted,
+  expensePostingJoin,
+  postedExpenseScope,
+} from "../report/expense-vat";
 import type { KvCorrectionRow, KvInvoiceRow } from "./sk-kvdph";
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -154,4 +162,38 @@ export async function loadSlovakSupplierCredits(
     deducted: round2(result.b31.deducted),
   };
   return result;
+}
+
+/** B.3.1 totals of posted expense report receipts with VAT (EUR). */
+export async function loadSlovakExpenseReceipts(
+  companyId: string,
+  start: Date,
+  end: Date,
+): Promise<{ base: number; tax: number; deducted: number }> {
+  const [row] = await db
+    .select({
+      base: sql<number>`coalesce(sum(${expenseLines.amount} - ${expenseLines.taxAmount}), 0)`.mapWith(
+        Number,
+      ),
+      tax: sql<number>`coalesce(sum(${expenseLines.taxAmount}), 0)`.mapWith(
+        Number,
+      ),
+      deducted: sql<number>`coalesce(sum(case when ${expenseInputVatDeducted} then ${expenseLines.taxAmount} else 0 end), 0)`.mapWith(
+        Number,
+      ),
+    })
+    .from(expenseLines)
+    .innerJoin(expenseReports, eq(expenseLines.reportId, expenseReports.id))
+    .innerJoin(journalEntries, expensePostingJoin)
+    .where(
+      and(
+        postedExpenseScope(companyId, "EUR", start, end),
+        sql`${expenseLines.taxAmount} <> 0`,
+      ),
+    );
+  return {
+    base: round2(row?.base ?? 0),
+    tax: round2(row?.tax ?? 0),
+    deducted: round2(row?.deducted ?? 0),
+  };
 }

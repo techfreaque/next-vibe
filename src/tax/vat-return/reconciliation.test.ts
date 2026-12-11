@@ -1089,3 +1089,120 @@ it("leaves opening-balance anchors and their reversals out of the VAT check", as
     }
   }
 });
+
+it("checks expense report input VAT against the posting and shows it on the DE return", async () => {
+  const { makeVatAccounts } = await import("./reconciliation-fixture");
+  const { hrEmployees } = await import("@/hr/db");
+  const { expenseLines, expenseReports } = await import("@/expenses/db");
+  const { ExpenseReportStatus } = await import("@/expenses/enum");
+  const companyId = await company("DE");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-01-01"),
+    at("2026-12-31"),
+  );
+  const employee = crypto.randomUUID();
+  await database
+    .insert(hrEmployees)
+    .values({ id: employee, companyId, name: "Fixture Employee" });
+  const report = async (
+    number: string,
+    posted: number,
+  ): Promise<void> => {
+    const reportId = crypto.randomUUID();
+    const entryId = crypto.randomUUID();
+    await database.insert(journalEntries).values({
+      id: entryId,
+      companyId,
+      periodId: accounts.period,
+      entryNumber: `JE-${number}`,
+      description: "Expense report",
+      date: at("2026-03-10"),
+      sourceType: JournalSourceType.EXPENSE_REPORT,
+      sourceId: reportId,
+      status: JournalEntryStatus.POSTED,
+    });
+    await database.insert(journalEntryLines).values([
+      {
+        journalEntryId: entryId,
+        accountId: accounts.expense,
+        type: LineType.DEBIT,
+        amount: 150,
+        currency: "EUR",
+      },
+      {
+        journalEntryId: entryId,
+        accountId: accounts.input,
+        type: LineType.DEBIT,
+        amount: posted,
+        currency: "EUR",
+      },
+      {
+        journalEntryId: entryId,
+        accountId: accounts.payable,
+        type: LineType.CREDIT,
+        amount: 150 + posted,
+        currency: "EUR",
+      },
+    ]);
+    await database.insert(expenseReports).values({
+      id: reportId,
+      companyId,
+      employeeId: employee,
+      reportNumber: number,
+      title: "Trip",
+      status: ExpenseReportStatus.POSTED,
+      currency: "EUR",
+      total: "172.50",
+      taxAmount: "22.50",
+      reimbursableTotal: "172.50",
+      journalEntryId: entryId,
+    });
+    await database.insert(expenseLines).values([
+      {
+        reportId,
+        expenseDate: "2026-03-05",
+        description: "Hotel",
+        amount: "119",
+        taxRate: "19",
+        taxAmount: "19",
+      },
+      {
+        reportId,
+        expenseDate: "2026-03-05",
+        description: "Train",
+        amount: "53.5",
+        taxRate: "7",
+        taxAmount: "3.5",
+      },
+    ]);
+  };
+  await report("EXP-OK", 22.5);
+  await report("EXP-GAP", 20);
+
+  const prepared = await prepare(companyId, "2026-03");
+  expect(prepared.success, prepared.success ? "" : prepared.message).toBe(
+    true,
+  );
+  if (!prepared.success) {
+    return;
+  }
+  expect(prepared.data.reconciliation).toMatchObject({
+    checked: 2,
+    affected: 1,
+    findings: [
+      {
+        source: "expenseReport",
+        reference: "EXP-GAP",
+        reason: "postedAmount",
+        kind: "input",
+        expected: 22.5,
+        actual: 20,
+      },
+    ],
+  });
+  // Kz 66 (deductible input VAT) carries both reports' receipt VAT.
+  expect(prepared.data.lines).toEqual(
+    expect.arrayContaining([expect.objectContaining({ line: "Kz 66", amount: 45 })]),
+  );
+});

@@ -34,6 +34,9 @@ import type { VatFinding, VatReconciliation } from "./reconciliation-schema";
 
 type Invoice = NonNullable<ReturnType<VatEvidence["invoices"]["get"]>>;
 type Bill = NonNullable<ReturnType<VatEvidence["bills"]["get"]>>;
+type ExpenseReport = NonNullable<
+  ReturnType<VatEvidence["expenseReports"]["get"]>
+>;
 type Entry = VatEvidence["entries"][number];
 type Leg = NonNullable<ReturnType<VatEvidence["legs"]["get"]>>[number];
 type DocumentLine = Pick<
@@ -426,6 +429,38 @@ function billLegs(
   return expected;
 }
 
+/**
+ * Expense report: the receipt VAT is input VAT when the company deducts
+ * (standard regime on the posting date) and the receipts are in its own
+ * currency; otherwise it stays in the expense and no VAT leg is expected.
+ */
+function expenseLegs(
+  report: ExpenseReport,
+  entryDate: string,
+  companyProfile: CountryProfile,
+  evidence: VatEvidence,
+  add: AddFinding,
+): TaxLeg[] {
+  const regime =
+    evidence.elections.findLast(({ from }) => from <= entryDate)?.regime ??
+    CompanyTaxRegime.STANDARD;
+  if (!companyProfile.regimes.includes(regime)) {
+    add("missingHistory");
+  }
+  const domestic =
+    !evidence.companyCurrency ||
+    evidence.companyCurrency === report.currency;
+  const deductible = regime === CompanyTaxRegime.STANDARD && domestic;
+  return [
+    {
+      kind: "input",
+      currency: report.currency,
+      units: deductible ? units(Number(report.taxAmount)) : 0,
+    },
+    { kind: "output", currency: report.currency, units: 0 },
+  ];
+}
+
 function journalTaxLegs(legs: Leg[]): TaxLeg[] {
   return legs.flatMap<TaxLeg>((leg) => {
     if (leg.subtype === AccountSubtype.VAT_RECEIVABLE) {
@@ -513,6 +548,7 @@ export async function reconcileVat(
     entry: Entry | undefined,
     bill: Bill | undefined,
     invoice: Invoice | undefined,
+    expense?: ExpenseReport,
   ): void => {
     const reversal = Boolean(entry?.reversalOfId);
     const parent = entry?.reversalOfId
@@ -559,7 +595,7 @@ export async function reconcileVat(
     ) {
       return;
     }
-    const sourceRecord = bill ?? invoice;
+    const sourceRecord = bill ?? invoice ?? expense;
     // A posting that was reversed after its source moved on to a newer
     // posting is superseded: the invoice or bill is compared to the
     // replacement, and the reversed pair only has to cancel out.
@@ -576,13 +612,16 @@ export async function reconcileVat(
       source:
         bill || entry?.sourceType === JournalSourceType.AP_BILL
           ? "bill"
-          : credit
-            ? "creditNote"
-            : "invoice",
-      sourceId: bill?.id ?? invoice?.id ?? null,
+          : expense || entry?.sourceType === JournalSourceType.EXPENSE_REPORT
+            ? "expenseReport"
+            : credit
+              ? "creditNote"
+              : "invoice",
+      sourceId: bill?.id ?? invoice?.id ?? expense?.id ?? null,
       reference:
         bill?.billNumber ||
         invoice?.invoiceNumber ||
+        expense?.reportNumber ||
         entry?.reference ||
         bill?.id ||
         invoice?.id ||
@@ -602,7 +641,8 @@ export async function reconcileVat(
         lineNumber: null,
         description: null,
         rate: null,
-        currency: bill?.currency ?? invoice?.currency ?? null,
+        currency:
+          bill?.currency ?? invoice?.currency ?? expense?.currency ?? null,
         expected: null,
         actual: null,
         ...detail,
@@ -614,7 +654,7 @@ export async function reconcileVat(
     } else if (!entry.periodValid) {
       add("postingPeriod");
     }
-    if (!bill && !invoice) {
+    if (!bill && !invoice && !expense) {
       add(reversal ? "reversalLink" : "postingLink");
     } else if (reversal) {
       if (
@@ -663,7 +703,9 @@ export async function reconcileVat(
               evidence,
               add,
             )
-          : [];
+          : expense
+            ? expenseLegs(expense, date, profile, evidence, add)
+            : [];
       if (entry && sourceRecord?.journalEntryId !== entry.id && !superseded) {
         add("postingLink");
       } else if (entry && expected.length) {
@@ -701,7 +743,11 @@ export async function reconcileVat(
       sourceId && entry.sourceType === JournalSourceType.AR_INVOICE
         ? evidence.invoices.get(sourceId)
         : undefined;
-    review(entry, bill, invoice);
+    const expense =
+      sourceId && entry.sourceType === JournalSourceType.EXPENSE_REPORT
+        ? evidence.expenseReports.get(sourceId)
+        : undefined;
+    review(entry, bill, invoice, expense);
   }
   for (const bill of evidence.bills.values()) {
     if (!bill.hasPosting && !seen.has(bill.id)) {

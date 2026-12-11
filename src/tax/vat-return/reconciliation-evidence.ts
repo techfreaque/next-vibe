@@ -21,6 +21,8 @@ import {
   paymentInvoiceLines,
   paymentInvoices,
 } from "@/payment/db";
+import { companies } from "@/companies/db";
+import { expenseReports } from "@/expenses/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { companyTaxRegimes } from "@/tax/regime/db";
 
@@ -108,6 +110,11 @@ type Bill = Pick<
   | "billDate"
 >;
 
+type ExpenseReport = Pick<
+  typeof expenseReports.$inferSelect,
+  "id" | "reportNumber" | "journalEntryId" | "currency" | "taxAmount"
+>;
+
 type Leg = Pick<
   typeof journalEntryLines.$inferSelect,
   "journalEntryId" | "type" | "currency" | "amount"
@@ -125,6 +132,9 @@ export interface VatEvidence {
   legs: Map<string, Leg[]>;
   invoices: Map<string, Invoice & { hasPosting: boolean }>;
   bills: Map<string, Bill & { hasPosting: boolean }>;
+  expenseReports: Map<string, ExpenseReport & { hasPosting: boolean }>;
+  /** Functional currency: only receipts in it carry domestic input VAT. */
+  companyCurrency: string | null;
   originalInvoices: Map<
     string,
     Pick<Invoice, "id" | "metadata" | "currency" | "providerInvoiceId">
@@ -168,6 +178,7 @@ export async function loadVatEvidence(
         inArray(journalEntries.sourceType, [
           JournalSourceType.AP_BILL,
           JournalSourceType.AR_INVOICE,
+          JournalSourceType.EXPENSE_REPORT,
         ]),
         // Opening-balance anchors (and their reversals) debit and credit the
         // same receivable / payable account: no revenue, expense or VAT leg,
@@ -213,6 +224,36 @@ export async function loadVatEvidence(
       ? [entry.sourceId]
       : [],
   );
+  const expenseIds = [...entries, ...parents].flatMap((entry) =>
+    entry.sourceId && entry.sourceType === JournalSourceType.EXPENSE_REPORT
+      ? [entry.sourceId]
+      : [],
+  );
+  const [expenseRows, companyRows] = await Promise.all([
+    expenseIds.length
+      ? reader
+          .select({
+            id: expenseReports.id,
+            reportNumber: expenseReports.reportNumber,
+            journalEntryId: expenseReports.journalEntryId,
+            currency: expenseReports.currency,
+            taxAmount: expenseReports.taxAmount,
+            hasPosting: sql<boolean>`${expenseReports.journalEntryId} is not null`,
+          })
+          .from(expenseReports)
+          .where(
+            and(
+              eq(expenseReports.companyId, companyId),
+              inArray(expenseReports.id, expenseIds),
+            ),
+          )
+      : [],
+    reader
+      .select({ currency: companies.currency })
+      .from(companies)
+      .where(eq(companies.id, companyId))
+      .limit(1),
+  ]);
   const invoiceIssueDay = sql<string>`coalesce(${paymentInvoices.metadata}->'legal'->>'issueDate', ${paymentInvoices.createdAt}::date::text)`;
   const [invoiceRows, billRows, elections, legs] = await Promise.all([
     reader
@@ -406,6 +447,8 @@ export async function loadVatEvidence(
     legs: groupBy(legs, (leg) => leg.journalEntryId),
     invoices: new Map(invoiceRows.map((row) => [row.id, row])),
     bills: new Map(billRows.map((row) => [row.id, row])),
+    expenseReports: new Map(expenseRows.map((row) => [row.id, row])),
+    companyCurrency: companyRows[0]?.currency ?? null,
     originalInvoices: new Map(originalInvoices.map((row) => [row.id, row])),
     invoiceLines: groupBy(invoiceLines, (line) => line.invoiceId),
     billLines: groupBy(billLines, (line) => line.billId),
