@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -21,9 +21,11 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { PartnerKind } from "@/contacts/enum";
 import { PartnerCreateRepository } from "@/contacts/partner/create/repository";
 import { canManageCompanyDocuments } from "@/finance/document-company-scope";
+import { paymentEstimates } from "@/payment/db";
 import { EstimateCreateRepository } from "@/payment/estimate/create/repository";
 
 import { crmOpportunities } from "../../../db";
@@ -100,7 +102,7 @@ export class CrmOpportunityQuoteRepository {
         (await companyPartnerExists(db, companyId, opportunity.partnerId))
           ? opportunity.partnerId
           : null;
-      const partnerCreated = partnerId === null;
+      let partnerCreated = partnerId === null;
       if (!partnerId) {
         const name =
           opportunity.companyName ??
@@ -130,11 +132,37 @@ export class CrmOpportunityQuoteRepository {
         if (!partner.success) {
           return partner;
         }
-        partnerId = partner.data.partner.id;
-        await db
+        // Link only if no concurrent quote linked a contact first; the loser
+        // removes its own new contact and uses the winner's.
+        const claimed = await db
           .update(crmOpportunities)
-          .set({ partnerId, updatedAt: new Date() })
-          .where(eq(crmOpportunities.id, opportunityId));
+          .set({ partnerId: partner.data.partner.id, updatedAt: new Date() })
+          .where(
+            and(
+              eq(crmOpportunities.id, opportunityId),
+              sql`${crmOpportunities.partnerId} is not distinct from ${opportunity.partnerId}`,
+            ),
+          )
+          .returning({ id: crmOpportunities.id });
+        if (claimed.length) {
+          partnerId = partner.data.partner.id;
+        } else {
+          await db
+            .delete(contactPartners)
+            .where(eq(contactPartners.id, partner.data.partner.id));
+          const [current] = await db
+            .select({ partnerId: crmOpportunities.partnerId })
+            .from(crmOpportunities)
+            .where(eq(crmOpportunities.id, opportunityId));
+          if (!current?.partnerId) {
+            return fail({
+              message: t("errors.quoteExists"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          partnerId = current.partnerId;
+          partnerCreated = false;
+        }
       }
 
       const estimate = await EstimateCreateRepository.createEstimate(
@@ -163,6 +191,10 @@ export class CrmOpportunityQuoteRepository {
         )
         .returning({ id: crmOpportunities.id });
       if (!linked.length) {
+        // Drop the empty draft again: its number goes back to the sequence.
+        await db
+          .delete(paymentEstimates)
+          .where(eq(paymentEstimates.id, estimate.data.estimate.id));
         logger.warn(
           "CRM quote created but the opportunity got another quote first",
           {

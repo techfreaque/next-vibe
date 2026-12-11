@@ -6,7 +6,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -23,6 +23,7 @@ import activityDone from "../activity/[activityId]/done/definition";
 import activityCreate from "../activity/create/definition";
 import activityList from "../activity/list/definition";
 import { contactPartners } from "@/contacts/db";
+import { paymentEstimates } from "@/payment/db";
 
 import { crmOpportunities, crmStages } from "../db";
 import {
@@ -635,6 +636,50 @@ describe("CRM pipeline", () => {
         .from(contactPartners)
         .where(eq(contactPartners.name, name));
       expect(contacts?.total).toBe(0);
+    },
+    TIMEOUT,
+  );
+  it(
+    "concurrent quotes create one contact and one estimate",
+    async () => {
+      const name = `Quote race ${crypto.randomUUID().slice(0, 8)}`;
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityCreate.POST,
+        data: { companyId, title: name, companyName: name, currency: "EUR" },
+        user: admin,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const opportunityId = created.data.opportunity.id;
+      const results = await Promise.all(
+        [0, 1, 2].map(() =>
+          sendTestRequest({
+            toolExecutionContext: undefined,
+            endpoint: opportunityQuote.POST,
+            urlPathParams: { opportunityId },
+            user: admin,
+          }),
+        ),
+      );
+      expect(results.filter((result) => result.success)).toHaveLength(1);
+      const [contacts] = await db
+        .select({ total: count() })
+        .from(contactPartners)
+        .where(eq(contactPartners.name, name));
+      expect(contacts?.total).toBe(1);
+      const [estimates] = await db
+        .select({ total: count() })
+        .from(paymentEstimates)
+        .where(
+          and(
+            eq(paymentEstimates.companyId, companyId),
+            eq(paymentEstimates.title, name),
+          ),
+        );
+      expect(estimates?.total).toBe(1);
     },
     TIMEOUT,
   );
