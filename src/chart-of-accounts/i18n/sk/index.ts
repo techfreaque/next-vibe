@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       EXPENSE_REPORT: "Vyúčtovanie výdavkov",
       EXPENSE_REIMBURSEMENT: "Preplatenie výdavkov",
       POS_CASH_DIFFERENCE: "Pokladničný rozdiel",
+      INTERCOMPANY: "Vnútroskupinové účtovanie",
     },
     lineType: {
       DEBIT: "Má dať",

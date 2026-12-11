@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       EXPENSE_REPORT: "खर्च रिपोर्ट",
       EXPENSE_REIMBURSEMENT: "खर्च की भरपाई",
       POS_CASH_DIFFERENCE: "POS नकद अंतर",
+      INTERCOMPANY: "इंटरकंपनी पोस्टिंग",
     },
     lineType: {
       DEBIT: "डेबिट",

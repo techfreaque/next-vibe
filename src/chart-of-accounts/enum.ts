@@ -126,6 +126,8 @@ export const {
   EXPENSE_REIMBURSEMENT: "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
   /** Counted cash minus expected cash when a POS shift closes (sourceId = session). */
   POS_CASH_DIFFERENCE: "enums.journalSourceType.POS_CASH_DIFFERENCE",
+  /** Mirrored posting between two companies of one owner (sourceId = intercompany transaction). */
+  INTERCOMPANY: "enums.journalSourceType.INTERCOMPANY",
 });
 
 /**
@@ -222,6 +224,7 @@ export const JournalSourceTypeDB = [
   JournalSourceType.EXPENSE_REPORT,
   JournalSourceType.EXPENSE_REIMBURSEMENT,
   JournalSourceType.POS_CASH_DIFFERENCE,
+  JournalSourceType.INTERCOMPANY,
 ] as const;
 
 export const LineTypeDB = [LineType.DEBIT, LineType.CREDIT] as const;

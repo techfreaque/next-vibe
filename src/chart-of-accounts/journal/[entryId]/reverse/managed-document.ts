@@ -20,6 +20,7 @@ const moduleOwnedSources = new Set<string>([
   JournalSourceType.SALES_DELIVERY,
   JournalSourceType.STOCK_MOVEMENT,
   JournalSourceType.POS_CASH_DIFFERENCE,
+  JournalSourceType.INTERCOMPANY,
 ]);
 
 export async function hasManagedJournalDocument(

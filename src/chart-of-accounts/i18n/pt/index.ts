@@ -80,6 +80,7 @@ export const translations: typeof enTranslations = {
       EXPENSE_REPORT: "Relatório de despesas",
       EXPENSE_REIMBURSEMENT: "Reembolso de despesas",
       POS_CASH_DIFFERENCE: "Quebra de caixa",
+      INTERCOMPANY: "Lançamento intragrupo",
     },
     lineType: {
       DEBIT: "Débito",
