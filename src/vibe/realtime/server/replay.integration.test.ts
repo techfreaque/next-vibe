@@ -259,6 +259,51 @@ describe("WS reconnect catch-up (real client + real server)", () => {
     expect(delivered).toBeLessThan(DEFAULT_REPLAY_LIMITS.maxEvents);
   });
 
+  it("WS-REPLAY-5: a replay longer than the client's limit is answered with a read", async () => {
+    const channel = `user/${LEAD_ID}/ws-replay-test-limit`;
+    const first = await openRawSocket();
+    first.send(subscribeFrame(channel, undefined));
+    const firstAck = await first.nextAck(channel);
+    first.ws.close();
+    await delay(50);
+    // A long stream's deltas while the page was on another thread: still
+    // inside the buffer, so without a limit the whole gap is replayed.
+    const local = getLocalBroadcast();
+    for (let i = 0; i < 60; i++) {
+      local?.broadcastToAll(channel, "__event__", tokenEnvelope(i));
+    }
+    const countReplayed = (frames: readonly string[]): number => {
+      let replayed = 0;
+      for (const frame of frames) {
+        if (frame.startsWith('{"type":"batch"')) {
+          const batch: { events: AnyEndpointEventEnvelope[] } =
+            JSON.parse(frame);
+          replayed += batch.events.length;
+        } else if (!frame.startsWith('{"type":"subscribed"')) {
+          replayed++;
+        }
+      }
+      return replayed;
+    };
+
+    const readable = await openRawSocket();
+    readable.send(subscribeFrame(channel, firstAck.cursor, 50));
+    const readAck = await readable.nextAck(channel);
+    readable.ws.close();
+    expect(readAck.complete).toBe(false);
+    expect(readAck.cursor).toBeGreaterThan(firstAck.cursor);
+    expect(countReplayed(readable.frames)).toBe(0);
+
+    // Within the limit (or no limit: incognito) the replay stays complete.
+    const local100 = await openRawSocket();
+    local100.send(subscribeFrame(channel, firstAck.cursor, 100));
+    const fullAck = await local100.nextAck(channel);
+    await waitFor(() => countReplayed(local100.frames) >= 60, 5_000);
+    local100.ws.close();
+    expect(fullAck.complete).toBe(true);
+    expect(countReplayed(local100.frames)).toBe(60);
+  });
+
   it("WS-REPLAY-3: another user's channel is never replayed (auth runs first)", async () => {
     const foreign = "user/11111111-2222-3333-4444-555555555555/ws-replay-test-stream";
     // The foreign channel has replay state and history...
@@ -388,13 +433,18 @@ interface SubscribedAck {
   readonly complete: boolean;
 }
 
-function subscribeFrame(channel: string, since: number | undefined): string {
+function subscribeFrame(
+  channel: string,
+  since: number | undefined,
+  replayLimit?: number,
+): string {
   return JSON.stringify({
     type: "subscribe",
     channel,
     locale: defaultLocale,
     replay: true,
     since,
+    replayLimit,
   });
 }
 

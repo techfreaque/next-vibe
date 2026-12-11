@@ -42,6 +42,25 @@ export interface ReplayPrepareResult {
   readonly events: readonly ReplayEntry[];
 }
 
+/**
+ * A client that can read the channel's data over HTTP sets `replayLimit`: a
+ * longer replay becomes `complete: false`, so it reads once instead of
+ * downloading thousands of delta frames. Short replays stay replays.
+ */
+export function preferReadOverLongReplay(
+  result: ReplayPrepareResult,
+  replayLimit: number | undefined,
+): ReplayPrepareResult {
+  if (
+    replayLimit === undefined ||
+    !result.complete ||
+    result.events.length <= replayLimit
+  ) {
+    return result;
+  }
+  return { cursor: result.cursor, complete: false, events: [] };
+}
+
 export interface ReplayBufferLimits {
   /** Events older than this leave the buffer. */
   readonly windowMs: number;

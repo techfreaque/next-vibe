@@ -9,6 +9,7 @@ import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import {
   MemoryReplayBuffer,
   nextReplaySeq,
+  preferReadOverLongReplay,
   type ReplayBufferLimits,
 } from "./replay-buffer";
 
@@ -163,5 +164,28 @@ describe("MemoryReplayBuffer", () => {
     clock.now += 1_000;
     const { buffer: after } = makeBuffer();
     expect(after.prepare(CH, seen).complete).toBe(false);
+  });
+
+  it("RB-9: a replay longer than the client's limit becomes a read", () => {
+    const { buffer, clock } = makeBuffer();
+    const { cursor } = buffer.prepare(CH, undefined);
+    for (let i = 0; i < 12; i++) {
+      clock.now += 1;
+      buffer.append(CH, "__event__", envelope(`d${i}`));
+    }
+    const full = buffer.prepare(CH, cursor);
+    expect(full.events).toHaveLength(12);
+    // No limit (incognito, older client) or within it: the replay stays.
+    expect(preferReadOverLongReplay(full, undefined)).toBe(full);
+    expect(preferReadOverLongReplay(full, 12)).toBe(full);
+    // Over it: incomplete, no events, same cursor, so the client reads once.
+    expect(preferReadOverLongReplay(full, 11)).toEqual({
+      cursor: full.cursor,
+      complete: false,
+      events: [],
+    });
+    // An evicted gap already reads.
+    const evicted = { cursor: full.cursor, complete: false, events: [] };
+    expect(preferReadOverLongReplay(evicted, 1)).toBe(evicted);
   });
 });

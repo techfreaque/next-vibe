@@ -539,6 +539,7 @@ export function useEndpointSubscription(
           descriptor,
           false,
           resumeFrom.get(pathChannel),
+          canReadServerSnapshot,
         ),
       );
     }
@@ -554,6 +555,7 @@ export function useEndpointSubscription(
           undefined,
           isGuest,
           resumeFrom.get(userChannel),
+          canReadServerSnapshot,
         ),
       );
     }

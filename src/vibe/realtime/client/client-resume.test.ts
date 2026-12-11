@@ -169,3 +169,65 @@ it("resumes a reopened channel and requests a refetch when replay is dropped", a
     unsubscribeAgain();
   }
 });
+
+it("asks for a read instead of a long replay only when the data can be read over HTTP", async () => {
+  const { REPLAY_READ_INSTEAD_ABOVE_EVENTS } = await import("../core/types");
+  const { subscribeToChannel } = await import("./client");
+  const socket = TestSocket.sockets.at(-1);
+  expect(socket?.readyState).toBe(TestSocket.OPEN);
+  if (!socket) {
+    return;
+  }
+  const limitOf = (channel: string): number | undefined => {
+    const frame = socket.sent
+      .map(
+        (sent) =>
+          JSON.parse(sent) as {
+            type?: string;
+            channel?: string;
+            replayLimit?: number;
+          },
+      )
+      .findLast(
+        (sent) => sent.type === "subscribe" && sent.channel === channel,
+      );
+    return frame?.replayLimit;
+  };
+  const subscribe = (
+    channel: string,
+    resumeFromSeq: number | undefined,
+    canRead: (() => boolean) | undefined,
+  ): (() => void) =>
+    subscribeToChannel(
+      channel,
+      "__event__",
+      () => undefined,
+      "en-US",
+      logger,
+      undefined,
+      false,
+      resumeFromSeq,
+      canRead,
+    );
+  // A server thread back after a thread switch: a 4,000-frame replay on a
+  // slow link takes far longer than one read (19 s vs 2.3 s).
+  const stopServer = subscribe("user/u1/ws-thread-server", 30, () => true);
+  // An incognito thread lives only in this browser: always the full replay.
+  const stopLocal = subscribe("user/u1/ws-thread-local", 30, () => false);
+  const stopUnknown = subscribe("user/u1/ws-thread-unknown", 30, undefined);
+  // A first subscribe has nothing to replay.
+  const stopFresh = subscribe("user/u1/ws-thread-fresh", undefined, () => true);
+  try {
+    expect(limitOf("user/u1/ws-thread-server")).toBe(
+      REPLAY_READ_INSTEAD_ABOVE_EVENTS,
+    );
+    expect(limitOf("user/u1/ws-thread-local")).toBeUndefined();
+    expect(limitOf("user/u1/ws-thread-unknown")).toBeUndefined();
+    expect(limitOf("user/u1/ws-thread-fresh")).toBeUndefined();
+  } finally {
+    stopServer();
+    stopLocal();
+    stopUnknown();
+    stopFresh();
+  }
+});

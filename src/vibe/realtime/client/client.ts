@@ -56,6 +56,7 @@ import type {
 import {
   describeRejectedWsClientFrame,
   parseWsClientFrame,
+  REPLAY_READ_INSTEAD_ABOVE_EVENTS,
   WS_BROWSER_HEARTBEAT_FRAME,
   WS_BROWSER_HEARTBEAT_PARAM,
   WS_DOCUMENT_BUILD_PARAM,
@@ -111,6 +112,11 @@ interface ChannelState {
    */
   identityStale: boolean;
   refreshGuestIdentity: boolean;
+  /**
+   * The subscriber that opened this channel can read its data over HTTP.
+   * Used until resync handlers are registered (they decide afterwards).
+   */
+  canReadServerSnapshot?: () => boolean;
 }
 
 /** RFC 6455 close code the server sends on a restart or deploy drain. */
@@ -1019,6 +1025,27 @@ function sendToServer(msg: WsClientMessage): void {
   }
 }
 
+/**
+ * Every owner of the channel's data can read it over HTTP, so a long replay
+ * is better answered with `complete: false` and one read. Channels backed
+ * only by local data (incognito threads) always get the full replay.
+ */
+function prefersReadOverLongReplay(
+  channel: string,
+  state: ChannelState,
+): boolean {
+  if (state.lastSeq === null) {
+    return false;
+  }
+  const handlers = resyncHandlers.get(channel);
+  if (handlers?.size) {
+    return [...handlers.values()].every((canReadServerSnapshot) =>
+      canReadServerSnapshot(),
+    );
+  }
+  return state.canReadServerSnapshot?.() === true;
+}
+
 function sendSubscribe(
   channel: string,
   state: ChannelState,
@@ -1032,6 +1059,9 @@ function sendSubscribe(
     descriptor: state.descriptor,
     replay: true,
     since: state.lastSeq ?? undefined,
+    replayLimit: prefersReadOverLongReplay(channel, state)
+      ? REPLAY_READ_INSTEAD_ABOVE_EVENTS
+      : undefined,
     resumeProbe: trigger === "resume-probe" ? true : undefined,
     browserSubscribeSource:
       trigger === "identity-grace" ? trigger : state.subscribeSource,
@@ -2226,9 +2256,11 @@ function getOrCreateChannel(
   descriptor?: WsChannelDescriptor,
   refreshGuestIdentity = false,
   resumeFromSeq?: number,
+  canReadServerSnapshot?: () => boolean,
 ): ChannelState {
   const existing = channels.get(channel);
   if (existing) {
+    existing.canReadServerSnapshot ??= canReadServerSnapshot;
     // Backfill the descriptor if a later subscriber supplies one (e.g. a
     // preWarm without descriptor followed by the real endpoint subscription).
     if (descriptor && !existing.descriptor) {
@@ -2257,6 +2289,7 @@ function getOrCreateChannel(
     acked: false,
     identityStale: false,
     refreshGuestIdentity,
+    canReadServerSnapshot,
   };
   channels.set(channel, state);
 
@@ -2313,6 +2346,11 @@ export function subscribeToChannel<T = WsWireMessage["data"]>(
    * replays what was published since. Omit when the data was fetched fresh.
    */
   resumeFromSeq?: number,
+  /**
+   * The caller can read this channel's data over HTTP: a long replay is then
+   * answered with a read instead (REPLAY_READ_INSTEAD_ABOVE_EVENTS).
+   */
+  canReadServerSnapshot?: () => boolean,
 ): () => void {
   const state = getOrCreateChannel(
     channel,
@@ -2322,6 +2360,7 @@ export function subscribeToChannel<T = WsWireMessage["data"]>(
     descriptor,
     refreshGuestIdentity,
     resumeFromSeq,
+    canReadServerSnapshot,
   );
   return addListener(state, event, handler as WireHandler, channel);
 }

@@ -272,6 +272,14 @@ const browserSubscribeSourceSchema = z.enum([
 ]);
 
 /**
+ * Replays longer than this are answered with a read instead, for channels
+ * whose data the client can read over HTTP. A stream's delta frames are tiny
+ * and many: ~4,000 of them took 19 s on emulated cellular (200 ms RTT,
+ * 1.45 Mbps), the thread read 2.3 s. 500 frames cost about as much as a read.
+ */
+export const REPLAY_READ_INSTEAD_ABOVE_EVENTS = 500;
+
+/**
  * Client→server subscribe/unsubscribe messages.
  *
  * `descriptor` is present for endpoint (ws-*) channels — the server rebuilds and
@@ -291,6 +299,13 @@ interface WsSubscribeMessage {
   readonly replay?: boolean;
   /** Last seq the client saw on this channel before its socket dropped. */
   readonly since?: number;
+  /**
+   * The client can read this channel's data over HTTP instead: answer
+   * `complete: false` (it reads) when the replay would carry more events than
+   * this. A long stream's thousands of small delta frames take far longer on a
+   * slow link than one read of the result (19 s vs 2.3 s on emulated cellular).
+   */
+  readonly replayLimit?: number;
   /** This browser is checking a socket that still reports open after waking. */
   readonly resumeProbe?: true;
   /** Browser diagnostic hint only. */
@@ -335,6 +350,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
     descriptor: descriptorSchema.optional(),
     replay: z.boolean().optional(),
     since: z.number().int().nonnegative().optional(),
+    replayLimit: z.number().int().positive().optional(),
     resumeProbe: z.literal(true).optional(),
     browserSubscribeSource: browserSubscribeSourceSchema.optional(),
     refreshGuestIdentity: z.literal(true).optional(),

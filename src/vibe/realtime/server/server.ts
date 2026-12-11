@@ -79,6 +79,7 @@ import {
 import { handleHttpProxy } from "./http-proxy";
 import { getPubSubAdapter } from "./pubsub/index";
 import {
+  preferReadOverLongReplay,
   REPLAY_TOUCH_INTERVAL_MS,
   type ReplayPrepareResult,
 } from "./replay-buffer";
@@ -369,7 +370,11 @@ async function syncSubscription(
   channel: string,
   since: number | undefined,
   logger: EndpointLogger,
-  subscribeFrame: { frameReceivedAt: number; authorizeMs: number },
+  subscribeFrame: {
+    frameReceivedAt: number;
+    authorizeMs: number;
+    replayLimit: number | undefined;
+  },
 ): Promise<void> {
   const queues = (ws.data.replayQueues ??= new Map());
   if (queues.has(channel)) {
@@ -386,6 +391,8 @@ async function syncSubscription(
   let totalSentEvents = 0;
   let relaySubscribeMs: number | null = null;
   let replayReadMs: number | null = null;
+  /** The replay was longer than the client's limit: it reads instead. */
+  let replacedByRead = false;
   try {
     try {
       // The relay subscription must be live before the buffer is read, or an
@@ -393,8 +400,10 @@ async function syncSubscription(
       const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
-      result = await adapter.prepareReplay(channel, since);
+      const buffered = await adapter.prepareReplay(channel, since);
       replayReadMs = Date.now() - relayStartedAt - relaySubscribeMs;
+      result = preferReadOverLongReplay(buffered, subscribeFrame.replayLimit);
+      replacedByRead = result !== buffered;
     } catch (err) {
       replayReadFailed = true;
       logger.warn("[WS] Replay read failed - client will refetch", {
@@ -481,6 +490,7 @@ async function syncSubscription(
       resumeCursorProvided: since !== undefined,
       replayBufferComplete: result.complete,
       replayReadFailed,
+      replacedByRead,
       eventCount: totalSentEvents,
       ...writes,
       // Where a slow ack spent its time (prod lAGDOf 2026-12-08: acks 18 s
@@ -499,6 +509,7 @@ async function syncSubscription(
       since,
       replayed: result.events.length,
       queued: queuedFlushed,
+      replacedByRead,
       complete: writes.acknowledgementComplete,
     });
   }
@@ -1421,6 +1432,7 @@ export function startWebSocketServer(
               await syncSubscription(ws, msg.channel, msg.since, logger, {
                 frameReceivedAt,
                 authorizeMs: Date.now() - frameReceivedAt,
+                replayLimit: msg.replayLimit,
               });
             }
           } else if (msg.type === "unsubscribe") {
