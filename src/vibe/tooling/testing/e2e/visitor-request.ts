@@ -39,9 +39,9 @@ export async function visitorRequest(
   const query = isGet ? serializeGetQuery(data) : "";
   const url = `${origin}/api/${E2E_LOCALE}/${endpoint.path.join("/")}${query ? `?${query}` : ""}`;
   const { status, text } = await page.evaluate(
-    async ({ url, method, body }) => {
+    async ({ target, method, body }) => {
       // oxlint-disable-next-line restricted/no-raw-fetch -- the visitor's browser calls the endpoint itself
-      const response = await fetch(url, {
+      const response = await fetch(target, {
         method,
         credentials: "same-origin",
         ...(body === null
@@ -51,7 +51,7 @@ export async function visitorRequest(
       return { status: response.status, text: await response.text() };
     },
     {
-      url,
+      target: url,
       method: endpoint.method,
       body: isGet ? null : JSON.stringify(data),
     },

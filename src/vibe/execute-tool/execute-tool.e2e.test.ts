@@ -71,7 +71,9 @@ describe("E2E: execute-tool", () => {
         await confirmButton(form).click();
       });
       // The listed option carries the canonical tool name behind the alias
-      expect(String(call.requestBody["toolName"])).toContain("skills");
+      expect(call.requestBody).toMatchObject({
+        toolName: expect.stringContaining("skills"),
+      });
       expect(call.response.success, JSON.stringify(call.response)).toBe(true);
       if (!call.response.success) return;
       expect(call.response.data.result).toBeTruthy();
