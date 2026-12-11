@@ -57788,13 +57788,32 @@
             "response": true
           },
           "children": {
-            "email": {
+            "memberId": {
               "type": "text",
-              "label": "E-mail",
+              "label": "ID członka",
               "schema": {
                 "def": {
                   "type": "string",
-                  "format": "email",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "userId": {
+              "type": "text",
+              "label": "ID użytkownika",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
                   "check": "string_format",
                   "abort": false,
                   "pattern": {}
@@ -64306,7 +64325,7 @@
     "description": "Jedno z twoich zgłoszeń z całą rozmową: twoje wiadomości i każda odpowiedź supportu.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -64325,30 +64344,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -65235,30 +65230,6 @@
           },
           "schemaType": "primitive"
         },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "success": {
           "type": "alert",
           "schema": {
@@ -65381,7 +65352,7 @@
     "description": "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -65400,30 +65371,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },

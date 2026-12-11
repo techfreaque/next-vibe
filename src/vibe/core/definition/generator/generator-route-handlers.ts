@@ -772,9 +772,10 @@ ${
   isDev
     ? "  return null;"
     : `  try {
-    // PRODUCTION_OFF routes live only in handlers-dev.ts; try it as a fallback
-    // so execute-tool and MCP can reach them in dev. In prod the import throws
-    // (file absent) — caught and returns null safely.
+    // PRODUCTION_OFF routes live only in handlers-dev.ts. The Next.js server
+    // bundle includes it as well, so execute-tool and MCP reach them in every
+    // build; where the file is missing the import throws and the route is
+    // answered as not found.
     return (await import("./handlers-dev")).getRouteHandler(path);
   } catch {
     return null;

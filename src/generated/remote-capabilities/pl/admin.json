@@ -59267,34 +59267,13 @@
     "toolName": "coa-exchange-rate-set",
     "title": "Ustaw ręczny kurs waluty",
     "titleShort": "Ustaw ręczny kurs waluty",
-    "description": "Zapisz ręczny kurs wymiany (1 waluta bazowa = kurs waluty kwotowanej). Tego samego dnia ma pierwszeństwo przed EBC, ale tylko w księgach tej firmy.",
+    "description": "Zapisz ręczny kurs wymiany (1 waluta bazowa = kurs waluty kwotowanej). Kurs ręczny ma pierwszeństwo przed EBC tego samego dnia.",
     "fields": {
       "usage": {
         "request": "data",
         "response": true
       },
       "children": {
-        "companyId": {
-          "type": "form_field",
-          "fieldType": "entity_picker",
-          "label": "Firma",
-          "labelField": "name",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "baseCurrency": {
           "type": "form_field",
           "fieldType": "text",
@@ -102584,13 +102563,32 @@
             "response": true
           },
           "children": {
-            "email": {
+            "memberId": {
               "type": "text",
-              "label": "E-mail",
+              "label": "ID członka",
               "schema": {
                 "def": {
                   "type": "string",
-                  "format": "email",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "userId": {
+              "type": "text",
+              "label": "ID użytkownika",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
                   "check": "string_format",
                   "abort": false,
                   "pattern": {}
@@ -109574,7 +109572,7 @@
     "description": "Jedno z twoich zgłoszeń z całą rozmową: twoje wiadomości i każda odpowiedź supportu.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -109593,30 +109591,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -110503,30 +110477,6 @@
           },
           "schemaType": "primitive"
         },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "success": {
           "type": "alert",
           "schema": {
@@ -110649,7 +110599,7 @@
     "description": "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -110668,30 +110618,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token dostępu",
-          "description": "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -112896,35 +112822,6 @@
           },
           "schemaType": "primitive"
         },
-        "skipFeedbackCredits": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Bez kredytów za feedback (spam lub duplikat)",
-          "description": "Zgłoszenia błędów i propozycje funkcji od zalogowanych użytkowników dostają 800 kredytów przy pierwszej odpowiedzi. Zaznacz przy spamie lub duplikacie.",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "success": {
           "type": "alert",
           "schema": {
@@ -113039,39 +112936,6 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "feedbackCredits": {
-          "type": "text",
-          "label": "Przyznane kredyty za feedback",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "number",
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
               }
             },
             "type": "nullable"
@@ -115170,213 +115034,6 @@
       "Pomysły na funkcje"
     ],
     "aliases": ["support-tickets"],
-    "credits": 0
-  },
-  {
-    "toolName": "support-tickets-mail-intake",
-    "title": "Dopisz odpowiedzi mailowe do zgłoszeń",
-    "titleShort": "Maile do zgłoszeń",
-    "description": "Czyta nieprzeczytane maile w skrzynce supportu z numerem zgłoszenia, np. [#T-42]. Jeśli nadawcą jest klient ze zgłoszenia, nowy tekst trafia do zgłoszenia jako jego wiadomość, zgłoszenie znów się otwiera, a mail zostaje oznaczony jako przeczytany. Pozostałe maile zostają nieprzeczytane. Działa co 5 minut.",
-    "fields": {
-      "type": "container",
-      "title": "Dopisz odpowiedzi mailowe do zgłoszeń",
-      "description": "Czyta nieprzeczytane maile w skrzynce supportu z numerem zgłoszenia, np. [#T-42]. Jeśli nadawcą jest klient ze zgłoszenia, nowy tekst trafia do zgłoszenia jako jego wiadomość, zgłoszenie znów się otwiera, a mail zostaje oznaczony jako przeczytany. Pozostałe maile zostają nieprzeczytane. Działa co 5 minut.",
-      "layoutType": "grid",
-      "columns": 12,
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "dryRun": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Próba na sucho",
-          "description": "Pokaż tylko, co zostałoby dopisane. Nic nie zmieniaj.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "limit": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Maile na przebieg",
-          "description": "Ile najnowszych nieprzeczytanych maili ze zgłoszeń czyta jeden przebieg.",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {},
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "scanned": {
-          "type": "text",
-          "label": "Przeczytane maile",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "filed": {
-          "type": "text",
-          "label": "Dopisane do zgłoszeń",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "skipped": {
-          "type": "text",
-          "label": "Zostawione nieprzeczytane",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRefs": {
-          "type": "text",
-          "label": "Zgłoszenia",
-          "schema": {
-            "def": {
-              "type": "array",
-              "element": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "array",
-            "element": {
-              "def": {
-                "type": "string"
-              },
-              "type": "string"
-            }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "devTools",
-    "tags": ["Kolejka supportu"],
-    "aliases": ["support-tickets-mail-intake"],
     "credits": 0
   },
   {
@@ -369082,6 +368739,549 @@
     "category": "messenger",
     "tags": ["Skrzynka platformy"],
     "aliases": ["system-mail-report"],
+    "credits": 0
+  },
+  {
+    "toolName": "mail-send",
+    "title": "Wyślij mail w Markdownie",
+    "titleShort": "Wyślij mail w Markdownie",
+    "description": "Wyślij wiadomość ze skrzynki Thea do jednego odbiorcy. Dodaj do tematu numer zgłoszenia, np. [#T-42], a mail zapisze się też w tym zgłoszeniu jako odpowiedź supportu.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Odbiorca",
+          "description": "Podaj adres e-mail odbiorcy.",
+          "placeholder": "imie@przyklad.pl",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              },
+              "out": {
+                "def": {
+                  "type": "string",
+                  "format": "email",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {},
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "string",
+                "checks": [{}]
+              },
+              "type": "string"
+            },
+            "out": {
+              "def": {
+                "type": "string",
+                "format": "email",
+                "check": "string_format",
+                "abort": false,
+                "pattern": {},
+                "checks": [{}]
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Temat",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Wiadomość w Markdownie",
+          "description": "Możesz użyć nagłówków, list i tabel. E-mail zawiera także wersję tekstową.",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tagLinks": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Dodaj UTM do linków outreach",
+          "description": "Dodaje parametry UTM do linków unbottled.ai. Wyłącz dla publikacji i linków zwrotnych.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "utmCampaign": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Kampania UTM (opcjonalnie)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "utmContent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Treść UTM (opcjonalnie)",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "text",
+          "label": "ID wiadomości",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "text",
+          "label": "Od",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "toAddress": {
+          "type": "text",
+          "label": "Do",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "storedInSent": {
+          "type": "text",
+          "label": "Zapisano w Wysłanych",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentFolder": {
+          "type": "text",
+          "label": "Folder Wysłane",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentLastHour": {
+          "type": "text",
+          "label": "Wysłano w ostatniej godzinie",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rateLimitPerHour": {
+          "type": "text",
+          "label": "Limit godzinowy",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Zapisano w zgłoszeniu",
+          "description": "Zgłoszenie, w którym zapisano ten mail jako odpowiedź supportu. Puste, gdy temat nie wskazuje zgłoszenia.",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Skrzynka platformy"],
+    "aliases": ["mail-send"],
+    "credits": 0
+  },
+  {
+    "toolName": "system-mail-send",
+    "title": "Wyślij pocztę platformy",
+    "titleShort": "Wyślij maila",
+    "description": "Wyślij jednego maila transakcyjnego ze skrzynki platformy i zapisz go w folderze Wysłane",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data",
+            "response": true
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Odbiorca",
+          "description": "Jeden adres e-mail",
+          "placeholder": "imie@przyklad.pl",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "subject": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Temat",
+          "description": "Temat wiadomości",
+          "placeholder": "O co chodzi?",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Wiadomość",
+          "description": "Treść tekstowa",
+          "placeholder": "Napisz wiadomość...",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "html": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Treść HTML",
+          "description": "Opcjonalna prosta wersja HTML",
+          "placeholder": "<p>Opcjonalny HTML</p>",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "messageId": {
+          "type": "text",
+          "label": "ID wiadomości",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "text",
+          "label": "Od",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "toAddress": {
+          "type": "text",
+          "label": "Do",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "storedInSent": {
+          "type": "text",
+          "label": "Zapisano w Wysłanych",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentFolder": {
+          "type": "text",
+          "label": "Folder Wysłane",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "sentLastHour": {
+          "type": "text",
+          "label": "Wysłano w ostatniej godzinie",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rateLimitPerHour": {
+          "type": "text",
+          "label": "Limit godzinowy",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Skrzynka platformy"],
+    "aliases": ["system-mail-send"],
     "credits": 0
   },
   {

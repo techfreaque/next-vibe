@@ -57788,13 +57788,32 @@
             "response": true
           },
           "children": {
-            "email": {
+            "memberId": {
               "type": "text",
-              "label": "E-mail",
+              "label": "ID do membro",
               "schema": {
                 "def": {
                   "type": "string",
-                  "format": "email",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "userId": {
+              "type": "text",
+              "label": "ID do usuário",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
                   "check": "string_format",
                   "abort": false,
                   "pattern": {}
@@ -64306,7 +64325,7 @@
     "description": "Um dos seus chamados com a conversa completa: suas mensagens e cada resposta do suporte.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -64325,30 +64344,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token de acesso",
-          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -65231,30 +65226,6 @@
           },
           "schemaType": "primitive"
         },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token de acesso",
-          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "success": {
           "type": "alert",
           "schema": {
@@ -65377,7 +65348,7 @@
     "description": "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
     "fields": {
       "usage": {
-        "request": "data&urlPathParams",
+        "request": "urlPathParams",
         "response": true
       },
       "children": {
@@ -65396,30 +65367,6 @@
           },
           "usage": {
             "request": "urlPathParams"
-          },
-          "schemaType": "primitive"
-        },
-        "token": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Token de acesso",
-          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
           },
           "schemaType": "primitive"
         },

@@ -292,6 +292,18 @@ const nextConfig: NextConfig = {
           ),
         },
       );
+      // One lazy chunk group per domain for the route/definition registries,
+      // so each entry's chunk list (build worker message) stays small.
+      if (!dev) {
+        config.module.rules.push({
+          test: /[\\/]src[\\/]generated[\\/](?:routes[\\/]handlers|endpoints[\\/]endpoint)(?:-dev)?\.ts$/,
+          enforce: "pre",
+          loader: path.join(
+            __dirname,
+            "src/vibe/core/route/registry-chunk-group-loader.cjs",
+          ),
+        });
+      }
     }
     return config;
   },
