@@ -91,7 +91,7 @@ it("counts audited credential-form refusals while preserving the response and re
     const resend = await login(pendingEmail, true);
     expect(resend.success).toBe(false);
     if (!resend.success) {
-      expect(hasReportedHttpRefusal(resend)).toBe(false);
+      expect(hasReportedHttpRefusal(resend)).toBe(true);
     }
     expect(warn).toHaveBeenCalledWith(
       "Login failed: invalid credentials",
@@ -183,7 +183,7 @@ it("counts audited browser login refusals for suspended accounts while warning o
     expect(scriptResponse.success).toBe(false);
     if (!scriptResponse.success) {
       expect(scriptResponse.errorType).toEqual(ErrorResponseTypes.FORBIDDEN);
-      expect(hasReportedHttpRefusal(scriptResponse)).toBe(false);
+      expect(hasReportedHttpRefusal(scriptResponse)).toBe(true);
     }
     expect(warn).toHaveBeenCalledWith(
       "Login refused: account suspended",

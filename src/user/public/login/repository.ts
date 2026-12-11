@@ -443,6 +443,11 @@ export class LoginRepository {
           platform,
           refusalDetail: { ...credentialEvidence, auditRecorded },
         });
+        // This warning is the record of the refusal; without the mark the
+        // HTTP layer logged the same request a second time as "API Error:
+        // request refused [errorTypes.unauthorized / 403]" (prod 782820d0 +
+        // 25205ca0, 2ab35f3b + 416b3a27: identical counts and timestamps).
+        markHttpRefusalReported(response);
         return response;
       }
 
@@ -497,6 +502,7 @@ export class LoginRepository {
           platform,
           refusalDetail: { ...suspendedEvidence, auditRecorded },
         });
+        markHttpRefusalReported(response);
         return response;
       }
 
