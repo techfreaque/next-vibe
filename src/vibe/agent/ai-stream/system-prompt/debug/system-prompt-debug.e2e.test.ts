@@ -9,6 +9,7 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
+import { scopedTranslation as unifiedScopedTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { describe, expect } from "vitest";
 
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
@@ -22,6 +23,7 @@ describe("E2E: system prompt debug", () => {
     fixtures: true,
   });
   const { t } = scopedTranslation.scopedT(defaultLocale);
+  const { t: tUnified } = unifiedScopedTranslation.scopedT(defaultLocale);
 
   e2e.it("builds the prompt for a picked folder and message and shows it", async ({ open, page, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("prompt-debug", 0);
@@ -53,7 +55,7 @@ describe("E2E: system prompt debug", () => {
     await page.locator("pre").filter({ hasText: firstLine.slice(0, 40) }).first().waitFor({ state: "visible" });
   });
 
-  e2e.it("refuses a thread the caller cannot read", async ({ open, loginAs, cleanup }) => {
+  e2e.it("refuses a thread the caller cannot read", async ({ open, page, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("prompt-debug-thread", 0);
     cleanup(buyer.remove);
     await loginAs(buyer.user);
@@ -67,7 +69,10 @@ describe("E2E: system prompt debug", () => {
     if (!result.sent) return;
     expect(result.status).toBe(404);
     expect(result.response.success).toBe(false);
-    await form.alert.waitFor({ state: "visible" });
+    // A 404 read is the tool page's "unavailable" state, not a form alert
+    await page
+      .getByText(tUnified("widgets.toolUnavailable.unknownTitle"))
+      .waitFor({ state: "visible" });
   });
 
   e2e.it("blocks a sub-folder id that is not a UUID before sending", async ({ open, loginAs }) => {

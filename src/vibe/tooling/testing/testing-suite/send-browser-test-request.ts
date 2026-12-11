@@ -53,7 +53,8 @@ interface BrowserTestOptions {
  *
  * Flow:
  *   1. Open a fresh isolated Chrome session (random sessionId)
- *   2. Navigate to /en-US/tools/<alias>  ← logged so you can click it
+ *   2. Sign in (the test admin for public endpoints), navigate to
+ *      /en-US/tools/<alias>
  *   3. Fill all request fields by name
  *   4. Submit or wait for auto-submit debounce (GET / autoSubmit endpoints)
  *   5. Poll TanStack query cache until populated
@@ -193,24 +194,33 @@ export async function sendBrowserTestRequest<
       }
       browserGuard = await protectTestCdpPage(socketUrl);
 
-      // ── 5b. Create a real DB session + inject auth cookie before navigating ──
-      if (!testUser.isPublic) {
-        const { createTestSessionToken, E2E_AUTH_COOKIE_NAME } =
-          await import("../e2e/auth");
-        const tokenResult = await createTestSessionToken(testUser);
-        if (tokenResult.success) {
-          await setCookiesViaCDP(cdpTargetId, [
-            {
-              name: E2E_AUTH_COOKIE_NAME,
-              value: tokenResult.data,
-              domain: "localhost",
-              path: "/",
-              httpOnly: true,
-              secure: false,
-            },
-          ]);
-        }
+      // ── 5b. Sign the browser in before opening /tools ───────────────────
+      // /tools pages render only for a signed-in user, so a public endpoint
+      // is opened by the test admin; others by the user the request runs as.
+      const { createTestSessionToken, E2E_AUTH_COOKIE_NAME } =
+        await import("../e2e/auth");
+      const browserUser = testUser.isPublic
+        ? await (await import("./resolve-test-user")).resolveTestAdminUser()
+        : testUser;
+      const tokenResult = await createTestSessionToken(browserUser);
+      if (!tokenResult.success) {
+        return fail({
+          message: t("errors.browser.openFailed", {
+            detail: tokenResult.message,
+          }),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
       }
+      await setCookiesViaCDP(cdpTargetId, [
+        {
+          name: E2E_AUTH_COOKIE_NAME,
+          value: tokenResult.data,
+          domain: "localhost",
+          path: "/",
+          httpOnly: true,
+          secure: false,
+        },
+      ]);
 
       // ── 5c. Navigate to widget via CDP Page.navigate (no load-event hang) ──
       await cdpNavigatePage(cdpTargetId, widgetUrl, 30_000);
