@@ -982,4 +982,38 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
       expect(policyGet.data.recentDeliveries.length).toBeGreaterThanOrEqual(4);
     }
   });
+
+  it("reminds from the earliest open instalment of a payment schedule", async () => {
+    const invoice = crypto.randomUUID();
+    const metadata = JSON.stringify({
+      customerEmail: "instalments@example.invalid",
+      customerName: "Instalment Buyer",
+      paymentSchedule: [
+        { dueDate: "2026-08-01", amount: 100 },
+        { dueDate: "2026-12-31", amount: 100 },
+      ],
+    });
+    await pg.exec(`
+      INSERT INTO payment_invoices (id, user_id, company_id, provider_invoice_id, invoice_number, amount, currency, status, due_date, metadata) VALUES
+        ('${invoice}', '${accountantA}', '${companyA}', 'local-inst', 'INV-2026-1077', 200.00, 'EUR', '${InvoiceStatus.OPEN}', '2026-12-31T00:00:00Z', '${metadata}');
+    `);
+    const run = await InvoiceRemindersRunRepository.runDue({
+      platform: Platform.CRON,
+      data: { asOfDate: "2026-08-08", dryRun: true },
+      logger,
+      locale: defaultLocale,
+      sendEmail: createRecordingTransport([]),
+    });
+    expect(run.success).toBe(true);
+    if (run.success) {
+      expect(
+        run.data.items.find((item) => item.invoiceId === invoice),
+      ).toMatchObject({
+        dueDate: "2026-08-01",
+        daysOverdue: 7,
+        stage: "stage_1",
+        openAmount: "200.00",
+      });
+    }
+  });
 });

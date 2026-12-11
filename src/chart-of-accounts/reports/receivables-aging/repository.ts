@@ -19,6 +19,10 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
+import {
+  openInstalments,
+  readStoredSchedule,
+} from "@/payment/payment-terms/schedule";
 
 import { scopedTranslation } from "../../i18n";
 import type {
@@ -103,6 +107,8 @@ export class ReceivablesAgingRepository {
             string | null
           >`coalesce(nullif(${users.publicName},''),case when jsonb_typeof(${paymentInvoices.metadata}->'customerName')='string' then nullif(trim(${paymentInvoices.metadata}->>'customerName'),'') end)`,
           dueDate: paymentInvoices.dueDate,
+          total: sql<number>`${paymentInvoices.amount}`.mapWith(Number),
+          metadata: paymentInvoices.metadata,
           // Open balances stay in SQL decimal arithmetic until rounded to invoice storage precision.
           cents: sql<number>`${openAmount} * 100`.mapWith(Number),
         })
@@ -134,27 +140,45 @@ export class ReceivablesAgingRepository {
         second = ReceivablesAgingRepository.emptyBucket(),
         third = ReceivablesAgingRepository.emptyBucket(),
         oldest = ReceivablesAgingRepository.emptyBucket();
-      for (const { cents, ...invoice } of invoices) {
+      const bucketFor = (dueDate: string | null): typeof current => {
+        const days = dueDate
+          ? (asOfDate.getTime() - Date.parse(dueDate)) / 86_400_000
+          : 0;
+        return days <= 0
+          ? current
+          : days <= 30
+            ? first
+            : days <= 60
+              ? second
+              : days <= 90
+                ? third
+                : oldest;
+      };
+      for (const { cents, total, metadata, ...invoice } of invoices) {
         if (cents <= 0) {
           continue;
         }
-        const days = invoice.dueDate
-          ? (asOfDate.getTime() -
-              Date.parse(invoice.dueDate.toISOString().slice(0, 10))) /
-            86_400_000
-          : 0;
-        const group =
-          days <= 0
-            ? current
-            : days <= 30
-              ? first
-              : days <= 60
-                ? second
-                : days <= 90
-                  ? third
-                  : oldest;
-        group.items.push({ ...invoice, amount: cents / 100 });
-        group.cents += cents;
+        // Instalment terms: each open instalment ages from its own due date.
+        const schedule = readStoredSchedule(metadata);
+        const parts = openInstalments(
+          schedule,
+          total,
+          Math.round(cents) / 100,
+          invoice.dueDate?.toISOString().slice(0, 10) ?? null,
+        );
+        for (const part of parts) {
+          const partCents = Math.round(part.amount * 100);
+          const group = bucketFor(part.dueDate);
+          group.items.push({
+            ...invoice,
+            dueDate:
+              schedule && part.dueDate
+                ? new Date(`${part.dueDate}T00:00:00Z`)
+                : invoice.dueDate,
+            amount: partCents / 100,
+          });
+          group.cents += partCents;
+        }
       }
 
       return success({

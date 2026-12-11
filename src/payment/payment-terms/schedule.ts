@@ -163,3 +163,48 @@ export function readStoredSchedule(
     ? parsed.data.paymentSchedule
     : null;
 }
+
+/**
+ * Instalments still open when `openAmount` of `total` is unpaid. Payments
+ * settle the earliest instalments first, so the open balance sits on the
+ * latest ones. Without a schedule the whole balance is due on `dueDate`.
+ */
+export function openInstalments(
+  schedule: readonly Pick<StoredInstalment, "dueDate" | "amount">[] | null,
+  total: number,
+  openAmount: number,
+  dueDate: string | null,
+): { dueDate: string | null; amount: number }[] {
+  const openCents = Math.round(openAmount * 100);
+  if (openCents <= 0) {
+    return [];
+  }
+  if (!schedule?.length) {
+    return [{ dueDate, amount: openCents / 100 }];
+  }
+  let paidCents = Math.max(0, Math.round(total * 100) - openCents);
+  const open: { dueDate: string | null; amount: number }[] = [];
+  let remaining = openCents;
+  for (const instalment of [...schedule].toSorted((a, b) =>
+    a.dueDate.localeCompare(b.dueDate),
+  )) {
+    const cents = Math.round(instalment.amount * 100);
+    const settled = Math.min(cents, paidCents);
+    paidCents -= settled;
+    const left = Math.min(cents - settled, remaining);
+    if (left > 0) {
+      open.push({ dueDate: instalment.dueDate, amount: left / 100 });
+      remaining -= left;
+    }
+  }
+  // A schedule that no longer adds up (edited total): the rest is due last.
+  if (remaining > 0) {
+    const last = open.at(-1);
+    if (last) {
+      last.amount = (Math.round(last.amount * 100) + remaining) / 100;
+    } else {
+      open.push({ dueDate, amount: remaining / 100 });
+    }
+  }
+  return open;
+}

@@ -38,6 +38,10 @@ import { companyPaymentSettings, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { buildInvoiceViewUrl } from "@/payment/invoice/token";
 import {
+  openInstalments,
+  readStoredSchedule,
+} from "@/payment/payment-terms/schedule";
+import {
   type DocumentMetadata,
   readLegalSnapshot,
 } from "@/tax/compliance/legal-snapshot";
@@ -862,7 +866,18 @@ export async function runDueInvoiceReminders(params: {
       if (!inv.dueDate) {
         continue;
       }
-      const dueDateIso = inv.dueDate.toISOString().slice(0, 10);
+      // Instalment terms: the reminder runs from the earliest instalment
+      // that is still open, not from the last due date.
+      const invoiceDueIso = inv.dueDate.toISOString().slice(0, 10);
+      const dueDateIso =
+        (inv.status === InvoiceStatus.PAID
+          ? undefined
+          : openInstalments(
+              readStoredSchedule(inv.metadata),
+              Number(inv.amount),
+              Number(inv.openAmount ?? inv.amount),
+              invoiceDueIso,
+            )[0]?.dueDate) ?? invoiceDueIso;
       const daysOverdue = diffDaysUtc(asOfDate, dueDateIso);
       const invoiceNumber = extractInvoiceNumber(inv);
       const invDeliveries = deliveriesByInvoice.get(inv.id) ?? [];

@@ -131,3 +131,42 @@ test("asks for an explicit company when the user owns multiple sets of books", a
   expect(result.success && result.data.reportCurrency).toBe(null);
   expect(result.success && result.data.totalsTotal).toBe(0);
 });
+
+test("ages each open instalment of a payment schedule from its own due date", async () => {
+  const invoice = crypto.randomUUID();
+  const payment = crypto.randomUUID();
+  const schedule = JSON.stringify({
+    paymentSchedule: [
+      { dueDate: "2026-09-01", amount: 100 },
+      { dueDate: "2026-10-20", amount: 100 },
+      { dueDate: "2026-12-31", amount: 100 },
+    ],
+  });
+  await pg.exec(`
+    INSERT INTO payment_invoices (id, company_id, amount, currency, status, due_date, metadata, invoice_sequence_number)
+      VALUES ('${invoice}', '${company}', 300, 'GBP', '${InvoiceStatus.OPEN}', '2026-12-31', '${schedule}', 77);
+    INSERT INTO journal_entries VALUES ('${payment}', '${invoice}', '${JournalSourceType.AR_PAYMENT}', '${company}', '${JournalEntryStatus.POSTED}', null, null);
+    INSERT INTO journal_entry_lines VALUES ('${account}', '${payment}', 50, 'GBP', '${LineType.CREDIT}');
+  `);
+  const { ReceivablesAgingRepository } = await import("./repository");
+  const result = await ReceivablesAgingRepository.getReceivablesAging(
+    { companyId: company, currency: "GBP", asOfDate: "2026-11-25" },
+    logger,
+    user,
+    defaultLocale,
+  );
+  expect(result.success, result.success ? "" : result.message).toBe(true);
+  if (!result.success) {
+    return;
+  }
+  // The 50.00 receipt settles the first instalment first.
+  expect(result.data).toMatchObject({
+    totalsTotal: 250,
+    totalsDays61to90: 50,
+    totalsDays31to60: 100,
+    totalsCurrent: 100,
+  });
+  expect(result.data.bucketsDays61to90Items).toMatchObject([
+    { invoiceId: invoice, invoiceNumber: "INV-77", amount: 50 },
+  ]);
+});
