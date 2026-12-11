@@ -761,6 +761,8 @@ export const translations: typeof enTranslations = {
       paymentFailed: "Falha no pagamento",
       paymentDisputed: "Pagamento contestado",
       retentionPolicy: "Cancelamento automático",
+      issuerAlertRefund:
+        "Reembolsado após alerta de contestação do banco emissor",
     },
     cancellationSource: {
       provider: "Provedor de pagamento",

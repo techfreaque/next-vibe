@@ -877,6 +877,7 @@ export class PaymentRepository {
           userId: result.data.userId,
           transactionId: result.data.transactionId,
           provider,
+          issuerAlertRefund: eventType === "charge.refunded",
         },
         logger,
       );

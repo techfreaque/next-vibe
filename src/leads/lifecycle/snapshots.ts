@@ -19,10 +19,13 @@ import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys } from "@/leads/growth/db";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
-import { paymentTransactions } from "@/payment/db";
+import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import { subscriptions } from "@/subscription/db";
-import { SubscriptionStatus } from "@/subscription/enum";
+import {
+  DISPUTE_CANCELLATION_TRIGGERS,
+  SubscriptionStatus,
+} from "@/subscription/enum";
 
 import { lifecycleSends } from "./db";
 import type { ContactSnapshot } from "./eligibility";
@@ -125,6 +128,9 @@ export async function loadSnapshots(
     const paidIds = new Set<string>();
     const grantIds = new Set<string>();
     const activeSince = new Map<string, Date>();
+    // Card issuer disputes (plan ended for a dispute, or an issuer-alert
+    // refund): never mailed again by lifecycle.
+    const disputedIds = new Set<string>();
     if (userIds.length > 0) {
       const subRows = await db
         .select({
@@ -145,6 +151,31 @@ export async function loadSnapshots(
             ]),
           ),
         );
+      const disputedSubRows = await db
+        .select({ userId: subscriptions.userId })
+        .from(subscriptions)
+        .where(
+          and(
+            inArray(subscriptions.userId, userIds),
+            inArray(subscriptions.cancellationTrigger, [
+              ...DISPUTE_CANCELLATION_TRIGGERS,
+            ]),
+          ),
+        );
+      const issuerRefundRows = await db
+        .selectDistinct({ userId: paymentRefunds.userId })
+        .from(paymentRefunds)
+        .where(
+          and(
+            inArray(paymentRefunds.userId, userIds),
+            sql`(${paymentRefunds.metadata}->>'issuerAlert')::boolean is true`,
+          ),
+        );
+      for (const r of [...disputedSubRows, ...issuerRefundRows]) {
+        if (r.userId) {
+          disputedIds.add(r.userId);
+        }
+      }
       for (const r of subRows) {
         paidIds.add(r.userId);
         if (ACTIVE_SUBSCRIPTION_STATUSES.includes(r.status)) {
@@ -330,6 +361,7 @@ export async function loadSnapshots(
           : null,
         leadStatus: primaryLead?.status ?? null,
         lastEmailAt,
+        paymentDisputed: user ? disputedIds.has(user.id) : false,
       });
     }
   }

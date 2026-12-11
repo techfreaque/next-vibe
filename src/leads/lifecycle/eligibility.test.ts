@@ -46,6 +46,7 @@ function snapshot(patch: Partial<ContactSnapshot>): ContactSnapshot {
     newsletter: null,
     leadStatus: null,
     lastEmailAt: null,
+    paymentDisputed: false,
     ...patch,
   };
 }
@@ -338,6 +339,23 @@ describe("classifyContact", () => {
         isSuppressed(snapshot({ userId: "u", user: goodUser, leadStatus })),
       ).toBe(true);
     }
+  });
+
+  it("a payer who disputed a payment never gets a win-back", () => {
+    const c = classifyContact(
+      snapshot({
+        userId: "u",
+        user: { ...goodUser, marketingConsent: true },
+        hasChatted: true,
+        isPaid: true,
+        segment: PaymentSegment.LAPSED,
+        lastActivityAt: daysAgo(200),
+        paymentDisputed: true,
+      }),
+      relaxed,
+      NOW,
+    );
+    expect(c).toEqual({ journey: null, held: HeldReason.SUPPRESSED });
   });
 
   it("lapsed payers with credits and recent activity get nothing", () => {

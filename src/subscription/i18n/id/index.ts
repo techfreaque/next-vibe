@@ -755,6 +755,8 @@ export const translations: typeof enTranslations = {
       paymentFailed: "Pembayaran gagal",
       paymentDisputed: "Pembayaran disengketakan",
       retentionPolicy: "Pembatalan otomatis",
+      issuerAlertRefund:
+        "Dikembalikan setelah peringatan sengketa dari bank penerbit kartu",
     },
     cancellationSource: {
       provider: "Penyedia pembayaran",

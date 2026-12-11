@@ -755,6 +755,7 @@ export const translations: typeof enTranslations = {
       paymentFailed: "Nieudana płatność",
       paymentDisputed: "Płatność zakwestionowana",
       retentionPolicy: "Automatyczne anulowanie",
+      issuerAlertRefund: "Zwrot po alercie sporu z banku wydawcy karty",
     },
     cancellationSource: {
       provider: "Operator płatności",

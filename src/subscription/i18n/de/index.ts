@@ -765,6 +765,7 @@ export const translations: typeof enTranslations = {
       paymentFailed: "Zahlung fehlgeschlagen",
       paymentDisputed: "Zahlung angefochten",
       retentionPolicy: "Automatische Kündigung",
+      issuerAlertRefund: "Erstattet nach Streitfall-Warnung der Kartenbank",
     },
     cancellationSource: {
       provider: "Zahlungsanbieter",

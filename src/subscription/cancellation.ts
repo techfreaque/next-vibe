@@ -7,12 +7,17 @@
  * - The alert is claimed atomically (cancellation_alerted_at IS NULL), so
  *   webhook retries, the at-period-end -> ended transition and the
  *   in-app/webhook race all send it once. Reactivation clears the claim.
+ * - A plan ended because the card issuer flagged the payment (dispute or
+ *   issuer-alert refund) keeps that trigger and says so in the alert, so
+ *   nobody treats it as a normal churn. When the provider's cancel webhook
+ *   beat the refund webhook (Whop does), the dispute handling releases the
+ *   claim and a corrected alert follows.
  * - Never fails the caller.
  */
 
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -20,7 +25,7 @@ import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { paymentTransactions } from "../payment/db";
+import { paymentRefunds, paymentTransactions } from "../payment/db";
 import { PaymentStatus } from "../payment/enum";
 import type { WebhookCancellationDetails } from "../payment/providers/types";
 import {
@@ -29,7 +34,13 @@ import {
   type NormalizedCancellation,
 } from "./cancellation-details";
 import { type Subscription, subscriptions } from "./db";
-import { CancellationSource, SubscriptionStatus } from "./enum";
+import {
+  CancellationSource,
+  CancellationTrigger,
+  type CancellationTriggerValue,
+  DISPUTE_CANCELLATION_TRIGGERS,
+  SubscriptionStatus,
+} from "./enum";
 import { scopedTranslation, type SubscriptionTranslationKey } from "./i18n";
 
 /** Ops inboxes only (platform system mail). Never a personal address. */
@@ -48,6 +59,31 @@ export const cancellationAlertConfig = {
 };
 
 const DAY_MS = 86_400_000;
+
+/** Ended because the card issuer flagged or disputed the payment. */
+export function isDisputeTrigger(
+  trigger: typeof CancellationTriggerValue | null,
+): boolean {
+  return trigger !== null && DISPUTE_CANCELLATION_TRIGGERS.includes(trigger);
+}
+
+/**
+ * The stored trigger after a merge: a dispute trigger is never replaced by a
+ * later non-dispute one (the provider's own cancel webhook says nothing about
+ * the dispute).
+ */
+export function mergeTrigger(
+  stored: typeof CancellationTriggerValue | null,
+  incoming: typeof CancellationTriggerValue | null,
+): typeof CancellationTriggerValue | null {
+  if (!incoming) {
+    return stored;
+  }
+  if (isDisputeTrigger(stored) && !isDisputeTrigger(incoming)) {
+    return stored;
+  }
+  return incoming;
+}
 
 /**
  * Merge provider-reported details into the row (only non-null fields), then
@@ -105,7 +141,7 @@ export async function storeCancellation(
       cancellationReason: value.reason ?? row.reason,
       cancellationFeedback: value.feedback ?? row.feedback,
       cancellationComment: value.comment ?? row.comment,
-      cancellationTrigger: value.trigger ?? row.trigger,
+      cancellationTrigger: mergeTrigger(row.trigger, value.trigger),
       // In-app stays in-app: Stripe echoes the reason we sent it.
       cancellationSource:
         source === CancellationSource.IN_APP ? source : (row.source ?? source),
@@ -155,6 +191,46 @@ async function revenueToDate(userId: string): Promise<RevenueLine[]> {
   return rows.map((row) => ({ currency: row.currency, amount: row.amount }));
 }
 
+/** A refund the provider made because the card issuer raised a dispute alert. */
+export interface IssuerAlertRefund {
+  providerRefundId: string;
+  amount: string;
+  currency: string;
+  refundedAt: Date;
+}
+
+/** Newest issuer-alert refund of this user's payments since the plan started. */
+async function latestIssuerAlertRefund(
+  userId: string,
+  since: Date,
+): Promise<IssuerAlertRefund | null> {
+  const [row] = await db
+    .select({
+      providerRefundId: paymentRefunds.providerRefundId,
+      amount: paymentRefunds.amount,
+      currency: paymentRefunds.currency,
+      createdAt: paymentRefunds.createdAt,
+    })
+    .from(paymentRefunds)
+    .where(
+      and(
+        eq(paymentRefunds.userId, userId),
+        gte(paymentRefunds.createdAt, since),
+        sql`(${paymentRefunds.metadata}->>'issuerAlert')::boolean is true`,
+      ),
+    )
+    .orderBy(desc(paymentRefunds.createdAt))
+    .limit(1);
+  return row
+    ? {
+        providerRefundId: row.providerRefundId,
+        amount: row.amount,
+        currency: row.currency,
+        refundedAt: row.createdAt,
+      }
+    : null;
+}
+
 export interface CancellationAlert {
   subject: string;
   body: string;
@@ -165,6 +241,7 @@ export function composeCancellationAlert(
   subscription: Subscription,
   revenue: RevenueLine[],
   now: Date,
+  issuerRefund: IssuerAlertRefund | null = null,
 ): CancellationAlert {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const label = (value: SubscriptionTranslationKey | null): string =>
@@ -181,17 +258,31 @@ export function composeCancellationAlert(
   );
   const plan = `${label(subscription.planId)} ${label(subscription.billingInterval).toLowerCase()}`;
   const provider = label(subscription.provider);
-  const why = subscription.cancellationReason
-    ? label(subscription.cancellationReason)
-    : subscription.cancellationTrigger
-      ? label(subscription.cancellationTrigger)
-      : "no reason given";
+  const disputed = isDisputeTrigger(subscription.cancellationTrigger);
+  const refundText = issuerRefund
+    ? `${issuerRefund.amount} ${issuerRefund.currency}, ${issuerRefund.providerRefundId}`
+    : null;
+  // The issuer's dispute is the cause; a reason the customer picked earlier
+  // (cancel at period end, then a dispute) comes second.
+  const why = disputed
+    ? `${label(subscription.cancellationTrigger)}${refundText ? ` (${refundText})` : ""}`
+    : subscription.cancellationReason
+      ? label(subscription.cancellationReason)
+      : subscription.cancellationTrigger
+        ? label(subscription.cancellationTrigger)
+        : "no reason given";
   const subject = `[unbottled churn] ${plan} (${provider}) ${ended ? "canceled" : "cancels at period end"}: ${why}`;
   const revenueText = revenue.length
     ? revenue.map((line) => `${line.amount} ${line.currency}`).join(" + ")
     : "0";
   const body = [
     `A subscription was ${ended ? "canceled" : "set to cancel at period end"}.`,
+    ...(disputed
+      ? [
+          "",
+          "NOT A NORMAL CHURN: the card issuer flagged or disputed the payment, the money went back and the plan ended. Do not send a feedback or win-back mail. If an earlier churn alert for this subscription said no reason given, this one replaces it.",
+        ]
+      : []),
     "",
     `Plan:          ${plan}`,
     `Provider:      ${provider} (${subscription.providerSubscriptionId ?? "-"})`,
@@ -205,6 +296,11 @@ export function composeCancellationAlert(
     `Feedback:      ${subscription.cancellationFeedback ?? "-"}`,
     `Comment:       ${subscription.cancellationComment ?? "-"}`,
     `Reported via:  ${label(subscription.cancellationSource)}`,
+    ...(issuerRefund
+      ? [
+          `Refund:        ${issuerRefund.amount} ${issuerRefund.currency} (${issuerRefund.providerRefundId}) on ${issuerRefund.refundedAt.toISOString()}, card issuer dispute alert`,
+        ]
+      : []),
     "",
     `User id:         ${subscription.userId}`,
     `Subscription id: ${subscription.id}`,
@@ -237,7 +333,7 @@ export async function sendCancellationAlertOnce(
   now: Date = new Date(),
 ): Promise<boolean> {
   try {
-    const [claimed] = await db
+    const [firstClaim] = await db
       .update(subscriptions)
       .set({ cancellationAlertedAt: now })
       .where(
@@ -247,13 +343,29 @@ export async function sendCancellationAlertOnce(
         ),
       )
       .returning();
-    if (!claimed) {
+    if (!firstClaim) {
       return false;
+    }
+    // An issuer-alert refund already on file names the cause, even when the
+    // provider's cancel webhook carried no reason.
+    const issuerRefund = await latestIssuerAlertRefund(
+      firstClaim.userId,
+      firstClaim.createdAt,
+    );
+    let claimed = firstClaim;
+    if (issuerRefund && !isDisputeTrigger(firstClaim.cancellationTrigger)) {
+      const [marked] = await db
+        .update(subscriptions)
+        .set({ cancellationTrigger: CancellationTrigger.ISSUER_ALERT_REFUND })
+        .where(eq(subscriptions.id, subscriptionId))
+        .returning();
+      claimed = marked ?? firstClaim;
     }
     const alert = composeCancellationAlert(
       claimed,
       await revenueToDate(claimed.userId),
       now,
+      issuerRefund,
     );
     if (!cancellationAlertConfig.mailEnabled()) {
       logger.info("Cancellation alert (mail only on production)", {

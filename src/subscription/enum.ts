@@ -106,6 +106,7 @@ export const {
   PAYMENT_FAILED: "enums.cancellationTrigger.paymentFailed",
   PAYMENT_DISPUTED: "enums.cancellationTrigger.paymentDisputed",
   RETENTION_POLICY: "enums.cancellationTrigger.retentionPolicy",
+  ISSUER_ALERT_REFUND: "enums.cancellationTrigger.issuerAlertRefund",
 });
 
 /**
@@ -165,7 +166,16 @@ export const CancellationTriggerDB = [
   CancellationTrigger.PAYMENT_FAILED,
   CancellationTrigger.PAYMENT_DISPUTED,
   CancellationTrigger.RETENTION_POLICY,
+  CancellationTrigger.ISSUER_ALERT_REFUND,
 ] as const;
+
+/** Ended because the card issuer flagged or disputed the payment: never a normal churn. */
+export const DISPUTE_CANCELLATION_TRIGGERS: ReadonlyArray<
+  typeof CancellationTriggerValue
+> = [
+  CancellationTrigger.PAYMENT_DISPUTED,
+  CancellationTrigger.ISSUER_ALERT_REFUND,
+];
 
 export const CancellationSourceDB = [
   CancellationSource.PROVIDER,

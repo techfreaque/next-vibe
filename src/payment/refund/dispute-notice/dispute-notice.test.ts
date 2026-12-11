@@ -4,12 +4,23 @@
  * Whop auto-refunds a payment after an issuer (Ethoca) alert. The clawback
  * revokes the payment's credits, the plan ends now (not at period end) and
  * the customer gets one neutral mail in their locale. Pack payments keep
- * the plan. The mailer is replaced, nothing is sent.
+ * the plan. Whop cancels the membership before it reports the refund, so a
+ * churn alert without a reason may already be out: the dispute handling
+ * stores the issuer-alert trigger and sends a corrected ops alert naming the
+ * refund. The mailer is replaced, nothing is sent.
  */
 
 import "server-only";
 
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { render } from "@react-email/render";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -29,6 +40,7 @@ import { CreditRepository } from "@/credits/repository";
 import { subscriptions } from "@/subscription/db";
 import {
   BillingInterval,
+  CancellationTrigger,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "@/subscription/enum";
@@ -59,8 +71,23 @@ mock.module(
   }),
 );
 
-const { PaymentClawbackRepository } = await import("../clawback");
-const { PaymentDisputeNoticeRepository } = await import("./repository");
+/** Loaded after the mailer mock, so every module sees the stub. */
+async function loadModules() {
+  const { PaymentClawbackRepository } = await import("../clawback");
+  const { PaymentDisputeNoticeRepository } = await import("./repository");
+  const { recordProviderRefund } = await import("../record");
+  const { CANCELLATION_ALERT_RECIPIENTS, cancellationAlertConfig } =
+    await import("@/subscription/cancellation");
+  const alertInboxes: readonly string[] = CANCELLATION_ALERT_RECIPIENTS;
+  return {
+    PaymentClawbackRepository,
+    PaymentDisputeNoticeRepository,
+    recordProviderRefund,
+    cancellationAlertConfig,
+    alertInboxes,
+  };
+}
+let mods: Awaited<ReturnType<typeof loadModules>>;
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
@@ -79,6 +106,7 @@ async function walletBalance(userId: string): Promise<number> {
 
 describe("Payment dispute notice", () => {
   beforeAll(async () => {
+    mods = await loadModules();
     const created = await createTestUser(
       `dispute-notice-${stamp}@example.com`,
     );
@@ -96,12 +124,17 @@ describe("Payment dispute notice", () => {
     await deleteTestUser(customer.user.id);
   });
 
-  it("issuer alert refund on a plan payment: credits revoked, plan ends now, one German mail", async () => {
+  it("issuer alert refund on a plan payment: credits revoked, plan ends now, one German mail, corrected ops alert", async () => {
+    const mailEnabled = spyOn(
+      mods.cancellationAlertConfig,
+      "mailEnabled",
+    ).mockReturnValue(true);
     const membershipId = `mem_test_alert_${stamp}`;
     const paymentId = `pay_test_alert_${stamp}`;
     const periodEnd = new Date(Date.now() + 30 * DAY_MS);
     // Whop already canceled the membership on the alert; our row still
-    // shows access until the paid period's end.
+    // shows access until the paid period's end and the churn alert for that
+    // cancel already went out without a reason.
     const [subscription] = await db
       .insert(subscriptions)
       .values({
@@ -115,6 +148,7 @@ describe("Payment dispute notice", () => {
         currentPeriodEnd: periodEnd,
         canceledAt: new Date(),
         endedAt: periodEnd,
+        cancellationAlertedAt: new Date(),
       })
       .returning({ id: subscriptions.id });
     const granted = await CreditRepository.addUserCredits(
@@ -143,7 +177,7 @@ describe("Payment dispute notice", () => {
       .returning({ id: paymentTransactions.id });
     const before = await walletBalance(customer.user.id);
 
-    const reversal = await PaymentClawbackRepository.reverseCharge(
+    const reversal = await mods.PaymentClawbackRepository.reverseCharge(
       {
         kind: "refund",
         paymentIntentId: paymentId,
@@ -162,15 +196,36 @@ describe("Payment dispute notice", () => {
     expect(reversal.data.revokedCredits).toBe(2050);
     expect(reversal.data.unrecoveredCredits).toBe(0);
     expect(await walletBalance(customer.user.id)).toBe(before - 2050);
+    const refundOutcome = await mods.recordProviderRefund(
+      {
+        payment: {
+          transactionId: reversal.data.transactionId,
+          paymentIntentId: null,
+          providerSessionId: null,
+        },
+        providerRefundId: `rf_test_alert_${stamp}`,
+        amountMinor: 1845,
+        reversedFraction: 1,
+        currency: "eur",
+        refundedAt: new Date(),
+        reason: null,
+        issuerAlert: true,
+        source: "webhook",
+      },
+      logger,
+    );
+    expect(refundOutcome).toBe("recorded");
 
-    const notice = await PaymentDisputeNoticeRepository.handle(
+    const notice = await mods.PaymentDisputeNoticeRepository.handle(
       {
         userId: customer.user.id,
         transactionId: reversal.data.transactionId,
         provider: PaymentProvider.WHOP,
+        issuerAlertRefund: true,
       },
       logger,
     );
+    mailEnabled.mockRestore();
     expect(notice).toEqual({ planEnded: true, mailed: true });
     const [ended] = await db
       .select()
@@ -184,9 +239,28 @@ describe("Payment dispute notice", () => {
       Date.now(),
     );
     expect(ended?.cancelAtPeriodEnd).toBe(false);
+    expect(ended?.cancellationTrigger).toBe(
+      CancellationTrigger.ISSUER_ALERT_REFUND,
+    );
+    expect(ended?.cancellationAlertedAt).not.toBeNull();
 
-    expect(sent).toHaveLength(1);
-    const [mail] = sent;
+    // Corrected ops alert: one per inbox, names the dispute refund.
+    const alerts = sent.filter((m) => mods.alertInboxes.includes(m.toEmail));
+    expect(alerts).toHaveLength(mods.alertInboxes.length);
+    for (const alert of alerts) {
+      expect(alert.subject).toContain(
+        "canceled: Refunded after card issuer dispute alert (18.45 EUR",
+      );
+      expect(alert.subject).toContain(`rf_test_alert_${stamp}`);
+      expect(alert.subject).not.toContain("no reason given");
+    }
+
+    // The customer gets the dispute notice only (no cancellation notice).
+    const customerMails = sent.filter(
+      (m) => !mods.alertInboxes.includes(m.toEmail),
+    );
+    expect(customerMails).toHaveLength(1);
+    const [mail] = customerMails;
     expect(mail?.toEmail).toBe(`dispute-notice-${stamp}@example.com`);
     expect(mail?.locale).toBe("de-DE");
     expect(mail?.subject).toContain("Karte");
@@ -196,7 +270,7 @@ describe("Payment dispute notice", () => {
     expect(html).not.toContain("—");
 
     // The clawback reports nothing on a redelivery, so no second mail.
-    const replay = await PaymentClawbackRepository.reverseCharge(
+    const replay = await mods.PaymentClawbackRepository.reverseCharge(
       {
         kind: "refund",
         paymentIntentId: paymentId,
@@ -226,11 +300,12 @@ describe("Payment dispute notice", () => {
       })
       .returning({ id: paymentTransactions.id });
     sent.length = 0;
-    const notice = await PaymentDisputeNoticeRepository.handle(
+    const notice = await mods.PaymentDisputeNoticeRepository.handle(
       {
         userId: customer.user.id,
         transactionId: pack?.id ?? null,
         provider: PaymentProvider.WHOP,
+        issuerAlertRefund: true,
       },
       logger,
     );

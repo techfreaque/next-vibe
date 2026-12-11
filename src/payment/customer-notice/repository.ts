@@ -33,7 +33,10 @@ import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 import type { Subscription } from "@/subscription/db";
-import { CancellationTrigger, SubscriptionStatus } from "@/subscription/enum";
+import {
+  DISPUTE_CANCELLATION_TRIGGERS,
+  SubscriptionStatus,
+} from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
 
 import { createTrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -258,7 +261,10 @@ export class CustomerNoticeRepository {
   ): Promise<boolean> {
     if (
       NOTICE_PROVIDERS[subscription.provider] === undefined ||
-      subscription.cancellationTrigger === CancellationTrigger.PAYMENT_DISPUTED
+      (subscription.cancellationTrigger !== null &&
+        DISPUTE_CANCELLATION_TRIGGERS.includes(
+          subscription.cancellationTrigger,
+        ))
     ) {
       return false;
     }

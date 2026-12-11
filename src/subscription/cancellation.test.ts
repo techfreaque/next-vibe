@@ -38,6 +38,7 @@ import {
   CANCELLATION_ALERT_RECIPIENTS,
   cancellationAlertConfig,
   composeCancellationAlert,
+  mergeTrigger,
 } from "./cancellation";
 import {
   normalizeCancellation,
@@ -604,4 +605,78 @@ it("composes a subject without the customer's email", () => {
   expect(alert.body).toContain("(30 days)");
   expect(alert.body).toContain("100.00 USD");
   expect(alert.body).toContain("Access ends:   2026-12-29T12:00:00.000Z");
+});
+
+it("names an issuer-alert refund in subject and body, never as a normal churn", () => {
+  const now = new Date("2026-12-11T19:29:04.000Z");
+  const alert = composeCancellationAlert(
+    {
+      id: "00000000-0000-4000-8000-000000000001",
+      userId: "00000000-0000-4000-8000-000000000002",
+      status: SubscriptionStatus.CANCELED,
+      planId: SubscriptionPlan.PLUS,
+      billingInterval: BillingInterval.MONTHLY,
+      currentPeriodStart: null,
+      currentPeriodEnd: now,
+      cancelAtPeriodEnd: false,
+      cancelAt: null,
+      canceledAt: now,
+      endedAt: now,
+      cancellationReason: null,
+      cancellationFeedback: null,
+      cancellationComment: null,
+      cancellationTrigger: CancellationTrigger.ISSUER_ALERT_REFUND,
+      cancellationSource: CancellationSource.PROVIDER,
+      cancellationAlertedAt: now,
+      paymentFailedAt: null,
+      gracePeriodEndsAt: null,
+      trialStart: null,
+      trialEnd: null,
+      productId: "subscription_plus",
+      interval: "month",
+      provider: PaymentProvider.WHOP,
+      providerSubscriptionId: "mem_x",
+      providerPriceId: null,
+      providerProductId: null,
+      catalogProductId: null,
+      createdAt: new Date("2026-12-02T21:24:17.000Z"),
+      updatedAt: now,
+    },
+    [{ currency: "USD", amount: "20.00" }],
+    now,
+    {
+      providerRefundId: "rf_fixture",
+      amount: "20.00",
+      currency: "USD",
+      refundedAt: new Date("2026-12-11T19:29:02.000Z"),
+    },
+  );
+  expect(alert.subject).toBe(
+    "[unbottled churn] Plus monthly (Whop) canceled: Refunded after card issuer dispute alert (20.00 USD, rf_fixture)",
+  );
+  expect(alert.subject).not.toContain("no reason given");
+  expect(alert.body).toContain("NOT A NORMAL CHURN");
+  expect(alert.body).toContain(
+    "Trigger:       Refunded after card issuer dispute alert",
+  );
+  expect(alert.body).toContain("Refund:        20.00 USD (rf_fixture)");
+  expect(alert.body).not.toContain("\u2014");
+});
+
+it("keeps a dispute trigger when the provider's cancel webhook comes later", () => {
+  expect(
+    mergeTrigger(
+      CancellationTrigger.ISSUER_ALERT_REFUND,
+      CancellationTrigger.CUSTOMER_REQUEST,
+    ),
+  ).toBe(CancellationTrigger.ISSUER_ALERT_REFUND);
+  expect(
+    mergeTrigger(
+      CancellationTrigger.CUSTOMER_REQUEST,
+      CancellationTrigger.ISSUER_ALERT_REFUND,
+    ),
+  ).toBe(CancellationTrigger.ISSUER_ALERT_REFUND);
+  expect(mergeTrigger(CancellationTrigger.PAYMENT_DISPUTED, null)).toBe(
+    CancellationTrigger.PAYMENT_DISPUTED,
+  );
 });

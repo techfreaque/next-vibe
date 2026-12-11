@@ -21,7 +21,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { configScopedTranslation } from "@/env/i18n";
-import { subscriptions } from "@/subscription/db";
+import { type Subscription, subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 import { createTrackingContext } from "../../../messenger/providers/email/smtp-client/components/tracking_context.email";
@@ -35,6 +35,11 @@ export interface DisputeNoticeTarget {
   /** Local payment row; null for renewals tied only to a credit grant. */
   transactionId: string | null;
   provider: typeof PaymentProviderValue;
+  /**
+   * The provider refunded on its own after the card issuer's dispute alert
+   * (Whop), instead of a dispute being opened.
+   */
+  issuerAlertRefund: boolean;
 }
 
 export class PaymentDisputeNoticeRepository {
@@ -97,6 +102,11 @@ export class PaymentDisputeNoticeRepository {
         subscription.endedAt &&
         subscription.endedAt <= now
       ) {
+        await PaymentDisputeNoticeRepository.recordDisputeCancellation(
+          subscription,
+          target,
+          logger,
+        );
         return true;
       }
       if (
@@ -136,11 +146,9 @@ export class PaymentDisputeNoticeRepository {
           updatedAt: now,
         })
         .where(eq(subscriptions.id, subscription.id));
-      const { recordProviderCancellation } =
-        await import("@/subscription/cancellation");
-      await recordProviderCancellation(
-        subscription.id,
-        { reason: "payment_disputed" },
+      await PaymentDisputeNoticeRepository.recordDisputeCancellation(
+        subscription,
+        target,
         logger,
       );
       logger.info("Disputed plan ended now", {
@@ -155,6 +163,43 @@ export class PaymentDisputeNoticeRepository {
       });
       return false;
     }
+  }
+
+  /**
+   * Store the dispute as the cancellation trigger and alert ops. The
+   * provider's own cancel webhook often arrives first (Whop cancels the
+   * membership before it reports the refund) and already sent a churn alert
+   * without a reason: that claim is released, so a corrected alert naming
+   * the dispute goes out.
+   */
+  static async recordDisputeCancellation(
+    subscription: Pick<
+      Subscription,
+      "id" | "cancellationAlertedAt" | "cancellationTrigger"
+    >,
+    target: DisputeNoticeTarget,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const { isDisputeTrigger, recordProviderCancellation } =
+      await import("@/subscription/cancellation");
+    if (
+      subscription.cancellationAlertedAt &&
+      !isDisputeTrigger(subscription.cancellationTrigger)
+    ) {
+      await db
+        .update(subscriptions)
+        .set({ cancellationAlertedAt: null })
+        .where(eq(subscriptions.id, subscription.id));
+    }
+    await recordProviderCancellation(
+      subscription.id,
+      {
+        reason: target.issuerAlertRefund
+          ? "issuer_alert_refund"
+          : "payment_disputed",
+      },
+      logger,
+    );
   }
 
   /** Props for one notice in the recipient's locale. */

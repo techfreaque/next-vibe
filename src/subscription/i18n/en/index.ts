@@ -750,6 +750,7 @@ export const translations = {
       paymentFailed: "Payment Failed",
       paymentDisputed: "Payment Disputed",
       retentionPolicy: "Automatic Cancellation",
+      issuerAlertRefund: "Refunded after card issuer dispute alert",
     },
     cancellationSource: {
       provider: "Payment Provider",

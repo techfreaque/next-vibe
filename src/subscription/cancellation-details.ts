@@ -50,6 +50,8 @@ const REASON_TO_TRIGGER: Record<string, typeof CancellationTriggerValue> = {
   payment_failed: CancellationTrigger.PAYMENT_FAILED,
   payment_disputed: CancellationTrigger.PAYMENT_DISPUTED,
   canceled_by_retention_policy: CancellationTrigger.RETENTION_POLICY,
+  // Ours: the provider refunded because the card issuer raised a dispute alert.
+  issuer_alert_refund: CancellationTrigger.ISSUER_ALERT_REFUND,
 };
 
 const REASON_TO_STRIPE_FEEDBACK: Record<

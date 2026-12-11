@@ -756,6 +756,8 @@ export const translations: typeof enTranslations = {
       paymentFailed: "Platba zlyhala",
       paymentDisputed: "Platba napadnutá",
       retentionPolicy: "Automatické zrušenie",
+      issuerAlertRefund:
+        "Vrátené po upozornení na spor od banky vydavateľa karty",
     },
     cancellationSource: {
       provider: "Platobná brána",

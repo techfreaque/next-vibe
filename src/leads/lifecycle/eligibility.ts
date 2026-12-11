@@ -9,6 +9,8 @@
  *  - Newsletter-only contacts: ONLY status SUBSCRIBED + confirmedAt set + marketing consent.
  *    Pending, unsubscribed, bounced and complained addresses are never mailed.
  *  - Any unsubscribe / bounce / complaint / invalid marker anywhere suppresses the contact.
+ *  - A card issuer dispute (disputed payment or issuer-alert refund) suppresses the
+ *    account too: no "why did you leave?" or win-back mail to someone who disputed.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -62,6 +64,8 @@ export interface ContactSnapshot {
   leadStatus: string | null;
   /** Latest lifecycle send OR campaign send to this contact. */
   lastEmailAt: Date | null;
+  /** The card issuer disputed or flagged one of this account's payments. */
+  paymentDisputed: boolean;
 }
 
 /**
@@ -131,8 +135,11 @@ export type Classification =
     }
   | { journey: null; held: HeldReasonValue };
 
-/** True when an unsubscribe, bounce, complaint or invalid marker exists. */
+/** True when an unsubscribe, bounce, complaint, invalid marker or payment dispute exists. */
 export function isSuppressed(snapshot: ContactSnapshot): boolean {
+  if (snapshot.paymentDisputed) {
+    return true;
+  }
   const newsletterBlocked =
     snapshot.newsletter !== null &&
     (snapshot.newsletter.status === NewsletterSubscriptionStatus.UNSUBSCRIBED ||
