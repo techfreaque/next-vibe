@@ -1066,10 +1066,10 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
     );
   });
 
-  it("records fallbackCostUsd for direct non-invoice token providers such as Refuseless", () => {
-    const refuselessModel: ChatModelOption = {
+  it("records fallbackCostUsd for direct non-invoice token providers such as NanoGPT", () => {
+    const directModel: ChatModelOption = {
       ...pricedModel(),
-      apiProvider: ApiProvider.REFUSELESS,
+      apiProvider: ApiProvider.NANO_GPT,
     };
     const tokens = {
       inputTokens: 66_000,
@@ -1078,7 +1078,7 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       cacheWriteTokens: 0,
     };
     const charge = TokenAccumulator.chargeSingleCall(
-      refuselessModel,
+      directModel,
       tokens,
       undefined,
       logger,

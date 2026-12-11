@@ -28,7 +28,6 @@ export const PRODUCTION_CATALOG_AVAILABILITY: AgentEnvAvailability = {
   veniceAI: true,
   nanoGPT: true,
   openUncensored: true,
-  refuseless: true,
   scrappey: true,
   openAiImages: true,
   openAiStt: true,

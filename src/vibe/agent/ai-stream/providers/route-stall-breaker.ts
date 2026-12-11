@@ -17,7 +17,7 @@
  * Effect: turn setup (model-credit-phase) skips the stalled route while the
  * model has another configured route, so the next turn runs on the next
  * cheapest route of the same model (GLM 5.3 Uncensored: OpenUncensored ->
- * NanoGPT -> Refuseless). Each turn bills its own route, so ledger rows keep
+ * NanoGPT). Each turn bills its own route, so ledger rows keep
  * the provider that actually served them. Nothing is aborted here: a
  * running stream still ends only on its own evidence.
  *

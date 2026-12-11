@@ -29,8 +29,6 @@ export const translations: typeof enTranslations = {
       "UncensoredLM dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
     OPENUNCENSORED_API_KEY:
       "Jalur tambahan untuk model abliterated, dipakai jika biayanya paling rendah.",
-    REFUSELESS_API_KEY:
-      "Akses langsung ke GLM, DeepSeek, dan Kimi versi abliterated.",
     GAB_AI_API_KEY: "Gab AI dan model tanpa sensor buatannya sendiri.",
     FREEDOMGPT_API_KEY: "Jajaran model tanpa sensor dari FreedomGPT.",
     OPENAI_API_KEY: "Buat gambar dengan gpt-image dan DALL-E.",

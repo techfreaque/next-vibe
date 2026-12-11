@@ -63,7 +63,6 @@ import { OpenRouterImagePriceFetcher } from "./providers/openrouter-image";
 import { OpenRouterTokenPriceFetcher } from "./providers/openrouter-token";
 import { OpenRouterVideoPriceFetcher } from "./providers/openrouter-video";
 import { OpenUncensoredPriceFetcher } from "./providers/openuncensored";
-import { RefuselessPriceFetcher } from "./providers/refuseless";
 import { ReplicatePriceFetcher } from "./providers/replicate";
 import { UnbottledPriceFetcher } from "./providers/unbottled";
 import { UncensoredAiPriceFetcher } from "./providers/uncensored-ai";
@@ -106,7 +105,6 @@ const BASE_FETCHERS: PriceFetcher[] = [
   new VenicePriceFetcher(),
   new NanoGptPriceFetcher(),
   new OpenUncensoredPriceFetcher(),
-  new RefuselessPriceFetcher(),
   new WebSearchToolPriceFetcher(),
 ];
 

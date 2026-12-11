@@ -89,12 +89,10 @@ const directOnly: AgentEnvAvailability = {
 const allUncensoredRoutes: AgentEnvAvailability = {
   ...directOnly,
   openUncensored: true,
-  refuseless: true,
 };
 
 const TEXT_ONLY_ROUTES = new Set<ApiProvider>([
   ApiProvider.OPENUNCENSORED,
-  ApiProvider.REFUSELESS,
 ]);
 
 const png = { mimeType: "image/png" };

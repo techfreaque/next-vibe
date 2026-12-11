@@ -86,26 +86,9 @@ const withOpenUncensored: AgentEnvAvailability = {
   openUncensored: true,
 };
 
-const withRefuseless: AgentEnvAvailability = {
-  ...directOnly,
-  refuseless: true,
-};
-
-const withOpenUncensoredAndRefuseless: AgentEnvAvailability = {
-  ...directOnly,
-  openUncensored: true,
-  refuseless: true,
-};
-
 const modelsWithOpenUncensored = Object.values(ChatModelId).filter((id) =>
   chatModelDefinitions[id]?.providers.some(
     (route) => route.apiProvider === ApiProvider.OPENUNCENSORED,
-  ),
-);
-
-const modelsWithRefuseless = Object.values(ChatModelId).filter((id) =>
-  chatModelDefinitions[id]?.providers.some(
-    (route) => route.apiProvider === ApiProvider.REFUSELESS,
   ),
 );
 
@@ -176,7 +159,7 @@ describe("cheapest route per model", () => {
   });
 
   it("static primary (listed price, display) is a route-only provider only when it is the preferred route", () => {
-    for (const id of [...modelsWithOpenUncensored, ...modelsWithRefuseless]) {
+    for (const id of modelsWithOpenUncensored) {
       const primary = chatModelOptionsIndex[id];
       const preferred = chatModelDefinitions[id]?.providers.find(
         (p) => "preferred" in p && p.preferred === true,
@@ -188,35 +171,6 @@ describe("cheapest route per model", () => {
         continue;
       }
       expect(primary?.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
-      expect(primary?.apiProvider).not.toBe(ApiProvider.REFUSELESS);
-    }
-  });
-
-  it("has Refuseless routes and picks them automatically when configured and cheapest", () => {
-    expect(modelsWithRefuseless.length).toBeGreaterThan(0);
-    let refuselessPicks = 0;
-    for (const id of modelsWithRefuseless) {
-      const expected = expectedRoute(id, withRefuseless);
-      const picked = getChatModelForUser(id, publicUser, withRefuseless);
-      expect(`${id} ${picked.apiProvider} ${picked.providerModel}`).toBe(
-        `${id} ${expected?.apiProvider ?? ""} ${expected?.providerModel ?? ""}`,
-      );
-      if (picked.apiProvider === ApiProvider.REFUSELESS) {
-        refuselessPicks += 1;
-      }
-    }
-    // A cheaper public route (e.g. NanoGPT GLM 5.3 Uncensored since
-    // 2026-12-01) may beat Refuseless; it still wins wherever it is cheapest.
-    expect(refuselessPicks).toBeGreaterThan(0);
-  });
-
-  it("never routes to Refuseless without its key", () => {
-    for (const id of modelsWithRefuseless) {
-      const picked = getChatModelForUser(id, publicUser, directOnly);
-      expect(picked.apiProvider).not.toBe(ApiProvider.REFUSELESS);
-      expect(picked.providerModel).toBe(
-        expectedRoute(id, directOnly)?.providerModel ?? "",
-      );
     }
   });
 
@@ -226,7 +180,7 @@ describe("cheapest route per model", () => {
     const kimi = getChatModelForUser(
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
       publicUser,
-      withOpenUncensoredAndRefuseless,
+      withOpenUncensored,
     );
     expect(kimi.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
     expect(chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO_UNCENSORED]?.apiProvider).toBe(
@@ -257,16 +211,16 @@ describe("cheapest route per model", () => {
     expect(mimo.apiProvider).toBe(ApiProvider.NANO_GPT);
   });
 
-  it("picks the cheapest settled route when both alternate providers are configured", () => {
+  it("picks the cheapest settled route when OpenUncensored is configured", () => {
     const expected = [
       { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
-      { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
-      { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
+      { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
+      { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
       // Preferred route, though NanoGPT YetaLabs ($1.40 / $2.80) is cheaper.
       { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
     ];
     for (const { id, provider } of expected) {
-      expect(getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless).apiProvider).toBe(provider);
+      expect(getChatModelForUser(id, publicUser, withOpenUncensored).apiProvider).toBe(provider);
     }
   });
 });
@@ -441,9 +395,6 @@ describe("output limits per route", () => {
     expect(
       routeMaxOutputTokens(glm, find(glm, ApiProvider.OPENUNCENSORED)),
     ).toBe(131_072);
-    expect(routeMaxOutputTokens(glm, find(glm, ApiProvider.REFUSELESS))).toBe(
-      131_072,
-    );
     const ou = getChatModelForUser(
       ChatModelId.GLM_5_3_UNCENSORED,
       publicUser,
@@ -502,7 +453,6 @@ describe("output limits per route", () => {
       ApiProvider.NANO_GPT,
       ApiProvider.VENICE_AI,
       ApiProvider.OPENUNCENSORED,
-      ApiProvider.REFUSELESS,
     ]);
     const unknown = Object.values(ChatModelId).flatMap((id) => {
       const def = chatModelDefinitions[id];

@@ -605,7 +605,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     parameterCount: undefined,
     contextWindow: 1000000, // updated: 2026-12-05 from openuncensored-api
     contextWindowProvider: ApiProvider.OPENUNCENSORED,
-    // GLM 5.3 (Z.AI, NanoGPT z-ai/glm-5.3-uncensored); OpenUncensored/Refuseless publish none.
+    // GLM 5.3 (Z.AI, NanoGPT z-ai/glm-5.3-uncensored); OpenUncensored publishes none.
     maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text"], // updated: 2026-11-07 from nano-gpt-api
@@ -640,16 +640,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 5, // updated: 2026-11-07 from venice-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from venice-api
         maxOutputTokens: 32768, // updated: 2026-12-09 from venice-api
-      },
-      {
-        // Refuseless direct route ($1.00/$2.00, 1M ctx); used when configured and cheapest. NanoGPT dropped to $0.55/$1.40 on 2026-12-01.
-        id: ChatModelId.GLM_5_3_UNCENSORED,
-        apiProvider: ApiProvider.REFUSELESS,
-        providerModel: "glm-5.3-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1, // updated: 2026-11-29 from refuseless-api
-        outputTokenCost: 2, // updated: 2026-11-29 from refuseless-api
-        cacheReadTokenCost: 0.15, // updated: 2026-11-29 from refuseless-api
       },
       {
         // OpenUncensored (cheapest online tool host); used when configured and cheapest.
@@ -691,7 +681,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.glm53FlashUncensored",
     parameterCount: 320,
     contextWindow: 1048576, // updated: 2026-11-07 from nano-gpt-api
-    // Venice catalog; OpenUncensored/Refuseless publish none.
+    // Venice catalog; OpenUncensored publishes none.
     maxOutputTokens: 131072,
     icon: "si-zdotai",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
@@ -718,16 +708,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 0.55, // updated: 2026-11-26 from venice-api
         cacheReadTokenCost: 0.033, // updated: 2026-11-26 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
-      },
-      {
-        // Refuseless direct route ($0.12/$0.50); listed before OpenUncensored so direct wins ties when both keys exist.
-        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.REFUSELESS,
-        providerModel: "glm-5.3-flash-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.12, // updated: 2026-11-29 from refuseless-api
-        outputTokenCost: 0.5, // updated: 2026-11-29 from refuseless-api
-        cacheReadTokenCost: 0.025, // updated: 2026-11-29 from refuseless-api
       },
       {
         // OpenUncensored (cheapest online tool host); used when configured and cheapest.
@@ -7328,7 +7308,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.veniceDeepseekV41FlashUncensored",
     parameterCount: undefined,
     contextWindow: 1048576,
-    // Venice catalog; OpenUncensored/Refuseless publish none.
+    // Venice catalog; OpenUncensored publishes none.
     maxOutputTokens: 131072,
     icon: "venice-ai-logo",
     inputs: ["text", "image"], // updated: 2026-11-07 from nano-gpt-api
@@ -7379,19 +7359,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 2.5, // updated: 2026-11-07 from venice-api
         cacheReadTokenCost: 0.125, // updated: 2026-11-07 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
-      },
-      {
-        // Refuseless direct route ($0.12/$0.45); listed before OpenUncensored so direct wins ties when both keys exist.
-        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-        apiProvider: ApiProvider.REFUSELESS,
-        providerModel: "deepseek-v4.1-flash-abliterated",
-        // Text-only: Refuseless lists no vision for this build; images would be
-        // dropped silently, so image turns gap-fill and the vision bridge skips it.
-        inputs: ["text"],
-        creditCost: calculateCreditCost,
-        inputTokenCost: 0.12, // updated: 2026-11-29 from refuseless-api
-        outputTokenCost: 0.45, // updated: 2026-11-29 from refuseless-api
-        cacheReadTokenCost: 0.025, // updated: 2026-11-29 from refuseless-api
       },
       {
         // OpenUncensored undated alias (cheapest online tool host); used when configured and cheapest.
@@ -7834,7 +7801,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     description: "chat.models.descriptions.kimiK31ProUncensored",
     parameterCount: undefined,
     contextWindow: 1048576, // updated: 2026-11-16 from nano-gpt-api
-    // NanoGPT catalog; OpenUncensored/Refuseless publish none.
+    // NanoGPT catalog; OpenUncensored publishes none.
     maxOutputTokens: 262144,
     icon: "si-kimi",
     inputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
@@ -7876,16 +7843,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         outputTokenCost: 15, // updated: 2026-11-16 from nano-gpt-api
         cacheReadTokenCost: 0.4, // updated: 2026-12-06 from nano-gpt-api
         maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
-      },
-      {
-        // Refuseless direct route ($1.50/$3.00); never first while OpenUncensored is preferred (no Refuseless key on prod, Max 2026-12-07).
-        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
-        apiProvider: ApiProvider.REFUSELESS,
-        providerModel: "kimi-k3.1-pro-abliterated",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1.5, // updated: 2026-11-29 from refuseless-api
-        outputTokenCost: 3, // updated: 2026-11-29 from refuseless-api
-        cacheReadTokenCost: 0.15, // updated: 2026-11-29 from refuseless-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,

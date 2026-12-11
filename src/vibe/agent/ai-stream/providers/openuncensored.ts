@@ -1629,8 +1629,8 @@ export function createOpenUncensored(
           signal: init?.signal,
           resend: () => request("mid-stream-retry"),
         },
-        // New turns on this model fail over to its next route (NanoGPT,
-        // then Refuseless for GLM 5.3 Uncensored) while the stall holds.
+        // New turns on this model fail over to its next route (NanoGPT for
+        // GLM 5.3 Uncensored) while the stall holds.
         onUpstreamStall: (evidence) => {
           const record = recordRouteStall(
             ApiProvider.OPENUNCENSORED,

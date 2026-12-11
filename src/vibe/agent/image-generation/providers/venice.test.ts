@@ -437,7 +437,6 @@ it.each(["edit 422", "edit web page link", "black policy frame", "unclassified b
       veniceAI: true,
       nanoGPT: false,
       openUncensored: false,
-      refuseless: false,
       scrappey: false,
       openAiImages: false,
       openAiStt: false,

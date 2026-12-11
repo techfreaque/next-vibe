@@ -27,7 +27,6 @@ const availability: AgentEnvAvailability = {
   veniceAI: true,
   nanoGPT: true,
   openUncensored: true,
-  refuseless: true,
   scrappey: false,
   openAiImages: false,
   openAiStt: false,

@@ -890,10 +890,6 @@ function getSetupRequiredMessage(
       return availability.openUncensored === true
         ? null
         : `${t("selector.addEnvKey")}: OPENUNCENSORED_API_KEY → openuncensored.com/credits`;
-    case ApiProvider.REFUSELESS:
-      return availability.refuseless === true
-        ? null
-        : `${t("selector.addEnvKey")}: REFUSELESS_API_KEY → refuseless.com`;
     case ApiProvider.CLAUDE_CODE:
       return availability.claudeCode
         ? null

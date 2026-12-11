@@ -34,7 +34,6 @@ import {
   withIgnoredProvider,
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
-import { createRefuseless } from "../../providers/refuseless";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
@@ -69,7 +68,6 @@ export class ProviderFactory {
         | typeof createVeniceAI
         | typeof createNanoGPT
         | typeof createOpenUncensored
-        | typeof createRefuseless
         | typeof createClaudeCode
       >
     | {
@@ -109,9 +107,6 @@ export class ProviderFactory {
           modelOption,
           rawFetchImpl,
         );
-
-      case ApiProvider.REFUSELESS:
-        return createRefuseless(logger, fetchImpl, clientCache);
 
       default: {
         // Records every chat-completion attempt (resends included) the

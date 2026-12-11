@@ -1,7 +1,7 @@
 /**
  * Route stall failover (Max 2026-12-06): GLM 5.3 Uncensored keeps
- * OpenUncensored as its first route, and fails over to NanoGPT, then
- * Refuseless, when the route's upstream stalls. The trigger is the
+ * OpenUncensored as its first route, and fails over to NanoGPT, then the
+ * next configured route, when the route's upstream stalls. The trigger is the
  * evidenced stall the tool-call buffer sees on the wire (prod 2026-12-03..05:
  * OpenUncensored "terminated" bodies after 90-151 s of silence and
  * "stream stalled" error parts), never a timer of ours. Busy answers and our
@@ -56,7 +56,6 @@ const availability: AgentEnvAvailability = {
   veniceAI: true,
   nanoGPT: true,
   openUncensored: true,
-  refuseless: true,
   scrappey: false,
   openAiImages: false,
   openAiStt: false,
@@ -187,7 +186,7 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(glmRoute().apiProvider).toBe(ApiProvider.NANO_GPT);
   });
 
-  it("then fails over to Refuseless when NanoGPT stalls too", () => {
+  it("then fails over to the next full-length route when NanoGPT stalls too", () => {
     recordRouteStall(ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored", {
       kind: "interrupted",
     });
@@ -195,8 +194,8 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
       kind: "body-terminated",
     });
     expect(glmRoute()).toEqual({
-      apiProvider: ApiProvider.REFUSELESS,
-      providerModel: "glm-5.3-abliterated",
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "abliteration-ai/abliterated-model-large-v2",
     });
   });
 
@@ -204,7 +203,6 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     const routes = [
       [ApiProvider.OPENUNCENSORED, "glm-5.3-uncensored"],
       [ApiProvider.NANO_GPT, "z-ai/glm-5.3-uncensored"],
-      [ApiProvider.REFUSELESS, "glm-5.3-abliterated"],
       [ApiProvider.NANO_GPT, "abliteration-ai/abliterated-model-large-v2"],
       [ApiProvider.VENICE_AI, "abliteration-abliterated-model-large-v2"],
     ] as const;

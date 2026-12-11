@@ -70,7 +70,7 @@ describe("provider net margin guard", () => {
   });
 
   it("lands the 1:1 providers on the 30% target the markup was set for", () => {
-    expect(providerNetMargin(ApiProvider.REFUSELESS)).toBeCloseTo(0.3, 4);
+    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeCloseTo(0.3, 4);
     expect(providerNetMargin(ApiProvider.OPENROUTER)).toBeCloseTo(0.3, 4);
   });
 

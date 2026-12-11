@@ -27,8 +27,6 @@ export const translations = {
       "UncensoredLM, trained on books and documents banned from the mainstream internet.",
     OPENUNCENSORED_API_KEY:
       "Extra route for abliterated models, used when it is the cheapest.",
-    REFUSELESS_API_KEY:
-      "Direct route for abliterated GLM, DeepSeek and Kimi models.",
     GAB_AI_API_KEY: "Gab AI and its own uncensored models.",
     FREEDOMGPT_API_KEY: "The FreedomGPT uncensored model lineup.",
     OPENAI_API_KEY: "Image generation with gpt-image and DALL-E.",

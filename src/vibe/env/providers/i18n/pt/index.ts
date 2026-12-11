@@ -30,8 +30,6 @@ export const translations: typeof enTranslations = {
       "UncensoredLM foi treinado com livros e documentos banidos da internet convencional.",
     OPENUNCENSORED_API_KEY:
       "Rota adicional para modelos com abliteração, usada quando for a opção mais barata.",
-    REFUSELESS_API_KEY:
-      "Acesso direto a modelos GLM, DeepSeek e Kimi com abliteração.",
     GAB_AI_API_KEY: "Gab AI e seus próprios modelos sem censura.",
     FREEDOMGPT_API_KEY: "Modelos sem censura da FreedomGPT.",
     OPENAI_API_KEY: "Gere imagens com gpt-image e DALL-E.",

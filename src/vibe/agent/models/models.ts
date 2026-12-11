@@ -109,7 +109,6 @@ export enum ApiProvider {
   VENICE_AI = "venice-ai",
   NANO_GPT = "nano-gpt",
   OPENUNCENSORED = "openuncensored",
-  REFUSELESS = "refuseless",
   OPENAI_IMAGES = "openai-images",
   REPLICATE = "replicate",
   FAL_AI = "fal-ai",
@@ -236,7 +235,6 @@ export const apiProviderDisplayNames: Record<ApiProvider, string> = {
   [ApiProvider.VENICE_AI]: "Venice.ai",
   [ApiProvider.NANO_GPT]: "NanoGPT",
   [ApiProvider.OPENUNCENSORED]: "OpenUncensored",
-  [ApiProvider.REFUSELESS]: "Refuseless",
   [ApiProvider.OPENAI_IMAGES]: "OpenAI Images",
   [ApiProvider.REPLICATE]: "Replicate",
   [ApiProvider.FAL_AI]: "Fal.ai",
@@ -497,7 +495,7 @@ export interface ModelDefinition {
   contextWindowProvider?: ApiProvider;
   /**
    * Longest output the model itself writes in one request, for routes whose
-   * provider publishes no limit (OpenUncensored, Refuseless, direct hosts).
+   * provider publishes no limit (OpenUncensored, direct hosts).
    * A route's own maxOutputTokens wins.
    */
   maxOutputTokens?: number;
@@ -1040,8 +1038,6 @@ export function isApiProviderAvailable(
       return env.nanoGPT;
     case ApiProvider.OPENUNCENSORED:
       return env.openUncensored === true;
-    case ApiProvider.REFUSELESS:
-      return env.refuseless === true;
     case ApiProvider.OPENAI_IMAGES:
       return env.openAiImages;
     case ApiProvider.REPLICATE:

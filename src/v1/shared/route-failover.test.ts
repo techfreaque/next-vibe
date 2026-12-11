@@ -34,7 +34,6 @@ const availability: AgentEnvAvailability = {
   veniceAI: true,
   nanoGPT: true,
   openUncensored: true,
-  refuseless: false,
   scrappey: false,
   openAiImages: false,
   openAiStt: false,
@@ -77,12 +76,11 @@ it("serves the model's next route while its first route is held", async () => {
     t,
     logger,
   );
-  expect(first.ok && first.model.providerModel).toBe(
-    "yetalabs/kimi-k3.1-pro-abliterated",
-  );
+  // OpenUncensored is Kimi K3.1 Pro Uncensored's preferred route (Max 2026-12-08).
+  expect(first.ok && first.model.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
   expect(info).not.toHaveBeenCalled();
 
-  recordRouteStall(ApiProvider.NANO_GPT, "yetalabs/kimi-k3.1-pro-abliterated", {
+  recordRouteStall(ApiProvider.OPENUNCENSORED, "kimi-k3.1-pro-uncensored", {
     kind: "busy-on-retry",
   });
   const held = await resolveV1Model(
@@ -91,16 +89,18 @@ it("serves the model's next route while its first route is held", async () => {
     t,
     logger,
   );
-  // The pool is ordered cheapest first: OpenUncensored is next.
-  expect(held.ok && held.model.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+  // Its failover is the NanoGPT YetaLabs route.
+  expect(held.ok && held.model.providerModel).toBe(
+    "yetalabs/kimi-k3.1-pro-abliterated",
+  );
   expect(info).toHaveBeenCalledWith(
     "[v1] Route failover after an upstream stall",
     {
       model: "kimi-k3.1-pro-uncensored",
-      stalledProvider: ApiProvider.NANO_GPT,
-      stalledProviderModel: "yetalabs/kimi-k3.1-pro-abliterated",
-      servingProvider: ApiProvider.OPENUNCENSORED,
-      servingProviderModel: "kimi-k3.1-pro-uncensored",
+      stalledProvider: ApiProvider.OPENUNCENSORED,
+      stalledProviderModel: "kimi-k3.1-pro-uncensored",
+      servingProvider: ApiProvider.NANO_GPT,
+      servingProviderModel: "yetalabs/kimi-k3.1-pro-abliterated",
     },
   );
 });
