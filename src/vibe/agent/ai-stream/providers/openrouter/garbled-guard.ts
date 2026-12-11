@@ -66,6 +66,11 @@ export const UPSTREAM_BODY_READ_RETRY_RULE = "upstream-body-read";
 export const MALFORMED_TOOL_CALL_RETRY_RULE = "malformed-tool-call";
 /** Replace-marker rule: NanoGPT re-sent an attempt the upstream reported busy. */
 export const PROVIDER_BUSY_RETRY_RULE = "provider-busy";
+/**
+ * Replace-marker rule: the route dropped the stream before any answer text or
+ * tool call, and the request went to the model's next route instead.
+ */
+export const ROUTE_FAILOVER_RULE = "route-failover";
 
 export type FetchFn = (
   url: string | Request | URL,

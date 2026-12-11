@@ -35,6 +35,11 @@ import {
 /** Normalize DB tool config items - ensures requiresConfirmation is always boolean */
 interface ModelCreditPhaseResult {
   modelConfig: ChatModelOption;
+  /**
+   * The model's next route a dropped stream continues on mid-request
+   * (OpenUncensored -> NanoGPT, route-failover.ts). Absent = no failover.
+   */
+  midStreamFailoverRoute?: ChatModelOption;
   effectiveLeadId: string;
   modelCost: number;
   /** Spendable credits at validation time (free + paid) */
@@ -239,9 +244,34 @@ export async function runModelCreditPhase(params: {
     return creditValidation;
   }
 
+  // OpenUncensored drops streams mid-reasoning (prod 2026-12-11): such a
+  // request continues on the model's next NanoGPT route (not a replay on OU).
+  const nextRoute =
+    modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+      ? getChatModelForUser(
+          data.model,
+          user,
+          availability,
+          (option) =>
+            option.apiProvider !== ApiProvider.NANO_GPT ||
+            isRouteStalled(option),
+        )
+      : undefined;
+  const midStreamFailoverRoute =
+    nextRoute?.apiProvider === ApiProvider.NANO_GPT &&
+    !isRouteStalled(nextRoute) &&
+    (getMissingProviderKeyMessage(nextRoute) === null ||
+      (await hasActiveFixtureReplay(toolExecutionContext)))
+      ? nextRoute
+      : undefined;
+
   return {
     success: true,
-    data: { modelConfig, ...creditValidation.data },
+    data: {
+      modelConfig,
+      ...(midStreamFailoverRoute ? { midStreamFailoverRoute } : {}),
+      ...creditValidation.data,
+    },
   };
 }
 /**

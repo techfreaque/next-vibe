@@ -19,7 +19,7 @@ import type { EmitResult } from "next-vibe/realtime/core/structured-events";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
 import { ThreadStreamingState } from "../../../chat/enum";
-import { calculateCreditCost } from "../../../models/models";
+import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { scopedTranslation } from "../../stream/i18n";
@@ -223,6 +223,63 @@ describe("turn completion (models without tools)", () => {
     expect(billed()).toBe(1.3);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     expect(errorContents()).toEqual([t(errorKey)]);
+  });
+
+  it("bills a mid-stream route failover as its own charge row after the turn's own", async () => {
+    const { loop, run, ctx } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({ content: "Answer", finishReason: "stop" }),
+    );
+    const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+    const failoverCost = {
+      upstreamCostUsd: 0.0021,
+      fallbackCostUsd: 0,
+      billingBasis: "upstream_cost" as const,
+      upstreamProvider: ApiProvider.NANO_GPT,
+      requestType: "chat-turn" as const,
+    };
+    spyOn(loop, "takeWireCharge").mockResolvedValue({
+      credits: 0.2,
+      upstreamCost: {
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.001,
+        billingBasis: "token_price",
+        upstreamProvider: "served-host",
+      },
+      providerJob: { providerJobId: "ou_dropped_fixture" },
+      tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+      requestCount: 1,
+      failoverCharges: [
+        {
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: "z-ai/glm-5.3-uncensored",
+          credits: 0.4,
+          upstreamCost: failoverCost,
+          tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+          tokens: { inputTokens: 40, outputTokens: 12 },
+          providerJob: { providerJobId: "nano_failover_fixture" },
+          requestCount: 1,
+        },
+      ],
+    });
+
+    await complete(loop, run());
+    await billCompletedSteps(loop);
+
+    const rows = deduct.mock.calls.map(([params]) => params);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      amount: 0.2,
+      settlesTurnHolds: true,
+      providerJob: { providerJobId: "ou_dropped_fixture" },
+    });
+    expect(rows[1]).toMatchObject({
+      amount: 0.4,
+      apiProvider: ApiProvider.NANO_GPT,
+      upstreamCost: failoverCost,
+      providerJob: { providerJobId: "nano_failover_fixture" },
+    });
+    expect(rows[1]?.type === "model" && rows[1].settlesTurnHolds).toBeFalsy();
   });
 
   it("bills nothing for an empty stream that still reported usage", async () => {

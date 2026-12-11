@@ -60,6 +60,11 @@ export class ProviderFactory {
     clientCache?: ClientPromptCache,
     mode?: "chat-stream",
     timing?: TurnTiming,
+    /**
+     * Chat turns: the model's next route, for a mid-stream failover when the
+     * first route drops the stream before any answer (route-failover.ts).
+     */
+    failoverRoute?: ModelOptionBase,
   ):
     | ReturnType<
         | typeof createUncensoredAI
@@ -106,6 +111,7 @@ export class ProviderFactory {
           clientCache,
           modelOption,
           rawFetchImpl,
+          failoverRoute,
         );
 
       default: {

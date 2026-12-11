@@ -22,6 +22,7 @@ import {
   creditsWithoutPlatformMarkup,
 } from "../../../models/models";
 import { mergeProviderJobIds } from "../../../shared/provider-job-id";
+import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import { StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
 import {
@@ -125,6 +126,41 @@ export function abortReasonAsError(
     : new Error(String(reason ?? "Stream aborted"));
 }
 
+/** Credits of the requests a mid-stream route failover sent to the next route. */
+function routeFailoverCredits(wireCharge: OpenUncensoredCharge | null): number {
+  const credits = (wireCharge?.failoverCharges ?? []).reduce(
+    (sum, charge) => sum + charge.credits,
+    0,
+  );
+  return Math.round(credits * 100) / 100;
+}
+
+/**
+ * One charge row per request a mid-stream route failover sent to the model's
+ * next route (route-failover.ts), with that route's provider: each provider
+ * is billed for what it served. Runs after the turn's own charge, which
+ * settles the turn's credit holds.
+ */
+async function deductRouteFailoverCharges(
+  state: StreamLoopState,
+  wireCharge: OpenUncensoredCharge | null,
+): Promise<void> {
+  const { ctx, model, user } = state.p;
+  for (const charge of wireCharge?.failoverCharges ?? []) {
+    await ctx.dbWriter.deductAndEmitCredits({
+      user,
+      amount: charge.credits,
+      feature: model,
+      type: "model",
+      model,
+      tokenUsage: charge.tokenUsage,
+      upstreamCost: charge.upstreamCost,
+      apiProvider: charge.apiProvider,
+      providerJob: charge.providerJob,
+    });
+  }
+}
+
 /**
  * Bill the steps that already finished when a turn ends without complete():
  * endLoop / approve / wait park-aborts, user stop, client disconnect,
@@ -147,9 +183,10 @@ export async function billCompletedSteps(
   if (ctx.tokensBilled) {
     return null;
   }
-  const wireCharge = await state.takeWireCharge?.();
+  const wireCharge = (await state.takeWireCharge?.()) ?? null;
+  const failoverCredits = routeFailoverCredits(wireCharge);
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
-  if (!steps && !wireCharge?.credits) {
+  if (!steps && !wireCharge?.credits && !failoverCredits) {
     return null;
   }
   const tokens = steps ?? {
@@ -168,6 +205,7 @@ export async function billCompletedSteps(
     upstreamProvider: upstreamCost?.upstreamProvider,
     billingBasis: upstreamCost?.billingBasis,
     creditCost,
+    ...(failoverCredits > 0 ? { routeFailoverCredits: failoverCredits } : {}),
   });
   if (ctx.tokensBilled) {
     return null;
@@ -197,7 +235,9 @@ export async function billCompletedSteps(
     });
   if (wireCharge) {
     await deduct();
+    await deductRouteFailoverCharges(state, wireCharge);
   }
+  const turnCreditCost = Math.round((creditCost + failoverCredits) * 100) / 100;
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
     const metadata = {
@@ -206,7 +246,7 @@ export async function billCompletedSteps(
       finishReason: null,
       cachedInputTokens: tokens.cachedInputTokens,
       cacheWriteTokens: tokens.cacheWriteTokens,
-      creditCost,
+      creditCost: turnCreditCost,
     };
     await ctx.dbWriter.writeTokenMetadataOnly(messageId, metadata);
     ctx.dbWriter.emitTokensUpdated({
@@ -220,7 +260,7 @@ export async function billCompletedSteps(
   if (!wireCharge) {
     await deduct();
   }
-  return { messageId, creditCost };
+  return { messageId, creditCost: turnCreditCost };
 }
 
 /** ONE abort-handler invocation shared by the pump-return and catch paths
@@ -366,7 +406,8 @@ export async function complete(
   // hits were billed below zero and long cached tool loops went negative
   // (deductAndEmitCredits skips amount <= 0, so the whole turn was free).
   // Actual-cost models bill the summed real per-step cost.
-  const wireCharge = await state.takeWireCharge?.();
+  const wireCharge = (await state.takeWireCharge?.()) ?? null;
+  const failoverCredits = routeFailoverCredits(wireCharge);
   const resolvedCharge =
     wireCharge ??
     (turnProducedOutput
@@ -389,10 +430,16 @@ export async function complete(
     !state.p.ctx.turnHasAnswerText &&
     !producedMedia &&
     endLoopNeedsAnswerStep(state.p.toolExecutionContext);
-  const actualCreditCost =
+  const modelCreditCost =
     isEmptyAnswer && !wireCharge
       ? creditsWithoutPlatformMarkup(fullCreditCost)
       : fullCreditCost;
+  // The turn's total: its own model charge plus any requests a mid-stream
+  // route failover sent to the next route (billed as their own rows).
+  const actualCreditCost =
+    failoverCredits > 0
+      ? Math.round((modelCreditCost + failoverCredits) * 100) / 100
+      : modelCreditCost;
   const completedAt = Date.now();
   const turnTotalDurationMs =
     state.p.ctx.requestStartTime !== null
@@ -423,6 +470,12 @@ export async function complete(
     ...(turnProducedOutput ? {} : { noOutputDelivered: true }),
     unbilledEmptySteps: wireCharge ? 0 : state.p.ctx.emptyModelSteps,
     providerAttempts: wireCharge?.requestCount,
+    ...(failoverCredits > 0
+      ? {
+          routeFailoverCredits: failoverCredits,
+          routeFailoverRequests: wireCharge?.failoverCharges?.length ?? 0,
+        }
+      : {}),
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
     fallbackCostUsd: upstreamCost?.fallbackCostUsd ?? null,
     upstreamProvider:
@@ -1103,7 +1156,7 @@ export async function complete(
   state.p.ctx.tokensBilled = true;
   await ctx.dbWriter.deductAndEmitCredits({
     user,
-    amount: actualCreditCost,
+    amount: modelCreditCost,
     feature: model,
     type: "model",
     model,
@@ -1125,6 +1178,7 @@ export async function complete(
     providerJob:
       wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
   });
+  await deductRouteFailoverCharges(state, wireCharge);
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who
   // reads the thread the moment streamingState flips (queued turns, tests,

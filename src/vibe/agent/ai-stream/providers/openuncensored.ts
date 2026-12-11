@@ -55,6 +55,7 @@ import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
 import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
+import { createNanoGPT } from "./nano-gpt";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
 import {
@@ -62,6 +63,10 @@ import {
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
+import {
+  RouteFailoverAttempts,
+  type RouteFailoverCharge,
+} from "./route-failover";
 import { recordRouteStall } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
@@ -139,6 +144,11 @@ export interface OpenUncensoredCharge {
   tokenUsage: UsageCacheTokens;
   providerJob: ReturnType<typeof mergeProviderJobIds>;
   requestCount: number;
+  /**
+   * Requests a mid-stream route failover sent to the model's next route:
+   * each is its own charge row with that route's provider (not in `credits`).
+   */
+  failoverCharges?: RouteFailoverCharge[];
 }
 
 /** Returns null for a different provider and a zero charge for an unused OU model. */
@@ -388,6 +398,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     private readonly fetchImpl: typeof globalThis.fetch,
     private readonly attempts: OpenUncensoredAttempts,
     private readonly listedRoute?: ModelOptionBase,
+    private readonly failover?: RouteFailoverAttempts,
   ) {
     super(modelId, config);
   }
@@ -440,6 +451,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         attempts.map((attempt) => attempt.requestId ?? undefined),
       ),
       requestCount: attempts.length,
+      failoverCharges: this.failover?.take(operation) ?? [],
     };
   }
 
@@ -1092,6 +1104,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
     const call = await this.beginPricedCall(options);
+    const failoversBefore = this.failover?.started ?? 0;
     const result = await super.doStream(call.options);
     const { quote } = call;
     const quoted = quote?.status === "found" ? quote : undefined;
@@ -1154,6 +1167,24 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             }
             if (part.type !== "finish") {
               controller.enqueue(part);
+              return;
+            }
+            if (this.failover && this.failover.started > failoversBefore) {
+              // The next route served the rest of this request: its usage
+              // is not an OpenUncensored host's. Both are settled from the
+              // wire (takeCharge): OU attempts here, the failover request
+              // as its own charge row.
+              controller.enqueue({
+                ...part,
+                providerMetadata: {
+                  ...part.providerMetadata,
+                  [ApiProvider.OPENUNCENSORED]: {
+                    ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
+                    requestId,
+                    routeFailover: this.failover.label,
+                  },
+                },
+              });
               return;
             }
 
@@ -1462,12 +1493,18 @@ export function createOpenUncensored(
   clientCache?: ClientPromptCache,
   listedRoute?: ModelOptionBase,
   catalogFetch = fetchImpl,
+  /**
+   * The model's next route for a mid-stream failover (chat turns only): a
+   * stream dropped before any answer text or tool call continues there.
+   */
+  failoverRoute?: ModelOptionBase,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
   const createFetch = (
     fetchChatAttempt: typeof globalThis.fetch,
     modelId: string,
+    failover: RouteFailoverAttempts | undefined,
   ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) => {
     // Route-blocking failures of one kind in a row on this model instance:
     // the SDK retries a request by calling this fetch again, so the count
@@ -1629,6 +1666,14 @@ export function createOpenUncensored(
           signal: init?.signal,
           resend: () => request("mid-stream-retry"),
         },
+        ...(failover
+          ? {
+              failover: {
+                route: failover.label,
+                start: () => failover.start(init?.body, init?.signal),
+              },
+            }
+          : {}),
         // New turns on this model fail over to its next route (NanoGPT for
         // GLM 5.3 Uncensored) while the stall holds.
         onUpstreamStall: (evidence) => {
@@ -1654,6 +1699,17 @@ export function createOpenUncensored(
     chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
       const attempts = new OpenUncensoredAttempts();
       const fetchChatAttempt = attempts.wrap(fetchImpl);
+      // Only NanoGPT routes take the same OpenAI-style request with native
+      // tool calls; other providers prompt-engineer tools.
+      const failover =
+        failoverRoute?.apiProvider === ApiProvider.NANO_GPT &&
+        listedRoute?.providerModel === modelId
+          ? new RouteFailoverAttempts(
+              failoverRoute,
+              createNanoGPT(logger, fetchImpl).chatCompletionRequest,
+              logger,
+            )
+          : undefined;
       return new OpenUncensoredChatModel(
         modelId,
         {
@@ -1668,14 +1724,18 @@ export function createOpenUncensored(
           includeUsage: true,
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
-          fetch: Object.assign(createFetch(fetchChatAttempt, modelId), {
-            preconnect: fetchImpl.preconnect,
-          }),
+          fetch: Object.assign(
+            createFetch(fetchChatAttempt, modelId, failover),
+            {
+              preconnect: fetchImpl.preconnect,
+            },
+          ),
         },
         logger,
         catalogFetch,
         attempts,
         listedRoute,
+        failover,
       );
     },
   };

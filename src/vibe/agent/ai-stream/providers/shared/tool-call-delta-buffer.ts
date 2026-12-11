@@ -32,6 +32,10 @@
  *     executed."). Held tool deltas make that safe: the SDK never saw the
  *     broken call. Visible text already forwarded is replaced through the
  *     in-band replace marker the chat loop consumes.
+ *   - optionally fails the request over ONCE to the model's next route when
+ *     the upstream drops the stream (interrupted part, terminated body, EOF
+ *     before the terminal event) before any answer text or tool call went
+ *     out (`failover`). Reasoning already forwarded is replaced the same way.
  */
 
 import "server-only";
@@ -52,6 +56,7 @@ import {
   GARBLED_RETRY_MARKER_KEY,
   MALFORMED_TOOL_CALL_RETRY_RULE,
   PROVIDER_BUSY_RETRY_RULE,
+  ROUTE_FAILOVER_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../openrouter/garbled-guard";
 import type { RouteStallEvidence } from "../route-stall-breaker";
@@ -443,6 +448,19 @@ export interface ToolCallBufferOptions {
    * terminal event. Fires once per failed attempt (route-stall-breaker.ts).
    */
   readonly onUpstreamStall?: (evidence: RouteStallEvidence) => void;
+  /**
+   * The model's next route (prod 2026-12-11, OpenUncensored GLM 5.3: streams
+   * dropped mid-reasoning left bubbles with reasoning and no answer). When
+   * the upstream drops the stream (interrupted part, terminated body, EOF
+   * before the terminal event) while no answer text and no tool call has
+   * gone out, the request goes ONCE to this route instead of being re-sent
+   * to the route that dropped it. The new body is read like a resend.
+   */
+  readonly failover?: {
+    /** "<apiProvider>:<providerModel>" of the next route, for logs. */
+    readonly route: string;
+    readonly start: () => Promise<Response>;
+  };
 }
 
 function nonEmpty(text: string | null | undefined): boolean {
@@ -540,6 +558,13 @@ async function* transformEvents(
   let model: string | null = null;
   let template: Chunk | null = null;
   let visibleForwarded = false;
+  /** Answer text (not reasoning) went to the consumer. */
+  let answerForwarded = false;
+  /** A complete tool call went to the consumer. */
+  let toolCallsForwarded = false;
+  let failedOver = false;
+  /** The EOF-before-finish stall was already reported at EOF. */
+  let eofStallReported = false;
   let retried = false;
   let reportedError = false;
   let openedAt = performance.now();
@@ -559,6 +584,117 @@ async function* transformEvents(
           : visibleForwarded && !opts.retry.replaceVisible
             ? "cannot-replace-forwarded-output"
             : null;
+
+  const failoverBlockedBy = (): string | null =>
+    !opts.failover
+      ? "no-failover-route"
+      : failedOver
+        ? "already-failed-over"
+        : opts.retry?.signal?.aborted || signal.aborted
+          ? "request-aborted"
+          : answerForwarded
+            ? "answer-text-forwarded"
+            : toolCallsForwarded
+              ? "tool-call-forwarded"
+              : reportedError
+                ? "error-event-forwarded"
+                : readProgress.finishBoundary !== null
+                  ? "terminal-event-forwarded"
+                  : null;
+
+  /**
+   * Send the request to the next route and read its body from here on.
+   * "unavailable": it could not start (logged); the caller keeps the
+   * behaviour it had without a failover route.
+   */
+  async function* failOver(
+    kind: "interrupted" | "body-terminated" | "eof-before-finish",
+    failedAt: number,
+  ): AsyncGenerator<string, "started" | "aborted" | "unavailable"> {
+    const failover = opts.failover;
+    if (!failover) {
+      return "unavailable";
+    }
+    failedOver = true;
+    const droppedRoute = responseHost ?? host ?? opts.provider;
+    const attemptElapsedMs = Math.round(failedAt - openedAt);
+    // Recovered: the turn continues on the next route (info, like a resend).
+    opts.logger.info(
+      `[${opts.provider}] Stream dropped before any answer: failing over to the next route`,
+      {
+        model,
+        stallKind: kind,
+        droppedRoute,
+        failoverRoute: failover.route,
+        attemptElapsedMs,
+        providerRequestId,
+        providerEdgeId,
+        reasoningForwarded: visibleForwarded,
+        heldToolCalls: pending.size,
+        streamFailureEvidence: {
+          bodyBytes: readProgress.bodyBytes,
+          parsedEvents: readProgress.parsedEvents,
+          reasoningChars: readProgress.reasoningChars,
+          usageEvents: readProgress.usageEvents,
+          lastEventAgeMs:
+            readProgress.lastEventAt === null
+              ? null
+              : Math.round(failedAt - readProgress.lastEventAt),
+        },
+      },
+    );
+    const response = await failover.start().catch((error: Error) => error);
+    if (signal.aborted) {
+      if (response instanceof Response) {
+        void response.body?.cancel(signal.reason).catch(() => undefined);
+      }
+      return "aborted";
+    }
+    if (!(response instanceof Response) || !response.ok || !response.body) {
+      opts.logger.warn(`[${opts.provider}] Route failover could not start`, {
+        model,
+        stallKind: kind,
+        droppedRoute,
+        failoverRoute: failover.route,
+        attemptElapsedMs,
+        status: response instanceof Response ? response.status : null,
+        error: response instanceof Response ? null : response.message,
+      });
+      if (response instanceof Response) {
+        void response.body?.cancel().catch(() => undefined);
+      }
+      return "unavailable";
+    }
+    firstFailure = {
+      kind: `route-failover:${kind}`,
+      host: droppedRoute,
+      elapsedMs: attemptElapsedMs,
+      providerRequestId,
+    };
+    // The next route's body replaces this one; nothing is re-sent to the
+    // route that dropped the stream after this.
+    retried = true;
+    pending = new Map();
+    lastIndex = null;
+    await source.return(undefined);
+    responseHost = failover.route;
+    providerRequestId = readResponseRequestId(response);
+    providerEdgeId = readResponseEdgeId(response);
+    host = null;
+    source = readSseEvents(response.body, signal, countBytes);
+    openedAt = performance.now();
+    readProgress = newReadProgress();
+    if (visibleForwarded && opts.retry?.replaceVisible) {
+      yield sseData({
+        choices: [],
+        [GARBLED_RETRY_MARKER_KEY]: {
+          rule: ROUTE_FAILOVER_RULE,
+          host: droppedRoute,
+        },
+      });
+    }
+    return "started";
+  }
 
   function absorb(delta: ToolCallDelta): void {
     const index =
@@ -693,6 +829,7 @@ async function* transformEvents(
     if (toolCalls.length === 0) {
       return;
     }
+    toolCallsForwarded = true;
     // Only fields the upstream sent: provider schemas reject nulls here.
     yield sseData({
       ...(template?.id ? { id: template.id } : {}),
@@ -760,7 +897,11 @@ async function* transformEvents(
           next.name === "AbortError" &&
           abortReason === AbortReason.CLIENT_DISCONNECTED &&
           abort?.cancelSource === "request-signal";
-        if (!upstreamAborted && !signal.aborted && next.name !== "AbortError") {
+        const upstreamFailure =
+          !upstreamAborted && !signal.aborted && next.name !== "AbortError";
+        // After a failover the body is the next route's: its own provider
+        // wrapper records its stalls, never this route.
+        if (upstreamFailure && !failedOver) {
           opts.onUpstreamStall?.({
             kind: "body-terminated",
             providerRequestId: providerRequestId ?? null,
@@ -770,6 +911,16 @@ async function* transformEvents(
                 ? null
                 : Math.round(failedAt - readProgress.lastEventAt),
           });
+        }
+        if (upstreamFailure && failoverBlockedBy() === null) {
+          recordUpstreamStreamFailure(opts.provider);
+          const outcome = yield* failOver("body-terminated", failedAt);
+          if (outcome === "aborted") {
+            return;
+          }
+          if (outcome === "started") {
+            continue;
+          }
         }
         // Only a failure nobody on our side caused counts as an upstream
         // event; the snapshot says who else failed on this node meanwhile.
@@ -894,6 +1045,26 @@ async function* transformEvents(
         continue;
       }
       if (next.done) {
+        if (
+          opts.requiresTerminalEvent &&
+          !readProgress.finishBoundary &&
+          failoverBlockedBy() === null
+        ) {
+          const failedAt = performance.now();
+          eofStallReported = true;
+          opts.onUpstreamStall?.({
+            kind: "eof-before-finish",
+            providerRequestId: providerRequestId ?? null,
+            attemptElapsedMs: Math.round(failedAt - openedAt),
+          });
+          const outcome = yield* failOver("eof-before-finish", failedAt);
+          if (outcome === "aborted") {
+            return;
+          }
+          if (outcome === "started") {
+            continue;
+          }
+        }
         break;
       }
       const event = parseEvent(next.value);
@@ -984,10 +1155,8 @@ async function* transformEvents(
         const malformedOnRetry =
           malformed && retried && firstFailure?.kind === "malformed-tool-call";
         if (
-          interrupted ||
-          upstreamTimedOut ||
-          busyOnRetry ||
-          malformedOnRetry
+          !failedOver &&
+          (interrupted || upstreamTimedOut || busyOnRetry || malformedOnRetry)
         ) {
           opts.onUpstreamStall?.({
             kind: interrupted
@@ -1000,6 +1169,15 @@ async function* transformEvents(
             providerRequestId: providerRequestId ?? null,
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });
+        }
+        if (interrupted && failoverBlockedBy() === null) {
+          const outcome = yield* failOver("interrupted", performance.now());
+          if (outcome === "aborted") {
+            return;
+          }
+          if (outcome === "started") {
+            continue;
+          }
         }
         if (malformed || busy || interrupted) {
           // Recovered attempts are info (the retry's outcome is logged by
@@ -1133,6 +1311,9 @@ async function* transformEvents(
       ) {
         visibleForwarded = true;
       }
+      if (nonEmpty(choice?.delta?.content)) {
+        answerForwarded = true;
+      }
       if (toolDeltas.length === 0) {
         if (nonEmpty(choice?.finish_reason)) {
           yield* flush(finishBoundary(choice?.finish_reason));
@@ -1176,7 +1357,7 @@ async function* transformEvents(
     }
     if (opts.requiresTerminalEvent && !readProgress.finishBoundary) {
       if (!reportedError && !opts.retry?.signal?.aborted) {
-        if (!signal.aborted) {
+        if (!signal.aborted && !failedOver && !eofStallReported) {
           opts.onUpstreamStall?.({
             kind: "eof-before-finish",
             providerRequestId: providerRequestId ?? null,

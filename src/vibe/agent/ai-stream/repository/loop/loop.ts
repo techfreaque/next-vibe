@@ -66,6 +66,7 @@ import {
   garbledRetryMarkerSchema,
   MALFORMED_TOOL_CALL_RETRY_RULE,
   PROVIDER_BUSY_RETRY_RULE,
+  ROUTE_FAILOVER_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../../providers/openrouter/garbled-guard";
 import {
@@ -2059,7 +2060,9 @@ export class StreamLoop implements StreamLoopState {
           ? "[AI Stream] Malformed tool-call attempt replaced by retry"
           : rule === PROVIDER_BUSY_RETRY_RULE
             ? "[AI Stream] Busy provider attempt replaced by retry"
-            : "[AI Stream] Garbled provider attempt replaced by retry",
+            : rule === ROUTE_FAILOVER_RULE
+              ? "[AI Stream] Dropped provider attempt replaced by the model's next route"
+              : "[AI Stream] Garbled provider attempt replaced by retry",
       {
         messageId,
         keptChars: ctx.currentAssistantContent.length,

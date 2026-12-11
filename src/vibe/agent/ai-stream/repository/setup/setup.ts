@@ -1051,6 +1051,7 @@ async function prepareAiStream(
   }
   const {
     modelConfig,
+    midStreamFailoverRoute,
     effectiveLeadId,
     modelCost,
     balance: creditBalance,
@@ -1720,6 +1721,7 @@ async function prepareAiStream(
     undefined,
     "chat-stream",
     timing,
+    midStreamFailoverRoute,
   );
 
   // Register tool executors for Agent SDK provider (uses CoreTool execute functions)

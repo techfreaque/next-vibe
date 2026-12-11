@@ -383,6 +383,14 @@ async function describeRequestShape(
   };
 }
 
+function nanoGptHeaders(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    // eslint-disable-next-line i18next/no-literal-string
+    Authorization: `Bearer ${agentEnv.NANO_GPT_API_KEY}`,
+  };
+}
+
 /**
  * Create a NanoGPT provider compatible with the AI SDK.
  */
@@ -394,6 +402,16 @@ export function createNanoGPT(
   clientCache?: ClientPromptCache,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
+  /**
+   * One streamed chat-completions request outside the AI SDK, through the
+   * same wrapper as `chat()` (account holds, error logs, tool-call buffer,
+   * stall breaker). Used by a mid-stream route failover (route-failover.ts).
+   */
+  chatCompletionRequest: (
+    modelId: string,
+    body: string,
+    signal: AbortSignal | null | undefined,
+  ) => Promise<Response>;
 } {
   const createFetch = (
     requestModel: string,
@@ -812,14 +830,17 @@ export function createNanoGPT(
   };
 
   return {
+    chatCompletionRequest: (modelId, body, signal) =>
+      createFetch(modelId)(`${NANO_GPT_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: nanoGptHeaders(),
+        body,
+        signal,
+      }),
     chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
       new OpenAICompatibleChatLanguageModel(modelId, {
         provider: ApiProvider.NANO_GPT,
-        headers: (): Record<string, string> => ({
-          "Content-Type": "application/json",
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${agentEnv.NANO_GPT_API_KEY}`,
-        }),
+        headers: nanoGptHeaders,
         includeUsage: true,
         errorStructure: nanoGptErrorStructure,
         // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
