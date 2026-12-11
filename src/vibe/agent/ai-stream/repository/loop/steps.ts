@@ -203,6 +203,10 @@ export async function onFinishStep(
   });
   ctx.currentParentId = nextParentId;
   ctx.pendingQueueParentId = null;
+  // The next step starts on its first provider attempt (parent-miss logs
+  // name the step and attempt of the write that missed).
+  ctx.dbWriter.stepIndex++;
+  ctx.dbWriter.stepAttempt = 1;
 
   // Reset currentAssistantMessageId so the next step creates a new ASSISTANT message
   ctx.currentAssistantMessageId = null;

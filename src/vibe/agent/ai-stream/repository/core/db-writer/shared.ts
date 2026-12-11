@@ -13,6 +13,7 @@ import type { CreditsT } from "@/credits/i18n";
 
 import type { ToolExecutionContext } from "../../../../../core/execution-context";
 import type { MessagesWsEmit } from "../../../../chat/threads/[threadId]/messages/emitter";
+import type { ParentWriteEvidence } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { AbortReason } from "../constants";
 
 /** Callback for emitting thread-title-updated to sidebar channels. */
@@ -86,6 +87,16 @@ export interface DbWriterState {
    */
   landedWrites: number;
   /**
+   * Message rows this run wrote (or the turn parent it started from), keyed by
+   * id: which writer, the parent it asked for, and whether the insert landed.
+   * parentWriteEvidence reads it when a later write cannot find its parent.
+   */
+  runMessages: Map<string, RunMessageWrite>;
+  /** 0-based step of the run, advanced at every finish-step. */
+  stepIndex: number;
+  /** 1-based provider attempt of the current step (a retry adds one). */
+  stepAttempt: number;
+  /**
    * Aborts the owning stream. Called on the first write that finds the thread
    * row gone: every later write would be dropped too, so the loop must not keep
    * calling (and billing) tools. Wired by the stream runner; this is the
@@ -120,6 +131,55 @@ export interface DbWriterState {
   assistantEmbedPromise: Promise<void> | null;
   /** Stream context (its threadId) — binds the write-time embed to the fixture chain. */
   readonly toolExecutionContext: ToolExecutionContext;
+}
+
+/** One row this run wrote (see DbWriterState.runMessages). */
+export interface RunMessageWrite {
+  kind: NonNullable<ParentWriteEvidence["parentWrittenThisRun"]>;
+  parentId: string | null;
+  landed: boolean | null;
+}
+
+/** Record a write of this run (landed: whether the insert succeeded). */
+export function noteRunMessageWrite(
+  w: DbWriterState,
+  messageId: string,
+  write: RunMessageWrite,
+): void {
+  w.runMessages.set(messageId, write);
+}
+
+/** Deepest chain walk: a run never writes more rows than this. */
+const MAX_RUN_ANCESTORS = 200;
+
+/**
+ * Everything the run knows about parentId, for the parent-miss log and the
+ * same-branch fallback (MessagesRepository resolveMissingParent).
+ */
+export function parentWriteEvidence(
+  w: DbWriterState,
+  parentId: string | null,
+): ParentWriteEvidence {
+  const own = parentId ? w.runMessages.get(parentId) : undefined;
+  const runAncestorIds: string[] = [];
+  const seen = new Set<string>(parentId ? [parentId] : []);
+  let cursor = own?.parentId ?? null;
+  while (
+    cursor &&
+    !seen.has(cursor) &&
+    runAncestorIds.length < MAX_RUN_ANCESTORS
+  ) {
+    seen.add(cursor);
+    runAncestorIds.push(cursor);
+    cursor = w.runMessages.get(cursor)?.parentId ?? null;
+  }
+  return {
+    parentWrittenThisRun: own?.kind ?? null,
+    parentLandedThisRun: own?.landed ?? null,
+    runAncestorIds,
+    stepIndex: w.stepIndex,
+    providerAttempt: w.stepAttempt,
+  };
 }
 
 /**

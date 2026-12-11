@@ -2073,6 +2073,7 @@ export class StreamLoop implements StreamLoopState {
     const { ctx, logger } = this.p;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
+    ctx.dbWriter.stepAttempt++;
     const messageId = ctx.currentAssistantMessageId;
     if (!messageId) {
       return;

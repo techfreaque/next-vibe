@@ -25,7 +25,12 @@ import {
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
 import type { ToolExecutionContextImpl } from "../stream";
-import { type DbWriterState, noteThreadGoneWrite } from "./shared";
+import {
+  type DbWriterState,
+  noteRunMessageWrite,
+  noteThreadGoneWrite,
+  parentWriteEvidence,
+} from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
 /** Restore a missing row or fail an interrupted call that has no durable continuation. */
@@ -301,6 +306,12 @@ export async function emitToolCall(
       logger: w.deps.logger,
       locale: w.deps.locale,
       createdAt,
+      parentEvidence: parentWriteEvidence(w, parentId),
+    });
+    noteRunMessageWrite(w, toolMessageId, {
+      kind: "tool",
+      parentId,
+      landed: createResult.success,
     });
     if (!createResult.success) {
       if (

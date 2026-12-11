@@ -444,6 +444,19 @@ export class MessageRepository {
         .where(eq(chatMessages.id, urlPathParams.messageId))
         .returning();
 
+      // A run still streaming in this thread may write a child of this row
+      // next; its parent-miss row then names the delete (same messageId).
+      if (deletedMessage && thread.streamingRunId !== null) {
+        logger.info(OperationalOutcome.CHAT_MESSAGE_DELETED_DURING_RUN, {
+          operation: "delete-message",
+          actor,
+          messageId: urlPathParams.messageId,
+          threadId: urlPathParams.threadId,
+          role: deletedMessage.role,
+          runId: thread.streamingRunId,
+        });
+      }
+
       // Drop a deleted queued message from the in-memory queue so a running
       // stream on this node does not wake another step for a vanished row.
       if (deletedMessage?.metadata?.isQueued === true) {

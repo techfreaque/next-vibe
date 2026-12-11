@@ -366,6 +366,15 @@ export class ToolExecutionContextImpl {
       params.emitTitle,
       params.toolExecutionContext,
     );
+    // The run hangs its first message off this parent: a later miss on it
+    // names the turn parent instead of an unknown id.
+    if (params.initialParentId) {
+      this.dbWriter.runMessages.set(params.initialParentId, {
+        kind: "turn-parent",
+        parentId: null,
+        landed: null,
+      });
+    }
   }
 
   /**

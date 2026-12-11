@@ -86,6 +86,12 @@ export class MessageDbWriter {
   threadGoneWrites = 0;
   /** Message rows this stream wrote successfully (see DbWriterState). */
   landedWrites = 0;
+  /** Rows this run wrote, by id (see DbWriterState). */
+  runMessages: DbWriterState["runMessages"] = new Map();
+  /** 0-based step of the run (see DbWriterState). */
+  stepIndex = 0;
+  /** 1-based provider attempt of the current step (see DbWriterState). */
+  stepAttempt = 1;
   /** Stops the owning stream once its thread row is gone (see DbWriterState). */
   onThreadGone: (() => void) | null = null;
   /** A deduction failed after retry (see DbWriterState). */

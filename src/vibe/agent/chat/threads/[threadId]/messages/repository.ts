@@ -103,6 +103,81 @@ import {
 const STUB_CREATED_AT = new Date(0);
 
 /**
+ * What the AI run knows about the parent it asked for (db-writer
+ * parentWriteEvidence). Turns a "parent not found" row into an explanation:
+ * which writer produced the id, whether that write landed, the step and the
+ * provider attempt of the write that missed it, and the run's own chain above
+ * that parent (used to re-attach on the same branch).
+ */
+export interface ParentWriteEvidence {
+  /** "turn-parent" = the message the run started from; null = an id this
+   *  run never wrote (a stale or foreign id). */
+  parentWrittenThisRun:
+    | "turn-parent"
+    | "assistant"
+    | "placeholder"
+    | "tool"
+    | null;
+  /** true = this run's insert of the parent succeeded; false = it failed;
+   *  null = not written by this run's writer (turn parent, unknown id). */
+  parentLandedThisRun: boolean | null;
+  /** The run's own chain above the parent, nearest first. */
+  runAncestorIds: string[];
+  /** 0-based step of the run that made the write. */
+  stepIndex: number;
+  /** 1-based provider attempt of that step (a retry replaces an attempt). */
+  providerAttempt: number;
+}
+
+/**
+ * Parent for a row whose requested parent is gone. A parent this run wrote
+ * and that vanished was deleted mid-run (only a delete removes a landed row;
+ * the delete re-parents existing children onto the deleted row's parent).
+ * The new row follows the same rule: the nearest still-existing ancestor of
+ * this run's chain. Only without one does it fall back to the thread's last
+ * committed message, which may sit on another branch.
+ */
+async function resolveMissingParent(
+  threadId: string,
+  lastCommittedId: string | null,
+  evidence: ParentWriteEvidence | undefined,
+): Promise<{
+  parentId: string | null;
+  fallback: "run-ancestor" | "last-committed";
+}> {
+  const ancestors = evidence?.runAncestorIds ?? [];
+  if (ancestors.length > 0) {
+    const rows = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, threadId),
+          inArray(chatMessages.id, ancestors),
+        ),
+      );
+    const existing = new Set(rows.map((row) => row.id));
+    const nearest = ancestors.find((id) => existing.has(id));
+    if (nearest) {
+      return { parentId: nearest, fallback: "run-ancestor" };
+    }
+  }
+  return { parentId: lastCommittedId, fallback: "last-committed" };
+}
+
+/** A parent this run wrote, saw land, and now cannot find was deleted. */
+function parentDeletedMidRun(
+  evidence: ParentWriteEvidence | undefined,
+  parentLookup: string,
+): boolean {
+  return (
+    parentLookup === "missing" &&
+    evidence !== undefined &&
+    evidence.parentLandedThisRun === true
+  );
+}
+
+/**
  * Evidence for a "parent not found" fallback - the warning alone (requested vs
  * resolved id) never said WHY the parent was missing. Rare path only.
  *  - parentInOtherThread: the id exists but belongs to another thread (a
@@ -769,6 +844,8 @@ export class MessagesRepository {
     createdAt?: Date;
     writePhase: "first-content" | "placeholder";
     priorLandedWrites: number;
+    /** What the run knows about parentId (see ParentWriteEvidence). */
+    parentEvidence?: ParentWriteEvidence;
   }): Promise<ResponseType<void>> {
     // Verify thread exists before attempting the insert - same race
     // createUserMessage guards against: queued/streamed messages can arrive
@@ -817,28 +894,48 @@ export class MessagesRepository {
         );
         const parentCommitted =
           parentMiss.parentLookup === "committed-after-first-read";
-        const fallbackParentId = parentCommitted
-          ? resolvedParentId
-          : parentMiss.lastCommittedId;
-        params.logger.warn(
-          parentCommitted
-            ? "createTextMessage: parent committed during the write"
-            : "createTextMessage: parent not found, using last committed message",
-          {
-            ...parentMiss,
-            streamFailureEvidence: {
-              ...parentMiss.streamFailureEvidence,
-              writePhase: params.writePhase,
-              priorLandedWrites: params.priorLandedWrites,
-              sequencePresent: params.sequenceId !== null,
-            },
-            requestedParentId: resolvedParentId,
-            resolvedParentId: fallbackParentId,
-            messageId: params.messageId,
-            threadId: params.threadId,
-          },
+        const fallback = parentCommitted
+          ? { parentId: resolvedParentId, fallback: "requested" as const }
+          : await resolveMissingParent(
+              params.threadId,
+              parentMiss.lastCommittedId,
+              params.parentEvidence,
+            );
+        const deletedMidRun = parentDeletedMidRun(
+          params.parentEvidence,
+          parentMiss.parentLookup,
         );
-        resolvedParentId = fallbackParentId;
+        const missMeta = {
+          ...parentMiss,
+          streamFailureEvidence: {
+            ...parentMiss.streamFailureEvidence,
+            writePhase: params.writePhase,
+            priorLandedWrites: params.priorLandedWrites,
+            sequencePresent: params.sequenceId !== null,
+          },
+          parentEvidence: params.parentEvidence
+            ? { ...params.parentEvidence }
+            : null,
+          fallback: fallback.fallback,
+          requestedParentId: resolvedParentId,
+          resolvedParentId: fallback.parentId,
+          messageId: params.messageId,
+          threadId: params.threadId,
+        };
+        if (deletedMidRun) {
+          params.logger.info(
+            OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+            missMeta,
+          );
+        } else {
+          params.logger.warn(
+            parentCommitted
+              ? "createTextMessage: parent committed during the write"
+              : "createTextMessage: parent not found, using last committed message",
+            missMeta,
+          );
+        }
+        resolvedParentId = fallback.parentId;
       }
     }
 
@@ -925,6 +1022,8 @@ export class MessagesRepository {
     skill: string;
     logger: EndpointLogger;
     locale: CountryLanguage;
+    /** What the run knows about parentId (see ParentWriteEvidence). */
+    parentEvidence?: ParentWriteEvidence;
     /**
      * Authoritative creation time. When emitting the message-created SSE, the
      * caller stamps ONE timestamp and passes it here AND into the wire row, so
@@ -990,24 +1089,41 @@ export class MessagesRepository {
         )
         .limit(1);
       if (!parent) {
-        const [lastCommitted] = await db
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(eq(chatMessages.threadId, params.threadId))
-          .orderBy(desc(chatMessages.createdAt))
-          .limit(1);
-        params.logger.warn(
-          "createToolMessage: parent not found, using last committed message",
-          {
-            ...(await describeParentMiss(params.threadId, resolvedParentId)),
-            requestedParentId: resolvedParentId,
-            resolvedParentId: lastCommitted?.id ?? null,
-            messageId: params.messageId,
-            threadId: params.threadId,
-            toolName: params.toolCall.toolName,
-          },
+        const parentMiss = await describeParentMiss(
+          params.threadId,
+          resolvedParentId,
         );
-        resolvedParentId = lastCommitted?.id ?? null;
+        const fallback = await resolveMissingParent(
+          params.threadId,
+          parentMiss.lastCommittedId,
+          params.parentEvidence,
+        );
+        const missMeta = {
+          ...parentMiss,
+          parentEvidence: params.parentEvidence
+            ? { ...params.parentEvidence }
+            : null,
+          fallback: fallback.fallback,
+          requestedParentId: resolvedParentId,
+          resolvedParentId: fallback.parentId,
+          messageId: params.messageId,
+          threadId: params.threadId,
+          toolName: params.toolCall.toolName,
+        };
+        if (
+          parentDeletedMidRun(params.parentEvidence, parentMiss.parentLookup)
+        ) {
+          params.logger.info(
+            OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+            missMeta,
+          );
+        } else {
+          params.logger.warn(
+            "createToolMessage: parent not found, using last committed message",
+            missMeta,
+          );
+        }
+        resolvedParentId = fallback.parentId;
       }
     }
 

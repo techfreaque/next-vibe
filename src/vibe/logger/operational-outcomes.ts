@@ -172,6 +172,10 @@ export const OperationalOutcome = {
     "Referral link form refused a code that is not one of the caller's",
   CHAT_IMPORT_NOTHING_FOUND:
     "Chat import found no ChatGPT or Claude conversations in the upload",
+  CHAT_RUN_PARENT_DELETED:
+    "AI run re-attached its next message after a message it wrote was deleted mid-run",
+  CHAT_MESSAGE_DELETED_DURING_RUN:
+    "Message deleted while an AI run streamed in its thread",
   MODEL_DENIED_TOOL_REFUSED:
     "[RouteExecute] Model asked for a tool the user's settings deny",
   MODEL_UNKNOWN_INSTANCE_REFUSED:

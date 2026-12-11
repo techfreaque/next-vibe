@@ -12,7 +12,12 @@ import type { MessageMetadata } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
-import { type DbWriterState, noteThreadGoneWrite } from "./shared";
+import {
+  type DbWriterState,
+  noteRunMessageWrite,
+  noteThreadGoneWrite,
+  parentWriteEvidence,
+} from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
 /** Emit a single CONTENT_DELTA SSE event. */
@@ -122,6 +127,12 @@ export async function emitMessageCreated(
       createdAt,
       writePhase: "first-content",
       priorLandedWrites: w.landedWrites,
+      parentEvidence: parentWriteEvidence(w, parentId),
+    });
+    noteRunMessageWrite(w, messageId, {
+      kind: "assistant",
+      parentId,
+      landed: result.success,
     });
     if (!result.success) {
       if (
@@ -373,6 +384,12 @@ export async function emitPlaceholderAssistantMessage(
       locale: w.deps.locale,
       writePhase: "placeholder",
       priorLandedWrites: w.landedWrites,
+      parentEvidence: parentWriteEvidence(w, parentId),
+    });
+    noteRunMessageWrite(w, messageId, {
+      kind: "placeholder",
+      parentId,
+      landed: result.success,
     });
     if (!result.success) {
       if (

@@ -1,0 +1,201 @@
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { EmitResult } from "next-vibe/realtime/core/structured-events";
+
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+
+import { chatMessages, type ToolCall } from "../../../../chat/db";
+import { ChatModelId } from "../../../models";
+
+const pg = new PGlite();
+const db = drizzle(pg);
+
+const info = mock<EndpointLogger["info"]>(() => undefined);
+const warn = mock<EndpointLogger["warn"]>(() => undefined);
+const logger: EndpointLogger = {
+  isDebugEnabled: false,
+  error: () => undefined,
+  debug: () => undefined,
+  info,
+  warn,
+  vibe: () => undefined,
+};
+const locale = "en-US";
+const model = ChatModelId.GLM_5_3_UNCENSORED;
+const toolCall: ToolCall = {
+  toolCallId: "parent-miss-fixture",
+  toolName: "example",
+  args: { data: "fixture-argument" },
+};
+
+beforeAll(async () => {
+  const originalDatabase = { ...(await import("next-vibe/database")) };
+  mock.module("next-vibe/database", () => ({ ...originalDatabase, db }));
+  await pg.exec(`
+    CREATE TABLE chat_threads (
+      id uuid PRIMARY KEY, root_folder_id text DEFAULT 'private',
+      streaming_state text DEFAULT 'streaming', streaming_run_id text,
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
+    );
+    CREATE TABLE chat_messages (
+      id uuid PRIMARY KEY,
+      thread_id uuid NOT NULL REFERENCES chat_threads(id) ON DELETE CASCADE,
+      role text NOT NULL,
+      content text, parent_id uuid REFERENCES chat_messages(id) ON DELETE CASCADE,
+      sequence_id uuid, author_id text, author_name text,
+      is_ai boolean DEFAULT false NOT NULL, model text, tone text,
+      error_type text, error_message text, error_code text, metadata jsonb,
+      upvotes int, downvotes int,
+      created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
+      search_vector text, embedding text, embedding_hash text
+    );
+  `);
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+async function newRun(): Promise<{
+  threadId: string;
+  userMessageId: string;
+  ctx: import("../stream").ToolExecutionContextImpl;
+}> {
+  const stream = await import("../stream");
+  const threadId = crypto.randomUUID();
+  const userMessageId = crypto.randomUUID();
+  await pg.query("INSERT INTO chat_threads (id) VALUES ($1)", [threadId]);
+  await pg.query(
+    "INSERT INTO chat_messages (id, thread_id, role) VALUES ($1, $2, 'user')",
+    [userMessageId, threadId],
+  );
+  const ctx = new stream.ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: userMessageId,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: false,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): EmitResult => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  return { threadId, userMessageId, ctx };
+}
+
+it("re-attaches to the run's nearest surviving message after a mid-run delete", async () => {
+  info.mockClear();
+  warn.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun();
+  const writer = ctx.dbWriter;
+  const assistantId = crypto.randomUUID();
+  const firstToolId = crypto.randomUUID();
+  const placeholderId = crypto.randomUUID();
+  const secondToolId = crypto.randomUUID();
+  const common = { threadId, userId: undefined, model, skill: "default" };
+
+  await writer.emitMessageCreated({
+    ...common,
+    messageId: assistantId,
+    content: "answer",
+    parentId: userMessageId,
+    sequenceId: ctx.sequenceId,
+  });
+  await writer.emitToolCall({
+    ...common,
+    toolMessageId: firstToolId,
+    parentId: assistantId,
+    sequenceId: ctx.sequenceId,
+    toolCall,
+  });
+  writer.stepIndex = 1;
+  writer.stepAttempt = 2;
+  await writer.emitPlaceholderAssistantMessage({
+    ...common,
+    messageId: placeholderId,
+    parentId: firstToolId,
+    sequenceId: ctx.sequenceId,
+  });
+  // The user deletes the empty bubble while the run keeps going.
+  await db.delete(chatMessages).where(eq(chatMessages.id, placeholderId));
+
+  await writer.emitToolCall({
+    ...common,
+    toolMessageId: secondToolId,
+    parentId: placeholderId,
+    sequenceId: ctx.sequenceId,
+    toolCall: { ...toolCall, toolCallId: "parent-miss-second" },
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, secondToolId));
+  expect(row?.parentId).toBe(firstToolId);
+  expect(warn).not.toHaveBeenCalled();
+  const outcome = info.mock.calls.find(
+    ([message]) => message === OperationalOutcome.CHAT_RUN_PARENT_DELETED,
+  );
+  expect(outcome?.[1]).toMatchObject({
+    requestedParentId: placeholderId,
+    resolvedParentId: firstToolId,
+    fallback: "run-ancestor",
+    parentEvidence: {
+      parentWrittenThisRun: "placeholder",
+      parentLandedThisRun: true,
+      runAncestorIds: [firstToolId, assistantId, userMessageId],
+      stepIndex: 1,
+      providerAttempt: 2,
+    },
+  });
+});
+
+it("keeps the warning for a parent id the run never wrote", async () => {
+  info.mockClear();
+  warn.mockClear();
+  const { threadId, userMessageId, ctx } = await newRun();
+  const unknownId = crypto.randomUUID();
+  const toolId = crypto.randomUUID();
+
+  await ctx.dbWriter.emitToolCall({
+    threadId,
+    userId: undefined,
+    model,
+    skill: "default",
+    toolMessageId: toolId,
+    parentId: unknownId,
+    sequenceId: ctx.sequenceId,
+    toolCall,
+  });
+
+  const [row] = await db
+    .select({ parentId: chatMessages.parentId })
+    .from(chatMessages)
+    .where(eq(chatMessages.id, toolId));
+  expect(row?.parentId).toBe(userMessageId);
+  expect(warn.mock.calls[0]?.[0]).toBe(
+    "createToolMessage: parent not found, using last committed message",
+  );
+  expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    requestedParentId: unknownId,
+    fallback: "last-committed",
+    parentEvidence: {
+      parentWrittenThisRun: null,
+      parentLandedThisRun: null,
+      runAncestorIds: [],
+      stepIndex: 0,
+      providerAttempt: 1,
+    },
+  });
+});
