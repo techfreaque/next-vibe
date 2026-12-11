@@ -20,7 +20,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { runPeppolRoundTrip } from "@/finance/e-invoice/round-trip";
@@ -185,13 +184,7 @@ export class InvoiceEInvoiceRepository {
       const draft = parsedDraft.success ? parsedDraft.data : {};
       const isCreditNote = invoice.providerInvoiceId.startsWith("CN-");
 
-      const issueDate =
-        snapshot?.issueDate ??
-        (await InvoiceEInvoiceRepository.postingDay(
-          invoice.journalEntryId,
-          invoice.companyId,
-        )) ??
-        isoDay(invoice.createdAt);
+      const issueDate = invoice.invoiceDate;
 
       const seller = snapshot
         ? fromSnapshot(snapshot.issuer)
@@ -387,26 +380,6 @@ export class InvoiceEInvoiceRepository {
     return profileNote ?? null;
   }
 
-  private static async postingDay(
-    journalEntryId: string | null,
-    companyId: string | null,
-  ): Promise<string | null> {
-    if (!journalEntryId || !companyId) {
-      return null;
-    }
-    const [entry] = await db
-      .select({ date: journalEntries.date })
-      .from(journalEntries)
-      .where(
-        and(
-          eq(journalEntries.id, journalEntryId),
-          eq(journalEntries.companyId, companyId),
-        ),
-      )
-      .limit(1);
-    return isoDay(entry?.date);
-  }
-
   private static async liveIssuer(companyId: string | null): Promise<UblParty> {
     if (!companyId) {
       return emptyParty();
@@ -454,8 +427,7 @@ export class InvoiceEInvoiceRepository {
       .select({
         invoiceNumber: paymentInvoices.invoiceNumber,
         metadata: paymentInvoices.metadata,
-        journalEntryId: paymentInvoices.journalEntryId,
-        createdAt: paymentInvoices.createdAt,
+        invoiceDate: paymentInvoices.invoiceDate,
       })
       .from(paymentInvoices)
       .where(and(eq(paymentInvoices.id, originalId), invoiceScope))
@@ -463,13 +435,6 @@ export class InvoiceEInvoiceRepository {
     if (!original?.invoiceNumber) {
       return null;
     }
-    const issueDate =
-      legalSnapshotOf(original.metadata)?.issueDate ??
-      (await InvoiceEInvoiceRepository.postingDay(
-        original.journalEntryId,
-        companyId,
-      )) ??
-      isoDay(original.createdAt);
-    return { number: original.invoiceNumber, issueDate };
+    return { number: original.invoiceNumber, issueDate: original.invoiceDate };
   }
 }

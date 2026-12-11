@@ -287,8 +287,8 @@ export function InvoiceCollectionControls({
                 {reference(invoice)}
               </Span>
             );
-          case "createdAt":
-            return <InvoiceDateCell date={invoice.createdAt} />;
+          case "invoiceDate":
+            return <InvoiceDateCell date={invoice.invoiceDate} />;
           case "dueDate":
             return (
               <InvoiceDateCell
@@ -453,7 +453,7 @@ export function InvoiceListWidget(): JSX.Element {
           label: t("get.response.invoiceSequenceNumber"),
         },
         { id: "customerName", label: t("get.response.customerName") },
-        { id: "createdAt", label: t("get.response.createdAt") },
+        { id: "invoiceDate", label: t("get.response.invoiceDate") },
         { id: "dueDate", label: t("get.response.dueDate") },
         { id: "status", label: t("get.response.status") },
         { id: "amount", label: t("get.response.amount"), numeric: true },
@@ -509,7 +509,7 @@ export function InvoiceListWidget(): JSX.Element {
           cells: {
             invoiceSequenceNumber: referenceCell,
             customerName: row.customerName ?? "-",
-            createdAt: formatDocDate(row.createdAt, locale),
+            invoiceDate: formatDocDate(row.invoiceDate, locale),
             dueDate: dueDateCell,
             status: badges,
             amount: money(row.amount, row.currency),

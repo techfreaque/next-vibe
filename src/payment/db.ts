@@ -21,6 +21,7 @@
  * same rule.
  */
 
+import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
@@ -214,6 +215,14 @@ export const paymentInvoices = pgTable("payment_invoices", {
     .default(InvoiceStatus.DRAFT),
   invoiceUrl: text("invoice_url"),
   invoicePdf: text("invoice_pdf"),
+  /**
+   * Invoice date (Rechnungsdatum) shown on the document, in lists and on the
+   * e-invoice. A sale recorded from a provider payment is dated on the
+   * payment day (company time zone); a manual invoice on the day it is issued.
+   */
+  invoiceDate: date("invoice_date", { mode: "string" })
+    .notNull()
+    .default(sql`CURRENT_DATE`),
   dueDate: timestamp("due_date"),
   paidAt: timestamp("paid_at"),
   callbackToken: text("callback_token").unique(),

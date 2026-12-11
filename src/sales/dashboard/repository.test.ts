@@ -5,7 +5,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { EstimateStatus } from "@/payment/enum";
+import { EstimateStatus, InvoiceStatus } from "@/payment/enum";
 
 import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
 
@@ -28,6 +28,20 @@ beforeAll(async () => {
     create table contact_partners(id uuid,company_id uuid,name text);
     create table sales_orders(id uuid default gen_random_uuid(),company_id uuid,partner_id uuid,order_number text,status text,invoice_status text,currency text,total numeric,confirmed_at timestamp,created_at timestamp default now());
     create table payment_estimates(id uuid default gen_random_uuid(),company_id uuid,partner_id uuid,estimate_number text,status text,customer_name text,currency text,total numeric,created_at timestamp default now());
+    create table users(id uuid primary key,email text,private_name text,public_name text);
+    alter table contact_partners add column user_id uuid;
+    create table payment_invoices(id uuid primary key default gen_random_uuid(),company_id uuid,user_id uuid,partner_id uuid,invoice_number text,invoice_date date,amount numeric,currency text,status text,metadata jsonb);
+    create table payment_transactions(id uuid primary key,user_id uuid,status text,created_at timestamp default now());
+    create table payment_accounting_evidence(id uuid primary key,provider text,merchant_id text,source_kind text,external_id text);
+    create table payment_accounting_postings(id uuid primary key default gen_random_uuid(),company_id uuid,transaction_id uuid,invoice_id uuid,provider text,merchant_id text,source_kind text,external_id text,currency text,gross_minor bigint,source_date timestamp);
+    create table pos_terminals(id uuid primary key,company_id uuid);
+    create table pos_sessions(id uuid primary key,terminal_id uuid);
+    create table pos_orders(id uuid primary key,session_id uuid,customer_id uuid,status text,order_number text,currency text,total numeric,created_at timestamp);
+    create table pos_refunds(id uuid primary key default gen_random_uuid(),order_id uuid,refund_number text,currency text,total numeric,created_at timestamp);
+    insert into payment_invoices(company_id,partner_id,invoice_number,invoice_date,amount,currency,status,metadata) values
+      ('${company}','${partner}','INV-1',current_date,150,'EUR','${InvoiceStatus.PAID}','{}'),
+      ('${company}','${partner}','INV-2',(date_trunc('year',now()) - interval '1 day')::date,40,'EUR','${InvoiceStatus.PAID}','{}'),
+      ('${other}','${partner}','INV-1',current_date,9000,'EUR','${InvoiceStatus.PAID}','{}');
     insert into companies values ('${company}',true,'Mill','PLN'),('${other}',true,'Other','EUR');
     insert into company_members(company_id,user_id,role,is_active) values ('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
     insert into contact_partners values ('${partner}','${company}','Linden');
@@ -47,7 +61,7 @@ beforeAll(async () => {
 });
 afterAll(() => pg.close());
 
-test("counts, monthly sales and the recent list stay within the member's company", async () => {
+test("counts, sales by month and the recent list stay within the member's company", async () => {
   const { SalesDashboardRepository } = await import("./repository");
   const result = await SalesDashboardRepository.getDashboard(
     viewer,
@@ -71,6 +85,16 @@ test("counts, monthly sales and the recent list stay within the member's company
       { currency: "USD", openQuotes: 30, salesThisMonth: 0 },
     ],
   });
+  // Sold this month and the months of the year come from the sales register.
+  // Last year's invoice stays out of this year's months.
+  expect(result.data.salesByMonth).toEqual([
+    {
+      month: new Date().toISOString().slice(0, 7),
+      currency: "EUR",
+      count: 1,
+      total: 150,
+    },
+  ]);
   expect(result.data.recent.map((row) => row.number)).toEqual([
     "EST-1",
     "SO-1",

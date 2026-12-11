@@ -1,6 +1,8 @@
 /**
  * Partner List Repository
  * Company-scoped address book with search, role/status/kind filters and paging.
+ * The company that sells the platform also lists every registered user
+ * account straight from the users table (customers = paid at least once).
  */
 
 import "server-only";
@@ -16,7 +18,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -26,15 +28,32 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 
 import { contactPartners } from "../../db";
-import { PartnerRoleFilter, PartnerStatusFilter } from "../../enum";
+import {
+  PartnerAddressType,
+  PartnerAddressTypeDB,
+  PartnerKind,
+  PartnerKindDB,
+  PartnerRoleFilter,
+  PartnerStatusFilter,
+  PartnerSubscriptionDB,
+} from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import {
+  platformSellerCompanyIds,
+  userPaidSql,
+  userSubscriptionSql,
+} from "../../platform-users";
 import type {
   PartnerListRequestOutput,
   PartnerListResponseOutput,
@@ -48,13 +67,19 @@ const writerRoles = [
 ];
 
 export class PartnerListRepository {
+  /**
+   * A platform admin also sees every registered user account (read from
+   * users) in the company that sells the platform.
+   */
   static async listPartners(
-    userId: string,
+    user: JwtPrivatePayloadType,
     data: PartnerListRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<PartnerListResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
+    const userId = user.id;
+    const platformAdmin = user.roles.includes(UserRole.ADMIN);
     try {
       const memberships = await db
         .select({
@@ -92,70 +117,187 @@ export class PartnerListRepository {
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
-      const where = and(
+      const role = data.role;
+      const partnerWhere = and(
         inArray(contactPartners.companyId, companyIds),
         data.status === PartnerStatusFilter.ACTIVE
           ? eq(contactPartners.isActive, true)
           : data.status === PartnerStatusFilter.ARCHIVED
             ? eq(contactPartners.isActive, false)
             : undefined,
-        data.role === PartnerRoleFilter.CUSTOMER
+        role === PartnerRoleFilter.CUSTOMER
           ? eq(contactPartners.isCustomer, true)
-          : data.role === PartnerRoleFilter.VENDOR
+          : role === PartnerRoleFilter.VENDOR
             ? eq(contactPartners.isVendor, true)
-            : undefined,
+            : role === PartnerRoleFilter.USER
+              ? sql`false`
+              : undefined,
         data.kind ? eq(contactPartners.kind, data.kind) : undefined,
         data.topLevelOnly ? isNull(contactPartners.parentId) : undefined,
-        pattern
-          ? or(
-              ilike(contactPartners.name, pattern),
-              ilike(contactPartners.code, pattern),
-              ilike(contactPartners.email, pattern),
-              ilike(contactPartners.vatNumber, pattern),
-              ilike(contactPartners.city, pattern),
-              ilike(parent.name, pattern),
-            )
+        data.subscription
+          ? sql`${userSubscriptionSql(contactPartners.userId)} = ${data.subscription}`
           : undefined,
       );
+      const partnerRows = db
+        .select({
+          id: sql<string>`${contactPartners.id}`.as("row_id"),
+          companyId: sql<string>`${contactPartners.companyId}`.as(
+            "row_company_id",
+          ),
+          partnerId: sql<string | null>`${contactPartners.id}`.as(
+            "row_partner_id",
+          ),
+          userId: sql<string | null>`${contactPartners.userId}`.as(
+            "row_user_id",
+          ),
+          subscription: sql<
+            string | null
+          >`${userSubscriptionSql(contactPartners.userId)}`.as(
+            "row_subscription",
+          ),
+          name: sql<string>`${contactPartners.name}`.as("row_name"),
+          parentId: sql<string | null>`${contactPartners.parentId}`.as(
+            "row_parent_id",
+          ),
+          parentName: sql<string | null>`${parent.name}`.as("row_parent_name"),
+          kind: sql<string>`${contactPartners.kind}`.as("row_kind"),
+          addressType: sql<string>`${contactPartners.addressType}`.as(
+            "row_address_type",
+          ),
+          code: sql<string | null>`${contactPartners.code}`.as("row_code"),
+          email: sql<string | null>`${contactPartners.email}`.as("row_email"),
+          phone: sql<string | null>`${contactPartners.phone}`.as("row_phone"),
+          city: sql<string | null>`${contactPartners.city}`.as("row_city"),
+          country: sql<string | null>`${contactPartners.country}`.as(
+            "row_country",
+          ),
+          vatNumber: sql<string | null>`${contactPartners.vatNumber}`.as(
+            "row_vat_number",
+          ),
+          isCustomer: sql<boolean>`${contactPartners.isCustomer}`.as(
+            "row_is_customer",
+          ),
+          isVendor: sql<boolean>`${contactPartners.isVendor}`.as(
+            "row_is_vendor",
+          ),
+          isActive: sql<boolean>`${contactPartners.isActive}`.as(
+            "row_is_active",
+          ),
+          customerPaymentTermsDays: sql<
+            number | null
+          >`${contactPartners.customerPaymentTermsDays}`.as("row_terms_days"),
+          tags: sql<string[] | null>`${contactPartners.tags}`.as("row_tags"),
+          createdAt: sql<string>`${contactPartners.createdAt}::text`.as(
+            "row_created_at",
+          ),
+        })
+        .from(contactPartners)
+        .leftJoin(parent, eq(parent.id, contactPartners.parentId))
+        .where(partnerWhere);
+
+      // Registered accounts are contacts of the company that sells the
+      // platform; only platform admins see them. A user with a contact
+      // record (paying customer) shows once, as that record.
+      const [userCompanyId] = platformAdmin
+        ? await platformSellerCompanyIds(db, companyIds)
+        : [];
+      const paid = userPaidSql(users.id);
+      const userRows = db
+        .select({
+          id: sql<string>`${users.id}`.as("row_id"),
+          companyId: sql<string>`${userCompanyId ?? null}::uuid`.as(
+            "row_company_id",
+          ),
+          partnerId: sql<string | null>`null::uuid`.as("row_partner_id"),
+          userId: sql<string | null>`${users.id}`.as("row_user_id"),
+          subscription: sql<string | null>`${userSubscriptionSql(users.id)}`.as(
+            "row_subscription",
+          ),
+          name: sql<string>`coalesce(nullif(btrim(${users.privateName}), ''), nullif(btrim(${users.publicName}), ''), ${users.email})`.as(
+            "row_name",
+          ),
+          parentId: sql<string | null>`null::uuid`.as("row_parent_id"),
+          parentName: sql<string | null>`null::text`.as("row_parent_name"),
+          kind: sql<string>`${PartnerKind.PERSON}::text`.as("row_kind"),
+          addressType: sql<string>`${PartnerAddressType.CONTACT}::text`.as(
+            "row_address_type",
+          ),
+          code: sql<string | null>`null::text`.as("row_code"),
+          email: sql<string | null>`${users.email}`.as("row_email"),
+          phone: sql<string | null>`null::text`.as("row_phone"),
+          city: sql<string | null>`null::text`.as("row_city"),
+          country: sql<string | null>`null::text`.as("row_country"),
+          vatNumber: sql<string | null>`null::text`.as("row_vat_number"),
+          isCustomer: sql<boolean>`${paid}`.as("row_is_customer"),
+          isVendor: sql<boolean>`false`.as("row_is_vendor"),
+          isActive:
+            sql<boolean>`(${users.isActive} and not ${users.isBanned})`.as(
+              "row_is_active",
+            ),
+          customerPaymentTermsDays: sql<number | null>`null::integer`.as(
+            "row_terms_days",
+          ),
+          tags: sql<string[] | null>`'[]'::jsonb`.as("row_tags"),
+          createdAt: sql<string>`${users.createdAt}::text`.as("row_created_at"),
+        })
+        .from(users)
+        .where(
+          and(
+            userCompanyId ? undefined : sql`false`,
+            sql`not exists (
+              select 1 from ${contactPartners}
+              where ${contactPartners.companyId} = ${userCompanyId ?? null}::uuid
+                and ${contactPartners.userId} = ${users.id}
+            )`,
+            data.status === PartnerStatusFilter.ACTIVE
+              ? sql`(${users.isActive} and not ${users.isBanned})`
+              : data.status === PartnerStatusFilter.ARCHIVED
+                ? sql`not (${users.isActive} and not ${users.isBanned})`
+                : undefined,
+            role === PartnerRoleFilter.CUSTOMER
+              ? paid
+              : role === PartnerRoleFilter.USER
+                ? sql`not ${paid}`
+                : role === PartnerRoleFilter.VENDOR
+                  ? sql`false`
+                  : undefined,
+            data.kind && data.kind !== PartnerKind.PERSON
+              ? sql`false`
+              : undefined,
+            data.subscription
+              ? sql`${userSubscriptionSql(users.id)} = ${data.subscription}`
+              : undefined,
+          ),
+        );
+
+      const rowsUnion = unionAll(partnerRows, userRows).as("contact_rows");
+      const where = pattern
+        ? or(
+            ilike(rowsUnion.name, pattern),
+            ilike(rowsUnion.code, pattern),
+            ilike(rowsUnion.email, pattern),
+            ilike(rowsUnion.vatNumber, pattern),
+            ilike(rowsUnion.city, pattern),
+            ilike(rowsUnion.parentName, pattern),
+          )
+        : undefined;
 
       const [totalRow] = await db
         .select({ value: count() })
-        .from(contactPartners)
-        .leftJoin(parent, eq(parent.id, contactPartners.parentId))
+        .from(rowsUnion)
         .where(where);
       const total = totalRow?.value ?? 0;
       const pagination = documentPage(total, data.page, data.pageSize);
       const rows = await db
-        .select({
-          id: contactPartners.id,
-          companyId: contactPartners.companyId,
-          name: contactPartners.name,
-          parentId: contactPartners.parentId,
-          parentName: parent.name,
-          kind: contactPartners.kind,
-          addressType: contactPartners.addressType,
-          code: contactPartners.code,
-          email: contactPartners.email,
-          phone: contactPartners.phone,
-          city: contactPartners.city,
-          country: contactPartners.country,
-          vatNumber: contactPartners.vatNumber,
-          isCustomer: contactPartners.isCustomer,
-          isVendor: contactPartners.isVendor,
-          isActive: contactPartners.isActive,
-          customerPaymentTermsDays: contactPartners.customerPaymentTermsDays,
-          tags: contactPartners.tags,
-          createdAt: contactPartners.createdAt,
-        })
-        .from(contactPartners)
-        .leftJoin(parent, eq(parent.id, contactPartners.parentId))
+        .select()
+        .from(rowsUnion)
         .where(where)
         // Companies first by name, their people and addresses right after.
         .orderBy(
-          asc(sql`lower(coalesce(${parent.name}, ${contactPartners.name}))`),
-          sql`${contactPartners.parentId} nulls first`,
-          asc(contactPartners.name),
-          asc(contactPartners.id),
+          asc(sql`lower(coalesce(${rowsUnion.parentName}, ${rowsUnion.name}))`),
+          sql`${rowsUnion.parentId} nulls first`,
+          asc(rowsUnion.name),
+          asc(rowsUnion.id),
         )
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
@@ -171,11 +313,43 @@ export class PartnerListRepository {
         ...pagination,
         selectedCompanyId,
         canCreate: selectedRole
-          ? writerRoles.some((role) => role === selectedRole)
+          ? writerRoles.some((writer) => writer === selectedRole)
           : memberships.some((row) =>
-              writerRoles.some((role) => role === row.role),
+              writerRoles.some((writer) => writer === row.role),
             ),
-        partners: rows,
+        partners: rows.map((row) => ({
+          id: row.id,
+          companyId: row.companyId,
+          partnerId: row.partnerId,
+          userId: row.userId,
+          subscription:
+            PartnerSubscriptionDB.find((value) => value === row.subscription) ??
+            null,
+          name: row.name,
+          parentId: row.parentId,
+          parentName: row.parentName,
+          kind:
+            PartnerKindDB.find((value) => value === row.kind) ??
+            PartnerKind.PERSON,
+          addressType:
+            PartnerAddressTypeDB.find((value) => value === row.addressType) ??
+            PartnerAddressType.CONTACT,
+          code: row.code,
+          email: row.email,
+          phone: row.phone,
+          city: row.city,
+          country: row.country,
+          vatNumber: row.vatNumber,
+          isCustomer: row.isCustomer,
+          isVendor: row.isVendor,
+          isActive: row.isActive,
+          customerPaymentTermsDays:
+            row.customerPaymentTermsDays === null
+              ? null
+              : Number(row.customerPaymentTermsDays),
+          tags: z.array(z.string()).catch([]).parse(row.tags),
+          createdAt: new Date(row.createdAt),
+        })),
       });
     } catch (error) {
       logger.error("Failed to list contact partners", parseError(error));

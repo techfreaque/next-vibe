@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       currency: "करेंसी",
       status: "स्थिति",
       amount: "रकम",
+      invoiceDate: "इनवॉइस तिथि",
       dueDate: "देय तारीख़",
       paidAt: "चुकाने की तारीख़",
       notes: "नोट्स",

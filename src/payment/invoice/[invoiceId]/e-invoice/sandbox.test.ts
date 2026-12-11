@@ -36,7 +36,10 @@ import { SandboxStatus } from "./enum";
 
 const pg = new PGlite();
 const db = drizzle(pg);
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 
 const companyId = randomUUID();
 const otherCompanyId = randomUUID();
@@ -125,8 +128,8 @@ beforeAll(async () => {
       created_at timestamp default now(), updated_at timestamp default now()
     );
     create table company_members(company_id uuid, user_id uuid, role text, is_active boolean);
-    create table payment_invoices(id uuid primary key, user_id uuid, company_id uuid, provider_invoice_id text, invoice_number text, invoice_sequence_number int, amount numeric, currency text, status text, invoice_url text, invoice_pdf text, due_date timestamp, paid_at timestamp, callback_token text, notes text, journal_entry_id uuid, metadata jsonb, created_at timestamp default now(), updated_at timestamp default now());
-    create table payment_invoice_lines(id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
+    create table payment_invoices(id uuid primary key, user_id uuid, company_id uuid, provider_invoice_id text, invoice_number text, invoice_sequence_number int, amount numeric, currency text, status text, invoice_url text, invoice_pdf text, invoice_date date not null default current_date, due_date timestamp, paid_at timestamp, callback_token text, notes text, journal_entry_id uuid, partner_id uuid, payment_terms_id uuid, metadata jsonb, created_at timestamp default now(), updated_at timestamp default now());
+    create table payment_invoice_lines(id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, revenue_account_id uuid, dimension_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
     create table company_payment_settings(company_id uuid primary key, bank_account_holder text, bank_iban text, bank_bic text, stripe_enabled boolean default false, stripe_account_label text, stripe_clearing_account_id uuid, auto_book_stripe_payments boolean default true, recurring_invoices_enabled boolean default false, updated_by_user_id uuid, updated_at timestamp default now());
   `);
   await pg.query(
@@ -166,6 +169,7 @@ beforeAll(async () => {
     status: InvoiceStatus.OPEN,
     amount: "123.00",
     currency: "EUR",
+    invoiceDate: legal.issueDate,
     dueDate: new Date("2026-12-10"),
     metadata: { legal },
   } satisfies Partial<typeof paymentInvoices.$inferInsert>;
@@ -387,13 +391,14 @@ async function addExportFixture(
     currency: "EUR",
     dueDate: new Date("2026-12-10"),
     createdAt: new Date("2026-11-01"),
+    invoiceDate: "2026-11-01",
     metadata: { legal },
     ...override,
   });
   return id;
 }
 
-test("legacy export uses a saved buyer name and resolves a linked journal only within the invoice company", async () => {
+test("legacy export uses a saved buyer name, the stored invoice date and no foreign party data", async () => {
   const fixture = {
     metadata: {
       customerId: outsideBuyerId,
@@ -407,6 +412,7 @@ test("legacy export uses a saved buyer name and resolves a linked journal only w
   const ownLink = await addExportFixture({
     ...fixture,
     journalEntryId: companyJournalId,
+    invoiceDate: "2026-10-10",
   });
   const original = await getEInvoice(memberId, foreignLink);
   const own = await getEInvoice(memberId, ownLink);

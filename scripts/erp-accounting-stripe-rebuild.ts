@@ -12,7 +12,13 @@
  *   become VOID: paid ones point at their numbered invoice (supersededBy),
  *   abandoned ones are closed.
  *
- * Both preview without writing and print a digest; the apply run needs the
+ * --redate-invoices: every provider payment gets exactly one invoice dated
+ *   on the payment day (Whop sales/refunds get theirs), Stripe subscription
+ *   records carry Stripe's number, our range is renumbered in invoice-date
+ *   order (payment/accounting/invoice-redate.ts). Prints the old -> new
+ *   mapping; keep the preview output with the pre-run backup.
+ *
+ * All preview without writing and print a digest; the apply run needs the
  * same digest and the verified pre-write backup from the wrapper.
  */
 
@@ -26,6 +32,10 @@ import {
   applyInvoiceAnnotations,
   planInvoiceAnnotations,
 } from "@/payment/accounting/invoice-annotations";
+import {
+  applyInvoiceRedate,
+  planInvoiceRedate,
+} from "@/payment/accounting/invoice-redate";
 import {
   applyCheckoutDraftCleanup,
   planCheckoutDraftCleanup,
@@ -218,4 +228,77 @@ export async function annotateInvoices(
   );
   print({ applied: { changed } });
   return changed === plan.length ? 0 : 1;
+}
+
+export async function redateInvoices(
+  companyId: string,
+  fromDay: string,
+  throughDay: string,
+  approvedDigest: string | undefined,
+): Promise<number> {
+  const { from, until } = window(fromDay, throughDay);
+  const plan = await planInvoiceRedate(db, companyId, from, until);
+  if (!plan) {
+    process.stderr.write("Unknown company.\n");
+    return 2;
+  }
+  const before: Record<string, number> = {};
+  const after: Record<string, number> = {};
+  for (const doc of plan.documents) {
+    const range = doc.kind === "providerIssued" ? "stripe" : "own";
+    if (doc.oldDate) {
+      const key = `${doc.oldDate.slice(0, 7)}/${range}`;
+      before[key] = (before[key] ?? 0) + 1;
+    }
+    const key = `${doc.newDate.slice(0, 7)}/${range}`;
+    after[key] = (after[key] ?? 0) + 1;
+  }
+  const newByMonth: Record<string, number> = {};
+  for (const doc of plan.newDocuments) {
+    const key = `${doc.sourceDate.slice(0, 7)}/whop-${doc.sourceKind}`;
+    newByMonth[key] = (newByMonth[key] ?? 0) + 1;
+  }
+  const digest = createHash("sha256")
+    .update(JSON.stringify([companyId, fromDay, throughDay, plan]))
+    .digest("hex");
+  print({
+    mode: "redate-invoices",
+    companyId,
+    fromDay,
+    throughDay,
+    digest,
+    documents: plan.documents.length,
+    newDocuments: plan.newDocuments.length,
+    blocked: plan.blocked,
+    invoiceDatesBefore: Object.fromEntries(Object.entries(before).toSorted()),
+    invoiceDatesAfter: Object.fromEntries(Object.entries(after).toSorted()),
+    newDocumentsByMonth: Object.fromEntries(
+      Object.entries(newByMonth).toSorted(),
+    ),
+    mapping: plan.documents.map(
+      (doc) =>
+        `${doc.oldNumber ?? "(new)"} ${doc.oldDate ?? "-"} -> ${doc.newNumber} ${doc.newDate}${
+          doc.key.startsWith("evidence:") ? ` ${doc.key}` : ""
+        }`,
+    ),
+  });
+  if (plan.blocked.length > 0) {
+    return approvedDigest ? 2 : 0;
+  }
+  const go = await approved(companyId, digest, approvedDigest);
+  if (go === undefined) {
+    return 0;
+  }
+  if (!go) {
+    return 2;
+  }
+  const result = await db.transaction(async (tx) => {
+    const applied = await applyInvoiceRedate(tx, plan, defaultLocale);
+    if (applied.issued !== plan.newDocuments.length) {
+      tx.rollback();
+    }
+    return applied;
+  });
+  print({ applied: result });
+  return 0;
 }

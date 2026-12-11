@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       toInvoiceCount: "बिल बनाना बाकी",
       confirmedThisMonthCount: "इस महीने के ऑर्डर",
       moneyByCurrency: "मुद्रा के हिसाब से रकम",
+      salesByMonth: "इस साल महीने के हिसाब से बिक्री",
       recent: "नए ऑर्डर और कोटेशन",
     },
     widget: {
@@ -47,6 +48,11 @@ export const translations: typeof enTranslations = {
       newOrder: "नया ऑर्डर",
       allOrders: "सभी ऑर्डर",
       allQuotes: "सभी कोटेशन",
+      salesByMonth: "महीने के हिसाब से बिक्री (इस साल)",
+      noSalesThisYear: "इस साल अभी तक कोई बिक्री नहीं।",
+      colMonth: "महीना",
+      colSales: "बिक्री",
+      allSales: "सारी बिक्री",
     },
     errors: {
       validation: {

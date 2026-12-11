@@ -223,7 +223,8 @@ export const translations = {
     },
     isFolded: {
       label: "Collapsed column",
-      description: "Show this stage as a narrow, collapsed column on the board.",
+      description:
+        "Show this stage as a narrow, collapsed column on the board.",
     },
     stageIds: {
       label: "Stage order",
@@ -280,6 +281,7 @@ export const translations = {
     },
   },
   response: {
+    platform: "Website customers",
     id: "ID",
     canWrite: "Can edit",
     total: "Total",
@@ -595,6 +597,14 @@ export const translations = {
       description: "Figures are computed from your opportunities.",
     },
     widget: {
+      platformTitle: "Website customers",
+      platformHint:
+        "Counted from real payments: every account that opened a checkout, paid for the first time or gave up in the period.",
+      platformStarted: "Checkouts started",
+      platformNewCustomers: "New paying customers",
+      platformOpen: "Waiting for payment",
+      platformAbandoned: "Abandoned checkouts",
+      platformRevenue: "Website sales",
       openPipeline: "Open pipeline",
       closed: "Closed in the period",
       noOwner: "Unassigned",

@@ -281,6 +281,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Zákazníci z webu",
     id: "ID",
     canWrite: "Môže upravovať",
     total: "Spolu",
@@ -597,6 +598,14 @@ export const translations: typeof enTranslations = {
       description: "Čísla sú vypočítané z vašich príležitostí.",
     },
     widget: {
+      platformTitle: "Zákazníci z webu",
+      platformHint:
+        "Spočítané zo skutočných platieb: každý účet, ktorý v období začal platbu, prvýkrát zaplatil alebo ju vzdal.",
+      platformStarted: "Začaté platby",
+      platformNewCustomers: "Noví platiaci zákazníci",
+      platformOpen: "Čaká na platbu",
+      platformAbandoned: "Opustené platby",
+      platformRevenue: "Predaj cez web",
       openPipeline: "Otvorený lievik",
       closed: "Uzavreté v období",
       noOwner: "Nepridelené",

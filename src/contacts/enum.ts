@@ -47,6 +47,19 @@ export const {
   ALL: "enums.partnerRoleFilter.all",
   CUSTOMER: "enums.partnerRoleFilter.customer",
   VENDOR: "enums.partnerRoleFilter.vendor",
+  /** Registered platform users who never paid (no partner row). */
+  USER: "enums.partnerRoleFilter.user",
+});
+
+/** Current subscription of the user account behind a contact. */
+export const {
+  enum: PartnerSubscription,
+  options: PartnerSubscriptionOptions,
+  Value: PartnerSubscriptionValue,
+} = createEnumOptions(scopedTranslation, {
+  ACTIVE: "enums.partnerSubscription.active",
+  CANCELED: "enums.partnerSubscription.canceled",
+  NONE: "enums.partnerSubscription.none",
 });
 
 /** Partner list filter: active or archived contacts. */
@@ -64,6 +77,12 @@ export const PartnerRoleFilterDB = [
   PartnerRoleFilter.ALL,
   PartnerRoleFilter.CUSTOMER,
   PartnerRoleFilter.VENDOR,
+  PartnerRoleFilter.USER,
+] as const;
+export const PartnerSubscriptionDB = [
+  PartnerSubscription.ACTIVE,
+  PartnerSubscription.CANCELED,
+  PartnerSubscription.NONE,
 ] as const;
 export const PartnerStatusFilterDB = [
   PartnerStatusFilter.ACTIVE,

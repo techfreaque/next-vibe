@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       toInvoiceCount: "Perlu ditagih",
       confirmedThisMonthCount: "Pesanan bulan ini",
       moneyByCurrency: "Jumlah per mata uang",
+      salesByMonth: "Penjualan per bulan tahun ini",
       recent: "Pesanan dan penawaran terbaru",
     },
     widget: {
@@ -48,6 +49,11 @@ export const translations: typeof enTranslations = {
       newOrder: "Pesanan baru",
       allOrders: "Semua pesanan",
       allQuotes: "Semua penawaran",
+      salesByMonth: "Penjualan per bulan (tahun ini)",
+      noSalesThisYear: "Belum ada penjualan tahun ini.",
+      colMonth: "Bulan",
+      colSales: "Penjualan",
+      allSales: "Semua penjualan",
     },
     errors: {
       validation: {

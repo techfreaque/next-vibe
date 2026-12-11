@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       toInvoiceCount: "Para faturar",
       confirmedThisMonthCount: "Pedidos neste mês",
       moneyByCurrency: "Valores por moeda",
+      salesByMonth: "Vendas por mês neste ano",
       recent: "Últimos pedidos e orçamentos",
     },
     widget: {
@@ -48,6 +49,11 @@ export const translations: typeof enTranslations = {
       newOrder: "Novo pedido",
       allOrders: "Todos os pedidos",
       allQuotes: "Todos os orçamentos",
+      salesByMonth: "Vendas por mês (este ano)",
+      noSalesThisYear: "Nenhuma venda registrada neste ano.",
+      colMonth: "Mês",
+      colSales: "Vendas",
+      allSales: "Todas as vendas",
     },
     errors: {
       validation: {

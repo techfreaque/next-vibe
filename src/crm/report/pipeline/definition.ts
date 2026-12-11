@@ -2,7 +2,9 @@
  * CRM Pipeline Analysis
  * GET: open pipeline per stage (count, expected and weighted revenue), deals
  * won and lost in a period with win rate and average days to win, and the
- * same per salesperson. Amounts are split per currency, never mixed.
+ * same per salesperson. Amounts are split per currency, never mixed. The
+ * company that sells the platform also gets its website customer funnel,
+ * read from the payments themselves.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -151,6 +153,19 @@ const { GET } = createEndpoint({
         label: "response.wonRevenue" as const,
         schema: amountsSchema,
       }),
+      platform: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.platform" as const,
+        schema: z
+          .object({
+            checkoutsStarted: z.number().int(),
+            newCustomers: z.number().int(),
+            openCheckouts: z.number().int(),
+            abandonedCheckouts: z.number().int(),
+            websiteRevenue: amountsSchema,
+          })
+          .nullable(),
+      }),
       byStage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.byStage" as const,
@@ -213,6 +228,7 @@ const { GET } = createEndpoint({
         winRate: 50,
         avgDaysToWin: 12.5,
         wonRevenue: [{ currency: "EUR", amount: 4800 }],
+        platform: null,
         byStage: [
           {
             stageId: CRM_EXAMPLE_IDS.stage,

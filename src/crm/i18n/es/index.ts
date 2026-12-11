@@ -289,6 +289,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Clientes de la web",
     id: "ID",
     canWrite: "Puede editar",
     total: "Total",
@@ -604,6 +605,14 @@ export const translations: typeof enTranslations = {
       description: "Las cifras se calculan a partir de sus oportunidades.",
     },
     widget: {
+      platformTitle: "Clientes de la web",
+      platformHint:
+        "Contado a partir de pagos reales: cada cuenta que en el periodo inició un pago, pagó por primera vez o lo abandonó.",
+      platformStarted: "Pagos iniciados",
+      platformNewCustomers: "Nuevos clientes de pago",
+      platformOpen: "Pago pendiente",
+      platformAbandoned: "Pagos abandonados",
+      platformRevenue: "Ventas de la web",
       openPipeline: "Embudo abierto",
       closed: "Cerradas en el periodo",
       noOwner: "Sin asignar",

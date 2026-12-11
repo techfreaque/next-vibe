@@ -8,6 +8,7 @@ import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { SALES_ORDERS_ALIAS } from "@/sales/order/list/constants";
+import { SALES_REGISTER_ALIAS } from "@/sales/sale/list/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
@@ -52,13 +53,35 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "trending-up",
   order: 3,
-  appHome: ["sales-dashboard", "sales-orders"],
+  appHome: ["sales-dashboard", SALES_REGISTER_ALIAS, "sales-orders"],
   launcher: { group: "customers", order: 1 },
   createActions: ["sales-order-create"],
   landing: {
-    destinations: [SALES_ORDERS_ALIAS, "payment-invoice-list"],
+    destinations: [
+      SALES_REGISTER_ALIAS,
+      SALES_ORDERS_ALIAS,
+      "payment-invoice-list",
+    ],
     actions: ["sales-order-create"],
     destinationDescriptions: {
+      [SALES_REGISTER_ALIAS]: {
+        "en-US": "Every sale and refund: website, invoices and shop counter.",
+        "en-GLOBAL":
+          "Every sale and refund: website, invoices and shop counter.",
+        "de-DE":
+          "Jeder Verkauf und jede Erstattung: Website, Rechnungen, Ladenkasse.",
+        "pl-PL":
+          "Każda sprzedaż i każdy zwrot: strona, faktury i kasa w sklepie.",
+        "fr-FR":
+          "Chaque vente et chaque remboursement : site, factures et caisse.",
+        "it-IT": "Ogni vendita e ogni rimborso: sito, fatture e cassa.",
+        "es-ES": "Cada venta y cada reembolso: web, facturas y caja de tienda.",
+        "sk-SK": "Každý predaj a vrátenie peňazí: web, faktúry a pokladnica.",
+        "hi-IN": "हर बिक्री और रिफंड: वेबसाइट, इनवॉइस और दुकान का काउंटर।",
+        "pt-BR": "Cada venda e reembolso: site, faturas e caixa da loja.",
+        "id-ID":
+          "Setiap penjualan dan pengembalian dana: situs, faktur, dan kasir toko.",
+      },
       [SALES_ORDERS_ALIAS]: {
         "en-US": "Orders by customer, delivery and invoicing status.",
         "en-GLOBAL": "Orders by customer, delivery and invoicing status.",
@@ -105,6 +128,21 @@ export const category: CategoryDefinition = {
       order: 0,
       label: appMenuWords.orders,
       items: [
+        {
+          alias: SALES_REGISTER_ALIAS,
+          label: menuLabel({
+            en: "All sales",
+            de: "Alle Verkäufe",
+            pl: "Cała sprzedaż",
+            fr: "Toutes les ventes",
+            it: "Tutte le vendite",
+            es: "Todas las ventas",
+            sk: "Všetky predaje",
+            hi: "सारी बिक्री",
+            pt: "Todas as vendas",
+            id: "Semua penjualan",
+          }),
+        },
         {
           alias: "payment-estimate-list",
           label: menuLabel({

@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       currency: "Mata uang",
       status: "Status",
       amount: "Jumlah",
+      invoiceDate: "Tanggal faktur",
       dueDate: "Tanggal jatuh tempo",
       paidAt: "Waktu pembayaran",
       notes: "Catatan",

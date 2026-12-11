@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
       currency: "Währung",
       status: "Status",
       amount: "Betrag",
+      invoiceDate: "Rechnungsdatum",
       dueDate: "Fälligkeitsdatum",
       notes: "Hinweise",
       lineCount: "Anzahl Positionen",

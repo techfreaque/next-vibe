@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
       all: "Odberatelia a dodávatelia",
       customer: "Odberatelia",
       vendor: "Dodávatelia",
+      user: "Používatelia (nikdy neplatili)",
+    },
+    partnerSubscription: {
+      active: "Predplatené",
+      canceled: "Zrušené",
+      none: "Bez predplatného",
     },
     partnerStatusFilter: {
       active: "Aktívne",
@@ -211,6 +217,10 @@ export const translations: typeof enTranslations = {
       description: "Názov, číslo partnera, e-mail alebo IČ DPH.",
       placeholder: "Hľadať v adresári",
     },
+    subscription: {
+      label: "Predplatné",
+      description: "Aktuálne predplatné používateľského účtu.",
+    },
     role: {
       label: "Odberatelia alebo dodávatelia",
       description: "Zobrazí odberateľov, dodávateľov alebo oboch.",
@@ -233,6 +243,10 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    subscription: "Predplatné",
+    source: "Záznam",
+    partnerId: "Záznam kontaktu",
+    userId: "Používateľský účet",
     id: "ID kontaktu",
     displayName: "Kontakt",
     parentName: "Firma",
@@ -386,6 +400,7 @@ export const translations: typeof enTranslations = {
     sectionNotes: "Poznámky",
     customerBadge: "Odberateľ",
     vendorBadge: "Dodávateľ",
+    userBadge: "Používateľ",
     archivedBadge: "Archivovaný",
     activeBadge: "Aktívny",
     colName: "Názov",

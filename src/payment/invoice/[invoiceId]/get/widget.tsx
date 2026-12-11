@@ -431,6 +431,11 @@ export function InvoiceGetWidget({
                 label: t("get.response.createdAt"),
                 date: formatDocDate(data.createdAt, locale),
               },
+              {
+                id: "invoiceDate",
+                label: t("get.response.invoiceDate"),
+                date: formatDocDate(data.invoiceDate, locale),
+              },
               ...(data.paidAt
                 ? [
                     {

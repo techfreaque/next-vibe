@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
       all: "Clientes e fornecedores",
       customer: "Clientes",
       vendor: "Fornecedores",
+      user: "Usuários (nunca pagaram)",
+    },
+    partnerSubscription: {
+      active: "Assinante",
+      canceled: "Cancelada",
+      none: "Sem assinatura",
     },
     partnerStatusFilter: {
       active: "Ativos",
@@ -215,6 +221,10 @@ export const translations: typeof enTranslations = {
       description: "Nome, código, e-mail ou número de IVA.",
       placeholder: "Buscar contatos",
     },
+    subscription: {
+      label: "Assinatura",
+      description: "Assinatura atual da conta de usuário.",
+    },
     role: {
       label: "Clientes ou fornecedores",
       description: "Mostra clientes, fornecedores ou os dois.",
@@ -238,6 +248,10 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    subscription: "Assinatura",
+    source: "Registro",
+    partnerId: "Ficha do contato",
+    userId: "Conta de usuário",
     id: "ID do contato",
     displayName: "Contato",
     parentName: "Empresa",
@@ -391,6 +405,7 @@ export const translations: typeof enTranslations = {
     sectionNotes: "Observações",
     customerBadge: "Cliente",
     vendorBadge: "Fornecedor",
+    userBadge: "Usuário",
     archivedBadge: "Arquivado",
     activeBadge: "Ativo",
     colName: "Nome",

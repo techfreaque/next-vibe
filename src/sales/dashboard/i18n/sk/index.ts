@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       toInvoiceCount: "Na fakturáciu",
       confirmedThisMonthCount: "Objednávky tento mesiac",
       moneyByCurrency: "Sumy podľa meny",
+      salesByMonth: "Predaje podľa mesiacov tento rok",
       recent: "Najnovšie objednávky a ponuky",
     },
     widget: {
@@ -48,6 +49,11 @@ export const translations: typeof enTranslations = {
       newOrder: "Nová objednávka",
       allOrders: "Všetky objednávky",
       allQuotes: "Všetky ponuky",
+      salesByMonth: "Predaje podľa mesiacov (tento rok)",
+      noSalesThisYear: "Tento rok zatiaľ nie sú žiadne predaje.",
+      colMonth: "Mesiac",
+      colSales: "Predaje",
+      allSales: "Všetky predaje",
     },
     errors: {
       validation: {

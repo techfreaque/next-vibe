@@ -166,7 +166,8 @@ export class InvoicePublicViewRepository {
         amount: invoice.amount,
         dueDate: invoice.dueDate ?? null,
         notes: stillValid ? (invoice.notes ?? null) : null,
-        createdAt: invoice.createdAt,
+        // Shown as the issue date: the invoice date, not the record time.
+        createdAt: new Date(`${invoice.invoiceDate}T00:00:00.000Z`),
         companyName,
         companyEmail,
         paymentUrl,

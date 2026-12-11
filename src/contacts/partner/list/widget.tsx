@@ -27,6 +27,7 @@ import {
   type PartnerRoleFilterValue,
   PartnerStatusFilter,
   type PartnerStatusFilterValue,
+  PartnerSubscription,
 } from "../../enum";
 import type definition from "./definition";
 import type { PartnerListResponseOutput } from "./definition";
@@ -37,6 +38,7 @@ const ROLES: readonly (typeof PartnerRoleFilterValue)[] = [
   PartnerRoleFilter.ALL,
   PartnerRoleFilter.CUSTOMER,
   PartnerRoleFilter.VENDOR,
+  PartnerRoleFilter.USER,
 ];
 const STATUSES: readonly (typeof PartnerStatusFilterValue)[] = [
   PartnerStatusFilter.ACTIVE,
@@ -66,16 +68,36 @@ export function PartnerListWidget(
     form?.setValue("page", next, { shouldDirty: true });
   };
   const openPartner = (partner: Partner): void => {
+    const partnerId = partner.partnerId;
     if (onPick) {
-      onPick({ id: partner.id, name: partner.name });
+      if (partnerId) {
+        onPick({ id: partnerId, name: partner.name });
+      }
       return;
     }
-    void import("../[partnerId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, {
-        urlPathParams: { partnerId: partner.id },
-      }),
-    );
+    if (partnerId) {
+      void import("../[partnerId]/get/definition").then((def) =>
+        navigation.push(def.default.GET, {
+          urlPathParams: { partnerId },
+        }),
+      );
+      return;
+    }
+    // A platform user without a contact record opens the user account.
+    const accountId = partner.userId;
+    if (accountId) {
+      void import("@/users/user/[id]/definition").then((def) =>
+        navigation.push(def.default.GET, {
+          urlPathParams: { id: accountId },
+        }),
+      );
+    }
   };
+  // A picker hands a contact record to a document: accounts without one
+  // cannot be picked.
+  const partners = (data?.partners ?? []).filter(
+    (partner) => !isPickerMode || partner.partnerId !== null,
+  );
   const createPartner = (e?: ButtonMouseEvent): void => {
     e?.stopPropagation();
     void (async (): Promise<void> => {
@@ -113,6 +135,7 @@ export function PartnerListWidget(
     [
       partner.isCustomer ? t("widget.customerBadge") : null,
       partner.isVendor ? t("widget.vendorBadge") : null,
+      !partner.partnerId && !partner.isCustomer ? t("widget.userBadge") : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -182,7 +205,7 @@ export function PartnerListWidget(
 
       {!data ? (
         <LoadingBlock message={t("widget.loading")} />
-      ) : data.partners.length === 0 ? (
+      ) : partners.length === 0 ? (
         <Div className="rounded-xl border bg-card">
           <EmptyBlock
             size="page"
@@ -217,9 +240,9 @@ export function PartnerListWidget(
             <Span />
           </Div>
           <Div className="flex flex-col divide-y">
-            {data.partners.map((partner) => (
+            {partners.map((partner) => (
               <Div
-                key={partner.id}
+                key={`${partner.partnerId ?? "user"}:${partner.id}`}
                 tabIndex={0}
                 onClick={() => openPartner(partner)}
                 onKeyDown={(event) => {
@@ -253,6 +276,17 @@ export function PartnerListWidget(
                   {[partner.city, partner.country].filter(Boolean).join(", ")}
                 </Span>
                 <Div className="flex flex-wrap gap-1">
+                  {partner.subscription ? (
+                    <StatusPill
+                      status={partner.subscription}
+                      variant={
+                        partner.subscription === PartnerSubscription.ACTIVE
+                          ? "success"
+                          : "muted"
+                      }
+                      label={t(partner.subscription)}
+                    />
+                  ) : null}
                   {partner.isActive ? (
                     roleLabel(partner) ? (
                       <StatusPill
@@ -276,7 +310,7 @@ export function PartnerListWidget(
           <Div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
             <Span>
               {t("widget.count", {
-                shown: String(data.partners.length),
+                shown: String(partners.length),
                 total: String(data.total),
               })}
             </Span>

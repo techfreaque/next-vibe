@@ -1,5 +1,6 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ListItem } from "next-vibe/ui/components/list-item";
@@ -85,6 +86,14 @@ export function SalesDashboardWidget(): JSX.Element {
     })();
   };
 
+  const handleAllSales = (e: ButtonMouseEvent): void => {
+    e.stopPropagation();
+    void (async (): Promise<void> => {
+      const def = await import("../sale/list/definition");
+      navigation.push(def.default.GET, { data: { companyId } });
+    })();
+  };
+
   const handleAllQuotes = (e: ButtonMouseEvent): void => {
     e.stopPropagation();
     void (async (): Promise<void> => {
@@ -127,6 +136,25 @@ export function SalesDashboardWidget(): JSX.Element {
       ? t("get.widget.kindOrder")
       : t("get.widget.kindQuote");
   const canCreate = interactive && data.canWrite;
+  // Newest month first; several currencies of a month share one row.
+  const months = [...new Set(data.salesByMonth.map((row) => row.month))]
+    .toSorted()
+    .toReversed()
+    .map((month) => {
+      const rows = data.salesByMonth.filter((row) => row.month === month);
+      return {
+        month,
+        label: new Intl.DateTimeFormat(toIntlLocale(locale), {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(`${month}-01T00:00:00.000Z`)),
+        count: rows.reduce((sum, row) => sum + row.count, 0),
+        totals: rows
+          .map((row) => formatMoney(row.total, row.currency, locale))
+          .join(" · "),
+      };
+    });
 
   return (
     <WidgetShell
@@ -219,6 +247,49 @@ export function SalesDashboardWidget(): JSX.Element {
       ) : null}
       <Div className="flex flex-col gap-2">
         <Span className="text-base font-semibold">
+          {t("get.widget.salesByMonth")}
+        </Span>
+        {months.length === 0 ? (
+          <Div className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+            {t("get.widget.noSalesThisYear")}
+          </Div>
+        ) : (
+          <RecordTable
+            label={t("get.widget.salesByMonth")}
+            columns={[
+              { id: "month", label: t("get.widget.colMonth") },
+              { id: "count", label: t("get.widget.colSales"), numeric: true },
+              {
+                id: "total",
+                label: t("get.widget.colTotal"),
+                numeric: true,
+              },
+            ]}
+            rows={months.map((month) => ({
+              id: month.month,
+              cells: {
+                month: month.label,
+                count: String(month.count),
+                total: month.totals,
+              },
+            }))}
+            compact={
+              <Div className="divide-y rounded-lg border bg-card">
+                {months.map((month) => (
+                  <ListItem
+                    key={month.month}
+                    title={month.label}
+                    subtitle={String(month.count)}
+                    meta={<Span className="tabular-nums">{month.totals}</Span>}
+                  />
+                ))}
+              </Div>
+            }
+          />
+        )}
+      </Div>
+      <Div className="flex flex-col gap-2">
+        <Span className="text-base font-semibold">
           {t("get.widget.recent")}
         </Span>
         {data.recent.length === 0 ? (
@@ -288,6 +359,14 @@ export function SalesDashboardWidget(): JSX.Element {
       </Div>
       {interactive && !embedded && (
         <Div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleAllSales}
+          >
+            {t("get.widget.allSales")}
+          </Button>
           <Button
             type="button"
             size="sm"

@@ -21,6 +21,7 @@ export const translations = {
       toInvoiceCount: "Orders to invoice",
       confirmedThisMonthCount: "Orders this month",
       moneyByCurrency: "Amounts by currency",
+      salesByMonth: "Sales by month this year",
       recent: "Latest orders and quotes",
     },
     widget: {
@@ -46,6 +47,11 @@ export const translations = {
       newOrder: "New order",
       allOrders: "All orders",
       allQuotes: "All quotes",
+      salesByMonth: "Sales by month (this year)",
+      noSalesThisYear: "No sales recorded this year yet.",
+      colMonth: "Month",
+      colSales: "Sales",
+      allSales: "All sales",
     },
     errors: {
       validation: {

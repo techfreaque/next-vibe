@@ -448,8 +448,7 @@ function expenseLegs(
     add("missingHistory");
   }
   const domestic =
-    !evidence.companyCurrency ||
-    evidence.companyCurrency === report.currency;
+    !evidence.companyCurrency || evidence.companyCurrency === report.currency;
   const deductible = regime === CompanyTaxRegime.STANDARD && domestic;
   return [
     {
@@ -566,8 +565,7 @@ export async function reconcileVat(
       : bill
         ? day(bill.billDate)
         : invoice
-          ? (readLegalSnapshot(invoice.metadata)?.issueDate ??
-            day(invoice.createdAt))
+          ? day(new Date(`${invoice.invoiceDate}T00:00:00.000Z`))
           : from;
     const taxDate = bill
       ? (chargeDay ?? day(bill.billDate))

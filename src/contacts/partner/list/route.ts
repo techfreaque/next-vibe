@@ -14,6 +14,6 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     handler: ({ data, user, logger, locale }) =>
-      PartnerListRepository.listPartners(user.id, data, logger, locale),
+      PartnerListRepository.listPartners(user, data, logger, locale),
   },
 });

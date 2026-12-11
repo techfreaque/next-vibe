@@ -284,6 +284,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Clientes do site",
     id: "ID",
     canWrite: "Pode editar",
     total: "Total",
@@ -599,6 +600,14 @@ export const translations: typeof enTranslations = {
       description: "Os números vêm das suas oportunidades.",
     },
     widget: {
+      platformTitle: "Clientes do site",
+      platformHint:
+        "Contado a partir de pagamentos reais: cada conta que no período iniciou um pagamento, pagou pela primeira vez ou desistiu.",
+      platformStarted: "Pagamentos iniciados",
+      platformNewCustomers: "Novos clientes pagantes",
+      platformOpen: "Aguardando pagamento",
+      platformAbandoned: "Pagamentos abandonados",
+      platformRevenue: "Vendas do site",
       openPipeline: "Funil aberto",
       closed: "Fechadas no período",
       noOwner: "Sem responsável",

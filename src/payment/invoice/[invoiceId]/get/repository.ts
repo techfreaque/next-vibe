@@ -226,6 +226,7 @@ export class InvoiceGetRepository {
           invoice.status === InvoiceStatus.OPEN
             ? Number(balance?.openAmount ?? 0)
             : 0,
+        invoiceDate: new Date(`${invoice.invoiceDate}T00:00:00.000Z`),
         dueDate: invoice.dueDate ?? null,
         paidAt: invoice.paidAt ?? null,
         notes: invoice.notes ?? null,

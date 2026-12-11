@@ -174,6 +174,7 @@ export class InvoiceListRepository {
             amount: paymentInvoices.amount,
             recordedPayments: paymentSum.as("recorded_payments"),
             openAmount: openAmount.as("open_amount"),
+            invoiceDate: paymentInvoices.invoiceDate,
             dueDate: paymentInvoices.dueDate,
             notes: paymentInvoices.notes,
             createdAt: paymentInvoices.createdAt,
@@ -209,7 +210,12 @@ export class InvoiceListRepository {
         .with(filteredInvoices)
         .select()
         .from(filteredInvoices)
-        .orderBy(desc(filteredInvoices.createdAt), desc(filteredInvoices.id))
+        .orderBy(
+          desc(filteredInvoices.invoiceDate),
+          desc(filteredInvoices.invoiceSequenceNumber),
+          desc(filteredInvoices.createdAt),
+          desc(filteredInvoices.id),
+        )
         .limit(pageSize)
         .offset(offset);
 
@@ -237,6 +243,7 @@ export class InvoiceListRepository {
 
           return {
             ...row,
+            invoiceDate: new Date(`${row.invoiceDate}T00:00:00.000Z`),
             companyName: companyNames.get(row.companyId ?? "") ?? null,
             lineCount: lineCounts.get(row.id) ?? 0,
             amountPaid,

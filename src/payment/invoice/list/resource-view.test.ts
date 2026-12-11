@@ -58,6 +58,7 @@ const invoices = Array.from({ length: 5 }, (_, index) => ({
   currency: index % 2 === 0 ? "EUR" : "USD",
   status: InvoiceStatus.OPEN,
   amount: "325.00",
+  invoiceDate: new Date("2026-11-04T00:00:00Z"),
   dueDate,
   notes: null,
   lineCount: 1,
@@ -95,8 +96,8 @@ test("invoice view uses its field order, applied page, UTC due date and existing
     "invoiceNumber",
     "customerName",
     "amount",
+    "invoiceDate",
     "dueDate",
-    "createdAt",
     "displayStatus",
     "amountDue",
   ]);

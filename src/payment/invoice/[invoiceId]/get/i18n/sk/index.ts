@@ -26,6 +26,7 @@ export const translations: typeof enTranslations = {
       currency: "Mena",
       status: "Stav",
       amount: "Suma",
+      invoiceDate: "Dátum vystavenia",
       dueDate: "Dátum splatnosti",
       paidAt: "Dátum úhrady",
       notes: "Poznámky",

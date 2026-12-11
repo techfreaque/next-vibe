@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
       all: "ग्राहक और वेंडर",
       customer: "ग्राहक",
       vendor: "वेंडर",
+      user: "यूज़र (कभी भुगतान नहीं)",
+    },
+    partnerSubscription: {
+      active: "सब्सक्राइब्ड",
+      canceled: "रद्द",
+      none: "कोई सब्सक्रिप्शन नहीं",
     },
     partnerStatusFilter: {
       active: "सक्रिय",
@@ -209,6 +215,10 @@ export const translations: typeof enTranslations = {
       description: "नाम, रेफ़रेंस, ईमेल या VAT ID।",
       placeholder: "संपर्क खोजें",
     },
+    subscription: {
+      label: "सब्सक्रिप्शन",
+      description: "यूज़र अकाउंट का मौजूदा सब्सक्रिप्शन।",
+    },
     role: {
       label: "ग्राहक या वेंडर",
       description: "ग्राहक, वेंडर या दोनों दिखाएँ।",
@@ -231,6 +241,10 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    subscription: "सब्सक्रिप्शन",
+    source: "रिकॉर्ड",
+    partnerId: "संपर्क रिकॉर्ड",
+    userId: "यूज़र अकाउंट",
     id: "संपर्क ID",
     displayName: "संपर्क",
     parentName: "कंपनी",
@@ -376,6 +390,7 @@ export const translations: typeof enTranslations = {
     sectionNotes: "नोट्स",
     customerBadge: "ग्राहक",
     vendorBadge: "वेंडर",
+    userBadge: "यूज़र",
     archivedBadge: "आर्काइव",
     activeBadge: "सक्रिय",
     colName: "नाम",

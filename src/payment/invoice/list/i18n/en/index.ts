@@ -23,6 +23,7 @@ export const translations = {
       currency: "Currency",
       status: "Status",
       amount: "Amount",
+      invoiceDate: "Invoice date",
       dueDate: "Due date",
       notes: "Notes",
       lineCount: "Line count",

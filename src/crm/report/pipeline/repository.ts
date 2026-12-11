@@ -25,6 +25,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { crmOpportunities } from "../../db";
 import { OpportunityStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
+import { platformFunnel } from "../../platform-funnel";
 import {
   activeStages,
   ensureDefaultStages,
@@ -109,6 +110,7 @@ export class CrmPipelineReportRepository {
       winRate: null,
       avgDaysToWin: null,
       wonRevenue: [],
+      platform: null,
       byStage: [],
       byOwner: [],
     };
@@ -157,6 +159,12 @@ export class CrmPipelineReportRepository {
         );
 
       const stages = await activeStages(db, companyId);
+      const platform = await platformFunnel(
+        db,
+        companyId,
+        periodFrom,
+        end.toISOString().slice(0, 10),
+      );
       /** Open deals per stage and currency. */
       const perStage = new Map<
         string,
@@ -275,6 +283,7 @@ export class CrmPipelineReportRepository {
         avgDaysToWin:
           wonCount === 0 ? null : Math.round((daysToWin / wonCount) * 10) / 10,
         wonRevenue: amounts(wonRevenue),
+        platform,
         byStage,
         byOwner: [...owners.values()]
           .map((owner) => ({

@@ -73,6 +73,42 @@ export function CrmPipelineReportWidget({
         <EmptyBlock title={t("errors.noCompany")} />
       ) : (
         <Div className="flex flex-col gap-4">
+          {data.platform ? (
+            <>
+              <H2 className="border-0 pb-0 text-sm font-semibold">
+                {t("pipelineReport.widget.platformTitle")}
+              </H2>
+              <Span className="text-sm text-muted-foreground">
+                {t("pipelineReport.widget.platformHint")}
+              </Span>
+              <MetricGrid columns={4}>
+                <MetricCard
+                  label={t("pipelineReport.widget.platformStarted")}
+                  value={data.platform.checkoutsStarted}
+                />
+                <MetricCard
+                  label={t("pipelineReport.widget.platformNewCustomers")}
+                  value={data.platform.newCustomers}
+                  variant="success"
+                />
+                <MetricCard
+                  label={t("pipelineReport.widget.platformOpen")}
+                  value={data.platform.openCheckouts}
+                />
+                <MetricCard
+                  label={t("pipelineReport.widget.platformAbandoned")}
+                  value={data.platform.abandonedCheckouts}
+                  variant={
+                    data.platform.abandonedCheckouts ? "warning" : "default"
+                  }
+                />
+              </MetricGrid>
+              <MetricCard
+                label={t("pipelineReport.widget.platformRevenue")}
+                value={amounts(data.platform.websiteRevenue)}
+              />
+            </>
+          ) : null}
           <H2 className="border-0 pb-0 text-sm font-semibold">
             {t("pipelineReport.widget.openPipeline")}
           </H2>

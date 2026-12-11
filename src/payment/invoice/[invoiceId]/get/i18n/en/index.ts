@@ -24,6 +24,7 @@ export const translations = {
       currency: "Currency",
       status: "Status",
       amount: "Amount",
+      invoiceDate: "Invoice date",
       dueDate: "Due date",
       paidAt: "Paid at",
       notes: "Notes",

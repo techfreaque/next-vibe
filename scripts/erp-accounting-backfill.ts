@@ -15,7 +15,6 @@ import {
 } from "@/chart-of-accounts/db";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { companies } from "@/companies/db";
-import { InvoiceNumberRange } from "@/finance/document-number";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import {
   persistVerifiedAccountingEvidence,
@@ -57,6 +56,7 @@ import {
 import {
   annotateInvoices,
   rebuildStripePayments,
+  redateInvoices,
   voidCheckoutDrafts,
 } from "./erp-accounting-stripe-rebuild";
 
@@ -624,14 +624,17 @@ async function run(): Promise<number> {
   const rebuilding = mode === "--rebuild-stripe-payments";
   const voiding = mode === "--void-checkout-drafts";
   const annotating = mode === "--annotate-invoices";
+  const redating = mode === "--redate-invoices";
   const args = argsSchema.safeParse(
     Bun.argv.slice(
-      preparing || correcting || rebuilding || voiding || annotating ? 3 : 2,
+      preparing || correcting || rebuilding || voiding || annotating || redating
+        ? 3
+        : 2,
     ),
   );
   if (!args.success || args.data[1] > args.data[2]) {
     process.stderr.write(
-      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue | --rebuild-stripe-payments | --void-checkout-drafts | --annotate-invoices] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
+      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue | --rebuild-stripe-payments | --void-checkout-drafts | --annotate-invoices | --redate-invoices] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
     );
     return 2;
   }
@@ -650,6 +653,9 @@ async function run(): Promise<number> {
   }
   if (annotating) {
     return annotateInvoices(companyId, fromDay, throughDay, approvedDigest);
+  }
+  if (redating) {
+    return redateInvoices(companyId, fromDay, throughDay, approvedDigest);
   }
   if (correcting) {
     return correctCashRevenue(
@@ -768,6 +774,7 @@ async function run(): Promise<number> {
       evidence.currency,
       company.currency ?? "EUR",
       evidence.sourceDate,
+      companyId,
     );
     total.count++;
     total.nativeMinor += minor;
@@ -826,7 +833,7 @@ async function run(): Promise<number> {
       continue;
     }
     let reviewStateChanged = false;
-    // Recovered sales are invoiced after the payment: late-issue range
+    // Recovered sales are dated on the payment day like live ones
     const result = await SalesAccountingRepository.reconcile(
       company.owner,
       companyId,
@@ -840,7 +847,6 @@ async function run(): Promise<number> {
           state !== (await salesState(tx, companyId, currencies, until));
         return !reviewStateChanged;
       },
-      InvoiceNumberRange.LATE,
     );
     if (reviewStateChanged) {
       count(evidence.provider, evidence.sourceKind, "reviewStateChanged");

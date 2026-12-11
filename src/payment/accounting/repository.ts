@@ -49,12 +49,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
-import {
-  InvoiceNumberRange,
-  type InvoiceNumberRangeValue,
-  nextCompanyInvoiceSequence,
-  nextLateInvoiceNumber,
-} from "@/finance/document-number";
+import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { catalogProducts } from "@/products/db";
 import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
@@ -95,6 +90,12 @@ import {
   resolveRecognizedPackRefund,
 } from "./recognized-pack-refund";
 import { allocateVerifiedRefund } from "./refund-allocation";
+import {
+  companyDocumentDay,
+  documentDayDate,
+  findSaleDocument,
+  issueProviderDocument,
+} from "./sale-document";
 
 type Offer = typeof paymentAccountingOffers.$inferSelect;
 type Evidence = typeof paymentAccountingEvidence.$inferSelect;
@@ -635,17 +636,11 @@ export class SalesAccountingRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     verify?: (tx: LedgerTransaction) => Promise<boolean>,
-    /**
-     * Number range of a sales invoice this posting issues: `late` for
-     * payments invoiced after the fact (historical recovery), see
-     * finance/document-number.ts
-     */
-    invoiceRange: InvoiceNumberRangeValue = InvoiceNumberRange.REGULAR,
   ): Promise<SalesAccountingResult> {
     return this.reconcileSource(
       userId,
       companyId,
-      { evidenceId, dryRun, verify, invoiceRange },
+      { evidenceId, dryRun, verify },
       logger,
       locale,
     );
@@ -735,7 +730,6 @@ export class SalesAccountingRepository {
           evidenceId: string;
           dryRun: boolean;
           verify?: (tx: LedgerTransaction) => Promise<boolean>;
-          invoiceRange?: InvoiceNumberRangeValue;
         }
       | {
           evidence: AccountingEvidence;
@@ -1527,8 +1521,14 @@ export class SalesAccountingRepository {
         }
         let invoiceId: string | null = null;
         let receiptEntryId: string | null = null;
-        // The Whop buyer's sales document belongs to Whop. The merchant
-        // consideration is booked directly against the processor clearing account.
+        // Invoice date = payment day in the company's time zone (refunds:
+        // the refund day), whenever the payment is recorded.
+        const documentDay = companyDocumentDay(
+          evidence.sourceDate,
+          company.country,
+        );
+        // Whop sales are booked directly against the processor clearing
+        // account; their invoice is issued after the posting below.
         if (!whop) {
           const [customer] = await tx
             .select({
@@ -1551,31 +1551,23 @@ export class SalesAccountingRepository {
             providerIssuesInvoice(evidence) && evidence.invoiceReference
               ? await providerIssuedFor(tx, evidence.invoiceReference)
               : null;
-          const late =
-            sale &&
-            !providerIssued &&
-            "invoiceRange" in source &&
-            source.invoiceRange === InvoiceNumberRange.LATE;
-          const sequence =
-            late || providerIssued
-              ? null
-              : await nextCompanyInvoiceSequence(tx, companyId);
+          const sequence = providerIssued
+            ? null
+            : await nextCompanyInvoiceSequence(tx, companyId);
           const invoiceNumber = providerIssued
             ? providerIssued.providerInvoiceNumber
-            : sequence === null
-              ? await nextLateInvoiceNumber(tx, companyId, issuedAt)
-              : `${sale ? "INV" : "CN"}-${sequence}`;
-          // The payment day is the supply date; the issue date is today,
-          // never backdated (country profile decides notes and checks).
+            : `${sale ? "INV" : "CN"}-${sequence}`;
+          // Invoice and supply date are the payment day (country profile
+          // decides notes and checks).
           const legal = sale
             ? await evaluateInvoiceIssue(tx, {
                 companyId,
                 regime: regime.code,
                 metadata: {
                   customerId: transaction.userId ?? undefined,
-                  supplyDate: evidence.sourceDate.toISOString().slice(0, 10),
+                  supplyDate: documentDay,
                 },
-                issueDate: issuedAt,
+                issueDate: documentDayDate(documentDay),
                 lineRates: [net > 0 ? tax / net : 0],
                 locale,
               })
@@ -1585,7 +1577,6 @@ export class SalesAccountingRepository {
             customerName,
             accountingEvidenceId: evidence.id,
             sourceDate: evidence.sourceDate.toISOString(),
-            ...(late ? { numberRange: InvoiceNumberRange.LATE } : {}),
             ...(providerIssued ? { providerIssued } : {}),
             ...(legal?.snapshot ? { legal: legal.snapshot } : {}),
             ...(sale && regime.exempt && regime.notice
@@ -1601,6 +1592,7 @@ export class SalesAccountingRepository {
             companyId,
             invoiceNumber,
             invoiceSequenceNumber: sequence,
+            invoiceDate: documentDay,
             currency: transaction.currency,
             amount: minorToDecimal(sale ? gross : -gross),
             status: sale ? InvoiceStatus.PAID : InvoiceStatus.OPEN,
@@ -1735,6 +1727,35 @@ export class SalesAccountingRepository {
             .digest("hex"),
         };
         await tx.insert(paymentAccountingPostings).values(posting);
+        if (whop && evidence.id) {
+          // The posting keeps invoice_id empty (Whop's ledger link is the
+          // evidence); the document points at the journal entry.
+          const documentId = await issueProviderDocument(tx, {
+            companyId,
+            country: company.country,
+            evidenceId: evidence.id,
+            externalId: evidence.externalId,
+            sourceKind: evidence.sourceKind === "sale" ? "sale" : "refund",
+            customerUserId: transaction.userId,
+            currency: transaction.currency,
+            grossMinor: gross,
+            netMinor: net,
+            taxMinor: tax,
+            sourceDate: evidence.sourceDate,
+            journalEntryId,
+            product: { id: product.id, name: product.name },
+            regime: regime.code,
+            exemptionNotice:
+              regime.exempt && regime.notice ? regime.notice : null,
+            originalInvoiceId: original
+              ? await findSaleDocument(tx, companyId, original)
+              : null,
+            locale,
+          });
+          if (!documentId) {
+            return tx.rollback();
+          }
+        }
         return { status: "posted", invoiceId, journalEntryId };
       });
     } catch {

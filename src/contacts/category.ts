@@ -129,6 +129,22 @@ export const category: CategoryDefinition = {
           }),
           args: { role: PartnerRoleFilter.VENDOR },
         },
+        {
+          alias: CONTACTS_PARTNER_LIST_ALIAS,
+          label: menuLabel({
+            en: "Users",
+            de: "Nutzer",
+            pl: "Użytkownicy",
+            fr: "Utilisateurs",
+            it: "Utenti",
+            es: "Usuarios",
+            sk: "Používatelia",
+            hi: "यूज़र",
+            pt: "Usuários",
+            id: "Pengguna",
+          }),
+          args: { role: PartnerRoleFilter.USER },
+        },
       ],
     },
     "Contacts: Partners": {

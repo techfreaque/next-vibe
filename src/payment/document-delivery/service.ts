@@ -329,7 +329,7 @@ export class DocumentDeliveryService {
       const total = Number(invoice.amount);
       const taxAmount = lines.reduce((sum, l) => sum + Number(l.taxAmount), 0);
       const subtotal = Math.round((total - taxAmount) * 100) / 100;
-      const issueDateStr = legal?.issueDate ?? isoDate(invoice.createdAt);
+      const issueDateStr = invoice.invoiceDate;
       const dueDateStr = invoice.dueDate ? isoDate(invoice.dueDate) : null;
       const supplyDateStr = legal?.supplyDate ?? issueDateStr;
 

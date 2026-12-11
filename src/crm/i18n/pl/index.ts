@@ -289,6 +289,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Klienci ze strony",
     id: "ID",
     canWrite: "Może edytować",
     total: "Razem",
@@ -607,6 +608,14 @@ export const translations: typeof enTranslations = {
       description: "Liczby wyliczono z Twoich szans sprzedaży.",
     },
     widget: {
+      platformTitle: "Klienci ze strony",
+      platformHint:
+        "Liczone z prawdziwych płatności: każde konto, które w okresie rozpoczęło płatność, zapłaciło pierwszy raz lub zrezygnowało.",
+      platformStarted: "Rozpoczęte płatności",
+      platformNewCustomers: "Nowi płacący klienci",
+      platformOpen: "Czeka na płatność",
+      platformAbandoned: "Porzucone płatności",
+      platformRevenue: "Sprzedaż przez stronę",
       openPipeline: "Otwarty lejek",
       closed: "Zamknięte w okresie",
       noOwner: "Nieprzypisane",

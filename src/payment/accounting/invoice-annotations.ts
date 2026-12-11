@@ -2,8 +2,8 @@
  * Backfill for sales records the accounting posted before they carried
  * their legal data (INV-1..67 on the first company):
  *
- * - legal snapshot: issue date = the day the record was created (its real
- *   issue day), supply date (Leistungsdatum) = the payment day (paid_at);
+ * - legal snapshot: issue date = supply date (Leistungsdatum) = the payment
+ *   day (paid_at; see finance/document-number.ts);
  *   issuer, notes and checks come from the company's country profile;
  * - Stripe subscription payments get the `providerIssued` marker with
  *   Stripe's invoice number (see provider-document.ts): the record keeps its
@@ -114,7 +114,7 @@ export async function planInvoiceAnnotations(
     plan.push({
       invoiceId: row.id,
       invoiceNumber: row.invoiceNumber,
-      issueDay: day(row.createdAt),
+      issueDay: day(row.paidAt),
       supplyDay: day(row.paidAt),
       addSnapshot,
       providerIssued,
@@ -178,7 +178,7 @@ export async function applyInvoiceAnnotations(
         companyId,
         regime: regime.code,
         metadata: { customerId, supplyDate: day(record.paidAt) },
-        issueDate: record.createdAt,
+        issueDate: record.paidAt,
         lineRates: lines.map((line) => Number(line.taxRate)),
         locale,
       });

@@ -1,6 +1,7 @@
 /**
  * Sales Dashboard Endpoint Definition
- * GET: live snapshot of quotes and sales orders for one company
+ * GET: live snapshot of quotes, sales orders and sales (every channel, from
+ * the sales register) for one company
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -107,6 +108,18 @@ const { GET } = createEndpoint({
           }),
         ),
       }),
+      salesByMonth: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.salesByMonth" as const,
+        schema: z.array(
+          z.object({
+            month: z.string(),
+            currency: z.string(),
+            count: z.number(),
+            total: z.number(),
+          }),
+        ),
+      }),
       recent: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.recent" as const,
@@ -192,6 +205,10 @@ const { GET } = createEndpoint({
         confirmedThisMonthCount: 6,
         moneyByCurrency: [
           { currency: "EUR", openQuotes: 5280, salesThisMonth: 12430.5 },
+        ],
+        salesByMonth: [
+          { month: "2026-11", currency: "EUR", count: 38, total: 912.4 },
+          { month: "2026-12", currency: "EUR", count: 72, total: 1308.05 },
         ],
         recent: [
           {

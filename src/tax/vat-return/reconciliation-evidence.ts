@@ -15,14 +15,14 @@ import {
   JournalSourceType,
   ledgerEntryStatuses,
 } from "@/chart-of-accounts/enum";
+import { companies } from "@/companies/db";
+import { expenseReports } from "@/expenses/db";
 import {
   paymentBillLines,
   paymentBills,
   paymentInvoiceLines,
   paymentInvoices,
 } from "@/payment/db";
-import { companies } from "@/companies/db";
-import { expenseReports } from "@/expenses/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { companyTaxRegimes } from "@/tax/regime/db";
 
@@ -94,6 +94,7 @@ type Invoice = Pick<
   | "amount"
   | "metadata"
   | "createdAt"
+  | "invoiceDate"
 >;
 
 type Bill = Pick<
@@ -254,7 +255,7 @@ export async function loadVatEvidence(
       .where(eq(companies.id, companyId))
       .limit(1),
   ]);
-  const invoiceIssueDay = sql<string>`coalesce(${paymentInvoices.metadata}->'legal'->>'issueDate', ${paymentInvoices.createdAt}::date::text)`;
+  const invoiceIssueDay = sql<string>`${paymentInvoices.invoiceDate}::text`;
   const [invoiceRows, billRows, elections, legs] = await Promise.all([
     reader
       .select({
@@ -266,6 +267,7 @@ export async function loadVatEvidence(
         amount: paymentInvoices.amount,
         metadata: paymentInvoices.metadata,
         createdAt: paymentInvoices.createdAt,
+        invoiceDate: paymentInvoices.invoiceDate,
         hasPosting: sql<boolean>`${journalEntries.id} is not null`,
       })
       .from(paymentInvoices)
@@ -274,8 +276,18 @@ export async function loadVatEvidence(
         and(
           eq(journalEntries.companyId, companyId),
           eq(journalEntries.id, paymentInvoices.journalEntryId),
-          eq(journalEntries.sourceId, paymentInvoices.id),
-          eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
+          or(
+            and(
+              eq(journalEntries.sourceId, paymentInvoices.id),
+              eq(journalEntries.sourceType, JournalSourceType.AR_INVOICE),
+            ),
+            // Whop sales: booked against the processor clearing account
+            // from the accounting evidence, the invoice points at it.
+            and(
+              eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+              sql`${journalEntries.sourceId}::text = ${paymentInvoices.metadata}->>'accountingEvidenceId'`,
+            ),
+          ),
           isNull(journalEntries.reversalOfId),
           inArray(journalEntries.status, ledgerEntryStatuses),
         ),

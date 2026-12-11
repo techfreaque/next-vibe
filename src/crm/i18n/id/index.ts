@@ -285,6 +285,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Pelanggan situs",
     id: "ID",
     canWrite: "Bisa diedit",
     total: "Total",
@@ -600,6 +601,14 @@ export const translations: typeof enTranslations = {
       description: "Angka dihitung dari peluang Anda.",
     },
     widget: {
+      platformTitle: "Pelanggan situs",
+      platformHint:
+        "Dihitung dari pembayaran nyata: setiap akun yang pada periode ini memulai checkout, membayar pertama kali, atau membatalkannya.",
+      platformStarted: "Checkout dimulai",
+      platformNewCustomers: "Pelanggan baru yang membayar",
+      platformOpen: "Menunggu pembayaran",
+      platformAbandoned: "Checkout ditinggalkan",
+      platformRevenue: "Penjualan situs",
       openPipeline: "Pipeline terbuka",
       closed: "Ditutup dalam periode",
       noOwner: "Belum ditugaskan",

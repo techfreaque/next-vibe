@@ -23,6 +23,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import userDetail from "@/users/user/[id]/definition";
+
 import {
   PartnerAddressTypeDB,
   PartnerAddressTypeOptions,
@@ -35,6 +37,8 @@ import {
   PartnerStatusFilter,
   PartnerStatusFilterDB,
   PartnerStatusFilterOptions,
+  PartnerSubscriptionDB,
+  PartnerSubscriptionOptions,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import partnerDetail from "../[partnerId]/get/definition";
@@ -84,6 +88,15 @@ const fields = customWidgetObject({
       columns: 4,
       options: PartnerStatusFilterOptions,
       schema: z.enum(PartnerStatusFilterDB).default(PartnerStatusFilter.ACTIVE),
+    }),
+    subscription: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.subscription.label" as const,
+      description: "fields.subscription.description" as const,
+      columns: 4,
+      options: PartnerSubscriptionOptions,
+      schema: z.enum(PartnerSubscriptionDB).optional(),
     }),
     kind: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
@@ -170,6 +183,24 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "fields.companyId.label" as const,
             schema: z.uuid(),
+          }),
+          partnerId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.partnerId" as const,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          userId: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.userId" as const,
+            hidden: true,
+            schema: z.uuid().nullable(),
+          }),
+          subscription: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "response.subscription" as const,
+            options: PartnerSubscriptionOptions,
+            schema: z.enum(PartnerSubscriptionDB).nullable(),
           }),
           name: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -301,8 +332,9 @@ const { GET } = createEndpoint({
         "country",
         "vatNumber",
         "kind",
+        "subscription",
       ],
-      filters: ["search", "role", "status", "kind"],
+      filters: ["search", "role", "status", "subscription", "kind"],
       paging: {
         kind: "page",
         page: "page",
@@ -313,7 +345,7 @@ const { GET } = createEndpoint({
       },
       company: { request: "companyId", response: "selectedCompanyId" },
       group: { field: "kind" },
-      savable: ["role", "status", "kind"],
+      savable: ["role", "status", "subscription", "kind"],
       presets: [
         {
           id: "customers",
@@ -326,15 +358,26 @@ const { GET } = createEndpoint({
           request: { role: PartnerRoleFilter.VENDOR },
         },
         {
+          id: "users",
+          title: "enums.partnerRoleFilter.user",
+          request: { role: PartnerRoleFilter.USER },
+        },
+        {
           id: "archived",
           title: "enums.partnerStatusFilter.archived",
           request: { status: PartnerStatusFilter.ARCHIVED },
         },
       ],
       empty: { title: "widget.empty", hint: "widget.emptyHint" },
+      // Platform user rows have no contact record: they open the account.
       open: resourceViewRef(fields, "partners", partnerDetail.GET, {
-        urlPathParams: { partnerId: "id" },
+        urlPathParams: { partnerId: { row: "partnerId" } },
       }),
+      related: [
+        resourceViewRef(fields, "partners", userDetail.GET, {
+          urlPathParams: { id: { row: "userId" } },
+        }),
+      ],
     },
   },
 
@@ -379,6 +422,9 @@ const { GET } = createEndpoint({
           {
             id: "00000000-0000-0000-0000-000000000010",
             companyId: "00000000-0000-0000-0000-000000000001",
+            partnerId: "00000000-0000-0000-0000-000000000010",
+            userId: null,
+            subscription: null,
             name: "Northwind Trading GmbH",
             parentId: null,
             parentName: null,

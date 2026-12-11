@@ -179,6 +179,11 @@ const { GET } = createEndpoint({
         label: "get.response.amountDue",
         schema: z.number(),
       }),
+      invoiceDate: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.invoiceDate" as const,
+        schema: dateSchema,
+      }),
       dueDate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.dueDate" as const,
@@ -425,6 +430,7 @@ const { GET } = createEndpoint({
         amount: "325.00",
         amountPaid: 0,
         amountDue: 325,
+        invoiceDate: "2024-01-01",
         dueDate: null,
         paidAt: null,
         notes: null,

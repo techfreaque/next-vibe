@@ -294,6 +294,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "Website-Kunden",
     id: "ID",
     canWrite: "Darf bearbeiten",
     total: "Gesamt",
@@ -612,6 +613,14 @@ export const translations: typeof enTranslations = {
       description: "Die Zahlen stammen aus Ihren Verkaufschancen.",
     },
     widget: {
+      platformTitle: "Website-Kunden",
+      platformHint:
+        "Aus echten Zahlungen gezählt: jedes Konto, das im Zeitraum einen Bezahlvorgang gestartet, erstmals bezahlt oder abgebrochen hat.",
+      platformStarted: "Gestartete Bezahlvorgänge",
+      platformNewCustomers: "Neue zahlende Kunden",
+      platformOpen: "Zahlung ausstehend",
+      platformAbandoned: "Abgebrochene Bezahlvorgänge",
+      platformRevenue: "Website-Umsatz",
       openPipeline: "Offene Pipeline",
       closed: "Im Zeitraum abgeschlossen",
       noOwner: "Nicht zugewiesen",

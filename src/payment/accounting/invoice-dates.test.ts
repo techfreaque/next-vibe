@@ -1,15 +1,18 @@
 /**
- * Late-issued invoices and checkout drafts (dev DB integration test).
+ * Invoice dates, numbers and checkout drafts (dev DB integration test).
  *
- * - The historical runner issues recovered sales in the late range
- *   INV-N-<year>-<nnnn>, in call order, dated today with the payment day as
- *   supply date, the § 19 notice kept; the regular counter never moves.
+ * - A sale recorded from a payment, also a recovered one, is invoiced in the
+ *   regular range and dated on the payment day (company time zone), the
+ *   § 19 notice kept.
  * - A paid one-time checkout's draft is promoted into the numbered invoice.
  * - Legacy drafts: a paid one is voided pointing at its invoice, an abandoned
  *   one is voided, an open one stays; a rerun changes nothing.
  * - A Stripe subscription payment is booked under Stripe's invoice number,
  *   uses none of our ranges and is never mailed; older records get their
  *   supply date and that marker from the annotation backfill, once.
+ * - The one-time redate: Whop sales/refunds get their invoice/credit note,
+ *   Stripe records leave our range, our numbers follow the invoice dates;
+ *   a rerun changes nothing.
  */
 
 import "server-only";
@@ -33,7 +36,6 @@ import {
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
-import { InvoiceNumberRange } from "@/finance/document-number";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
 import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
@@ -43,12 +45,18 @@ import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 
 import { DocumentDeliveryService } from "../document-delivery/service";
-import { paymentInvoices, paymentTransactions, paymentWebhooks } from "../db";
+import {
+  paymentInvoices,
+  paymentRefunds,
+  paymentTransactions,
+  paymentWebhooks,
+} from "../db";
 import {
   CheckoutMode,
   InvoiceStatus,
   PaymentProvider,
   PaymentStatus,
+  RefundStatus,
 } from "../enum";
 import {
   applyCheckoutDraftCleanup,
@@ -64,8 +72,10 @@ import {
   applyInvoiceAnnotations,
   planInvoiceAnnotations,
 } from "./invoice-annotations";
+import { applyInvoiceRedate, planInvoiceRedate } from "./invoice-redate";
 import { readProviderIssued } from "./provider-document";
 import { SalesAccountingRepository } from "./repository";
+import { companyDocumentDay } from "./sale-document";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const DAY = 86_400_000;
@@ -73,8 +83,8 @@ const key = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
 const merchantId = `live:acct_late${key}`;
 const offerId = `price_late${key}`;
 const companyId = crypto.randomUUID();
-const year = new Date().getUTCFullYear();
 const day = (date: Date): string => date.toISOString().slice(0, 10);
+const berlinDay = (date: Date): string => companyDocumentDay(date, "DE");
 
 let owner: TestUser;
 const webhookIds: string[] = [];
@@ -150,7 +160,6 @@ async function addDraft(
 
 function post(
   evidenceId: string,
-  range: (typeof InvoiceNumberRange)[keyof typeof InvoiceNumberRange],
 ): ReturnType<typeof SalesAccountingRepository.reconcile> {
   return SalesAccountingRepository.reconcile(
     owner.user.id,
@@ -159,8 +168,6 @@ function post(
     false,
     logger,
     defaultLocale,
-    undefined,
-    range,
   );
 }
 
@@ -177,7 +184,7 @@ async function invoiceOf(
   return row;
 }
 
-describe("late-issued invoices and checkout drafts", () => {
+describe("invoice dates, numbers and checkout drafts", () => {
   beforeAll(async () => {
     const [a, b] = await Promise.all([
       createTestUser(`late-owner-${key}@example.com`),
@@ -267,7 +274,7 @@ describe("late-issued invoices and checkout drafts", () => {
       considerationAccountId: revenue.id,
       active: true,
     });
-  });
+  }, 60_000);
 
   afterAll(async () => {
     if (webhookIds.length) {
@@ -280,7 +287,12 @@ describe("late-issued invoices and checkout drafts", () => {
       .where(eq(paymentAccountingPostings.companyId, companyId));
     await db
       .delete(paymentAccountingEvidence)
-      .where(eq(paymentAccountingEvidence.merchantId, merchantId));
+      .where(
+        inArray(paymentAccountingEvidence.merchantId, [
+          merchantId,
+          `whop:biz_${key}`,
+        ]),
+      );
     if (buyer) {
       await db
         .delete(paymentInvoices)
@@ -313,9 +325,9 @@ describe("late-issued invoices and checkout drafts", () => {
         await deleteTestUser(user.user.id);
       }
     }
-  });
+  }, 60_000);
 
-  it("numbers recovered sales in the late range with the payment day as supply date", async () => {
+  it("dates recovered sales on the payment day in the regular range", async () => {
     const firstPaid = new Date(Date.now() - 300 * DAY);
     const secondPaid = new Date(Date.now() - 200 * DAY);
     // Credit packs: no provider invoice, so ours is the customer invoice
@@ -334,24 +346,25 @@ describe("late-issued invoices and checkout drafts", () => {
       checkoutId: `cs_late_b${key}`,
     });
 
-    const one = await invoiceOf(await post(first, InvoiceNumberRange.LATE));
-    const two = await invoiceOf(await post(second, InvoiceNumberRange.LATE));
-    expect(one?.invoiceNumber).toBe(`INV-N-${year}-0001`);
-    expect(two?.invoiceNumber).toBe(`INV-N-${year}-0002`);
-    expect(one?.invoiceSequenceNumber).toBeNull();
+    const one = await invoiceOf(await post(first));
+    const two = await invoiceOf(await post(second));
+    expect(one?.invoiceNumber).toBe("INV-1");
+    expect(two?.invoiceNumber).toBe("INV-2");
+    expect(one?.invoiceSequenceNumber).toBe(1);
     expect(one?.status).toBe(InvoiceStatus.PAID);
     expect(one?.paidAt?.getTime()).toBe(firstPaid.getTime());
+    expect(one?.invoiceDate).toBe(berlinDay(firstPaid));
+    expect(two?.invoiceDate).toBe(berlinDay(secondPaid));
     const legal = readLegalSnapshot(one?.metadata ?? null);
-    expect(legal?.issueDate).toBe(day(new Date()));
-    expect(legal?.supplyDate).toBe(day(firstPaid));
+    expect(legal?.issueDate).toBe(berlinDay(firstPaid));
+    expect(legal?.supplyDate).toBe(berlinDay(firstPaid));
     expect(one?.metadata).toMatchObject({
-      numberRange: InvoiceNumberRange.LATE,
       taxExemptionNotice: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
     });
     expect(one?.createdAt.getTime()).toBeGreaterThan(Date.now() - DAY);
 
     // Rerun: posted once, no new number
-    const again = await post(first, InvoiceNumberRange.LATE);
+    const again = await post(first);
     expect(again.status).toBe("alreadyPosted");
   }, 60_000);
 
@@ -368,12 +381,11 @@ describe("late-issued invoices and checkout drafts", () => {
       new Date(Date.now() - DAY),
       { checkoutId },
     );
-    const result = await post(evidence, InvoiceNumberRange.REGULAR);
+    const result = await post(evidence);
     const invoice = await invoiceOf(result);
     expect(invoice?.id).toBe(draftId);
-    // The late range above never moved the regular counter
-    expect(invoice?.invoiceNumber).toBe("INV-1");
-    expect(invoice?.invoiceSequenceNumber).toBe(1);
+    expect(invoice?.invoiceNumber).toBe("INV-3");
+    expect(invoice?.invoiceSequenceNumber).toBe(3);
     expect(invoice?.companyId).toBe(companyId);
     expect(invoice?.status).toBe(InvoiceStatus.PAID);
     expect(invoice?.invoiceUrl).toBeNull();
@@ -391,7 +403,7 @@ describe("late-issued invoices and checkout drafts", () => {
   }, 60_000);
 
   it("voids legacy drafts: paid ones point at their invoice, abandoned ones close", async () => {
-    // Posted before promotion existed: the draft competes with INV-2
+    // Posted before promotion existed: the draft competes with INV-4
     const paidCheckout = `cs_late_legacy${key}`;
     await addTransaction({
       providerSessionId: paidCheckout,
@@ -405,10 +417,9 @@ describe("late-issued invoices and checkout drafts", () => {
           new Date(Date.now() - DAY),
           { checkoutId: paidCheckout },
         ),
-        InvoiceNumberRange.REGULAR,
       ),
     );
-    expect(posted?.invoiceNumber).toBe("INV-2");
+    expect(posted?.invoiceNumber).toBe("INV-4");
     const supersededDraft = await addDraft(
       paidCheckout,
       new Date(Date.now() - 3 * DAY),
@@ -508,8 +519,8 @@ describe("late-issued invoices and checkout drafts", () => {
       new Date(Date.now() - 100 * DAY),
       { invoiceReference: stripeInvoice },
     );
-    // Even the historical runner's late range issues nothing of ours here
-    const record = await invoiceOf(await post(evidence, InvoiceNumberRange.LATE));
+    // Stripe issued the invoice: nothing of ours
+    const record = await invoiceOf(await post(evidence));
     expect(record?.invoiceNumber).toBe(`TESTSTRIPE-${key}`);
     expect(record?.invoiceSequenceNumber).toBeNull();
     expect(readProviderIssued(record?.metadata ?? null)).toEqual({
@@ -575,7 +586,7 @@ describe("late-issued invoices and checkout drafts", () => {
         invoiceId: old.id,
         addSnapshot: true,
         supplyDay: day(paidAt),
-        issueDay: day(createdAt),
+        issueDay: day(paidAt),
         providerIssued: expect.objectContaining({
           providerInvoiceNumber: `OLDSTRIPE-${key}`,
         }),
@@ -589,11 +600,173 @@ describe("late-issued invoices and checkout drafts", () => {
       .where(eq(paymentInvoices.id, old.id));
     const legal = readLegalSnapshot(row?.metadata ?? null);
     expect(legal?.supplyDate).toBe(day(paidAt));
-    expect(legal?.issueDate).toBe(day(createdAt));
+    expect(legal?.issueDate).toBe(day(paidAt));
     expect(row?.invoiceNumber).toBe("INV-900");
     expect(readProviderIssued(row?.metadata ?? null)?.providerInvoiceNumber).toBe(
       `OLDSTRIPE-${key}`,
     );
     expect(await planInvoiceAnnotations(db, companyId, ...window)).toEqual([]);
+  }, 60_000);
+
+  it("redates once: Whop documents, Stripe numbers, our range in date order", async () => {
+    const [entry] = await db
+      .select({ id: journalEntries.id })
+      .from(journalEntries)
+      .where(eq(journalEntries.companyId, companyId))
+      .limit(1);
+    const [product] = await db
+      .select({ id: catalogProducts.id })
+      .from(catalogProducts)
+      .where(eq(catalogProducts.companyId, companyId));
+    const [offer] = await db
+      .select()
+      .from(paymentAccountingOffers)
+      .where(eq(paymentAccountingOffers.companyId, companyId));
+    if (!entry || !product || !offer) {
+      expect.fail("fixture ledger missing");
+      return;
+    }
+    const whopMerchant = `whop:biz_${key}`;
+    const [whopOffer] = await db
+      .insert(paymentAccountingOffers)
+      .values({
+        ...offer,
+        id: undefined,
+        provider: PaymentProvider.WHOP,
+        merchantId: whopMerchant,
+        allowUnstatedZeroTax: true,
+      })
+      .returning({ id: paymentAccountingOffers.id });
+    const transactionId = await addTransaction({
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.PAYMENT,
+      providerSessionId: `whop_${key}`,
+    });
+    // Late evening UTC: already the next day in Berlin
+    const salePaid = new Date(
+      Date.UTC(new Date().getUTCFullYear() - 1, 5, 30, 22, 30),
+    );
+    const refunded = new Date(salePaid.getTime() + 3 * DAY);
+    const whopEvidence = async (
+      sourceKind: "sale" | "refund",
+      externalId: string,
+      at: Date,
+    ): Promise<void> => {
+      await db.insert(paymentAccountingEvidence).values({
+        provider: PaymentProvider.WHOP,
+        merchantId: whopMerchant,
+        sourceKind,
+        externalId,
+        offerId,
+        currency: "EUR",
+        grossMinor: 800,
+        taxMinor: 0,
+        sourceDate: at,
+      });
+      await db.insert(paymentAccountingPostings).values({
+        companyId,
+        mappingId: whopOffer.id,
+        transactionId,
+        journalEntryId: entry.id,
+        provider: PaymentProvider.WHOP,
+        merchantId: whopMerchant,
+        sourceKind,
+        externalId,
+        currency: "EUR",
+        grossMinor: 800,
+        netMinor: 800,
+        taxMinor: 0,
+        sourceDate: at,
+        evidenceDigest: externalId,
+      });
+    };
+    await whopEvidence("sale", `pay_whop_${key}`, salePaid);
+    await whopEvidence("refund", `ref_whop_${key}`, refunded);
+    const [refundRow] = await db
+      .insert(paymentRefunds)
+      .values({
+        userId: buyer.user.id,
+        transactionId,
+        providerRefundId: `ref_whop_${key}`,
+        amount: "8.00",
+        currency: "EUR",
+        status: RefundStatus.SUCCEEDED,
+      })
+      .returning({ id: paymentRefunds.id });
+
+    const from = new Date(Date.now() - 800 * DAY);
+    const until = new Date(Date.now() + DAY);
+    const plan = await planInvoiceRedate(db, companyId, from, until);
+    if (!plan) {
+      expect.fail("no plan");
+      return;
+    }
+    expect(plan.blocked).toEqual([]);
+    expect(plan.newDocuments.map((doc) => doc.sourceKind)).toEqual([
+      "sale",
+      "refund",
+    ]);
+    expect(
+      await db.transaction((tx) =>
+        applyInvoiceRedate(tx, plan, defaultLocale),
+      ),
+    ).toMatchObject({ issued: 2 });
+
+    const rows = await db
+      .select()
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.companyId, companyId));
+    const numbered = rows.filter((row) => row.invoiceNumber);
+    const own = numbered
+      .filter((row) => row.invoiceSequenceNumber !== null)
+      .toSorted(
+        (a, b) => (a.invoiceSequenceNumber ?? 0) - (b.invoiceSequenceNumber ?? 0),
+      );
+    // Gapless, chronological, prefix by kind, dated on the payment day
+    own.forEach((row, index) => {
+      expect(row.invoiceSequenceNumber).toBe(index + 1);
+      expect(row.invoiceNumber).toBe(
+        `${Number(row.amount) < 0 ? "CN" : "INV"}-${index + 1}`,
+      );
+      expect(row.invoiceDate).toBe(berlinDay(row.paidAt ?? new Date(0)));
+      expect(readLegalSnapshot(row.metadata)?.issueDate).toBe(row.invoiceDate);
+      if (index > 0) {
+        expect(row.invoiceDate >= (own[index - 1]?.invoiceDate ?? "")).toBe(
+          true,
+        );
+      }
+    });
+    const sale = own.find(
+      (row) => row.paidAt?.getTime() === salePaid.getTime(),
+    );
+    const credit = own.find((row) => Number(row.amount) < 0);
+    expect(sale?.invoiceDate).toBe(day(new Date(salePaid.getTime() + DAY)));
+    expect(sale?.journalEntryId).toBe(entry.id);
+    expect(credit?.invoiceDate).toBe(berlinDay(refunded));
+    expect(credit?.metadata).toMatchObject({
+      originalInvoiceId: sale?.id,
+      paymentRefundId: refundRow?.id,
+    });
+    // Stripe records carry Stripe's numbers, outside our range
+    const stripe = numbered.filter((row) => readProviderIssued(row.metadata));
+    expect(stripe.map((row) => row.invoiceNumber).toSorted()).toEqual(
+      [`OLDSTRIPE-${key}`, `TESTSTRIPE-${key}`].toSorted(),
+    );
+    expect(stripe.every((row) => row.invoiceSequenceNumber === null)).toBe(
+      true,
+    );
+
+    // Rerun: nothing left to issue, renumber or redate
+    const again = await planInvoiceRedate(db, companyId, from, until);
+    if (!again) {
+      expect.fail("no plan");
+      return;
+    }
+    expect(again.newDocuments).toEqual([]);
+    expect(
+      await db.transaction((tx) =>
+        applyInvoiceRedate(tx, again, defaultLocale),
+      ),
+    ).toEqual({ issued: 0, renumbered: 0, redated: 0 });
   }, 60_000);
 });

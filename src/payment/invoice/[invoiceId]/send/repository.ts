@@ -383,9 +383,7 @@ export class InvoiceSendRepository {
                 {
                   ...(taxNotice ? { taxExemptionNotice: taxNotice } : {}),
                   ...(legalSnapshot ? { legal: legalSnapshot } : {}),
-                  ...(schedule
-                    ? { paymentSchedule: schedule.stored }
-                    : {}),
+                  ...(schedule ? { paymentSchedule: schedule.stored } : {}),
                 },
               )}::jsonb`,
               invoiceNumber,

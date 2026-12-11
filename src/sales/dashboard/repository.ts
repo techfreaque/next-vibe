@@ -28,6 +28,7 @@ import { EstimateStatus } from "@/payment/enum";
 
 import { salesOrders } from "../db";
 import { SalesInvoiceStatus, SalesOrderStatus } from "../enum";
+import { salesByMonth } from "../sale/register";
 import type {
   SalesDashboardRequestOutput,
   SalesDashboardResponseOutput,
@@ -78,6 +79,7 @@ export class SalesDashboardRepository {
             toInvoiceCount: 0,
             confirmedThisMonthCount: 0,
             moneyByCurrency: [],
+            salesByMonth: [],
             recent: [],
           });
         }
@@ -116,7 +118,7 @@ export class SalesDashboardRepository {
         gte(salesOrders.confirmedAt, monthStart),
       );
 
-      const [company, orderCounts, quoteValues, monthValues, orders, quotes] =
+      const [company, orderCounts, quoteValues, yearMonths, orders, quotes] =
         await Promise.all([
           db
             .select({ currency: companies.currency })
@@ -152,17 +154,11 @@ export class SalesDashboardRepository {
             .from(paymentEstimates)
             .where(and(quoteScope, openQuote))
             .groupBy(paymentEstimates.currency),
-          db
-            .select({
-              currency: salesOrders.currency,
-              amount:
-                sql<number>`coalesce(sum(${salesOrders.total}),0)`.mapWith(
-                  Number,
-                ),
-            })
-            .from(salesOrders)
-            .where(and(orderScope, soldThisMonth))
-            .groupBy(salesOrders.currency),
+          salesByMonth(db, {
+            companyId,
+            from: `${now.getUTCFullYear()}-01-01`,
+            until: `${now.getUTCFullYear() + 1}-01-01`,
+          }),
           db
             .select({
               id: salesOrders.id,
@@ -230,6 +226,12 @@ export class SalesDashboardRepository {
           date: createdAt.toISOString(),
         }));
 
+      // Sold this month = every channel's net sales (sales register), not
+      // confirmed orders: an order is sold once it is invoiced or paid.
+      const thisMonth = now.toISOString().slice(0, 7);
+      const monthValues = yearMonths
+        .filter((row) => row.month === thisMonth)
+        .map((row) => ({ currency: row.currency, amount: row.total }));
       const companyCurrency = company[0]?.currency;
       const currencies = [
         ...new Set([
@@ -253,6 +255,7 @@ export class SalesDashboardRepository {
           salesThisMonth:
             monthValues.find((row) => row.currency === currency)?.amount ?? 0,
         })),
+        salesByMonth: yearMonths,
         recent,
       });
     } catch (error) {

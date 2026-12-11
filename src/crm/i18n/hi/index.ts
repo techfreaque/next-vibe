@@ -277,6 +277,7 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    platform: "वेबसाइट ग्राहक",
     id: "ID",
     canWrite: "बदल सकते हैं",
     total: "कुल",
@@ -586,6 +587,14 @@ export const translations: typeof enTranslations = {
       description: "आंकड़े आपकी डील से निकाले गए हैं।",
     },
     widget: {
+      platformTitle: "वेबसाइट ग्राहक",
+      platformHint:
+        "असली पेमेंट से गिना गया: हर अकाउंट जिसने अवधि में चेकआउट शुरू किया, पहली बार भुगतान किया या बीच में छोड़ दिया।",
+      platformStarted: "शुरू हुए चेकआउट",
+      platformNewCustomers: "नए भुगतान करने वाले ग्राहक",
+      platformOpen: "भुगतान बाकी",
+      platformAbandoned: "छोड़े गए चेकआउट",
+      platformRevenue: "वेबसाइट बिक्री",
       openPipeline: "खुली पाइपलाइन",
       closed: "इस अवधि में बंद हुई",
       noOwner: "किसी को नहीं सौंपी",

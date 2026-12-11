@@ -23,6 +23,12 @@ export const translations: typeof enTranslations = {
       all: "Pelanggan dan pemasok",
       customer: "Pelanggan",
       vendor: "Pemasok",
+      user: "Pengguna (belum pernah bayar)",
+    },
+    partnerSubscription: {
+      active: "Berlangganan",
+      canceled: "Dibatalkan",
+      none: "Tanpa langganan",
     },
     partnerStatusFilter: {
       active: "Aktif",
@@ -213,6 +219,10 @@ export const translations: typeof enTranslations = {
       description: "Nama, kode, email, atau VAT ID.",
       placeholder: "Cari kontak",
     },
+    subscription: {
+      label: "Langganan",
+      description: "Langganan akun pengguna saat ini.",
+    },
     role: {
       label: "Pelanggan atau pemasok",
       description: "Tampilkan pelanggan, pemasok, atau keduanya.",
@@ -236,6 +246,10 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    subscription: "Langganan",
+    source: "Catatan",
+    partnerId: "Catatan kontak",
+    userId: "Akun pengguna",
     id: "ID kontak",
     displayName: "Kontak",
     parentName: "Perusahaan",
@@ -390,6 +404,7 @@ export const translations: typeof enTranslations = {
     sectionNotes: "Catatan",
     customerBadge: "Pelanggan",
     vendorBadge: "Pemasok",
+    userBadge: "Pengguna",
     archivedBadge: "Diarsipkan",
     activeBadge: "Aktif",
     colName: "Nama",

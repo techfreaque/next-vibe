@@ -21,6 +21,12 @@ export const translations = {
       all: "Customers and suppliers",
       customer: "Customers",
       vendor: "Suppliers",
+      user: "Users (never paid)",
+    },
+    partnerSubscription: {
+      active: "Subscribed",
+      canceled: "Canceled",
+      none: "No subscription",
     },
     partnerStatusFilter: {
       active: "Active",
@@ -207,6 +213,10 @@ export const translations = {
       description: "Name, reference, email or VAT ID.",
       placeholder: "Search contacts",
     },
+    subscription: {
+      label: "Subscription",
+      description: "Current subscription of the user account.",
+    },
     role: {
       label: "Customers or suppliers",
       description: "Show customers, suppliers or both.",
@@ -229,6 +239,10 @@ export const translations = {
     },
   },
   response: {
+    subscription: "Subscription",
+    source: "Record",
+    partnerId: "Contact record",
+    userId: "User account",
     id: "Contact ID",
     displayName: "Contact",
     parentName: "Part of",
@@ -379,6 +393,7 @@ export const translations = {
     sectionNotes: "Notes",
     customerBadge: "Customer",
     vendorBadge: "Supplier",
+    userBadge: "User",
     archivedBadge: "Archived",
     activeBadge: "Active",
     colName: "Name",

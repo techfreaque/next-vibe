@@ -1053,6 +1053,7 @@ export class OpeningBalanceRepository {
               companyId: data.companyId,
               providerInvoiceId: `OB-${importId.slice(0, 8)}-${String(index + 1).padStart(5, "0")}`,
               invoiceNumber: item.documentNumber,
+              invoiceDate: isoDay(item.issueDate),
               amount: centsToAmount(item.openCents).toFixed(2),
               currency: item.currency,
               status: InvoiceStatus.OPEN,

@@ -19,6 +19,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { companies } from "../companies/db";
@@ -83,6 +84,14 @@ export const contactPartners = pgTable(
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     notes: text("notes"),
     isActive: boolean("is_active").notNull().default(true),
+    /**
+     * Platform account this contact record belongs to. Users are listed from
+     * the users table; a record exists only once someone creates one (e.g. a
+     * sales order). At most one record per company and account.
+     */
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -98,6 +107,10 @@ export const contactPartners = pgTable(
       table.vatNumber,
     ),
     unique("uq_contact_partners_company_code").on(table.companyId, table.code),
+    unique("uq_contact_partners_company_user").on(
+      table.companyId,
+      table.userId,
+    ),
   ],
 );
 

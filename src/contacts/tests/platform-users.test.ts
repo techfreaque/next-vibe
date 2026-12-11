@@ -1,0 +1,154 @@
+/**
+ * Contacts list: the company that sells the platform also lists every user
+ * account from the users table (no copied contact rows). Customers paid at
+ * least once; users never paid; a user with a contact record shows once.
+ */
+
+import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { CompanyMemberRole } from "@/companies/enum";
+import { PaymentStatus } from "@/payment/enum";
+import { SubscriptionStatus } from "@/subscription/enum";
+
+import {
+  PartnerKind,
+  PartnerRoleFilter,
+  PartnerStatusFilter,
+  PartnerSubscription,
+} from "../enum";
+
+const pg = new PGlite();
+mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+const logger = createEndpointLogger(false, defaultLocale);
+const seller = crypto.randomUUID();
+const shop = crypto.randomUUID();
+const admin = crypto.randomUUID();
+const payer = crypto.randomUUID();
+const canceled = crypto.randomUUID();
+const freeUser = crypto.randomUUID();
+const banned = crypto.randomUUID();
+const linked = crypto.randomUUID();
+const linkedPartner = crypto.randomUUID();
+const vendor = crypto.randomUUID();
+
+beforeAll(async () => {
+  await pg.exec(`
+    create table companies(id uuid primary key,is_active boolean,name text);
+    create table company_members(company_id uuid,user_id uuid,role text,is_active boolean);
+    create table users(id uuid primary key,email text,private_name text,public_name text,is_active boolean default true,is_banned boolean default false,created_at timestamp default now());
+    create table contact_partners(id uuid primary key,company_id uuid,kind text,parent_id uuid,address_type text,name text,code text,email text,phone text,city text,country text,vat_number text,is_customer boolean default false,is_vendor boolean default false,is_active boolean default true,customer_payment_terms_days integer,tags jsonb default '[]',user_id uuid,created_at timestamp default now());
+    create table payment_accounting_offers(id uuid primary key default gen_random_uuid(),company_id uuid,active boolean);
+    create table payment_transactions(id uuid primary key default gen_random_uuid(),user_id uuid,status text,created_at timestamp default now());
+    create table subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid unique,status text,cancel_at_period_end boolean default false,cancel_at timestamp);
+
+    insert into companies values ('${seller}',true,'Platform'),('${shop}',true,'Shop');
+    insert into company_members values
+      ('${seller}','${admin}','${CompanyMemberRole.OWNER}',true),
+      ('${shop}','${admin}','${CompanyMemberRole.OWNER}',true);
+    insert into payment_accounting_offers(company_id,active) values ('${seller}',true);
+    insert into users(id,email,private_name,public_name,is_banned) values
+      ('${admin}','admin@example.com','Admin','admin',false),
+      ('${payer}','payer@example.com','Paula Payer','paula',false),
+      ('${canceled}','gone@example.com','','churned',false),
+      ('${freeUser}','free@example.com','Fred Free','fred',false),
+      ('${banned}','bad@example.com','Bad Actor','bad',true),
+      ('${linked}','linked@example.com','Lina Linked','lina',false);
+    insert into payment_transactions(user_id,status) values
+      ('${payer}','${PaymentStatus.SUCCEEDED}'),
+      ('${canceled}','${PaymentStatus.REFUNDED}'),
+      ('${freeUser}','${PaymentStatus.EXPIRED}'),
+      ('${linked}','${PaymentStatus.SUCCEEDED}');
+    insert into subscriptions(user_id,status,cancel_at_period_end) values
+      ('${payer}','${SubscriptionStatus.ACTIVE}',false),
+      ('${canceled}','${SubscriptionStatus.ACTIVE}',true),
+      ('${linked}','${SubscriptionStatus.ACTIVE}',false);
+    insert into contact_partners(id,company_id,kind,address_type,name,email,is_customer,is_vendor,user_id) values
+      ('${linkedPartner}','${seller}','${PartnerKind.PERSON}','enums.partnerAddressType.contact','Lina Linked','linked@example.com',true,false,'${linked}'),
+      ('${vendor}','${seller}','${PartnerKind.COMPANY}','enums.partnerAddressType.contact','Hosting AG','bills@example.com',false,true,null);
+  `);
+});
+afterAll(() => pg.close());
+
+const list = async (
+  role: (typeof PartnerRoleFilter)[keyof typeof PartnerRoleFilter],
+  platformAdmin = true,
+  companyId: string = seller,
+  subscription?: (typeof PartnerSubscription)[keyof typeof PartnerSubscription],
+): Promise<{ name: string; partner: boolean; sub: string | null }[]> => {
+  const { PartnerListRepository } = await import("../partner/list/repository");
+  const result = await PartnerListRepository.listPartners(
+    {
+      id: admin,
+      leadId: admin,
+      isPublic: false,
+      roles: platformAdmin ? [UserRole.ADMIN] : [UserRole.CUSTOMER],
+    },
+    {
+      companyId,
+      role,
+      status: PartnerStatusFilter.ACTIVE,
+      subscription,
+      page: 1,
+      pageSize: 50,
+    },
+    logger,
+    defaultLocale,
+  );
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+  return result.data.partners.map((row) => ({
+    name: row.name,
+    partner: row.partnerId !== null,
+    sub: row.subscription,
+  }));
+};
+
+test("everyone: contact records plus active user accounts, each once", async () => {
+  expect(await list(PartnerRoleFilter.ALL)).toEqual([
+    { name: "Admin", partner: false, sub: PartnerSubscription.NONE },
+    { name: "churned", partner: false, sub: PartnerSubscription.CANCELED },
+    { name: "Fred Free", partner: false, sub: PartnerSubscription.NONE },
+    { name: "Hosting AG", partner: true, sub: null },
+    { name: "Lina Linked", partner: true, sub: PartnerSubscription.ACTIVE },
+    { name: "Paula Payer", partner: false, sub: PartnerSubscription.ACTIVE },
+  ]);
+});
+
+test("customers paid at least once, users never paid, suppliers stay vendors", async () => {
+  expect((await list(PartnerRoleFilter.CUSTOMER)).map((row) => row.name)).toEqual([
+    "churned",
+    "Lina Linked",
+    "Paula Payer",
+  ]);
+  expect((await list(PartnerRoleFilter.USER)).map((row) => row.name)).toEqual([
+    "Admin",
+    "Fred Free",
+  ]);
+  expect((await list(PartnerRoleFilter.VENDOR)).map((row) => row.name)).toEqual([
+    "Hosting AG",
+  ]);
+  expect(
+    (
+      await list(
+        PartnerRoleFilter.CUSTOMER,
+        true,
+        seller,
+        PartnerSubscription.CANCELED,
+      )
+    ).map((row) => row.name),
+  ).toEqual(["churned"]);
+});
+
+test("only platform admins see accounts, and only in the selling company", async () => {
+  expect(await list(PartnerRoleFilter.ALL, false)).toEqual([
+    { name: "Hosting AG", partner: true, sub: null },
+    { name: "Lina Linked", partner: true, sub: PartnerSubscription.ACTIVE },
+  ]);
+  expect(await list(PartnerRoleFilter.ALL, true, shop)).toEqual([]);
+});
