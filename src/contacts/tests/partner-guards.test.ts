@@ -132,6 +132,7 @@ describe("partner guards", () => {
           name: "Acme Buyer GmbH (supplier)",
           vatNumber: "de 987 654 321",
           defaultPaymentTermsDays: 14,
+          defaultCurrency: "EUR",
         },
         user: admin,
       });
@@ -154,6 +155,8 @@ describe("partner guards", () => {
           companyId: fixture.companyId,
           name: "Broken VAT supplier",
           vatNumber: "SK1234567890",
+          defaultPaymentTermsDays: 14,
+          defaultCurrency: "EUR",
         },
         user: admin,
       });

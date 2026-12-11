@@ -268,12 +268,12 @@ export async function projectRevenue(
     );
   let revenue = 0;
   let unconvertedDocuments = 0;
-  for (const document of documents) {
-    if (document.rate === null) {
+  for (const doc of documents) {
+    if (doc.rate === null) {
       unconvertedDocuments += 1;
       continue;
     }
-    revenue += Number(document.net) * Number(document.rate);
+    revenue += Number(doc.net) * Number(doc.rate);
   }
   return { revenue: money(revenue), currency, unconvertedDocuments };
 }
