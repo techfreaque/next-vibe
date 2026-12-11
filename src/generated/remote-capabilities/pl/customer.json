@@ -62614,6 +62614,131 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket-resolve",
+    "title": "Oznacz zgłoszenie jako rozwiązane",
+    "titleShort": "Oznacz jako rozwiązane",
+    "description": "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Zgłoszenie",
+          "description": "Numer zgłoszenia, np. T-42, albo ID zgłoszenia.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Zgłoszenie",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "Status",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Zgłoszenia do supportu"],
+    "aliases": ["support-ticket-resolve"],
+    "credits": 0
+  },
+  {
     "toolName": "support-tickets",
     "title": "Moje zgłoszenia",
     "titleShort": "Zgłoszenia",

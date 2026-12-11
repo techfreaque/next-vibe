@@ -107857,6 +107857,131 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket-resolve",
+    "title": "Označiť tiket podpory ako vyriešený",
+    "titleShort": "Označiť ako vyriešený",
+    "description": "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Tiket",
+          "description": "Číslo tiketu, napríklad T-42, alebo ID tiketu.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Tiket",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "Stav",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Tikety podpory"],
+    "aliases": ["support-ticket-resolve"],
+    "credits": 0
+  },
+  {
     "toolName": "support-ticket-admin",
     "title": "Tiket podpory (pohľad podpory)",
     "titleShort": "Tiket",
@@ -111235,6 +111360,116 @@
     "category": "messenger",
     "tags": ["Tikety podpory", "Fronta podpory"],
     "aliases": ["support-tickets-admin"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-auto-resolve",
+    "title": "Automaticky vyriešiť tikety bez odpovede",
+    "titleShort": "Automatické riešenie tiketov",
+    "description": "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+    "fields": {
+      "type": "container",
+      "title": "Automaticky vyriešiť tikety bez odpovede",
+      "description": "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Skúšobný beh",
+          "description": "Iba spočíta tikety na vyriešenie, nič nemení.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolved": {
+          "type": "text",
+          "label": "Vyriešené",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "due": {
+          "type": "text",
+          "label": "Na vyriešenie",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Fronta podpory"],
+    "aliases": ["support-tickets-auto-resolve"],
     "credits": 0
   },
   {
@@ -365431,317 +365666,6 @@
     "credits": 0
   },
   {
-    "toolName": "mail-reply",
-    "title": "Odpovedať na správu",
-    "titleShort": "Odpovedať na správu",
-    "description": "Odošlite odpoveď v Markdowne vo vlákne vybranej správy. Ak predmet obsahuje číslo tiketu ako [#T-42] a odpoveď ide zákazníkovi tohto tiketu, uloží sa aj do tiketu ako odpoveď podpory.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "messageUid": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "UID",
-          "description": "UID správy zo zoznamu doručenej pošty",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "uidValidity": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Platnosť UID doručenej pošty",
-          "description": "Skopírujte hodnotu zo zoznamu správ.",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Správa v Markdowne",
-          "description": "Môžete použiť nadpisy, zoznamy a tabuľky. Správa obsahuje aj verziu v obyčajnom texte.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "tagLinks": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Označiť odkazy pre oslovenia",
-          "description": "Pridá parametre UTM do odkazov na unbottled.ai. Pri článkoch a spätných odkazoch nechajte vypnuté.",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmCampaign": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Kampaň UTM (voliteľné)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmContent": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Obsah UTM (voliteľné)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID správy",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "Od",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "Komu",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Uložené v priečinku Odoslané",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Priečinok Odoslané",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Odoslané za poslednú hodinu",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Hodinový limit",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRef": {
-          "type": "text",
-          "label": "Uložené v tikete",
-          "description": "Tiket, v ktorom je táto správa uložená ako odpoveď podpory. Prázdne, ak predmet neuvádza žiadny tiket.",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Poštová schránka platformy"],
-    "aliases": ["mail-reply"],
-    "credits": 0
-  },
-  {
     "toolName": "system-mail-report",
     "title": "Denná správa o stave",
     "titleShort": "Denná správa",
@@ -470257,408 +470181,6 @@
     "credits": 0
   },
   {
-    "toolName": "referral-code-bonus",
-    "title": "Bonus ku kódu odporúčania",
-    "titleShort": "Bonus kódu",
-    "description": "Nastavte jednorazový bonus v kreditoch pre používateľov, ktorých kód priviedol. Bonus sa pripíše pri prvom platenom pláne. Pri registrácii zadarmo sa nepripisuje. Hodnota 0 bonus vypne.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "code": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Kód odporúčania",
-          "description": "Kód, ktorý chcete zmeniť. Na veľkosti písmen nezáleží",
-          "placeholder": "krysalid",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "bonusCredits": {
-          "type": "form_field",
-          "fieldType": "int",
-          "label": "Bonusové kredity",
-          "description": "Kredity sa pripíšu raz pri prvom platenom pláne. Hodnota 0 bonus vypne.",
-          "placeholder": "100",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "updatedCode": {
-          "type": "text",
-          "label": "Kód",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ownerEmail": {
-          "type": "text",
-          "label": "Vlastník kódu",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "previousBonusCredits": {
-          "type": "text",
-          "label": "Predchádzajúci bonus",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "subscriptionBonusCredits": {
-          "type": "text",
-          "label": "Bonusové kredity",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["odporúčania", "správca"],
-    "aliases": ["referral-code-bonus"],
-    "credits": 0
-  },
-  {
-    "toolName": "referral-code-reassign",
-    "title": "Zmeniť vlastníka kódu odporúčania",
-    "titleShort": "Presunúť kód",
-    "description": "Presunie kód odporúčania na iný účet. Používatelia, ktorých už priviedol, zostanú priradení ku kódu. Provízie z ich ďalších platieb dostane nový vlastník. Doterajšie provízie ostávajú pôvodným príjemcom. Predvolene sa spustí skúšobný beh.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "code": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Kód odporúčania",
-          "description": "Presný kód na presun",
-          "placeholder": "quelllm",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "targetUser": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Nový vlastník",
-          "description": "ID používateľa alebo e-mail účtu, ktorý dostane kód",
-          "placeholder": "creator@example.com",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "dryRun": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Skúšobný beh",
-          "description": "Zobrazí náhľad presunu bez vykonania zmien",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "dryRunApplied": {
-          "type": "text",
-          "label": "Skúšobný beh",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "reassignedCode": {
-          "type": "text",
-          "label": "Kód",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "fromUserId": {
-          "type": "text",
-          "label": "ID predchádzajúceho vlastníka",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "fromEmail": {
-          "type": "text",
-          "label": "Predchádzajúci vlastník",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toUserId": {
-          "type": "text",
-          "label": "ID nového vlastníka",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toEmail": {
-          "type": "text",
-          "label": "Nový vlastník",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "referralsMoved": {
-          "type": "text",
-          "label": "Presunutí odporučení používatelia",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "selfReferralsKept": {
-          "type": "text",
-          "label": "Vlastné odporúčania zostávajú predchádzajúcemu vlastníkovi",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "linksMoved": {
-          "type": "text",
-          "label": "Presunuté sledované odkazy",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "linksTotal": {
-          "type": "text",
-          "label": "Odkazy kampaní používajúce kód",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["odporúčania", "správca"],
-    "aliases": ["referral-code-reassign"],
-    "credits": 0
-  },
-  {
     "toolName": "referral-code-report",
     "title": "Prehľad kódu odporúčania",
     "titleShort": "Prehľad kódu",
@@ -474582,490 +474104,6 @@
     "instanceId": "local",
     "category": "referral",
     "tags": ["odporúčania", "získať"],
-    "credits": 0
-  },
-  {
-    "toolName": "referral_admin_payouts_POST",
-    "title": "Spracovať výplatu",
-    "titleShort": "Spracovať výplatu",
-    "description": "Schváľte, zamietnite alebo dokončite žiadosť o výplatu",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "submitButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "submit_button",
-          "text": "admin.payouts.widget.confirmAction",
-          "variant": "default",
-          "size": "default"
-        },
-        "requestId": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "ID žiadosti",
-          "description": "Identifikátor žiadosti o výplatu",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "action": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Akcia",
-          "description": "Akcia, ktorá sa má vykonať so žiadosťou o výplatu",
-          "options": [
-            {
-              "value": "approve",
-              "label": "admin.payouts.widget.approve"
-            },
-            {
-              "value": "reject",
-              "label": "admin.payouts.widget.reject"
-            },
-            {
-              "value": "complete",
-              "label": "admin.payouts.widget.complete"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "approve": "approve",
-                "reject": "reject",
-                "complete": "complete"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "approve": "approve",
-              "reject": "reject",
-              "complete": "complete"
-            },
-            "options": ["approve", "reject", "complete"]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "adminNotes": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Poznámky správcu",
-          "description": "Voliteľné poznámky k tejto akcii",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "rejectionReason": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Dôvod zamietnutia",
-          "description": "Dôvod zamietnutia žiadosti o výplatu",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "success": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "message": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["odporúčania"],
-    "credits": 0
-  },
-  {
-    "toolName": "record-referral-payout",
-    "title": "Zaúčtovať ručnú výplatu provízie",
-    "titleShort": "Zaúčtovať výplatu",
-    "description": "Zaúčtujte už vyplatenú províziu. Suma sa odpočíta z dostupného zostatku používateľa, ktorý odporúčal.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "submitButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "submit_button",
-          "text": "admin.payouts.manual.submit",
-          "variant": "default",
-          "size": "default"
-        },
-        "userId": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "ID používateľa, ktorý odporúčal",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "amountCents": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Suma v centoch USD",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "currency": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Spôsob výplaty",
-          "options": [
-            {
-              "value": "enums.payoutCurrency.btc",
-              "label": "enums.payoutCurrency.btc"
-            },
-            {
-              "value": "enums.payoutCurrency.usdc",
-              "label": "enums.payoutCurrency.usdc"
-            },
-            {
-              "value": "enums.payoutCurrency.credits",
-              "label": "enums.payoutCurrency.credits"
-            },
-            {
-              "value": "enums.payoutCurrency.paypal",
-              "label": "enums.payoutCurrency.paypal"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
-                "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
-                "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
-              "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-              "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
-              "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
-            },
-            "options": [
-              "enums.payoutCurrency.btc",
-              "enums.payoutCurrency.usdc",
-              "enums.payoutCurrency.credits",
-              "enums.payoutCurrency.paypal"
-            ]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "externalReference": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Externá referencia",
-          "description": "Zadajte ID transakcie. Pri opätovnom použití tej istej adresy peňaženky pridajte jedinečný identifikátor platby.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "paidOn": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Dátum výplaty",
-          "description": "Použite formát RRRR-MM-DD. Ak pole necháte prázdne, použije sa dnešný dátum.",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "literal",
-                        "values": [""]
-                      },
-                      "type": "literal",
-                      "values": {}
-                    }
-                  ]
-                },
-                "type": "union",
-                "options": [
-                  {
-                    "def": {
-                      "type": "string",
-                      "format": "date",
-                      "check": "string_format",
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  },
-                  {
-                    "def": {
-                      "type": "literal",
-                      "values": [""]
-                    },
-                    "type": "literal",
-                    "values": {}
-                  }
-                ]
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "adminNotes": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Interná poznámka",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "allowBelowMinimum": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Povoliť výplatu pod minimom",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "sendEmail": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Poslať príjemcovi e-mail",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "payoutRequestId": {
-          "type": "text",
-          "label": "ID výplaty",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "alreadyRecorded": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["odporúčania"],
-    "aliases": ["record-referral-payout"],
     "credits": 0
   },
   {
@@ -516238,302 +515276,6 @@
     "category": "payments",
     "tags": ["predplatné", "upraviť"],
     "aliases": ["subscription-update", "update-subscription"],
-    "credits": 0
-  },
-  {
-    "toolName": "yearly-credits-backfill",
-    "title": "Ročné plány: doplniť kredity za vynechané mesiace",
-    "titleShort": "Doplniť kredity ročných plánov",
-    "description": "Vyhľadá mesiace aktuálneho ročného obdobia, za ktoré chýbajú mesačné kredity. Skúšobný beh ich vypíše. Po jeho vypnutí sa kredity pripíšu jednorazovo v jednom balíku s platnosťou do konca obdobia.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "dryRun": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Skúšobný beh",
-          "description": "Zobrazí, čo by sa pripísalo, bez pripísania kreditov",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "dryRunApplied": {
-          "type": "text",
-          "label": "Skúšobný beh",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "subscriptions": {
-          "type": "text",
-          "label": "Predplatné",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "months": {
-          "type": "text",
-          "label": "Vynechané mesiace",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "credits": {
-          "type": "text",
-          "label": "Kredity",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rows": {
-          "type": "container",
-          "title": "Predplatné",
-          "child": {
-            "type": "container",
-            "layoutType": "grid",
-            "columns": 12,
-            "usage": {
-              "response": true
-            },
-            "children": {
-              "subscriptionId": {
-                "type": "text",
-                "label": "Predplatné",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "userEmail": {
-                "type": "text",
-                "label": "Používateľ",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "plan": {
-                "type": "text",
-                "label": "Plán",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "periodStart": {
-                "type": "text",
-                "label": "Začiatok obdobia",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "periodEnd": {
-                "type": "text",
-                "label": "Koniec obdobia",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "currentMonth": {
-                "type": "text",
-                "label": "Aktuálny mesiac",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "missedMonths": {
-                "type": "text",
-                "label": "Vynechané mesiace",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "credits": {
-                "type": "text",
-                "label": "Kredity",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "status": {
-                "type": "text",
-                "label": "Stav",
-                "schema": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "pending": "pending",
-                      "granted": "granted",
-                      "alreadyGranted": "alreadyGranted",
-                      "nothingMissed": "nothingMissed"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "pending": "pending",
-                    "granted": "granted",
-                    "alreadyGranted": "alreadyGranted",
-                    "nothingMissed": "nothingMissed"
-                  },
-                  "options": [
-                    "pending",
-                    "granted",
-                    "alreadyGranted",
-                    "nothingMissed"
-                  ]
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              }
-            },
-            "schemaType": "object"
-          },
-          "schemaType": "array",
-          "usage": {
-            "response": true
-          }
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "subscriptions",
-    "tags": ["predplatné", "správca"],
-    "aliases": ["yearly-credits-backfill"],
     "credits": 0
   },
   {

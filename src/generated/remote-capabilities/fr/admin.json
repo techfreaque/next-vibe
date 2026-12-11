@@ -107861,6 +107861,131 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket-resolve",
+    "title": "Marquer un ticket de support comme résolu",
+    "titleShort": "Marquer comme résolu",
+    "description": "Confirmez qu'un de vos tickets de support est réglé. Il passe en résolu ; un nouveau message le rouvre.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Ticket",
+          "description": "Numéro de ticket comme T-42, ou l'ID du ticket.",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "Ticket",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "Statut",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["Tickets de support"],
+    "aliases": ["support-ticket-resolve"],
+    "credits": 0
+  },
+  {
     "toolName": "support-ticket-admin",
     "title": "Ticket de support (vue support)",
     "titleShort": "Ticket",
@@ -111239,6 +111364,116 @@
     "category": "messenger",
     "tags": ["Tickets de support", "File du support"],
     "aliases": ["support-tickets-admin"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-auto-resolve",
+    "title": "Résoudre d'office les tickets sans réponse",
+    "titleShort": "Résolution auto des tickets",
+    "description": "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+    "fields": {
+      "type": "container",
+      "title": "Résoudre d'office les tickets sans réponse",
+      "description": "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Simulation",
+          "description": "Compter seulement les tickets concernés, sans rien modifier.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "resolved": {
+          "type": "text",
+          "label": "Résolus",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "due": {
+          "type": "text",
+          "label": "Concernés",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["File du support"],
+    "aliases": ["support-tickets-auto-resolve"],
     "credits": 0
   },
   {
@@ -365439,317 +365674,6 @@
     "credits": 0
   },
   {
-    "toolName": "mail-reply",
-    "title": "Répondre à un courriel",
-    "titleShort": "Répondre à un courriel",
-    "description": "Envoyez une réponse Markdown dans le fil du message sélectionné. Si l’objet porte un numéro de ticket comme [#T-42] et que la réponse part au client de ce ticket, elle est aussi enregistrée dans le ticket comme réponse du support.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "messageUid": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "UID",
-          "description": "UID du message tiré de la liste de réception",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "uidValidity": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Validité des UID de la boîte",
-          "description": "Reprenez la valeur affichée dans la liste des messages.",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Message Markdown",
-          "description": "Utilisez des titres, des listes et des tableaux. Le courriel contient aussi une version texte.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "tagLinks": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Ajouter des UTM aux liens de prospection",
-          "description": "Ajoute des paramètres UTM aux liens unbottled.ai. Laissez cette option désactivée pour les articles et les liens entrants.",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmCampaign": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Campagne UTM (facultatif)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmContent": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Contenu UTM (facultatif)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID du message",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "De",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "À",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Classé dans Envoyés",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Dossier Envoyés",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Envoyés dans la dernière heure",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Limite horaire",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRef": {
-          "type": "text",
-          "label": "Enregistré dans le ticket",
-          "description": "Ticket où ce courriel est enregistré comme réponse du support. Vide si l’objet ne cite aucun ticket.",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Boîte mail de la plateforme"],
-    "aliases": ["mail-reply"],
-    "credits": 0
-  },
-  {
     "toolName": "system-mail-report",
     "title": "Rapport d'état quotidien",
     "titleShort": "Rapport quotidien",
@@ -470298,408 +470222,6 @@
     "credits": 0
   },
   {
-    "toolName": "referral-code-bonus",
-    "title": "Bonus du code de parrainage",
-    "titleShort": "Bonus du code",
-    "description": "Définissez les crédits bonus uniques qu'un code de parrainage offre aux personnes qu'il amène. Versés à leur première formule payante, jamais à l'inscription gratuite. 0 supprime le bonus.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "code": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Code de parrainage",
-          "description": "Le code à modifier (majuscules indifférentes)",
-          "placeholder": "krysalid",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "bonusCredits": {
-          "type": "form_field",
-          "fieldType": "int",
-          "label": "Crédits bonus",
-          "description": "Accordés une fois avec la première formule payante. 0 = aucun bonus.",
-          "placeholder": "100",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "updatedCode": {
-          "type": "text",
-          "label": "Code",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ownerEmail": {
-          "type": "text",
-          "label": "Propriétaire du code",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "previousBonusCredits": {
-          "type": "text",
-          "label": "Bonus précédent",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "subscriptionBonusCredits": {
-          "type": "text",
-          "label": "Crédits bonus",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["referral", "admin"],
-    "aliases": ["referral-code-bonus"],
-    "credits": 0
-  },
-  {
-    "toolName": "referral-code-reassign",
-    "title": "Réattribuer un code de parrainage",
-    "titleShort": "Réattribuer le code",
-    "description": "Transférer un code de parrainage vers un autre compte. Les filleuls déjà parrainés restent rattachés au code : leurs futures commissions vont au nouveau propriétaire. Les gains passés restent à ceux qui les ont gagnés. Simulation par défaut.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "code": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Code de parrainage",
-          "description": "Le code exact à transférer",
-          "placeholder": "quelllm",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "targetUser": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Nouveau propriétaire",
-          "description": "ID utilisateur ou e-mail du compte qui reçoit le code",
-          "placeholder": "creator@example.com",
-          "columns": 6,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "dryRun": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Simulation",
-          "description": "Prévisualiser le transfert sans rien modifier",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "dryRunApplied": {
-          "type": "text",
-          "label": "Simulation",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "reassignedCode": {
-          "type": "text",
-          "label": "Code",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "fromUserId": {
-          "type": "text",
-          "label": "ID de l'ancien propriétaire",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "fromEmail": {
-          "type": "text",
-          "label": "Ancien propriétaire",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toUserId": {
-          "type": "text",
-          "label": "ID du nouveau propriétaire",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toEmail": {
-          "type": "text",
-          "label": "Nouveau propriétaire",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "referralsMoved": {
-          "type": "text",
-          "label": "Filleuls transférés",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "selfReferralsKept": {
-          "type": "text",
-          "label": "Auto-parrainages conservés par l'ancien propriétaire",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "linksMoved": {
-          "type": "text",
-          "label": "Liens suivis transférés",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "linksTotal": {
-          "type": "text",
-          "label": "Liens de campagne utilisant le code",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["parrainage", "admin"],
-    "aliases": ["referral-code-reassign"],
-    "credits": 0
-  },
-  {
     "toolName": "referral-code-report",
     "title": "Rapport de code de parrainage",
     "titleShort": "Rapport du code",
@@ -474623,490 +474145,6 @@
     "instanceId": "local",
     "category": "referral",
     "tags": ["parrainage", "consulter"],
-    "credits": 0
-  },
-  {
-    "toolName": "referral_admin_payouts_POST",
-    "title": "Traiter un versement",
-    "titleShort": "Traiter le versement",
-    "description": "Approuver, refuser ou finaliser une demande de versement",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "submitButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "submit_button",
-          "text": "admin.payouts.widget.confirmAction",
-          "variant": "default",
-          "size": "default"
-        },
-        "requestId": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "ID de la demande",
-          "description": "Identifiant de la demande de versement",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "action": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Action",
-          "description": "Action à effectuer sur la demande de versement",
-          "options": [
-            {
-              "value": "approve",
-              "label": "admin.payouts.widget.approve"
-            },
-            {
-              "value": "reject",
-              "label": "admin.payouts.widget.reject"
-            },
-            {
-              "value": "complete",
-              "label": "admin.payouts.widget.complete"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "approve": "approve",
-                "reject": "reject",
-                "complete": "complete"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "approve": "approve",
-              "reject": "reject",
-              "complete": "complete"
-            },
-            "options": ["approve", "reject", "complete"]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "adminNotes": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Notes admin",
-          "description": "Notes facultatives pour cette action",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "rejectionReason": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Motif du refus",
-          "description": "Motif du refus de la demande de versement",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "success": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "message": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["parrainage"],
-    "credits": 0
-  },
-  {
-    "toolName": "record-referral-payout",
-    "title": "Enregistrer un versement manuel de commissions",
-    "titleShort": "Enregistrer le versement",
-    "description": "Consignez un paiement déjà effectué. Le montant sera déduit des commissions disponibles du parrain.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "submitButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "submit_button",
-          "text": "admin.payouts.manual.submit",
-          "variant": "default",
-          "size": "default"
-        },
-        "userId": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Identifiant du parrain",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "amountCents": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Montant en cents USD",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {},
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "currency": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Mode de paiement",
-          "options": [
-            {
-              "value": "enums.payoutCurrency.btc",
-              "label": "enums.payoutCurrency.btc"
-            },
-            {
-              "value": "enums.payoutCurrency.usdc",
-              "label": "enums.payoutCurrency.usdc"
-            },
-            {
-              "value": "enums.payoutCurrency.credits",
-              "label": "enums.payoutCurrency.credits"
-            },
-            {
-              "value": "enums.payoutCurrency.paypal",
-              "label": "enums.payoutCurrency.paypal"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
-                "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
-                "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
-              "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-              "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
-              "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
-            },
-            "options": [
-              "enums.payoutCurrency.btc",
-              "enums.payoutCurrency.usdc",
-              "enums.payoutCurrency.credits",
-              "enums.payoutCurrency.paypal"
-            ]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "externalReference": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Référence externe",
-          "description": "Saisissez l’identifiant de la transaction. Si vous réutilisez une adresse de portefeuille, ajoutez un identifiant propre au paiement.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "paidOn": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Date du paiement",
-          "description": "Saisissez la date au format AAAA-MM-JJ. Laissez vide pour retenir la date du jour.",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "union",
-                  "options": [
-                    {
-                      "def": {
-                        "type": "string",
-                        "format": "date",
-                        "check": "string_format",
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    {
-                      "def": {
-                        "type": "literal",
-                        "values": [""]
-                      },
-                      "type": "literal",
-                      "values": {}
-                    }
-                  ]
-                },
-                "type": "union",
-                "options": [
-                  {
-                    "def": {
-                      "type": "string",
-                      "format": "date",
-                      "check": "string_format",
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  },
-                  {
-                    "def": {
-                      "type": "literal",
-                      "values": [""]
-                    },
-                    "type": "literal",
-                    "values": {}
-                  }
-                ]
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "adminNotes": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Note interne",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "allowBelowMinimum": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Autoriser un versement sous le seuil minimum",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "sendEmail": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Prévenir le parrain par e-mail",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "payoutRequestId": {
-          "type": "text",
-          "label": "Identifiant du versement",
-          "schema": {
-            "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "alreadyRecorded": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "referral",
-    "tags": ["parrainage"],
-    "aliases": ["record-referral-payout"],
     "credits": 0
   },
   {
@@ -516279,302 +515317,6 @@
     "category": "payments",
     "tags": ["abonnement", "modifier"],
     "aliases": ["subscription-update", "update-subscription"],
-    "credits": 0
-  },
-  {
-    "toolName": "yearly-credits-backfill",
-    "title": "Formules annuelles : rattraper les mois manqués",
-    "titleShort": "Rattrapage annuel",
-    "description": "Mois de la période annuelle en cours passés sans crédits mensuels. Le test à blanc les liste ; sans lui, ils sont accordés une fois, en un seul pack valable jusqu'à la fin de la période.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "dryRun": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Test à blanc",
-          "description": "Lister sans rien accorder",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  }
-                },
-                "type": "optional"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "formAlert": {
-          "schemaType": "widget",
-          "type": "form_alert",
-          "usage": {
-            "request": "data"
-          }
-        },
-        "dryRunApplied": {
-          "type": "text",
-          "label": "Test à blanc",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "subscriptions": {
-          "type": "text",
-          "label": "Abonnements",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "months": {
-          "type": "text",
-          "label": "Mois manqués",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "credits": {
-          "type": "text",
-          "label": "Crédits",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rows": {
-          "type": "container",
-          "title": "Abonnements",
-          "child": {
-            "type": "container",
-            "layoutType": "grid",
-            "columns": 12,
-            "usage": {
-              "response": true
-            },
-            "children": {
-              "subscriptionId": {
-                "type": "text",
-                "label": "Abonnement",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "userEmail": {
-                "type": "text",
-                "label": "Utilisateur",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "plan": {
-                "type": "text",
-                "label": "Formule",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "periodStart": {
-                "type": "text",
-                "label": "Début de période",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "periodEnd": {
-                "type": "text",
-                "label": "Fin de période",
-                "schema": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "currentMonth": {
-                "type": "text",
-                "label": "Mois en cours",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "missedMonths": {
-                "type": "text",
-                "label": "Mois manqués",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "credits": {
-                "type": "text",
-                "label": "Crédits",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "status": {
-                "type": "text",
-                "label": "Statut",
-                "schema": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "pending": "pending",
-                      "granted": "granted",
-                      "alreadyGranted": "alreadyGranted",
-                      "nothingMissed": "nothingMissed"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "pending": "pending",
-                    "granted": "granted",
-                    "alreadyGranted": "alreadyGranted",
-                    "nothingMissed": "nothingMissed"
-                  },
-                  "options": [
-                    "pending",
-                    "granted",
-                    "alreadyGranted",
-                    "nothingMissed"
-                  ]
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              }
-            },
-            "schemaType": "object"
-          },
-          "schemaType": "array",
-          "usage": {
-            "response": true
-          }
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "subscriptions",
-    "tags": ["subscription", "admin"],
-    "aliases": ["yearly-credits-backfill"],
     "credits": 0
   },
   {
