@@ -333,6 +333,7 @@ export class SupplierInvoiceUploadRepository {
         extracted.currency,
         currency,
         date,
+        companyId,
       );
       if (rate) {
         rates.set(currency, rate.rate);

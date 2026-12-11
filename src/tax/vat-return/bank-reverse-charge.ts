@@ -247,6 +247,7 @@ export async function loadBankReverseCharge(input: {
               currency,
               input.companyCurrency,
               row.bookedDate,
+              input.companyId,
             );
       rateCache.set(key, resolved?.rate ?? null);
     }

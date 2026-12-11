@@ -87,6 +87,7 @@ export function skippedValuation(
 export async function toFunctionalUnitCost(
   tx: LedgerTransaction,
   opts: {
+    companyId: string;
     unitCost: number;
     currency: string;
     functionalCurrency: string;
@@ -98,7 +99,13 @@ export async function toFunctionalUnitCost(
   if (from === to) {
     return roundUnitCost(opts.unitCost);
   }
-  const rate = await lookupExchangeRate(tx, from, to, opts.date);
+  const rate = await lookupExchangeRate(
+    tx,
+    from,
+    to,
+    opts.date,
+    opts.companyId,
+  );
   if (!rate || !Number.isFinite(rate.rate) || rate.rate <= 0) {
     return null;
   }

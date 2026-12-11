@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Manuellen Wechselkurs festlegen",
     description:
-      "Manuellen Wechselkurs speichern (1 Basiswährung = Kurs Zielwährung). Manuelle Kurse haben am selben Tag Vorrang vor EZB-Kursen.",
+      "Manuellen Wechselkurs speichern (1 Basiswährung = Kurs Zielwährung). Er hat am selben Tag Vorrang vor dem EZB-Kurs, aber nur in der Buchhaltung dieses Unternehmens.",
     action: "Kurs speichern",
     success: "Wechselkurs gespeichert",
   },

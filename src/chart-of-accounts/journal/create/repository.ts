@@ -146,6 +146,7 @@ export class CoaJournalCreateRepository {
               line.currency,
               currency,
               date,
+              data.companyId,
             );
             if (!resolved) {
               return fail({

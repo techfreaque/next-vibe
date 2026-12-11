@@ -135,6 +135,7 @@ beforeAll(async () => {
       created_journal_entry_id uuid
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       base_currency text NOT NULL,
       quote_currency text NOT NULL,

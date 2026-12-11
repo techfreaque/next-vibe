@@ -403,6 +403,7 @@ export class BillPayRepository {
               billCurrency,
               functionalCurrency,
               paidAt,
+              bill.companyId,
             );
             if (!current.rate) {
               return missingRate(current.missing);

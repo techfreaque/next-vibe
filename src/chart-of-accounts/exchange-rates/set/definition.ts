@@ -88,6 +88,16 @@ const { POST } = createEndpoint({
     render: ExchangeRateSetWidgetLazy,
     usage: { request: "data", response: true },
     children: {
+      companyId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "fields.companyId" as const,
+        listEndpoint: async () =>
+          (await import("@/companies/list/definition")).default.GET,
+        labelField: "name",
+        columns: 12,
+        schema: z.uuid(),
+      }),
       baseCurrency: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
@@ -132,6 +142,7 @@ const { POST } = createEndpoint({
   examples: {
     requests: {
       default: {
+        companyId: "123e4567-e89b-42d3-a456-426614174000",
         baseCurrency: "EUR",
         quoteCurrency: "USD",
         rate: 1.085,

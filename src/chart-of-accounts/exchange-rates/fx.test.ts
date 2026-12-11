@@ -88,12 +88,13 @@ beforeAll(async () => {
       joined_at timestamp, created_at timestamp, updated_at timestamp
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       base_currency text NOT NULL, quote_currency text NOT NULL,
       rate numeric(16,8) NOT NULL, rate_date date NOT NULL,
       source text NOT NULL DEFAULT 'ECB',
       created_by_user_id uuid, created_at timestamp DEFAULT now(),
-      UNIQUE (base_currency, quote_currency, rate_date, source)
+      UNIQUE NULLS NOT DISTINCT (base_currency, quote_currency, rate_date, source, company_id)
     );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, code text NOT NULL,
@@ -191,6 +192,7 @@ describe("ECB XML parser & exchange rate lookup", () => {
       "USD",
       "EUR",
       "2026-01-12",
+      companyId,
     );
     expect(usdToEur).not.toBeNull();
     expect(usdToEur?.rate).toBeCloseTo(1 / 1.1, 6);
@@ -202,6 +204,7 @@ describe("ECB XML parser & exchange rate lookup", () => {
       "USD",
       "GBP",
       "2026-01-12",
+      companyId,
     );
     expect(usdToGbp?.rate).toBeCloseTo(0.85 / 1.1, 5);
 
@@ -212,15 +215,95 @@ describe("ECB XML parser & exchange rate lookup", () => {
       rate: 1.0,
       rateDate: "2026-01-10",
       source: "MANUAL",
+      companyId,
     });
     const manualWins = await lookupExchangeRate(
       testDb,
       "USD",
       "EUR",
       "2026-01-10",
+      companyId,
     );
     expect(manualWins?.source).toBe("MANUAL");
     expect(manualWins?.rate).toBe(1);
+  });
+
+  it("keeps a company's manual rate inside that company and lets only its accountants set one", async () => {
+    const otherCompany = crypto.randomUUID();
+    const outsider = crypto.randomUUID();
+    await pg.exec(`
+      INSERT INTO companies (id, name, currency) VALUES ('${otherCompany}', 'Other Ltd', 'EUR');
+      INSERT INTO company_members (company_id, user_id, role, is_active) VALUES
+        ('${otherCompany}', '${outsider}', '${CompanyMemberRole.OWNER}', true),
+        ('${companyId}', '${outsider}', '${CompanyMemberRole.MEMBER}', true);
+    `);
+    const { ExchangeRateSetRepository } = await import("./set/repository");
+    const { ExchangeRateListRepository } = await import("./list/repository");
+    const setRate = (actor: string, company: string, rate: number) =>
+      ExchangeRateSetRepository.setManualRate(
+        actor,
+        {
+          companyId: company,
+          baseCurrency: "EUR",
+          quoteCurrency: "GBP",
+          rate,
+          rateDate: new Date("2026-01-10T00:00:00Z"),
+        },
+        logger,
+        defaultLocale,
+      );
+
+    // A plain MEMBER of the company cannot set its rates.
+    expect((await setRate(outsider, companyId, 5)).success).toBe(false);
+    // The other company's owner sets a rate for their own company only.
+    expect((await setRate(outsider, otherCompany, 6)).success).toBe(true);
+    expect((await setRate(outsider, otherCompany, 7)).success).toBe(true);
+
+    const ours = await lookupExchangeRate(
+      testDb,
+      "EUR",
+      "GBP",
+      "2026-01-10",
+      companyId,
+    );
+    expect(ours).toMatchObject({ source: "ECB", rate: 0.85 });
+    const theirs = await lookupExchangeRate(
+      testDb,
+      "EUR",
+      "GBP",
+      "2026-01-10",
+      otherCompany,
+    );
+    expect(theirs).toMatchObject({ source: "MANUAL", rate: 7 });
+
+    // Our accountant sets the same pair and day for our company: both rows live.
+    expect((await setRate(userId, companyId, 9)).success).toBe(true);
+    const manualGbp = await pg.query(
+      "SELECT company_id FROM exchange_rates WHERE quote_currency = 'GBP' AND source = 'MANUAL' ORDER BY company_id",
+    );
+    expect(manualGbp.rows).toHaveLength(2);
+
+    // ECB re-sync upserts the shared row instead of duplicating it.
+    await syncEcbDailyRates(logger, SAMPLE_ECB_XML);
+    const ecbGbp = await pg.query(
+      "SELECT id FROM exchange_rates WHERE quote_currency = 'GBP' AND source = 'ECB' AND rate_date = '2026-01-10'",
+    );
+    expect(ecbGbp.rows).toHaveLength(1);
+
+    // Lists show shared ECB rates plus manual rates of the caller's companies.
+    const listed = await ExchangeRateListRepository.listRates(
+      userId,
+      { currency: "GBP", limit: 50 },
+      logger,
+      defaultLocale,
+    );
+    expect(
+      listed.success &&
+        listed.data.rates.filter((r) => r.source === "MANUAL").map((r) => r.rate),
+    ).toEqual([9]);
+    await pg.exec(
+      "DELETE FROM exchange_rates WHERE quote_currency = 'GBP' AND source = 'MANUAL'",
+    );
   });
 });
 
@@ -272,6 +355,7 @@ describe("Multi-currency posting, revaluation, and functional-currency reports",
         rate: 0.9,
         rateDate: "2026-06-01",
         source: "MANUAL",
+        companyId,
       },
       {
         baseCurrency: "USD",
@@ -279,6 +363,7 @@ describe("Multi-currency posting, revaluation, and functional-currency reports",
         rate: 0.95,
         rateDate: "2026-12-31",
         source: "MANUAL",
+        companyId,
       },
     ]);
 

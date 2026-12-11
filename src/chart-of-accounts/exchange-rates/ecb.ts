@@ -3,12 +3,13 @@
  *
  * Parses the official ECB eurofxref-daily.xml feed (`1 EUR = rate quoteCurrency`),
  * stores rates in `exchange_rates`, and resolves bidirectional + cross-EUR rates
- * as of any accounting date (preferring MANUAL overrides over ECB on the same day).
+ * as of any accounting date (preferring the company's own MANUAL overrides over ECB
+ * on the same day; another company's manual rates are never read).
  */
 
 import "server-only";
 
-import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -102,6 +103,7 @@ async function lookupDirectPair(
   base: string,
   quote: string,
   asOfIso: string,
+  companyId: string,
 ): Promise<{
   rate: number;
   rateDate: string;
@@ -119,6 +121,11 @@ async function lookupDirectPair(
         eq(exchangeRates.baseCurrency, base),
         eq(exchangeRates.quoteCurrency, quote),
         lte(exchangeRates.rateDate, asOfIso),
+        // Shared ECB rates plus this company's own manual rates only.
+        or(
+          isNull(exchangeRates.companyId),
+          eq(exchangeRates.companyId, companyId),
+        ),
       ),
     )
     .orderBy(desc(exchangeRates.rateDate))
@@ -141,18 +148,21 @@ async function lookupDirectOrInverse(
   fromCurrency: string,
   toCurrency: string,
   asOfIso: string,
+  companyId: string,
 ): Promise<ResolvedExchangeRate | null> {
   const direct = await lookupDirectPair(
     reader,
     fromCurrency,
     toCurrency,
     asOfIso,
+    companyId,
   );
   const inverse = await lookupDirectPair(
     reader,
     toCurrency,
     fromCurrency,
     asOfIso,
+    companyId,
   );
 
   if (direct && (!inverse || direct.rateDate >= inverse.rateDate)) {
@@ -177,7 +187,8 @@ async function lookupDirectOrInverse(
 }
 
 /**
- * Resolves `1 fromCurrency = rate toCurrency` as of `asOfDate`.
+ * Resolves `1 fromCurrency = rate toCurrency` as of `asOfDate` for one
+ * company's ledger (its manual rates win over ECB on the same day).
  * Checks identity, direct pair, inverse pair, and cross-rate via EUR.
  */
 export async function lookupExchangeRate(
@@ -185,6 +196,7 @@ export async function lookupExchangeRate(
   fromCurrency: string,
   toCurrency: string,
   asOfDate: Date | string,
+  companyId: string,
 ): Promise<ResolvedExchangeRate | null> {
   const from = fromCurrency.trim().toUpperCase();
   const to = toCurrency.trim().toUpperCase();
@@ -205,14 +217,27 @@ export async function lookupExchangeRate(
     from,
     to,
     asOfIso,
+    companyId,
   );
   if (directOrInverse) {
     return directOrInverse;
   }
 
   if (from !== "EUR" && to !== "EUR") {
-    const fromToEur = await lookupDirectOrInverse(reader, from, "EUR", asOfIso);
-    const eurToTarget = await lookupDirectOrInverse(reader, "EUR", to, asOfIso);
+    const fromToEur = await lookupDirectOrInverse(
+      reader,
+      from,
+      "EUR",
+      asOfIso,
+      companyId,
+    );
+    const eurToTarget = await lookupDirectOrInverse(
+      reader,
+      "EUR",
+      to,
+      asOfIso,
+      companyId,
+    );
     if (fromToEur && eurToTarget) {
       return {
         fromCurrency: from,
@@ -324,12 +349,14 @@ export async function requireExchangeRate(
   fromCurrency: string,
   toCurrency: string,
   asOfDate: Date | string,
+  companyId: string,
 ): Promise<RequiredExchangeRate> {
   const rate = await lookupExchangeRate(
     reader,
     fromCurrency,
     toCurrency,
     asOfDate,
+    companyId,
   );
   if (rate && Number.isFinite(rate.rate) && rate.rate > 0) {
     return { rate, missing: null };
@@ -344,10 +371,9 @@ export async function requireExchangeRate(
   };
 }
 
+/** Stores shared ECB reference rates (manual rates are per company, see set/). */
 export async function upsertExchangeRates(
   parsed: ParsedEcbRates,
-  source: ExchangeRateSource = "ECB",
-  createdByUserId?: string,
 ): Promise<{ rateDate: string; upsertedCount: number }> {
   for (const item of parsed.rates) {
     await db
@@ -357,8 +383,8 @@ export async function upsertExchangeRates(
         quoteCurrency: item.currency,
         rate: roundExchangeRate(item.rate),
         rateDate: parsed.rateDate,
-        source,
-        createdByUserId: createdByUserId ?? null,
+        source: "ECB",
+        companyId: null,
       })
       .onConflictDoUpdate({
         target: [
@@ -366,6 +392,7 @@ export async function upsertExchangeRates(
           exchangeRates.quoteCurrency,
           exchangeRates.rateDate,
           exchangeRates.source,
+          exchangeRates.companyId,
         ],
         set: {
           rate: roundExchangeRate(item.rate),
@@ -396,5 +423,5 @@ export async function syncEcbDailyRates(
     logger.warn("Failed to parse ECB daily XML feed");
     return null;
   }
-  return upsertExchangeRates(parsed, "ECB");
+  return upsertExchangeRates(parsed);
 }

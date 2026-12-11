@@ -11,6 +11,9 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CompanyMemberRole } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
+
 import { exchangeRates } from "../../db";
 import { roundExchangeRate } from "../ecb";
 import { scopedTranslation } from "../i18n";
@@ -33,6 +36,21 @@ export class ExchangeRateSetRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    // A manual rate only drives this company's ledger, so it takes the
+    // company's bookkeeping role (never a platform-wide override).
+    const access = await CompanyAuthRepository.requireMember(
+      userId,
+      data.companyId,
+      CompanyMemberRole.ACCOUNTANT,
+      logger,
+      locale,
+    );
+    if (!access.success) {
+      return fail({
+        message: t("errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     try {
       const rateDate = data.rateDate.toISOString().slice(0, 10);
       const rounded = roundExchangeRate(data.rate);
@@ -44,6 +62,7 @@ export class ExchangeRateSetRepository {
           rate: rounded,
           rateDate,
           source: "MANUAL",
+          companyId: data.companyId,
           createdByUserId: userId,
         })
         .onConflictDoUpdate({
@@ -52,6 +71,7 @@ export class ExchangeRateSetRepository {
             exchangeRates.quoteCurrency,
             exchangeRates.rateDate,
             exchangeRates.source,
+            exchangeRates.companyId,
           ],
           set: { rate: rounded, createdByUserId: userId },
         });

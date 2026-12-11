@@ -537,6 +537,7 @@ export class InvoiceRecordPaymentRepository {
                 invoiceCurrency,
                 functionalCurrency,
                 paidAt,
+                invoice.companyId,
               );
               if (!current.rate) {
                 return missingRate(current.missing);

@@ -144,6 +144,7 @@ export class InventoryLotReceiveRepository {
           const functionalCurrency =
             (await lockValuationCompany(tx, warehouse.companyId)) ?? "EUR";
           const functionalUnitCost = await toFunctionalUnitCost(tx, {
+            companyId: warehouse.companyId,
             unitCost: data.unitCostCents / 100,
             currency: resolvedCurrency,
             functionalCurrency,

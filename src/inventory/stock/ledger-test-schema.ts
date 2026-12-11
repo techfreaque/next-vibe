@@ -67,6 +67,7 @@ export const LEDGER_TEST_TABLES_SQL = `
   );
   CREATE TABLE IF NOT EXISTS exchange_rates (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id uuid,
     base_currency text NOT NULL,
     quote_currency text NOT NULL,
     rate numeric(16,8) NOT NULL,

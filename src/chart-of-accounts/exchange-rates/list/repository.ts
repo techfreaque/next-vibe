@@ -1,6 +1,6 @@
 import "server-only";
 
-import { desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +12,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { companyMembers } from "@/companies/db";
+
 import { exchangeRates } from "../../db";
 import { scopedTranslation } from "../i18n";
 import type {
@@ -21,6 +23,7 @@ import type {
 
 export class ExchangeRateListRepository {
   static async listRates(
+    userId: string,
     data: ExchangeRateListRequest,
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -39,12 +42,30 @@ export class ExchangeRateListRepository {
         })
         .from(exchangeRates)
         .where(
-          code
-            ? or(
-                eq(exchangeRates.baseCurrency, code),
-                eq(exchangeRates.quoteCurrency, code),
-              )
-            : undefined,
+          and(
+            code
+              ? or(
+                  eq(exchangeRates.baseCurrency, code),
+                  eq(exchangeRates.quoteCurrency, code),
+                )
+              : undefined,
+            // Shared ECB rates plus manual rates of the caller's companies.
+            or(
+              isNull(exchangeRates.companyId),
+              inArray(
+                exchangeRates.companyId,
+                db
+                  .select({ companyId: companyMembers.companyId })
+                  .from(companyMembers)
+                  .where(
+                    and(
+                      eq(companyMembers.userId, userId),
+                      eq(companyMembers.isActive, true),
+                    ),
+                  ),
+              ),
+            ),
+          ),
         )
         .orderBy(desc(exchangeRates.rateDate), exchangeRates.quoteCurrency)
         .limit(data.limit ?? 50);

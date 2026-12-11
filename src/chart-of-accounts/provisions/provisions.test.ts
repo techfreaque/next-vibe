@@ -99,6 +99,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now()
     );
     CREATE TABLE IF NOT EXISTS exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       base_currency text NOT NULL,
       quote_currency text NOT NULL,
@@ -565,6 +566,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const posted = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "POST",
         eventDate: "2026-01-20",
@@ -610,6 +612,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const replay = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "POST",
         eventDate: "2026-01-20",
@@ -637,6 +640,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const conflict = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "RELEASE",
         eventDate: "2026-01-21",
@@ -663,6 +667,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const overRelease = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "RELEASE",
         eventDate: "2026-01-22",
@@ -682,6 +687,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const closedPeriod = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "RELEASE",
         eventDate: "2026-02-10",
@@ -718,6 +724,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const inc = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "INCREASE",
         eventDate: "2026-01-22",
@@ -741,6 +748,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const missingCounter = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "UTILIZE",
         eventDate: "2026-01-25",
@@ -792,7 +800,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // Check mid-lifecycle GL reconciliation (register remaining 50_000 === GL net credit 50_000)
     const midList = await ProvisionsListRepository.list(
-      { companyId: companyA },
+      { companyId: companyA, currency: undefined },
       accountantA,
       logger,
       defaultLocale,
@@ -818,6 +826,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const release = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         companyId: companyA,
         eventType: "RELEASE",
         eventDate: "2026-01-28",
@@ -853,7 +862,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // Verify final GL reconciliation shows 0 active remaining and 0 GL net credit (variance 0)
     const finalList = await ProvisionsListRepository.list(
-      { companyId: companyA },
+      { companyId: companyA, currency: undefined },
       accountantA,
       logger,
       defaultLocale,
@@ -929,6 +938,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     const listWithAging = await ProvisionsListRepository.list(
       {
+        currency: undefined,
         companyId: companyA,
         includeAgingPreview: true,
         asOfDate: "2026-01-31", // 244 days overdue -> 181-365d tier at 50% of 800.00 EUR = 400.00 EUR
@@ -992,7 +1002,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
   it("7. enforces cross-company isolation and VIEWER vs ACCOUNTANT RBAC", async () => {
     // Foreign user cannot list companyA
     const foreignList = await ProvisionsListRepository.list(
-      { companyId: companyA },
+      { companyId: companyA, currency: undefined },
       accountantB,
       logger,
       defaultLocale,
@@ -1006,6 +1016,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
     const foreignAction = await ProvisionActionRepository.execute(
       provisionId,
       {
+        counterAccountId: undefined,
         eventType: "INCREASE",
         eventDate: "2026-01-29",
         amountCents: 1000,
@@ -1046,7 +1057,7 @@ describe("Provisions & Impairment Allowances DB lifecycle on isolated PGlite", (
 
     // VIEWER can read list (canWrite: false) but is denied create & action
     const viewerList = await ProvisionsListRepository.list(
-      { companyId: companyA },
+      { companyId: companyA, currency: undefined },
       viewerA,
       logger,
       defaultLocale,

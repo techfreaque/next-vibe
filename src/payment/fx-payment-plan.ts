@@ -124,6 +124,7 @@ export async function planFxPayment(
       paymentCurrency,
       documentCurrency,
       input.paidAt,
+      input.companyId,
     );
     if (!stored.rate) {
       return { kind: "missingRate", missing: stored.missing };
@@ -150,6 +151,7 @@ export async function planFxPayment(
       paymentCurrency,
       functionalCurrency,
       input.paidAt,
+      input.companyId,
     );
     if (!stored.rate) {
       return { kind: "missingRate", missing: stored.missing };

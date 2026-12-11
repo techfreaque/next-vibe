@@ -20,6 +20,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 import type { InventoryBinCreateRepository as InventoryBinCreateRepositoryType } from "../bins/create/repository";
 import type { InventoryBinsListRepository as InventoryBinsListRepositoryType } from "../bins/list/repository";
 import { stockLevels, stockMovements } from "../db";
+import { LEDGER_TEST_TABLES_SQL } from "../stock/ledger-test-schema";
 import {
   computeValuationReport,
   type ValuationLotRow,
@@ -193,6 +194,7 @@ beforeAll(async () => {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS uq_inventory_fifo_alloc_company_idem_lot
       ON inventory_fifo_allocations (company_id, idempotency_key, lot_id);
+    ${LEDGER_TEST_TABLES_SQL}
   `);
 
   await pg.query(

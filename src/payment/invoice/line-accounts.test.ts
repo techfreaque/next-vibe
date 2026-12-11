@@ -126,6 +126,7 @@ beforeAll(async () => {
       currency text, description text, sort_order int, created_at timestamp
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       base_currency text NOT NULL, quote_currency text NOT NULL, rate numeric(16,8) NOT NULL,
       rate_date date NOT NULL, source text NOT NULL DEFAULT 'ECB'
     );

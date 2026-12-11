@@ -3,8 +3,10 @@
  * Double-entry accounting foundation: templates, account nodes, periods, journal entries
  */
 
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   customType,
   date,
   index,
@@ -67,7 +69,8 @@ const numericRate = customType<{
 
 /**
  * Exchange Rates table
- * Daily ECB reference rates & manual FX rates for multi-currency ledger translation
+ * Daily ECB reference rates (shared, companyId null) & manual FX rates
+ * (companyId set: a company's manual rate only affects that company's ledger).
  */
 export const ExchangeRateSourceDB = ["ECB", "MANUAL"] as const;
 export type ExchangeRateSource = (typeof ExchangeRateSourceDB)[number];
@@ -83,17 +86,26 @@ export const exchangeRates = pgTable(
     source: text("source", { enum: ExchangeRateSourceDB })
       .notNull()
       .default("ECB"),
+    /** Owner of a MANUAL rate; null for the shared ECB reference rates. */
+    companyId: uuid("company_id"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
-    unique("uq_exchange_rate_pair_date_source").on(
-      table.baseCurrency,
-      table.quoteCurrency,
-      table.rateDate,
-      table.source,
+    unique("uq_exchange_rate_pair_date_source_company")
+      .on(
+        table.baseCurrency,
+        table.quoteCurrency,
+        table.rateDate,
+        table.source,
+        table.companyId,
+      )
+      .nullsNotDistinct(),
+    check(
+      "ck_exchange_rates_manual_company",
+      sql`(${table.source} = 'MANUAL') = (${table.companyId} IS NOT NULL)`,
     ),
     index("idx_exchange_rates_pair_date").on(
       table.baseCurrency,

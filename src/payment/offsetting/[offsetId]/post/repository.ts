@@ -521,6 +521,7 @@ export class MutualOffsetPostRepository {
               offsetCurrency,
               functionalCurrency,
               offsetDate,
+              offset.companyId,
             );
             if (
               !resolvedRate ||

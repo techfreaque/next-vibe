@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Definir taxa de câmbio manual",
     description:
-      "Informe quanto vale 1 unidade da moeda-base na moeda de cotação. A taxa manual prevalece sobre a do BCE na mesma data.",
+      "Informe quanto vale 1 unidade da moeda-base na moeda de cotação. Nessa data, ela prevalece sobre a do BCE, só na contabilidade desta empresa.",
     action: "Salvar taxa",
     success: "Taxa de câmbio salva",
   },

@@ -175,8 +175,15 @@ export async function findExistingBankBookings(
     if (row.currency !== bill.currency && !rates.has(row.currency)) {
       rates.set(
         row.currency,
-        (await lookupExchangeRate(tx, bill.currency, row.currency, date))
-          ?.rate ?? null,
+        (
+          await lookupExchangeRate(
+            tx,
+            bill.currency,
+            row.currency,
+            date,
+            bill.companyId,
+          )
+        )?.rate ?? null,
       );
     }
     const match = classifyBankLine(

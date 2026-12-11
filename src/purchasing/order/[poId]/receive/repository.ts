@@ -269,6 +269,7 @@ export class OrderReceiveRepository {
                 continue;
               }
               const cost = await toFunctionalUnitCost(tx, {
+                companyId: po.companyId,
                 unitCost: line.unitPrice,
                 currency: po.currency,
                 functionalCurrency,

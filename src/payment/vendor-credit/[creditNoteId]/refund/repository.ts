@@ -152,6 +152,7 @@ export class VendorCreditRefundRepository {
                 note.currency,
                 functionalCurrency,
                 refundDate,
+                note.companyId,
               )
             )?.rate;
             if (historicalRate === undefined || settlementRate === undefined) {

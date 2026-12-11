@@ -9,7 +9,7 @@ import { ExchangeRateListRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, logger, locale }) =>
-      ExchangeRateListRepository.listRates(data, logger, locale),
+    handler: ({ user, data, logger, locale }) =>
+      ExchangeRateListRepository.listRates(user.id, data, logger, locale),
   },
 });

@@ -163,6 +163,7 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid NOT NULL, metadata jsonb);
     CREATE TABLE exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       base_currency text NOT NULL,
       quote_currency text NOT NULL,

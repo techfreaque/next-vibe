@@ -10,6 +10,7 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
@@ -39,6 +40,10 @@ export function ExchangeRateSetWidget({
         <ResultBanner variant="success" title={t("set.success")} />
       )}
       <AdminFormSection title={t("set.title")} columns={2}>
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={field.children.companyId}
+        />
         <TextFieldWidget
           fieldName="baseCurrency"
           field={field.children.baseCurrency}

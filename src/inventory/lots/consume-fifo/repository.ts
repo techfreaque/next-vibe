@@ -247,6 +247,7 @@ export class InventoryLotConsumeFifoRepository {
           }
 
           const functionalValue = await toFunctionalUnitCost(tx, {
+            companyId: warehouse.companyId,
             unitCost: allocation.totalCostCents / 100,
             currency: allocation.currency,
             functionalCurrency: functionalCurrency ?? allocation.currency,

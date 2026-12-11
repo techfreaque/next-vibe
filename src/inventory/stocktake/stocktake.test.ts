@@ -206,6 +206,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL
     );
     CREATE TABLE IF NOT EXISTS exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       base_currency text NOT NULL,
       quote_currency text NOT NULL,

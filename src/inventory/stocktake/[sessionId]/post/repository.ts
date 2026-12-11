@@ -254,6 +254,7 @@ export class InventoryStocktakePostRepository {
                 sessionCurrency,
                 companyCurrency,
                 asOfDate,
+                session.companyId,
               );
               if (!resolvedRate) {
                 return fail({

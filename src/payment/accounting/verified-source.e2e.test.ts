@@ -1130,8 +1130,8 @@ describe("E2E: processor accounting source", () => {
       expect(stagedBefore).toHaveLength(0);
 
       const insertedRates = await db.insert(exchangeRates).values([
-        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.33333333, rateDate: "1998-02-01", source: "MANUAL" },
-        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.5, rateDate: "1998-02-02", source: "MANUAL" },
+        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.33333333, rateDate: "1998-02-01", source: "MANUAL", companyId },
+        { baseCurrency: "USD", quoteCurrency: "EUR", rate: 0.5, rateDate: "1998-02-02", source: "MANUAL", companyId },
       ]).onConflictDoNothing().returning({ id: exchangeRates.id });
       fxRateIds.push(...insertedRates.map(({ id }) => id));
       expect(insertedRates).toHaveLength(2);

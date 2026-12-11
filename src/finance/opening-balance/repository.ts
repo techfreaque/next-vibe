@@ -622,6 +622,7 @@ export class OpeningBalanceRepository {
                 currency.data,
                 company.currency,
                 lastOpenDay,
+                company.id,
               )
             )?.rate ?? null;
         }

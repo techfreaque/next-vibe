@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Ustaw ręczny kurs waluty",
     description:
-      "Zapisz ręczny kurs wymiany (1 waluta bazowa = kurs waluty kwotowanej). Kurs ręczny ma pierwszeństwo przed EBC tego samego dnia.",
+      "Zapisz ręczny kurs wymiany (1 waluta bazowa = kurs waluty kwotowanej). Tego samego dnia ma pierwszeństwo przed EBC, ale tylko w księgach tej firmy.",
     action: "Zapisz kurs",
     success: "Kurs waluty zapisany",
   },

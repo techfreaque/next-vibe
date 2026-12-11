@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Définir un taux de change manuel",
     description:
-      "Enregistrer un taux manuel (1 devise de base = taux devise cotée). Le taux manuel prime sur la BCE à la même date.",
+      "Enregistrer un taux manuel (1 devise de base = taux devise cotée). À cette date, il prime sur la BCE, uniquement dans la comptabilité de cette entreprise.",
     action: "Enregistrer le taux",
     success: "Taux de change enregistré",
   },

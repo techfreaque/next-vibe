@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Definir tipo de cambio manual",
     description:
-      "Guarda un tipo manual (1 divisa base = tipo divisa cotizada). El tipo manual prevalece sobre el BCE en la misma fecha.",
+      "Guarda un tipo manual (1 divisa base = tipo divisa cotizada). En esa fecha prevalece sobre el BCE, solo en la contabilidad de esta empresa.",
     action: "Guardar tipo",
     success: "Tipo de cambio guardado",
   },

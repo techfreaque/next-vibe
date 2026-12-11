@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Tetapkan kurs manual",
     description:
-      "Catat kurs manual (1 unit mata uang dasar = nilai kurs dalam mata uang kuotasi). Kurs manual menggantikan kurs ECB pada tanggal yang sama.",
+      "Catat kurs manual (1 unit mata uang dasar = nilai kurs dalam mata uang kuotasi). Pada tanggal yang sama, kurs ini menggantikan kurs ECB, hanya di pembukuan perusahaan ini.",
     action: "Simpan kurs",
     success: "Kurs disimpan",
   },

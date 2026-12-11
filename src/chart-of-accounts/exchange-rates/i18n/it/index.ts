@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Imposta tasso di cambio manuale",
     description:
-      "Salva un tasso manuale (1 valuta base = tasso valuta quotata). Il tasso manuale prevale su quello BCE nella stessa data.",
+      "Salva un tasso manuale (1 valuta base = tasso valuta quotata). In quella data prevale sul tasso BCE, solo nella contabilità di questa azienda.",
     action: "Salva tasso",
     success: "Tasso di cambio salvato",
   },

@@ -101,6 +101,7 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now()
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), from_currency text, to_currency text,
       rate numeric(16,8), rate_date date, source text, created_at timestamp DEFAULT now()
     );

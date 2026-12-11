@@ -140,6 +140,7 @@ export async function runUnrealizedFxRevaluation(params: {
       row.currency,
       functionalCurrency,
       asOf,
+      company.id,
     );
     if (!resolved) {
       missingSet.add(row.currency);

@@ -962,6 +962,7 @@ export class SalesAccountingRepository {
             evidence.currency,
             functionalCurrency,
             evidence.sourceDate,
+            companyId,
           );
           if (!rate || rate.rate <= 0) {
             return { status: "unsupportedCurrency" };
@@ -1455,6 +1456,7 @@ export class SalesAccountingRepository {
           evidence.currency,
           functionalCurrency,
           evidence.sourceDate,
+          companyId,
         );
         if (
           !exchange ||

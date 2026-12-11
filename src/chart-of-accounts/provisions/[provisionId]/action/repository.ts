@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -15,8 +15,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
-import { exchangeRates, journalEntries, journalEntryLines } from "../../../db";
+import { journalEntries, journalEntryLines } from "../../../db";
 import { JournalEntryStatus, JournalSourceType, LineType } from "../../../enum";
+import { lookupExchangeRate } from "../../../exchange-rates/ecb";
 import { lockJournalWriteCompany } from "../../../journal/create/authorization";
 import { validateJournalLines } from "../../../shared/journal-validation";
 import {
@@ -384,18 +385,14 @@ export class ProvisionActionRepository {
           let exchangeRate = 1;
           let functionalAmount = numericAmount;
           if (provisionCurrency !== companyCurrency) {
-            const [fxRow] = await tx
-              .select({ rate: exchangeRates.rate })
-              .from(exchangeRates)
-              .where(
-                and(
-                  eq(exchangeRates.baseCurrency, provisionCurrency),
-                  eq(exchangeRates.quoteCurrency, companyCurrency),
-                  lte(exchangeRates.rateDate, data.eventDate),
-                ),
-              )
-              .orderBy(desc(exchangeRates.rateDate))
-              .limit(1);
+            // Shared ECB rates plus this company's own manual rates only.
+            const fxRow = await lookupExchangeRate(
+              tx,
+              provisionCurrency,
+              companyCurrency,
+              data.eventDate,
+              provision.companyId,
+            );
 
             if (!fxRow || !Number.isFinite(fxRow.rate) || fxRow.rate <= 0) {
               return fail({

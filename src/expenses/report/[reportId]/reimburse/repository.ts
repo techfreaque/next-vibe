@@ -152,6 +152,7 @@ export class ExpenseReportReimburseRepository {
               report.currency,
               functionalCurrency,
               date,
+              report.companyId,
             )
           )?.rate;
           if (historicalRate === undefined || settlementRate === undefined) {

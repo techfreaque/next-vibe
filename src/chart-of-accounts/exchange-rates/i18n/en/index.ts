@@ -37,7 +37,7 @@ export const translations = {
   set: {
     title: "Set manual exchange rate",
     description:
-      "Record a manual exchange rate (1 base currency = rate quote currency). Manual rates override ECB on the same date.",
+      "Record a manual exchange rate for one company (1 base currency = rate quote currency). It overrides ECB on the same date for this company's books only.",
     action: "Save rate",
     success: "Exchange rate saved",
   },

@@ -542,6 +542,7 @@ export class BillApproveRepository {
                   bill.currency,
                   functionalCurrency,
                   bill.billDate,
+                  bill.companyId,
                 )
               )?.rate ?? null;
             if (!rate || !Number.isFinite(rate) || rate <= 0) {

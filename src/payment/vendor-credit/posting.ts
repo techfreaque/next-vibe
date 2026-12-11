@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull,isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -256,6 +256,7 @@ export async function buildCreditNotePosting(
           currency,
           functionalCurrency,
           note.issueDate,
+          note.companyId,
         )
       )?.rate ?? null;
     if (!rate || !Number.isFinite(rate) || rate <= 0) {

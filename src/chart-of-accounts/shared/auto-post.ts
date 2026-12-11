@@ -123,8 +123,15 @@ export async function postJournalEntry(
       const rate =
         line.exchangeRate ??
         sharedRate ??
-        (await lookupExchangeRate(tx, lineCurrency, functionalCurrency, date))
-          ?.rate;
+        (
+          await lookupExchangeRate(
+            tx,
+            lineCurrency,
+            functionalCurrency,
+            date,
+            companyId,
+          )
+        )?.rate;
       if (!rate || !Number.isFinite(rate) || rate <= 0) {
         params.logger.warn("Missing exchange rate for foreign-currency entry", {
           companyId,

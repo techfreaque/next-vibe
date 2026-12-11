@@ -593,6 +593,7 @@ export class SupplierCostAutomationRepository {
             bill.currency,
             functionalCurrency,
             bill.billDate,
+            companyId,
           ))) ||
         (reverseCharge && !usesGermanSmallBusiness) ||
         (await hasSupplierBillCandidate(

@@ -53,15 +53,19 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 const pg = new PGlite();
 const db = drizzle(pg);
 mock.module("next-vibe/database", () => ({ db }));
-const { CashBookRepository } = await import("./repository");
-const { postJournalEntry } =
-  await import("@/chart-of-accounts/shared/auto-post");
+// Loaded after the database mock so every module sees the PGlite db.
+let CashBookRepository: typeof import("./repository").CashBookRepository;
+let postJournalEntry: typeof import("@/chart-of-accounts/shared/auto-post").postJournalEntry;
+let ledgerDb: typeof import("next-vibe/database").db;
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
 const otherUser = crypto.randomUUID();
 const day = new Date("2026-03-10");
 
 beforeAll(async () => {
+  ({ CashBookRepository } = await import("./repository"));
+  ({ postJournalEntry } = await import("@/chart-of-accounts/shared/auto-post"));
+  ({ db: ledgerDb } = await import("next-vibe/database"));
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, name text NOT NULL, country text, currency text, is_active boolean NOT NULL);
     CREATE TABLE company_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, user_id uuid, role text, is_active boolean);
@@ -113,6 +117,7 @@ beforeAll(async () => {
       purchase_order_id uuid
     );
     CREATE TABLE exchange_rates (
+      company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), base_currency text, quote_currency text, rate numeric(16,8),
       rate_date date, source text, created_by_user_id uuid, created_at timestamp DEFAULT now()
     );
@@ -253,7 +258,7 @@ async function sourceJournal(
   credit: typeof debit,
   amount: number,
 ): Promise<string | null> {
-  return await db.transaction((tx) =>
+  return await ledgerDb.transaction((tx) =>
     postJournalEntry(
       {
         companyId: fixture.companyId,
@@ -478,6 +483,7 @@ test("checks legal relationship totals across desks and currencies and requires 
     rate: 20,
     rateDate: "2026-03-09",
     source: "MANUAL",
+    companyId,
   });
   await db.insert(exchangeRates).values({
     baseCurrency: "EUR",

@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
   set: {
     title: "Nastaviť ručný výmenný kurz",
     description:
-      "Uložte ručný výmenný kurz (1 základná mena = kurz cieľovej meny). Ručný kurz má v rovnaký deň prednosť pred ECB.",
+      "Uložte ručný výmenný kurz (1 základná mena = kurz cieľovej meny). V rovnaký deň má prednosť pred ECB, ale len v účtovníctve tejto firmy.",
     action: "Uložiť kurz",
     success: "Výmenný kurz uložený",
   },
