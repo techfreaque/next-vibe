@@ -656,6 +656,21 @@ export const category: CategoryDefinition = {
           }),
         },
         {
+          alias: "nonprofit-statements",
+          label: menuLabel({
+            en: "Non-profit statements",
+            de: "Abschluss für Vereine",
+            pl: "Sprawozdanie organizacji non-profit",
+            fr: "Comptes associatifs",
+            it: "Rendiconto per enti non profit",
+            es: "Cuentas de entidades sin ánimo de lucro",
+            sk: "Výkazy neziskovej organizácie",
+            hi: "नॉन-प्रॉफ़िट विवरण",
+            pt: "Demonstrações de entidade sem fins lucrativos",
+            id: "Laporan organisasi nirlaba",
+          }),
+        },
+        {
           heading: menuLabel({
             en: "Open balances",
             de: "Offene Posten",

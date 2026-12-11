@@ -209,5 +209,22 @@ export const category: CategoryDefinition = {
         "id-ID": "Daftar harga",
       },
     },
+    "Sales: Commissions": {
+      icon: "coins",
+      order: 2,
+      label: {
+        "en-US": "Commissions",
+        "en-GLOBAL": "Commissions",
+        "de-DE": "Provisionen",
+        "pl-PL": "Prowizje",
+        "fr-FR": "Commissions",
+        "it-IT": "Provvigioni",
+        "es-ES": "Comisiones",
+        "sk-SK": "Provízie",
+        "hi-IN": "कमीशन",
+        "pt-BR": "Comissões",
+        "id-ID": "Komisi",
+      },
+    },
   },
 };

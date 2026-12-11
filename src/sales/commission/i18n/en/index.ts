@@ -116,7 +116,8 @@ export const translations = {
     },
     conflict: {
       title: "Conflict",
-      description: "Someone changed this at the same time. Reload and try again.",
+      description:
+        "Someone changed this at the same time. Reload and try again.",
     },
     invalidRange: "The end date is before the start date.",
     rateRequired: "Enter a rate to save a plan.",

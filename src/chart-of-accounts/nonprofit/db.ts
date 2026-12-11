@@ -5,13 +5,7 @@
  * first sphere (the main, non-commercial activity).
  */
 
-import {
-  boolean,
-  jsonb,
-  pgTable,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { boolean, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
 import { users } from "next-vibe/identity/user/db";
 
 import { companies } from "@/companies/db";
