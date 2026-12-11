@@ -114,6 +114,17 @@ describe("supplier invoice bank match", () => {
     expect(classifyBankLine(line({ amount: "-110.0000" }), usd, null)).toBeNull();
   });
 
+  it("accepts a PayPal conversion spread of almost 5 %", () => {
+    const usd = { ...invoice, gross: 250, currency: "USD" };
+    // 250 USD at the ECB rate is 223.35 EUR; PayPal charged 233.97 EUR.
+    expect(
+      classifyBankLine(line({ amount: "-233.9700" }), usd, 1 / 1.1193)?.kind,
+    ).toBe(BankMatchKind.FX);
+    expect(
+      classifyBankLine(line({ amount: "-240.0000" }), usd, 1 / 1.1193),
+    ).toBeNull();
+  });
+
   it("puts a bank-booked bill waiting for its invoice first", () => {
     const pendingBillId = "00000000-0000-4000-8000-0000000000aa";
     const matches = rankBankMatches(

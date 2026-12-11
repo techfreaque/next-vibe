@@ -8,8 +8,12 @@
 import type { BankMatchKindValue } from "./enum";
 import { BankMatchKind } from "./enum";
 
-/** Payments in another currency may differ by bank FX margins and fees. */
-export const FX_TOLERANCE = 0.03;
+/**
+ * Payments in another currency may differ by bank FX margins and fees. Card
+ * and PayPal conversions land 3-5 % above the ECB reference rate, so 3 % left
+ * real supplier payments without their invoice.
+ */
+export const FX_TOLERANCE = 0.05;
 /** Prepayments land shortly before the invoice date. */
 export const DAYS_BEFORE_INVOICE = 10;
 /** Payment terms and card settlement delay land after it. */
