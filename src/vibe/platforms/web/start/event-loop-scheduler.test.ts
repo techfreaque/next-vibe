@@ -138,6 +138,19 @@ describe("host CPU steal attribution", () => {
       }),
     ).toBe(false);
   });
+
+  it("attributes thread CPU without any JavaScript sample to steal", () => {
+    // Prod CUlIIniy 12-09 14:00: 156 ms "CPU", 162 ms stall, 31% steal.
+    const steal = describeHostCpuSteal(31, undefined);
+    const stall = { stallMs: 162, stallThreadCpuMs: 156, stealPct: 31 };
+    expect(isHostCpuStealLag(steal, "main-thread-cpu", stall)).toBe(false);
+    expect(
+      isHostCpuStealLag(steal, "main-thread-cpu", {
+        ...stall,
+        noJsSamples: true,
+      }),
+    ).toBe(true);
+  });
 });
 
 describe("describeSchedulerEvidence", () => {

@@ -934,29 +934,257 @@ describe("handleChunkLoadFailure", () => {
     }
   });
 
-  it("flags a loader timeout that fired before the 120 s limit (virtual-time renderer)", () => {
+  it("counts a loader timeout that fired before the 120 s limit as a virtual-clock renderer, without a reload", () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
     const timeout = new Error(
       "Loading chunk 936326 failed.\n(timeout: https://unbottled.ai/_next/static/chunks/936326-1c5b1769a7fdd7bd.js)",
     );
     timeout.name = "ChunkLoadError";
-    handleChunkLoadFailure(logger, { source: "test", error: timeout });
-    handleChunkLoadFailure(logger, { source: "test", error: chunkError() });
+    // Prod 6huKfju5pfFzK3fM: the 120 s webpack timer fired 4.9 s into the page.
+    const pageNow = spyOn(performance, "now").mockReturnValue(4_900);
+    const wall = spyOn(Date, "now").mockReturnValue(
+      Math.floor(performance.timeOrigin) + 4_900,
+    );
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "test", error: timeout })).toBe(false);
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_VIRTUAL_CLOCK_TIMEOUT,
+          context: {
+            chunkFailKind: "timeout",
+            timeoutBeforeLoaderLimit: true,
+            pageAgeMs: 4_900,
+            wallClockPageAgeMs: 4_900,
+          },
+        },
+      ]);
+      expect(isChunkReloadPending()).toBe(false);
+      // A real failure on the same page still reloads and reports.
+      expect(handleChunkLoadFailure(logger, { source: "test", error: chunkError() })).toBe(true);
+      pageEvents.dispatchEvent(new Event("pagehide"));
+      expect(calls[1]).toMatchObject({
+        level: "error",
+        message: "[chunk] Load failed, page left before the reload",
+      });
+    } finally {
+      pageNow.mockRestore();
+      wall.mockRestore();
+    }
+  });
+
+  it("keeps a late loader timeout (real 120 s elapsed, or a slept device) on the reload path", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const timeout = new Error(
+      "Loading chunk 936326 failed.\n(timeout: https://unbottled.ai/_next/static/chunks/936326-1c5b1769a7fdd7bd.js)",
+    );
+    timeout.name = "ChunkLoadError";
+    // WebKit pauses performance.now() during sleep; the wall clock does not.
+    const pageNow = spyOn(performance, "now").mockReturnValue(30_000);
+    const wall = spyOn(Date, "now").mockReturnValue(
+      Math.floor(performance.timeOrigin) + 600_000,
+    );
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "test", error: timeout })).toBe(true);
+      expect(calls).toHaveLength(0);
+    } finally {
+      pageNow.mockRestore();
+      wall.mockRestore();
+    }
+  });
+
+  it("counts a failure in a background tab that is left without being shown again", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    visibility = "hidden";
+    expect(handleChunkLoadFailure(logger, { source: "test", error: chunkError() })).toBe(true);
     pageEvents.dispatchEvent(new Event("pagehide"));
-    // The test process is seconds old, like the prod tab that "timed out" 4 s in.
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.context).toMatchObject({
-      chunkFailKind: "timeout",
-      timeoutBeforeLoaderLimit: true,
-      secondaryChunkFailures: [
-        expect.objectContaining({
+    expect(calls).toMatchObject([
+      {
+        level: "info",
+        message: OperationalOutcome.CHUNK_LEFT_UNSEEN,
+        context: {
           chunkId: "4521",
-          failKind: "error",
-          timeoutBeforeLoaderLimit: null,
-        }),
-      ],
-    });
+          visibilityAtFailure: "hidden",
+          recoveryEvidence: "background-tab-unseen",
+        },
+      },
+    ]);
+  });
+
+  it("reports a background failure once the tab was shown before it was left", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    visibility = "hidden";
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "test", error: chunkError() })).toBe(true);
+      // Shown before the reload delay ran out: the user saw the page.
+      visibility = "visible";
+      visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+      expect(reloads).toBe(0);
+      pageEvents.dispatchEvent(new Event("pagehide"));
+      expect(calls).toMatchObject([
+        {
+          level: "error",
+          message: "[chunk] Load failed, page left before the reload",
+          context: { visibilityAtFailure: "hidden", shownAfterFailure: true },
+        },
+      ]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("counts an unseen background failure whose next document starts much later", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const failedAt = Math.floor(performance.timeOrigin) - 5 * 3_600_000;
+    const clock = spyOn(Date, "now").mockReturnValue(failedAt);
+    visibility = "hidden";
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "test", error: chunkError() })).toBe(true);
+      // The browser discarded the hidden tab (no pagehide); a session restore
+      // starts the next document hours later.
+      resetChunkReloadForTests();
+      clock.mockReturnValue(Math.floor(performance.timeOrigin) + 10);
+      observeChunkReloadOutcome(logger);
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_LEFT_UNSEEN,
+          context: { chunkId: "4521", recoveryEvidence: "background-tab-unseen" },
+        },
+      ]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it.each([
+    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION],
+    [0, "error", "[chunk] Load failed, page started on a later navigation"],
+  ] as const)(
+    "counts a navigate document after the reload that loaded the failed chunk (body %d bytes)",
+    async (bodyBytes, level, message) => {
+      const calls: LoggedCall[] = [];
+      const logger = createCapturingLogger(calls);
+      const original = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "PerformanceResourceTiming",
+      );
+      const chunkPath = "/_next/static/chunks/4521-abc.js";
+      class Sample extends StubResourceTiming {
+        override readonly name = `https://unbottled.ai${chunkPath}`;
+        override readonly initiatorType = "script";
+        override readonly responseStatus = 200;
+        override readonly startTime = 200;
+        override readonly requestStart = 210;
+        override readonly responseStart = 260;
+        override readonly responseEnd = 300;
+        override readonly duration = 100;
+        override readonly decodedBodySize = bodyBytes;
+        override readonly encodedBodySize = bodyBytes;
+        override readonly transferSize = bodyBytes;
+      }
+      Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+        configurable: true,
+        value: Sample,
+      });
+      const asset = new Sample();
+      const page = Object.assign(new StubNavigationTiming(), {
+        name: "https://unbottled.ai/en-US/chat",
+        type: "navigate",
+      });
+      const byType = spyOn(performance, "getEntriesByType").mockImplementation(
+        (kind: string) =>
+          kind === "navigation" ? [page] : kind === "resource" ? [asset] : [],
+      );
+      const byName = spyOn(performance, "getEntriesByName").mockImplementation(
+        (name: string) => (name.includes(chunkPath) ? [asset] : []),
+      );
+      const clock = spyOn(Date, "now").mockReturnValue(
+        Math.floor(performance.timeOrigin) - 4_000,
+      );
+      try {
+        expect(
+          handleChunkLoadFailure(logger, { source: "route-error", error: chunkError() }),
+        ).toBe(true);
+        await waitForReload();
+        expect(reloads).toBe(1);
+        resetChunkReloadForTests();
+        clock.mockReturnValue(Math.floor(performance.timeOrigin) + 3_000);
+        observeChunkReloadOutcome(logger);
+        await waitForReload();
+        expect(calls).toMatchObject([
+          {
+            level,
+            message,
+            context: {
+              chunkId: "4521",
+              observedNavigationType: "navigate",
+              recoveryEvidence:
+                bodyBytes > 0
+                  ? "navigation-after-reload-loaded-chunk"
+                  : "later-navigation",
+            },
+          },
+        ]);
+      } finally {
+        clock.mockRestore();
+        byName.mockRestore();
+        byType.mockRestore();
+        if (original) {
+          Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+        } else {
+          Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+        }
+      }
+    },
+  );
+
+  it("measures the guard window from a reload deferred until the tab returned (prod 9gFTcFESkn8cU1hw)", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const failedAt = Math.floor(performance.timeOrigin) - 6 * 3_600_000;
+    const clock = spyOn(Date, "now").mockReturnValue(failedAt);
+    visibility = "hidden";
+    const navigation = spyOn(performance, "getEntriesByType").mockImplementation(
+      (kind: string) =>
+        kind === "navigation"
+          ? [
+              Object.assign(new StubNavigationTiming(), {
+                name: "https://unbottled.ai/en-US/chat",
+                type: "reload",
+              }),
+            ]
+          : [],
+    );
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "test", error: chunkError() })).toBe(true);
+      // Back in the foreground hours later: the deferred reload runs now.
+      clock.mockReturnValue(Math.floor(performance.timeOrigin) - 5);
+      visibility = "visible";
+      visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+      expect(reloads).toBe(1);
+      resetChunkReloadForTests();
+      clock.mockReturnValue(Math.floor(performance.timeOrigin) + 50);
+      observeChunkReloadOutcome(logger);
+      await waitForReload();
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_RELOAD,
+          context: { chunkId: "4521", recoveredByReload: true },
+        },
+      ]);
+    } finally {
+      navigation.mockRestore();
+      clock.mockRestore();
+    }
   });
 
   it("reports the failure when the reload guard cannot be stored", () => {
@@ -1576,6 +1804,8 @@ describe("handleChunkLoadFailure", () => {
     };
     const started = Date.now();
     const clock = spyOn(Date, "now").mockReturnValue(started);
+    // The tab is old enough for webpack's 120 s loader timer to be real.
+    const pageNow = spyOn(performance, "now").mockReturnValue(130_000);
     visibility = "hidden";
     try {
       expect(
@@ -1635,6 +1865,7 @@ describe("handleChunkLoadFailure", () => {
       expect(storedRaw).toContain('\\"duplicatePendingFailures\\":2');
     } finally {
       clock.mockRestore();
+      pageNow.mockRestore();
     }
   });
 

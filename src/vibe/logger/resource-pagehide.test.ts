@@ -18,6 +18,7 @@ import {
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
   isHiddenUnansweredSameOriginImage,
+  isHostInjectedOpaqueScriptError,
   isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
   isRecoveredSameOriginEdgeImage,
@@ -232,6 +233,34 @@ describe("isIosBraveOpaqueScriptError", () => {
         OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
       ),
     ).toBe(true);
+  });
+
+  it("counts a muted error on any browser when the page runs no cross-origin script", () => {
+    // Prod 9719fca2: VivoBrowser 31 / Android 16, only our bundle loaded.
+    const vivo = {
+      ...iosBraveOpaqueSample,
+      opaqueDiag: {
+        ...baseOpaqueDiag,
+        opaqueErrorHint: "extension-or-content-script",
+      },
+    };
+    expect(isHostInjectedOpaqueScriptError(vivo)).toBe(true);
+    expect(isIosBraveOpaqueScriptError(vivo)).toBe(false);
+    expect(
+      isHostInjectedOpaqueScriptError({
+        ...vivo,
+        opaqueDiag: { ...vivo.opaqueDiag, crossOriginIframes: "https://x.example" },
+      }),
+    ).toBe(false);
+    expect(
+      isHostInjectedOpaqueScriptError({
+        ...vivo,
+        scriptElementLoads: [{ kind: "cross-origin" }],
+      }),
+    ).toBe(false);
+    expect(
+      isHostInjectedOpaqueScriptError({ ...vivo, opaqueScriptTiming: null }),
+    ).toBe(false);
   });
 
   it("keeps other browsers, cross-origin scripts, executing scripts, and untrusted or non-muted events as errors", () => {

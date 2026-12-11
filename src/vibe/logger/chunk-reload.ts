@@ -584,6 +584,34 @@ function isObservedAutomaticReload(
   );
 }
 
+/**
+ * The guard window starts when the reload was asked for. A tab that failed in
+ * the background reloads only once it is visible and online again (hours
+ * later, prod `9gFTcFESkn8cU1hw`: reload 6.5 h after the failure, page
+ * started 3 ms after it), and that reload is still this incident's reload.
+ */
+function incidentWindowStart(record: ChunkReloadRecord): number {
+  return record.reloadRequestedAt ?? record.at;
+}
+
+/**
+ * The failure happened while the tab was hidden and the failing document was
+ * never shown again: no reload was asked for (a visible, online tab asks for
+ * it at once) and the record says the tab never came back to the foreground.
+ * Prod `lJp4Rq0mp2SKjMen` (Android tab frozen 83 min, closed hidden) and
+ * `4uGjGAleLKXVElle` (hidden tab, next document a session restore 5.7 h later).
+ */
+function failedUnseen(record: ChunkReloadRecord): boolean {
+  if (record.reloadRequestedAt !== null) {
+    return false;
+  }
+  const report = parseStoredReport(record);
+  return (
+    report["visibilityAtFailure"] === "hidden" &&
+    report["shownAfterFailure"] !== true
+  );
+}
+
 /** Observe the next same-route document after the app installs its logger. */
 export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const previous = readRecord(logger);
@@ -604,10 +632,30 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   );
   if (
     previous.outcome !== null ||
-    docStartedAfterFailureMs >= CHUNK_RELOAD_WINDOW_MS ||
+    performance.timeOrigin - incidentWindowStart(previous) >=
+      CHUNK_RELOAD_WINDOW_MS ||
     !matchesReloadPath(previous.path) ||
     navigationType === null
   ) {
+    if (!previous.reported && failedUnseen(previous)) {
+      // Nobody saw the failed document: count it, with its evidence.
+      observedReloadAt = previous.at;
+      setSessionItem(
+        CHUNK_RELOAD_KEY,
+        JSON.stringify({ ...previous, reported: true }),
+        logger,
+      );
+      logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
+        ...parseStoredReport(previous),
+        ...navigationTimingEvidence(),
+        recoveredByReload: null,
+        recoveryEvidence: "background-tab-unseen",
+        sinceFailureMs: Date.now() - previous.at,
+        outcomeDocumentStartedAfterFailureMs: docStartedAfterFailureMs,
+        buildIdAfter: currentBuildId(),
+      });
+      return;
+    }
     if (!previous.reported) {
       // The outcome cannot be attributed to this document: never lose the
       // failure itself.
@@ -641,6 +689,19 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         previous.chunkUrl,
       );
       const navigationEvidence = navigationTimingEvidence();
+      // Chromium and WebKit can start the document after location.reload()
+      // as a "navigate" (Next's hard-navigation fallback for a failed route
+      // races the reload). It is still the recovery when it started after
+      // the reload was asked for and downloaded the failed chunk (prod
+      // `q-UmDEnyjkzLM87C`, `z4talw_Fcujik1Ao`: 3.5 s / 6.9 s later, chunk
+      // body received). Without the asset evidence it stays actionable.
+      const navigatedAfterReload =
+        !reloaded &&
+        navigationType === "navigate" &&
+        previous.reloadRequestedAt !== null &&
+        performance.timeOrigin >= previous.reloadRequestedAt &&
+        retriedAsset.resourceFailureKind === "body-received" &&
+        (assetMatch === "exact" || assetMatch === "public-asset-path");
       const context = {
         // The stored failure describes the old document. Keep the receipt
         // for the later document distinct from that and the retried asset.
@@ -670,10 +731,14 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
         buildIdBefore: previous.buildId,
         buildIdAfter: currentBuildId(),
         recoveredByReload: reloaded ? true : null,
-        recoveryEvidence: reloaded ? "page-startup" : "later-navigation",
+        recoveryEvidence: reloaded
+          ? "page-startup"
+          : navigatedAfterReload
+            ? "navigation-after-reload-loaded-chunk"
+            : "later-navigation",
         observedNavigationType: navigationType,
       };
-      if (reloaded || previous.reported) {
+      if (reloaded || previous.reported || navigatedAfterReload) {
         logger.info(
           reloaded
             ? OperationalOutcome.CHUNK_RELOAD
@@ -703,6 +768,32 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     onLoaded();
   } else {
     addWindowListener("load", onLoaded, { once: true });
+  }
+}
+
+/**
+ * The failed document came to the foreground: whoever looks at it now sees
+ * its state, so a later exit is no longer "unseen".
+ */
+function markShownAfterFailure(
+  logger: EndpointLogger,
+  record: ChunkReloadRecord,
+): void {
+  const stored = readRecord(logger);
+  if (stored?.at !== record.at || stored.reported) {
+    return;
+  }
+  const report = parseStoredReport(stored);
+  if (report["shownAfterFailure"] === true) {
+    return;
+  }
+  const merged: ChunkReloadRecord = {
+    ...stored,
+    report: JSON.stringify({ ...report, shownAfterFailure: true }),
+  };
+  setSessionItem(CHUNK_RELOAD_KEY, JSON.stringify(merged), logger);
+  if (pendingReload?.at === record.at) {
+    Object.assign(pendingReload, merged);
   }
 }
 
@@ -788,12 +879,30 @@ export function handleChunkLoadFailure(
       diagnostics.chunkFailKind === "timeout" && pageAgeMs !== null
         ? pageAgeMs < CHUNK_LOADER_TIMEOUT_MS
         : null,
+    visibilityAtFailure: getVisibilityState(),
     ...context,
     browserTransportDetail: {
       ...routeRenderTransportEvidence(now),
       comparison: browserTransportComparison("http", now) ?? null,
     },
   };
+  if (
+    diagnostics.chunkFailKind === "timeout" &&
+    pageAgeMs !== null &&
+    pageAgeMs < CHUNK_LOADER_TIMEOUT_MS &&
+    details.wallClockPageAgeMs !== null &&
+    details.wallClockPageAgeMs < CHUNK_LOADER_TIMEOUT_MS
+  ) {
+    // webpack's 120 s chunk timer fired although both the monotonic and the
+    // wall clock of this document read less than 120 s since it started.
+    // Real browsers fire timers late (throttling, sleep), never early: this
+    // is a headless renderer fast-forwarding virtual time before the request
+    // even started (prod `6huKfju5pfFzK3fM` / `kMi78QkN00ie5tm2`: Chrome 155,
+    // 1920x1080, cloud-provider addresses, timeout at 4.9 s and again after
+    // the reload). A reload cannot help it; count it, show the error state.
+    logger.info(OperationalOutcome.CHUNK_VIRTUAL_CLOCK_TIMEOUT, details);
+    return false;
+  }
   if (
     pendingReload !== null &&
     reloadRequestedAt !== null &&
@@ -968,7 +1077,10 @@ export function handleChunkLoadFailure(
     return true;
   }
   const previous = readRecord(logger);
-  if (previous && now - previous.at < CHUNK_RELOAD_WINDOW_MS) {
+  if (
+    previous &&
+    now - incidentWindowStart(previous) < CHUNK_RELOAD_WINDOW_MS
+  ) {
     failedAfterReloadAt = previous.at;
     const dedupKey =
       diagnostics.chunkUrl ??
@@ -1166,6 +1278,19 @@ export function handleChunkLoadFailure(
           }
           stopWatchingTriggers();
           clearTimeout(reloadTimer);
+          if (failedUnseen(stored)) {
+            setSessionItem(
+              CHUNK_RELOAD_KEY,
+              JSON.stringify({ ...stored, reported: true }),
+              logger,
+            );
+            logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
+              ...storedReport,
+              recoveredByReload: null,
+              recoveryEvidence: "background-tab-unseen",
+            });
+            return;
+          }
           reportStoredFailure(
             logger,
             stored,
@@ -1213,6 +1338,9 @@ export function handleChunkLoadFailure(
   const reloadTimer = setTimeout(requestReload, CHUNK_RELOAD_DELAY_MS);
   // Hidden tabs can defer the timer long after its wall-clock deadline.
   const stopWatchingVisibility = addDocumentListener("visibilitychange", () => {
+    if (getVisibilityState() === "visible") {
+      markShownAfterFailure(logger, record);
+    }
     if (
       getVisibilityState() === "visible" &&
       isOnline() !== false &&

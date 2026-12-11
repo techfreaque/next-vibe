@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Storna pagamento a fornitore",
-  description: "Indica perché correggi questo pagamento. La registrazione originale resta nel giornale.",
+  description:
+    "Indica perché correggi questo pagamento. La registrazione originale resta nel giornale.",
   billId: "Riferimento fattura",
   entryId: "Riferimento contabile del pagamento",
   date: "Data di storno",
@@ -25,8 +26,10 @@ export const translations: typeof enTranslations = {
   invalidDate: "Scegli una data tra la data del pagamento e oggi.",
   noPeriod: "Non c'è un periodo contabile aperto per questa data.",
   invalidPayment: "Questo pagamento non si può stornare per questa fattura.",
-  advanceUsed: "Parte del pagamento in eccesso è già stata compensata su un'altra fattura. Storna prima quella compensazione.",
-  invalidLines: "Le righe salvate del pagamento sono incomplete o appartengono a un'altra valuta o azienda.",
+  advanceUsed:
+    "Parte del pagamento in eccesso è già stata compensata su un'altra fattura. Storna prima quella compensazione.",
+  invalidLines:
+    "Le righe salvate del pagamento sono incomplete o appartengono a un'altra valuta o azienda.",
   errors: {
     unauthorized: {
       title: "Non autorizzato",

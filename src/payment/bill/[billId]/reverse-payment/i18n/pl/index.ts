@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Cofnij płatność dla dostawcy",
-  description: "Zapisz, dlaczego korygujesz tę płatność. Pierwotny zapis zostaje w dzienniku.",
+  description:
+    "Zapisz, dlaczego korygujesz tę płatność. Pierwotny zapis zostaje w dzienniku.",
   billId: "Numer faktury",
   entryId: "Numer księgowania płatności",
   date: "Data storna",
@@ -25,8 +26,10 @@ export const translations: typeof enTranslations = {
   invalidDate: "Podaj datę od dnia płatności do dziś.",
   noPeriod: "Dla tej daty nie ma otwartego okresu księgowego.",
   invalidPayment: "Tej płatności nie można cofnąć dla tej faktury.",
-  advanceUsed: "Część nadpłaty z tej płatności rozliczono już z inną fakturą. Najpierw cofnij to rozliczenie.",
-  invalidLines: "Zapisane linie płatności są niepełne albo należą do innej waluty lub firmy.",
+  advanceUsed:
+    "Część nadpłaty z tej płatności rozliczono już z inną fakturą. Najpierw cofnij to rozliczenie.",
+  invalidLines:
+    "Zapisane linie płatności są niepełne albo należą do innej waluty lub firmy.",
   errors: {
     unauthorized: {
       title: "Brak autoryzacji",

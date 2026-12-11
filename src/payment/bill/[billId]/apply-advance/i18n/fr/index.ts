@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Montant à imputer",
-    description: "Laissez vide pour imputer autant que la facture et l'avance le permettent.",
+    description:
+      "Laissez vide pour imputer autant que la facture et l'avance le permettent.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -28,7 +29,8 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Avance fournisseur",
     titleShort: "Avance",
-    description: "Montant restant de cette facture et avance que le fournisseur détient encore pour vous.",
+    description:
+      "Montant restant de cette facture et avance que le fournisseur détient encore pour vous.",
     success: {
       title: "Avance chargée",
       description: "Avance fournisseur chargée",
@@ -37,7 +39,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Imputer l'avance fournisseur",
     titleShort: "Imputer l'avance",
-    description: "Réglez cette facture avec l'argent versé d'avance au fournisseur ou payé en trop sur une facture précédente.",
+    description:
+      "Réglez cette facture avec l'argent versé d'avance au fournisseur ou payé en trop sur une facture précédente.",
     success: {
       title: "Avance imputée",
       description: "La facture a été réglée avec l'avance fournisseur",
@@ -78,16 +81,24 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Facture non réglable",
-      description: "Seules les factures approuvées avec un reste à payer acceptent une avance",
+      description:
+        "Seules les factures approuvées avec un reste à payer acceptent une avance",
     },
-    amountPrecision: "Saisissez un montant positif avec deux décimales au plus.",
-    notOpen: "Seules les factures approuvées avec un reste à payer acceptent une avance.",
-    noSupplier: "Cette facture ne mentionne aucun fournisseur. Ajoutez-le d'abord.",
-    noAdvance: "Ce fournisseur ne détient aucune avance de votre part dans cette devise.",
+    amountPrecision:
+      "Saisissez un montant positif avec deux décimales au plus.",
+    notOpen:
+      "Seules les factures approuvées avec un reste à payer acceptent une avance.",
+    noSupplier:
+      "Cette facture ne mentionne aucun fournisseur. Ajoutez-le d'abord.",
+    noAdvance:
+      "Ce fournisseur ne détient aucune avance de votre part dans cette devise.",
     moreThanOpen: "Le montant dépasse le reste à payer de la facture.",
-    moreThanAdvance: "Le montant dépasse l'avance que le fournisseur détient encore.",
-    advanceAccount: "Cette société n'a pas de compte actif d'avances fournisseurs. Ajoutez-en un du type Avances versées aux fournisseurs.",
-    approvalPosting: "La facture doit avoir une dette comptabilisée avant d'imputer une avance.",
+    moreThanAdvance:
+      "Le montant dépasse l'avance que le fournisseur détient encore.",
+    advanceAccount:
+      "Cette société n'a pas de compte actif d'avances fournisseurs. Ajoutez-en un du type Avances versées aux fournisseurs.",
+    approvalPosting:
+      "La facture doit avoir une dette comptabilisée avant d'imputer une avance.",
     posting: "Vérifiez la date, la période comptable ouverte et les comptes.",
   },
   widget: {
@@ -100,7 +111,8 @@ export const translations: typeof enTranslations = {
     open: "Reste : {{amount}}",
     available: "Avance restante : {{amount}}",
     noAdvanceTitle: "Aucune avance à imputer",
-    noAdvanceMessage: "Si vous payez à un fournisseur plus que la facture, enregistrez le paiement avec l'option de garder l'excédent comme avance.",
+    noAdvanceMessage:
+      "Si vous payez à un fournisseur plus que la facture, enregistrez le paiement avec l'option de garder l'excédent comme avance.",
     apply: "Imputer l'avance",
     viewBill: "Voir la facture",
     retry: "Réessayer",

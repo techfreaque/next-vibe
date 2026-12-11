@@ -50,6 +50,21 @@ export function isSettledResizeObserverDelivery(
   return changes.length > 0 && changes.every((change) => change === "stable");
 }
 
+/**
+ * The sample ended because the next loop notice arrived, and nothing moved
+ * on any sampled surface meanwhile. The next notice has its own sample, so
+ * this one carries no separate verdict.
+ */
+export function isStableResizeObserverRepeat(
+  evidence: ResizeObserverDeliveryEvidence,
+): boolean {
+  if (evidence.observation !== "repeat" || !evidence.surfaceChanges) {
+    return false;
+  }
+  const changes = Object.values(evidence.surfaceChanges);
+  return changes.length > 0 && changes.every((change) => change === "stable");
+}
+
 function surfaceBox(selector: string): SurfaceBox | null {
   const element = querySelector(selector);
   if (!element) {

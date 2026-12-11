@@ -230,17 +230,37 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
       }
     }
 
+    // Already detached from an empty parent: nothing can remain in its place.
     const parent = document.createElement("div");
     document.body.append(parent);
     parent.removeChild(document.createTextNode("fixture"));
+    // Already detached while the parent holds a node React never rendered
+    // (a translator's replacement text): unverified.
+    const translatedItem = document.createElement("li");
+    const owned = Object.assign(document.createTextNode("kept"), {
+      __reactFiber$fixture: true,
+    });
+    translatedItem.append(owned, document.createTextNode("Перевод"));
+    document.body.append(translatedItem);
+    translatedItem.removeChild(document.createTextNode("Original"));
+    // Only React-owned siblings left: verified.
+    const ownedItem = document.createElement("li");
+    ownedItem.append(
+      Object.assign(document.createTextNode("kept"), {
+        __reactFiber$fixture: true,
+      }),
+    );
+    document.body.append(ownedItem);
+    ownedItem.removeChild(document.createTextNode("Original"));
     jest.advanceTimersByTime(30_000);
     expect(events).toHaveLength(2);
     expect(events[1]).toMatchObject({
       summary: true,
-      outcomeCount: 7,
+      outcomeCount: 9,
       uncertainCount: 1,
+      uncertainDetachedCount: 1,
       domGuardStructure: expect.stringContaining(
-        "removeChild:alreadyDetached/connected-parent/text/parentless-target/no-children",
+        "removeChild:alreadyDetached/connected-parent/text/parentless-target/siblings",
       ),
     });
 

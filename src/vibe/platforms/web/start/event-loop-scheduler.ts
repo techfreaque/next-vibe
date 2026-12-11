@@ -195,6 +195,13 @@ export function isHostCpuStealLag(
     stallMs: number;
     stallThreadCpuMs: number | undefined;
     stealPct: number | undefined;
+    /**
+     * The sampling profiler caught no JavaScript frame during the stall. The
+     * CPU schedstat attributes to the thread then did not run our code: under
+     * measured steal it is hypervisor time (prod CUlIIniy 12-09 14:00: 156 ms
+     * "CPU" in a 162 ms stall, 31% steal, zero JS samples, zero GC samples).
+     */
+    noJsSamples?: boolean;
   },
 ): boolean {
   if (hostCpuStealEvidence === undefined) {
@@ -210,6 +217,9 @@ export function isHostCpuStealLag(
     stolenCpu.stallMs <= 0
   ) {
     return false;
+  }
+  if (stolenCpu.noJsSamples === true && stolenCpu.stealPct > 0) {
+    return true;
   }
   const ownCpuMs =
     (stolenCpu.stallThreadCpuMs * (100 - stolenCpu.stealPct)) / 100;

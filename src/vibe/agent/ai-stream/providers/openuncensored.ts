@@ -1555,11 +1555,11 @@ export function createOpenUncensored(
     // Responses the next route served after every OU attempt failed.
     const failoverResponses = new WeakSet<Response>();
     // Failed attempts the SDK is still retrying (or the failover may still
-    // recover). A later attempt that succeeds makes them one counted outcome;
-    // otherwise the last one is the error row. Prod 12-05..12-11 (shupm-3y,
-    // fcEQJtMe): every 429 key-check throttle and empty-body 503 was its own
-    // error row although most turns answered on the next attempt. Same rule
-    // as NanoGPT (nano-gpt.ts holdOrLogFailure).
+    // recover). Every failed request stays ONE error row (a vendor failure,
+    // recovered or not: owner 2026-12-11, the vendor report needs them),
+    // logged once its outcome is known: recovered by the SDK retry or the
+    // NanoGPT failover (and which route), or not. Prod 12-05..12-11
+    // (shupm-3y key-check 429s, fcEQJtMe empty-body 503s).
     let heldFailures: OuFailedAttempt[] = [];
     let retryArrivalTimer: ReturnType<typeof setTimeout> | undefined;
     const logFailedRequest = (
@@ -1574,6 +1574,8 @@ export function createOpenUncensored(
       clearTimeout(retryArrivalTimer);
       logger.error("[OpenUncensored] API Error", {
         ...attempt.metadata,
+        model: modelId,
+        recovered: false,
         retryEvidence: {
           failedAttempts: heldFailures.length + 1,
           ending,
@@ -1587,16 +1589,27 @@ export function createOpenUncensored(
       extra: OuFailedAttempt | undefined,
     ): void => {
       const failed = extra ? [...heldFailures, extra] : heldFailures;
-      if (failed.length === 0) {
+      const last = failed.at(-1);
+      if (!last) {
         return;
       }
       clearTimeout(retryArrivalTimer);
-      logger.info(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY, {
-        provider: "OpenUncensored",
+      logger.error("[OpenUncensored] API Error", {
+        ...last.metadata,
         model: modelId,
-        recoveredBy,
-        failedAttempts: failed.length,
-        attempts: failed.map(({ summary }) => ({ ...summary })),
+        recovered: true,
+        retryEvidence: {
+          failedAttempts: failed.length,
+          ending: "recovered",
+          recoveredBy,
+          recoveredRoute:
+            recoveredBy === "failover"
+              ? (failover?.label ?? null)
+              : `${ApiProvider.OPENUNCENSORED}:${modelId}`,
+          earlierAttempts: failed
+            .slice(0, -1)
+            .map(({ summary }) => ({ ...summary })),
+        },
       });
       heldFailures = [];
     };

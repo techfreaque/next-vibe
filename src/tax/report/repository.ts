@@ -37,8 +37,8 @@ import {
   nextAccountingDay,
 } from "@/chart-of-accounts/shared/journal-validation";
 import { companies, companyMembers } from "@/companies/db";
-import { expenseLines, expenseReports } from "@/expenses/db";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { expenseLines, expenseReports } from "@/expenses/db";
 import {
   paymentBillLines,
   paymentBills,
@@ -70,16 +70,16 @@ import type {
 } from "./definition";
 import { TaxReportDirection, type TaxReportDirectionValue } from "./enum";
 import {
+  expenseInputVatDeducted,
+  expensePostingJoin,
+  postedExpenseScope,
+} from "./expense-vat";
+import {
   invoiceVatTotal,
   settlementPostingJoin,
   settlementScope,
   settlementVatCorrection,
 } from "./settlement-vat";
-import {
-  expenseInputVatDeducted,
-  expensePostingJoin,
-  postedExpenseScope,
-} from "./expense-vat";
 
 export class TaxReportRepository {
   static async getReport(
@@ -388,9 +388,10 @@ export class TaxReportRepository {
             typeof TaxReportDirectionValue
           >`${TaxReportDirection.SALES}::text`.as("direction"),
           rate: sql<number | null>`${savedRate}`.mapWith(Number).as("rate"),
-          taxableAmount: sql`round(${correctedTax} / case when ${savedRate} > 1 then ${savedRate} / 100 else ${savedRate} end, 4)`.as(
-            "taxable_amount",
-          ),
+          taxableAmount:
+            sql`round(${correctedTax} / case when ${savedRate} > 1 then ${savedRate} / 100 else ${savedRate} end, 4)`.as(
+              "taxable_amount",
+            ),
           taxAmount: sql`round(${correctedTax}, 4)`.as("tax_amount"),
         })
         .from(paymentInvoiceLines)

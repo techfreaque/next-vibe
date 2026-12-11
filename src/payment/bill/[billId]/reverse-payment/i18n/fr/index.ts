@@ -2,7 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Annuler un paiement fournisseur",
-  description: "Indiquez pourquoi ce paiement est corrigé. L'écriture d'origine reste au journal.",
+  description:
+    "Indiquez pourquoi ce paiement est corrigé. L'écriture d'origine reste au journal.",
   billId: "Référence de la facture",
   entryId: "Référence comptable du paiement",
   date: "Date d'extourne",
@@ -25,8 +26,10 @@ export const translations: typeof enTranslations = {
   invalidDate: "Choisissez une date entre la date du paiement et aujourd'hui.",
   noPeriod: "Aucune période comptable ouverte pour cette date.",
   invalidPayment: "Ce paiement ne peut pas être extourné pour cette facture.",
-  advanceUsed: "Une partie du trop-payé a déjà été imputée sur une autre facture. Annulez d'abord cette imputation.",
-  invalidLines: "Les lignes enregistrées du paiement sont incomplètes ou relèvent d'une autre devise ou société.",
+  advanceUsed:
+    "Une partie du trop-payé a déjà été imputée sur une autre facture. Annulez d'abord cette imputation.",
+  invalidLines:
+    "Les lignes enregistrées du paiement sont incomplètes ou relèvent d'une autre devise ou société.",
   errors: {
     unauthorized: {
       title: "Non autorisé",
