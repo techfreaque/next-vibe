@@ -9,6 +9,7 @@ import {
   classifyMicrophoneUnavailableLog,
   getDevicePlatform,
   getMicrophoneErrorMessage,
+  isAndroidWebView,
   isIosInAppBrowser,
   isMicrophonePromptDismissed,
   PROMPT_DISMISSAL_MIN_DURATION_MS,
@@ -292,6 +293,43 @@ describe("STT logging and client fingerprint ignore keys", () => {
         promptDismissed: false,
       }),
     ).not.toBe(t("hooks.stt.permission-dismissed"));
+  });
+
+  it("guides an Android app WebView that cannot open the audio source to Chrome", () => {
+    // prod dzw0bxzw 2026-12-10: moto g04s WebView inside an app.
+    const webViewUa =
+      "Mozilla/5.0 (Linux; Android 14; moto g04s Build/ULAS34.89-208-4) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36 buscari/185";
+    const chromeUa =
+      "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36";
+    expect(isAndroidWebView(webViewUa)).toBe(true);
+    expect(
+      isAndroidWebView(
+        "Mozilla/5.0 (Linux; Android 15; 23076PC4BI Build/AQ3A.240912.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36",
+      ),
+    ).toBe(true);
+    expect(isAndroidWebView(chromeUa)).toBe(false);
+    const notReadable = {
+      ...denied,
+      errorName: "NotReadableError",
+      errorMessage: "Could not start audio source",
+      devicePlatform: "android" as const,
+      diagnostics: { ...denied.diagnostics, permissionState: "prompt" },
+    };
+    expect(
+      classifyMicrophoneUnavailableLog({ ...notReadable, androidWebView: true }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    });
+    // Chrome itself: the device is busy or broken, keep the warning.
+    expect(classifyMicrophoneUnavailableLog(notReadable).level).toBe("warn");
+    const { t } = chatScopedTranslation.scopedT("en-US");
+    expect(
+      getMicrophoneErrorMessage("NotReadableError", t, { androidWebView: true }),
+    ).toBe(t("hooks.stt.permission-denied-android-in-app"));
+    expect(getMicrophoneErrorMessage("NotReadableError", t, {})).toBe(
+      t("hooks.stt.microphone-in-use"),
+    );
   });
 
   it("ignores per-occurrence request ids and mic prompt durations in client fingerprints", () => {

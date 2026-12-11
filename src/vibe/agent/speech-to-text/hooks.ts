@@ -120,6 +120,18 @@ export function isIosInAppBrowser(userAgent: string): boolean {
 }
 
 /**
+ * True for an Android System WebView inside another app (`; wv)` in the
+ * platform token, or the WebView's `Version/4.0 Chrome/` pair). Chrome for
+ * Android itself carries neither.
+ */
+export function isAndroidWebView(userAgent: string): boolean {
+  return (
+    /Android/.test(userAgent) &&
+    (/;\s*wv\)/.test(userAgent) || /\bVersion\/[\d.]+ Chrome\//.test(userAgent))
+  );
+}
+
+/**
  * The UI provides retry guidance for prompt dismissal and for a confirmed
  * browser permission block on a working microphone surface.
  */
@@ -130,6 +142,7 @@ export function classifyMicrophoneUnavailableLog({
   userActivationActive,
   devicePlatform,
   durationMs,
+  androidWebView = false,
   diagnostics,
 }: {
   promptDismissed: boolean;
@@ -139,6 +152,8 @@ export function classifyMicrophoneUnavailableLog({
   devicePlatform?: MicrophoneDevicePlatform;
   /** Time getUserMedia took to reject. */
   durationMs?: number;
+  /** The page runs in an Android app's WebView (see isAndroidWebView). */
+  androidWebView?: boolean;
   diagnostics: Awaited<ReturnType<typeof getMicrophoneDiagnostics>>;
 }): {
   level: "info" | "warn";
@@ -179,6 +194,26 @@ export function classifyMicrophoneUnavailableLog({
       errorName === "PermissionDeniedError") &&
     userActivationActive === true &&
     explicitPermissionDenied &&
+    diagnostics.isSecureContext &&
+    diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument &&
+    diagnostics.microphoneAllowedByPolicy !== false &&
+    (diagnostics.audioInputCount ?? 0) > 0
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    };
+  }
+  // An Android app's WebView whose host app holds no microphone permission
+  // cannot open the audio source at all: getUserMedia rejects with
+  // NotReadableError "Could not start audio source" while the site
+  // permission still reads "prompt" (prod dzw0bxzw 2026-12-10, moto g04s
+  // WebView in an app). The UI tells the user to open the page in Chrome.
+  if (
+    androidWebView &&
+    (errorName === "NotReadableError" || errorName === "TrackStartError") &&
+    userActivationActive === true &&
     diagnostics.isSecureContext &&
     diagnostics.hasMediaDevices &&
     !diagnostics.isEmbeddedDocument &&
@@ -279,6 +314,7 @@ export function getMicrophoneErrorMessage(
     permissionState?: string | null;
     promptDismissed?: boolean;
     devicePlatform?: MicrophoneDevicePlatform;
+    androidWebView?: boolean;
   },
 ): string {
   switch (name) {
@@ -318,6 +354,10 @@ export function getMicrophoneErrorMessage(
       return t("hooks.stt.no-microphone");
     case "NotReadableError":
     case "TrackStartError":
+      // In an app's WebView this is the host app refusing the microphone.
+      return context.androidWebView
+        ? t("hooks.stt.permission-denied-android-in-app")
+        : t("hooks.stt.microphone-in-use");
     case "AbortError":
       return t("hooks.stt.microphone-in-use");
     case "TypeError":
@@ -758,6 +798,7 @@ export function useEdenAISpeech({
           diagnostics,
         });
         const devicePlatform = getDevicePlatform();
+        const androidWebView = isAndroidWebView(getUserAgent());
         const micLog = classifyMicrophoneUnavailableLog({
           promptDismissed,
           errorName,
@@ -765,6 +806,7 @@ export function useEdenAISpeech({
           userActivationActive: micResult.userActivationActive,
           devicePlatform,
           durationMs,
+          androidWebView,
           diagnostics,
         });
         const errorMsg = getMicrophoneErrorMessage(errorName, t, {
@@ -772,6 +814,7 @@ export function useEdenAISpeech({
           permissionState: diagnostics.permissionState,
           promptDismissed,
           devicePlatform,
+          androidWebView,
         });
         setError(errorMsg);
         onError?.(errorMsg, {

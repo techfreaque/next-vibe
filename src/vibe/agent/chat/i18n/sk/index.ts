@@ -441,6 +441,8 @@ export const translations: typeof enTranslations = {
         "Mikrofón je zablokovaný. Otvorte Nastavenia → Safari → Mikrofón a povoľte prístup pre tento web.",
       "permission-denied-ios-in-app":
         "Mikrofón je v tomto vstavanom prehliadači zablokovaný. Otvorte túto stránku v Safari, aby ste mohli použiť hlasový vstup.",
+      "permission-denied-android-in-app":
+        "Mikrofón je v tomto vstavanom prehliadači zablokovaný. Otvorte túto stránku v Chrome, aby ste mohli použiť hlasový vstup.",
       "permission-denied-android":
         "Mikrofón je zablokovaný. Ťuknite na zámok v paneli s adresou → Nastavenia webu → Mikrofón → Povoliť.",
       "permission-denied-mac":

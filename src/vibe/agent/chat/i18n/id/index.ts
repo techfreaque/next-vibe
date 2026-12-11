@@ -442,6 +442,8 @@ export const translations: typeof enTranslations = {
         "Mikrofon diblokir. Buka Pengaturan → Safari → Mikrofon, lalu izinkan akses untuk situs ini.",
       "permission-denied-ios-in-app":
         "Mikrofon diblokir di browser dalam aplikasi ini. Buka halaman ini di Safari untuk menggunakan input suara.",
+      "permission-denied-android-in-app":
+        "Mikrofon diblokir di browser dalam aplikasi ini. Buka halaman ini di Chrome untuk menggunakan input suara.",
       "permission-denied-android":
         "Mikrofon diblokir. Ketuk ikon gembok di bilah alamat → Setelan situs → Mikrofon → Izinkan.",
       "permission-denied-mac":

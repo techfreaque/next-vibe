@@ -445,6 +445,8 @@ export const translations: typeof enTranslations = {
         "Mikrofon zablokowany. Przejdź do Ustawienia → Safari → Mikrofon i zezwól na dostęp dla tej strony.",
       "permission-denied-ios-in-app":
         "Mikrofon jest zablokowany w przeglądarce w aplikacji. Otwórz tę stronę w Safari, aby korzystać z wprowadzania głosowego.",
+      "permission-denied-android-in-app":
+        "Mikrofon jest zablokowany w przeglądarce w aplikacji. Otwórz tę stronę w Chrome, aby korzystać z wprowadzania głosowego.",
       "permission-denied-android":
         "Mikrofon zablokowany. Dotknij ikony kłódki na pasku adresu → Ustawienia witryny → Mikrofon → Zezwól.",
       "permission-denied-mac":
