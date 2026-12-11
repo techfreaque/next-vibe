@@ -11,6 +11,7 @@ import type Imap from "imap";
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { SystemMailboxConfig } from "./config";
+import { mailBodyText } from "./html-text";
 
 export const SNIPPET_LENGTH = 160;
 
@@ -412,7 +413,7 @@ async function parseFull(
   // put that on the event loop of every process importing this module.
   const { simpleParser } = await import("mailparser");
   const parsed = await simpleParser(item.raw);
-  const text = parsed.text ?? "";
+  const text = mailBodyText(parsed);
   const replyTo = (parsed.replyTo ?? parsed.from)?.value;
   return {
     uid: item.uid,
