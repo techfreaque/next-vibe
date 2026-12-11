@@ -556,6 +556,26 @@ export async function toAiSdkMessage(
         assistantParts.push({ type: "text", text: strippedContent });
       }
 
+      // A summary replaced the messages that carried these files: keep each
+      // stored file's path so the model can still open it (T-96).
+      const compactedFiles =
+        "metadata" in message && message.metadata?.isCompacting
+          ? (message.metadata.compactedAttachments ?? [])
+          : [];
+      if (strippedContent && compactedFiles.length > 0) {
+        const lines = compactedFiles.map((file) => {
+          const ref = parseStorageFileRef(file.url);
+          const path = ref
+            ? buildStorageFilePath(ref.threadId, ref.filename)
+            : file.url;
+          return `- ${file.filename} (${file.mimeType}): ${path}`;
+        });
+        assistantParts.push({
+          type: "text",
+          text: `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
+        });
+      }
+
       // Add generated image so the model can see its own previous output.
       // Fetch + base64 encode (same pattern as user attachments) for reliability
       // across providers that may not accept raw CDN URLs.

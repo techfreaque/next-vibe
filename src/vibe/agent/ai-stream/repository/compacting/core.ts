@@ -51,7 +51,10 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
-import { compactedSummaryWithMedia } from "./media-recovery";
+import {
+  compactedAttachmentsOf,
+  compactedSummaryWithMedia,
+} from "./media-recovery";
 
 /**
  * Hard cap for the compacting LLM call. Summarization of a large thread
@@ -731,6 +734,7 @@ export async function runCompactingLLM(params: {
           providerJob,
           creditsAlreadyDeducted: wireCharge !== null,
           settlesHoldIds: summaryHolds,
+          compactedAttachments: compactedAttachmentsOf(messagesToCompact),
         });
       }
 

@@ -496,6 +496,13 @@ export class MessageDbWriter {
     creditCost: number;
     creditsAlreadyDeducted?: boolean;
     settlesHoldIds?: readonly string[];
+    compactedAttachments?: Array<{
+      id: string;
+      url: string;
+      filename: string;
+      mimeType: string;
+      size: number;
+    }>;
     upstreamCost?: UsageUpstreamCost;
     providerJob?: {
       providerJobId?: string;

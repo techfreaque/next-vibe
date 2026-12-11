@@ -202,6 +202,14 @@ export async function emitCompactingDone(
     creditsAlreadyDeducted?: boolean;
     /** The summary's own credit hold, deleted inside its debit. */
     settlesHoldIds?: readonly string[];
+    /** Stored files of the summarized messages (media-recovery.ts). */
+    compactedAttachments?: Array<{
+      id: string;
+      url: string;
+      filename: string;
+      mimeType: string;
+      size: number;
+    }>;
     /** Real upstream cost behind creditCost (actual-cost models). */
     upstreamCost?: UsageUpstreamCost;
     /** Provider request/generation ID(s) for matching provider dashboard charges. */
@@ -251,6 +259,9 @@ export async function emitCompactingDone(
                 ]?.createdAt.toISOString() ?? "",
             },
             originalMessageIds: messagesToCompact.map((m) => m.id),
+          }),
+          ...(params.compactedAttachments?.length && {
+            compactedAttachments: params.compactedAttachments,
           }),
         },
       })

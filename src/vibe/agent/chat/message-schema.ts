@@ -204,6 +204,8 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   ),
   originalMessageIds: tolerant(z.array(z.string())),
   containsMediaReferences: tolerant(z.boolean()),
+  /** Stored files of the summarized messages: the model keeps their paths. */
+  compactedAttachments: tolerant(z.array(attachmentSchema)),
 
   // Attachments
   attachments: tolerant(z.array(attachmentSchema)),

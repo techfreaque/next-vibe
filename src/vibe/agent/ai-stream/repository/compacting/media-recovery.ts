@@ -75,3 +75,39 @@ export function compactedSummaryWithMedia(params: {
     ? `${summary.trimEnd()}\n\n${[...links].map(([url, label]) => `- ${label}: ${url}`).join("\n")}`
     : summary;
 }
+
+/** Most file references one summary carries forward. */
+const MAX_COMPACTED_ATTACHMENTS = 50;
+
+export interface CompactedAttachment {
+  id: string;
+  url: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+/**
+ * The stored files of the messages a summary replaces, oldest first: user
+ * uploads plus the files an earlier summary among them carried forward.
+ * The summary text cannot hold a file's content, so the model keeps each
+ * file's stored path (convert.ts lists them with the summary). Files without
+ * a stored URL (incognito, failed upload) have nothing to point at.
+ */
+export function compactedAttachmentsOf(
+  messages: readonly Pick<ChatMessage, "metadata">[],
+): CompactedAttachment[] {
+  const byUrl = new Map<string, CompactedAttachment>();
+  for (const message of messages) {
+    const files = [
+      ...(message.metadata?.compactedAttachments ?? []),
+      ...(message.metadata?.attachments ?? []),
+    ];
+    for (const { id, url, filename, mimeType, size } of files) {
+      if (url && !byUrl.has(url)) {
+        byUrl.set(url, { id, url, filename, mimeType, size });
+      }
+    }
+  }
+  return [...byUrl.values()].slice(-MAX_COMPACTED_ATTACHMENTS);
+}
