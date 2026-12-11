@@ -134,14 +134,14 @@ interface PlannedItem {
   originalCents: number | null;
   exchangeRate: number;
   functionalCents: number;
+  /** Control account (receivables or payables) the item is anchored to. */
+  accountId: string | null;
 }
 
 interface OpeningPlan {
   preview: OpeningPreview;
   lines: { accountId: string; type: AutoPostLine["type"]; cents: number }[];
   items: PlannedItem[];
-  receivableAccountId: string | null;
-  payableAccountId: string | null;
   periodId: string | null;
 }
 
@@ -460,18 +460,36 @@ export class OpeningBalanceRepository {
       issues.add("emptyTrialBalance");
     }
 
-    // Control accounts for the open items: the receivable/payable account that
-    // carries the largest balance in the trial balance, else the first one.
+    // Control accounts for the open items. An item may name its account
+    // (accountCode column); without one it goes to the receivable/payable
+    // account that carries the largest balance in the trial balance, else
+    // the first one. When several accounts of a kind carry a balance, every
+    // item of that kind must name its account, or settlements would clear
+    // the wrong account and leave both off by the same amount.
+    const controlCandidates = (
+      subtype:
+        | typeof AccountSubtype.ACCOUNTS_RECEIVABLE
+        | typeof AccountSubtype.ACCOUNTS_PAYABLE,
+    ): typeof chart =>
+      chart.filter(
+        (account) =>
+          account.subtype === subtype && account.isPostable && account.isActive,
+      );
+    const controlsWithBalance = {
+      INVOICE: controlCandidates(AccountSubtype.ACCOUNTS_RECEIVABLE).filter(
+        (account) => (netByAccount.get(account.id) ?? 0) !== 0,
+      ).length,
+      BILL: controlCandidates(AccountSubtype.ACCOUNTS_PAYABLE).filter(
+        (account) => (netByAccount.get(account.id) ?? 0) !== 0,
+      ).length,
+    };
     const controlAccount = (
       subtype:
         | typeof AccountSubtype.ACCOUNTS_RECEIVABLE
         | typeof AccountSubtype.ACCOUNTS_PAYABLE,
       sign: 1 | -1,
     ): string | null => {
-      const candidates = chart.filter(
-        (account) =>
-          account.subtype === subtype && account.isPostable && account.isActive,
-      );
+      const candidates = controlCandidates(subtype);
       const ranked = candidates
         .map((account) => ({
           id: account.id,
@@ -587,6 +605,8 @@ export class OpeningBalanceRepository {
     const seen = new Set<string>();
     let receivableItems = 0;
     let payableItems = 0;
+    /** Item cents per control account, to tie out account by account. */
+    const itemsByAccount = new Map<string, number>();
     const lastOpenDay = dayBefore(goLive);
     for (const [index, item] of parsedItems.entries()) {
       const values = item.source.values;
@@ -610,6 +630,23 @@ export class OpeningBalanceRepository {
             ? (partners.vendors.get(partnerKey) ?? null)
             : null;
       const duplicateKey = `${item.type}|${documentNumber.toUpperCase()}|${normalizeName(item.name)}`;
+      const accountCode = values.get("accountCode")?.trim() || null;
+      const namedAccount = accountCode ? byCode.get(accountCode) : undefined;
+      const itemAccountId = !item.type
+        ? null
+        : accountCode
+          ? namedAccount &&
+            namedAccount.isPostable &&
+            namedAccount.isActive &&
+            namedAccount.subtype ===
+              (item.type === "INVOICE"
+                ? AccountSubtype.ACCOUNTS_RECEIVABLE
+                : AccountSubtype.ACCOUNTS_PAYABLE)
+            ? namedAccount.id
+            : null
+          : item.type === "INVOICE"
+            ? receivableAccountId
+            : payableAccountId;
 
       let rate: number | null = null;
       if (currency.success && openCents !== null && givenRate !== "invalid") {
@@ -661,6 +698,10 @@ export class OpeningBalanceRepository {
         functionalCents <= 0
       ) {
         issue = "itemRate";
+      } else if (accountCode && !itemAccountId) {
+        issue = "itemAccount";
+      } else if (!accountCode && item.type && controlsWithBalance[item.type] > 1) {
+        issue = "itemAccountRequired";
       } else if (seen.has(duplicateKey)) {
         issue = "itemDuplicate";
       } else if (
@@ -682,6 +723,7 @@ export class OpeningBalanceRepository {
         partnerVat: item.vatRaw,
         partnerId,
         documentNumber,
+        accountCode,
         issueDate: issueDate ? isoDay(issueDate) : null,
         dueDate: dueDate ? isoDay(dueDate) : null,
         currency: currency.success ? currency.data : currencyRaw,
@@ -709,6 +751,12 @@ export class OpeningBalanceRepository {
       } else {
         payableItems += functionalCents;
       }
+      if (itemAccountId) {
+        itemsByAccount.set(
+          itemAccountId,
+          (itemsByAccount.get(itemAccountId) ?? 0) + functionalCents,
+        );
+      }
       planned.push({
         type: item.type,
         partnerName: item.name,
@@ -722,21 +770,42 @@ export class OpeningBalanceRepository {
         originalCents,
         exchangeRate: rate,
         functionalCents,
+        accountId: itemAccountId,
       });
     }
     if (
-      planned.some((item) => item.type === "INVOICE") &&
-      !receivableAccountId
+      planned.some((item) => item.type === "INVOICE" && !item.accountId)
     ) {
       issues.add("noReceivableAccount");
     }
-    if (planned.some((item) => item.type === "BILL") && !payableAccountId) {
+    if (planned.some((item) => item.type === "BILL" && !item.accountId)) {
       issues.add("noPayableAccount");
     }
-    if (receivableItems !== receivableLedger && !accepted) {
+    // Tie out per control account: with several receivables accounts the
+    // totals can match while each account is off.
+    const accountMismatch = (
+      subtype:
+        | typeof AccountSubtype.ACCOUNTS_RECEIVABLE
+        | typeof AccountSubtype.ACCOUNTS_PAYABLE,
+      sign: 1 | -1,
+    ): boolean =>
+      controlCandidates(subtype).some(
+        (account) =>
+          sign * (netByAccount.get(account.id) ?? 0) !==
+          (itemsByAccount.get(account.id) ?? 0),
+      );
+    if (
+      (receivableItems !== receivableLedger ||
+        accountMismatch(AccountSubtype.ACCOUNTS_RECEIVABLE, 1)) &&
+      !accepted
+    ) {
       issues.add("receivableMismatch");
     }
-    if (payableItems !== payableLedger && !accepted) {
+    if (
+      (payableItems !== payableLedger ||
+        accountMismatch(AccountSubtype.ACCOUNTS_PAYABLE, -1)) &&
+      !accepted
+    ) {
       issues.add("payableMismatch");
     }
 
@@ -779,8 +848,6 @@ export class OpeningBalanceRepository {
       },
       lines,
       items: planned,
-      receivableAccountId,
-      payableAccountId,
       periodId,
     };
   }
@@ -1034,10 +1101,7 @@ export class OpeningBalanceRepository {
             issueDate: isoDay(item.issueDate),
             exchangeRate: item.exchangeRate,
           };
-          const accountId =
-            item.type === "INVOICE"
-              ? plan.receivableAccountId
-              : plan.payableAccountId;
+          const accountId = item.accountId;
           if (!accountId) {
             rollbackFailure = fail({
               message: t(

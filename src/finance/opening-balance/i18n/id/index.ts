@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Tidak ada kurs untuk mata uang ini pada hari sebelum tanggal mulai. Tambahkan kolom exchangeRate.",
     itemDuplicate: "Dokumen yang sama muncul dua kali dalam file.",
+    itemAccount:
+      "accountCode bukan akun piutang (faktur) atau akun utang (tagihan) yang bisa dibukukan.",
+    itemAccountRequired:
+      "Neraca saldo mencatat piutang atau utang di lebih dari satu akun. Tambahkan kolom accountCode dan isi akun untuk setiap pos.",
     itemExists: "Dokumen dengan nomor ini sudah ada di perusahaan.",
     receivableMismatch:
       "Total faktur pelanggan belum lunas tidak sama dengan saldo piutang usaha di neraca saldo.",

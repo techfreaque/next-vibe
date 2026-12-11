@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Não há taxa de câmbio para esta moeda no dia anterior ao início. Inclua uma coluna exchangeRate.",
     itemDuplicate: "O mesmo documento aparece duas vezes no arquivo.",
+    itemAccount:
+      "O accountCode não é uma conta de clientes (faturas) ou de fornecedores (faturas de compra) em que se possa lançar.",
+    itemAccountRequired:
+      "O balancete distribui clientes ou fornecedores por mais de uma conta. Acrescente uma coluna accountCode e indique a conta de cada item.",
     itemExists: "Já existe um documento com este número nesta empresa.",
     receivableMismatch:
       "A soma das faturas de clientes em aberto não bate com o saldo de contas a receber do balancete.",

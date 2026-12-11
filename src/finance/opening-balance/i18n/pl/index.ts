@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Brak kursu tej waluty na dzień przed startem. Dodaj kolumnę exchangeRate.",
     itemDuplicate: "Ten sam dokument występuje w pliku dwa razy.",
+    itemAccount:
+      "accountCode nie jest księgowalnym kontem należności (faktury) ani zobowiązań (rachunki).",
+    itemAccountRequired:
+      "Zestawienie obrotów i sald rozkłada należności lub zobowiązania na kilka kont. Dodaj kolumnę accountCode i podaj konto przy każdej pozycji.",
     itemExists: "Dokument o tym numerze już istnieje w tej firmie.",
     receivableMismatch:
       "Nierozliczone faktury sprzedaży nie zgadzają się z saldem należności w zestawieniu obrotów i sald.",

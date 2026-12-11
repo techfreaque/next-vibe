@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Für diese Währung fehlt der Kurs zum Vortag des Stichtags. Ergänzen Sie eine Spalte exchangeRate.",
     itemDuplicate: "Derselbe Beleg steht zweimal in der Datei.",
+    itemAccount:
+      "Der accountCode ist kein bebuchbares Forderungskonto (Rechnungen) oder Verbindlichkeitenkonto (Eingangsrechnungen).",
+    itemAccountRequired:
+      "Die Saldenliste verteilt Forderungen oder Verbindlichkeiten auf mehrere Konten. Ergänzen Sie die Spalte accountCode und geben Sie für jeden Posten das Konto an.",
     itemExists:
       "Ein Beleg mit dieser Nummer existiert in diesem Unternehmen bereits.",
     receivableMismatch:

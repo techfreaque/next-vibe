@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Nessun cambio disponibile per questa valuta al giorno precedente l'avvio. Aggiunga una colonna exchangeRate.",
     itemDuplicate: "Lo stesso documento compare due volte nel file.",
+    itemAccount:
+      "L'accountCode non è un conto crediti (fatture) o debiti verso fornitori (fatture passive) su cui registrare.",
+    itemAccountRequired:
+      "Il bilancio di verifica ripartisce crediti o debiti su più conti. Aggiungi una colonna accountCode e indica il conto di ogni partita.",
     itemExists: "Nell'azienda esiste già un documento con questo numero.",
     receivableMismatch:
       "Il totale delle fatture clienti aperte non quadra con il saldo crediti del bilancio di verifica.",

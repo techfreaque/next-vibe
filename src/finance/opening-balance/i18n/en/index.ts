@@ -135,6 +135,10 @@ export const translations = {
     itemRate:
       "No exchange rate for this currency on the day before go-live. Add an exchangeRate column.",
     itemDuplicate: "The same document appears twice in the file.",
+    itemAccount:
+      "The accountCode is not a postable receivables account (invoices) or payables account (bills).",
+    itemAccountRequired:
+      "Receivables or payables sit on more than one account in the trial balance. Add an accountCode column and name the account for each item.",
     itemExists: "A document with this number exists in the company already.",
     receivableMismatch:
       "Open customer invoices do not add up to the receivables balance in the trial balance.",

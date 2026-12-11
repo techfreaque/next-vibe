@@ -742,3 +742,109 @@ it("translates foreign-currency open items at the given rate", async () => {
   // An import exists already, so this one is blocked.
   expect(preview.data.preview.issues).toEqual(["alreadyImported"]);
 });
+
+it("anchors each open item to the receivables account it names (M6)", async () => {
+  const { OpeningBalanceRepository } = await import("./repository");
+  const { InvoiceRecordPaymentRepository } =
+    await import("@/payment/invoice/[invoiceId]/record-payment/repository");
+  const split = crypto.randomUUID();
+  const domestic = crypto.randomUUID();
+  const foreign = crypto.randomUUID();
+  await pg.exec(`
+    INSERT INTO companies (id, name, currency, country) VALUES ('${split}', 'Split AR Co', 'EUR', 'DE');
+    INSERT INTO company_members (company_id, user_id, role, is_active) VALUES
+      ('${split}', '${accountantId}', '${CompanyMemberRole.ACCOUNTANT}', true);
+    INSERT INTO account_nodes (id, company_id, code, name, subtype, is_postable) VALUES
+      (gen_random_uuid(), '${split}', '1000', 'Bank', '${AccountSubtype.BANK}', true),
+      ('${domestic}', '${split}', '1200', 'Domestic receivables', '${AccountSubtype.ACCOUNTS_RECEIVABLE}', true),
+      ('${foreign}', '${split}', '1210', 'Foreign receivables', '${AccountSubtype.ACCOUNTS_RECEIVABLE}', true),
+      (gen_random_uuid(), '${split}', '2900', 'Retained earnings', '${AccountSubtype.RETAINED_EARNINGS}', true);
+    INSERT INTO accounting_periods (company_id, name, start_date, end_date, status) VALUES
+      ('${split}', '2027', '2027-01-01', '2027-12-31', '${PeriodStatus.OPEN}');
+  `);
+  const trialBalance = [
+    "accountCode;debit;credit",
+    "1200;1000;0",
+    "1210;500;0",
+    "2900;0;1500",
+  ].join("\n");
+  const unnamed = [
+    "type;partnerName;documentNumber;issueDate;currency;openAmount",
+    "INVOICE;Home Customer;D-1;2026-12-01;EUR;1000",
+    "INVOICE;Export Customer;F-1;2026-12-02;EUR;500",
+  ].join("\n");
+  const blocked = await OpeningBalanceRepository.preview(
+    { companyId: split, goLiveDate, trialBalance, openItems: unnamed },
+    accountantId,
+    logger,
+    defaultLocale,
+  );
+  expect(
+    blocked.success && blocked.data.preview.items.map(({ issue }) => issue),
+  ).toEqual(["itemAccountRequired", "itemAccountRequired"]);
+  // Named on the wrong account: each account is off, the total is not.
+  const swapped = await OpeningBalanceRepository.preview(
+    {
+      companyId: split,
+      goLiveDate,
+      trialBalance,
+      openItems: [
+        "type;partnerName;documentNumber;issueDate;currency;openAmount;accountCode",
+        "INVOICE;Home Customer;D-1;2026-12-01;EUR;1000;1210",
+        "INVOICE;Export Customer;F-1;2026-12-02;EUR;500;1200",
+      ].join("\n"),
+    },
+    accountantId,
+    logger,
+    defaultLocale,
+  );
+  expect(swapped.success && swapped.data.preview.issues).toEqual([
+    "receivableMismatch",
+  ]);
+  const named = [
+    "type;partnerName;documentNumber;issueDate;currency;openAmount;accountCode",
+    "INVOICE;Home Customer;D-1;2026-12-01;EUR;1000;1200",
+    "INVOICE;Export Customer;F-1;2026-12-02;EUR;500;1210",
+  ].join("\n");
+  const applied = await OpeningBalanceRepository.apply(
+    {
+      companyId: split,
+      goLiveDate,
+      trialBalance,
+      openItems: named,
+      confirmed: true,
+    },
+    accountantId,
+    logger,
+    defaultLocale,
+  );
+  expect(applied.success, applied.success ? "" : applied.message).toBe(true);
+  const { rows } = await pg.query<{ id: string; number: string }>(
+    "SELECT id, invoice_number AS number FROM payment_invoices WHERE company_id = $1 ORDER BY invoice_number",
+    [split],
+  );
+  const exportInvoice = rows.find(({ number }) => number === "F-1");
+  const paid = await InvoiceRecordPaymentRepository.recordPayment(
+    accountantId,
+    { invoiceId: exportInvoice?.id ?? "" },
+    {
+      amount: 500,
+      method: ManualPaymentMethod.BANK_TRANSFER,
+      paidAt: new Date("2027-01-05T10:00:00Z"),
+    },
+    logger,
+  );
+  expect(paid.success).toBe(true);
+  // The export payment clears the foreign receivables account, not 1200.
+  const { rows: balances } = await pg.query<{ code: string; balance: number }>(
+    `SELECT a.code,
+       coalesce(sum(CASE WHEN l.type = '${LineType.DEBIT}' THEN l.functional_amount ELSE -l.functional_amount END), 0)::float8 AS balance
+     FROM account_nodes a LEFT JOIN journal_entry_lines l ON l.account_id = a.id
+     WHERE a.company_id = $1 AND a.code IN ('1200', '1210') GROUP BY a.code ORDER BY a.code`,
+    [split],
+  );
+  expect(balances).toEqual([
+    { code: "1200", balance: 1000 },
+    { code: "1210", balance: 0 },
+  ]);
+});

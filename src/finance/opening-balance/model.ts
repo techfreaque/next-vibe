@@ -22,6 +22,8 @@ export const OpeningIssues = [
   "itemRate",
   "itemDuplicate",
   "itemExists",
+  "itemAccount",
+  "itemAccountRequired",
   "receivableMismatch",
   "payableMismatch",
   "reasonRequired",
@@ -52,6 +54,11 @@ export const itemRowSchema = z.object({
   /** Matched contact partner (invoices) or purchasing vendor (bills). */
   partnerId: z.uuid().nullable(),
   documentNumber: z.string(),
+  /**
+   * Receivables or payables account the item sits on. Required when the
+   * trial balance carries that balance on more than one control account.
+   */
+  accountCode: z.string().nullable(),
   issueDate: z.string().nullable(),
   dueDate: z.string().nullable(),
   currency: z.string(),

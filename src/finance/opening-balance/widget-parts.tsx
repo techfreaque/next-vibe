@@ -217,6 +217,11 @@ export function PreviewView({
                   </TableCell>
                   <TableCell className="font-mono">
                     {row.documentNumber}
+                    {row.accountCode && (
+                      <P className="text-xs text-muted-foreground">
+                        {`${t("preview.accountCode")} ${row.accountCode}`}
+                      </P>
+                    )}
                   </TableCell>
                   <TableCell>{row.dueDate ?? ""}</TableCell>
                   <TableCell className="text-right">

@@ -136,6 +136,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Aucun taux de change pour cette devise à la veille du démarrage. Ajoutez une colonne exchangeRate.",
     itemDuplicate: "Cette pièce figure deux fois dans le fichier.",
+    itemAccount:
+      "L'accountCode n'est pas un compte clients (factures) ou fournisseurs (factures d'achat) mouvementable.",
+    itemAccountRequired:
+      "La balance répartit les créances ou les dettes fournisseurs sur plusieurs comptes. Ajoutez une colonne accountCode et indiquez le compte de chaque pièce.",
     itemExists: "Une pièce portant ce numéro existe déjà dans la société.",
     receivableMismatch:
       "Le total des factures clients non soldées ne correspond pas au solde clients de la balance.",

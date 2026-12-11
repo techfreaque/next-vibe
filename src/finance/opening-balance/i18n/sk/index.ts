@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     itemRate:
       "Pre túto menu chýba kurz k poslednému dňu pred spustením. Doplňte stĺpec exchangeRate.",
     itemDuplicate: "Rovnaký doklad je v súbore dvakrát.",
+    itemAccount:
+      "accountCode nie je účtovateľný účet pohľadávok (faktúry) ani záväzkov (dodávateľské faktúry).",
+    itemAccountRequired:
+      "Obratová predvaha rozdeľuje pohľadávky alebo záväzky na viac účtov. Doplňte stĺpec accountCode a pri každej položke uveďte účet.",
     itemExists: "Doklad s týmto číslom v spoločnosti už existuje.",
     receivableMismatch:
       "Neuhradené odberateľské faktúry nesedia so zostatkom pohľadávok v obratovej predvahe.",
