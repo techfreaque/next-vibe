@@ -376,6 +376,37 @@ describe("Whop webhook mapping", () => {
       type: "charge.refunded",
       data: { payment_intent: "pay_pack", disputeAlerted: true },
     });
+    // Dispute protection: the webhook has no reason and no alert stamp;
+    // GET /refunds/{id} says reason "dispute_alert" with payment null.
+    const protectedEnv = envelope("refund.updated", {
+      id: "rf_dispute_protection",
+      status: "succeeded",
+      amount: 45,
+      currency: "usd",
+      payment: { id: "pay_sub", dispute_alerted_at: null },
+    });
+    expect(whopRelatedLookups(protectedEnv).refundId).toBe(
+      "rf_dispute_protection",
+    );
+    const protectedRefund = mapWhopWebhook(protectedEnv, {
+      ...noRelated,
+      refund: {
+        id: "rf_dispute_protection",
+        status: "succeeded",
+        reason: "dispute_alert",
+        payment: null,
+        amount: 45,
+        currency: "usd",
+      },
+    });
+    expect(protectedRefund.kind === "event" && protectedRefund.event).toMatchObject({
+      type: "charge.refunded",
+      data: {
+        payment_intent: "pay_sub",
+        disputeAlerted: true,
+        refund: { providerReason: "dispute_alert" },
+      },
+    });
     const pending = mapWhopWebhook(
       envelope("refund.created", {
         id: "rfnd_2",

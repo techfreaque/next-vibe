@@ -23,7 +23,8 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "../enum";
-import { backfillRefundsFromWebhooks } from "./backfill";
+import type { WhopRefund, WhopResult } from "../providers/whop/api";
+import { backfillRefundsFromWebhooks, type WhopRefundFetcher } from "./backfill";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -48,6 +49,13 @@ function whopBody(
     data,
   });
 }
+
+/** Whop API unreachable: the backfill keeps what the logged body says. */
+const offline: WhopRefundFetcher = async () => ({
+  ok: false,
+  status: 0,
+  message: "offline in tests",
+});
 
 it("records logged Whop refunds once and recovers an overwritten payment", async () => {
   await pgliteReady;
@@ -142,7 +150,7 @@ it("records logged Whop refunds once and recovers an overwritten payment", async
       },
     ]);
 
-    const first = await backfillRefundsFromWebhooks(logger, defaultLocale);
+    const first = await backfillRefundsFromWebhooks(logger, defaultLocale, offline);
     expect(first.recorded).toBeGreaterThanOrEqual(2);
     expect(first.recoveredPayments).toBeGreaterThanOrEqual(1);
 
@@ -207,7 +215,7 @@ it("records logged Whop refunds once and recovers an overwritten payment", async
     ]);
 
     // Every production start runs it again: nothing new.
-    await backfillRefundsFromWebhooks(logger, defaultLocale);
+    await backfillRefundsFromWebhooks(logger, defaultLocale, offline);
     const afterRerun = await db
       .select({ id: paymentRefunds.id })
       .from(paymentRefunds)
@@ -230,3 +238,104 @@ it("records logged Whop refunds once and recovers an overwritten payment", async
     await deleteTestUser(userId);
   }
 }, 120_000);
+
+it("flags a dispute-protection refund from Whop's refund reason, also on an existing row", async () => {
+  await pgliteReady;
+  const created = await createTestUser(
+    `refund-dispute-alert-${crypto.randomUUID()}@example.test`,
+  );
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  const userId = created.data.user.id;
+  const paymentId = `pay_${uid()}`;
+  const refundId = `rf_${uid()}`;
+  const eventId = `whop_refund_${refundId}`;
+  // GET /refunds/{id} as Whop returns it for a dispute-protection refund:
+  // reason "dispute_alert", nested payment null.
+  const apiRefund: WhopRefund = {
+    id: refundId,
+    status: "succeeded",
+    reason: "dispute_alert",
+    payment: null,
+    amount: 45,
+    currency: "usd",
+    created_at: "2026-12-04T20:29:32.899Z",
+    metadata: null,
+  };
+  const calls: string[] = [];
+  const whopApi: WhopRefundFetcher = async (
+    id: string,
+  ): Promise<WhopResult<WhopRefund>> => {
+    calls.push(id);
+    return id === refundId
+      ? { ok: true, data: apiRefund }
+      : { ok: false, status: 404, message: "unknown in this test" };
+  };
+  try {
+    await db.insert(paymentTransactions).values({
+      userId,
+      provider: PaymentProvider.WHOP,
+      providerSessionId: `ch_${uid()}`,
+      providerPaymentIntentId: paymentId,
+      amount: "45.00",
+      currency: "USD",
+      mode: CheckoutMode.SUBSCRIPTION,
+      status: PaymentStatus.REFUNDED,
+    });
+    // The webhook body has no reason and dispute_alerted_at is null.
+    await db.insert(paymentWebhooks).values({
+      providerEventId: eventId,
+      eventType: "charge.refunded",
+      processed: true,
+      data: whopBody("refund.updated", {
+        id: refundId,
+        amount: 45,
+        currency: "usd",
+        status: "succeeded",
+        created_at: "2026-12-04T20:29:32.899Z",
+        metadata: null,
+        payment: { id: paymentId, dispute_alerted_at: null },
+      }),
+    });
+
+    // Recorded earlier without the flag (Whop API not asked then).
+    await backfillRefundsFromWebhooks(logger, defaultLocale, offline);
+    const metadataOf = async (): Promise<
+      (typeof paymentRefunds.$inferSelect)["metadata"] | undefined
+    > => {
+      const [row] = await db
+        .select({ metadata: paymentRefunds.metadata })
+        .from(paymentRefunds)
+        .where(eq(paymentRefunds.providerRefundId, refundId));
+      return row?.metadata;
+    };
+    expect(await metadataOf()).toEqual({ source: "backfill" });
+
+    // Next production start: Whop's reason marks it as an issuer alert.
+    const fixed = await backfillRefundsFromWebhooks(
+      logger,
+      defaultLocale,
+      whopApi,
+    );
+    expect(fixed.updated).toBeGreaterThanOrEqual(1);
+    expect(await metadataOf()).toEqual({
+      source: "backfill",
+      issuerAlert: true,
+      providerReason: "dispute_alert",
+    });
+
+    // Checked once: later starts do not ask Whop again for this refund.
+    const before = calls.filter((id) => id === refundId).length;
+    await backfillRefundsFromWebhooks(logger, defaultLocale, whopApi);
+    expect(calls.filter((id) => id === refundId).length).toBe(before);
+  } finally {
+    await db.delete(paymentWebhooks).where(eq(paymentWebhooks.providerEventId, eventId));
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId));
+    await deleteTestUser(userId);
+  }
+  // Three full backfill passes over every logged delivery in the dev DB.
+}, 60_000);

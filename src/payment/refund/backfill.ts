@@ -14,6 +14,11 @@
  * the stored payment webhook (marked refunded) and its sale and refund are
  * handed to accounting capture like a fresh delivery.
  *
+ * Whop webhooks do not say why Whop refunded: a dispute-protection refund
+ * (reason "dispute_alert", issuer alert) is only visible in GET /refunds/{id}.
+ * Each Whop refund row is looked up there once (until its providerReason is
+ * stored), so older rows get the issuer-alert flag too.
+ *
  * Idempotent: one refund row per (payment, provider refund id), recovered
  * rows are keyed by the payment id. Safe on every production start.
  */
@@ -27,20 +32,36 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { paymentTransactions, paymentWebhooks } from "../db";
+import { paymentRefunds, paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider, PaymentStatus } from "../enum";
 import { minorToDecimal } from "../money";
 import {
+  getWhopRefund,
   whopMoneyToMinor,
   whopPaymentSchema,
+  type WhopRefund,
   whopRefundSchema,
+  type WhopResult,
 } from "../providers/whop/api";
 import {
   mapWhopWebhook,
   whopEnvelopeSchema,
   whopRefundDetails,
+  whopRefundIsIssuerAlert,
 } from "../providers/whop/events";
-import { type ProviderRefundOutcome, recordProviderRefund } from "./record";
+import {
+  type ProviderRefundOutcome,
+  readRefundMetadata,
+  recordProviderRefund,
+} from "./record";
+
+/** Stored when Whop gave no reason for a refund (row checked). */
+const WHOP_NO_REASON = "none";
+
+/** GET /refunds/{id}; replaced in tests. */
+export type WhopRefundFetcher = (
+  refundId: string,
+) => Promise<WhopResult<WhopRefund>>;
 
 const REFUND_EVENT = "charge.refunded";
 const WHOP_REFUND_PREFIX = "whop_refund_";
@@ -244,6 +265,8 @@ interface LoggedRefund {
   refundedAt: Date | null;
   reason: string | null;
   issuerAlert: boolean;
+  /** Whop's own refund reason code, when the logged body has it */
+  providerReason: string | null;
   reversedFraction: number;
   whop: boolean;
 }
@@ -278,7 +301,8 @@ function readLoggedRefund(
         ? new Date(refund.data.created_at)
         : null,
       reason: details.reason ?? null,
-      issuerAlert: Boolean(refund.data.payment?.dispute_alerted_at),
+      issuerAlert: whopRefundIsIssuerAlert(refund.data, null, null),
+      providerReason: refund.data.reason ?? null,
       reversedFraction: 1,
       whop: true,
     };
@@ -303,6 +327,7 @@ function readLoggedRefund(
     refundedAt: null,
     reason: null,
     issuerAlert: false,
+    providerReason: null,
     reversedFraction:
       charge.amount && charge.amount > 0
         ? (charge.amount_refunded ?? charge.amount) / charge.amount
@@ -311,9 +336,56 @@ function readLoggedRefund(
   };
 }
 
+/**
+ * Whop's reason for one refund, asked once: skipped when the logged body
+ * already flags the issuer alert or the row already stores the reason.
+ */
+async function whopRefundReason(
+  refund: LoggedRefund,
+  transactionId: string,
+  fetchWhopRefund: WhopRefundFetcher,
+  logger: EndpointLogger,
+): Promise<{ issuerAlert: boolean; providerReason: string | null }> {
+  const known = {
+    issuerAlert: refund.issuerAlert,
+    providerReason: refund.providerReason,
+  };
+  if (!refund.whop || refund.issuerAlert || refund.providerReason) {
+    return known;
+  }
+  const [stored] = await db
+    .select({ metadata: paymentRefunds.metadata })
+    .from(paymentRefunds)
+    .where(
+      and(
+        eq(paymentRefunds.transactionId, transactionId),
+        eq(paymentRefunds.providerRefundId, refund.providerRefundId),
+      ),
+    )
+    .limit(1);
+  const metadata = stored ? readRefundMetadata(stored.metadata) : null;
+  if (metadata?.providerReason !== undefined) {
+    return known;
+  }
+  const fetched = await fetchWhopRefund(refund.providerRefundId);
+  if (!fetched.ok) {
+    logger.warn("Whop refund lookup failed during backfill", {
+      providerRefundId: refund.providerRefundId,
+      error: fetched.message,
+    });
+    return known;
+  }
+  return {
+    issuerAlert: whopRefundIsIssuerAlert(fetched.data, null, null),
+    // "none" marks the row as checked, so the next start does not ask again.
+    providerReason: fetched.data.reason ?? WHOP_NO_REASON,
+  };
+}
+
 export async function backfillRefundsFromWebhooks(
   logger: EndpointLogger,
   locale: CountryLanguage,
+  fetchWhopRefund: WhopRefundFetcher = getWhopRefund,
 ): Promise<RefundBackfillResult> {
   const result: RefundBackfillResult = {
     seen: 0,
@@ -375,6 +447,12 @@ export async function backfillRefundsFromWebhooks(
       });
       continue;
     }
+    const whopReason = await whopRefundReason(
+      refund,
+      payment.id,
+      fetchWhopRefund,
+      logger,
+    );
     const outcome: ProviderRefundOutcome = await recordProviderRefund(
       {
         payment: {
@@ -388,7 +466,8 @@ export async function backfillRefundsFromWebhooks(
         currency: refund.currency,
         refundedAt: refund.refundedAt ?? delivery.receivedAt,
         reason: refund.reason,
-        issuerAlert: refund.issuerAlert,
+        issuerAlert: whopReason.issuerAlert,
+        providerReason: whopReason.providerReason,
         source: "backfill",
       },
       logger,

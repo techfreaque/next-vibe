@@ -30,6 +30,7 @@ import { whopCancellationDetails } from "@/subscription/cancellation-details";
 
 import type { WebhookData, WebhookEvent } from "../types";
 import {
+  WHOP_DISPUTE_ALERT_REASON,
   whopDisputeSchema,
   type WhopMembership,
   whopMembershipSchema,
@@ -37,6 +38,7 @@ import {
   whopMoneyToMinor,
   type WhopPayment,
   whopPaymentSchema,
+  type WhopRefund,
   whopRefundSchema,
 } from "./api";
 
@@ -59,11 +61,36 @@ export type WhopEnvelope = z.infer<typeof whopEnvelopeSchema>;
 export interface WhopRelatedLookups {
   membershipId: string | null;
   paymentId: string | null;
+  /** Refund events: the refund itself (only the API carries its reason). */
+  refundId?: string | null;
 }
 
 export interface WhopRelated {
   membership: WhopMembership | null;
   payment: WhopPayment | null;
+  /** The refund as GET /refunds/{id} returns it (with `reason`). */
+  refund?: WhopRefund | null;
+}
+
+/**
+ * Dispute protection refunded on the card issuer's alert. Whop's refund
+ * reason "dispute_alert" is the signal (the nested payment is often null);
+ * the payment's dispute_alerted_at is the second one.
+ */
+export function whopRefundIsIssuerAlert(
+  refund: Pick<WhopRefund, "reason" | "payment">,
+  fetched: Pick<WhopRefund, "reason" | "payment"> | null | undefined,
+  payment: Pick<WhopPayment, "dispute_alerted_at"> | null | undefined,
+): boolean {
+  return (
+    refund.reason === WHOP_DISPUTE_ALERT_REASON ||
+    fetched?.reason === WHOP_DISPUTE_ALERT_REASON ||
+    Boolean(
+      refund.payment?.dispute_alerted_at ??
+      fetched?.payment?.dispute_alerted_at ??
+      payment?.dispute_alerted_at,
+    )
+  );
 }
 
 export type WhopMapResult =
@@ -142,6 +169,7 @@ export function whopRelatedLookups(envelope: WhopEnvelope): WhopRelatedLookups {
       paymentId: refund.success
         ? (refund.data.payment_id ?? refund.data.payment?.id ?? null)
         : null,
+      refundId: refund.success ? refund.data.id : null,
     };
   }
   return { membershipId: null, paymentId: null };
@@ -365,11 +393,15 @@ function mapRefund(
         amount: total ?? undefined,
         amount_refunded: refunded ?? undefined,
         created: isoToSeconds(related.payment?.created_at),
-        disputeAlerted: Boolean(
-          refund.payment?.dispute_alerted_at ??
-          related.payment?.dispute_alerted_at,
+        disputeAlerted: whopRefundIsIssuerAlert(
+          refund,
+          related.refund,
+          related.payment,
         ),
-        refund: whopRefundDetails(refund),
+        refund: {
+          ...whopRefundDetails(refund),
+          providerReason: refund.reason ?? related.refund?.reason ?? undefined,
+        },
       },
     },
   };

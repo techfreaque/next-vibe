@@ -9,7 +9,9 @@
  *
  * Idempotent: one row per (payment, provider refund id). Stripe reports the
  * cumulative refunded amount per charge, so its row is keyed by the charge
- * and updated when a further partial refund arrives.
+ * and updated when a further partial refund arrives. A row that learns
+ * later that the issuer forced the refund (Whop's reason is only in its API)
+ * gets the flag added on the next delivery or backfill run.
  */
 
 import "server-only";
@@ -17,6 +19,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { paymentRefunds, paymentTransactions } from "../db";
 import { RefundStatus } from "../enum";
@@ -44,7 +47,24 @@ export interface ProviderRefundInput {
   reason: string | null;
   /** Refund the issuer forced (fraud or dispute alert) */
   issuerAlert: boolean;
+  /** The provider's own refund reason code (Whop: "dispute_alert"), when known */
+  providerReason?: string | null;
   source: "webhook" | "backfill";
+}
+
+const storedMetadataSchema = z.object({
+  source: z.string().optional(),
+  issuerAlert: z.boolean().optional(),
+  providerReason: z.string().optional(),
+});
+export type StoredRefundMetadata = z.infer<typeof storedMetadataSchema>;
+
+/** The stored metadata of a refund row (unknown shapes read as empty). */
+export function readRefundMetadata(
+  value: (typeof paymentRefunds.$inferSelect)["metadata"],
+): StoredRefundMetadata {
+  const parsed = storedMetadataSchema.safeParse(value);
+  return parsed.success ? parsed.data : {};
 }
 
 export type ProviderRefundOutcome =
@@ -105,13 +125,18 @@ export async function recordProviderRefund(
       : Math.round(paymentMinor * fraction);
   const amount = minorToDecimal(amountMinor);
   const createdAt = input.refundedAt ?? new Date();
-  const metadata = {
+  const metadata: StoredRefundMetadata = {
     source: input.source,
     ...(input.issuerAlert ? { issuerAlert: true } : {}),
+    ...(input.providerReason ? { providerReason: input.providerReason } : {}),
   };
 
   const [existing] = await db
-    .select({ id: paymentRefunds.id, amount: paymentRefunds.amount })
+    .select({
+      id: paymentRefunds.id,
+      amount: paymentRefunds.amount,
+      metadata: paymentRefunds.metadata,
+    })
     .from(paymentRefunds)
     .where(
       and(
@@ -121,17 +146,36 @@ export async function recordProviderRefund(
     )
     .limit(1);
   if (existing) {
-    if (decimalToMinor(existing.amount) === amountMinor) {
+    const stored = readRefundMetadata(existing.metadata);
+    const learnedIssuerAlert = input.issuerAlert && stored.issuerAlert !== true;
+    const learnedReason =
+      Boolean(input.providerReason) && stored.providerReason === undefined;
+    const amountChanged = decimalToMinor(existing.amount) !== amountMinor;
+    if (!amountChanged && !learnedIssuerAlert && !learnedReason) {
       return "unchanged";
     }
+    const merged: StoredRefundMetadata = {
+      ...stored,
+      ...(input.issuerAlert ? { issuerAlert: true } : {}),
+      ...(input.providerReason && stored.providerReason === undefined
+        ? { providerReason: input.providerReason }
+        : {}),
+    };
     await db
       .update(paymentRefunds)
-      .set({ amount, status: RefundStatus.SUCCEEDED, updatedAt: new Date() })
+      .set({
+        amount,
+        status: RefundStatus.SUCCEEDED,
+        metadata: merged,
+        updatedAt: new Date(),
+      })
       .where(eq(paymentRefunds.id, existing.id));
-    logger.info("Payment refund amount updated", {
+    logger.info("Payment refund updated", {
       transactionId: payment.id,
       providerRefundId: input.providerRefundId,
       amount,
+      issuerAlert: merged.issuerAlert === true,
+      providerReason: merged.providerReason ?? null,
     });
     return "updated";
   }

@@ -48,6 +48,7 @@ import {
   getWhopAccountId,
   getWhopMembership,
   getWhopPayment,
+  getWhopRefund,
   whopCheckoutConfigurationSchema,
   whopMembershipSchema,
   whopRequest,
@@ -364,6 +365,19 @@ export class WhopProvider implements PaymentProvider {
         logger.warn("Whop payment lookup failed", {
           paymentId: lookups.paymentId,
           error: payment.message,
+        });
+      }
+    }
+
+    if (lookups.refundId) {
+      // Only the API says why Whop refunded (dispute protection or not).
+      const refund = await getWhopRefund(lookups.refundId);
+      if (refund.ok) {
+        related.refund = refund.data;
+      } else {
+        logger.warn("Whop refund lookup failed", {
+          refundId: lookups.refundId,
+          error: refund.message,
         });
       }
     }

@@ -857,6 +857,7 @@ export class PaymentRepository {
             : null,
           reason: data.refund?.reason ?? null,
           issuerAlert: data.disputeAlerted === true,
+          providerReason: data.refund?.providerReason ?? null,
           source: "webhook",
         },
         logger,

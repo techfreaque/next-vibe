@@ -127,6 +127,10 @@ export type WhopMembership = z.infer<typeof whopMembershipSchema>;
 export const whopRefundSchema = z.object({
   id: z.string(),
   status: z.string().nullable().optional(),
+  // Why Whop refunded: "dispute_alert" = dispute protection refunded on the
+  // card issuer's alert. Only GET /refunds/{id} carries it, webhooks do not;
+  // the nested payment is often null there.
+  reason: z.string().nullable().optional(),
   payment_id: z.string().nullable().optional(),
   payment: z
     .object({
@@ -140,6 +144,11 @@ export const whopRefundSchema = z.object({
   created_at: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
+
+export type WhopRefund = z.infer<typeof whopRefundSchema>;
+
+/** Whop refund reason of a dispute-protection refund (issuer alert). */
+export const WHOP_DISPUTE_ALERT_REASON = "dispute_alert";
 
 export const whopDisputeSchema = z.object({
   id: z.string(),
@@ -290,6 +299,16 @@ export function getWhopPayment(
     method: "GET",
     path: `/payments/${encodeURIComponent(paymentId)}`,
     schema: whopPaymentSchema,
+  });
+}
+
+export function getWhopRefund(
+  refundId: string,
+): Promise<WhopResult<WhopRefund>> {
+  return whopRequest({
+    method: "GET",
+    path: `/refunds/${encodeURIComponent(refundId)}`,
+    schema: whopRefundSchema,
   });
 }
 

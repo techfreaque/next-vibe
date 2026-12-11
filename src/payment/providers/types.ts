@@ -152,6 +152,8 @@ export interface WebhookData {
     /** Unix seconds when the refund was made */
     created?: number;
     reason?: string;
+    /** The provider's own refund reason code (Whop: "dispute_alert", ...) */
+    providerReason?: string;
   };
 }
 
