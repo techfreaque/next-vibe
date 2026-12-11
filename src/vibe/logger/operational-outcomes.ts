@@ -234,6 +234,8 @@ export const OperationalOutcome = {
     "[AI Stream] Model charge exceeded the balance, wallet billed to 0",
   UPSTREAM_COST_FROM_REPORTED_USAGE:
     "[AI Stream] Step billed from provider-reported tokens at listed rates",
+  ROUTE_FAILOVER_STEP_BILLED_ON_WIRE:
+    "[AI Stream] Step served by the failover route, billed from its own charge row",
   HEADLESS_CONTENT_FILTER: "Headless run ended with a provider content refusal",
   UNBILLED_CONTENT_FILTER_REFUSAL:
     "[AI Stream] Provider refused the turn before any output or usage",

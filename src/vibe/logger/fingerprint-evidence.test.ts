@@ -160,6 +160,32 @@ it("groups content-filter outcomes across provider requests", () => {
       { ...sample, providerError: "Unclassified provider error" },
     ]),
   ).toBeUndefined();
+  // A route that names no serving host groups by the route (NanoGPT Claude).
+  const unnamed = {
+    ...sample,
+    apiProvider: "nano-gpt",
+    terminalFilterEvidence: { upstreamProvider: null, inputTokens: 13_994 },
+  };
+  const unnamedKey = fingerprintFromEvidence("warn", null, message, [unnamed]);
+  expect(unnamedKey).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        ...unnamed,
+        terminalFilterEvidence: { upstreamProvider: null, inputTokens: 7_190 },
+      },
+    ]),
+  ).toBe(unnamedKey);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      {
+        apiProvider: unnamed.apiProvider,
+        providerModel: unnamed.providerModel,
+        providerNativeFinishReason: unnamed.providerNativeFinishReason,
+        emptyStream: unnamed.emptyStream,
+      },
+    ]),
+  ).toBeUndefined();
 });
 
 it("groups parent recovery by lookup, write phase and fallback outcome", () => {
@@ -998,6 +1024,17 @@ it("groups classified upstream failures across models, requests and stream phase
       { ...sample, upstreamReason: null },
     ]),
   ).toBeUndefined();
+  // Rows logged before the text was classified group by the derived cause
+  // (prod 12-11: three grok-4.7 rows, three groups).
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        upstreamReason: null,
+        error: "Stream ended before a terminal response event",
+      },
+    ]),
+  ).toBe(key);
 });
 
 it("groups renderer-unreachable proxy rows of one restart by message and transport error", () => {

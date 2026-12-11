@@ -149,8 +149,11 @@ export function providerErrorTranslationKey(
   // Uncensored after 205-354 s of visible output): the host stopped sending
   // mid-response. Not overload, so it must not read "overloaded, retry in a
   // few seconds"; checked before BUSY_PATTERN, which matches "Timeout".
+  // "Stream ended before a terminal response event" (prod 2026-12-11,
+  // OpenRouter grok-4.7, 5-36 s into the answer): the upstream stream closed
+  // before its completion event, same class.
   if (
-    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bresponse stream ended without a finish reason\b/i.test(
+    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bresponse stream ended without a finish reason\b|\bstream ended before a terminal response event\b/i.test(
       providerErrorText,
     )
   ) {

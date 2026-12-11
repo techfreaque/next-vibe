@@ -75,6 +75,13 @@ export interface StepUpstreamCost {
   nanoGptCostEvidence?: JSONValue;
   /** Provider key carrying this usage, which may differ from the initial route. */
   metadataProvider?: ApiProvider;
+  /**
+   * "<apiProvider>:<providerModel>" of the next route when an OpenUncensored
+   * request was failed over to it (route-failover.ts). That request is
+   * settled from the wire as its own charge row, so the step carries no
+   * OpenUncensored usage by design.
+   */
+  routeFailover?: string;
 }
 
 /** What a turn (or a set of finished steps) is charged. */
@@ -348,11 +355,16 @@ export function readStepUpstreamCost(
   if (!isJsonRecord(usage)) {
     const nanoGptCostEvidence =
       providerMetadata?.[ApiProvider.NANO_GPT]?.missingCostEvidence;
+    const routeFailover =
+      providerMetadata?.[ApiProvider.OPENUNCENSORED]?.routeFailover;
     return {
       costUsd: null,
       provider,
       reportedUsage,
       ...(nanoGptCostEvidence === undefined ? {} : { nanoGptCostEvidence }),
+      ...(typeof routeFailover === "string" && routeFailover !== ""
+        ? { routeFailover }
+        : {}),
     };
   }
   const upstream = isJsonRecord(usage.costDetails)
@@ -608,7 +620,17 @@ export class TokenAccumulator {
       usage.finishReason === "error" &&
       usage.providerEndedWithError === true &&
       hostPriceStatus === "found";
-    if (billedFromReportedUsage) {
+    if (upstream.routeFailover !== undefined) {
+      // Prod 2026-12-11 (78daac61): OpenUncensored answered 3x 429, the
+      // request failed over to NanoGPT and the step finished there. The turn
+      // is billed from the wire (OpenUncensored attempts + the failover
+      // request as its own NanoGPT row); this estimate only feeds the live
+      // usage figure. The vendor failure is the provider's own error row.
+      logger.info(OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE, {
+        ...billingEvidence,
+        routeFailover: upstream.routeFailover,
+      });
+    } else if (billedFromReportedUsage) {
       logger.info(
         OperationalOutcome.UPSTREAM_COST_FROM_REPORTED_USAGE,
         billingEvidence,

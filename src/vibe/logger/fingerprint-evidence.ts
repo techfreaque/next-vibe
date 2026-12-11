@@ -210,12 +210,16 @@ function getEvidence(
     const upstream = isEvidenceRecord(detail)
       ? evidenceValue(fingerprintFields([detail]).get("upstreamProvider"))
       : null;
+    // NanoGPT names no serving host (prod 12-11 4b38c03f, Claude Sonnet 5.5:
+    // upstreamProvider null): the route itself is the group then, never one
+    // group per refusal.
     if (
       typeof apiProvider !== "string" ||
       typeof model !== "string" ||
       typeof nativeFinish !== "string" ||
       typeof empty !== "boolean" ||
-      typeof upstream !== "string" ||
+      !isEvidenceRecord(detail) ||
+      (upstream !== null && typeof upstream !== "string") ||
       field("providerError")
     ) {
       return undefined;

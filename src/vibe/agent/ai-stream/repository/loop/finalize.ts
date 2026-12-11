@@ -581,12 +581,14 @@ export async function complete(
   };
   if (finishReason === "error") {
     // The provider's error part (if any) was already logged where it arrived,
-    // classified transient (warn) vs real (error). Only a finishReason=error
-    // with NO error part is unexplained - that one stays an error.
+    // classified transient (warn) vs real (error): that row is the one row of
+    // this failure. Only a finishReason=error with NO error part is
+    // unexplained - that one stays an error. With a part this line is turn
+    // detail (info), never a second row for the same event (owner 12-11).
     const rawFinishReason = completion
       ? completion.rawFinishReason
       : await Promise.resolve(streamResult.rawFinishReason).catch(() => null);
-    (providerErrorText === null ? logger.error : logger.warn).bind(logger)(
+    (providerErrorText === null ? logger.error : logger.info).bind(logger)(
       "[AI Stream] Provider returned finishReason=error",
       {
         model,
@@ -922,31 +924,38 @@ export async function complete(
             : streamResult.rawFinishReason,
           completion ? completion.toolCalls : streamResult.toolCalls,
         ]);
-        logger.warn("[AI Stream] Turn ended without answer text", {
-          threadId,
-          model,
-          apiProvider: modelConfig.apiProvider,
-          providerModel: modelConfig.providerModel,
-          finishReason: finishReason ?? null,
-          rawFinishReason: rawFinishReason ?? null,
-          offeredToolCount: Object.keys(state.p.tools ?? {}).length,
-          finalStepToolCallCount: toolCalls.length,
-          steps: ctx.tokenStepCount,
-          outputTokens: usage.outputTokens,
-          reasoningTokens,
-          creditCost: actualCreditCost,
-          creditCostBeforeMarkupWaiver: fullCreditCost,
-          providerStepEvidence,
-          streamFailureEvidence: {
-            errorMessageId,
-            presentedErrorKey: errorKey,
-            providerFailureKey: providerKey,
-            sawProviderErrorPart: providerErrorText !== null,
-            assistantContentChars: ctx.currentAssistantContent.length,
+        // After a provider error part the error-part row already names the
+        // provider, model and failure (prod 12-11: grok-4.7 "Stream ended
+        // before a terminal response event" logged both). One event, one
+        // row: the turn-level detail stays as info next to it.
+        (providerErrorText === null ? logger.warn : logger.info).bind(logger)(
+          "[AI Stream] Turn ended without answer text",
+          {
+            threadId,
+            model,
+            apiProvider: modelConfig.apiProvider,
+            providerModel: modelConfig.providerModel,
+            finishReason: finishReason ?? null,
+            rawFinishReason: rawFinishReason ?? null,
+            offeredToolCount: Object.keys(state.p.tools ?? {}).length,
+            finalStepToolCallCount: toolCalls.length,
+            steps: ctx.tokenStepCount,
+            outputTokens: usage.outputTokens,
+            reasoningTokens,
+            creditCost: actualCreditCost,
+            creditCostBeforeMarkupWaiver: fullCreditCost,
+            providerStepEvidence,
+            streamFailureEvidence: {
+              errorMessageId,
+              presentedErrorKey: errorKey,
+              providerFailureKey: providerKey,
+              sawProviderErrorPart: providerErrorText !== null,
+              assistantContentChars: ctx.currentAssistantContent.length,
+            },
+            stepLimitReached: ctx.reachedTurnStepLimit,
+            forcedAnswerStep: ctx.forcedAnswerStepUsed,
           },
-          stepLimitReached: ctx.reachedTurnStepLimit,
-          forcedAnswerStep: ctx.forcedAnswerStepUsed,
-        });
+        );
       }
       await ctx.dbWriter.emitErrorMessage({
         threadId,

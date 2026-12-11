@@ -186,6 +186,12 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("Stream interrupted: peer closed connection"),
     ).toBe("errors.upstreamConnectionClosed");
+    // OpenRouter grok-4.7 mid-answer (prod 2026-12-11).
+    expect(
+      providerErrorTranslationKey(
+        "Stream ended before a terminal response event",
+      ),
+    ).toBe("errors.upstreamConnectionClosed");
   });
 
   it("recognizes incomplete tool frames and missing argument tags", () => {

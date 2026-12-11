@@ -511,6 +511,40 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
+  it("counts a step an OpenUncensored route failover served instead of warning", () => {
+    // Prod 2026-12-11 (78daac61): 3x 429 key_lookup_throttled, the request
+    // went to NanoGPT and is billed there as its own charge row.
+    const model = getChatModelById(ChatModelId.GLM_5_3_UNCENSORED);
+    const upstream = readStepUpstreamCost({
+      [ApiProvider.OPENUNCENSORED]: {
+        requestId: null,
+        routeFailover: "nano-gpt:z-ai/glm-5.3-uncensored",
+      },
+    });
+    expect(upstream.routeFailover).toBe("nano-gpt:z-ai/glm-5.3-uncensored");
+    const warn = spyOn(logger, "warn");
+    const info = spyOn(logger, "info");
+    try {
+      TokenAccumulator.recordUpstreamCost(
+        freshCounters(),
+        model,
+        FIRST_STEP,
+        upstream,
+        logger,
+      );
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.ROUTE_FAILOVER_STEP_BILLED_ON_WIRE,
+        expect.objectContaining({
+          routeFailover: "nano-gpt:z-ai/glm-5.3-uncensored",
+        }),
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
   it("uses the reported price of a flat request and the flat fee for missing cost", () => {
     const flat = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
     expect(typeof flat.creditCost).toBe("number");
