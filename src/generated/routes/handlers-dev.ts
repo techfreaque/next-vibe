@@ -2224,10 +2224,10 @@ async function importRouteRange6(path: string): Promise<GenericHandlerBase | nul
     case "finance_bank-connections_enable-banking_connect_POST":
       return (
         await import("@/finance/bank-connections/enable-banking/connect/route")
+      ).tools.POST as GenericHandlerBase;
     case "finance_bank-connections_balances_GET":
       return (await import("@/finance/bank-connections/balances/route")).tools
         .GET as GenericHandlerBase;
-      ).tools.POST as GenericHandlerBase;
     case "finance_bank-connections_maintenance_POST":
       return (await import("@/finance/bank-connections/maintenance/route"))
         .tools.POST as GenericHandlerBase;
