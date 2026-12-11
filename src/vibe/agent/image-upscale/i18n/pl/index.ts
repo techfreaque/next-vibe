@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "Obraz do powiększenia: link do pliku PNG, JPEG lub WebP albo jeden z Twoich wygenerowanych obrazów.",
       placeholder: "https://",
+      previewFailed:
+        "Nie udało się wczytać podglądu. Wklej bezpośredni link do pliku obrazu (PNG, JPEG lub WebP), a nie strony internetowej ani linku udostępniania.",
     },
     scale: {
       label: "Skala powiększenia",

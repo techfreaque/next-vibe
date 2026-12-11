@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "Gambar yang mau diperbesar: tautan ke file PNG, JPEG, atau WebP, atau salah satu gambar buatan Anda.",
       placeholder: "https://",
+      previewFailed:
+        "Pratinjau tidak dapat dimuat. Tempel tautan langsung ke file gambar (PNG, JPEG, atau WebP), bukan halaman web atau tautan berbagi.",
     },
     scale: {
       label: "Faktor perbesaran",

@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "Obrázok na zväčšenie: odkaz na súbor PNG, JPEG alebo WebP, alebo jeden z tvojich vygenerovaných obrázkov.",
       placeholder: "https://",
+      previewFailed:
+        "Náhľad sa nepodarilo načítať. Vlož priamy odkaz na obrázkový súbor (PNG, JPEG alebo WebP), nie webovú stránku ani odkaz na zdieľanie.",
     },
     scale: {
       label: "Miera zväčšenia",

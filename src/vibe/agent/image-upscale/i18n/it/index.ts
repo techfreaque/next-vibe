@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "L'immagine da ingrandire: un link a un file PNG, JPEG o WebP, oppure una delle tue immagini generate.",
       placeholder: "https://",
+      previewFailed:
+        "Impossibile caricare l'anteprima. Incolla un link diretto a un file immagine (PNG, JPEG o WebP), non una pagina web o un link di condivisione.",
     },
     scale: {
       label: "Fattore di ingrandimento",

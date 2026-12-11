@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "Das Bild zum Hochskalieren: ein Link zu einer PNG-, JPEG- oder WebP-Datei oder eines deiner generierten Bilder.",
       placeholder: "https://",
+      previewFailed:
+        "Die Vorschau konnte nicht geladen werden. Füge einen direkten Link zu einer Bilddatei (PNG, JPEG oder WebP) ein, keine Webseite oder keinen Freigabelink.",
     },
     scale: {
       label: "Vergrößerungsfaktor",

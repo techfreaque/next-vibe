@@ -20,6 +20,8 @@ export const translations = {
       description:
         "The image to upscale: a link to a PNG, JPEG or WebP file, or one of your generated images.",
       placeholder: "https://",
+      previewFailed:
+        "Preview could not load. Paste a direct link to an image file (PNG, JPEG or WebP), not a web page or share link.",
     },
     scale: {
       label: "Upscale factor",

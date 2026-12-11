@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "अपस्केल करने वाली इमेज: PNG, JPEG या WebP फ़ाइल का लिंक, या आपकी बनाई कोई इमेज।",
       placeholder: "https://",
+      previewFailed:
+        "प्रीव्यू लोड नहीं हो सका। किसी वेब पेज या शेयर लिंक के बजाय इमेज फ़ाइल (PNG, JPEG या WebP) का सीधा लिंक पेस्ट करें।",
     },
     scale: {
       label: "अपस्केल फ़ैक्टर",

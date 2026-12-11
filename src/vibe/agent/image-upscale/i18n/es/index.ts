@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       description:
         "La imagen que quieres ampliar: un enlace a un archivo PNG, JPEG o WebP, o una de tus imágenes generadas.",
       placeholder: "https://",
+      previewFailed:
+        "No se pudo cargar la vista previa. Pega un enlace directo a un archivo de imagen (PNG, JPEG o WebP), no una página web ni un enlace para compartir.",
     },
     scale: {
       label: "Factor de ampliación",

@@ -1,5 +1,6 @@
 "use client";
 
+import { recordExternalImageFallback } from "next-vibe/logger/client-context";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -10,6 +11,7 @@ import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H2 } from "next-vibe/ui/components/typography";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import {
   useWidgetDisabled,
   useWidgetForm,
@@ -23,7 +25,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 
 import { formatCreditAmount } from "@/products/credit-money";
@@ -141,6 +143,73 @@ export function UpscaleResult({
   );
 }
 
+/**
+ * Preview of the image to upscale. The link comes from the user or the AI
+ * and may not be an image at all (prod 2026-12-10 L2oIwu: a made-up storage
+ * host): a failed load swaps the preview for inline guidance and records the
+ * failure as a handled fallback instead of leaving a broken image icon.
+ */
+function SourcePreview({
+  src,
+  alt,
+  failedText,
+}: {
+  src: string;
+  alt: string;
+  failedText: string;
+}): JSX.Element {
+  const fallbackId = useId();
+  const [failed, setFailed] = useState<string | null>(null);
+  const pendingFailures = useRef<{ src: string; failures: Event[] } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (failed !== src || pendingFailures.current?.src !== src) {
+      return;
+    }
+    const fallback = getElementById(fallbackId);
+    if (!fallback) {
+      return;
+    }
+    for (const failure of pendingFailures.current.failures) {
+      recordExternalImageFallback(failure, fallback);
+    }
+    pendingFailures.current = null;
+  }, [failed, fallbackId, src]);
+
+  if (failed === src) {
+    return (
+      <Div
+        id={fallbackId}
+        role="alert"
+        className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
+      >
+        {failedText}
+      </Div>
+    );
+  }
+  return (
+    <Div className="overflow-hidden rounded-lg border bg-muted/40">
+      <Image
+        src={src}
+        alt={alt}
+        width={384}
+        height={384}
+        unoptimized
+        onError={() => setFailed(src)}
+        onErrorEvent={(nativeEvent) => {
+          if (pendingFailures.current?.src !== src) {
+            pendingFailures.current = { src, failures: [] };
+          }
+          pendingFailures.current.failures.push(nativeEvent);
+        }}
+        className="max-h-48 w-full object-contain"
+      />
+    </Div>
+  );
+}
+
 export function ImageUpscaleContainer({
   field,
 }: CustomWidgetProps): JSX.Element {
@@ -171,16 +240,11 @@ export function ImageUpscaleContainer({
               field={children.inputMediaUrl}
             />
             {source && !result?.imageUrl && (
-              <Div className="overflow-hidden rounded-lg border bg-muted/40">
-                <Image
-                  src={resolveMediaSrc(source)}
-                  alt={t("post.inputMediaUrl.label")}
-                  width={384}
-                  height={384}
-                  unoptimized
-                  className="max-h-48 w-full object-contain"
-                />
-              </Div>
+              <SourcePreview
+                src={resolveMediaSrc(source)}
+                alt={t("post.inputMediaUrl.label")}
+                failedText={t("post.inputMediaUrl.previewFailed")}
+              />
             )}
             <UpscaleFactorPicker />
             <Div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
