@@ -186,6 +186,26 @@ export function explainUnparsedToolCall(
     : { call: { name: callName, arguments: {}, rawArguments }, reason: null };
 }
 
+/**
+ * The markup body with every letter run as `a` and every digit run as `9`,
+ * punctuation and whitespace kept (collapsed): `fn(query="x y")` reads
+ * `a(a="a a")`. Shows which format the model wrote, never what it wrote.
+ */
+export function maskedMarkupShape(body: string): string {
+  return body
+    .slice(0, 400)
+    .replace(/\p{L}+/gu, "a")
+    .replace(/\p{N}+/gu, "9")
+    .replace(/\s+/g, " ")
+    .slice(0, 120);
+}
+
+/** The `"name"` of a block, when it reads like a tool name. */
+function calledToolName(body: string): string | null {
+  const name = /"name"\s*:\s*"([a-z0-9_.:-]{1,64})"/i.exec(body)?.[1];
+  return name ?? null;
+}
+
 function readStreamTraceId(value: string | null): string | null {
   return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 }
@@ -425,6 +445,14 @@ export async function processStreamingResponseWithToolCalls(
                       ? "tag"
                       : "text-or-empty",
               hasJsonNameField: /"name"\s*:/.test(markup),
+              // Structure of the body without its text (prod 2026-12-11
+              // IgLNNzBK: a 209-char body that is neither JSON nor a tag).
+              markupBodyShape: maskedMarkupShape(body),
+              // The tool a closed block named when it is not offered.
+              unofferedToolName:
+                unparsedDecision?.reason === "tool-not-offered"
+                  ? calledToolName(body)
+                  : null,
               hasJsonArgumentsField: /"arguments"\s*:/.test(markup),
               // Why the block could not go back to the model as invalid input.
               notReturnedBecause: unparsedDecision?.reason ?? null,

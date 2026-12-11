@@ -23,6 +23,7 @@ import {
   processStreamingResponseWithToolCalls,
   unfinishedToolCall,
   explainUnparsedToolCall,
+  maskedMarkupShape,
   unparsedToolCall,
 } from "./streaming-tool-call-processor";
 import {
@@ -410,9 +411,17 @@ describe("processStreamingResponseWithToolCalls", () => {
         hasJsonNameField: false,
         hasJsonArgumentsField: true,
         notReturnedBecause: "no-name",
+        markupBodyShape: '{"a":{"a":"a a"}}',
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
+  });
+
+  it("masks every word and number of a markup body shape", () => {
+    // Prod 2026-12-11 (IgLNNzBK): a body that was neither JSON nor a tag.
+    expect(maskedMarkupShape('web_search(query="Zürich 2026 news")\n')).toBe(
+      'a_a(a="a 9 a") ',
+    );
   });
 
   it("returns a call the model stopped writing as invalid tool input", async () => {
