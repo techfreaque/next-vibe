@@ -53,7 +53,7 @@ export type FeaturedOnBadge = FeaturedOnImageBadge | FeaturedOnTextLink;
  * Researched 2026-11-17 and 2026-12-03 (snippets and rules per directory:
  * scratchpad/outreach/badge-directories-1203/REPORT.md). Not added (yet):
  * badges whose href is our listing page, which only exists after submit or
- * approval (TheSaaSDir, Another Directory, EffectHub, neeed, Roozna, Turbo0,
+ * approval (TheSaaSDir, EffectHub, neeed, Turbo0,
  * toolfame, SaaS.fyi, microsaas.directory), directories that explicitly
  * reject AI companion or NSFW chatbot products (IndexOf.AI, AI Launch Space,
  * AITrustList, DokeyAI, devpages.io), DokeyAI also links a third party,
@@ -661,5 +661,40 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     alt: "unbottled.ai on AI Platforms List",
     width: 214,
     height: 56,
+  },
+  // Free Roozna listing (submitted 2026-12-11, slug unbottled-ai): published
+  // automatically once their crawler finds this exact snippet (dynamic badge
+  // image hotlinked, visible). Self-hosted copy covers their image host.
+  {
+    kind: "image",
+    slug: "roozna",
+    name: "Roozna",
+    href: "https://roozna.com/project/unbottled-ai",
+    rel: "noopener",
+    img: "https://roozna.com/api/badge/unbottled-ai",
+    fallbackImg: { light: "/images/badges/roozna.svg" },
+    alt: "Featured on Roozna",
+    width: 200,
+    height: 50,
+  },
+  // Free Another Directory listing (sent via their API 2026-12-11, status
+  // awaiting_badge): goes live once this link is in the server HTML and
+  // followed. After deploy, POST {"badge_url"} to the verify_badge action
+  // (status URL in scratchpad/outreach/directory-listings.md).
+  {
+    kind: "image",
+    slug: "anotherdirectory",
+    name: "Another Directory",
+    href: "https://another.directory/tools/unbottled-ai",
+    rel: "noopener",
+    img: "https://another.directory/badges/listed-light.svg",
+    imgDark: "https://another.directory/badges/listed-dark.svg",
+    fallbackImg: {
+      light: "/images/badges/anotherdirectory-light.svg",
+      dark: "/images/badges/anotherdirectory-dark.svg",
+    },
+    alt: "Listed on Another Directory",
+    width: 214,
+    height: 48,
   },
 ];
