@@ -480,6 +480,12 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             onRequestId: (id) => {
               call.requestId = id;
             },
+            // A submit the browser never started sending (ResourceTiming:
+            // no request start) reached nobody, so sending it again is safe:
+            // at once when visible and online, else on the return (prod
+            // MC8EMYt1, kFmo4rJK, H--Lb9H3: signups cut while the tab hid,
+            // on a stalled link, and offline).
+            retryPreRequestTransport: true,
           });
 
           if (!result.success) {

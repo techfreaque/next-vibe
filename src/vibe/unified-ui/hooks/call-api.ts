@@ -1516,6 +1516,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         (currentVisibility() === "hidden" ||
           (hiddenRecoveryCount === 0 &&
             diag.visibilityAtStart === "hidden"))) ||
+      // A write that never left an offline browser waits for the network
+      // like a hidden one waits for the page (prod H--Lb9H3: signup POST,
+      // offline event during the request).
+      (hiddenRecoveryCount === 0 &&
+        retryablePreRequestLoss &&
+        !onlineAtFailure) ||
       (hiddenRecoveryCount === 0 &&
         retryableKeepaliveLoss &&
         (diag.visibilityAtStart === "hidden" ||

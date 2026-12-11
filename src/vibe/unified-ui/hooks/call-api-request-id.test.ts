@@ -4411,9 +4411,10 @@ describe("request id propagation", () => {
         removeEventListener: page.removeEventListener.bind(page),
       },
     });
+    let browserIsOnline = true;
     Object.defineProperty(navigator, "onLine", {
       configurable: true,
-      get: () => true,
+      get: () => browserIsOnline,
     });
 
     try {
@@ -4506,6 +4507,53 @@ describe("request id propagation", () => {
           message: "Endpoint transport failed: PATCH request",
         }),
       );
+
+      // 3. A visible signup POST that never left an offline browser (prod
+      // H--Lb9H3: offline event during the request) waits for the network
+      // and is sent again on `online`, counted as HTTP_RETRY.
+      simulatedRequestStart = 0;
+      visibility = "visible";
+      browserIsOnline = true;
+      const offlineRows: LogRow[] = [];
+      const beforeOffline = sentHeaders.length;
+      const offlineAttempt = Promise.withResolvers<Response>();
+      queuedResponses.push(
+        offlineAttempt.promise,
+        Response.json({
+          success: true,
+          data: signupDefinition.POST.examples.responses?.default,
+        }),
+      );
+      const pendingOffline = callApi<CreateApiEndpointAny>(
+        signupDefinition.POST,
+        recordingLogger(offlineRows),
+        user,
+        "en-IN",
+        signupDefinition.POST.examples.requests?.default,
+        undefined,
+        undefined,
+        { retryPreRequestTransport: true },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      browserIsOnline = false;
+      offlineAttempt.reject(new TypeError("Failed to fetch"));
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      expect(sentHeaders.length - beforeOffline).toBe(1);
+      browserIsOnline = true;
+      page.dispatchEvent(new Event("online"));
+      const resent = await pendingOffline;
+      expect(sentHeaders.length - beforeOffline).toBe(2);
+      expect(
+        offlineRows.filter((row) => row.level === "error"),
+      ).toHaveLength(0);
+      expect(
+        offlineRows.filter(
+          (row) =>
+            row.level === "info" &&
+            row.message === OperationalOutcome.HTTP_RETRY,
+        ),
+      ).toHaveLength(1);
+      expect(resent.success).toBe(true);
     } finally {
       getEntriesByName.mockRestore();
       platform.isBrowser = originalIsBrowser;

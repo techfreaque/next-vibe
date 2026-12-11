@@ -52,6 +52,8 @@ export type MutationVariables<TRequest, TUrlVariables> = MutationData<
   confirmLostWrite?: (requestId: string) => Promise<boolean>;
   /** This payload only reads or the server applies it once (see callApi). */
   retryIdempotentTransport?: boolean;
+  /** Resend once when ResourceTiming proves no byte left the browser. */
+  retryPreRequestTransport?: boolean;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 };
@@ -186,6 +188,7 @@ export function useApiMutation<TEndpoint extends CreateApiEndpointAny>(
           onTransportFailureReported: variables.onTransportFailureReported,
           confirmLostWrite: variables.confirmLostWrite,
           retryIdempotentTransport: variables.retryIdempotentTransport,
+          retryPreRequestTransport: variables.retryPreRequestTransport,
           signal: variables.signal,
           onSuccess: options.onSuccess
             ? (
