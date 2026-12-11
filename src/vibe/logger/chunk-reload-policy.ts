@@ -12,8 +12,11 @@ export const CHUNK_LOAD_ERROR_MESSAGE =
  * mid-read, "Error in input stream" (prod 2026-12-09 14:47 y8dpq1Dm: Firefox
  * 161, client navigation login -> signup, no digest, empty stack).
  */
+// "network error" is Chromium's TypeError when a fetch body stream breaks
+// after the headers (prod 51c6f3d7: Android Chrome, tab hidden, route data
+// fetch into /threads; stack "TypeError: network error" only).
 const FETCH_NO_RESPONSE_MESSAGE =
-  /^(Load failed|Failed to fetch|Error in input stream|NetworkError when attempting to fetch resource\.?)$/;
+  /^(Load failed|Failed to fetch|Error in input stream|NetworkError when attempting to fetch resource\.?|network error)$/;
 
 /**
  * A route boundary got the browser's bare fetch failure with no server digest:

@@ -7,6 +7,7 @@ it.each([
   "Failed to fetch",
   "Error in input stream",
   "NetworkError when attempting to fetch resource.",
+  "network error",
 ])("treats a bare %s TypeError as a lost route fetch", (message) => {
   expect(isRouteFetchFailure({ name: "TypeError", message })).toBe(true);
 });
