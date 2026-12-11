@@ -295,6 +295,8 @@ export const translations: typeof enTranslations = {
           "Penerapan diblokir. vibe check gagal untuk commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Penerapan diblokir. vibe check belum selesai untuk commit {{sha}}: {{error}}",
+        gateMigrationJournal:
+          "Penerapan diblokir. Migrasi di commit {{sha}} tidak cocok dengan journal-nya: {{error}}. Commit drizzle/<tag>.sql bersama drizzle/meta/_journal.json.",
         gateSetupFailed:
           "Penerapan diblokir. Gagal menyiapkan ekspor commit {{sha}} untuk pemeriksaan: {{error}}",
         gateCleanupWarn:

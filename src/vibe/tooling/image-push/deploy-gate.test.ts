@@ -61,6 +61,8 @@ function createStubLogger(): {
 
 function makeFakeDeps(options: {
   existingFiles?: Set<string>;
+  fileContents?: Map<string, string>;
+  dirEntries?: Map<string, string[]>;
   commandHandler: (
     command: string,
     args: string[],
@@ -102,6 +104,8 @@ function makeFakeDeps(options: {
       existing.add(newPath);
       renames.push({ oldPath, newPath });
     },
+    readFile: (path) => options.fileContents?.get(path) ?? "",
+    readDir: (path) => options.dirEntries?.get(path) ?? [],
     now: () => 1700000000000,
     isoNow: () => "2026-11-26T20:00:00.000Z",
     bunExecutable: "bun",
@@ -340,6 +344,51 @@ describe("runDeployGate orchestration", () => {
       runtimePath,
       join(contextDir, ".env.example"),
     ]);
+
+  it("refuses a commit whose migration journal lists a tag without its SQL file, before any command runs", async () => {
+    const { logger, errors } = createStubLogger();
+    const journalPath = join(contextDir, "drizzle", "meta", "_journal.json");
+    const existing = baseExisting();
+    existing.add(journalPath);
+    const { deps, calls } = makeFakeDeps({
+      existingFiles: existing,
+      fileContents: new Map([
+        [
+          journalPath,
+          JSON.stringify({
+            entries: [{ tag: "0001_first" }, { tag: "0002_second" }],
+          }),
+        ],
+      ]),
+      dirEntries: new Map([
+        [join(contextDir, "drizzle"), ["0001_first.sql", "meta", "README.md"]],
+      ]),
+      commandHandler: () => ({ exitCode: 0, signal: null, output: "" }),
+    });
+
+    const result = await runDeployGate(
+      {
+        sha: TEST_SHA,
+        shortSha: TEST_SHORT,
+        contextDir,
+        buildRoot,
+        repoRoot,
+        skipCheck: undefined,
+      },
+      logger,
+      t,
+      deps,
+    );
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.message).toContain("0002_second");
+    }
+    expect(calls).toHaveLength(0);
+    expect(errors.some((line) => line.includes("migration journal"))).toBe(
+      true,
+    );
+  });
 
   it("skips checks with --skipCheck=<reason>, logs the reason, and never writes .checked", async () => {
     const { logger, warnings } = createStubLogger();

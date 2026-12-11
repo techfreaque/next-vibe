@@ -31,6 +31,8 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  readdirSync,
+  readFileSync,
   renameSync,
   symlinkSync,
   writeFileSync,
@@ -46,6 +48,13 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import type { ImagePushT } from "./i18n";
+import {
+  describeMigrationJournalProblems,
+  findMigrationJournalProblems,
+  MIGRATION_JOURNAL_REL,
+  type MigrationJournalProblem,
+  MIGRATIONS_DIR,
+} from "./migration-journal";
 
 export const CHECKED_MARKER_SUFFIX = ".checked" as const;
 export const GATE_DIRTY_MARKER_SUFFIX = ".gate-dirty" as const;
@@ -122,6 +131,8 @@ export interface DeployGateDeps {
   copyFile: (src: string, dest: string) => void;
   symlink: (target: string, path: string) => void;
   rename: (oldPath: string, newPath: string) => void;
+  readFile: (path: string) => string;
+  readDir: (path: string) => string[];
   now: () => number;
   isoNow: () => string;
   bunExecutable: string;
@@ -468,6 +479,8 @@ function defaultDeps(): DeployGateDeps {
     rename: (oldPath: string, newPath: string): void => {
       renameSync(oldPath, newPath);
     },
+    readFile: (path: string): string => readFileSync(path, "utf-8"),
+    readDir: (path: string): string[] => readdirSync(path),
     now: (): number => Date.now(),
     isoNow: (): string => new Date().toISOString(),
     bunExecutable: process.execPath.endsWith("bun") ? process.execPath : "bun",
@@ -559,6 +572,35 @@ export async function runDeployGate(
   const vibeRuntimePath = join(contextDir, VIBE_RUNTIME_REL);
   if (!deps.exists(vibeRuntimePath)) {
     return setupFail(`${VIBE_RUNTIME_REL} missing from exported commit`);
+  }
+
+  // A journal tag without its SQL file crashes startup migrations; a SQL file
+  // without a journal entry never runs. Refuse before any build work starts.
+  const journalPath = join(contextDir, MIGRATION_JOURNAL_REL);
+  if (deps.exists(journalPath)) {
+    let problems: MigrationJournalProblem[];
+    try {
+      problems = findMigrationJournalProblems(
+        deps.readFile(journalPath),
+        deps.readDir(join(contextDir, MIGRATIONS_DIR)),
+      );
+    } catch (error) {
+      return setupFail(parseError(error).message);
+    }
+    if (problems.length > 0) {
+      const detail = describeMigrationJournalProblems(problems);
+      logger.error("Deploy blocked: migration journal and SQL files disagree", {
+        sha,
+        detail,
+      });
+      return fail({
+        message: t("post.repository.messages.gateMigrationJournal", {
+          sha: shortSha,
+          error: detail,
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
   }
 
   const parkRoot = join(

@@ -291,6 +291,8 @@ export const translations: typeof enTranslations = {
           "Wdrożenie zablokowane: vibe check nie przeszedł dla commita {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Wdrożenie zablokowane: vibe check nie ukończył się dla commita {{sha}}: {{error}}",
+        gateMigrationJournal:
+          "Wdrożenie zablokowane: migracje w commicie {{sha}} nie zgadzają się z dziennikiem: {{error}}. drizzle/<tag>.sql commituj razem z drizzle/meta/_journal.json.",
         gateSetupFailed:
           "Wdrożenie zablokowane: nie udało się przygotować commita {{sha}} do bramki bezpieczeństwa: {{error}}",
         gateCleanupWarn:

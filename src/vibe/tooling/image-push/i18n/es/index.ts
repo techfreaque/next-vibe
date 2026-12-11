@@ -298,6 +298,8 @@ export const translations: typeof enTranslations = {
           "Despliegue bloqueado: falló vibe check para el commit {{sha}}: {{error}}",
         gateCheckIncomplete:
           "Despliegue bloqueado: vibe check no se completó para el commit {{sha}}: {{error}}",
+        gateMigrationJournal:
+          "Despliegue bloqueado: las migraciones del commit {{sha}} no coinciden con su journal: {{error}}. Sube drizzle/<tag>.sql en el mismo commit que drizzle/meta/_journal.json.",
         gateSetupFailed:
           "Despliegue bloqueado: no se pudo preparar el commit exportado {{sha}} para la puerta de seguridad: {{error}}",
         gateCleanupWarn:
