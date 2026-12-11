@@ -17,7 +17,10 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
-import { classifyImageProviderError, ImageProviderFailureKind } from "../provider-error";
+import {
+  classifyImageProviderError,
+  ImageProviderFailureKind,
+} from "../provider-error";
 import { probeReferenceUrl } from "../reference-probe";
 
 /**
@@ -58,7 +61,13 @@ const openRouterImagesResponseSchema = z.object({
     .object({
       message: z.string().optional(),
       code: z.number().int().min(400).max(599).optional().catch(undefined),
-      metadata: z.object({ provider_name: z.string().optional() }).nullish(),
+      metadata: z
+        .object({
+          provider_name: z.string().optional(),
+          // The upstream model host's own answer (JSON text or plain text).
+          raw: z.json().optional().catch(undefined),
+        })
+        .nullish(),
     })
     .nullish(),
   usage: z.object({ cost: z.number().optional() }).nullish(),
@@ -71,6 +80,39 @@ function safeImageMime(mediaType: string | undefined): string {
   }
   // eslint-disable-next-line i18next/no-literal-string
   return "image/png";
+}
+
+/**
+ * The provider's stated reason, safe to log: URLs masked, the prompt never
+ * echoed (a reason quoting the prompt is dropped), capped. Prod 2026-12-10/11
+ * (7h1ml7Kt): ten Seedream 5.5 edits answered HTTP 400 with a usable
+ * reference and no logged reason, so the rejected request shape stayed
+ * unknown.
+ */
+export function loggableProviderReason(
+  parts: readonly (z.core.util.JSONType | undefined)[],
+  prompt: string,
+): string | null {
+  const text = parts
+    .map((part) =>
+      typeof part === "string"
+        ? part
+        : part === undefined || part === null
+          ? ""
+          : JSON.stringify(part),
+    )
+    .filter((part) => part.trim().length > 0)
+    .join(" | ");
+  if (!text) {
+    return null;
+  }
+  const probe = prompt.trim().slice(0, 40);
+  if (probe.length >= 12 && text.includes(probe)) {
+    return null;
+  }
+  return text
+    .replace(/(?:https?:\/\/|data:)[^\s"'<>]+/gi, "<url>")
+    .slice(0, 400);
 }
 
 /** OpenRouter's 4xx for a ratio the model does not offer. */
@@ -170,9 +212,13 @@ export async function generateWithOpenRouter(params: {
       "x-generation-id",
       "x-request-id",
     ]);
-    let responseShape: ReturnType<typeof openRouterImagesResponseSchema.safeParse> | undefined;
+    let responseShape:
+      | ReturnType<typeof openRouterImagesResponseSchema.safeParse>
+      | undefined;
     try {
-      responseShape = openRouterImagesResponseSchema.safeParse(JSON.parse(rawText));
+      responseShape = openRouterImagesResponseSchema.safeParse(
+        JSON.parse(rawText),
+      );
     } catch {
       // The response body can contain private prompt or reference data.
     }
@@ -241,6 +287,10 @@ export async function generateWithOpenRouter(params: {
           // the user's prompt or reference image.
           hasErrorEnvelope: Boolean(data.error),
           hasProviderErrorMessage: Boolean(data.error?.message),
+          providerReason: loggableProviderReason(
+            [data.error?.message, data.error?.metadata?.raw],
+            prompt,
+          ),
           reportedFailureKind: reportedKind,
           requestFailureClass: configurationError
             ? "model-configuration"
@@ -252,6 +302,9 @@ export async function generateWithOpenRouter(params: {
                   ? "upstream-rejected-request"
                   : null,
           referenceProbe: reference?.usable ?? null,
+          referenceContentType:
+            reference?.usable === true ? reference.contentType : null,
+          referenceBytes: reference?.usable === true ? reference.bytes : null,
           reportedPolicyCategory:
             failureKind !== "contentPolicy"
               ? null
@@ -281,7 +334,9 @@ export async function generateWithOpenRouter(params: {
                 kind: "reference",
                 message:
                   badReference.reason === "notMedia"
-                    ? t("post.errors.referenceNotImage", { host: badReference.host })
+                    ? t("post.errors.referenceNotImage", {
+                        host: badReference.host,
+                      })
                     : t("post.errors.referenceUnreachable", {
                         host: badReference.host,
                         status: String(badReference.status ?? "-"),

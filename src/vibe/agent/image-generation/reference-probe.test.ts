@@ -51,11 +51,11 @@ describe("probeReferenceUrl", () => {
       fetchImpl: fetchReturning(
         () =>
           new Response(new Uint8Array([1]), {
-            headers: { "content-type": "image/png" },
+            headers: { "content-type": "image/png", "content-length": "1" },
           }),
       ),
     });
-    expect(image).toEqual({ usable: true });
+    expect(image).toEqual({ usable: true, contentType: "image/png", bytes: 1 });
     const inline = await probeReferenceUrl({
       url: "data:image/png;base64,AAAA",
       fetchImpl: fetchReturning(() => {

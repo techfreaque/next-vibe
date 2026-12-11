@@ -19,7 +19,12 @@ import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 export type ReferenceProbeResult =
-  | { usable: true }
+  | {
+      usable: true;
+      /** Loaded link's media type and declared size (null when unknown). */
+      contentType?: string | null;
+      bytes?: number | null;
+    }
   | {
       usable: false;
       reason: "notMedia" | "unreachable";
@@ -109,7 +114,15 @@ export async function probeReferenceUrl(params: {
       probeStage: "content-type",
     };
   }
-  return { usable: true };
+  const declaredBytes = Number(response.headers.get("content-length"));
+  return {
+    usable: true,
+    contentType,
+    bytes:
+      Number.isFinite(declaredBytes) && declaredBytes > 0
+        ? declaredBytes
+        : null,
+  };
 }
 
 /**
