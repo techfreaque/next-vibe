@@ -471,9 +471,11 @@ export class TurnTiming {
                 fetchUrlTiming.safeParse(outcome.output).data;
               // Supplier time (rendering, anti-bot challenge) apart from our
               // own time, recorded by fetch-url for this exact tool call.
+              // A site refusal (403, 504 ...) returns no page but its lanes
+              // still say whose time it was (prod ppUNMVzo 12-11 16:41).
               const lanes = takeFetchUrlTurnTiming(slowest.toolCallId);
               step.longestToolFetchUrl =
-                returned && lanes ? { ...returned, lanes } : returned;
+                returned || lanes ? { ...returned, lanes } : undefined;
             }
           }
         }

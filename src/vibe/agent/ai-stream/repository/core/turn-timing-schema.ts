@@ -81,8 +81,8 @@ export const turnTimingSchema = z.object({
       longestToolErrorKey: z.string().optional(),
       longestToolFetchUrl: z
         .object({
-          successfulAttemptMs: ms,
-          returnedContentChars: z.number().int().nonnegative(),
+          successfulAttemptMs: optionalMs,
+          returnedContentChars: z.number().int().nonnegative().optional(),
           /** Where the fetch time went: supplier vs our own processing. */
           lanes: z
             .object({
@@ -101,6 +101,8 @@ export const turnTimingSchema = z.object({
               supplierMs: optionalMs,
               supplierTransitMs: optionalMs,
               supplierAntibotProvider: z.string().optional(),
+              siteRefusalStatus: z.number().int().optional(),
+              directLaneMs: optionalMs,
               otherLane: z
                 .object({
                   mode: z.enum(["browser", "request"]),

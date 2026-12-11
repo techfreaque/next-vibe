@@ -636,8 +636,10 @@ describe("Scrappey proxy failures", () => {
 
     // The request lane could not report a verified status either, so the
     // verified browser page without a status is the answer (prod KJUjRJn0).
+    // It is the browser lane's page, not a request-mode recovery.
     expect(result).toMatchObject({
       ok: true,
+      statuslessPageMode: "browser",
       data: { html: "Saved fixture body", statusCode: 200 },
       scraperAttempts: [
         {
@@ -1886,6 +1888,67 @@ describe("Scrappey proxy failures", () => {
       );
     } finally {
       error.mockRestore();
+      info.mockRestore();
+      upload.mockRestore();
+      list.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
+  it("counts a kept statusless page as its own outcome, not a request-mode recovery", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const url = `https://statusless-${crypto.randomUUID()}.test/page`;
+    const fixture: typeof fetch = Object.assign(
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ) =>
+        String(init?.body).includes('"requestType":"request"')
+          ? Response.json(
+              { data: "error", error: "CODE-0031", solution: { verified: false } },
+              { status: 500 },
+            )
+          : Response.json({
+              data: "success",
+              solution: {
+                response: "<main><p>Statusless page body</p></main>",
+                verified: true,
+                currentUrl: url,
+              },
+            }),
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const upload = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(() =>
+      Promise.reject(new Error("Fixture cache disabled")),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result.success).toBe(true);
+      const outcomes = info.mock.calls.map(([message]) => message);
+      expect(outcomes).toContain(OperationalOutcome.FETCH_STATUSLESS_PAGE);
+      expect(outcomes).not.toContain(OperationalOutcome.FETCH_REQUEST);
+      expect(outcomes).not.toContain(OperationalOutcome.FETCH_BROWSER);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_STATUSLESS_PAGE,
+        expect.objectContaining({ pageLane: "browser" }),
+      );
+    } finally {
       info.mockRestore();
       upload.mockRestore();
       list.mockRestore();

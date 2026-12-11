@@ -264,6 +264,11 @@ type FetchResult<T> =
       data: T;
       scraperAttempts?: ScrapeAttempt[];
       laneMemory?: FetchLaneMemory;
+      /**
+       * No lane succeeded; the page is the verified statusless page this
+       * lane sent (keepStatuslessPage). Not a recovery by the other lane.
+       */
+      statuslessPageMode?: ScrapeMode;
     }
   | (ScrapeResponseEvidence & {
       ok: false;
@@ -298,6 +303,8 @@ type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
 /** The statusless page of one fetch's attempts, see `statuslessPage`. */
 interface KeptStatuslessPage {
   page?: ScrappeyResponse;
+  /** The lane that sent the kept page. */
+  mode?: ScrapeMode;
 }
 
 /**
@@ -321,6 +328,7 @@ function keepStatuslessPage(
     data: kept.page,
     scraperAttempts: result.scraperAttempts,
     laneMemory: result.laneMemory,
+    statuslessPageMode: kept.mode,
   };
 }
 
@@ -1136,6 +1144,9 @@ class FetchUrlService {
       requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
       laneMemory: scrappeyResult.laneMemory,
+      statuslessPageMode: scrappeyResult.ok
+        ? scrappeyResult.statuslessPageMode
+        : undefined,
       directLane,
       data: {
         url: scrappeyResponse.solution.currentUrl,
@@ -1168,6 +1179,7 @@ class FetchUrlService {
     return {
       ok: true,
       scraperAttempts: result.scraperAttempts,
+      statuslessPageMode: result.statuslessPageMode,
       data: {
         html: result.data.solution.response,
         statusCode: result.data.solution.statusCode,
@@ -1603,6 +1615,7 @@ class FetchUrlService {
       // The page stays out of the result, which reaches the logs.
       const { statuslessPage, ...failure } = result;
       kept.page = statuslessPage;
+      kept.mode = mode;
       return failure;
     }
     return result;
@@ -2002,6 +2015,54 @@ export class FetchUrlContentRepository {
       relayReceiver: toolExecutionContext.relayReceiver === true,
       subAgent: toolExecutionContext.subAgentDepth > 0,
     };
+    // Split a slow call into supplier time and our own time for the turn's
+    // slow-phase warning (orchestrator 2026-12-07: never hide the latency,
+    // make it attributable). `lane` is the scraper call whose answer the
+    // caller got: the page, or the site's own refusal.
+    const recordLaneTiming = (
+      lane: ScrapeAttempt,
+      siteRefusalStatus?: number,
+    ): void => {
+      if (!toolExecutionContext.callerToolCallId) {
+        return;
+      }
+      const fetchMs = Date.now() - startedAt;
+      const cacheLookupMs = result.cacheLookup?.elapsedMs ?? 0;
+      const laneStartMs = Math.max(0, Date.parse(lane.startedAt) - startedAt);
+      // Our server's own fetch of the site runs after both scraper lanes
+      // failed: the site's time, not our processing.
+      const directLaneMs = result.directLane?.elapsedMs;
+      const loser = phases.find((attempt) => attempt !== lane);
+      recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
+        winningLane: lane.mode,
+        laneMemory: result.laneMemory ?? "none",
+        fetchMs,
+        ownMs: Math.max(
+          0,
+          cacheLookupMs +
+            fetchMs -
+            laneStartMs -
+            lane.elapsedMs -
+            (directLaneMs ?? 0),
+        ),
+        waitBeforeWinningLaneMs: Math.max(0, laneStartMs - cacheLookupMs),
+        supplierMs: lane.proxyReportedElapsedMs,
+        supplierTransitMs:
+          lane.proxyReportedElapsedMs === undefined
+            ? undefined
+            : Math.max(0, lane.elapsedMs - lane.proxyReportedElapsedMs),
+        supplierAntibotProvider: lane.supplierAntibotProvider,
+        siteRefusalStatus,
+        directLaneMs,
+        otherLane: loser && {
+          mode: loser.mode,
+          outcome: loser.cancelledByHedge ? "cancelled" : "failed",
+          proxyErrorCode: loser.proxyErrorCode,
+          unsolvedChallenge:
+            loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
+        },
+      });
+    };
 
     if (!result.ok) {
       const firstAttempt = phases[0];
@@ -2169,6 +2230,19 @@ export class FetchUrlContentRepository {
             ...(blockedAfterRefusal && { blockedAfterRefusal }),
           });
         }
+        // The site's refusal is the answer the caller gets; the time to it
+        // was spent at the supplier and the site (prod ppUNMVzo 12-11 16:41:
+        // two 50 s fetches answered 504 and 403 were reported as our own slow
+        // tool execution because only page answers carried lane timing).
+        const answeringLane =
+          phases.findLast(
+            (attempt) =>
+              targetStatusCode !== undefined &&
+              attempt.targetStatusCode === targetStatusCode,
+          ) ?? phases.at(-1);
+        if (answeringLane) {
+          recordLaneTiming(answeringLane, presentedStatusCode);
+        }
         return success(
           {
             message: targetMessage,
@@ -2238,40 +2312,8 @@ export class FetchUrlContentRepository {
     const processed = selectFetchUrlContent(rawContent, query);
     const selectionMs = Math.round(performance.now() - selectionStartedAt);
     const winner = phases.find((attempt) => attempt.ok);
-    if (winner && toolExecutionContext.callerToolCallId) {
-      // Split a slow call into supplier time and our own time for the turn's
-      // "Slow turn phase" warning (orchestrator 2026-12-07: never hide the
-      // latency, make it attributable).
-      const fetchMs = Date.now() - startedAt;
-      const cacheLookupMs = result.cacheLookup?.elapsedMs ?? 0;
-      const winnerStartMs = Math.max(
-        0,
-        Date.parse(winner.startedAt) - startedAt,
-      );
-      const loser = phases.find((attempt) => attempt !== winner);
-      recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
-        winningLane: winner.mode,
-        laneMemory: result.laneMemory ?? "none",
-        fetchMs,
-        ownMs: Math.max(
-          0,
-          cacheLookupMs + fetchMs - winnerStartMs - winner.elapsedMs,
-        ),
-        waitBeforeWinningLaneMs: Math.max(0, winnerStartMs - cacheLookupMs),
-        supplierMs: winner.proxyReportedElapsedMs,
-        supplierTransitMs:
-          winner.proxyReportedElapsedMs === undefined
-            ? undefined
-            : Math.max(0, winner.elapsedMs - winner.proxyReportedElapsedMs),
-        supplierAntibotProvider: winner.supplierAntibotProvider,
-        otherLane: loser && {
-          mode: loser.mode,
-          outcome: loser.cancelledByHedge ? "cancelled" : "failed",
-          proxyErrorCode: loser.proxyErrorCode,
-          unsolvedChallenge:
-            loser.providerStepEvidence?.supplierError?.reportsUnsolvedChallenge,
-        },
-      });
+    if (winner) {
+      recordLaneTiming(winner);
     }
 
     if (result.directLane?.outcome === "recovered") {
@@ -2287,6 +2329,22 @@ export class FetchUrlContentRepository {
         scrapeCallerContext,
         htmlConversionMs: result.htmlConversionMs,
         selectionMs,
+        elapsedMs: Date.now() - startedAt,
+      });
+    } else if (result.statuslessPageMode) {
+      // No lane succeeded: the page is the verified one a lane sent without
+      // the site's status. Counted on its own; before, it was counted as a
+      // request-mode recovery whenever the browser attempt came first (alert
+      // 2026-12-11 17:13: 20 "recovered via request mode" in hour 16 right
+      // after r1211h restored the statusless-page keep).
+      logger.info(OperationalOutcome.FETCH_STATUSLESS_PAGE, {
+        provider: "scrappey",
+        targetHost,
+        requestedPathTag,
+        requestedUrlTag,
+        pageLane: result.statuslessPageMode,
+        phases,
+        scrapeCallerContext,
         elapsedMs: Date.now() - startedAt,
       });
     } else if (recoveredFrom) {

@@ -1,5 +1,6 @@
 /**
- * Where the time of one successful fetch-url call went, for the AI turn's
+ * Where the time of one fetch-url call that reached the site went (the page
+ * or the site's own refusal), for the AI turn's
  * "Slow turn phase" warning. The tool result the model sees stays unchanged;
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
@@ -21,6 +22,10 @@ export interface FetchUrlTurnTiming {
   supplierTransitMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;
+  /** The site answered with this refusal status instead of the page. */
+  siteRefusalStatus?: number;
+  /** Our server's direct fetch of the site after both scraper lanes failed. */
+  directLaneMs?: number;
   /** The lane that did not deliver the page, if one ran. */
   otherLane?: {
     mode: "browser" | "request";
