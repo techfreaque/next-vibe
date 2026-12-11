@@ -59267,13 +59267,34 @@
     "toolName": "coa-exchange-rate-set",
     "title": "Nastaviť ručný výmenný kurz",
     "titleShort": "Nastaviť ručný výmenný kurz",
-    "description": "Uložte ručný výmenný kurz (1 základná mena = kurz cieľovej meny). Ručný kurz má v rovnaký deň prednosť pred ECB.",
+    "description": "Uložte ručný výmenný kurz (1 základná mena = kurz cieľovej meny). V rovnaký deň má prednosť pred ECB, ale len v účtovníctve tejto firmy.",
     "fields": {
       "usage": {
         "request": "data",
         "response": true
       },
       "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Spoločnosť",
+          "labelField": "name",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "baseCurrency": {
           "type": "form_field",
           "fieldType": "text",
@@ -102563,32 +102584,13 @@
             "response": true
           },
           "children": {
-            "memberId": {
+            "email": {
               "type": "text",
-              "label": "ID člena",
+              "label": "E-mail",
               "schema": {
                 "def": {
                   "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
-                },
-                "type": "string"
-              },
-              "usage": {
-                "response": true
-              },
-              "schemaType": "primitive"
-            },
-            "userId": {
-              "type": "text",
-              "label": "ID používateľa",
-              "hidden": true,
-              "schema": {
-                "def": {
-                  "type": "string",
-                  "format": "uuid",
+                  "format": "email",
                   "check": "string_format",
                   "abort": false,
                   "pattern": {}
@@ -109572,7 +109574,7 @@
     "description": "Jeden z vašich tiketov s celou konverzáciou: vaše správy a všetky odpovede podpory.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -109591,6 +109593,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -110473,6 +110499,30 @@
           },
           "schemaType": "primitive"
         },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -110595,7 +110645,7 @@
     "description": "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -110614,6 +110664,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -112818,6 +112892,35 @@
           },
           "schemaType": "primitive"
         },
+        "skipFeedbackCredits": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Bez kreditov za spätnú väzbu (spam alebo duplikát)",
+          "description": "Hlásenia chýb a návrhy funkcií od prihlásených používateľov dostanú pri prvej odpovedi 800 kreditov. Pri spame alebo duplikáte zaškrtnite.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -112932,6 +113035,39 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackCredits": {
+          "type": "text",
+          "label": "Pripísané kredity za spätnú väzbu",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
               }
             },
             "type": "nullable"
@@ -115026,6 +115162,213 @@
     "category": "messenger",
     "tags": ["Tikety podpory", "Nahlásené chyby", "Návrhy funkcií"],
     "aliases": ["support-tickets"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-mail-intake",
+    "title": "Priradiť odpovede z mailov k tiketom",
+    "titleShort": "Maily k tiketom",
+    "description": "Číta neprečítané maily v schránke podpory s označením tiketu, napr. [#T-42]. Ak je odosielateľ zákazník z tiketu, nový text sa uloží do tiketu ako jeho správa, tiket sa znova otvorí a mail sa označí ako prečítaný. Ostatné maily zostanú neprečítané. Beží každých 5 minút.",
+    "fields": {
+      "type": "container",
+      "title": "Priradiť odpovede z mailov k tiketom",
+      "description": "Číta neprečítané maily v schránke podpory s označením tiketu, napr. [#T-42]. Ak je odosielateľ zákazník z tiketu, nový text sa uloží do tiketu ako jeho správa, tiket sa znova otvorí a mail sa označí ako prečítaný. Ostatné maily zostanú neprečítané. Beží každých 5 minút.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Skúšobný beh",
+          "description": "Iba ukáže, čo by sa priradilo. Nič nemení.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "limit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Mailov na beh",
+          "description": "Koľko najnovších neprečítaných mailov k tiketom prečíta jeden beh.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scanned": {
+          "type": "text",
+          "label": "Prečítané maily",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filed": {
+          "type": "text",
+          "label": "Uložené do tiketov",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "skipped": {
+          "type": "text",
+          "label": "Ponechané neprečítané",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRefs": {
+          "type": "text",
+          "label": "Tikety",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Fronta podpory"],
+    "aliases": ["support-tickets-mail-intake"],
     "credits": 0
   },
   {
@@ -368731,549 +369074,6 @@
     "category": "messenger",
     "tags": ["Poštová schránka platformy"],
     "aliases": ["system-mail-report"],
-    "credits": 0
-  },
-  {
-    "toolName": "mail-send",
-    "title": "Odoslať správu v Markdowne",
-    "titleShort": "Odoslať správu v Markdowne",
-    "description": "Odošlite správu zo schránky Thea jednému príjemcovi. Pridajte do predmetu číslo tiketu ako [#T-42] a správa sa uloží aj do tohto tiketu ako odpoveď podpory.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "to": {
-          "type": "form_field",
-          "fieldType": "email",
-          "label": "Príjemca",
-          "description": "Zadajte e-mailovú adresu príjemcu.",
-          "placeholder": "name@example.com",
-          "schema": {
-            "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              },
-              "out": {
-                "def": {
-                  "type": "string",
-                  "format": "email",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {},
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "string",
-                "checks": [{}]
-              },
-              "type": "string"
-            },
-            "out": {
-              "def": {
-                "type": "string",
-                "format": "email",
-                "check": "string_format",
-                "abort": false,
-                "pattern": {},
-                "checks": [{}]
-              },
-              "type": "string"
-            }
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "subject": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Predmet",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Správa v Markdowne",
-          "description": "Môžete použiť nadpisy, zoznamy a tabuľky. Správa obsahuje aj verziu v obyčajnom texte.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "tagLinks": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Označiť odkazy pre oslovenia",
-          "description": "Pridá parametre UTM do odkazov na unbottled.ai. Pri článkoch a spätných odkazoch nechajte vypnuté.",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmCampaign": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Kampaň UTM (voliteľné)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmContent": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Obsah UTM (voliteľné)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID správy",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "Od",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "Komu",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Uložené v priečinku Odoslané",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Priečinok Odoslané",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Odoslané za poslednú hodinu",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Hodinový limit",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRef": {
-          "type": "text",
-          "label": "Uložené v tikete",
-          "description": "Tiket, v ktorom je táto správa uložená ako odpoveď podpory. Prázdne, ak predmet neuvádza žiadny tiket.",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Poštová schránka platformy"],
-    "aliases": ["mail-send"],
-    "credits": 0
-  },
-  {
-    "toolName": "system-mail-send",
-    "title": "Odoslať e-mail z platformy",
-    "titleShort": "Odoslať e-mail",
-    "description": "Odoslať jeden transakčný e-mail zo schránky platformy a uložiť ho do priečinka Odoslané",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "to": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Príjemca",
-          "description": "Jedna e-mailová adresa",
-          "placeholder": "name@example.com",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "subject": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Predmet",
-          "description": "Predmet",
-          "placeholder": "O čom je správa?",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Správa",
-          "description": "Text správy",
-          "placeholder": "Napíš správu...",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "html": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Obsah HTML",
-          "description": "Nepovinná jednoduchá HTML verzia",
-          "placeholder": "<p>Nepovinný obsah HTML</p>",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID správy",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "Od",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "Komu",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Uložené v priečinku Odoslané",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Priečinok Odoslané",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Odoslané za poslednú hodinu",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Hodinový limit",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Poštová schránka platformy"],
-    "aliases": ["system-mail-send"],
     "credits": 0
   },
   {

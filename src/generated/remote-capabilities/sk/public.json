@@ -430,7 +430,7 @@
     "description": "Jeden z vašich tiketov s celou konverzáciou: vaše správy a všetky odpovede podpory.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -449,6 +449,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -1331,6 +1355,30 @@
           },
           "schemaType": "primitive"
         },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -1453,7 +1501,7 @@
     "description": "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -1472,6 +1520,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Prístupový token",
+          "description": "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },

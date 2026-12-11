@@ -59267,13 +59267,34 @@
     "toolName": "coa-exchange-rate-set",
     "title": "Definir taxa de câmbio manual",
     "titleShort": "Definir taxa de câmbio manual",
-    "description": "Informe quanto vale 1 unidade da moeda-base na moeda de cotação. A taxa manual prevalece sobre a do BCE na mesma data.",
+    "description": "Informe quanto vale 1 unidade da moeda-base na moeda de cotação. Nessa data, ela prevalece sobre a do BCE, só na contabilidade desta empresa.",
     "fields": {
       "usage": {
         "request": "data",
         "response": true
       },
       "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "labelField": "name",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "baseCurrency": {
           "type": "form_field",
           "fieldType": "text",
@@ -102563,32 +102584,13 @@
             "response": true
           },
           "children": {
-            "memberId": {
+            "email": {
               "type": "text",
-              "label": "ID do membro",
+              "label": "E-mail",
               "schema": {
                 "def": {
                   "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
-                },
-                "type": "string"
-              },
-              "usage": {
-                "response": true
-              },
-              "schemaType": "primitive"
-            },
-            "userId": {
-              "type": "text",
-              "label": "ID do usuário",
-              "hidden": true,
-              "schema": {
-                "def": {
-                  "type": "string",
-                  "format": "uuid",
+                  "format": "email",
                   "check": "string_format",
                   "abort": false,
                   "pattern": {}
@@ -109572,7 +109574,7 @@
     "description": "Um dos seus chamados com a conversa completa: suas mensagens e cada resposta do suporte.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -109591,6 +109593,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acesso",
+          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -110473,6 +110499,30 @@
           },
           "schemaType": "primitive"
         },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acesso",
+          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -110595,7 +110645,7 @@
     "description": "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -110614,6 +110664,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acesso",
+          "description": "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -112818,6 +112892,35 @@
           },
           "schemaType": "primitive"
         },
+        "skipFeedbackCredits": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Sem créditos de feedback (spam ou duplicado)",
+          "description": "Relatos de bug e pedidos de funcionalidade de usuários com conta ganham 800 créditos na primeira resposta. Marque em caso de spam ou duplicado.",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -112932,6 +113035,39 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "feedbackCredits": {
+          "type": "text",
+          "label": "Créditos de feedback concedidos",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
               }
             },
             "type": "nullable"
@@ -115026,6 +115162,213 @@
     "category": "messenger",
     "tags": ["Chamados de suporte", "Relatos de erro", "Sugestões de recurso"],
     "aliases": ["support-tickets"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-mail-intake",
+    "title": "Registrar nos chamados as respostas por e-mail",
+    "titleShort": "E-mails dos chamados",
+    "description": "Lê os e-mails não lidos da caixa do suporte que trazem a referência de um chamado, como [#T-42]. Se o remetente for o cliente do chamado, o texto novo entra no chamado como mensagem dele, o chamado é reaberto e o e-mail fica como lido. Os outros e-mails continuam não lidos. Roda a cada 5 minutos.",
+    "fields": {
+      "type": "container",
+      "title": "Registrar nos chamados as respostas por e-mail",
+      "description": "Lê os e-mails não lidos da caixa do suporte que trazem a referência de um chamado, como [#T-42]. Se o remetente for o cliente do chamado, o texto novo entra no chamado como mensagem dele, o chamado é reaberto e o e-mail fica como lido. Os outros e-mails continuam não lidos. Roda a cada 5 minutos.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Simulação",
+          "description": "Só mostra o que seria registrado, sem alterar nada.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "limit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "E-mails por rodada",
+          "description": "Quantos dos e-mails de chamados não lidos mais recentes cada rodada lê.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scanned": {
+          "type": "text",
+          "label": "E-mails lidos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filed": {
+          "type": "text",
+          "label": "Registrados nos chamados",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "skipped": {
+          "type": "text",
+          "label": "Deixados não lidos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRefs": {
+          "type": "text",
+          "label": "Chamados",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Fila de suporte"],
+    "aliases": ["support-tickets-mail-intake"],
     "credits": 0
   },
   {
@@ -368731,549 +369074,6 @@
     "category": "messenger",
     "tags": ["Caixa de e-mail da plataforma"],
     "aliases": ["system-mail-report"],
-    "credits": 0
-  },
-  {
-    "toolName": "mail-send",
-    "title": "Enviar e-mail em Markdown",
-    "titleShort": "Enviar e-mail em Markdown",
-    "description": "Envie uma mensagem da caixa de e-mail da Thea para um destinatário. Coloque um número de ticket como [#T-42] no assunto e o e-mail também fica salvo nesse ticket como resposta do suporte.",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "to": {
-          "type": "form_field",
-          "fieldType": "email",
-          "label": "Destinatário",
-          "description": "Informe o endereço de e-mail do destinatário.",
-          "placeholder": "name@example.com",
-          "schema": {
-            "def": {
-              "type": "pipe",
-              "in": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              },
-              "out": {
-                "def": {
-                  "type": "string",
-                  "format": "email",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {},
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "string",
-                "checks": [{}]
-              },
-              "type": "string"
-            },
-            "out": {
-              "def": {
-                "type": "string",
-                "format": "email",
-                "check": "string_format",
-                "abort": false,
-                "pattern": {},
-                "checks": [{}]
-              },
-              "type": "string"
-            }
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "subject": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Assunto",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Mensagem em Markdown",
-          "description": "Use títulos, listas e tabelas. O e-mail também inclui uma versão em texto simples.",
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "tagLinks": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Marcar links de prospecção",
-          "description": "Adicione parâmetros UTM aos links de unbottled.ai. Deixe desativado para backlinks e artigos.",
-          "schema": {
-            "def": {
-              "type": "default",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "default"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmCampaign": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Campanha UTM (opcional)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "utmContent": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Conteúdo UTM (opcional)",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID da mensagem",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "De",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "Até",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Guardado em Enviados",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Pasta Enviados",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Enviados na última hora",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Limite por hora",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "ticketRef": {
-          "type": "text",
-          "label": "Salvo no ticket",
-          "description": "Ticket em que este e-mail ficou salvo como resposta do suporte. Vazio se o assunto não indicar nenhum ticket.",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Caixa de e-mail da plataforma"],
-    "aliases": ["mail-send"],
-    "credits": 0
-  },
-  {
-    "toolName": "system-mail-send",
-    "title": "Enviar e-mail da plataforma",
-    "titleShort": "Enviar e-mail",
-    "description": "Envie um e-mail transacional pela caixa da plataforma e guarde uma cópia em Enviados",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data",
-            "response": true
-          },
-          "type": "navigate_button",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "to": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Destinatário",
-          "description": "Um único endereço de e-mail",
-          "placeholder": "name@example.com",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "subject": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Assunto",
-          "description": "Linha de assunto",
-          "placeholder": "Qual é o assunto?",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "body": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Mensagem",
-          "description": "Corpo em texto simples",
-          "placeholder": "Escreva a mensagem...",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [{}, {}]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "html": {
-          "type": "form_field",
-          "fieldType": "textarea",
-          "label": "Corpo em HTML",
-          "description": "Versão em HTML simples (opcional)",
-          "placeholder": "<p>HTML opcional</p>",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "messageId": {
-          "type": "text",
-          "label": "ID da mensagem",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "from": {
-          "type": "text",
-          "label": "De",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "toAddress": {
-          "type": "text",
-          "label": "Até",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "storedInSent": {
-          "type": "text",
-          "label": "Guardado em Enviados",
-          "schema": {
-            "def": {
-              "type": "boolean"
-            },
-            "type": "boolean"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentFolder": {
-          "type": "text",
-          "label": "Pasta Enviados",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "sentLastHour": {
-          "type": "text",
-          "label": "Enviados na última hora",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "rateLimitPerHour": {
-          "type": "text",
-          "label": "Limite por hora",
-          "schema": {
-            "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": []
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "messenger",
-    "tags": ["Caixa de e-mail da plataforma"],
-    "aliases": ["system-mail-send"],
     "credits": 0
   },
   {
