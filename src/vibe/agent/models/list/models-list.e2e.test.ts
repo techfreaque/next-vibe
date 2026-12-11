@@ -76,7 +76,8 @@ describe("E2E: model browser", () => {
 
   e2e.it(
     "lists every model type on load, then narrows to image models",
-    async ({ open, page }) => {
+    async ({ open, page, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       const loaded = await form.firstCall();
       expect(
@@ -117,7 +118,8 @@ describe("E2E: model browser", () => {
 
   e2e.it(
     "shows the empty state when no model matches the search",
-    async ({ open, page }) => {
+    async ({ open, page, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await form.firstCall();
       await form.fill({

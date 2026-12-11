@@ -5,6 +5,7 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import skillEndpoints from "./definition";
@@ -18,7 +19,8 @@ describe("E2E: skill detail", () => {
 
   e2e.it(
     "the skill-get tool page loads a built-in skill by id",
-    async ({ open }) => {
+    async ({ open, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       // The landing page SSR-seeds the query cache (no browser GET), so the
       // network contract is exercised through the tool page.
       const view = await open(endpoint, {
