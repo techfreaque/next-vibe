@@ -1,10 +1,10 @@
 import "server-only";
 
-import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
+
+import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
@@ -16,8 +16,8 @@ import {
   type AccountingEvidence,
   merchantCredentialId,
   readVerifiedAccountingEvidence,
-  readVerifiedWhopRefundScope,
   readVerifiedWhopDisputeScope,
+  readVerifiedWhopRefundScope,
   readVerifiedWhopSaleScope,
   type WhopMerchantEvidence,
 } from "./evidence";
@@ -209,10 +209,11 @@ export async function readWhopAccountingEvidence(
     const { verifyWhopDisputeDebit } =
       await import("../providers/whop/accounting");
     if (await verifyWhopDisputeDebit(dispute)) {
+      const merchantId = `${environment}:${dispute.accountId}`;
       return [
         {
           provider,
-          merchantId: `${environment}:${dispute.accountId}`,
+          merchantId,
           sourceKind: "chargeback",
           externalId: dispute.disputeId,
           paymentIntentId: dispute.paymentId,
@@ -220,6 +221,12 @@ export async function readWhopAccountingEvidence(
           grossMinor: dispute.grossMinor,
           sourceDate: dispute.closedAt,
         },
+        ...(await whopPostSaleFeeEvidence(
+          merchantId,
+          dispute.accountId,
+          dispute.paymentId,
+          dispute.currency,
+        )),
       ];
     }
     return [];
@@ -238,7 +245,44 @@ export async function readWhopAccountingEvidence(
       undefined,
       verified,
     );
-  return evidence ? [evidence] : [];
+  if (!evidence || !verified) {
+    return [];
+  }
+  return [
+    evidence,
+    ...(await whopPostSaleFeeEvidence(
+      evidence.merchantId,
+      verified.accountId,
+      verified.paymentId,
+      verified.currency,
+    )),
+  ];
+}
+
+/**
+ * Issuer alert and dispute fees Whop charged on a refunded or disputed
+ * payment, as fee evidence. A fee is its own ledger line, so its gross is
+ * the fee itself (an alert fee can exceed the sale it belongs to).
+ */
+async function whopPostSaleFeeEvidence(
+  merchantId: string,
+  accountId: string,
+  paymentId: string,
+  currency: AccountingEvidence["currency"],
+): Promise<AccountingEvidence[]> {
+  const { readWhopPostSaleFees } = await import("../providers/whop/accounting");
+  const fees = await readWhopPostSaleFees({ accountId, paymentId, currency });
+  return (fees ?? []).map((fee): AccountingEvidence => ({
+    provider: PaymentProvider.WHOP,
+    merchantId,
+    sourceKind: "fee",
+    externalId: fee.id,
+    paymentIntentId: paymentId,
+    currency,
+    grossMinor: fee.minor,
+    feeMinor: fee.minor,
+    sourceDate: fee.sourceDate,
+  }));
 }
 
 export async function verifyWhopRefundDebit(

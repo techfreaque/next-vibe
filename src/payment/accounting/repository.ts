@@ -527,8 +527,10 @@ export class SalesAccountingRepository {
       logger,
       locale,
     );
+    // Fees of the payment post after its sale, refund or dispute: the sale's
+    // processing fees, and issuer alert or dispute fees Whop charges later.
     if (
-      evidence.sourceKind === "sale" &&
+      evidence.sourceKind !== "fee" &&
       (result.status === "posted" || result.status === "alreadyPosted")
     ) {
       const transaction = await matchAccountingTransaction(db, evidence);

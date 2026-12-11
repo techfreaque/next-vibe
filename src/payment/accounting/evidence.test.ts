@@ -9,6 +9,7 @@ import {
   readVerifiedAccountingEvidence,
   readVerifiedWhopRefundScope,
   readVerifiedWhopSaleScope,
+  type WhopMerchantEvidence,
 } from "./evidence";
 
 const date = "2026-11-25T12:00:00.000Z";
@@ -175,7 +176,7 @@ it("confirms Whop consideration from signed account proceeds and keeps buyer tax
 });
 
 it("requires a separate matched Whop merchant debit for each refund", () => {
-  const merchant = {
+  const merchant: WhopMerchantEvidence = {
     accountId: "biz_fixture",
     paymentId: "pay_fixture",
     refundId: "rf_fixture",
@@ -305,6 +306,43 @@ it("requires complete exact Whop merchant ledger activity and independently clas
   const unrelatedDebit = { ...debit, source: { id: "rf_other" } };
   ledger = { ...ledger, data: [unrelatedDebit] };
   expect(await readWhopRefundDebit(refund)).toBeUndefined();
+
+  // Issuer (Ethoca) alert: Whop auto-refunds and charges an alert fee that
+  // can exceed the sale. The sale still reconciles, the refund still
+  // verifies, and the fee is read as its own post-sale fee.
+  const { readWhopPostSaleFees } = await import("../providers/whop/accounting");
+  const alertFee = {
+    ...later,
+    id: "line_alert",
+    amount: "-2684000000",
+    line_type: "dispute_alert_fee",
+    source: { id: scope.paymentId },
+  };
+  ledger = { ...ledger, data: [gross, fee, later, alertFee] };
+  expect(await readWhopSaleCredit(scope)).toMatchObject({
+    merchant: { considerationMinor: 600 },
+    fees: [{ id: "line_fee", minor: 49 }],
+  });
+  expect(await readWhopRefundDebit(refund)).toMatchObject({
+    refundId: "rf_fixture",
+    considerationMinor: 600,
+  });
+  expect(
+    await readWhopPostSaleFees({
+      accountId: scope.accountId,
+      paymentId: scope.paymentId,
+      currency: scope.currency,
+    }),
+  ).toEqual([
+    {
+      id: "line_alert",
+      minor: 2684,
+      sourceDate: new Date(later.posted_at),
+    },
+  ]);
+  const alertBeforeSale = { ...alertFee, posted_at: motion.posted_at };
+  ledger = { ...ledger, data: [gross, fee, alertBeforeSale] };
+  expect(await readWhopSaleCredit(scope)).toBeUndefined();
 });
 
 it("retains Stripe's verified settlement amounts across presentment currencies", async () => {

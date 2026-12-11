@@ -3,8 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 import type {
-  WhopMerchantEvidence,
   WhopDisputeScope,
+  WhopMerchantEvidence,
   WhopRefundScope,
   WhopSaleScope,
 } from "../../accounting/evidence";
@@ -47,6 +47,7 @@ const saleLedger = z.object({
           "payment_dispute",
           "payment_dispute_reversal",
           "payment_dispute_fee",
+          "dispute_alert_fee",
         ]),
         resource: ledgerReference,
         source: ledgerReference,
@@ -62,6 +63,74 @@ function ledgerMinor(line: z.infer<typeof ledgerMovement>): number | undefined {
   const minor = Number(scaled / precision);
   return scaled % precision === BigInt(0) && Math.abs(minor) <= 9_999_999_999
     ? minor
+    : undefined;
+}
+
+/** Fee lines Whop charges after the sale: issuer alert and dispute fees. */
+export interface WhopPostSaleFee {
+  id: string;
+  minor: number;
+  sourceDate: Date;
+}
+
+const postSaleFeeTypes: readonly string[] = [
+  "dispute_alert_fee",
+  "payment_dispute_fee",
+];
+
+function postSaleFees(
+  lines: z.infer<typeof saleLedger>["data"],
+  paymentId: string,
+  currency: string,
+): WhopPostSaleFee[] | undefined {
+  const fees: WhopPostSaleFee[] = [];
+  for (const line of lines) {
+    if (
+      line.payment_id !== paymentId ||
+      !postSaleFeeTypes.includes(line.line_type)
+    ) {
+      continue;
+    }
+    const minor = ledgerMinor(line);
+    if (
+      minor === undefined ||
+      minor >= 0 ||
+      line.currency.code.toUpperCase() !== currency
+    ) {
+      return undefined;
+    }
+    fees.push({
+      id: line.id,
+      minor: -minor,
+      sourceDate: new Date(line.posted_at),
+    });
+  }
+  return fees;
+}
+
+/**
+ * Issuer alert and dispute fees of one payment from its complete ledger.
+ * Undefined when the ledger cannot be read or a fee line is malformed.
+ */
+export async function readWhopPostSaleFees(scope: {
+  accountId: string;
+  paymentId: string;
+  currency: string;
+}): Promise<WhopPostSaleFee[] | undefined> {
+  const result = await whopRequest({
+    method: "GET",
+    path: "/financial_activity",
+    schema: saleLedger,
+    query: {
+      account_id: scope.accountId,
+      payment_id: scope.paymentId,
+      balance_type: "total",
+      include_resource: "true",
+      limit: "25",
+    },
+  });
+  return result.ok
+    ? postSaleFees(result.data.data, scope.paymentId, scope.currency)
     : undefined;
 }
 
@@ -142,6 +211,17 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
       return undefined;
     }
     const minor = ledgerMinor(line);
+    if (line.line_type === "dispute_alert_fee") {
+      // An issuer alert after the sale: booked with the refund it triggers.
+      if (
+        new Date(line.posted_at) <= sale.paidAt ||
+        minor === undefined ||
+        minor >= 0
+      ) {
+        return undefined;
+      }
+      continue;
+    }
     if (
       line.line_type === "payment_refund" ||
       line.line_type === "payment_refund_reversal" ||
