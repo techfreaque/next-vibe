@@ -182,6 +182,7 @@ if (pages.length === 0) {
   usage("no pages matched --page filter");
 }
 
+const GUEST_401 = /Failed to load resource: the server responded with a status of 401\b/;
 const isOwn = (u) => {
   try {
     return ownHosts.has(new URL(u).hostname);
@@ -275,7 +276,10 @@ async function checkPage(browser, pg) {
     }
     const loc = m.location()?.url || "";
     const line = `console.error${loc ? ` @${clip(loc, 120)}` : ""}: ${clip(m.text())}`;
-    if (loc && !isOwn(loc)) {
+    // A guest gets 401 from auth-only API reads (e.g. /subscription/buy loads
+    // /api/<locale>/subscription and /credits); the browser logs each as
+    // "Failed to load resource". Expected auth semantics, not edge health.
+    if ((loc && !isOwn(loc)) || GUEST_401.test(m.text())) {
       res.noise.push(line);
     } else {
       res.errors.push(line);
@@ -288,7 +292,12 @@ async function checkPage(browser, pg) {
       isOwn(r.url()) &&
       ["script", "stylesheet", "document", "fetch", "xhr"].includes(t)
     ) {
-      res.errors.push(`http ${r.status()} ${t} ${clip(r.url(), 160)}`);
+      const line = `http ${r.status()} ${t} ${clip(r.url(), 160)}`;
+      if (r.status() === 401 && ["fetch", "xhr"].includes(t)) {
+        res.noise.push(line);
+      } else {
+        res.errors.push(line);
+      }
     }
   });
   page.on("requestfailed", (r) => {
