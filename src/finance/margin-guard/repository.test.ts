@@ -26,6 +26,7 @@ describe("margin guard repository", () => {
       [
         // Chat model with absorbed attempts: checked with its ledger cost.
         {
+          hour: "2026-12-05T10",
           apiProvider: "openrouter",
           modelId: "kimi-k3",
           credits: 900,
@@ -34,6 +35,7 @@ describe("margin guard repository", () => {
         },
         // Chat model without absorbed attempts: left to the provider line.
         {
+          hour: "2026-12-05T10",
           apiProvider: "openrouter",
           modelId: "deepseek-v4.1-flash",
           credits: 400,
@@ -42,6 +44,7 @@ describe("margin guard repository", () => {
         },
         // Media model: always checked.
         {
+          hour: "2026-12-05T11",
           apiProvider: "modelslab",
           modelId: "hailuo-2-3-fast-i2v",
           credits: 240,
@@ -51,6 +54,7 @@ describe("margin guard repository", () => {
       ],
       [
         {
+          hour: "2026-12-05T10",
           apiProvider: "openrouter",
           modelId: "kimi-k3",
           absorbedUsd: 0.4,
@@ -58,6 +62,7 @@ describe("margin guard repository", () => {
         },
         // Absorbed only (every job failed): checked from its absorbed cost.
         {
+          hour: "2026-12-05T12",
           apiProvider: "openrouter",
           modelId: "grok-imagine-video-1.5-lite",
           absorbedUsd: 0.3,
@@ -65,6 +70,7 @@ describe("margin guard repository", () => {
         },
         // No model id: counts for the provider line only.
         {
+          hour: "2026-12-05T12",
           apiProvider: "openrouter",
           modelId: null,
           absorbedUsd: 0.1,

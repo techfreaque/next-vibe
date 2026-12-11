@@ -18,7 +18,7 @@ import { db } from "next-vibe/database";
 import { providerGenerationAttempts } from "./db";
 
 export interface AbsorbedCostGroup {
-  /** UTC day the attempts started, YYYY-MM-DD. */
+  /** UTC day the attempts started, YYYY-MM-DD; YYYY-MM-DDTHH with bucket "hour". */
   day: string;
   apiProvider: string;
   /** Our model id; null for attempts recorded without one. */
@@ -33,14 +33,21 @@ export interface AbsorbedCostGroup {
   unsettledAttempts: number;
 }
 
-/** Per UTC day, provider and model, attempts started in [from, to). */
+/**
+ * Per UTC day (or hour, for reconciles against hourly wallet buckets),
+ * provider and model, attempts started in [from, to).
+ */
 export async function absorbedCostGroups(params: {
   from: Date;
   to: Date;
   apiProviders?: readonly string[];
+  bucket?: "day" | "hour";
 }): Promise<AbsorbedCostGroup[]> {
   const table = providerGenerationAttempts;
-  const day = sql<string>`to_char(date_trunc('day', ${table.startedAt}), 'YYYY-MM-DD')`;
+  const day =
+    params.bucket === "hour"
+      ? sql<string>`to_char(date_trunc('hour', ${table.startedAt}), 'YYYY-MM-DD"T"HH24')`
+      : sql<string>`to_char(date_trunc('day', ${table.startedAt}), 'YYYY-MM-DD')`;
   const absorbed = sql`${table.ledgered} = false and ${table.providerCostUsd} is not null`;
   const rows = await db
     .select({

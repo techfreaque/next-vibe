@@ -13,7 +13,10 @@
  *    to no user) against the credits charged that day. Media models are
  *    always checked; any other model once it has absorbed attempts.
  * Every provider also gets a reconcile line: wallet debits = ledger cost +
- * absorbed attempt cost + unexplained rest.
+ * absorbed attempt cost + unexplained rest. Provider lines and reconciles
+ * count only the ledger hours a wallet bucket with spend evidence covers: a
+ * top-up hour has no wallet debit to compare (its spend is estimated from
+ * this same ledger), so its ledger cost stays out of both sides.
  * Net cash per paid credit and the target come from provider-margin.ts.
  */
 
@@ -28,19 +31,46 @@ export const MARGIN_GUARD_MIN_MODEL_CREDITS = 100;
 /** Wallet hours with spend evidence required out of the 24 in the window. */
 export const MARGIN_GUARD_MIN_WALLET_HOURS = 20;
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Key of the UTC hour a timestamp falls in, e.g. "2026-12-08T13". */
+export function utcHourKey(at: Date): string {
+  return at.toISOString().slice(0, 13);
+}
+
+/**
+ * Ledger hours the wallet buckets with spend evidence cover. Bucket B holds
+ * the debits of the `elapsedHours` before B (one hour when unknown), so its
+ * ledger hours are B-1h, B-2h, ... A bucket after a missed snapshot covers
+ * more than one hour.
+ */
+export function walletCoveredHours(
+  buckets: readonly { bucketAt: Date; elapsedHours: number | null }[],
+): Set<string> {
+  const hours = new Set<string>();
+  for (const bucket of buckets) {
+    const span = Math.max(1, Math.round(bucket.elapsedHours ?? 1));
+    for (let back = 1; back <= span; back += 1) {
+      hours.add(utcHourKey(new Date(bucket.bucketAt.getTime() - back * HOUR_MS)));
+    }
+  }
+  return hours;
+}
+
 export interface ProviderWindowTotals {
   /** Finance source label, e.g. "ModelsLab". */
   label: string;
   /** Wallet debits in the window, in the wallet's own USD. */
   walletUsd: number;
+  /** Wallet buckets with spend evidence (counter or balance delta). */
   walletHours: number;
   /** Cash per wallet USD (OpenRouter credits cost the card funding fee). */
   walletCashFactor: number;
-  /** Ledger provider cost (reported or listed, before markup) in the window. */
+  /** Ledger provider cost (reported or listed, before markup) in the wallet-covered hours. */
   ledgerCostUsd: number;
-  /** Recorded attempts the provider billed that no ledger row charged. */
+  /** Recorded attempts the provider billed that no ledger row charged, same hours. */
   absorbedCostUsd: number;
-  /** Credits charged in the window. */
+  /** Credits charged in the wallet-covered hours. */
   credits: number;
 }
 
@@ -72,6 +102,7 @@ export interface MarginFinding {
 export interface ProviderReconcile {
   label: string;
   walletUsd: number;
+  walletHours: number;
   ledgerCostUsd: number;
   absorbedCostUsd: number;
   /** walletUsd - ledger - absorbed; negative = records above the wallet. */
@@ -157,6 +188,7 @@ export function reconcileProvider(
   return {
     label: provider.label,
     walletUsd: provider.walletUsd,
+    walletHours: provider.walletHours,
     ledgerCostUsd: provider.ledgerCostUsd,
     absorbedCostUsd: provider.absorbedCostUsd,
     unexplainedUsd:
@@ -170,5 +202,5 @@ export function formatReconcile(reconcile: ProviderReconcile): string {
     reconcile.walletUsd > 0
       ? ` (${((reconcile.unexplainedUsd / reconcile.walletUsd) * 100).toFixed(1)}% of wallet)`
       : "";
-  return `Reconcile ${reconcile.label}: wallet $${reconcile.walletUsd.toFixed(2)} = ledger $${reconcile.ledgerCostUsd.toFixed(2)} + absorbed $${reconcile.absorbedCostUsd.toFixed(2)} + unexplained $${reconcile.unexplainedUsd.toFixed(2)}${share}`;
+  return `Reconcile ${reconcile.label} (${reconcile.walletHours} wallet hours): wallet $${reconcile.walletUsd.toFixed(2)} = ledger $${reconcile.ledgerCostUsd.toFixed(2)} + absorbed $${reconcile.absorbedCostUsd.toFixed(2)} + unexplained $${reconcile.unexplainedUsd.toFixed(2)}${share}`;
 }

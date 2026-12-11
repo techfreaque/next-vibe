@@ -3,13 +3,14 @@
  * UTC day, the ledger rows and the absorbed generation attempts of the same
  * day, evaluates them (logic.ts) and mails hi@ with thea@ in copy when a
  * provider or model is below 30% net. Every provider gets a reconcile line
- * (wallet = ledger + absorbed + unexplained). Read-only on finance, ledger
- * and attempt data; three aggregate queries per run.
+ * (wallet = ledger + absorbed + unexplained) over the ledger hours its wallet
+ * buckets with spend evidence cover. Read-only on finance, ledger and
+ * attempt data; three aggregate queries per run, grouped by UTC hour.
  */
 
 import "server-only";
 
-import { and, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, gt, gte, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -54,6 +55,7 @@ import {
   type ModelWindowTotals,
   type ProviderWindowTotals,
   reconcileProvider,
+  walletCoveredHours,
 } from "./logic";
 
 const OPS_CC = "thea@unbottled.ai";
@@ -77,6 +79,8 @@ function walletCashFactor(apiProviders: readonly string[]): number {
 }
 
 interface LedgerGroup {
+  /** UTC hour of the rows, e.g. "2026-12-08T13" (utcHourKey). */
+  hour: string;
   apiProvider: string;
   modelId: string | null;
   credits: number;
@@ -90,6 +94,8 @@ function modelKey(apiProvider: string, modelId: string): string {
 }
 
 interface AbsorbedGroup {
+  /** UTC hour the attempts started, e.g. "2026-12-08T13". */
+  hour: string;
   apiProvider: string;
   modelId: string | null;
   absorbedUsd: number;
@@ -111,28 +117,21 @@ export class FinanceMarginGuardRepository {
     };
   }
 
-  /** Absorbed attempt cost per provider and model in [from, to). */
+  /** Absorbed attempt cost per UTC hour, provider and model in [from, to). */
   private static async absorbedGroups(
     from: Date,
     to: Date,
   ): Promise<AbsorbedGroup[]> {
-    const byModel = new Map<string, AbsorbedGroup>();
-    for (const row of await absorbedCostGroups({ from, to })) {
-      if (row.attempts === 0) {
-        continue;
-      }
-      const key = modelKey(row.apiProvider, row.modelId ?? "");
-      const group = byModel.get(key) ?? {
+    const rows = await absorbedCostGroups({ from, to, bucket: "hour" });
+    return rows
+      .filter((row) => row.attempts > 0)
+      .map((row) => ({
+        hour: row.day,
         apiProvider: row.apiProvider,
         modelId: row.modelId,
-        absorbedUsd: 0,
-        attempts: 0,
-      };
-      group.absorbedUsd += row.absorbedUsd;
-      group.attempts += row.attempts;
-      byModel.set(key, group);
-    }
-    return [...byModel.values()];
+        absorbedUsd: row.absorbedUsd,
+        attempts: row.attempts,
+      }));
   }
 
   private static async ledgerGroups(
@@ -143,8 +142,10 @@ export class FinanceMarginGuardRepository {
     const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
     const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
     const listedUsdPerCredit = listedCreditsToProviderCostUsd(1);
+    const hour = sql<string>`to_char(date_trunc('hour', ${creditTransactions.createdAt}), 'YYYY-MM-DD"T"HH24')`;
     const rows = await db
       .select({
+        hour,
         apiProvider,
         modelId: creditTransactions.modelId,
         credits: sql<string>`sum(-${creditTransactions.amount})`,
@@ -166,8 +167,9 @@ export class FinanceMarginGuardRepository {
           sql`${apiProvider} is not null`,
         ),
       )
-      .groupBy(apiProvider, creditTransactions.modelId);
+      .groupBy(hour, apiProvider, creditTransactions.modelId);
     return rows.map((row) => ({
+      hour: row.hour,
       apiProvider: row.apiProvider,
       modelId: row.modelId,
       credits: Number(row.credits),
@@ -232,15 +234,23 @@ export class FinanceMarginGuardRepository {
     return [...models.values()];
   }
 
+  /**
+   * Wallet debits per provider over the buckets with spend evidence, and the
+   * ledger hours those buckets cover (top-up hours carry a ledger estimate,
+   * not a debit, and are left out on both sides).
+   */
   private static async walletTotals(
     from: Date,
     to: Date,
-  ): Promise<Map<string, { usd: number; hours: number }>> {
+  ): Promise<
+    Map<string, { usd: number; hours: number; coveredHours: Set<string> }>
+  > {
     const rows = await db
       .select({
         provider: financeProviderSnapshots.provider,
-        usd: sql<number>`coalesce(sum(${financeProviderSnapshots.spendUsd}), 0)`,
-        hours: sql<string>`count(${financeProviderSnapshots.spendUsd})`,
+        bucketAt: financeProviderSnapshots.bucketAt,
+        elapsedHours: financeProviderSnapshots.elapsedHours,
+        usd: financeProviderSnapshots.spendUsd,
       })
       .from(financeProviderSnapshots)
       .where(
@@ -251,13 +261,33 @@ export class FinanceMarginGuardRepository {
             "counter",
             "balance-delta",
           ]),
+          isNotNull(financeProviderSnapshots.spendUsd),
         ),
-      )
-      .groupBy(financeProviderSnapshots.provider);
+      );
+    const byProvider = new Map<
+      string,
+      {
+        usd: number;
+        buckets: { bucketAt: Date; elapsedHours: number | null }[];
+      }
+    >();
+    for (const row of rows) {
+      const entry = byProvider.get(row.provider) ?? { usd: 0, buckets: [] };
+      entry.usd += row.usd ?? 0;
+      entry.buckets.push({
+        bucketAt: row.bucketAt,
+        elapsedHours: row.elapsedHours,
+      });
+      byProvider.set(row.provider, entry);
+    }
     return new Map(
-      rows.map((row) => [
-        row.provider,
-        { usd: Number(row.usd), hours: Number(row.hours) },
+      [...byProvider].map(([provider, entry]) => [
+        provider,
+        {
+          usd: entry.usd,
+          hours: entry.buckets.length,
+          coveredHours: walletCoveredHours(entry.buckets),
+        },
       ]),
     );
   }
@@ -282,8 +312,10 @@ export class FinanceMarginGuardRepository {
         if (adapter.spendBasis !== "provider-api" || !wallet) {
           continue;
         }
-        const rows = ledger.filter((row) =>
-          adapter.apiProviders.includes(row.apiProvider),
+        const rows = ledger.filter(
+          (row) =>
+            adapter.apiProviders.includes(row.apiProvider) &&
+            wallet.coveredHours.has(row.hour),
         );
         providers.push({
           label: adapter.label,
@@ -292,7 +324,11 @@ export class FinanceMarginGuardRepository {
           walletCashFactor: walletCashFactor(adapter.apiProviders),
           ledgerCostUsd: rows.reduce((sum, row) => sum + row.costUsd, 0),
           absorbedCostUsd: absorbed
-            .filter((row) => adapter.apiProviders.includes(row.apiProvider))
+            .filter(
+              (row) =>
+                adapter.apiProviders.includes(row.apiProvider) &&
+                wallet.coveredHours.has(row.hour),
+            )
             .reduce((sum, row) => sum + row.absorbedUsd, 0),
           credits: rows.reduce((sum, row) => sum + row.credits, 0),
         });
@@ -329,7 +365,7 @@ export class FinanceMarginGuardRepository {
               ...reconcile,
               ...absorbedLines,
               "",
-              "Provider lines set the wallet debits of the whole UTC day against the net cash of the credits charged in it; model lines set each job's recorded provider cost plus the model's absorbed attempts against its credits. Absorbed = attempts the provider billed that no ledger row charged (stops before the first chunk, guard resends, failed jobs, uncharged embeddings).",
+              "Provider lines set the wallet debits of the UTC day against the net cash of the credits charged in the hours those debits cover (top-up hours have no debit to compare and stay out of both sides); model lines set each job's recorded provider cost plus the model's absorbed attempts against its credits. Absorbed = attempts the provider billed that no ledger row charged (stops before the first chunk, guard resends, failed jobs, uncharged embeddings).",
               "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
             ].join("\n"),
           },

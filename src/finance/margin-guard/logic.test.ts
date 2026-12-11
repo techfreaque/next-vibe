@@ -8,6 +8,7 @@ import {
   formatReconcile,
   netMargin,
   reconcileProvider,
+  walletCoveredHours,
 } from "./logic";
 
 const provider = {
@@ -149,7 +150,25 @@ describe("margin guard evaluation", () => {
     });
     expect(reconcile.unexplainedUsd).toBeCloseTo(0.35, 6);
     expect(formatReconcile(reconcile)).toBe(
-      "Reconcile OpenRouter: wallet $41.20 = ledger $38.90 + absorbed $1.95 + unexplained $0.35 (0.8% of wallet)",
+      "Reconcile OpenRouter (24 wallet hours): wallet $41.20 = ledger $38.90 + absorbed $1.95 + unexplained $0.35 (0.8% of wallet)",
     );
+  });
+
+  it("covers only the ledger hours of wallet buckets with spend evidence", () => {
+    // NanoGPT 2026-12-08: 21 balance-delta hours ($6.69) and 3 top-up hours
+    // whose spend was estimated from the ledger. Counting the whole day's
+    // ledger ($29.69) against the 21 hours read as -$23 unexplained.
+    const hours = walletCoveredHours([
+      { bucketAt: new Date("2026-12-08T01:00:00.000Z"), elapsedHours: 1.02 },
+      // Bucket after a missed snapshot: holds two ledger hours.
+      { bucketAt: new Date("2026-12-08T04:00:00.000Z"), elapsedHours: 1.98 },
+      { bucketAt: new Date("2026-12-08T05:00:00.000Z"), elapsedHours: null },
+    ]);
+    expect([...hours].toSorted()).toEqual([
+      "2026-12-08T00",
+      "2026-12-08T02",
+      "2026-12-08T03",
+      "2026-12-08T04",
+    ]);
   });
 });
