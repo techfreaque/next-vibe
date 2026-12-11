@@ -176,9 +176,8 @@ export async function syncVendorFromPartner(
       ...(partner.defaultCurrency
         ? { defaultCurrency: partner.defaultCurrency }
         : {}),
-      ...(partner.vendorPaymentTermsDays !== null
-        ? { defaultPaymentTermsDays: partner.vendorPaymentTermsDays }
-        : {}),
+      // Cleared on the partner = cleared on the vendor.
+      defaultPaymentTermsDays: partner.vendorPaymentTermsDays,
       isActive: partner.isActive,
       updatedAt: new Date(),
     })

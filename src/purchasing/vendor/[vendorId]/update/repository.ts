@@ -20,6 +20,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import {
+  normalizeVat,
+  validatePartnerIdentifiers,
+} from "@/contacts/partner/shared";
 import { taxRates } from "@/tax/db";
 
 import { purchasingVendors } from "../../../db";
@@ -71,6 +75,13 @@ export class VendorUpdateRepository {
         });
       }
 
+      const vatNumber =
+        data.vatNumber === undefined ? undefined : normalizeVat(data.vatNumber);
+      const identifiers = validatePartnerIdentifiers({ vatNumber }, locale);
+      if (!identifiers.success) {
+        return identifiers;
+      }
+
       if (data.defaultTaxRateId) {
         const [rate] = await db
           .select({ id: taxRates.id })
@@ -99,9 +110,7 @@ export class VendorUpdateRepository {
             ...(data.email !== undefined ? { email: data.email } : {}),
             ...(data.phone !== undefined ? { phone: data.phone } : {}),
             ...(data.website !== undefined ? { website: data.website } : {}),
-            ...(data.vatNumber !== undefined
-              ? { vatNumber: data.vatNumber }
-              : {}),
+            ...(vatNumber !== undefined ? { vatNumber } : {}),
             ...(data.taxId !== undefined ? { taxId: data.taxId } : {}),
             ...(data.addressLine1 !== undefined
               ? { addressLine1: data.addressLine1 }

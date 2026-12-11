@@ -183,8 +183,18 @@ export async function validateParent(
       ),
     )
     .limit(1);
+  // One level only: a partner with own contacts or addresses cannot
+  // move under a parent.
+  const [child] = selfId
+    ? await reader
+        .select({ id: contactPartners.id })
+        .from(contactPartners)
+        .where(eq(contactPartners.parentId, selfId))
+        .limit(1)
+    : [];
   if (
     !parent ||
+    child ||
     parent.id === selfId ||
     parent.kind !== PartnerKind.COMPANY ||
     parent.parentId !== null

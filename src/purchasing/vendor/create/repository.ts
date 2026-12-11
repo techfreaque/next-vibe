@@ -21,6 +21,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import {
+  normalizeVat,
+  validatePartnerIdentifiers,
+} from "@/contacts/partner/shared";
 import { taxRates } from "@/tax/db";
 
 import { purchasingVendors } from "../../db";
@@ -79,6 +83,14 @@ export class VendorCreateRepository {
         });
       }
 
+      // Same VAT ID rules and spelling as the address book, so the
+      // supplier is matched to an existing partner instead of duplicated.
+      const vatNumber = normalizeVat(data.vatNumber ?? source?.vatNumber);
+      const identifiers = validatePartnerIdentifiers({ vatNumber }, locale);
+      if (!identifiers.success) {
+        return identifiers;
+      }
+
       if (data.defaultTaxRateId) {
         const [rate] = await db
           .select({ id: taxRates.id })
@@ -109,7 +121,7 @@ export class VendorCreateRepository {
             email: data.email ?? source?.email ?? null,
             phone: data.phone ?? source?.phone ?? null,
             website: data.website ?? source?.website ?? null,
-            vatNumber: data.vatNumber ?? source?.vatNumber ?? null,
+            vatNumber,
             taxId: data.taxId ?? source?.taxId ?? null,
             addressLine1: data.addressLine1 ?? source?.addressLine1 ?? null,
             addressLine2: data.addressLine2 ?? source?.addressLine2 ?? null,

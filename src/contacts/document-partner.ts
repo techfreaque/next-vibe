@@ -51,6 +51,8 @@ export async function resolveDocumentCustomer(
       and(
         eq(contactPartners.id, partnerId),
         eq(contactPartners.companyId, companyId),
+        // Archived partners take no new quotes or invoices.
+        eq(contactPartners.isActive, true),
       ),
     )
     .limit(1);
