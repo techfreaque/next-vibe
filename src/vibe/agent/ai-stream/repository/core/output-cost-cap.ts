@@ -46,6 +46,28 @@ export const MIN_AFFORDABLE_REASONING_OUTPUT_TOKENS = 2048;
  */
 export const MIN_AFFORDABLE_IMAGE_OUTPUT_TOKENS = 1536;
 
+/**
+ * Streamed characters per output token when checking a capped step against
+ * its cap. Text and reasoning run ~4; code, JSON and non-Latin scripts fewer,
+ * so the estimate errs low and never stops a host that honors max_tokens
+ * much before the host's own cut.
+ */
+export const STREAMED_CHARS_PER_OUTPUT_TOKEN = 4;
+
+/**
+ * Whether a step's streamed output (text + reasoning + tool input) is past
+ * the max_tokens it was sent with. Some hosts do not count reasoning against
+ * max_tokens: GLM 5.3 Uncensored on OpenUncensored (host heabsy) wrote 6,818
+ * output tokens, 6,596 of them reasoning, under a 5,682-token wallet cap, and
+ * the wallet paid 4.8 of the 5.5 credits it cost (prod 2026-12-11 13:37 UTC).
+ */
+export function streamedOutputExceedsCap(
+  streamedChars: number,
+  maxOutputTokens: number,
+): boolean {
+  return streamedChars / STREAMED_CHARS_PER_OUTPUT_TOKEN > maxOutputTokens;
+}
+
 /** Smallest output worth starting a step with on this model. */
 export function minAffordableOutputTokens(model: ChatModelOption): number {
   const base = model.utilities.includes(ModelUtility.REASONING)

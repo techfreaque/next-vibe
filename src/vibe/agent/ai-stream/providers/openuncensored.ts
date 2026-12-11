@@ -53,7 +53,7 @@ import {
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
-import { AbortReason } from "../repository/core/constants";
+import { AbortReason, isGuardStop } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
@@ -556,7 +556,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&
         abortReason !== AbortReason.SUPERSEDED &&
-        abortReason !== AbortReason.REPETITION_LOOP &&
+        !isGuardStop(abortReason) &&
         !disconnected
           ? this.logger.warn.bind(this.logger)
           : this.logger.info.bind(this.logger);
@@ -661,9 +661,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (endedBy === "body" && attempt.sawSseDone === false) ||
         (endedBy === "body-error" &&
           attempt.transportFailure?.signalAborted === false));
-    // The repetition-loop guard stopped the request (a deliberate stop like
-    // the user's, see StreamLoop.cutAnswerRepetitionLoop).
-    const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
+    // The repetition-loop or output-budget guard stopped the request (a
+    // deliberate stop like the user's, see StreamLoop.cutAnswerRepetitionLoop).
+    const loopStopped = isGuardStop(abortReason);
     // A new run in the same thread replaced this one (the user sent again
     // while it streamed): a deliberate stop like the user's own cancel.
     const replaced = abortReason === AbortReason.SUPERSEDED;

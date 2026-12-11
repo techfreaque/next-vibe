@@ -97,7 +97,11 @@ import {
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
-import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
+import {
+  computeOutputCap,
+  type OutputCap,
+  streamedOutputExceedsCap,
+} from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import {
   claimResultToolCallId,
@@ -271,6 +275,8 @@ export class StreamLoop implements StreamLoopState {
   private stepAnswerLoopCut = false;
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
+  /** Output characters (text, reasoning, tool input) of the step in flight. */
+  private stepOutputChars = 0;
 
   /** Messages of the most recent model request (initial, then each
    *  prepareStep result) - sized in the log on a context-length overflow. */
@@ -1018,6 +1024,7 @@ export class StreamLoop implements StreamLoopState {
     // Record the time the request is sent to the model - used for true TTFT calculation
     ctx.requestStartTime = Date.now();
     ctx.stepPricingStartedAt = ctx.requestStartTime;
+    this.stepOutputChars = 0;
     ctx.activeProviderRequestId = null;
 
     // Some models (e.g. gpt-5-image via OpenRouter) reject the temperature
@@ -1293,6 +1300,7 @@ export class StreamLoop implements StreamLoopState {
             },
             prepareStep: (): PreparedStep => {
               ctx.stepPricingStartedAt = Date.now();
+              this.stepOutputChars = 0;
               ctx.activeProviderRequestId = null;
               ctx.creditBudgetOutputTokens =
                 nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
@@ -1471,9 +1479,11 @@ export class StreamLoop implements StreamLoopState {
         part.type === "text-delta" ? "text" : "reasoning",
         part.text.length,
       );
+      this.noteStepOutput(part.text.length);
     } else if (part.type === "tool-input-delta") {
       this.creditHolds.noteOutput(part.delta.length);
       this.p.timing?.recordOutputChars("toolInput", part.delta.length);
+      this.noteStepOutput(part.delta.length);
     } else if (
       part.type === "tool-call" &&
       !Object.hasOwn(this.p.tools ?? {}, part.toolName)
@@ -2116,6 +2126,8 @@ export class StreamLoop implements StreamLoopState {
    */
   private onProviderRetry(rule: string): void {
     const { ctx, logger } = this.p;
+    // The retry's output replaces the dropped attempt's.
+    this.stepOutputChars = 0;
     // Discard a half-parsed inline <think> of the dropped attempt.
     ctx.inlineThink.flush();
     const messageId = ctx.currentAssistantMessageId;
@@ -2145,6 +2157,43 @@ export class StreamLoop implements StreamLoopState {
         messageId,
         keptChars: ctx.currentAssistantContent.length,
       },
+    );
+  }
+
+  /**
+   * Stop a wallet-capped step whose host keeps writing past max_tokens (see
+   * streamedOutputExceedsCap). Every token past the cap is billed to a
+   * wallet that cannot pay it. The abort takes the user-stop path
+   * (AbortErrorHandler): the answer so far is saved, the cut step bills what
+   * streamed, and the thread shows the output-limit notice.
+   */
+  private noteStepOutput(chars: number): void {
+    this.stepOutputChars += chars;
+    const { ctx, logger, modelConfig, streamAbortController } = this.p;
+    const cap = ctx.creditBudgetOutputTokens;
+    if (
+      !ctx.creditBudgetCapped ||
+      cap === null ||
+      streamAbortController.signal.aborted ||
+      !streamedOutputExceedsCap(this.stepOutputChars, cap)
+    ) {
+      return;
+    }
+    logger.info(
+      "[AI Stream] Host wrote past the wallet output cap - step stopped",
+      {
+        model: modelConfig.id,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        upstreamProvider: ctx.upstreamProvider ?? null,
+        threadId: this.p.threadId,
+        maxOutputTokens: cap,
+        streamedChars: this.stepOutputChars,
+        providerRequestId: ctx.activeProviderRequestId,
+      },
+    );
+    streamAbortController.abort(
+      new StreamAbortError(AbortReason.OUTPUT_BUDGET),
     );
   }
 

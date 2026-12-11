@@ -38,6 +38,15 @@ describe("abortInterruptionMessage", () => {
     ).toBe(t("info.repetitionLoop"));
   });
 
+  it("an output-budget stop shows the output-limit notice", () => {
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.OUTPUT_BUDGET),
+        t,
+      ),
+    ).toBe(t("info.turnOutputLimit"));
+  });
+
   it("billing, budget and watchdog stops keep their own text", () => {
     expect(
       abortInterruptionMessage(
