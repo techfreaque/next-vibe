@@ -30,7 +30,6 @@ export function emitError(
   w.deps.wsEmit("error", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
-      audioMessageId: null,
       messages: [
         {
           id: crypto.randomUUID(),
