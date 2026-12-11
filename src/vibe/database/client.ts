@@ -8,6 +8,7 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join, resolve as resolvePath } from "node:path";
+import { setInterval } from "node:timers";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 

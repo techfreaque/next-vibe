@@ -35,6 +35,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { setInterval } from "node:timers";
 
 import { z } from "zod";
 
