@@ -88,6 +88,11 @@ import {
   describeNetworkEvents,
   trackNetworkEvents,
 } from "./network-events";
+import {
+  holdLostReadReport,
+  lostReadKey,
+  settleLostRead,
+} from "./lost-read-report";
 import { markNetworkReachable } from "./network-reachable";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
@@ -975,6 +980,7 @@ function reportApiFailure(
   durationMs: number,
   onTransportFailureReported: ((requestId: string) => void) | undefined,
   refetchesOnReconnect = false,
+  readKey: string | null = null,
 ): void {
   const endpointPath = endpoint.path.join("/");
   if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
@@ -1194,6 +1200,41 @@ function reportApiFailure(
     logger.info(OperationalOutcome.HTTP_READ_LOST_OFFLINE, context);
     return;
   }
+  // A query read lost before any HTTP response is read again by its hook
+  // (reconnect, mount, next HTTP answer): report it once that read settled
+  // (lost-read-report.ts). Recovered = counted; failed or page hidden first =
+  // the error row below, with how the loss ended.
+  const lostThrown = diag.thrown;
+  if (
+    readKey !== null &&
+    endpoint.method === Methods.GET &&
+    noHttpResponse &&
+    lostThrown !== undefined &&
+    !isAbort &&
+    isBrowserNetworkLossMessage(lostThrown.message) &&
+    holdLostReadReport(readKey, (settlement) => {
+      const settled = {
+        ...context,
+        lostReadAttempts: settlement.lostAttempts,
+        lostReadSettledBy: settlement.recovered
+          ? "read-succeeded"
+          : settlement.reason,
+        lostReadSettlingRequestId: settlement.requestId,
+      };
+      if (settlement.recovered) {
+        logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
+        return;
+      }
+      logger.error(
+        `Endpoint transport failed: ${endpoint.method} request`,
+        lostThrown,
+        settled,
+      );
+      onTransportFailureReported?.(diag.requestId);
+    })
+  ) {
+    return;
+  }
   if (isServerSide) {
     // A request the network lost (before headers or mid-body, browser network
     // error) is one failure class whichever endpoint it was for: a reconnect
@@ -1267,6 +1308,16 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     signal?: AbortSignal;
   } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
+  // Identity of this query read, to hold a lost read's report until the
+  // hook's next read of it settles (lost-read-report.ts).
+  const readKey =
+    refetchesOnReconnect && endpoint.method === Methods.GET
+      ? lostReadKey(
+          `${endpoint.path.join("/")}/${endpoint.method}`,
+          requestData,
+          pathParams,
+        )
+      : null;
   const reportFailure = (
     result: ErrorResponseType,
     diag: CallDiagnostics,
@@ -1282,6 +1333,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         durationMs,
         onTransportFailureReported,
         refetchesOnReconnect,
+        readKey,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one.
@@ -1377,6 +1429,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     );
     if (result.success) {
       reportPrevious(true);
+      if (readKey !== null) {
+        settleLostRead(readKey, { recovered: true, requestId });
+      }
       if (diag.admissionRejections?.length) {
         logger.info(OperationalOutcome.HTTP_ADMISSION_RETRY, {
           endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
@@ -1696,13 +1751,18 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     }
     reportPrevious(false);
     reportFailure(result, diag, durationMs);
+    const lostBeforeResponse =
+      interruptedResponse &&
+      diag.phase === "fetch" &&
+      (diag.status ?? null) === null;
+    // Lost again: the held report keeps waiting (its streak grew). Any other
+    // failure ends the wait and reports the held loss.
+    if (readKey !== null && !lostBeforeResponse) {
+      settleLostRead(readKey, { recovered: false, requestId });
+    }
     // The network lost it before any response: mark it so a query hook
     // refetches on reconnect instead of keeping the failure for staleTime.
-    return interruptedResponse &&
-      diag.phase === "fetch" &&
-      (diag.status ?? null) === null
-      ? { ...result, noHttpResponse: true }
-      : result;
+    return lostBeforeResponse ? { ...result, noHttpResponse: true } : result;
   }
 }
 

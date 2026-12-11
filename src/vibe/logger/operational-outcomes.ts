@@ -237,6 +237,10 @@ export const OperationalOutcome = {
   HTTP_RETRY: "Endpoint request completed on retry",
   HTTP_READ_ABORTED_ON_PAGEHIDE: "Endpoint read aborted during page unload",
   HTTP_READ_LOST_OFFLINE: "Endpoint read lost offline, refetched on reconnect",
+  // A read the network lost before any HTTP response whose next read of the
+  // same query succeeded before the page hid (lost-read-report.ts).
+  HTTP_READ_RECOVERED_AFTER_LOSS:
+    "Endpoint read lost before any response, recovered by the next read",
   HTTP_WRITE_ADMITTED_RESPONSE_LOST:
     "Endpoint write stored by the server, browser lost the response",
   HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD:
@@ -376,6 +380,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_RETRY,
   OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
   OperationalOutcome.HTTP_READ_LOST_OFFLINE,
+  OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,

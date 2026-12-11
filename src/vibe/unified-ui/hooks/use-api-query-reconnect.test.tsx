@@ -22,17 +22,19 @@ import { isOfflineReadLoss } from "./call-api";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 let browserOnline = true;
+let visibility: "visible" | "hidden" = "visible";
 let networkUp = true;
 let failWithServerError = false;
 const originalFetch = globalThis.fetch;
 const fetchedUrls: string[] = [];
 const infoRows: string[] = [];
 const errorRows: string[] = [];
+const errorSettledBy: Array<string | null> = [];
 
 beforeAll(() => {
   Object.defineProperty(dom.window.document, "visibilityState", {
     configurable: true,
-    get: () => "visible",
+    get: () => visibility,
   });
   Object.defineProperty(dom.window.navigator, "onLine", {
     configurable: true,
@@ -105,8 +107,20 @@ const logger: EndpointLogger = {
   },
   warn: () => undefined,
   vibe: () => undefined,
-  error: (message: string) => {
+  error: (message: string, _error, ...metadata) => {
     errorRows.push(message);
+    for (const m of metadata) {
+      if (
+        m !== null &&
+        typeof m === "object" &&
+        !Array.isArray(m) &&
+        !(m instanceof Date) &&
+        !(m instanceof Error) &&
+        "lostReadSettledBy" in m
+      ) {
+        errorSettledBy.push(String(m["lostReadSettledBy"]));
+      }
+    }
   },
 };
 
@@ -231,6 +245,8 @@ describe("useApiQuery read lost offline", () => {
     }
 
     fetchedUrls.length = 0;
+    infoRows.length = 0;
+    errorRows.length = 0;
     browserOnline = false;
     networkUp = false;
     const root = createRoot(dom.window.document.createElement("div"));
@@ -294,7 +310,134 @@ describe("useApiQuery read lost offline", () => {
       expect(woke).toBe(true);
       expect(fetchedUrls.length).toBeGreaterThanOrEqual(afterReconnect + 2);
       expect(latestSuccess).toBe(true);
+      // The loss the page recovered is counted, not an error row.
+      expect(errorRows).toEqual([]);
+      expect(infoRows).toContain(
+        OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+      );
     } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      queryClient.clear();
+    }
+  });
+
+  it("reports a lost read the page did not recover before it hid", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryClientProvider } = await import("@tanstack/react-query");
+    const { useApiQuery } = await import("./use-api-query");
+    const { queryClient } = await import("./store");
+    const { default: creditsDefinition } = await import(
+      "../../../credits/definition"
+    );
+
+    function Balance(): JSX.Element | null {
+      useApiQuery({
+        endpoint: creditsDefinition.GET,
+        logger,
+        user,
+        options: { queryKey: "lost-then-hidden" },
+      });
+      return null;
+    }
+
+    fetchedUrls.length = 0;
+    infoRows.length = 0;
+    errorRows.length = 0;
+    errorSettledBy.length = 0;
+    // Online by the browser's account, but the link is dead (no response).
+    browserOnline = true;
+    networkUp = false;
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Balance />
+          </QueryClientProvider>,
+        );
+      });
+      for (let i = 0; i < 100 && queryClient.isFetching() > 0; i++) {
+        await settle();
+      }
+      // Held: the hook reads it again once the network answers.
+      expect(errorRows).toEqual([]);
+
+      visibility = "hidden";
+      dom.window.document.dispatchEvent(
+        new dom.window.Event("visibilitychange"),
+      );
+      expect(errorRows).toEqual(["Endpoint transport failed: GET request"]);
+      expect(errorSettledBy).toEqual(["page-hidden"]);
+      expect(infoRows).not.toContain(
+        OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS,
+      );
+    } finally {
+      visibility = "visible";
+      networkUp = true;
+      await act(async () => {
+        root.unmount();
+      });
+      queryClient.clear();
+    }
+  });
+
+  it("reports a held lost read when its next read fails with an answer", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { QueryClientProvider } = await import("@tanstack/react-query");
+    const { useApiQuery } = await import("./use-api-query");
+    const { queryClient } = await import("./store");
+    const { default: creditsDefinition } = await import(
+      "../../../credits/definition"
+    );
+
+    let refetch: (() => Promise<void>) | undefined;
+    function Balance(): JSX.Element | null {
+      const query = useApiQuery({
+        endpoint: creditsDefinition.GET,
+        logger,
+        user,
+        options: { queryKey: "lost-then-500" },
+      });
+      refetch = async (): Promise<void> => {
+        await query.refetch();
+      };
+      return null;
+    }
+
+    fetchedUrls.length = 0;
+    infoRows.length = 0;
+    errorRows.length = 0;
+    errorSettledBy.length = 0;
+    browserOnline = true;
+    networkUp = false;
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Balance />
+          </QueryClientProvider>,
+        );
+      });
+      for (let i = 0; i < 100 && queryClient.isFetching() > 0; i++) {
+        await settle();
+      }
+      expect(errorRows).toEqual([]);
+
+      networkUp = true;
+      failWithServerError = true;
+      await act(async () => {
+        await refetch?.();
+      });
+      await settle();
+      expect(errorSettledBy).toEqual(["failed"]);
+      expect(errorRows).toContain("Endpoint transport failed: GET request");
+    } finally {
+      failWithServerError = false;
       await act(async () => {
         root.unmount();
       });
