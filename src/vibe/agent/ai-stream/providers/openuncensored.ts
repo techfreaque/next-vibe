@@ -452,10 +452,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const { headers, usage, status, requestId, costUsd, endedBy, abortReason } =
       attempt;
     const { routingQuote } = attempt;
+    // The caller's connection closed and our request signal cancelled the
+    // attempt. "settlement" with no status: the turn settled while the fetch
+    // still waited for headers, before its rejection landed (prod vtRoAh
+    // 12-10/12-11, v1 callers that disconnected mid-wait).
     const disconnected =
       abortReason === AbortReason.CLIENT_DISCONNECTED &&
       attempt.cancelSource === "request-signal" &&
-      (attempt.readErrorName === "AbortError" || endedBy === "cancelled");
+      (attempt.readErrorName === "AbortError" ||
+        endedBy === "cancelled" ||
+        (endedBy === "settlement" && status === null));
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const headerHost = readResponseHost(headers);
     const host = servingHost(headerHost, attempt.reportedHost);

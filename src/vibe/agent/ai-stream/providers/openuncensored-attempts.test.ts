@@ -655,6 +655,65 @@ describe("OpenUncensored attempt settlement", () => {
     );
   });
 
+  it("counts a request its disconnected caller left before headers at settlement", async () => {
+    // Prod vtRoAh 12-10/12-11: a v1 caller disconnected while the request
+    // waited for headers; the turn settled before the fetch rejected, so the
+    // attempt ended by "settlement" and was reported as unexplained.
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    const abort = new AbortController();
+    let requested = (): void => undefined;
+    const sent = new Promise<void>((resolve) => {
+      requested = resolve;
+    });
+    const model = createOpenUncensored(
+      { ...logger, warn, info },
+      Object.assign(
+        (input: RequestInfo | URL): Promise<Response> => {
+          if (String(input).includes("/models/")) {
+            return Promise.resolve(catalog());
+          }
+          requested();
+          return new Promise<Response>(() => undefined);
+        },
+        { preconnect: fetch.preconnect },
+      ),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    void model
+      .doStream({
+        prompt: [{ role: "user", content: [{ type: "text", text: prompt }] }],
+        abortSignal: abort.signal,
+      })
+      .catch(() => undefined);
+    await sent;
+    abort.abort(
+      new StreamAbortError(
+        AbortReason.CLIENT_DISCONNECTED,
+        undefined,
+        "request-signal",
+      ),
+    );
+    const charge = await takeOpenUncensoredCharge(model, "v1");
+    expect(charge?.credits).toBe(0);
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      { endedBy: "settlement", billingBasis: "no-charge-evidence" },
+    ]);
+    expect(info).toHaveBeenCalledWith(
+      "[OpenUncensored] Disconnected chat attempt has no charge evidence",
+      expect.objectContaining({
+        status: null,
+        abortReason: AbortReason.CLIENT_DISCONNECTED,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[OpenUncensored] Chat attempt has no charge evidence",
+      expect.anything(),
+    );
+  });
+
   it("uses the invoice as sent even on the route with a settlement multiplier", async () => {
     const model = createOpenUncensored(
       logger,
