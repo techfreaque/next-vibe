@@ -340,13 +340,11 @@ export async function issueSignupChallenge(
         "signup-challenge-cooldown",
         rateLimitEvidence,
       );
-      if (
-        browserResendInCooldown ||
-        repeatSignupLimited ||
-        scriptedOutcome !== null
-      ) {
-        markHttpRefusalReported(refusal);
-      }
+      // Every branch above logged this refusal with its limits; without the
+      // mark the HTTP layer logged the same request again as "API Error:
+      // request refused [validation_error / 400]" (prod BVR6c7E_ + k__nGBtE
+      // 2026-12-11 06:33: one requestId, two rows).
+      markHttpRefusalReported(refusal);
       return refusal;
     }
     const fields = {
@@ -661,7 +659,7 @@ export async function consumeSignupChallenge(
         ...challengeEvidence,
       });
     }
-    return withHttpFailureSource(
+    const refusal = withHttpFailureSource(
       logger,
       fail({
         message:
@@ -678,6 +676,14 @@ export async function consumeSignupChallenge(
         : `signup-challenge-${reason}`,
       challengeEvidence,
     );
+    if (!isHandledCodeMismatch) {
+      // The warning above is the record; without the mark the HTTP layer
+      // logged the same request again as "API Error: request refused
+      // [invalid_token_error / 401]" (prod gpHKGrjL + tLQ-szkw, a3W5Xjef +
+      // 8I2gtMRe, cS4ltMmw + ZkEfkI59: one requestId, two rows).
+      markHttpRefusalReported(refusal);
+    }
+    return refusal;
   };
   const match = proof.token
     ? eq(pendingSignups.tokenHash, digest(proof.token))

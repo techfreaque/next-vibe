@@ -236,7 +236,8 @@ it("answers a confirmed link replayed from another browser with already confirme
   expect(unknown.success).toBe(false);
   if (!unknown.success) {
     expect(unknown.message).toBe(t("confirmation.invalid"));
-    expect(hasReportedHttpRefusal(unknown)).toBe(false);
+    // The warning is the record; the HTTP layer adds no second row.
+    expect(hasReportedHttpRefusal(unknown)).toBe(true);
   }
   expect(warn).toHaveBeenCalledTimes(1);
 });
@@ -570,7 +571,7 @@ it("counts a browser resend inside the cooldown after an accepted mail", async (
   );
   expect(failedMail.success).toBe(false);
   expect(!failedMail.success && hasReportedHttpRefusal(failedMail)).toBe(
-    false,
+    true,
   );
   expect(undeliveredWarn).toHaveBeenCalledWith(
     "Signup confirmation send rate limited",
@@ -657,7 +658,7 @@ it("counts an hourly refusal of another account after this browser confirmed one
 
   // No confirmed account: shared network, blocked mail or a script. Warn.
   const first = await refuse(false);
-  expect(first).toEqual({ reported: false, counted: false, warned: true });
+  expect(first).toEqual({ reported: true, counted: false, warned: true });
 });
 
 it("counts a scripted signup refused by the hourly budget and keeps the browser warning", async () => {
@@ -732,7 +733,7 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
       "sec-fetch-mode": "cors",
       "sec-fetch-dest": "empty",
     }),
-  ).toEqual({ reported: false, counted: false, warned: true });
+  ).toEqual({ reported: true, counted: false, warned: true });
 });
 
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {
@@ -1063,7 +1064,7 @@ it("offers sign-in when the signup form submits a code for a consumed challenge"
       errorType: ErrorResponseTypes.INVALID_TOKEN_ERROR,
       message: t("confirmation.invalid"),
     });
-    expect(!result.success && hasReportedHttpRefusal(result)).toBe(false);
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
   }
   expect(info).toHaveBeenCalledTimes(1);
   expect(warn).toHaveBeenCalledTimes(3);

@@ -32,6 +32,10 @@ import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "next-vibe/logger/page-build-header";
+import {
   hasReportedHttpRefusal,
   httpFailureSource,
   markHttpRefusalReported,
@@ -80,7 +84,7 @@ import {
  * Signup repository
  */
 export class SignupRepository {
-  private static parseSignupFormRequest(
+  static parseSignupFormRequest(
     platform: Platform,
     request: NextRequest | undefined,
     method: "POST" | "PATCH",
@@ -99,9 +103,19 @@ export class SignupRepository {
     const signupPage =
       sameOrigin &&
       /^\/[a-z]{2}(?:-[a-zA-Z]+)?\/user\/signup\/?$/.test(referrer.pathname);
+    // Safari's tracking protection trims even a same-origin Referer to the
+    // origin (prod gpHKGrjL + tLQ-szkw 2026-12-11 08:44: a mistyped code from
+    // the signup form arrived with referer "/" and was logged twice as an
+    // unhandled refusal). Only our pages send the build header, and the signup
+    // page holds the only form that posts this endpoint.
+    const originOnlyOwnPage =
+      sameOrigin &&
+      referrer.pathname === "/" &&
+      readPageBuildId(request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null) !==
+        null;
     const signupForm =
       platform === Platform.NEXT_API &&
-      signupPage &&
+      (signupPage || originOnlyOwnPage) &&
       request?.method === method &&
       request.headers.get("sec-fetch-site") === "same-origin" &&
       request.headers.get("accept")?.includes("application/json") === true;
