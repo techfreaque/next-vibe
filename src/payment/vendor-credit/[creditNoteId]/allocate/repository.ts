@@ -1,7 +1,9 @@
 /**
  * Supplier Credit Note Allocate Repository
  * Matches remaining credit to an open bill of the same supplier and
- * currency. No journal entry: payables already went down at posting.
+ * currency. Payables already went down at posting; only when the note and
+ * the bill were booked at different exchange rates a settlement entry
+ * clears the functional difference as realized FX.
  */
 
 import "server-only";
@@ -17,12 +19,19 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { JournalSourceType } from "@/chart-of-accounts/enum";
+import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { toUnits } from "@/payment/settlement";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
 import { vendorCreditAllocations } from "../../db";
 import { VendorCreditAllocationKind, VendorCreditStatus } from "../../enum";
+import {
+  billPayable,
+  crossRateSettlementLines,
+  notePayable,
+} from "../../fx-settlement";
 import {
   billOpenUnits,
   failWith,
@@ -59,7 +68,7 @@ export class VendorCreditAllocateRepository {
         userId,
         logger,
         locale,
-        async (tx, note) => {
+        async (tx, note, functionalCurrency) => {
           if (note.status !== VendorCreditStatus.POSTED) {
             return failWith(
               locale,
@@ -120,12 +129,56 @@ export class VendorCreditAllocateRepository {
           }
 
           const now = new Date();
+          let journalEntryId: string | null = null;
+          if (note.currency.toUpperCase() !== functionalCurrency) {
+            const [notePayment, billPayment] = await Promise.all([
+              notePayable(tx, note),
+              billPayable(tx, bill),
+            ]);
+            if (!notePayment || !billPayment) {
+              return failWith(
+                locale,
+                "errors.originalPosting",
+                ErrorResponseTypes.CONFLICT,
+              );
+            }
+            const lines = crossRateSettlementLines({
+              amount: units / 10_000,
+              currency: note.currency,
+              functionalCurrency,
+              bill: billPayment,
+              note: notePayment,
+            });
+            if (lines) {
+              journalEntryId = await postJournalEntry(
+                {
+                  companyId: note.companyId,
+                  date: now,
+                  description: `Supplier credit ${note.creditNoteNumber} on bill ${bill.billNumber ?? bill.supplierName}: FX settlement`,
+                  sourceType: JournalSourceType.AP_CREDIT_NOTE,
+                  sourceId: note.id,
+                  postedByUserId: userId,
+                  lines,
+                  logger,
+                },
+                tx,
+              );
+              if (!journalEntryId) {
+                return failWith(
+                  locale,
+                  "errors.posting",
+                  ErrorResponseTypes.VALIDATION_ERROR,
+                );
+              }
+            }
+          }
           await tx.insert(vendorCreditAllocations).values({
             companyId: note.companyId,
             creditNoteId: note.id,
             kind: VendorCreditAllocationKind.BILL,
             billId: bill.id,
             amount: units / 10_000,
+            journalEntryId,
             allocatedAt: now,
             createdByUserId: userId,
           });

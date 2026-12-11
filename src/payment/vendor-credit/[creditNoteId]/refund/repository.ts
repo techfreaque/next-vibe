@@ -117,6 +117,8 @@ export class VendorCreditRefundRepository {
           const [payable] = await tx
             .select({
               accountId: journalEntryLines.accountId,
+              amount: journalEntryLines.amount,
+              functionalAmount: journalEntryLines.functionalAmount,
               exchangeRate: journalEntryLines.exchangeRate,
             })
             .from(journalEntryLines)
@@ -145,7 +147,12 @@ export class VendorCreditRefundRepository {
           let historicalRate: number | undefined;
           let settlementRate: number | undefined;
           if (note.currency.toUpperCase() !== functionalCurrency) {
-            historicalRate = payable.exchangeRate ?? undefined;
+            // The booked functional amount, not the rounded input rate, is
+            // what the payable carries; a multi-line note drifts otherwise.
+            historicalRate =
+              payable.functionalAmount !== null && payable.amount > 0
+                ? payable.functionalAmount / payable.amount
+                : (payable.exchangeRate ?? undefined);
             settlementRate = (
               await lookupExchangeRate(
                 tx,

@@ -1,7 +1,8 @@
 /**
  * Supplier Credit Allocation Reverse Repository
- * A bill allocation is released and the bill reopens; a refund also gets a
- * reversing journal entry. The credit is available again.
+ * A bill allocation is released and the bill reopens; a refund and the FX
+ * settlement of a cross-rate bill allocation also get a reversing journal
+ * entry. The credit is available again.
  */
 
 import "server-only";
@@ -95,6 +96,21 @@ export class VendorCreditAllocationReverseRepository {
               allocation.journalEntryId,
               userId,
               `Reverse supplier refund ${note.creditNoteNumber}`,
+            );
+            if ("error" in reversal) {
+              return failWith(
+                locale,
+                reversal.error,
+                ErrorResponseTypes.CONFLICT,
+              );
+            }
+          } else if (allocation.journalEntryId) {
+            const reversal = await reverseEntry(
+              tx,
+              note.companyId,
+              allocation.journalEntryId,
+              userId,
+              `Reverse FX settlement of supplier credit ${note.creditNoteNumber}`,
             );
             if ("error" in reversal) {
               return failWith(

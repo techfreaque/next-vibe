@@ -739,6 +739,93 @@ describe("supplier credit notes", () => {
     );
   });
 
+  it("settles the FX difference when foreign credit meets a bill booked at another rate", async () => {
+    const fxIncomeId = crypto.randomUUID();
+    const fxExpenseId = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO account_nodes (id, company_id, type, subtype, code, name) VALUES
+         ($1, $3, '${AccountType.REVENUE}', '${AccountSubtype.FINANCIAL_INCOME}', '2660', 'FX gains'),
+         ($2, $3, '${AccountType.EXPENSE}', '${AccountSubtype.FINANCIAL_EXPENSE}', '2150', 'FX losses')`,
+      [fxIncomeId, fxExpenseId, companyId],
+    );
+    await pg.query(
+      `INSERT INTO exchange_rates (company_id, base_currency, quote_currency, rate, rate_date, source)
+       VALUES ($1, 'USD', 'EUR', 0.9, $2, 'MANUAL')`,
+      [companyId, issueDate.toISOString().slice(0, 10)],
+    );
+    // USD 100 bill booked at 1.00 (100 EUR); USD 100 rebate at 0.90 (90 EUR).
+    const { billId } = await insertApprovedBill({
+      currency: "USD",
+      quantity: 1,
+      unitPrice: 100,
+      taxRate: 0,
+    });
+    const id = await noteId(
+      await create({
+        supplierName: SUPPLIER,
+        currency: "USD",
+        accountId: rebateId,
+        lines: [{ description: "USD rebate", quantity: 1, unitPrice: 100 }],
+      }),
+    );
+    expect(await post(id)).toMatchObject({ success: true });
+
+    const functionalPayable = async (): Promise<string> => {
+      const { rows } = await pg.query<{ balance: string }>(
+        `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.CREDIT}' THEN l.functional_amount ELSE -l.functional_amount END), 0)::numeric(14,2)::text AS balance
+           FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+          WHERE l.account_id = $1
+            AND (e.source_id IN ($2, $3)
+              OR e.reversal_of_id IN (SELECT id FROM journal_entries WHERE source_id IN ($2, $3)))`,
+        [payableId, billId, id],
+      );
+      return rows[0]?.balance ?? "";
+    };
+    const fxBalance = async (account: string): Promise<string> => {
+      const { rows } = await pg.query<{ balance: string }>(
+        `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.CREDIT}' THEN l.functional_amount ELSE -l.functional_amount END), 0)::numeric(14,2)::text AS balance
+           FROM journal_entry_lines l WHERE l.account_id = $1`,
+        [account],
+      );
+      return rows[0]?.balance ?? "";
+    };
+    expect(await functionalPayable()).toBe("10.00");
+
+    expect(await allocate(id, billId, 100)).toMatchObject({
+      success: true,
+      data: { billStatus: BillStatus.PAID, billOpenAmount: 0 },
+    });
+    // The foreign amount is matched and the functional payable is cleared.
+    expect(await functionalPayable()).toBe("0.00");
+    expect(await fxBalance(fxIncomeId)).toBe("10.00");
+    const { rows: allocations } = await pg.query<{
+      id: string;
+      journal_entry_id: string | null;
+    }>(
+      "SELECT id, journal_entry_id FROM vendor_credit_allocations WHERE credit_note_id = $1",
+      [id],
+    );
+    const [allocation] = allocations;
+    expect(allocation?.journal_entry_id).toBeString();
+
+    const { VendorCreditAllocationReverseRepository } = await import(
+      "./allocation/[allocationId]/reverse/repository"
+    );
+    expect(
+      await VendorCreditAllocationReverseRepository.run(
+        allocation?.id ?? "",
+        accountantId,
+        logger,
+      ),
+    ).toMatchObject({ success: true });
+    expect(await functionalPayable()).toBe("10.00");
+    expect(await fxBalance(fxIncomeId)).toBe("0.00");
+    expect(await billState(billId)).toMatchObject({
+      status: BillStatus.APPROVED,
+      open: 100,
+    });
+  });
+
   it("keeps every entry balanced", async () => {
     const { rows } = await pg.query<{ unbalanced: number }>(
       `SELECT count(*)::int AS unbalanced FROM (
