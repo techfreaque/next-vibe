@@ -18,6 +18,11 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  CreditRepository,
+} from "@/credits/repository";
+
 import type { ChatMessage } from "../../../chat/db";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
@@ -39,6 +44,7 @@ import { worstCaseInputCredits } from "../core/input-cost-gate";
 import {
   affordableOutputTokens,
   minAffordableOutputTokens,
+  worstCaseOutputCredits,
 } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -154,6 +160,18 @@ type CompactingInterruption =
  * 771-char summary): a smaller cap buys only reasoning, billed, no summary.
  */
 const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
+
+/** Never keeps the process alive on its own (credit-holds.ts unrefTimer). */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
+}
+
+/** Holds round up to a tenth of a credit like invoices (credit-holds.ts). */
+function ceilTenth(credits: number): number {
+  return Math.ceil(credits * 10 - 1e-9) / 10;
+}
 const COMPACTING_MIN_REASONING_SUMMARY_TOKENS = 8192;
 
 /**
@@ -351,6 +369,121 @@ export async function runCompactingLLM(params: {
     return { status: "input-unaffordable" };
   }
 
+  const routeOutputLimit = stepOutputTokenLimit(
+    modelConfig,
+    estimatedInputTokens,
+  );
+  // An unknown route limit stays unset unless the wallet bounds the output
+  // below the context window (the same rule the turn's own steps follow).
+  let compactingOutputLimit =
+    routeOutputLimit !== undefined
+      ? Math.min(routeOutputLimit, affordableSummaryTokens)
+      : affordableSummaryTokens < modelConfig.contextWindow
+        ? affordableSummaryTokens
+        : undefined;
+
+  // Reserve the summary's worst case pool-wide before it is sent, like every
+  // request of a turn (loop/credit-holds.ts). The balance check above sees
+  // only this turn: a parallel turn, sub-agent or second tab of the same pool
+  // could spend the same credits while the summary streams (U72o8f8E).
+  const desiredHold = ceilTenth(
+    inputCredits +
+      worstCaseOutputCredits(
+        budgetModel,
+        compactingOutputLimit ??
+          Math.max(0, modelConfig.contextWindow - estimatedInputTokens),
+        estimatedInputTokens,
+      ),
+  );
+  const minimumHold = ceilTenth(
+    inputCredits +
+      worstCaseOutputCredits(
+        budgetModel,
+        minimumSummaryTokens,
+        estimatedInputTokens,
+      ),
+  );
+  let summaryHoldId: string | null = null;
+  if (desiredHold > 0) {
+    const reserved = await CreditRepository.reserveModelRequest(
+      {
+        user,
+        model,
+        desired: desiredHold,
+        minimum: minimumHold,
+        keepAlive: [...ctx.dbWriter.creditHoldIds],
+      },
+      logger,
+      ctx.dbWriter.deps.creditsT,
+      ctx.dbWriter.deps.locale,
+    );
+    if (!reserved.success) {
+      // Fail closed: an unheld summary could spend credits another request holds.
+      return {
+        status: "exception",
+        error: new Error(
+          `Compaction credit hold unavailable: ${reserved.message}`,
+        ),
+      };
+    }
+    const { holdId, granted, available, spendable, reserved: held } =
+      reserved.data;
+    if (holdId === null) {
+      logger.info(OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE, {
+        model,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        inputTokens: estimatedInputTokens,
+        inputCredits,
+        minimumSummaryTokens,
+        remainingCredits: params.remainingCredits,
+        poolRefusal: {
+          requiredCredits: minimumHold,
+          poolAvailableCredits: available,
+          poolSpendableCredits: spendable,
+          poolReservedCredits: held,
+          activeHolderCount: reserved.data.activeHolderCount ?? null,
+        },
+        streamFailureEvidence: {
+          threadId,
+          compactingMessageId,
+          streamRunId: ctx.streamRunId ?? null,
+          parentStep: ctx.tokenStepCount,
+          inputMessageCount: compactingMessages.length,
+          messagesToCompact: messagesToCompact.length,
+          providerDispatched: false,
+        },
+      });
+      return { status: "input-unaffordable" };
+    }
+    summaryHoldId = holdId;
+    if (granted + 1e-9 < desiredHold) {
+      // Other requests hold the rest: the summary runs inside its own grant.
+      // The grant covers the minimum summary, so the floor only absorbs rounding.
+      compactingOutputLimit = Math.max(
+        minimumSummaryTokens,
+        Math.min(
+          compactingOutputLimit ?? Number.POSITIVE_INFINITY,
+          affordableOutputTokens(
+            budgetModel,
+            granted - inputCredits,
+            estimatedInputTokens,
+          ),
+        ),
+      );
+    }
+  }
+  const summaryHolds: readonly string[] = summaryHoldId ? [summaryHoldId] : [];
+  // A summary may stream longer than a hold's TTL; keep it alive meanwhile.
+  const holdKeepAlive = summaryHoldId
+    ? setInterval(() => {
+        void CreditRepository.extendCreditHolds(summaryHolds, logger);
+      }, CREDIT_HOLD_KEEPALIVE_MS)
+    : null;
+  if (holdKeepAlive) {
+    unrefTimer(holdKeepAlive);
+  }
+
   const temperatureParam =
     modelConfig?.features.supportsTemperature !== false
       ? { temperature: 0.3 }
@@ -406,6 +539,7 @@ export async function runCompactingLLM(params: {
           upstreamCost: charge.upstreamCost,
           tokenUsage: charge.tokenUsage,
           providerJob: charge.providerJob,
+          settlesHoldIds: summaryHolds,
         });
       }
       return charge;
@@ -452,18 +586,6 @@ export async function runCompactingLLM(params: {
     };
   };
 
-  const routeOutputLimit = stepOutputTokenLimit(
-    modelConfig,
-    estimatedInputTokens,
-  );
-  // An unknown route limit stays unset unless the wallet bounds the output
-  // below the context window (the same rule the turn's own steps follow).
-  const compactingOutputLimit =
-    routeOutputLimit !== undefined
-      ? Math.min(routeOutputLimit, affordableSummaryTokens)
-      : affordableSummaryTokens < modelConfig.contextWindow
-        ? affordableSummaryTokens
-        : undefined;
   try {
     const streamResult = await streamText({
       model: providerModel,
@@ -608,6 +730,7 @@ export async function runCompactingLLM(params: {
           upstreamCost,
           providerJob,
           creditsAlreadyDeducted: wireCharge !== null,
+          settlesHoldIds: summaryHolds,
         });
       }
 
@@ -633,6 +756,12 @@ export async function runCompactingLLM(params: {
     providerTiming.summaryChars = compactedSummary.length;
     ctx.turnTiming?.recordCompactionProvider(providerTiming);
     await settleWireCharge();
+    if (holdKeepAlive) {
+      clearInterval(holdKeepAlive);
+    }
+    // The summary's debit deleted its hold; a summary that never billed
+    // (error, empty, abort) frees it here. Deleting a settled hold is a no-op.
+    await CreditRepository.releaseCreditHolds(summaryHolds, logger);
   }
 
   if (!finishHandled) {

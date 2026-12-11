@@ -488,6 +488,7 @@ export class MessageDbWriter {
     user: JwtPayloadType;
     creditCost: number;
     creditsAlreadyDeducted?: boolean;
+    settlesHoldIds?: readonly string[];
     upstreamCost?: UsageUpstreamCost;
     providerJob?: {
       providerJobId?: string;

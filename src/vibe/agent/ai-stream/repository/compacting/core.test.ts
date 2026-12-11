@@ -4,7 +4,7 @@ import type {
 } from "@ai-sdk/provider";
 import type { ModelMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { expect, it, spyOn } from "bun:test";
+import { afterAll, beforeEach, expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -24,6 +24,27 @@ import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
 import { runCompactingLLM } from "./core";
 import { compactedSummaryWithMedia } from "./media-recovery";
+
+
+/** Compaction reserves a pool-wide credit hold; the fixtures' leads have no wallet row. */
+const reserveHold = spyOn(CreditRepository, "reserveModelRequest");
+const releaseHolds = spyOn(CreditRepository, "releaseCreditHolds");
+beforeEach(() => {
+  reserveHold.mockImplementation(async (params) =>
+    success({
+      holdId: "compaction-hold-fixture",
+      granted: params.desired,
+      available: params.desired,
+      spendable: params.desired,
+      reserved: 0,
+    }),
+  );
+  releaseHolds.mockResolvedValue(undefined);
+});
+afterAll(() => {
+  reserveHold.mockRestore();
+  releaseHolds.mockRestore();
+});
 
 it.each([
   { outcome: "compacting-deadline" },
@@ -416,6 +437,8 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
       billingBasis: "upstream_cost",
     });
     expect(call?.[7]).toBe(ApiProvider.OPENROUTER);
+    // The summary's debit deletes its own hold in the same transaction.
+    expect(call?.[10]).toEqual(["compaction-hold-fixture"]);
   } finally {
     deductSpy.mockRestore();
   }
@@ -767,4 +790,154 @@ it("refuses a summary whose input fits the wallet but whose minimum output does 
       minimumSummaryTokens: 8192,
     }),
   );
+});
+
+function holdTestContext(): {
+  ctx: ToolExecutionContextImpl;
+  logger: ReturnType<typeof createEndpointLogger>;
+} {
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  const ctx = new ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT(locale).t,
+    locale,
+    wsEmit: (): ReturnType<ToolExecutionContextImpl["wsEmit"]> => ({
+      delivered: false,
+      relayed: false,
+      dropped: true,
+    }),
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  return { ctx, logger };
+}
+
+function kimiRoute(): (typeof chatModelOptionsPool)[number] {
+  const modelConfig = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.KIMI_K3 &&
+      option.apiProvider === ApiProvider.OPENROUTER,
+  );
+  if (!modelConfig) {
+    return expect.unreachable("OpenRouter Kimi K3 route is required");
+  }
+  return modelConfig;
+}
+
+it("refuses a summary when other requests of the pool hold the credits it needs", async () => {
+  // U72o8f8E: compaction held nothing, so a parallel request of the same
+  // pool could spend the credits the summary was admitted on.
+  const { ctx, logger } = holdTestContext();
+  const infoSpy = spyOn(logger, "info");
+  reserveHold.mockImplementation(async () =>
+    success({
+      holdId: null,
+      granted: 0,
+      available: 0.2,
+      spendable: 50,
+      reserved: 49.8,
+      activeHolderCount: 2,
+    }),
+  );
+  const modelConfig = kimiRoute();
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> =>
+      expect.unreachable("a refused summary must not be dispatched"),
+  });
+
+  const result = await runCompactingLLM({
+    compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+    providerModel,
+    modelConfig,
+    remainingCredits: 50,
+    model: modelConfig.id,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+  });
+
+  expect(result).toEqual({ status: "input-unaffordable" });
+  expect(providerModel.doStreamCalls).toHaveLength(0);
+  expect(infoSpy).toHaveBeenCalledWith(
+    OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE,
+    expect.objectContaining({
+      poolRefusal: expect.objectContaining({
+        poolAvailableCredits: 0.2,
+        poolReservedCredits: 49.8,
+      }),
+    }),
+  );
+});
+
+it("caps a summary's output at a partial hold and frees the hold when it fails", async () => {
+  const { ctx, logger } = holdTestContext();
+  const modelConfig = kimiRoute();
+  let desired = 0;
+  let minimum = 0;
+  reserveHold.mockImplementation(async (params) => {
+    desired = params.desired;
+    minimum = params.minimum;
+    return success({
+      holdId: "partial-hold",
+      granted: params.minimum,
+      available: params.minimum,
+      spendable: 50,
+      reserved: 50 - params.minimum,
+    });
+  });
+  const providerModel = new MockLanguageModelV4({
+    doStream: async (): Promise<LanguageModelV4StreamResult> => ({
+      stream: new ReadableStream<LanguageModelV4StreamPart>({
+        start(controller): void {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "error", error: new Error("upstream") });
+          controller.close();
+        },
+      }),
+    }),
+  });
+
+  const result = await runCompactingLLM({
+    compactingMessages: [{ role: "user", content: "Summarize this thread." }],
+    providerModel,
+    modelConfig,
+    remainingCredits: 50,
+    model: modelConfig.id,
+    compactingMessageId: crypto.randomUUID(),
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    messagesToCompact: [],
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    abortSignal: new AbortController().signal,
+    ctx,
+    logger,
+  });
+
+  expect(result.status).toBe("stream-error");
+  expect(minimum).toBeLessThan(desired);
+  const maxOutputTokens = providerModel.doStreamCalls[0]?.maxOutputTokens;
+  expect(maxOutputTokens).toBeDefined();
+  // Kimi K3 is a reasoning summarizer: the minimum grant buys ~8192 tokens.
+  expect(maxOutputTokens).toBeLessThan(8192 * 1.01);
+  expect(maxOutputTokens).toBeGreaterThanOrEqual(8192);
+  expect(releaseHolds).toHaveBeenCalledWith(["partial-hold"], logger);
 });

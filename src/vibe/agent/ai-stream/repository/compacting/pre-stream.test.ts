@@ -3,16 +3,18 @@ import type {
   LanguageModelV4StreamResult,
 } from "@ai-sdk/provider";
 import { MockLanguageModelV4 } from "ai/test";
-import { describe, expect, it, spyOn } from "bun:test";
+import { afterAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
 } from "next-vibe/core/execution-context";
+import { success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 
 import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId, chatModelOptionsPool } from "../../models";
@@ -39,6 +41,27 @@ function createAbortedModel(
     }),
   });
 }
+
+
+/** Compaction reserves a pool-wide credit hold; the fixtures' leads have no wallet row. */
+const reserveHold = spyOn(CreditRepository, "reserveModelRequest");
+const releaseHolds = spyOn(CreditRepository, "releaseCreditHolds");
+beforeEach(() => {
+  reserveHold.mockImplementation(async (params) =>
+    success({
+      holdId: "compaction-hold-fixture",
+      granted: params.desired,
+      available: params.desired,
+      spendable: params.desired,
+      reserved: 0,
+    }),
+  );
+  releaseHolds.mockResolvedValue(undefined);
+});
+afterAll(() => {
+  reserveHold.mockRestore();
+  releaseHolds.mockRestore();
+});
 
 describe("CompactingHandler.executeCompacting outer-stream interruption", () => {
   it("counts user-cancelled summarization at info without warning", async () => {

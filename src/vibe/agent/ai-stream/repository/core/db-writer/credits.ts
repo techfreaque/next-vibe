@@ -51,6 +51,11 @@ export type DeductAndEmitCreditsParams =
        * the turn's live credit holds in the same transaction as the debit.
        */
       settlesTurnHolds?: boolean;
+      /**
+       * Holds of a request outside the turn's own list (a compaction
+       * summary) that this charge bills: deleted inside the same debit.
+       */
+      settlesHoldIds?: readonly string[];
       /** Provider request/generation ID(s) for matching provider dashboard charges. */
       providerJob?: {
         providerJobId?: string;
@@ -125,8 +130,11 @@ export async function deductAndEmitCredits(
   // Taken once: the retry below settles the same holds (already deleted
   // holds are a no-op), and a later charge never re-settles them.
   const holdIds =
-    params.type === "model" && params.settlesTurnHolds
-      ? w.creditHoldIds.splice(0)
+    params.type === "model"
+      ? [
+          ...(params.settlesTurnHolds ? w.creditHoldIds.splice(0) : []),
+          ...(params.settlesHoldIds ?? []),
+        ]
       : [];
   const { CreditRepository } = await import("@/credits/repository");
 

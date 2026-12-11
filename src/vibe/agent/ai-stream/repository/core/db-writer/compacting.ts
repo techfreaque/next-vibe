@@ -200,6 +200,8 @@ export async function emitCompactingDone(
     user: JwtPayloadType;
     creditCost: number;
     creditsAlreadyDeducted?: boolean;
+    /** The summary's own credit hold, deleted inside its debit. */
+    settlesHoldIds?: readonly string[];
     /** Real upstream cost behind creditCost (actual-cost models). */
     upstreamCost?: UsageUpstreamCost;
     /** Provider request/generation ID(s) for matching provider dashboard charges. */
@@ -289,6 +291,7 @@ export async function emitCompactingDone(
       tokenUsage: params.tokenUsage,
       upstreamCost,
       providerJob: params.providerJob,
+      settlesHoldIds: params.settlesHoldIds,
     });
   }
 
