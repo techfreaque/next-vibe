@@ -65,5 +65,33 @@ describe("form validation block reporting", () => {
         consecutiveBlockedSubmits: STUCK_SUBMIT_THRESHOLD,
       }),
     ).toBe(FORM_BLOCK_STUCK_MESSAGE);
+    expect(
+      formBlockErrorLogMessage({
+        validationFeedback: "form-alert",
+        inlineMessageVisible: false,
+        inlineMessageInViewport: null,
+        consecutiveBlockedSubmits: STUCK_SUBMIT_THRESHOLD,
+      }),
+    ).toBe(FORM_BLOCK_STUCK_MESSAGE);
+    expect(
+      formBlockErrorLogMessage({
+        validationFeedback: "first-field-focused",
+        inlineMessageVisible: true,
+        inlineMessageInViewport: false,
+        consecutiveBlockedSubmits: STUCK_SUBMIT_THRESHOLD,
+      }),
+    ).toBe(FORM_BLOCK_STUCK_MESSAGE);
+  });
+
+  it("leaves repeated submits against an on-screen field error to the funnel", () => {
+    // Prod 9a6b94a4 / e6e5cb67: terms box and short password, message in view.
+    expect(
+      formBlockErrorLogMessage({
+        validationFeedback: "first-field-focused",
+        inlineMessageVisible: true,
+        inlineMessageInViewport: true,
+        consecutiveBlockedSubmits: STUCK_SUBMIT_THRESHOLD,
+      }),
+    ).toBeNull();
   });
 });

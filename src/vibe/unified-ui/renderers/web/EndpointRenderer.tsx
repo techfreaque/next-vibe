@@ -828,6 +828,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                 validationFeedback,
                 consecutiveBlockedSubmits: blocked,
                 inlineMessageVisible,
+                inlineMessageInViewport,
               });
               if (errorLogMessage) {
                 // The page failed to show the problem, or the person is stuck

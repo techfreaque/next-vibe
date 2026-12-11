@@ -336,7 +336,11 @@ export function ChatImportContainer({ field }: CustomWidgetProps): JSX.Element {
                     name={formField.name}
                     disabled={isBusy}
                     aria-label={t("post.conversations.label")}
-                    className="hidden"
+                    // Visually hidden, not display:none: a blocked submit
+                    // focuses this control and reads its inline error (prod
+                    // 521a8801: with display:none the form found no field to
+                    // focus and fell back to a form-level alert).
+                    className="sr-only"
                     onBlur={formField.onBlur}
                     onChange={handleInputChange}
                   />

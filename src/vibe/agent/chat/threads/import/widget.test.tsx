@@ -101,7 +101,10 @@ describe("ChatImportContainer widget", () => {
     const html = renderImportWidget(undefined);
 
     expect(html).toContain('type="file"');
-    expect(html).toContain("hidden");
+    // Visually hidden but focusable: a blocked submit focuses it and finds
+    // its inline error through aria-describedby.
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*class="[^"]*sr-only/);
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*name="conversations"/);
     expect(html).toContain('accept=".json,application/json"');
     expect(html).toContain(t("post.picker.prompt"));
     expect(html).toContain(t("post.picker.choose"));
