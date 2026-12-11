@@ -72,10 +72,10 @@ interface OutOfCreditsCardProps {
 /** Below this a member is "out of credits"; above it just short for this message. */
 const MIN_SHORT_OF_CREDITS_BALANCE = 1;
 
-/** First day of next month: when the free allowance refills (credits/free-allowance.ts). */
+/** First day of next month (UTC): when the free allowance refills (credits/free-allowance.ts). */
 function nextFreeRefill(): Date {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
 /**
@@ -468,9 +468,13 @@ function MemberBody({ locale }: { locale: CountryLanguage }): JSX.Element {
     );
   }
 
+  // UTC, not the device zone: the server renders this card too, and a
+  // renewal at 17:00 UTC is the next day east of UTC+7, and a different
+  // date fails hydration (#418) on every load for those visitors.
   const dateFormat: Intl.DateTimeFormatOptions = {
     month: "long",
     day: "numeric",
+    timeZone: "UTC",
   };
   const renewsAt =
     hasPlan && subscription?.currentPeriodEnd
