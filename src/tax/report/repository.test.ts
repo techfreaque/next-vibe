@@ -13,6 +13,7 @@ import {
   AccountSubtype,
   JournalEntryStatus,
   JournalSourceType,
+  LineType,
 } from "@/chart-of-accounts/enum";
 import { ExpenseReportStatus } from "@/expenses/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
@@ -570,6 +571,54 @@ test("reports receipt VAT of posted expense reports in the posting period", asyn
           direction: TaxReportDirection.NON_DEDUCTIBLE,
           taxableAmount: 10,
           taxAmount: 1.9,
+        },
+      ]),
+    },
+  });
+});
+
+test("gives back output VAT of an early payment discount in the payment period", async () => {
+  await pg.exec(`
+    INSERT INTO account_nodes VALUES ('${id(133)}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}');
+    INSERT INTO payment_invoices VALUES
+      ('${id(131)}', '${companyId}', 'INV-131', '2026-08-10', null, 'EUR', '${InvoiceStatus.PAID}');
+    INSERT INTO payment_invoice_lines VALUES
+      ('${id(131)}', 0.19, 19, 119), ('${id(131)}', 0.07, 3.5, 53.5);
+    INSERT INTO journal_entries VALUES
+      ('${id(132)}', '${companyId}', '2026-09-03', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_PAYMENT}', '${id(131)}');
+    INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount) VALUES
+      ('${id(132)}', '${id(133)}', '${LineType.DEBIT}', 0.45);
+  `);
+  const { TaxReportRepository } = await import("./repository");
+  const report = (dateFrom: string, dateTo: string) =>
+    TaxReportRepository.getReport(
+      { companyId, dateFrom: new Date(dateFrom), dateTo: new Date(dateTo) },
+      userId,
+      createEndpointLogger(false, defaultLocale),
+      defaultLocale,
+    );
+  expect(await report("2026-08-01", "2026-08-31")).toMatchObject({
+    success: true,
+    data: {
+      totals: expect.arrayContaining([
+        {
+          direction: TaxReportDirection.SALES,
+          taxableAmount: 150,
+          taxAmount: 22.5,
+        },
+      ]),
+    },
+  });
+  // 2% Skonto on 172.50 in September: 0.38 at 19% and 0.07 at 7%.
+  const september = await report("2026-09-01", "2026-09-30");
+  expect(september).toMatchObject({
+    success: true,
+    data: {
+      totals: expect.arrayContaining([
+        {
+          direction: TaxReportDirection.SALES,
+          taxableAmount: -3,
+          taxAmount: -0.45,
         },
       ]),
     },

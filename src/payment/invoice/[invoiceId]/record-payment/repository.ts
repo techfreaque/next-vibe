@@ -11,7 +11,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -57,7 +57,13 @@ import {
   findWriteOffAccount,
 } from "@/payment/settlement";
 
-import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
+import { getCountryProfile } from "@/tax/compliance/profiles";
+
+import {
+  paymentInvoiceLines,
+  paymentInvoiceReceipts,
+  paymentInvoices,
+} from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
 import type {
   InvoiceRecordPaymentRequestOutput,
@@ -489,10 +495,31 @@ export class InvoiceRecordPaymentRepository {
                 errorType: ErrorResponseTypes.VALIDATION_ERROR,
               });
             }
+            // The residual lowers the taxable amount (e.g. DE § 17 UStG):
+            // its VAT share comes back out of output VAT.
+            let taxUnits = 0;
+            if (getCountryProfile(companyRow?.country).settlementVatCorrection) {
+              const [mix] = await tx
+                .select({
+                  tax: sql<number>`coalesce(sum(${paymentInvoiceLines.taxAmount}), 0)`.mapWith(
+                    Number,
+                  ),
+                  gross: sql<number>`coalesce(sum(${paymentInvoiceLines.lineTotal}), 0)`.mapWith(
+                    Number,
+                  ),
+                })
+                .from(paymentInvoiceLines)
+                .where(eq(paymentInvoiceLines.invoiceId, invoice.id));
+              if (mix && mix.tax > 0 && mix.gross > mix.tax) {
+                taxUnits =
+                  Math.round((residualCents * mix.tax) / mix.gross) * 100;
+              }
+            }
             writeOff = {
               accountId: writeOffAccountId,
               units: residualCents * 100,
               description: `Write-off: ${data.writeOffReason}`,
+              taxUnits,
             };
             settledCents = openCents;
           }

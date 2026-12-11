@@ -27,6 +27,7 @@ const receivableId = crypto.randomUUID();
 const revenueId = crypto.randomUUID();
 const bankId = crypto.randomUUID();
 const discountId = crypto.randomUUID();
+const vatPayableId = crypto.randomUUID();
 const advancesId = crypto.randomUUID();
 const otherAdvancesId = crypto.randomUUID();
 const partnerId = crypto.randomUUID();
@@ -50,6 +51,10 @@ beforeAll(async () => {
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
       partner_id uuid,
       payment_terms_id uuid
+    );
+    CREATE TABLE payment_invoice_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid,
+      tax_rate numeric(12,4), tax_amount numeric(12,4), line_total numeric(12,4)
     );
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
@@ -89,6 +94,7 @@ beforeAll(async () => {
       ('${bankId}', '${companyId}', '${AccountSubtype.BANK}', '221'),
       ('${discountId}', '${companyId}', '${AccountSubtype.FINANCIAL_EXPENSE}', '568'),
       ('${advancesId}', '${companyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324'),
+      ('${vatPayableId}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}', '343'),
       ('${otherAdvancesId}', '${otherCompanyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324');
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '2026-01-01', '2026-12-31', '${PeriodStatus.OPEN}');
@@ -426,5 +432,40 @@ it("writes off a residual after an earlier part payment", async () => {
     [invoiceId, discountId],
   );
   expect(rows[0]?.written).toBe("0.37");
+  expect(await unbalancedEntries()).toBe(0);
+});
+
+it("takes the VAT share of an early payment discount back from output VAT", async () => {
+  const { InvoiceRecordPaymentRepository } = await import("./repository");
+  const before = await trialBalance();
+  // 100.00 net at 19% + 50.00 net at 7%: 172.50 gross, 22.50 VAT.
+  const invoiceId = await insertOpenInvoice(172.5);
+  await pg.query(
+    `INSERT INTO payment_invoice_lines (invoice_id, tax_rate, tax_amount, line_total)
+     VALUES ($1, 0.19, 19, 119), ($1, 0.07, 3.5, 53.5)`,
+    [invoiceId],
+  );
+  // 2% Skonto: 3.45 off, of which 0.45 is VAT.
+  expect(
+    await InvoiceRecordPaymentRepository.recordPayment(
+      accountantId,
+      { invoiceId },
+      {
+        amount: 169.05,
+        method: ManualPaymentMethod.BANK_TRANSFER,
+        paidAt,
+        writeOffAccountId: discountId,
+        writeOffReason: "2% early payment discount",
+      },
+      logger,
+    ),
+  ).toMatchObject({ success: true });
+  const after = await trialBalance();
+  const delta = (code: string): number =>
+    Math.round((Number(after[code]) - Number(before[code] ?? 0)) * 100) / 100;
+  expect(delta("221")).toBe(169.05);
+  expect(delta("568")).toBe(3);
+  expect(delta("343")).toBe(0.45);
+  expect(delta("311")).toBe(0);
   expect(await unbalancedEntries()).toBe(0);
 });

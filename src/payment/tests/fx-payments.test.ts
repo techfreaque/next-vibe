@@ -75,6 +75,7 @@ beforeAll(async () => {
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
       partner_id uuid, payment_terms_id uuid
     );
+    CREATE TABLE payment_invoice_lines (invoice_id uuid, tax_amount numeric(12,4), line_total numeric(12,4));
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
       scope_id uuid NOT NULL, is_company_scope boolean NOT NULL, receipt_key text NOT NULL,

@@ -70,6 +70,12 @@ import type {
 } from "./definition";
 import { TaxReportDirection, type TaxReportDirectionValue } from "./enum";
 import {
+  invoiceVatTotal,
+  settlementPostingJoin,
+  settlementScope,
+  settlementVatCorrection,
+} from "./settlement-vat";
+import {
   expenseInputVatDeducted,
   expensePostingJoin,
   postedExpenseScope,
@@ -373,6 +379,33 @@ export class TaxReportRepository {
         .innerJoin(journalEntries, expensePostingJoin)
         .where(postedExpenseScope(company.id, currency, start, end));
 
+      // Discounts and write-offs at settlement give output VAT back in the
+      // payment period, per rate of the invoice (e.g. DE § 17 UStG).
+      const correctedTax = sql`- ${settlementVatCorrection} * ${paymentInvoiceLines.taxAmount} / ${invoiceVatTotal}`;
+      const settlementRows = db
+        .select({
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`${TaxReportDirection.SALES}::text`.as("direction"),
+          rate: sql<number | null>`${savedRate}`.mapWith(Number).as("rate"),
+          taxableAmount: sql`round(${correctedTax} / case when ${savedRate} > 1 then ${savedRate} / 100 else ${savedRate} end, 4)`.as(
+            "taxable_amount",
+          ),
+          taxAmount: sql`round(${correctedTax}, 4)`.as("tax_amount"),
+        })
+        .from(paymentInvoiceLines)
+        .innerJoin(
+          paymentInvoices,
+          eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
+        )
+        .innerJoin(journalEntries, settlementPostingJoin)
+        .where(
+          and(
+            settlementScope(company.id, currency, start, end),
+            sql`not coalesce(${creditNote}, false)`,
+          ),
+        );
+
       // An issued invoice with saved lines is the document for a shared sale.
       // The exact journal link avoids guessing from dates or amounts.
       const linkedInvoice = db
@@ -465,6 +498,7 @@ export class TaxReportRepository {
         .unionAll(vendorCreditLines)
         .unionAll(vendorCreditReverseCharge)
         .unionAll(expenseRows)
+        .unionAll(settlementRows)
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");

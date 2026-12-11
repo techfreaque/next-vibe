@@ -88,6 +88,12 @@ export interface CountryProfile {
     mandatoryFrom: string | null;
     formats: readonly ("peppol" | "xrechnung" | "sk-efaktura")[];
   };
+  /**
+   * A sales invoice settled for less (early-payment discount, short payment,
+   * write-off) lowers the taxable amount: the VAT share of the residual is
+   * taken back from output VAT in the settlement period.
+   */
+  settlementVatCorrection: boolean;
   /** Statutory VAT return layout prepared by the ERP for this country. */
   vatReturn: "SK_DPH" | "DE_USTVA" | "AT_UVA" | "GENERIC";
   /** XML filing versions with an approved local schema and matching exporter. */
@@ -236,6 +242,8 @@ const SK_PROFILE: CountryProfile = {
   vatRegistration: { threshold: 50_000, immediateThreshold: 62_500 },
   fiscalReceipts: "EKASA",
   eInvoicing: { mandatoryFrom: "2027-01-01", formats: ["sk-efaktura"] },
+  // § 25 ods. 1 ZDPH: lower consideration corrects the tax base.
+  settlementVatCorrection: true,
   vatReturn: "SK_DPH",
   // Finančná správa: first applies to January 2025 and Q1 2025.
   // https://www.financnasprava.sk/sk/pre-media/novinky/archiv-noviniek/detail-novinky/_info-formular-akt
@@ -316,6 +324,8 @@ const DE_PROFILE: CountryProfile = {
     mandatoryFrom: null,
     formats: ["peppol", "xrechnung"],
   },
+  // § 17 Abs. 1 and 2 UStG.
+  settlementVatCorrection: true,
   vatReturn: "DE_USTVA",
   // Year-specific UStVA upload schemas are in the ERiC documentation.
   // https://www.elster.de/eportal/helpGlobal?themaGlobal=ustva_upload
@@ -405,6 +415,8 @@ const AT_PROFILE: CountryProfile = {
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
+  // § 16 Abs. 1 and 3 UStG.
+  settlementVatCorrection: true,
   vatReturn: "AT_UVA",
   // FinanzOnline publishes U30 schemas by filing period.
   // https://www.bmf.gv.at/services/finanzonline/informationen-fuer-softwarehersteller/softwarehersteller-erklarungen-und-antraege.html
@@ -474,6 +486,8 @@ const GENERIC_PROFILE: CountryProfile = {
   vatRegistration: { threshold: null, immediateThreshold: null },
   fiscalReceipts: null,
   eInvoicing: { mandatoryFrom: null, formats: ["peppol"] },
+  // Art. 90 VAT Directive: a price reduction after supply lowers the base.
+  settlementVatCorrection: true,
   vatReturn: "GENERIC",
   vatFilingXmlVersions: [],
   ecSales: genericEcSales,

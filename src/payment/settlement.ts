@@ -134,8 +134,17 @@ export interface SettlementInput {
   cashUnits: number;
   /** Amount relieved on the receivable/payable. */
   controlUnits: number;
-  /** Residual closed without money (AR: debit, AP: credit). */
-  writeOff?: { accountId: string; units: number; description: string };
+  /**
+   * Residual closed without money (AR: debit, AP: credit). `taxUnits` of it
+   * correct the document's VAT (AR: debit VAT payable) instead of hitting
+   * the write-off account: a discount or shortfall lowers the taxable amount.
+   */
+  writeOff?: {
+    accountId: string;
+    units: number;
+    description: string;
+    taxUnits?: number;
+  };
   /** Excess parked on the advance account (AR: credit, AP: debit). */
   advance?: { accountId: string; units: number; description: string };
   /** Rate the document was booked at (1 doc currency = rate functional). */
@@ -262,15 +271,33 @@ export function buildSettlementLines(
     }
   }
   if (input.writeOff && woUnits > 0) {
-    lines.push({
-      subtype: AccountSubtype.OTHER,
-      accountNodeId: input.writeOff.accountId,
-      type: debitOnAr,
-      amount: unitsToAmount(woUnits),
-      currency: input.currency,
-      description: input.writeOff.description,
-      ...withRate(woUnits, input.historicalRate),
-    });
+    const taxUnits = Math.min(
+      Math.max(input.writeOff.taxUnits ?? 0, 0),
+      woUnits,
+    );
+    if (woUnits - taxUnits > 0) {
+      lines.push({
+        subtype: AccountSubtype.OTHER,
+        accountNodeId: input.writeOff.accountId,
+        type: debitOnAr,
+        amount: unitsToAmount(woUnits - taxUnits),
+        currency: input.currency,
+        description: input.writeOff.description,
+        ...withRate(woUnits - taxUnits, input.historicalRate),
+      });
+    }
+    if (taxUnits > 0) {
+      lines.push({
+        subtype: isAr
+          ? AccountSubtype.VAT_PAYABLE
+          : AccountSubtype.VAT_RECEIVABLE,
+        type: debitOnAr,
+        amount: unitsToAmount(taxUnits),
+        currency: input.currency,
+        description: `VAT correction: ${input.writeOff.description}`,
+        ...withRate(taxUnits, input.historicalRate),
+      });
+    }
   }
   if (input.advance && advUnits > 0) {
     lines.push({
