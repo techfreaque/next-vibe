@@ -139,6 +139,9 @@ def group_key(event: dict) -> tuple[str, ...]:
         text(event.get("edge_replayed")),
         text(event.get("edge_replay_closed")),
         text(event.get("edge_error_status")),
+        # This edge's own proxy error class, else the inner hop's (origin or
+        # peer relay listener) from its X-HA-Error-Class answer.
+        text(event.get("edge_error_class") or event.get("upstream_error_class")),
         text(event.get("surface")),
         text(event.get("automation")),
     )
@@ -146,7 +149,8 @@ def group_key(event: dict) -> tuple[str, ...]:
 
 KEY_NAMES = (
     "edge", "edgePhase", "status", "upstreamReadiness", "edgeFirstFailureStatus",
-    "edgeReplayed", "edgeReplayClosed", "edgeErrorStatus", "surface", "automation",
+    "edgeReplayed", "edgeReplayClosed", "edgeErrorStatus", "edgeErrorClass", "surface",
+    "automation",
 )
 
 

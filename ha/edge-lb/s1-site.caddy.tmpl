@@ -46,6 +46,11 @@ http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 @@HA_DOMAIN@@ {
 	handle_errors 502 503 504 {
 		log_append edge_error_status {err.status_code}
+		# Class set by unavailable.caddy (no raw error text), Caddy's error id
+		# and the time the error took; bytes_read and duration are native fields.
+		log_append edge_error_class {http.vars.edge_error_class}
+		log_append edge_error_id {http.error.id}
+		log_append edge_error_elapsed_ms {http.request.duration_ms}
 		import /data/ha-routing/unavailable.caddy
 	}
 	# Mark responses that reached this edge, including errors generated here.
@@ -91,6 +96,10 @@ http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 	log_append edge_replayed {http.vars.edge_replayed}
 	log_append upstream_readiness {http.response.header.X-Ha-Readiness}
 	log_append edge_replay_closed {http.vars.edge_replay_closed}
+	# An inner hop (origin or peer relay listener) that answered its own proxy
+	# error names the class here; compare bytes_read with the declared length.
+	log_append upstream_error_class {http.response.header.X-Ha-Error-Class}
+	log_append request_content_length {http.request.header.Content-Length}
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge

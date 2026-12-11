@@ -1,4 +1,27 @@
 route {
+	# Error class for the access log (`edge_error_class`) and for the hop in
+	# front (`X-HA-Error-Class` -> `upstream_error_class`). The raw error text
+	# carries internal addresses, so only the class is kept. Later matches win.
+	# Unset when this file answers a refusal that is not a proxy error (the
+	# status guard comes first: string checks on an absent error fail in CEL).
+	@proxy_error expression `{http.error.status_code} in [500, 502, 503, 504]`
+	vars @proxy_error edge_error_class upstream-other
+	@error_reset expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.contains("connection reset by peer") || {http.error.message}.contains("broken pipe") || {http.error.message}.endsWith("EOF") || {http.error.message}.contains("http2: "))`
+	vars @error_reset edge_error_class upstream-connection-break
+	@error_dial expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.contains("dial tcp") || {http.error.message}.contains("connection refused") || {http.error.message}.contains("no upstreams available") || {http.error.message}.contains("no such host"))`
+	vars @error_dial edge_error_class upstream-dial
+	@error_timeout expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.contains("timeout awaiting response headers") || {http.error.message}.contains("deadline exceeded") || {http.error.message}.contains("i/o timeout"))`
+	vars @error_timeout edge_error_class upstream-timeout
+	@error_tls expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.contains("tls: ") || {http.error.message}.contains("x509: "))`
+	vars @error_tls edge_error_class relay-tls
+	# The request body copy (ReadFrom) failed: on its write side the origin or
+	# relay broke, on its read side the client's upload stalled or broke.
+	@error_body_copy expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.startsWith("readfrom tcp "))`
+	vars @error_body_copy edge_error_class body-copy-other
+	@error_body_read expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.startsWith("readfrom tcp ") && ({http.error.message}.contains(": read tcp ") || {http.error.message}.contains("i/o timeout")) && !{http.error.message}.contains("write tcp "))`
+	vars @error_body_read edge_error_class client-body-read
+	@error_body_write expression `{http.error.status_code} in [500, 502, 503, 504] && ({http.error.message}.startsWith("readfrom tcp ") && {http.error.message}.contains("write tcp "))`
+	vars @error_body_write edge_error_class upstream-body-write
 	# When a client drops an HTTP/1.1, HTTP/2 or HTTP/3 request before sending
 	# the full body, Go's http.Transport.RoundTrip can return the client-read
 	# error from (*net.TCPConn).ReadFrom before r.Context() cancels, which
@@ -7,6 +30,8 @@ route {
 	@client_body_aborted {
 		expression `{http.error.status_code} in [502, 504] && {http.error.message}.matches("^readfrom tcp [^ ]+->[^ ]+: (client disconnected|unexpected EOF|http2: stream closed|stream error:|timeout: no recent network activity|Application error)")`
 	}
+	vars @client_body_aborted edge_error_class client-body-aborted
+	header @proxy_error X-HA-Error-Class {http.vars.edge_error_class}
 	handle @client_body_aborted {
 		respond 499
 	}

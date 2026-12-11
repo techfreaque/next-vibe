@@ -210,7 +210,7 @@ http://:{origin} {{
 }}
 http://:{ingress} {{
     bind 127.0.0.1
-    log
+    log unbottled_failures
     import {work}/websocket-access.caddy
     import {work}/api-request-access.caddy
     log_append upstream {{rp.upstream.host}}
@@ -218,8 +218,13 @@ http://:{ingress} {{
     log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
     log_append edge_replayed {{http.vars.edge_replayed}}
     log_append upstream_readiness {{http.response.header.X-Ha-Readiness}}
+    log_append upstream_error_class {{http.response.header.X-Ha-Error-Class}}
+    log_append request_content_length {{http.request.header.Content-Length}}
     handle_errors 502 503 504 {{
         log_append edge_error_status {{err.status_code}}
+        log_append edge_error_class {{http.vars.edge_error_class}}
+        log_append edge_error_id {{http.error.id}}
+        log_append edge_error_elapsed_ms {{http.request.duration_ms}}
         import {work}/unavailable.caddy
     }}
     import {work}/ingress.caddy {local_app} 192.0.2.1 s2
@@ -252,6 +257,8 @@ https://:{h2_ingress} {{
     log
     handle_errors 502 503 504 {{
         log_append edge_error_status {{err.status_code}}
+        log_append edge_error_class {{http.vars.edge_error_class}}
+        log_append edge_error_elapsed_ms {{http.request.duration_ms}}
         import {work}/unavailable.caddy
     }}
     handle /api/en-US/upstream-rst {{
@@ -666,9 +673,23 @@ https://:{h2_ingress} {{
                 assert "ws_connect" not in event, event
             api_access = [
                 (event["api_request_id"], event["status"], event["level"])
-                for event in access if "api_request_id" in event
+                for event in access
+                if "api_request_id" in event and event["logger"] == "http.log.access.unbottled_failures"
             ]
             assert api_access == [(api_request_id, 503, "error")], api_access
+            # Every traced API write also lands in its own redacted log, so a
+            # write that lost its response still leaves edge evidence.
+            api_writes = [
+                event for event in access
+                if event["logger"] == "http.log.access.unbottled_api_write"
+            ]
+            assert [
+                (event.get("api_request_id"), event["status"], event.get("api_method"), event.get("api_path"))
+                for event in api_writes
+            ] == [(api_request_id, 503, "POST", "/api/en-US/trace")], api_writes
+            for event in api_writes:
+                assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
+                assert "bytes_read" in event and "duration" in event, event
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
                  event.get("edge_first_failure_status"), event.get("edge_replayed"),
@@ -714,16 +735,32 @@ https://:{h2_ingress} {{
             ]
             assert len(stalled_body_events) == 12, stalled_body_events
             assert all(status in (0, 499) and level != "error" for status, level, _ in stalled_body_events), stalled_body_events
+            stalled_classes = {
+                event.get("edge_error_class")
+                for event in access
+                if event.get("request", {}).get("uri") == "/api/en-US/stalled-body"
+                and event.get("status") == 499
+            }
+            assert stalled_classes <= {"client-body-aborted"}, stalled_classes
             upstream_rst_events = [
-                (event.get("status"), event.get("level"), str(event.get("edge_error_status")))
+                (event.get("status"), event.get("level"), str(event.get("edge_error_status")),
+                 event.get("edge_error_class"), event.get("edge_error_elapsed_ms"))
                 for event in access
                 if event.get("request", {}).get("uri") == "/api/en-US/upstream-rst"
             ]
+            # The origin break is named without raw error text (prod d3586283:
+            # a 502 answered as 503 left no cause in the log).
             assert any(
                 status == 503 and level == "error" and err_status == "502"
-                for status, level, err_status in upstream_rst_events
+                and err_class in ("upstream-body-write", "upstream-connection-break")
+                and isinstance(elapsed, (int, float))
+                for status, level, err_status, err_class, elapsed in upstream_rst_events
             ), upstream_rst_events
-            print("PASS: client mid-body disconnects return 499 instead of 502/503 while upstream resets mid-upload remain 503.")
+            assert all("tcp" not in json.dumps(event) for event in access if "edge_error_class" in event), [
+                event for event in access if "edge_error_class" in event
+            ]
+            print("PASS: client mid-body disconnects return 499 instead of 502/503 while upstream resets mid-upload remain 503; both carry an error class and elapsed time.")
+            print("PASS: traced API writes are kept in a redacted write log next to the 5xx failure log.")
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")

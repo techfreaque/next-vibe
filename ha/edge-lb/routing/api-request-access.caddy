@@ -5,3 +5,31 @@
 	header_regexp browser_api_trace X-Request-Id ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 }
 log_append @browser_api_trace api_request_id {re.browser_api_trace.0}
+# The failure log keeps only 5xx. A browser write that lost its response
+# (status 200 or 499 at the edge, or no entry at all because it never arrived)
+# left no edge evidence (prod 69e986b3). Keep every traced API write in its own
+# redacted log as well: status, bytes read against the declared length and
+# duration tell a client abort from an origin or relay break, and a missing
+# entry proves the request never reached this edge. Import at the public
+# site's top level, whose main access log is `unbottled_failures`.
+log unbottled_api_write {
+	no_hostname
+	format filter {
+		wrap json
+		fields {
+			request delete
+			resp_headers delete
+			user_id delete
+			upstream delete
+		}
+	}
+}
+@browser_api_write {
+	path /api/*
+	not method GET HEAD OPTIONS
+	header_regexp X-Request-Id ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+}
+log_name @browser_api_write unbottled_failures unbottled_api_write
+log_append @browser_api_write api_method {http.request.method}
+log_append @browser_api_write api_path {http.request.uri.path}
+log_append @browser_api_write api_http_protocol {http.request.proto}
