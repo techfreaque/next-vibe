@@ -109,6 +109,33 @@ describe("host CPU steal attribution", () => {
     expect(isHostCpuStealLag(steal, "mostly-off-cpu-with-runnable-wait")).toBe(
       true,
     );
+    // Application CPU that steal cannot account for stays an app stall.
+    expect(
+      isHostCpuStealLag(steal, "main-thread-cpu", {
+        stallMs: 300,
+        stallThreadCpuMs: 290,
+        stealPct: 20,
+      }),
+    ).toBe(false);
+  });
+
+  it("counts steal inside the thread's CPU time on kernels without paravirt time accounting", () => {
+    // Prod 9IkJ-zjq 12-08 22:50: 193 ms "CPU" in a 190 ms stall, 69% steal.
+    const steal = describeHostCpuSteal(43, 69);
+    expect(
+      isHostCpuStealLag(steal, "main-thread-cpu", {
+        stallMs: 190,
+        stallThreadCpuMs: 193,
+        stealPct: 69,
+      }),
+    ).toBe(true);
+    expect(
+      isHostCpuStealLag(undefined, "main-thread-cpu", {
+        stallMs: 190,
+        stallThreadCpuMs: 193,
+        stealPct: 69,
+      }),
+    ).toBe(false);
   });
 });
 

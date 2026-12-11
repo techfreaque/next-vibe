@@ -177,15 +177,43 @@ export function describeHostCpuContention(
   return `host ${String(windowHostCpu.idlePct)}% idle, this container used ${String(Math.round((100 * windowCgroupCpuMs) / busyHostCpuMs))}% of the busy CPU time`;
 }
 
-/** Host contention alone does not explain stalls dominated by application CPU. */
+/**
+ * Host contention alone does not explain stalls dominated by application CPU.
+ *
+ * Exception: the prod guest kernels run without
+ * CONFIG_PARAVIRT_TIME_ACCOUNTING, so the thread's schedstat CPU time also
+ * counts time the hypervisor stole while the thread was current. A
+ * "main-thread-cpu" stall under heavy steal is then mostly stolen time: when
+ * the CPU left after removing the measured steal share is under half the
+ * stall, steal explains the stall (prod 9IkJ-zjq 12-08 22:50: 193 ms
+ * "CPU" in a 190 ms stall at 69% steal; mHYMrlsI 12-11 01:10: 141 ms at 63%).
+ */
 export function isHostCpuStealLag(
   hostCpuStealEvidence: string | undefined,
   schedulerEvidence: string,
+  stolenCpu?: {
+    stallMs: number;
+    stallThreadCpuMs: number | undefined;
+    stealPct: number | undefined;
+  },
 ): boolean {
-  return (
-    hostCpuStealEvidence !== undefined &&
-    schedulerEvidence !== "main-thread-cpu"
-  );
+  if (hostCpuStealEvidence === undefined) {
+    return false;
+  }
+  if (schedulerEvidence !== "main-thread-cpu") {
+    return true;
+  }
+  if (
+    !stolenCpu ||
+    stolenCpu.stallThreadCpuMs === undefined ||
+    stolenCpu.stealPct === undefined ||
+    stolenCpu.stallMs <= 0
+  ) {
+    return false;
+  }
+  const ownCpuMs =
+    (stolenCpu.stallThreadCpuMs * (100 - stolenCpu.stealPct)) / 100;
+  return ownCpuMs < stolenCpu.stallMs / 2;
 }
 
 interface ThreadSchedulerSample {

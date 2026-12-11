@@ -1161,6 +1161,16 @@ export class ServerStartRepository {
           const hostCpuStealLag = isHostCpuStealLag(
             hostCpuStealEvidence,
             schedulerEvidence,
+            stall
+              ? {
+                  stallMs: stall.ms,
+                  stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                  stealPct: Math.max(
+                    stallHostCpuStealPct ?? 0,
+                    windowHostCpuStealPct ?? 0,
+                  ),
+                }
+              : undefined,
           );
           const hostCpuContentionEvidence = hostCpuStealLag
             ? undefined
