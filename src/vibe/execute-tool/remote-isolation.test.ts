@@ -41,7 +41,7 @@ import { CallbackMode } from "./constants";
 import { pendingCallResults } from "./db";
 import type executeDefinition from "./definition";
 import {
-  isThreadOwnedByUser,
+  threadClaimHolder,
   pendingResultKey,
   resolveInboundPlatform,
 } from "./repository/inbound-guards";
@@ -189,12 +189,12 @@ describe("remote execute-tool isolation", () => {
   }, 60_000);
 
   it("RI4: foreign threads and unknown skills are not visible", async () => {
-    expect(await isThreadOwnedByUser("not-a-uuid", customerA.user.id)).toBe(
-      false,
+    expect(await threadClaimHolder("not-a-uuid", customerA.user.id)).toBe(
+      "invalid",
     );
     expect(
-      await isThreadOwnedByUser(crypto.randomUUID(), customerA.user.id),
-    ).toBe(false);
+      await threadClaimHolder(crypto.randomUUID(), customerA.user.id),
+    ).toBe("absent");
     const defaultSkill = DEFAULT_SKILLS[0];
     expect(defaultSkill).toBeDefined();
     if (defaultSkill) {

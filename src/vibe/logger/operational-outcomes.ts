@@ -11,6 +11,8 @@ export const OperationalOutcome = {
   BRAVE_WALLET_EXCEPTION: "[browser] Brave Wallet injection exception observed",
   IOS_BRAVE_OPAQUE_SCRIPT_ERROR:
     "[browser] iOS Brave opaque injected script error observed",
+  IOS_OPERA_OPAQUE_SCRIPT_ERROR:
+    "[browser] iOS Opera opaque injected script error observed",
   WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
   TRANSLATOR_RECURSION_EXCEPTION:
     "[browser] Page translator recursion overflow observed",
@@ -61,6 +63,8 @@ export const OperationalOutcome = {
     "Cortex download opened by hand for a missing file listed its folder",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
     "External fetcher thread attachment read refused",
+  REMOTE_PEER_LOCAL_THREAD_DROPPED:
+    "[RouteExecute] Remote peer named its own local thread; context dropped",
   CREDENTIALLESS_CREDITS_READ:
     "API credits read refused before identity bootstrap",
   CREDENTIALLESS_SCRIPT_READ:
@@ -269,6 +273,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.EXTENSION_EXCEPTION,
   OperationalOutcome.BRAVE_WALLET_EXCEPTION,
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
+  OperationalOutcome.IOS_OPERA_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
   OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION,
   OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH,

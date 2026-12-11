@@ -21,6 +21,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { dbUserIdToOwner } from "../../tasks/cron/db";
@@ -31,7 +32,7 @@ import executeDefinition, {
 } from "../definition";
 import {
   isAdminUser,
-  isThreadOwnedByUser,
+  threadClaimHolder,
   resolveInboundPlatform,
 } from "./inbound-guards";
 import { RouteExecuteRepository } from "./index";
@@ -171,30 +172,44 @@ export async function handleIncomingToolRequest(
       ? claimedSkillId
       : undefined;
   const claimedThreadId = roundtrip.toolExecutionContext;
+  // DB failure fails closed (drop), never leaks the in-flight key.
+  const threadHolder =
+    claimedThreadId && !isAdmin
+      ? await threadClaimHolder(claimedThreadId, localUserId).catch(
+          () => "lookup-failed" as const,
+        )
+      : null;
   const callerThreadId =
-    claimedThreadId &&
-    (isAdmin ||
-      (await isThreadOwnedByUser(claimedThreadId, localUserId).catch(
-        () => false,
-      )))
+    claimedThreadId && (isAdmin || threadHolder === "own")
       ? claimedThreadId
       : undefined;
-  if (
-    inboundPlatform !== (roundtrip.callerPlatform ?? Platform.AI) ||
-    callerSkillId !== (claimedSkillId || undefined) ||
-    callerThreadId !== (claimedThreadId || undefined)
-  ) {
-    logger.warn(
-      "[RouteExecute] handleIncomingToolRequest: caller context narrowed",
-      {
-        callId: roundtrip.callId,
-        localUserId,
-        claimedPlatform: roundtrip.callerPlatform ?? null,
-        inboundPlatform,
-        skillDropped: callerSkillId === undefined && !!claimedSkillId,
-        threadDropped: callerThreadId === undefined && !!claimedThreadId,
-      },
-    );
+  const platformNarrowed =
+    inboundPlatform !== (roundtrip.callerPlatform ?? Platform.AI);
+  const skillDropped = callerSkillId !== (claimedSkillId || undefined);
+  const threadDropped = callerThreadId !== (claimedThreadId || undefined);
+  if (platformNarrowed || skillDropped || threadDropped) {
+    const narrowing = {
+      localUserId,
+      claimedPlatform: roundtrip.callerPlatform ?? null,
+      inboundPlatform,
+      skillDropped,
+      threadDropped,
+      threadHolder,
+      refusalDetail: { callId: roundtrip.callId },
+    };
+    // A customer's own instance names its LOCAL thread with every call;
+    // that thread does not exist here, so dropping it is the designed
+    // answer, not a forged claim (prod 2026-12-11 03:53-04:10: six rows,
+    // one per callId, all threadDropped with nothing else narrowed).
+    // Another account's thread, a skill or a platform claim stays a warning.
+    if (!platformNarrowed && !skillDropped && threadHolder === "absent") {
+      logger.info(OperationalOutcome.REMOTE_PEER_LOCAL_THREAD_DROPPED, narrowing);
+    } else {
+      logger.warn(
+        "[RouteExecute] handleIncomingToolRequest: caller context narrowed",
+        narrowing,
+      );
+    }
   }
 
   const { scopedTranslation } = await import("../../platforms/ai/i18n");

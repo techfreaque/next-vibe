@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { chatThreads } from "../../agent/chat/db";
 import { isUuid } from "../../agent/chat/slugify";
@@ -57,20 +57,28 @@ export function resolveInboundPlatform(
     : Platform.AI;
 }
 
-/** Whether the thread exists and belongs to this user. */
-export async function isThreadOwnedByUser(
+/**
+ * Who holds a thread a peer named as its tool execution context:
+ * "own" (this user), "absent" (no such thread here: the peer's own local
+ * thread, which a customer's instance sends with every call), "foreign"
+ * (another account's thread) or "invalid" (not a thread id).
+ */
+export async function threadClaimHolder(
   threadId: string,
   userId: string,
-): Promise<boolean> {
+): Promise<"own" | "absent" | "foreign" | "invalid"> {
   if (!isUuid(threadId)) {
-    return false;
+    return "invalid";
   }
   const [row] = await db
-    .select({ id: chatThreads.id })
+    .select({ userId: chatThreads.userId })
     .from(chatThreads)
-    .where(and(eq(chatThreads.id, threadId), eq(chatThreads.userId, userId)))
+    .where(eq(chatThreads.id, threadId))
     .limit(1);
-  return row !== undefined;
+  if (row === undefined) {
+    return "absent";
+  }
+  return row.userId === userId ? "own" : "foreign";
 }
 
 /**
