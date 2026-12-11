@@ -73,6 +73,7 @@ import {
 } from "../shared/media-generation";
 import { NO_SKILL_ID } from "../skills/constants";
 import { buildFavoriteConfig } from "../skills/favorites/repository";
+import { labelAiGeneratedImage } from "./ai-label";
 import {
   ASPECT_RATIO_AUTO,
   aspectRatioToImageSize,
@@ -801,7 +802,10 @@ export class ImageGenerationRepository {
             height: 0,
           };
         } else {
-          const imageBuffer = download.buffer;
+          // IPTC "made by AI" label for models that ship none (ai-label.ts).
+          const { bytes: imageBuffer, outcome: aiLabel } =
+            labelAiGeneratedImage(download.buffer, imageModel.name);
+          logger.debug("[ImageGen] AI label", { aiLabel });
           dimensions = readImageDimensions(imageBuffer);
           // Detect format from magic bytes (providers often return PNG despite .jpg URL)
           const magic = imageBuffer.subarray(0, 4);
@@ -1288,6 +1292,9 @@ export class ImageGenerationRepository {
           );
           imageBuffer = Buffer.from(new Uint8Array(arrayBuf));
         }
+        const labelled = labelAiGeneratedImage(imageBuffer, modelConfig.name);
+        logger.debug("[ImageGen] AI label", { aiLabel: labelled.outcome });
+        imageBuffer = labelled.bytes;
         dimensions = readImageDimensions(imageBuffer);
         const ext = imageUrl.includes("webp")
           ? "webp"
