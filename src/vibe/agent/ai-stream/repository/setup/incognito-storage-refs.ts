@@ -18,10 +18,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 type StorageRef = { threadId: string; fileId: string };
-type AccessCheck = (ref: StorageRef, user: JwtPayloadType) => Promise<boolean>;
-
-const defaultAccessCheck: AccessCheck = async (ref, user) =>
-  (await checkStorageFileAccess(ref, user)) === "allowed";
+type AccessVerdict = Awaited<ReturnType<typeof checkStorageFileAccess>>;
+type AccessCheck = (
+  ref: StorageRef,
+  user: JwtPayloadType,
+) => Promise<AccessVerdict>;
+/** Where in a history message a removed reference sat. */
+type RefSource = "attachment" | "generatedMedia" | "toolResult";
 
 /** Every storage reference among the string leaves of a tool result. */
 function collectStorageRefs(value: WidgetData, out: StorageRef[]): void {
@@ -50,10 +53,17 @@ export async function restrictIncognitoHistoryStorage(
   history: ChatMessage[],
   user: JwtPayloadType,
   logger: EndpointLogger,
-  canRead: AccessCheck = defaultAccessCheck,
+  canRead: AccessCheck = checkStorageFileAccess,
 ): Promise<ChatMessage[]> {
-  const verdicts = new Map<string, Promise<boolean>>();
-  const allowed = (ref: StorageRef): Promise<boolean> => {
+  const verdicts = new Map<string, Promise<AccessVerdict>>();
+  // Per refused reference: why (file gone vs owned by someone else) and where.
+  // A file purged after retention and a forged foreign reference are different
+  // findings (prod 9832eb12 12-11: "removed 1 of 50" could not tell them apart).
+  const refusals = new Map<
+    string,
+    { verdict: Exclude<AccessVerdict, "allowed">; sources: Set<RefSource> }
+  >();
+  const check = (ref: StorageRef): Promise<AccessVerdict> => {
     const key = `${ref.threadId}/${ref.fileId}`;
     const known = verdicts.get(key);
     if (known) {
@@ -63,9 +73,29 @@ export async function restrictIncognitoHistoryStorage(
     verdicts.set(key, verdict);
     return verdict;
   };
-  const urlAllowed = async (url: string | undefined): Promise<boolean> => {
+  const allowed = async (
+    ref: StorageRef,
+    source: RefSource,
+  ): Promise<boolean> => {
+    const verdict = await check(ref);
+    if (verdict === "allowed") {
+      return true;
+    }
+    const key = `${ref.threadId}/${ref.fileId}`;
+    const refusal = refusals.get(key);
+    if (refusal) {
+      refusal.sources.add(source);
+    } else {
+      refusals.set(key, { verdict, sources: new Set([source]) });
+    }
+    return false;
+  };
+  const urlAllowed = async (
+    url: string | undefined,
+    source: RefSource,
+  ): Promise<boolean> => {
     const ref = url ? parseStorageUrl(url) : null;
-    return ref ? allowed(ref) : true;
+    return ref ? allowed(ref, source) : true;
   };
 
   let removed = 0;
@@ -81,18 +111,25 @@ export async function restrictIncognitoHistoryStorage(
       ? (
           await Promise.all(
             metadata.attachments.map(async (attachment) =>
-              (await urlAllowed(attachment.url)) ? attachment : null,
+              (await urlAllowed(attachment.url, "attachment"))
+                ? attachment
+                : null,
             ),
           )
         ).filter((attachment) => attachment !== null)
       : undefined;
-    const keepMedia = await urlAllowed(metadata.generatedMedia?.url);
+    const keepMedia = await urlAllowed(
+      metadata.generatedMedia?.url,
+      "generatedMedia",
+    );
 
     let toolCall = metadata.toolCall;
     if (toolCall?.result !== undefined) {
       const refs: StorageRef[] = [];
       collectStorageRefs(toolCall.result, refs);
-      const verdictList = await Promise.all(refs.map(allowed));
+      const verdictList = await Promise.all(
+        refs.map((ref) => allowed(ref, "toolResult")),
+      );
       if (verdictList.includes(false)) {
         toolCall = { ...toolCall, result: undefined };
         removed += 1;
@@ -122,10 +159,33 @@ export async function restrictIncognitoHistoryStorage(
   }
 
   if (removed > 0) {
-    logger.warn(
-      "[Setup] Removed storage references the caller may not read from incognito history",
-      { refusalDetail: { removed, historyLength: history.length } },
-    );
+    const refused = [...refusals.values()];
+    const filesOf = (verdict: Exclude<AccessVerdict, "allowed">): number =>
+      refused.filter((refusal) => refusal.verdict === verdict).length;
+    const deniedFiles = filesOf("storage-access-denied");
+    const refusalDetail = {
+      removed,
+      historyLength: history.length,
+      deniedFiles,
+      missingFiles: filesOf("storage-metadata-missing"),
+      sources: [
+        ...new Set(refused.flatMap((refusal) => [...refusal.sources])),
+      ].toSorted(),
+      callerIsPublic: user.isPublic,
+    };
+    if (deniedFiles > 0) {
+      logger.warn(
+        "[Setup] Removed storage references the caller may not read from incognito history",
+        { refusalDetail },
+      );
+    } else {
+      // Every refused file is gone from storage (purged or never stored):
+      // nothing was withheld from the caller, the model just cannot see it.
+      logger.warn(
+        "[Setup] Removed references to storage files that no longer exist from incognito history",
+        { refusalDetail },
+      );
+    }
   }
   return result;
 }

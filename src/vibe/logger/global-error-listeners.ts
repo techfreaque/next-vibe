@@ -66,6 +66,7 @@ import {
 } from "./chunk-reload";
 import {
   claimErrorReport,
+  describeExternalImageFallback,
   hasVisibleExternalImageFallback,
   hasVisibleMarkdownImageFallback,
   identifyBrowserAutomation,
@@ -1633,6 +1634,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
                 imageSourceChanged: (image.currentSrc || image.src) !== src,
                 imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
+                ...(resource !== null && !resource.startsWith("/")
+                  ? {
+                      externalImageFallback: describeExternalImageFallback(
+                        event,
+                        src,
+                      ),
+                    }
+                  : {}),
               }
             : {}),
           resourceLoadContext: {

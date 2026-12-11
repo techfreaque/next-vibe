@@ -163,6 +163,37 @@ export function hasVisibleExternalImageFallback(
   );
 }
 
+/**
+ * Why a failed external image did or did not count as a handled fallback, for
+ * the warning when it did not (prod 02ea289c 12-11: LaunchNest badge swapped
+ * to its copy and the copy decoded, still a warning; the row could not tell
+ * whether the swap was never recorded, recorded for another URL, or recorded
+ * with a wrapper that had no layout box).
+ */
+export function describeExternalImageFallback(
+  failure: Event,
+  failedUrl: string | null,
+): string {
+  const byEvent = externalImageFallbacks.get(failure);
+  const target = failure.target;
+  const entry = target ? externalImageFallbacksByElement.get(target) : null;
+  const fallback = byEvent ?? entry?.fallback;
+  if (!fallback) {
+    return "not-recorded";
+  }
+  if (!byEvent && (failedUrl === null || !entry?.failedUrls.has(failedUrl))) {
+    return `recorded-for-other-url:${entry?.failedUrls.size ?? 0}`;
+  }
+  if (!fallback.isConnected) {
+    return "fallback-detached";
+  }
+  if (fallback.getClientRects().length === 0) {
+    return "fallback-without-layout-box";
+  }
+  const visibility = getComputedStyle(fallback).visibility;
+  return visibility === "visible" ? "visible" : `fallback-${visibility}`;
+}
+
 /** A thrown value as engines deliver it, whatever the static type says. */
 export type ThrownValue =
   | Error

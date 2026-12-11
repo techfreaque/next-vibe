@@ -63,12 +63,24 @@ function readProcessRssMb(): number | null {
  * (used / (used + available to non-root), rounded up). Async statfs, no
  * `df` child process blocking the event loop. Null if statfs is unavailable.
  */
-async function readDiskUsedPct(): Promise<number | null> {
+async function readDisk(): Promise<{
+  usedPct: number;
+  freeGb: number;
+  totalGb: number;
+} | null> {
   try {
     const stats = await statfs(existsSync("/app") ? "/app" : "/");
     const used = stats.blocks - stats.bfree;
     const total = used + stats.bavail;
-    return total > 0 ? Math.ceil((used / total) * 100) : null;
+    const toGb = (blocks: number): number =>
+      Math.round((blocks * stats.bsize) / 1024 ** 3);
+    return total > 0
+      ? {
+          usedPct: Math.ceil((used / total) * 100),
+          freeGb: toGb(stats.bavail),
+          totalGb: toGb(total),
+        }
+      : null;
   } catch {
     return null;
   }
@@ -182,7 +194,8 @@ export class DbHealthRepository {
     }
 
     // --- Disk check ---
-    const diskUsedPct = await readDiskUsedPct();
+    const disk = await readDisk();
+    const diskUsedPct = disk?.usedPct ?? null;
 
     if (diskUsedPct !== null) {
       if (diskUsedPct >= THRESHOLDS.diskCriticalPct) {
@@ -243,6 +256,11 @@ export class DbHealthRepository {
         rssMb,
         hostMemorySource: procMem ? "procfs" : "node-os",
         diskUsedPct,
+        // Free and total size in GB show how much space a cleanup must win
+        // back (prod 5afa553f 12-11 18:40: 80% during a rolling deploy, both
+        // hosts at 34-43% after it).
+        diskFreeGb: disk?.freeGb ?? null,
+        diskTotalGb: disk?.totalGb ?? null,
         uptimeHours,
         bunVersion: process.versions.bun,
         nodeVersion: process.versions.node,

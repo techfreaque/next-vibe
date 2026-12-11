@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 
 import { isForeignProxyRateLimitResponse } from "../unified-ui/hooks/call-api-report-policy";
 import {
+  describeExternalImageFallback,
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
 } from "./client-context";
@@ -626,9 +627,15 @@ describe("external image preview fallback attribution", () => {
         makeElement(true, 1, "visible"),
       );
       expect(hasVisibleExternalImageFallback(visibleFailure)).toBe(true);
+      expect(describeExternalImageFallback(visibleFailure, null)).toBe(
+        "visible",
+      );
 
       const unrecordedFailure = new dom.window.Event("error");
       expect(hasVisibleExternalImageFallback(unrecordedFailure)).toBe(false);
+      expect(describeExternalImageFallback(unrecordedFailure, null)).toBe(
+        "not-recorded",
+      );
 
       const hiddenFailure = new dom.window.Event("error");
       recordExternalImageFallback(
@@ -636,6 +643,9 @@ describe("external image preview fallback attribution", () => {
         makeElement(true, 1, "hidden"),
       );
       expect(hasVisibleExternalImageFallback(hiddenFailure)).toBe(false);
+      expect(describeExternalImageFallback(hiddenFailure, null)).toBe(
+        "fallback-hidden",
+      );
 
       const detachedFailure = new dom.window.Event("error");
       recordExternalImageFallback(
@@ -643,6 +653,9 @@ describe("external image preview fallback attribution", () => {
         makeElement(false, 1, "visible"),
       );
       expect(hasVisibleExternalImageFallback(detachedFailure)).toBe(false);
+      expect(describeExternalImageFallback(detachedFailure, null)).toBe(
+        "fallback-detached",
+      );
 
       const collapsedFailure = new dom.window.Event("error");
       recordExternalImageFallback(
@@ -650,6 +663,9 @@ describe("external image preview fallback attribution", () => {
         makeElement(true, 0, "visible"),
       );
       expect(hasVisibleExternalImageFallback(collapsedFailure)).toBe(false);
+      expect(describeExternalImageFallback(collapsedFailure, null)).toBe(
+        "fallback-without-layout-box",
+      );
     } finally {
       if (originalGetComputedStyle) {
         Object.defineProperty(

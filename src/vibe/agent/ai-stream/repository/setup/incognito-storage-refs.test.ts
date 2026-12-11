@@ -2,7 +2,7 @@
  * 2026-12-11 hardening: client-supplied incognito history must not make the
  * server read storage files the caller does not own.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
 import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
@@ -27,8 +27,13 @@ const ownFile = crypto.randomUUID();
 const foreignFile = crypto.randomUUID();
 const ownUrl = buildStorageFilePath(ownThread, `${ownFile}.png`);
 const foreignUrl = buildStorageFilePath(foreignThread, `${foreignFile}.png`);
-const canRead = (ref: { threadId: string; fileId: string }): Promise<boolean> =>
-  Promise.resolve(ref.fileId === ownFile);
+const canRead = (ref: {
+  threadId: string;
+  fileId: string;
+}): Promise<"allowed" | "storage-metadata-missing" | "storage-access-denied"> =>
+  Promise.resolve(
+    ref.fileId === ownFile ? "allowed" : "storage-access-denied",
+  );
 
 function message(
   metadata: NonNullable<ChatMessage["metadata"]>,
@@ -119,6 +124,47 @@ describe("restrictIncognitoHistoryStorage", () => {
     expect(result[0]?.metadata?.generatedMedia).toBeUndefined();
     expect(result[1]?.metadata?.toolCall?.result).toBeUndefined();
     expect(result[2]?.metadata?.toolCall?.result).toEqual({ imageUrl: ownUrl });
+  });
+
+  it("names a purged file apart from a foreign one", async () => {
+    const warn = spyOn(logger, "warn");
+    try {
+      const history = [
+        message(
+          {
+            generatedMedia: {
+              type: "image",
+              url: foreignUrl,
+              prompt: "p",
+              modelId: "m",
+              creditCost: 0,
+            },
+          },
+          ChatMessageRole.ASSISTANT,
+        ),
+      ];
+      await restrictIncognitoHistoryStorage(history, user, logger, () =>
+        Promise.resolve("storage-metadata-missing"),
+      );
+      expect(warn.mock.calls.at(-1)?.[0]).toBe(
+        "[Setup] Removed references to storage files that no longer exist from incognito history",
+      );
+      expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
+        refusalDetail: {
+          removed: 1,
+          deniedFiles: 0,
+          missingFiles: 1,
+          sources: ["generatedMedia"],
+          callerIsPublic: true,
+        },
+      });
+      await restrictIncognitoHistoryStorage(history, user, logger, canRead);
+      expect(warn.mock.calls.at(-1)?.[0]).toBe(
+        "[Setup] Removed storage references the caller may not read from incognito history",
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("keeps a history with only owned files unchanged", async () => {
