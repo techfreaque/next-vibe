@@ -619,6 +619,74 @@ describe("hr", () => {
     TIMEOUT,
   );
 
+
+  it(
+    "checks the balance again on approval after a corrective allocation",
+    async () => {
+      const remaining = async (): Promise<number> => {
+        const balance = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: balanceDefinition.GET,
+          data: { employeeId: workerEmployeeId, year: YEAR },
+          user: owner,
+        });
+        return balance.success
+          ? (balance.data.balances.find((row) => row.typeId === paidTypeId)
+              ?.remaining ?? 0)
+          : 0;
+      };
+      const allocate = (amount: number) =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: allocationCreate.POST,
+          data: { employeeId: workerEmployeeId, typeId: paidTypeId, year: YEAR, amount },
+          user: owner,
+        });
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestCreate.POST,
+        data: {
+          employeeId: workerEmployeeId,
+          typeId: paidTypeId,
+          startDate: `${YEAR}-09-07`,
+          endDate: `${YEAR}-09-11`,
+        },
+        user: worker,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const requestId = created.data.request.id;
+      const submitted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: requestSubmit.POST,
+        urlPathParams: { requestId },
+        user: worker,
+      });
+      expect(submitted.success).toBe(true);
+      // Take back all but 2 free days (the balance already holds the 5
+      // pending ones): the 5-day request no longer fits.
+      const cut = (await remaining()) + 5 - 2;
+      expect((await allocate(-cut)).success).toBe(true);
+      const approve = () =>
+        sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: requestApprove.POST,
+          urlPathParams: { requestId },
+          data: {},
+          user: manager,
+        });
+      const refused = await approve();
+      expect(refused.success).toBe(false);
+      expect((await allocate(cut)).success).toBe(true);
+      const approved = await approve();
+      expect(approved.success && approved.data.request.status).toBe(
+        TimeOffRequestStatus.APPROVED,
+      );
+    },
+    TIMEOUT,
+  );
   it(
     "refuses to archive a manager of active employees and names them",
     async () => {

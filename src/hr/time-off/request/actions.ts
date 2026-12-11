@@ -164,6 +164,27 @@ export async function changeRequestStatus(
           : TimeOffRequestStatus.APPROVED;
         decided = !type.requiresApproval;
       } else if (action === "approve") {
+        // The balance may have changed since submit (a corrective allocation,
+        // another approval): approval checks again that the leave still fits.
+        const type = await loadType(tx, request.typeId);
+        if (!type) {
+          return hrServerError(locale);
+        }
+        const fits = await checkRequestFits(
+          tx,
+          {
+            employee,
+            type,
+            startDate: request.startDate,
+            endDate: request.endDate,
+            amount: Number(request.amount),
+            excludeRequestId: request.id,
+          },
+          locale,
+        );
+        if (!fits.success) {
+          return fits;
+        }
         next = TimeOffRequestStatus.APPROVED;
         decided = true;
       } else if (action === "refuse") {
