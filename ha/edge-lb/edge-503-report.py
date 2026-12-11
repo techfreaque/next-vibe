@@ -41,8 +41,13 @@ from pathlib import Path
 MESSAGE = "Edge answered 503 to user requests"
 FAILURE_LOGGER = "http.log.access.unbottled_failures"
 # Readiness probes (DNS health, canaries, monitors) and the peer's scheduled
-# admission checks are not user requests.
-NOT_USER_PHASES = {"readiness"}
+# admission checks are not user requests. `drained-peer-admission` is this
+# drained edge refusing a request the peer edge relayed: the user's answer is
+# the peer's, which replays a GET to its own origin (`edge_replay_closed`) and
+# logs any 5xx it still returns in its own failure log. Counting the refusal
+# here too reported a served request as a user 503 (2026-12-11 14:04, s2
+# drained for the r1211f swap; s1 logged no failure for it).
+NOT_USER_PHASES = {"readiness", "drained-peer-admission"}
 NOT_USER_SURFACES = {"ha-admission-health"}
 # 503s the app's own proxy chose and already counts as an operational outcome:
 # the anonymous-render cap answers a burst with its auto-retrying page
