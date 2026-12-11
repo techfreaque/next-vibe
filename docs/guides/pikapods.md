@@ -8,7 +8,9 @@ Use Linux amd64, a writable volume owned by UID 1000, and a dedicated PostgreSQL
 
 Choose the exact tag from a successful **Publish self-hosted pod image** release workflow. The registry path is `ghcr.io/techfreaque/next-vibe-pod:<release-tag>`. The first public image and a PikaPods listing are pending.
 
-A local amd64 build of `96469468b4` measured 2,260 MiB uncompressed for the complete image, including Bun, Node and Alpine. The production server image is 7.16 GB. The release workflow measures every image again before publishing. The image leaves out the bundled Claude Code CLI, so the Claude Code provider is unavailable in the pod.
+A local amd64 build of `ccada3e2ba` measured 1,958 MiB uncompressed for the complete image, including Bun and Alpine. The production server image is 7.16 GB. The release workflow measures every image again before publishing. The image leaves out the bundled Claude Code CLI, so the Claude Code provider is unavailable in the pod.
+
+Give the pod 1.5 GiB of memory. Under a 1 GiB limit it serves the login page 10 seconds after start and the server stays near 900 MB, but running the `vibe` CLI or MCP inside the container next to an open chat UI peaks at 1.41 GB.
 
 | Environment variable       | Value                                                                                                             |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |

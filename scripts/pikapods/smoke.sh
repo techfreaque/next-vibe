@@ -11,7 +11,10 @@ CRON_SECRET=$(openssl rand -hex 32)
 export VIBE_ADMIN_USER_PASSWORD JWT_SECRET_KEY CRON_SECRET
 # A random loopback port keeps the check clear of local dev servers.
 POD_PORT=${POD_PORT:-$((40000 + RANDOM % 20000))}
-POD_MEMORY_LIMIT=${POD_MEMORY_LIMIT:-1g}
+# Measured 2026-12-11: the server alone stays near 800-890 MB through login,
+# HTTP tools and a restart, but the in-pod CLI and MCP processes plus the chat
+# UI peak at 1.41 GB, so the full check runs with 1.5 GiB.
+POD_MEMORY_LIMIT=${POD_MEMORY_LIMIT:-1536m}
 export NEXT_PUBLIC_APP_URL="http://localhost:$POD_PORT"
 CHROME_BIN=${CHROME_BIN:-$(command -v google-chrome || command -v chromium || command -v chromium-browser)}
 pod="pod-smoke-$RANDOM-$$"
@@ -141,7 +144,9 @@ check_memory
 
 step "saved public settings reach the browser bundle after a same-container restart"
 static_bundle_digests > "$work/initial-bundles"
-docker exec "$pod" sh -ec 'printf "%s\n" NEXT_PUBLIC_VIBE_DEBUG=true >> /data/settings.env'
+# NEXT_PUBLIC_DEBUG_PRODUCTION is a runtime sentinel in a browser chunk; it is
+# unset on a fresh pod, so the first boot leaves that chunk unchanged.
+docker exec "$pod" sh -ec 'printf "%s\n" NEXT_PUBLIC_DEBUG_PRODUCTION=true >> /data/settings.env'
 pod_id=$(docker inspect -f '{{.Id}}' "$pod")
 docker restart "$pod" > /dev/null
 wait_for_pod
@@ -157,8 +162,9 @@ test "${served_hash%% *}" = "$expected_hash"
 curl -fsS -b "$work/cookies" "$api/vibe/help-tool?query=brave" | grep 'brave-search' > /dev/null
 check_memory
 
-# Recreate the disposable container using the same DB and named volume.
-docker exec "$pod" sh -ec 'printf "%s\n" NEXT_PUBLIC_VIBE_DEBUG=false > /data/settings.env'
+# Recreate the disposable container using the same DB and named volume. With
+# the setting removed, the fresh container must serve the original bundles.
+docker exec "$pod" sh -ec ': > /data/settings.env'
 docker stop "$pod" > /dev/null
 docker container rm "$pod" > /dev/null
 start_pod
