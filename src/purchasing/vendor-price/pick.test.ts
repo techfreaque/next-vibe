@@ -63,3 +63,21 @@ describe("chooseReplenishmentPrice across currencies", () => {
     expect(chosen?.price.vendorId).toBe("zurich");
   });
 });
+
+describe("chooseReplenishmentPrice with minimum quantities", () => {
+  it("ranks by order total, not unit price (no minimum-quantity trap)", () => {
+    const bulk = { ...price("bulk", "EUR", 9), minQuantity: 100 };
+    const small = { ...price("small", "EUR", 10), minQuantity: 1 };
+    // Need 5: 5 x 10 = 50 beats 100 x 9 = 900.
+    const chosen = chooseReplenishmentPrice([bulk, small], 5, DAY);
+    expect(chosen?.price.vendorId).toBe("small");
+    expect(chosen?.quantity).toBe(5);
+  });
+
+  it("still takes the bulk price when the need reaches its minimum", () => {
+    const bulk = { ...price("bulk", "EUR", 9), minQuantity: 100 };
+    const small = { ...price("small", "EUR", 10), minQuantity: 1 };
+    const chosen = chooseReplenishmentPrice([bulk, small], 120, DAY);
+    expect(chosen?.price.vendorId).toBe("bulk");
+  });
+});

@@ -98,7 +98,8 @@ export interface ChosenVendorPrice<T extends VendorPriceCandidate> {
 
 /**
  * The vendor to reorder a product from: the preferred vendor when it has a
- * usable price, else the cheapest usable price (ties: shorter lead time).
+ * usable price, else the lowest order total (unit price times the quantity
+ * raised to the tier minimum; ties: shorter lead time).
  * Prices in different currencies are compared through `comparable` (the
  * price in one currency, null without a rate); a vendor whose price cannot
  * be converted only wins when no vendor's price can be compared.
@@ -133,7 +134,11 @@ export function chooseReplenishmentPrice<T extends VendorPriceCandidate>(
     if (!tier) {
       continue;
     }
-    const value = comparable(tier);
+    // Rank by what the order costs: a cheaper unit price with a minimum
+    // far above the need is the dearer order.
+    const unit = comparable(tier);
+    const value =
+      unit === null ? null : unit * Math.max(quantity, tier.minQuantity);
     const better =
       !best ||
       (value !== null &&

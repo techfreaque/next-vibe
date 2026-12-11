@@ -5,6 +5,7 @@
  *
  * "On order" is computed from open purchase orders delivering to the
  * warehouse (draft, sent, confirmed, partly received; ordered minus
+ * received), plus warehouse transfers in transit to it (dispatched, not yet
  * received). Drafts count, so creating draft orders from this report and
  * running it again proposes nothing twice. The `stock_levels.quantity_on_order`
  * column is not maintained by the purchase flow and is not used.
@@ -27,7 +28,13 @@ import {
 } from "@/purchasing/vendor-price/pick";
 import { loadPriceCandidates } from "@/purchasing/vendor-price/shared";
 
-import { stockLevels, warehouses } from "../db";
+import {
+  stockLevels,
+  warehouses,
+  warehouseTransferItems,
+  warehouseTransfers,
+} from "../db";
+import { TransferStatus } from "../enum";
 
 type SelectClient = Pick<typeof db, "select">;
 
@@ -92,9 +99,36 @@ export async function openOrderQuantities(
       ),
     )
     .groupBy(purchaseOrders.deliveryWarehouseId, purchaseOrderLines.productId);
-  return new Map(
+  const onOrder = new Map(
     rows.map((row) => [`${row.warehouseId}:${row.productId}`, row.open]),
   );
+  // Goods dispatched from another warehouse and not yet received are on
+  // their way too: reordering them would double the stock.
+  const inTransit = await client
+    .select({
+      warehouseId: warehouseTransfers.toWarehouseId,
+      productId: warehouseTransferItems.productId,
+      open: sql<number>`coalesce(sum(greatest(${warehouseTransferItems.quantityRequested} - ${warehouseTransferItems.quantityReceived}, 0)), 0)`.mapWith(
+        Number,
+      ),
+    })
+    .from(warehouseTransferItems)
+    .innerJoin(
+      warehouseTransfers,
+      eq(warehouseTransfers.id, warehouseTransferItems.transferId),
+    )
+    .where(
+      and(
+        eq(warehouseTransfers.companyId, companyId),
+        eq(warehouseTransfers.status, TransferStatus.IN_TRANSIT),
+      ),
+    )
+    .groupBy(warehouseTransfers.toWarehouseId, warehouseTransferItems.productId);
+  for (const row of inTransit) {
+    const key = `${row.warehouseId}:${row.productId}`;
+    onOrder.set(key, quantity((onOrder.get(key) ?? 0) + row.open));
+  }
+  return onOrder;
 }
 
 export async function replenishmentRows(
