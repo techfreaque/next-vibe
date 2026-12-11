@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Assignés à moi",
+      unassigned: "Non assignés",
+    },
     category: {
       bug: "Bug",
       featureRequest: "Suggestion de fonctionnalité",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Assigné à",
+    supportAgents: "Équipe support",
     accessToken: {
       label: "Jeton d'accès",
       description:
@@ -280,7 +286,15 @@ export const translations: typeof enTranslations = {
         description: "Afficher uniquement ces priorités.",
         placeholder: "Toutes les priorités",
       },
+      assignee: {
+        label: "Responsable",
+        description:
+          "Affiche les tickets qui vous sont assignés ou à personne.",
+        placeholder: "Tout le monde",
+      },
       presets: {
+        mine: "Mes tickets",
+        unassigned: "Sans responsable",
         needsReply: "Réponse attendue",
         waiting: "En attente du client",
         bugs: "Bugs",
@@ -302,6 +316,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin du support responsable du ticket. Vide retire l'assignation. La première réponse à un ticket sans responsable l'assigne à la personne qui répond.",
+      },
       title: "Modifier un ticket de support",
       titleShort: "Modifier le ticket",
       description:
@@ -364,6 +382,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Personne",
+    assigneeMe: "{{name}} (moi)",
     loading: "Chargement du ticket…",
     you: "Vous",
     supportBy: "Support · {{name}}",
@@ -458,6 +478,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport:
+      "Seul un admin du support peut être responsable d'un ticket.",
     ticketNotFound: "Aucun ticket {{ticketId}} pour ce compte.",
     database: "Impossible de lire ou d'enregistrer le ticket : {{error}}",
     messageNotSaved: "Le message n'a pas été enregistré. Réessayez.",

@@ -79,6 +79,9 @@ type PriorityValue = (typeof ContactPriority)[keyof typeof ContactPriority];
 type CategoryValue = (typeof TicketCategory)[keyof typeof TicketCategory];
 type ReplyKindValue = (typeof TicketReplyKind)[keyof typeof TicketReplyKind];
 
+/** Select value for "nobody owns this ticket". */
+const UNASSIGNED_VALUE = "unassigned";
+
 const REPLY_KINDS: readonly ReplyKindValue[] = [
   TicketReplyKind.REPLY,
   TicketReplyKind.NOTE,
@@ -153,7 +156,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
       </WidgetShell>
     );
   }
-  const { ticket, requester, messages } = value;
+  const { ticket, requester, messages, supportAgents } = value;
   const isCli = isCliPlatform(platform);
   const editable = interactive && !responseOnly && !isCli;
 
@@ -167,6 +170,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
     status?: TicketStatusValue;
     priority?: PriorityValue;
     category?: CategoryValue;
+    assignedToUserId?: string | null;
   }): Promise<void> => {
     setUpdateError(null);
     setPendingStatus(patch.status);
@@ -256,6 +260,9 @@ export function SupportTicketAdminWidget(): JSX.Element {
           {requester.isGuest ? ` · ${t("widget.guest")}` : ""}
           {requester.locale ? ` · ${requester.locale}` : ""}
         </Span>
+        <Span>
+          {`${t("fields.assignee")}: ${ticket.assignee?.name ?? t("widget.unassigned")}`}
+        </Span>
         <TicketConversation
           messages={messages}
           t={t}
@@ -316,6 +323,38 @@ export function SupportTicketAdminWidget(): JSX.Element {
         t(ticket.priority)
       ) : (
         "-"
+      ),
+    },
+    {
+      id: "assignee",
+      label: t("fields.assignee"),
+      value: editable ? (
+        <Select
+          value={ticket.assignee?.userId ?? UNASSIGNED_VALUE}
+          onValueChange={(next) =>
+            void update({
+              assignedToUserId: next === UNASSIGNED_VALUE ? null : next,
+            })
+          }
+        >
+          <SelectTrigger className="h-8 w-full min-w-40 text-sm">
+            <SelectValue placeholder={t("widget.unassigned")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={UNASSIGNED_VALUE}>
+              {t("widget.unassigned")}
+            </SelectItem>
+            {supportAgents.map((agent) => (
+              <SelectItem key={agent.userId} value={agent.userId}>
+                {!user.isPublic && agent.userId === user.id
+                  ? t("widget.assigneeMe", { name: agent.name })
+                  : agent.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        (ticket.assignee?.name ?? t("widget.unassigned"))
       ),
     },
     {

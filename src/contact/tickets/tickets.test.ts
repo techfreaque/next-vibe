@@ -28,7 +28,8 @@ import {
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { userRoles } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -69,7 +70,12 @@ import {
 } from "./constants";
 import { contactTicketMessages } from "./db";
 import type { TicketAnswerCall } from "./feedback-credits";
-import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
+import {
+  TicketAssigneeFilter,
+  TicketAuthorType,
+  TicketCategory,
+  TicketReplyKind,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 import listDefinitions from "./list/definition";
 import { SupportTicketRepository } from "./repository";
@@ -237,6 +243,7 @@ describe("support tickets", () => {
     if (createdContactIds.length > 0) {
       await db.delete(contacts).where(inArray(contacts.id, createdContactIds));
     }
+    await db.delete(userRoles).where(eq(userRoles.userId, admin.user.id));
     await deleteTestUser(owner.user.id);
     await deleteTestUser(other.user.id);
     await deleteTestUser(admin.user.id);
@@ -616,6 +623,7 @@ describe("support tickets", () => {
         search: formatTicketRef(ticketNumber),
         paginationInfo: { page: 1, limit: 20 },
       },
+      admin.user.id,
       logger,
       t,
     );
@@ -628,6 +636,76 @@ describe("support tickets", () => {
     ]);
     expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
     expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
+  });
+
+  it("support assigns tickets to admins; a reply takes an unassigned ticket", async () => {
+    withoutMailbox();
+    stubSmtp();
+    await db
+      .insert(userRoles)
+      .values({ userId: admin.user.id, role: UserRole.ADMIN });
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Assignment check. ${stamp}`,
+    );
+    const ref = formatTicketRef(ticketNumber);
+    const mine = async (
+      assignee: (typeof TicketAssigneeFilter)[keyof typeof TicketAssigneeFilter],
+    ): Promise<string[]> => {
+      const queue = await SupportTicketRepository.listAdmin(
+        { assignee, search: ref, paginationInfo: { page: 1, limit: 20 } },
+        admin.user.id,
+        logger,
+        t,
+      );
+      return queue.success ? queue.data.tickets.map((x) => x.ticketRef) : [];
+    };
+    expect(await mine(TicketAssigneeFilter.UNASSIGNED)).toEqual([ref]);
+    expect(await mine(TicketAssigneeFilter.ME)).toEqual([]);
+
+    const notSupport = await SupportTicketRepository.updateAdmin(
+      { assignedToUserId: owner.user.id },
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(notSupport.success).toBe(false);
+
+    const reply = await SupportTicketRepository.replyAdmin(
+      {
+        body: "Looking into it.",
+        kind: TicketReplyKind.REPLY,
+        skipFeedbackCredits: true,
+      },
+      { ticketId: ref },
+      answerCall(),
+      logger,
+      t,
+    );
+    expect(reply.success, JSON.stringify(reply)).toBe(true);
+    expect(await mine(TicketAssigneeFilter.ME)).toEqual([ref]);
+
+    const detail = await SupportTicketRepository.getAdmin(
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(detail.success && detail.data.ticket.assignee?.userId).toBe(
+      admin.user.id,
+    );
+    expect(
+      detail.success &&
+        detail.data.supportAgents.some((a) => a.userId === admin.user.id),
+    ).toBe(true);
+
+    const unassigned = await SupportTicketRepository.updateAdmin(
+      { assignedToUserId: null },
+      { ticketId: ref },
+      logger,
+      t,
+    );
+    expect(unassigned.success && unassigned.data.ticket.assignee).toBeNull();
+    expect(await mine(TicketAssigneeFilter.UNASSIGNED)).toEqual([ref]);
   });
 
   it("support replies go out from the support mailbox when one is configured", async () => {

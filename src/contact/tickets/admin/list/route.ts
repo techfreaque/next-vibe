@@ -9,7 +9,7 @@ import definitions from "./definition";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, logger, t }) =>
-      SupportTicketRepository.listAdmin(data, logger, t),
+    handler: ({ data, user, logger, t }) =>
+      SupportTicketRepository.listAdmin(data, user.id, logger, t),
   },
 });

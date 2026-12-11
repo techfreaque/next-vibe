@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Przypisane do mnie",
+      unassigned: "Bez przypisania",
+    },
     category: {
       bug: "Błąd",
       featureRequest: "Pomysł na funkcję",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Przypisane do",
+    supportAgents: "Zespół wsparcia",
     accessToken: {
       label: "Token dostępu",
       description:
@@ -277,7 +283,14 @@ export const translations: typeof enTranslations = {
         description: "Pokaż tylko te priorytety.",
         placeholder: "Wszystkie priorytety",
       },
+      assignee: {
+        label: "Opiekun",
+        description: "Pokaż zgłoszenia przypisane do ciebie albo do nikogo.",
+        placeholder: "Wszyscy",
+      },
       presets: {
+        mine: "Moje zgłoszenia",
+        unassigned: "Bez opiekuna",
         needsReply: "Czeka na odpowiedź",
         waiting: "Czeka na klienta",
         bugs: "Błędy",
@@ -299,6 +312,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Administrator wsparcia, który prowadzi zgłoszenie. Puste pole usuwa przypisanie. Pierwsza odpowiedź na nieprzypisane zgłoszenie przypisuje je odpowiadającemu.",
+      },
       title: "Zmień zgłoszenie",
       titleShort: "Zmień zgłoszenie",
       description: "Zmień status, priorytet lub kategorię zgłoszenia.",
@@ -359,6 +376,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Nikt",
+    assigneeMe: "{{name}} (ja)",
     loading: "Wczytuję zgłoszenie…",
     you: "Ty",
     supportBy: "Support · {{name}}",
@@ -453,6 +472,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport:
+      "Zgłoszenie może prowadzić tylko administrator wsparcia.",
     ticketNotFound: "Brak zgłoszenia {{ticketId}} na tym koncie.",
     database: "Nie udało się odczytać ani zapisać zgłoszenia: {{error}}",
     messageNotSaved: "Wiadomość nie została zapisana. Spróbuj ponownie.",

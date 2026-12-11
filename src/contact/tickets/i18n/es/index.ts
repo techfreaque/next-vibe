@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Asignados a mí",
+      unassigned: "Sin asignar",
+    },
     category: {
       bug: "Error",
       featureRequest: "Sugerencia de función",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Asignado a",
+    supportAgents: "Equipo de soporte",
     accessToken: {
       label: "Token de acceso",
       description:
@@ -277,7 +283,14 @@ export const translations: typeof enTranslations = {
         description: "Muestra solo estas prioridades.",
         placeholder: "Todas las prioridades",
       },
+      assignee: {
+        label: "Responsable",
+        description: "Muestra los tickets asignados a ti o a nadie.",
+        placeholder: "Cualquiera",
+      },
       presets: {
+        mine: "Mis tickets",
+        unassigned: "Sin asignar",
         needsReply: "Pendientes de respuesta",
         waiting: "Esperando al cliente",
         bugs: "Errores",
@@ -299,6 +312,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin de soporte responsable del ticket. Vacío lo deja sin asignar. La primera respuesta a un ticket sin asignar se lo asigna a quien responde.",
+      },
       title: "Actualizar un ticket de soporte",
       titleShort: "Actualizar ticket",
       description:
@@ -361,6 +378,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Nadie",
+    assigneeMe: "{{name}} (yo)",
     loading: "Cargando ticket…",
     you: "Tú",
     supportBy: "Soporte · {{name}}",
@@ -454,6 +473,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport:
+      "Solo un admin de soporte puede ser responsable de un ticket.",
     ticketNotFound: "No hay ningún ticket {{ticketId}} en esta cuenta.",
     database: "No se pudo leer ni guardar el ticket: {{error}}",
     messageNotSaved: "El mensaje no se guardó. Inténtalo de nuevo.",

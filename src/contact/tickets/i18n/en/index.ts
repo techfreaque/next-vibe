@@ -7,6 +7,10 @@ export const translations = {
   },
 
   enums: {
+    assignee: {
+      me: "Assigned to me",
+      unassigned: "Unassigned",
+    },
     category: {
       bug: "Bug",
       featureRequest: "Feature request",
@@ -58,6 +62,8 @@ export const translations = {
   },
 
   fields: {
+    assignee: "Assigned to",
+    supportAgents: "Support team",
     accessToken: {
       label: "Access token",
       description:
@@ -270,7 +276,14 @@ export const translations = {
         description: "Show only these priorities.",
         placeholder: "All priorities",
       },
+      assignee: {
+        label: "Owner",
+        description: "Show tickets assigned to you or to nobody.",
+        placeholder: "Anyone",
+      },
       presets: {
+        mine: "My tickets",
+        unassigned: "Unassigned",
         needsReply: "Needs a reply",
         waiting: "Waiting for customer",
         bugs: "Bugs",
@@ -292,6 +305,10 @@ export const translations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Support admin who owns the ticket. Empty clears it. The first reply to an unassigned ticket assigns it to the person replying.",
+      },
       title: "Update a support ticket",
       titleShort: "Update ticket",
       description: "Change a ticket's status, priority or category.",
@@ -352,6 +369,8 @@ export const translations = {
   },
 
   widget: {
+    unassigned: "Nobody",
+    assigneeMe: "{{name}} (me)",
     loading: "Loading ticket…",
     you: "You",
     supportBy: "Support · {{name}}",
@@ -443,6 +462,7 @@ export const translations = {
   },
 
   errors: {
+    assigneeNotSupport: "Only support admins can own a ticket.",
     ticketNotFound: "No ticket {{ticketId}} found for this account.",
     database: "The ticket could not be read or saved: {{error}}",
     messageNotSaved: "The message was not saved. Try again.",

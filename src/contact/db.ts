@@ -40,6 +40,8 @@ export const contacts = pgTable("contact", {
     .default(TicketCategory.OTHER),
   userId: uuid("user_id"),
   leadId: uuid("lead_id"),
+  /** Support agent (platform admin) who owns the ticket; null = unassigned. */
+  assignedToUserId: uuid("assigned_to_user_id"),
   locale: text("locale").$type<CountryLanguage>(),
   page: text("page"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

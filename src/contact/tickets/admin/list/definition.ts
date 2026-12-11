@@ -30,6 +30,8 @@ import {
 } from "../../../enum";
 import { SUPPORT_TICKETS_ADMIN_ALIAS } from "../../constants";
 import {
+  TicketAssigneeFilter,
+  TicketAssigneeFilterOptions,
   TicketAuthorType,
   TicketCategory,
   TicketCategoryOptions,
@@ -92,6 +94,16 @@ const fields = customWidgetObject({
       columns: 4,
       schema: z.array(z.enum(ContactPriority)).optional(),
     }),
+    assignee: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "admin.list.assignee.label",
+      description: "admin.list.assignee.description",
+      placeholder: "admin.list.assignee.placeholder",
+      options: TicketAssigneeFilterOptions,
+      columns: 4,
+      schema: z.enum(TicketAssigneeFilter).optional(),
+    }),
     tickets: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       child: objectField(scopedTranslation, {
@@ -118,6 +130,11 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "fields.waitingOnSupport",
             schema: z.boolean(),
+          }),
+          assigneeName: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.assignee",
+            schema: z.string().nullable(),
           }),
         },
       }),
@@ -170,10 +187,11 @@ const { GET } = createEndpoint({
         "category",
         "status",
         "priority",
+        "assigneeName",
         "messageCount",
         "lastActivityAt",
       ],
-      filters: ["search", "status", "category", "priority"],
+      filters: ["search", "status", "category", "priority", "assignee"],
       paging: {
         kind: "page",
         page: "paginationInfo.page",
@@ -185,12 +203,28 @@ const { GET } = createEndpoint({
         counts: "countsByStatus",
         filter: "status",
       },
-      savable: ["status", "category", "priority"],
+      savable: ["status", "category", "priority", "assignee"],
       presets: [
         {
           id: "needsReply",
           title: "admin.list.presets.needsReply",
           request: { status: [ContactStatus.NEW, ContactStatus.IN_PROGRESS] },
+        },
+        {
+          id: "mine",
+          title: "admin.list.presets.mine",
+          request: {
+            assignee: TicketAssigneeFilter.ME,
+            status: [ContactStatus.NEW, ContactStatus.IN_PROGRESS],
+          },
+        },
+        {
+          id: "unassigned",
+          title: "admin.list.presets.unassigned",
+          request: {
+            assignee: TicketAssigneeFilter.UNASSIGNED,
+            status: [ContactStatus.NEW, ContactStatus.IN_PROGRESS],
+          },
         },
         {
           id: "waiting",
@@ -245,6 +279,7 @@ const { GET } = createEndpoint({
             requesterEmail: "flow@example.com",
             isGuest: false,
             waitingOnSupport: true,
+            assigneeName: "Thea",
           },
         ],
         countsByStatus: {

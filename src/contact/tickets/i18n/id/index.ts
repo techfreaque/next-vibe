@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Ditugaskan ke saya",
+      unassigned: "Belum ditugaskan",
+    },
     category: {
       bug: "Bug",
       featureRequest: "Usulan fitur",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Ditugaskan ke",
+    supportAgents: "Tim dukungan",
     accessToken: {
       label: "Token akses",
       description:
@@ -278,7 +284,15 @@ export const translations: typeof enTranslations = {
         description: "Tampilkan hanya prioritas ini.",
         placeholder: "Semua prioritas",
       },
+      assignee: {
+        label: "Penanggung jawab",
+        description:
+          "Tampilkan tiket yang ditugaskan ke Anda atau belum ke siapa pun.",
+        placeholder: "Siapa saja",
+      },
       presets: {
+        mine: "Tiket saya",
+        unassigned: "Belum ditugaskan",
         needsReply: "Perlu dibalas",
         waiting: "Menunggu pelanggan",
         bugs: "Bug",
@@ -300,6 +314,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin dukungan yang menangani tiket. Kosongkan untuk melepas. Balasan pertama pada tiket tanpa penanggung jawab menugaskannya ke orang yang membalas.",
+      },
       title: "Perbarui tiket dukungan",
       titleShort: "Perbarui tiket",
       description: "Ubah status, prioritas, atau kategori tiket.",
@@ -361,6 +379,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Tidak ada",
+    assigneeMe: "{{name}} (saya)",
     loading: "Memuat tiket…",
     you: "Anda",
     supportBy: "Dukungan · {{name}}",
@@ -453,6 +473,7 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport: "Hanya admin dukungan yang bisa menangani tiket.",
     ticketNotFound: "Tiket {{ticketId}} tidak ditemukan untuk akun ini.",
     database: "Tiket tidak bisa dibaca atau disimpan: {{error}}",
     messageNotSaved: "Pesan tidak tersimpan. Coba lagi.",

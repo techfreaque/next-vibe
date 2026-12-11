@@ -132,6 +132,16 @@ export const ticketSummaryFields = {
   createdAt: createdAtField,
 };
 
+/** Support agent a ticket is assigned to (admin views only). */
+export const assigneeSchema = z
+  .object({ userId: z.uuid(), name: z.string() })
+  .nullable();
+export const assigneeField = responseField(scopedTranslation, {
+  type: WidgetType.TEXT,
+  label: "fields.assignee",
+  schema: assigneeSchema,
+});
+
 /** The 9 error types, shared by every ticket endpoint. */
 export const ticketErrorTypes = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
@@ -186,4 +196,5 @@ export const ticketAdminRoles = [UserRole.ADMIN] as const;
 /** Example ids shared by the endpoint examples. */
 export const EXAMPLE_TICKET_ID = "7d1f3c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b";
 export const EXAMPLE_MESSAGE_ID = "8e2a4d3b-6c7f-4a91-8b2c-3d4e5f6a7b8c";
+export const EXAMPLE_AGENT_ID = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 export const EXAMPLE_REPLY_ID = "9f3b5e4c-7d80-4ba2-9c3d-4e5f6a7b8c9d";

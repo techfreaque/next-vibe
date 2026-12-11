@@ -57,3 +57,13 @@ export const {
   /** File a mail the user sent (e.g. an answer to a ticket mail). */
   USER_EMAIL: "enums.replyKind.userEmail",
 });
+
+/** Support queue filter by owner. */
+export const {
+  enum: TicketAssigneeFilter,
+  options: TicketAssigneeFilterOptions,
+  Value: TicketAssigneeFilterValue,
+} = createEnumOptions(scopedTranslation, {
+  ME: "enums.assignee.me",
+  UNASSIGNED: "enums.assignee.unassigned",
+});

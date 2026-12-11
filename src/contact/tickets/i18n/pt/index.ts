@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Atribuídos a mim",
+      unassigned: "Sem responsável",
+    },
     category: {
       bug: "Erro",
       featureRequest: "Sugestão de recurso",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Responsável",
+    supportAgents: "Equipe de suporte",
     accessToken: {
       label: "Token de acesso",
       description:
@@ -277,7 +283,14 @@ export const translations: typeof enTranslations = {
         description: "Mostra só estas prioridades.",
         placeholder: "Todas as prioridades",
       },
+      assignee: {
+        label: "Responsável",
+        description: "Mostra tickets atribuídos a você ou a ninguém.",
+        placeholder: "Qualquer pessoa",
+      },
       presets: {
+        mine: "Meus tickets",
+        unassigned: "Sem responsável",
         needsReply: "Precisam de resposta",
         waiting: "Aguardando o cliente",
         bugs: "Erros",
@@ -299,6 +312,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin do suporte responsável pelo ticket. Vazio remove a atribuição. A primeira resposta a um ticket sem responsável o atribui a quem respondeu.",
+      },
       title: "Atualizar um chamado de suporte",
       titleShort: "Atualizar chamado",
       description: "Mude o status, a prioridade ou a categoria de um chamado.",
@@ -360,6 +377,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Ninguém",
+    assigneeMe: "{{name}} (eu)",
     loading: "Carregando chamado…",
     you: "Você",
     supportBy: "Suporte · {{name}}",
@@ -454,6 +473,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport:
+      "Só um admin do suporte pode ser responsável por um ticket.",
     ticketNotFound: "Nenhum chamado {{ticketId}} encontrado nesta conta.",
     database: "Não foi possível ler ou salvar o chamado: {{error}}",
     messageNotSaved: "A mensagem não foi salva. Tente de novo.",

@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "मुझे सौंपे गए",
+      unassigned: "किसी को नहीं सौंपे गए",
+    },
     category: {
       bug: "बग",
       featureRequest: "फ़ीचर रिक्वेस्ट",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "ज़िम्मेदार",
+    supportAgents: "सपोर्ट टीम",
     accessToken: {
       label: "एक्सेस टोकन",
       description:
@@ -271,7 +277,14 @@ export const translations: typeof enTranslations = {
         description: "सिर्फ़ ये प्रायोरिटी दिखाएँ।",
         placeholder: "सभी प्रायोरिटी",
       },
+      assignee: {
+        label: "ज़िम्मेदार",
+        description: "आपको या किसी को नहीं सौंपे गए टिकट दिखाएं।",
+        placeholder: "कोई भी",
+      },
       presets: {
+        mine: "मेरे टिकट",
+        unassigned: "बिना ज़िम्मेदार",
         needsReply: "जवाब बाकी है",
         waiting: "ग्राहक के इंतज़ार में",
         bugs: "बग",
@@ -293,6 +306,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "टिकट का ज़िम्मेदार सपोर्ट एडमिन। खाली छोड़ने पर ज़िम्मेदारी हट जाती है। बिना ज़िम्मेदार टिकट का पहला जवाब देने वाले को वह टिकट मिल जाता है।",
+      },
       title: "सपोर्ट टिकट अपडेट करें",
       titleShort: "टिकट अपडेट करें",
       description: "टिकट का स्टेटस, प्रायोरिटी या कैटेगरी बदलें।",
@@ -353,6 +370,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "कोई नहीं",
+    assigneeMe: "{{name}} (मैं)",
     loading: "टिकट लोड हो रहा है…",
     you: "आप",
     supportBy: "सपोर्ट · {{name}}",
@@ -444,6 +463,7 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport: "टिकट की ज़िम्मेदारी सिर्फ़ सपोर्ट एडमिन ले सकते हैं।",
     ticketNotFound: "इस अकाउंट में टिकट {{ticketId}} नहीं मिला।",
     database: "टिकट पढ़ा या सेव नहीं हो सका: {{error}}",
     messageNotSaved: "मैसेज सेव नहीं हुआ। फिर से कोशिश करें।",

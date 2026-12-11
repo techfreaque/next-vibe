@@ -1,6 +1,6 @@
 /**
  * Support view of one ticket: requester, full conversation including
- * internal notes (GET), and status/priority/category changes (PATCH).
+ * internal notes (GET), and status/priority/category/assignee changes (PATCH).
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -40,6 +40,8 @@ import {
   TicketCategoryOptions,
 } from "../../enum";
 import {
+  assigneeField,
+  EXAMPLE_AGENT_ID,
   EXAMPLE_MESSAGE_ID,
   EXAMPLE_REPLY_ID,
   EXAMPLE_TICKET_ID,
@@ -117,7 +119,14 @@ const { GET } = createEndpoint({
             enumOptions: ContactSubjectOptions,
             schema: z.enum(ContactSubject),
           }),
+          assignee: assigneeField,
         },
+      }),
+      supportAgents: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.supportAgents",
+        hidden: true,
+        schema: z.array(z.object({ userId: z.uuid(), name: z.string() })),
       }),
       requester: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -216,7 +225,12 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
-        ticket: { ...EXAMPLE_TICKET, subject: ContactSubject.BUG_REPORT },
+        ticket: {
+          ...EXAMPLE_TICKET,
+          subject: ContactSubject.BUG_REPORT,
+          assignee: { userId: EXAMPLE_AGENT_ID, name: "Thea" },
+        },
+        supportAgents: [{ userId: EXAMPLE_AGENT_ID, name: "Thea" }],
         requester: {
           name: "Flow",
           email: "flow@example.com",
@@ -311,10 +325,18 @@ const { PATCH } = createEndpoint({
         columns: 4,
         schema: z.enum(TicketCategory).optional(),
       }),
+      assignedToUserId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.assignee",
+        description: "admin.update.assignee.description",
+        columns: 12,
+        schema: z.uuid().nullable().optional(),
+      }),
       ticket: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         usage: { response: true },
-        children: ticketSummaryFields,
+        children: { ...ticketSummaryFields, assignee: assigneeField },
       }),
     },
   }),
@@ -327,10 +349,16 @@ const { PATCH } = createEndpoint({
       default: {
         status: ContactStatus.IN_PROGRESS,
         priority: ContactPriority.HIGH,
+        assignedToUserId: EXAMPLE_AGENT_ID,
       },
     },
     responses: {
-      default: { ticket: EXAMPLE_TICKET },
+      default: {
+        ticket: {
+          ...EXAMPLE_TICKET,
+          assignee: { userId: EXAMPLE_AGENT_ID, name: "Thea" },
+        },
+      },
     },
   },
   errorTypes: ticketErrorTypes,

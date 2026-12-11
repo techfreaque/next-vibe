@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Assegnati a me",
+      unassigned: "Non assegnati",
+    },
     category: {
       bug: "Bug",
       featureRequest: "Richiesta di funzionalità",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Assegnato a",
+    supportAgents: "Team di supporto",
     accessToken: {
       label: "Token di accesso",
       description:
@@ -279,7 +285,14 @@ export const translations: typeof enTranslations = {
         description: "Mostra solo queste priorità.",
         placeholder: "Tutte le priorità",
       },
+      assignee: {
+        label: "Responsabile",
+        description: "Mostra i ticket assegnati a te o a nessuno.",
+        placeholder: "Chiunque",
+      },
       presets: {
+        mine: "I miei ticket",
+        unassigned: "Non assegnati",
         needsReply: "Da rispondere",
         waiting: "In attesa del cliente",
         bugs: "Bug",
@@ -301,6 +314,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin del supporto responsabile del ticket. Vuoto toglie l'assegnazione. La prima risposta a un ticket non assegnato lo assegna a chi risponde.",
+      },
       title: "Aggiornare un ticket di assistenza",
       titleShort: "Aggiorna ticket",
       description: "Cambia stato, priorità o categoria di un ticket.",
@@ -363,6 +380,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Nessuno",
+    assigneeMe: "{{name}} (io)",
     loading: "Caricamento del ticket…",
     you: "Lei",
     supportBy: "Assistenza · {{name}}",
@@ -458,6 +477,8 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport:
+      "Solo un admin del supporto può essere responsabile di un ticket.",
     ticketNotFound: "Nessun ticket {{ticketId}} trovato per questo account.",
     database: "Impossibile leggere o salvare il ticket: {{error}}",
     messageNotSaved: "Il messaggio non è stato salvato. Riprovi.",

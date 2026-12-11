@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Pridelené mne",
+      unassigned: "Nepridelené",
+    },
     category: {
       bug: "Chyba",
       featureRequest: "Návrh funkcie",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Pridelené",
+    supportAgents: "Tím podpory",
     accessToken: {
       label: "Prístupový token",
       description:
@@ -273,7 +279,14 @@ export const translations: typeof enTranslations = {
         description: "Zobraziť len tieto priority.",
         placeholder: "Všetky priority",
       },
+      assignee: {
+        label: "Riešiteľ",
+        description: "Zobrazí tikety pridelené vám alebo nikomu.",
+        placeholder: "Ktokoľvek",
+      },
       presets: {
+        mine: "Moje tikety",
+        unassigned: "Nepridelené",
         needsReply: "Čaká na odpoveď",
         waiting: "Čaká na zákazníka",
         bugs: "Chyby",
@@ -295,6 +308,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin podpory, ktorý tiket rieši. Prázdne pole pridelenie zruší. Prvá odpoveď na nepridelený tiket ho pridelí tomu, kto odpovedá.",
+      },
       title: "Upraviť tiket podpory",
       titleShort: "Upraviť tiket",
       description: "Zmeňte stav, prioritu alebo kategóriu tiketu.",
@@ -356,6 +373,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Nikto",
+    assigneeMe: "{{name}} (ja)",
     loading: "Načítava sa tiket…",
     you: "Vy",
     supportBy: "Podpora · {{name}}",
@@ -447,6 +466,7 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport: "Tiket môže riešiť iba admin podpory.",
     ticketNotFound: "Tiket {{ticketId}} pre tento účet neexistuje.",
     database: "Tiket sa nepodarilo načítať ani uložiť: {{error}}",
     messageNotSaved: "Správa sa neuložila. Skúste to znova.",

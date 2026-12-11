@@ -9,6 +9,10 @@ export const translations: typeof enTranslations = {
   },
 
   enums: {
+    assignee: {
+      me: "Mir zugewiesen",
+      unassigned: "Nicht zugewiesen",
+    },
     category: {
       bug: "Fehler",
       featureRequest: "Funktionswunsch",
@@ -60,6 +64,8 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    assignee: "Zuständig",
+    supportAgents: "Support-Team",
     accessToken: {
       label: "Zugangstoken",
       description:
@@ -279,7 +285,14 @@ export const translations: typeof enTranslations = {
         description: "Nur diese Prioritäten anzeigen.",
         placeholder: "Alle Prioritäten",
       },
+      assignee: {
+        label: "Zuständigkeit",
+        description: "Nur Tickets, die dir oder noch niemandem gehören.",
+        placeholder: "Alle",
+      },
       presets: {
+        mine: "Meine Tickets",
+        unassigned: "Ohne Zuständigen",
         needsReply: "Antwort fällig",
         waiting: "Wartet auf Kunden",
         bugs: "Fehler",
@@ -301,6 +314,10 @@ export const translations: typeof enTranslations = {
       },
     },
     update: {
+      assignee: {
+        description:
+          "Admin im Support, dem das Ticket gehört. Leer entfernt die Zuständigkeit. Die erste Antwort auf ein Ticket ohne Zuständigen weist es der antwortenden Person zu.",
+      },
       title: "Support-Ticket bearbeiten",
       titleShort: "Ticket bearbeiten",
       description: "Status, Priorität oder Kategorie eines Tickets ändern.",
@@ -363,6 +380,8 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    unassigned: "Niemand",
+    assigneeMe: "{{name}} (ich)",
     loading: "Ticket wird geladen…",
     you: "Sie",
     supportBy: "Support · {{name}}",
@@ -458,6 +477,7 @@ export const translations: typeof enTranslations = {
   },
 
   errors: {
+    assigneeNotSupport: "Nur Admins im Support können ein Ticket übernehmen.",
     ticketNotFound: "Kein Ticket {{ticketId}} für dieses Konto gefunden.",
     database:
       "Das Ticket konnte nicht gelesen oder gespeichert werden: {{error}}",

@@ -2193,6 +2193,13 @@
       "when": 1797011704123,
       "tag": "20261211175504_custom_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 313,
+      "version": "7",
+      "when": 1797013978167,
+      "tag": "20261211183258_ticket_assignee_status_intercompany",
+      "breakpoints": true
     }
   ]
 }

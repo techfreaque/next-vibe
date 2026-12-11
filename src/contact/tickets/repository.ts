@@ -41,7 +41,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { users } from "next-vibe/identity/user/db";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type Contact, contacts } from "../db";
@@ -90,7 +91,12 @@ import {
   TICKET_PREVIEW_CHARS,
 } from "./constants";
 import { contactTicketMessages } from "./db";
-import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
+import {
+  TicketAssigneeFilter,
+  TicketAuthorType,
+  TicketCategory,
+  TicketReplyKind,
+} from "./enum";
 import {
   grantTicketFeedbackCredits,
   type TicketAnswerCall,
@@ -344,6 +350,44 @@ function pageWindow(paginationInfo: { page: number; limit: number }): {
     Math.max(1, Math.floor(paginationInfo.limit)),
   );
   return { page, limit, offset: (page - 1) * limit };
+}
+
+interface SupportAgent {
+  userId: string;
+  name: string;
+}
+
+/** Platform admins: the people a ticket can be assigned to. */
+async function listSupportAgents(): Promise<SupportAgent[]> {
+  const rows = await db
+    .selectDistinct({ userId: users.id, name: users.publicName })
+    .from(users)
+    .innerJoin(userRoles, eq(userRoles.userId, users.id))
+    .where(and(eq(userRoles.role, UserRole.ADMIN), eq(users.isBanned, false)))
+    .orderBy(users.publicName);
+  return rows;
+}
+
+/** Display names of the assigned agents, by user id. */
+async function assigneeNames(
+  ids: readonly (string | null)[],
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter((id): id is string => id !== null))];
+  if (unique.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select({ id: users.id, name: users.publicName })
+    .from(users)
+    .where(inArray(users.id, unique));
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+function toAssignee(
+  userId: string | null,
+  names: Map<string, string>,
+): SupportAgent | null {
+  return userId ? { userId, name: names.get(userId) ?? userId } : null;
 }
 
 /** Public name support replies are signed with on the ticket page. */
@@ -716,11 +760,17 @@ export class SupportTicketRepository {
 
   static async listAdmin(
     data: SupportTicketsAdminListRequestOutput,
+    viewerId: string,
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketsAdminListResponseOutput>> {
     try {
       const conditions: (SQL | undefined)[] = [];
+      if (data.assignee === TicketAssigneeFilter.ME) {
+        conditions.push(eq(contacts.assignedToUserId, viewerId));
+      } else if (data.assignee === TicketAssigneeFilter.UNASSIGNED) {
+        conditions.push(isNull(contacts.assignedToUserId));
+      }
       if (data.category && data.category.length > 0) {
         conditions.push(inArray(contacts.category, data.category));
       }
@@ -764,7 +814,10 @@ export class SupportTicketRepository {
           .where(withoutStatus)
           .groupBy(contacts.status),
       ]);
-      const stats = await messageStats(rows.map((row) => row.id));
+      const [stats, names] = await Promise.all([
+        messageStats(rows.map((row) => row.id)),
+        assigneeNames(rows.map((row) => row.assignedToUserId)),
+      ]);
       const countFor = (status: TicketStatus): number =>
         statusCounts.find((row) => row.status === status)?.value ?? 0;
       const totalCount = total?.value ?? 0;
@@ -777,6 +830,7 @@ export class SupportTicketRepository {
             requesterEmail: row.email,
             isGuest: row.userId === null,
             waitingOnSupport: rowStats?.lastAuthor === TicketAuthorType.USER,
+            assigneeName: toAssignee(row.assignedToUserId, names)?.name ?? null,
           };
         }),
         countsByStatus: {
@@ -819,7 +873,7 @@ export class SupportTicketRepository {
       if (!contact) {
         return notFound(t, urlPathParams.ticketId);
       }
-      const [messages, stats] = await Promise.all([
+      const [messages, stats, supportAgents] = await Promise.all([
         db
           .select({
             id: contactTicketMessages.id,
@@ -834,12 +888,16 @@ export class SupportTicketRepository {
           .where(eq(contactTicketMessages.contactId, contact.id))
           .orderBy(contactTicketMessages.createdAt),
         messageStats([contact.id]),
+        listSupportAgents(),
       ]);
+      const names = await assigneeNames([contact.assignedToUserId]);
       return success({
         ticket: {
           ...toSummary(contact, stats.get(contact.id), t),
           subject: contact.subject,
+          assignee: toAssignee(contact.assignedToUserId, names),
         },
+        supportAgents,
         requester: {
           name: contact.name,
           email: contact.email,
@@ -862,7 +920,12 @@ export class SupportTicketRepository {
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketAdminUpdateResponseOutput>> {
-    if (!data.status && !data.priority && !data.category) {
+    if (
+      !data.status &&
+      !data.priority &&
+      !data.category &&
+      data.assignedToUserId === undefined
+    ) {
       return fail({
         message: t("errors.nothingToUpdate"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -875,9 +938,20 @@ export class SupportTicketRepository {
       if (!contact) {
         return notFound(t, urlPathParams.ticketId);
       }
+      const assigneeId = data.assignedToUserId;
+      if (assigneeId) {
+        const agents = await listSupportAgents();
+        if (!agents.some((agent) => agent.userId === assigneeId)) {
+          return fail({
+            message: t("errors.assigneeNotSupport"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+      }
       const [updated] = await db
         .update(contacts)
         .set({
+          ...(assigneeId !== undefined && { assignedToUserId: assigneeId }),
           ...(data.status && { status: data.status }),
           ...(data.priority && { priority: data.priority }),
           ...(data.category && { category: data.category }),
@@ -893,9 +967,18 @@ export class SupportTicketRepository {
         status: updated.status,
         priority: updated.priority,
         category: updated.category,
+        assignedToUserId: updated.assignedToUserId,
       });
-      const stats = await messageStats([updated.id]);
-      return success({ ticket: toSummary(updated, stats.get(updated.id), t) });
+      const [stats, names] = await Promise.all([
+        messageStats([updated.id]),
+        assigneeNames([updated.assignedToUserId]),
+      ]);
+      return success({
+        ticket: {
+          ...toSummary(updated, stats.get(updated.id), t),
+          assignee: toAssignee(updated.assignedToUserId, names),
+        },
+      });
     } catch (error) {
       return dbFailure(t, logger, "update", parseError(error));
     }
@@ -957,6 +1040,11 @@ export class SupportTicketRepository {
           .set({
             status: nextStatus,
             updatedAt: now,
+            // The first support answer takes an unassigned ticket.
+            ...(kind === TicketReplyKind.REPLY &&
+              contact.assignedToUserId === null && {
+                assignedToUserId: admin.id,
+              }),
             // Notes are internal: the customer's list order stays the same.
             ...(kind !== TicketReplyKind.NOTE && { lastActivityAt: now }),
           })
