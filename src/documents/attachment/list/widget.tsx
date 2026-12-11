@@ -269,7 +269,9 @@ export function AttachmentListWidget(): JSX.Element {
         actions={
           interactive &&
           recordMode &&
-          data?.canWrite && (
+          data?.canWrite &&
+          // An empty record shows the button in its empty state instead.
+          files.length > 0 && (
             <Button type="button" size="sm" onClick={attach}>
               {t("list.widget.attach")}
             </Button>
