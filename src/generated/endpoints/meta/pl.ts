@@ -6182,6 +6182,39 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
+    toolName: "support-ticket-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "[ticketId]", "resolve"],
+    allowedRoles: [
+      "enums.userRole.public",
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.partnerAdmin",
+      "enums.userRole.partnerEmployee",
+    ],
+    aliases: [],
+    title: "Oznacz zgłoszenie jako rozwiązane",
+    titleShort: "Oznacz jako rozwiązane",
+    description:
+      "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
+    icon: "check-circle",
+    category: "messenger",
+    subCategory: "Support",
+    tags: ["Zgłoszenia do supportu"],
+    requiresConfirmation: true,
+    examples: {
+      inputs: { default: { ticketId: "T-42" } },
+      responses: {
+        default: {
+          success:
+            "Ticket T-42 is resolved. Write on it any time to open it again.",
+          ticketRef: "T-42",
+          ticketStatus: "status.resolved",
+        },
+      },
+    },
+  },
+  {
     toolName: "support-ticket-admin",
     method: "GET",
     path: ["contact", "tickets", "admin", "[ticketId]"],
@@ -6455,6 +6488,25 @@ const chunk0: EndpointMeta[] = [
           paginationInfo: { totalCount: 0, pageCount: 0 },
         },
       },
+    },
+  },
+  {
+    toolName: "support-tickets-auto-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "auto-resolve"],
+    allowedRoles: ["enums.userRole.admin"],
+    aliases: [],
+    title: "Automatycznie zamykaj zgłoszenia bez odpowiedzi",
+    titleShort: "Autozamykanie zgłoszeń",
+    description:
+      "Oznacza jako rozwiązane zgłoszenia, które czekają na klienta i od 7 dni nie mają odpowiedzi. Gdy klient napisze później, zgłoszenie otworzy się ponownie. Działa codziennie.",
+    icon: "check-circle",
+    category: "devTools",
+    subCategory: "tasksCron",
+    tags: ["Kolejka supportu"],
+    examples: {
+      inputs: { default: { dryRun: false } },
+      responses: { default: { resolved: 4, due: 4 } },
     },
   },
   {

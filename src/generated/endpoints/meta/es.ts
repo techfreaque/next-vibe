@@ -6195,6 +6195,39 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
+    toolName: "support-ticket-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "[ticketId]", "resolve"],
+    allowedRoles: [
+      "enums.userRole.public",
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.partnerAdmin",
+      "enums.userRole.partnerEmployee",
+    ],
+    aliases: [],
+    title: "Marcar un ticket de soporte como resuelto",
+    titleShort: "Marcar como resuelto",
+    description:
+      "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
+    icon: "check-circle",
+    category: "messenger",
+    subCategory: "Support",
+    tags: ["Tickets de soporte"],
+    requiresConfirmation: true,
+    examples: {
+      inputs: { default: { ticketId: "T-42" } },
+      responses: {
+        default: {
+          success:
+            "Ticket T-42 is resolved. Write on it any time to open it again.",
+          ticketRef: "T-42",
+          ticketStatus: "status.resolved",
+        },
+      },
+    },
+  },
+  {
     toolName: "support-ticket-admin",
     method: "GET",
     path: ["contact", "tickets", "admin", "[ticketId]"],
@@ -6468,6 +6501,25 @@ const chunk0: EndpointMeta[] = [
           paginationInfo: { totalCount: 0, pageCount: 0 },
         },
       },
+    },
+  },
+  {
+    toolName: "support-tickets-auto-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "auto-resolve"],
+    allowedRoles: ["enums.userRole.admin"],
+    aliases: [],
+    title: "Resolver solos los tickets sin respuesta",
+    titleShort: "Autorresolver tickets",
+    description:
+      "Marca como resueltos los tickets que esperan al cliente y llevan 7 días sin respuesta. Si el cliente escribe después, se vuelven a abrir. Se ejecuta a diario.",
+    icon: "check-circle",
+    category: "devTools",
+    subCategory: "tasksCron",
+    tags: ["Cola de soporte"],
+    examples: {
+      inputs: { default: { dryRun: false } },
+      responses: { default: { resolved: 4, due: 4 } },
     },
   },
   {

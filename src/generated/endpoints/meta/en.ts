@@ -6173,6 +6173,39 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
+    toolName: "support-ticket-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "[ticketId]", "resolve"],
+    allowedRoles: [
+      "enums.userRole.public",
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.partnerAdmin",
+      "enums.userRole.partnerEmployee",
+    ],
+    aliases: [],
+    title: "Mark a support ticket as solved",
+    titleShort: "Mark solved",
+    description:
+      "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
+    icon: "check-circle",
+    category: "messenger",
+    subCategory: "Support",
+    tags: ["Support tickets"],
+    requiresConfirmation: true,
+    examples: {
+      inputs: { default: { ticketId: "T-42" } },
+      responses: {
+        default: {
+          success:
+            "Ticket T-42 is resolved. Write on it any time to open it again.",
+          ticketRef: "T-42",
+          ticketStatus: "status.resolved",
+        },
+      },
+    },
+  },
+  {
     toolName: "support-ticket-admin",
     method: "GET",
     path: ["contact", "tickets", "admin", "[ticketId]"],
@@ -6446,6 +6479,25 @@ const chunk0: EndpointMeta[] = [
           paginationInfo: { totalCount: 0, pageCount: 0 },
         },
       },
+    },
+  },
+  {
+    toolName: "support-tickets-auto-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "auto-resolve"],
+    allowedRoles: ["enums.userRole.admin"],
+    aliases: [],
+    title: "Auto-resolve quiet support tickets",
+    titleShort: "Auto-resolve tickets",
+    description:
+      "Resolves tickets that wait for the customer and got no answer for 7 days. A later customer message opens them again. Runs daily.",
+    icon: "check-circle",
+    category: "devTools",
+    subCategory: "tasksCron",
+    tags: ["Support queue"],
+    examples: {
+      inputs: { default: { dryRun: false } },
+      responses: { default: { resolved: 4, due: 4 } },
     },
   },
   {

@@ -6186,6 +6186,39 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
+    toolName: "support-ticket-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "[ticketId]", "resolve"],
+    allowedRoles: [
+      "enums.userRole.public",
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.partnerAdmin",
+      "enums.userRole.partnerEmployee",
+    ],
+    aliases: [],
+    title: "Označiť tiket podpory ako vyriešený",
+    titleShort: "Označiť ako vyriešený",
+    description:
+      "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
+    icon: "check-circle",
+    category: "messenger",
+    subCategory: "Support",
+    tags: ["Tikety podpory"],
+    requiresConfirmation: true,
+    examples: {
+      inputs: { default: { ticketId: "T-42" } },
+      responses: {
+        default: {
+          success:
+            "Ticket T-42 is resolved. Write on it any time to open it again.",
+          ticketRef: "T-42",
+          ticketStatus: "status.resolved",
+        },
+      },
+    },
+  },
+  {
     toolName: "support-ticket-admin",
     method: "GET",
     path: ["contact", "tickets", "admin", "[ticketId]"],
@@ -6459,6 +6492,25 @@ const chunk0: EndpointMeta[] = [
           paginationInfo: { totalCount: 0, pageCount: 0 },
         },
       },
+    },
+  },
+  {
+    toolName: "support-tickets-auto-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "auto-resolve"],
+    allowedRoles: ["enums.userRole.admin"],
+    aliases: [],
+    title: "Automaticky vyriešiť tikety bez odpovede",
+    titleShort: "Automatické riešenie tiketov",
+    description:
+      "Označí ako vyriešené tikety, ktoré čakajú na zákazníka a 7 dní nemajú odpoveď. Ak zákazník napíše neskôr, tiket sa znova otvorí. Beží denne.",
+    icon: "check-circle",
+    category: "devTools",
+    subCategory: "tasksCron",
+    tags: ["Fronta podpory"],
+    examples: {
+      inputs: { default: { dryRun: false } },
+      responses: { default: { resolved: 4, due: 4 } },
     },
   },
   {

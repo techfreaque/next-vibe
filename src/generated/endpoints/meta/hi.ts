@@ -6175,6 +6175,39 @@ const chunk0: EndpointMeta[] = [
     },
   },
   {
+    toolName: "support-ticket-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "[ticketId]", "resolve"],
+    allowedRoles: [
+      "enums.userRole.public",
+      "enums.userRole.customer",
+      "enums.userRole.admin",
+      "enums.userRole.partnerAdmin",
+      "enums.userRole.partnerEmployee",
+    ],
+    aliases: [],
+    title: "सपोर्ट टिकट को हल हुआ मार्क करें",
+    titleShort: "हल हुआ मार्क करें",
+    description:
+      "बताएं कि आपका सपोर्ट टिकट हल हो गया है। टिकट हल हुआ मान लिया जाएगा; दोबारा लिखने पर यह फिर से खुल जाएगा।",
+    icon: "check-circle",
+    category: "messenger",
+    subCategory: "Support",
+    tags: ["सपोर्ट टिकट"],
+    requiresConfirmation: true,
+    examples: {
+      inputs: { default: { ticketId: "T-42" } },
+      responses: {
+        default: {
+          success:
+            "Ticket T-42 is resolved. Write on it any time to open it again.",
+          ticketRef: "T-42",
+          ticketStatus: "status.resolved",
+        },
+      },
+    },
+  },
+  {
     toolName: "support-ticket-admin",
     method: "GET",
     path: ["contact", "tickets", "admin", "[ticketId]"],
@@ -6448,6 +6481,25 @@ const chunk0: EndpointMeta[] = [
           paginationInfo: { totalCount: 0, pageCount: 0 },
         },
       },
+    },
+  },
+  {
+    toolName: "support-tickets-auto-resolve",
+    method: "POST",
+    path: ["contact", "tickets", "auto-resolve"],
+    allowedRoles: ["enums.userRole.admin"],
+    aliases: [],
+    title: "बिना जवाब वाले सपोर्ट टिकट अपने आप हल करें",
+    titleShort: "टिकट अपने आप हल करें",
+    description:
+      "जो टिकट ग्राहक के जवाब का इंतज़ार कर रहे हैं और 7 दिन से कोई जवाब नहीं आया, उन्हें हल हुआ मार्क करता है। ग्राहक बाद में लिखे तो टिकट फिर से खुल जाता है। रोज़ चलता है।",
+    icon: "check-circle",
+    category: "devTools",
+    subCategory: "tasksCron",
+    tags: ["सपोर्ट क्यू"],
+    examples: {
+      inputs: { default: { dryRun: false } },
+      responses: { default: { resolved: 4, due: 4 } },
     },
   },
   {
