@@ -21,6 +21,10 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
+import {
+  partnerPaymentTermsId,
+  termDueDate,
+} from "@/payment/payment-terms/shared";
 
 import {
   purchaseOrderLines,
@@ -162,6 +166,7 @@ export class OrderConvertToBillRepository {
             supplier: purchasingVendors.name,
             vatNumber: purchasingVendors.vatNumber,
             terms: purchasingVendors.defaultPaymentTermsDays,
+            vendorPartnerId: purchasingVendors.partnerId,
           })
           .from(purchaseOrders)
           .innerJoin(
@@ -241,8 +246,20 @@ export class OrderConvertToBillRepository {
           );
         const billId = crypto.randomUUID();
         const billDate = new Date();
-        const dueDate = order.terms === null ? null : new Date(billDate);
-        if (dueDate && order.terms !== null) {
+        // The vendor contact's payment terms (last instalment) win over the
+        // vendor's plain payment days, as on a bill entered by hand.
+        const vendorTermsId = await partnerPaymentTermsId(
+          tx,
+          owner.companyId,
+          order.vendorPartnerId,
+          "vendor",
+        );
+        const termsDueDate = vendorTermsId
+          ? await termDueDate(tx, owner.companyId, vendorTermsId, billDate)
+          : null;
+        const dueDate =
+          termsDueDate ?? (order.terms === null ? null : new Date(billDate));
+        if (!termsDueDate && dueDate && order.terms !== null) {
           dueDate.setUTCDate(dueDate.getUTCDate() + order.terms);
         }
         const billNumber =
