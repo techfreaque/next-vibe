@@ -285,6 +285,14 @@ export type MessageMetadata = {
   originalMessageIds?: string[]; // For audit/debugging
   /** True when one or more compacted messages contained generatedMedia or variants */
   containsMediaReferences?: boolean;
+  /** Stored files of the summarized messages: the model keeps their paths. */
+  compactedAttachments?: Array<{
+    id: string;
+    url: string;
+    filename: string;
+    mimeType: string;
+    size: number;
+  }>;
 
   // Attachments
   attachments?: {
