@@ -489,9 +489,8 @@ async function ensurePgliteOwner(
         await import("./pglite-server");
       const stateDir = getPgliteSocketDir(resolvedUrl);
       const preferred = isPreferredPgliteHost();
-      if (!preferred) {
-        await waitForHandOffTarget(port);
-      }
+      // After a step-down (hand-off or `stop-dev`), never re-open at once.
+      await waitForHandOffTarget(port);
       let tookOver = false;
       let claimed = await tryClaimPgliteOwnership(port);
       if (!claimed && preferred) {
