@@ -7,10 +7,16 @@
  * note allocations, so the vendor credit tables are included. Bill approval
  * looks for an already booked bank payment of the supplier (evidence mode),
  * so the bank line, split account and vendor bank names are included too.
+ * Invoice reads select every `payment_invoices` column, so a test-created
+ * invoice table gets the newer columns added here (only if the test made one).
  * Idempotent:
  * completes partial test tables.
  */
 export const BANK_SPLIT_LEDGER_TEST_DDL = `
+  ALTER TABLE IF EXISTS payment_invoices
+    ADD COLUMN IF NOT EXISTS invoice_date date NOT NULL DEFAULT CURRENT_DATE,
+    ADD COLUMN IF NOT EXISTS partner_id uuid,
+    ADD COLUMN IF NOT EXISTS payment_terms_id uuid;
   CREATE TABLE IF NOT EXISTS bank_statement_lines (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   );

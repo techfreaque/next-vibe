@@ -59,6 +59,12 @@ beforeAll(async () => {
       purchase_order_line_id uuid,
       dimension_id uuid
     );
+    CREATE TABLE journal_entries (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      period_id uuid, entry_number text, date timestamp, description text,
+      status text NOT NULL, source_type text NOT NULL, source_id uuid,
+      reversal_of_id uuid, reversed_by_id uuid, created_at timestamp DEFAULT now()
+    );
     INSERT INTO users VALUES ('${userId}'), ('${viewerId}');
     INSERT INTO companies (id, name, registration_number, country, currency, is_active) VALUES
       ('${companyId}', 'Fixture company', '12345678', 'SK', 'EUR', true),

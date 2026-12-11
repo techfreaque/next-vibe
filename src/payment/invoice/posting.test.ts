@@ -106,6 +106,13 @@ beforeAll(async () => {
       exchange_rate numeric(16, 8),
       currency text, description text, sort_order int, created_at timestamp
     );
+    CREATE TABLE journal_line_dimensions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      journal_entry_line_id uuid NOT NULL, dimension_id uuid NOT NULL,
+      amount numeric(14, 4) NOT NULL, percentage numeric(7, 4) NOT NULL,
+      assigned_by text NOT NULL DEFAULT 'MANUAL', assigned_by_user_id uuid,
+      created_at timestamp DEFAULT now() NOT NULL
+    );
     INSERT INTO companies VALUES
       ('${companyId}', 'EUR', 'Company', true),
       ('${foreignCompanyId}', 'EUR', 'Other company', true),
