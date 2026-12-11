@@ -1,12 +1,6 @@
 import "server-only";
 
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  rmSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, mkdirSync, renameSync, unlinkSync } from "node:fs";
 import { join, resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -144,15 +138,6 @@ function isPgliteCorruptionError(error: Error): boolean {
 }
 
 /**
- * Open a PGlite instance, self-healing a corrupted WASM heap instead of
- * failing outright. A corrupted heap always throws "Aborted()" on open —
- * this codebase already treats that as recoverable in `healPgliteIfCorrupted`
- * (for corruption discovered after a successful open); this applies the same
- * recovery at initial-open time, wiping the heap and retrying once, so a
- * corrupted dev/CLI data directory heals itself rather than requiring a
- * manual `vibe dev -r`.
- */
-/**
  * Pin the session to UTC. Columns are `timestamp` (no tz): Drizzle writes Dates
  * as UTC wall-clock, so a local-zone `DEFAULT now()` would stamp rows (e.g.
  * user messages) with local wall-clock — hours ahead of their UTC replies.
@@ -173,6 +158,11 @@ async function pinPgliteUtc(client: PGlite): Promise<PGlite> {
   return client;
 }
 
+/**
+ * Open a PGlite instance. An "Aborted()" on open goes through
+ * `reopenPgliteAfterAbort` (fresh engine on the same files first, move-aside
+ * only as the last step), so a dev/CLI data directory is never deleted.
+ */
 async function openPgliteWithSelfHeal(dbPath: string): Promise<PGlite> {
   try {
     return await pinPgliteUtc(await newPglite(dbPath));
@@ -181,8 +171,7 @@ async function openPgliteWithSelfHeal(dbPath: string): Promise<PGlite> {
       // eslint-disable-next-line restricted/restricted-syntax -- not a recoverable corruption case, propagate
       throw error;
     }
-    wipePgliteHeap(dbPath);
-    return await pinPgliteUtc(await newPglite(dbPath));
+    return await reopenPgliteAfterAbort(dbPath, parseError(error));
   }
 }
 
@@ -850,15 +839,44 @@ export function recreatePool(): Pool | null {
 
 // ─── PGlite heal ─────────────────────────────────────────────────────────────
 
-function wipePgliteHeap(dbPath: string): void {
-  for (const entry of readdirSync(dbPath)) {
-    try {
-      rmSync(join(dbPath, entry), { recursive: true, force: true });
-    } catch {
-      /* best effort */
+/**
+ * Recover from a WASM "Aborted()" without losing data. The abort is usually a
+ * broken in-memory heap, not broken files: a fresh engine on the untouched data
+ * directory replays the WAL and opens fine. Only when that second open aborts
+ * too is the directory moved aside (never deleted) to `<dir>.aborted-<stamp>`,
+ * so the dev DB starts empty and the old files stay restorable by hand.
+ */
+async function reopenPgliteAfterAbort(
+  dbPath: string,
+  abortError: Error,
+): Promise<PGlite> {
+  pgliteLogger.error(
+    "PGlite aborted; reopening the same data directory in a fresh engine",
+    { dbPath, message: abortError.message },
+  );
+  try {
+    return await pinPgliteUtc(await newPglite(dbPath));
+  } catch (retryError) {
+    const parsedRetry = parseError(retryError);
+    if (!isPgliteCorruptionError(parsedRetry)) {
+      // eslint-disable-next-line restricted/restricted-syntax -- not a recoverable corruption case, propagate
+      throw retryError;
     }
+    const asidePath = movePgliteDataDirAside(dbPath);
+    pgliteLogger.error(
+      "PGlite data directory aborts on open twice; moved it aside and starting an empty database. Restore: stop every vibe process, then move the aside directory back over the data directory",
+      { dbPath, asidePath, message: parsedRetry.message },
+    );
+    return await pinPgliteUtc(await newPglite(dbPath));
   }
-  mkdirSync(join(dbPath, "pg_wal"), { recursive: true });
+}
+
+function movePgliteDataDirAside(dbPath: string): string {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const asidePath = `${dbPath}.aborted-${stamp}`;
+  renameSync(dbPath, asidePath);
+  mkdirSync(dbPath, { recursive: true });
+  return asidePath;
 }
 
 export async function healPgliteIfCorrupted(): Promise<void> {
@@ -880,8 +898,7 @@ export async function healPgliteIfCorrupted(): Promise<void> {
     const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
     const port = getPglitePort(DATABASE_URL);
     const dbPath = fileURLToPath(resolvedUrl);
-    wipePgliteHeap(dbPath);
-    const fresh = await pinPgliteUtc(await newPglite(dbPath));
+    const fresh = await reopenPgliteAfterAbort(dbPath, parseError(probeError));
     pgliteClient = fresh;
     g[PGLITE_GLOBAL_KEY] = fresh;
     const { startPgliteServer } = await import("./pglite-server");

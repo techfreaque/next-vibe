@@ -226,8 +226,8 @@ export class DevDatabaseSetup {
         }
 
         // PGlite: probe the live instance before migrations. A WASM Aborted()
-        // crash means the heap files are physically unrecoverable — wipe and
-        // reinitialise so migrations can proceed on a clean DB.
+        // reopens the same files in a fresh engine; only if that aborts too is
+        // the data directory moved aside (never deleted) for a clean DB.
         if (isPglite) {
           await healPgliteIfCorrupted();
         }
