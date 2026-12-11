@@ -6531,9 +6531,28 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     order: 3,
     defaultEntryAlias: "sales-orders",
     landing: {
-      destinations: ["sales-orders", "payment-invoice-list"],
+      destinations: ["sales-register", "sales-orders", "payment-invoice-list"],
       actions: ["sales-order-create"],
       destinationDescriptions: {
+        "sales-register": {
+          "en-US": "Every sale and refund: website, invoices and shop counter.",
+          "en-GLOBAL":
+            "Every sale and refund: website, invoices and shop counter.",
+          "de-DE":
+            "Jeder Verkauf und jede Erstattung: Website, Rechnungen, Ladenkasse.",
+          "pl-PL":
+            "Każda sprzedaż i każdy zwrot: strona, faktury i kasa w sklepie.",
+          "fr-FR":
+            "Chaque vente et chaque remboursement : site, factures et caisse.",
+          "it-IT": "Ogni vendita e ogni rimborso: sito, fatture e cassa.",
+          "es-ES":
+            "Cada venta y cada reembolso: web, facturas y caja de tienda.",
+          "sk-SK": "Každý predaj a vrátenie peňazí: web, faktúry a pokladnica.",
+          "hi-IN": "हर बिक्री और रिफंड: वेबसाइट, इनवॉइस और दुकान का काउंटर।",
+          "pt-BR": "Cada venda e reembolso: site, faturas e caixa da loja.",
+          "id-ID":
+            "Setiap penjualan dan pengembalian dana: situs, faktur, dan kasir toko.",
+        },
         "sales-orders": {
           "en-US": "Orders by customer, delivery and invoicing status.",
           "en-GLOBAL": "Orders by customer, delivery and invoicing status.",
@@ -6588,7 +6607,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Ubah penawaran menjadi pesanan, kirim barang, dan tagih yang sudah dikirim.",
     },
     createActions: ["sales-order-create"],
-    appHome: ["sales-dashboard", "sales-orders"],
+    appHome: ["sales-dashboard", "sales-register", "sales-orders"],
     launcher: { group: "customers", order: 1 },
     subcategories: {
       appMenuOverview: {
@@ -6628,6 +6647,22 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "id-ID": "Pesanan",
         },
         items: [
+          {
+            alias: "sales-register",
+            labels: {
+              "en-US": "All sales",
+              "en-GLOBAL": "All sales",
+              "de-DE": "Alle Verkäufe",
+              "pl-PL": "Cała sprzedaż",
+              "fr-FR": "Toutes les ventes",
+              "it-IT": "Tutte le vendite",
+              "es-ES": "Todas las ventas",
+              "sk-SK": "Všetky predaje",
+              "hi-IN": "सारी बिक्री",
+              "pt-BR": "Todas as vendas",
+              "id-ID": "Semua penjualan",
+            },
+          },
           {
             alias: "payment-estimate-list",
             labels: {
@@ -7344,6 +7379,23 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             },
             args: { role: "enums.partnerRoleFilter.vendor" },
           },
+          {
+            alias: "contacts-partners",
+            labels: {
+              "en-US": "Users",
+              "en-GLOBAL": "Users",
+              "de-DE": "Nutzer",
+              "pl-PL": "Użytkownicy",
+              "fr-FR": "Utilisateurs",
+              "it-IT": "Utenti",
+              "es-ES": "Usuarios",
+              "sk-SK": "Používatelia",
+              "hi-IN": "यूज़र",
+              "pt-BR": "Usuários",
+              "id-ID": "Pengguna",
+            },
+            args: { role: "enums.partnerRoleFilter.user" },
+          },
         ],
       },
       "Contacts: Partners": {
@@ -7580,6 +7632,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     landing: {
       overview: { alias: "inventory-dashboard", scope: "company" },
       destinations: [
+        "inventory-digital-stock",
         "inventory-stock",
         "inventory-warehouses",
         "inventory-transfers",
@@ -7589,6 +7642,24 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "inventory_warehouse_create_POST",
       ],
       destinationDescriptions: {
+        "inventory-digital-stock": {
+          "en-US": "Credit at each AI provider and the plans you sell.",
+          "en-GLOBAL": "Credit at each AI provider and the plans you sell.",
+          "de-DE": "Guthaben je KI-Anbieter und die Tarife, die Sie verkaufen.",
+          "pl-PL": "Środki u każdego dostawcy AI i plany, które sprzedajesz.",
+          "fr-FR":
+            "Le crédit chez chaque fournisseur d'IA et les offres que vous vendez.",
+          "it-IT":
+            "Il credito presso ogni fornitore di IA e i piani che vende.",
+          "es-ES": "El saldo en cada proveedor de IA y los planes que vende.",
+          "sk-SK":
+            "Kredit u každého poskytovateľa AI a plány, ktoré predávate.",
+          "hi-IN":
+            "हर AI प्रोवाइडर के पास क्रेडिट और आपके बेचे जाने वाले प्लान।",
+          "pt-BR":
+            "O crédito em cada provedor de IA e os planos que você vende.",
+          "id-ID": "Saldo di setiap penyedia AI dan paket yang Anda jual.",
+        },
         "inventory-stock": {
           "en-US": "Stock per warehouse, with low-stock warnings.",
           "en-GLOBAL": "Stock per warehouse, with low-stock warnings.",
@@ -7654,7 +7725,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "inventory_warehouse_create_POST",
       "inventory_stock_receive_POST",
     ],
-    appHome: ["inventory-dashboard"],
+    appHome: ["inventory-dashboard", "inventory-digital-stock"],
     launcher: { group: "operations", order: 2 },
     subcategories: {
       appMenuOverview: {
@@ -7713,6 +7784,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         },
         items: [
           "inventory-stock",
+          "inventory-digital-stock",
           "inventory-transfers",
           "inventory-stocktake-list",
           {

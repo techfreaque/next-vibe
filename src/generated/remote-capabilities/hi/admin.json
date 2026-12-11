@@ -119950,6 +119950,10 @@
             {
               "value": "enums.partnerRoleFilter.vendor",
               "label": "enums.partnerRoleFilter.vendor"
+            },
+            {
+              "value": "enums.partnerRoleFilter.user",
+              "label": "enums.partnerRoleFilter.user"
             }
           ],
           "schema": {
@@ -119961,19 +119965,22 @@
                   "entries": {
                     "enums.partnerRoleFilter.all": "enums.partnerRoleFilter.all",
                     "enums.partnerRoleFilter.customer": "enums.partnerRoleFilter.customer",
-                    "enums.partnerRoleFilter.vendor": "enums.partnerRoleFilter.vendor"
+                    "enums.partnerRoleFilter.vendor": "enums.partnerRoleFilter.vendor",
+                    "enums.partnerRoleFilter.user": "enums.partnerRoleFilter.user"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "enums.partnerRoleFilter.all": "enums.partnerRoleFilter.all",
                   "enums.partnerRoleFilter.customer": "enums.partnerRoleFilter.customer",
-                  "enums.partnerRoleFilter.vendor": "enums.partnerRoleFilter.vendor"
+                  "enums.partnerRoleFilter.vendor": "enums.partnerRoleFilter.vendor",
+                  "enums.partnerRoleFilter.user": "enums.partnerRoleFilter.user"
                 },
                 "options": [
                   "enums.partnerRoleFilter.all",
                   "enums.partnerRoleFilter.customer",
-                  "enums.partnerRoleFilter.vendor"
+                  "enums.partnerRoleFilter.vendor",
+                  "enums.partnerRoleFilter.user"
                 ]
               }
             },
@@ -120030,6 +120037,58 @@
               }
             },
             "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "subscription": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "सब्सक्रिप्शन",
+          "description": "यूज़र अकाउंट का मौजूदा सब्सक्रिप्शन।",
+          "columns": 4,
+          "options": [
+            {
+              "value": "enums.partnerSubscription.active",
+              "label": "enums.partnerSubscription.active"
+            },
+            {
+              "value": "enums.partnerSubscription.canceled",
+              "label": "enums.partnerSubscription.canceled"
+            },
+            {
+              "value": "enums.partnerSubscription.none",
+              "label": "enums.partnerSubscription.none"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.partnerSubscription.active": "enums.partnerSubscription.active",
+                    "enums.partnerSubscription.canceled": "enums.partnerSubscription.canceled",
+                    "enums.partnerSubscription.none": "enums.partnerSubscription.none"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.partnerSubscription.active": "enums.partnerSubscription.active",
+                  "enums.partnerSubscription.canceled": "enums.partnerSubscription.canceled",
+                  "enums.partnerSubscription.none": "enums.partnerSubscription.none"
+                },
+                "options": [
+                  "enums.partnerSubscription.active",
+                  "enums.partnerSubscription.canceled",
+                  "enums.partnerSubscription.none"
+                ]
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -120436,6 +120495,105 @@
                     "pattern": {}
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "partnerId": {
+                "type": "text",
+                "label": "संपर्क रिकॉर्ड",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "userId": {
+                "type": "text",
+                "label": "यूज़र अकाउंट",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "subscription": {
+                "type": "badge",
+                "text": "response.subscription",
+                "options": [
+                  {
+                    "value": "enums.partnerSubscription.active",
+                    "label": "enums.partnerSubscription.active"
+                  },
+                  {
+                    "value": "enums.partnerSubscription.canceled",
+                    "label": "enums.partnerSubscription.canceled"
+                  },
+                  {
+                    "value": "enums.partnerSubscription.none",
+                    "label": "enums.partnerSubscription.none"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.partnerSubscription.active": "enums.partnerSubscription.active",
+                          "enums.partnerSubscription.canceled": "enums.partnerSubscription.canceled",
+                          "enums.partnerSubscription.none": "enums.partnerSubscription.none"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.partnerSubscription.active": "enums.partnerSubscription.active",
+                        "enums.partnerSubscription.canceled": "enums.partnerSubscription.canceled",
+                        "enums.partnerSubscription.none": "enums.partnerSubscription.none"
+                      },
+                      "options": [
+                        "enums.partnerSubscription.active",
+                        "enums.partnerSubscription.canceled",
+                        "enums.partnerSubscription.none"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
                 },
                 "usage": {
                   "response": true
@@ -167614,6 +167772,154 @@
               },
               "type": "object"
             }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "platform": {
+          "type": "text",
+          "label": "वेबसाइट ग्राहक",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "checkoutsStarted": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "newCustomers": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "openCheckouts": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "abandonedCheckouts": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "websiteRevenue": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "currency": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -226260,6 +226566,1113 @@
     "category": "inventory",
     "tags": ["इन्वेंटरी", "लिस्ट"],
     "aliases": ["inventory-dashboard"],
+    "credits": 0
+  },
+  {
+    "toolName": "inventory-digital-stock",
+    "title": "डिजिटल स्टॉक",
+    "titleShort": "डिजिटल स्टॉक",
+    "description": "हर AI प्रोवाइडर के पास जमा प्रीपेड क्रेडिट, स्टॉक की तरह: बैलेंस, कीमत, री-ऑर्डर पॉइंट और हर महीने के टॉप-अप और खपत। साथ में आपके बेचे जाने वाले प्लान और पैक, बिकी यूनिट के साथ।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "साल",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "scopeCompanyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "yearOut": {
+          "type": "text",
+          "label": "साल",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "करेंसी",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "walletValue": {
+          "type": "text",
+          "label": "कुल क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "prepaidLedgerBalance": {
+          "type": "text",
+          "label": "लेजर में प्रीपेड",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unbookedPrepaid": {
+          "type": "text",
+          "label": "अभी लेजर में नहीं",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "lowCount": {
+          "type": "text",
+          "label": "कम या खाली",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "wallets": {
+          "type": "text",
+          "label": "वॉलेट",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "source": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "unit": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "balance": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "balanceUsd": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "unitCost": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "value": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "reorderPoint": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "ok": "ok",
+                          "low": "low",
+                          "out": "out",
+                          "unknown": "unknown"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "ok": "ok",
+                        "low": "low",
+                        "out": "out",
+                        "unknown": "unknown"
+                      },
+                      "options": ["ok", "low", "out", "unknown"]
+                    },
+                    "autoTopUp": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "lastReadingAt": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "receipts": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "issues": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "source": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "unit": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "balance": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "balanceUsd": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "unitCost": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "value": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "reorderPoint": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "status": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "ok": "ok",
+                        "low": "low",
+                        "out": "out",
+                        "unknown": "unknown"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "ok": "ok",
+                      "low": "low",
+                      "out": "out",
+                      "unknown": "unknown"
+                    },
+                    "options": ["ok", "low", "out", "unknown"]
+                  },
+                  "autoTopUp": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "lastReadingAt": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "receipts": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "issues": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "movements": {
+          "type": "text",
+          "label": "आवाजाही",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "source": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "label": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "unit": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "month": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "opening": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "receipts": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "issues": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "adjustments": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "closing": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "closingValue": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "basis": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "measured": "measured",
+                          "estimated": "estimated"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "measured": "measured",
+                        "estimated": "estimated"
+                      },
+                      "options": ["measured", "estimated"]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "source": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "label": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "unit": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "month": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "opening": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "receipts": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "issues": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "adjustments": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "closing": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "closingValue": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "number",
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "basis": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "measured": "measured",
+                        "estimated": "estimated"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "measured": "measured",
+                      "estimated": "estimated"
+                    },
+                    "options": ["measured", "estimated"]
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "products": {
+          "type": "text",
+          "label": "प्रोडक्ट",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "productId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "sku": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "isActive": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "billingInterval": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "prices": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "currency": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "unitsSold": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "revenue": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "currency": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "amount": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "lastSoldOn": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "productId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "sku": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "isActive": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "billingInterval": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "prices": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "currency": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "amount": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "unitsSold": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "revenue": {
+                    "def": {
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "currency": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "amount": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "currency": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          "amount": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "lastSoldOn": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "inventory",
+    "tags": ["इन्वेंटरी", "डिजिटल स्टॉक"],
+    "aliases": ["inventory-digital-stock"],
     "credits": 0
   },
   {
@@ -423064,6 +424477,136 @@
           },
           "schemaType": "primitive"
         },
+        "invoiceDate": {
+          "type": "text",
+          "label": "इनवॉइस तिथि",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "dueDate": {
           "type": "text",
           "label": "देय तारीख़",
@@ -430140,6 +431683,136 @@
                     "type": "string"
                   },
                   "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "invoiceDate": {
+                "type": "text",
+                "label": "इनवॉइस तिथि",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
                 },
                 "usage": {
                   "response": true
@@ -440792,6 +442465,164 @@
                     "type": "boolean"
                   },
                   "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "refundedAmount": {
+                "type": "text",
+                "label": "रिफ़ंड की रकम",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "refundedAt": {
+                "type": "text",
+                "label": "रिफ़ंड की तारीख",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "date"
+                                },
+                                "type": "date"
+                              },
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "coerce": true,
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "date"
+                              },
+                              "type": "date"
+                            },
+                            {
+                              "def": {
+                                "type": "number",
+                                "coerce": true,
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          ]
+                        },
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    }
+                  },
+                  "type": "nullable"
                 },
                 "usage": {
                   "response": true
@@ -458771,6 +460602,20 @@
                 },
                 "type": "number",
                 "isFinite": true
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "text",
+              "label": "करेंसी",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -490141,6 +491986,92 @@
           },
           "schemaType": "primitive"
         },
+        "salesByMonth": {
+          "type": "text",
+          "label": "इस साल महीने के हिसाब से बिक्री",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "month": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "count": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "total": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "month": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "currency": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "count": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "total": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "recent": {
           "type": "text",
           "label": "नए ऑर्डर और कोटेशन",
@@ -498830,6 +500761,727 @@
     "category": "sales",
     "tags": ["सेल्स", "मूल्य सूची"],
     "aliases": ["sales-pricelists"],
+    "credits": 0
+  },
+  {
+    "toolName": "sales-register",
+    "title": "सारी बिक्री",
+    "titleShort": "सारी बिक्री",
+    "description": "हर बिक्री और हर रिफंड एक ही लिस्ट में: वेबसाइट पेमेंट, इनवॉइस और दुकान का काउंटर, पैसा आने के दिन की तारीख के साथ।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "labelField": "name",
+          "label": "कंपनी",
+          "description": "वह कंपनी जिसकी बिक्री आप देखना चाहते हैं।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "खोजें",
+          "description": "नंबर या ग्राहक का नाम।",
+          "placeholder": "नंबर या ग्राहक",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "channel": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "चैनल",
+          "description": "बिक्री कहाँ हुई।",
+          "placeholder": "सभी चैनल",
+          "options": [
+            {
+              "value": "enums.channel.website",
+              "label": "enums.channel.website"
+            },
+            {
+              "value": "enums.channel.pos",
+              "label": "enums.channel.pos"
+            },
+            {
+              "value": "enums.channel.invoice",
+              "label": "enums.channel.invoice"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.channel.website": "enums.channel.website",
+                    "enums.channel.pos": "enums.channel.pos",
+                    "enums.channel.invoice": "enums.channel.invoice"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.channel.website": "enums.channel.website",
+                  "enums.channel.pos": "enums.channel.pos",
+                  "enums.channel.invoice": "enums.channel.invoice"
+                },
+                "options": [
+                  "enums.channel.website",
+                  "enums.channel.pos",
+                  "enums.channel.invoice"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "kind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "प्रकार",
+          "description": "बिक्री या रिफंड।",
+          "placeholder": "बिक्री और रिफंड",
+          "options": [
+            {
+              "value": "enums.kind.sale",
+              "label": "enums.kind.sale"
+            },
+            {
+              "value": "enums.kind.refund",
+              "label": "enums.kind.refund"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.kind.sale": "enums.kind.sale",
+                    "enums.kind.refund": "enums.kind.refund"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.kind.sale": "enums.kind.sale",
+                  "enums.kind.refund": "enums.kind.refund"
+                },
+                "options": ["enums.kind.sale", "enums.kind.refund"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "से",
+          "description": "पहला दिन (इनवॉइस तारीख)।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "तक",
+          "description": "आखिरी दिन (इनवॉइस तारीख)।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "page": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "पेज",
+          "description": "पेज नंबर।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "pageSize": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "प्रति पेज",
+          "description": "प्रति पेज पंक्तियाँ।",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "कंपनी",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "text",
+          "fieldType": "number",
+          "label": "बिक्री की संख्या",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentPage": {
+          "type": "text",
+          "label": "पेज",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageSizeApplied": {
+          "type": "text",
+          "label": "प्रति पेज",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pageCount": {
+          "type": "text",
+          "label": "पेज",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "totals": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "inline",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "currency": {
+                "type": "text",
+                "label": "मुद्रा",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "amount": {
+                "type": "text",
+                "fieldType": "number",
+                "label": "मुद्रा के हिसाब से कुल",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "sales": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "text",
+                "label": "दस्तावेज़",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "invoice": "invoice",
+                      "payment": "payment",
+                      "posOrder": "posOrder",
+                      "posRefund": "posRefund"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "invoice": "invoice",
+                    "payment": "payment",
+                    "posOrder": "posOrder",
+                    "posRefund": "posRefund"
+                  },
+                  "options": ["invoice", "payment", "posOrder", "posRefund"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "day": {
+                "type": "text",
+                "label": "तारीख",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "number": {
+                "type": "text",
+                "label": "नंबर",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "customerName": {
+                "type": "text",
+                "label": "ग्राहक",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "channel": {
+                "type": "badge",
+                "label": "चैनल",
+                "enumOptions": [
+                  {
+                    "value": "enums.channel.website",
+                    "label": "enums.channel.website"
+                  },
+                  {
+                    "value": "enums.channel.pos",
+                    "label": "enums.channel.pos"
+                  },
+                  {
+                    "value": "enums.channel.invoice",
+                    "label": "enums.channel.invoice"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.channel.website": "enums.channel.website",
+                      "enums.channel.pos": "enums.channel.pos",
+                      "enums.channel.invoice": "enums.channel.invoice"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.channel.website": "enums.channel.website",
+                    "enums.channel.pos": "enums.channel.pos",
+                    "enums.channel.invoice": "enums.channel.invoice"
+                  },
+                  "options": [
+                    "enums.channel.website",
+                    "enums.channel.pos",
+                    "enums.channel.invoice"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "provider": {
+                "type": "text",
+                "label": "पेमेंट प्रोवाइडर",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "badge",
+                "label": "प्रकार",
+                "enumOptions": [
+                  {
+                    "value": "enums.kind.sale",
+                    "label": "enums.kind.sale"
+                  },
+                  {
+                    "value": "enums.kind.refund",
+                    "label": "enums.kind.refund"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.kind.sale": "enums.kind.sale",
+                      "enums.kind.refund": "enums.kind.refund"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.kind.sale": "enums.kind.sale",
+                    "enums.kind.refund": "enums.kind.refund"
+                  },
+                  "options": ["enums.kind.sale", "enums.kind.refund"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "मुद्रा",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "total": {
+                "type": "text",
+                "fieldType": "number",
+                "label": "राशि",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "sales",
+    "tags": ["बिक्री", "बिक्री रजिस्टर"],
+    "aliases": ["sales-register"],
     "credits": 0
   },
   {
@@ -523865,6 +526517,1111 @@
     "category": "tax",
     "tags": ["टैक्स रिकॉर्ड"],
     "aliases": ["tax-record-method"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-advances",
+    "title": "एडवांस टैक्स अनुसूची",
+    "titleShort": "एडवांस टैक्स",
+    "description": "पिछले साल के टैक्स से बताता है कि इनकम टैक्स का एडवांस कितनी बार, कितना और कब तक भरना है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxYear": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "टैक्स वर्ष",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "baseYear": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "आधार वर्ष",
+          "description": "पिछले तय टैक्स का वर्ष, जिस पर एडवांस आधारित हैं। आम तौर पर पिछला वर्ष।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "baseTax": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "आधार वर्ष का टैक्स",
+          "description": "आधार वर्ष का तय इनकम टैक्स, चुकाए गए एडवांस घटाने से पहले।",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "देश के नियम",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "legalBasis": {
+          "type": "text",
+          "label": "कानूनी आधार",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "frequency": {
+          "type": "text",
+          "label": "भुगतान का क्रम",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "frequency.NONE": "frequency.NONE",
+                "frequency.QUARTERLY": "frequency.QUARTERLY",
+                "frequency.MONTHLY": "frequency.MONTHLY"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "frequency.NONE": "frequency.NONE",
+              "frequency.QUARTERLY": "frequency.QUARTERLY",
+              "frequency.MONTHLY": "frequency.MONTHLY"
+            },
+            "options": [
+              "frequency.NONE",
+              "frequency.QUARTERLY",
+              "frequency.MONTHLY"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "upliftPercent": {
+          "type": "text",
+          "label": "बढ़ोतरी (%)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "annualAdvance": {
+          "type": "text",
+          "label": "साल के एडवांस",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "instalments": {
+          "type": "text",
+          "label": "भुगतान अनुसूची",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "number": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "dueDate": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "number": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "dueDate": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["टैक्स", "एडवांस टैक्स"],
+    "aliases": ["tax-advances"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-capital-goods-vat",
+    "title": "कैपिटल गुड्स पर VAT समायोजन",
+    "titleShort": "कैपिटल गुड्स VAT",
+    "description": "जांचता है कि मशीन, वाहन या इमारत के इनपुट VAT में सुधार चाहिए या नहीं, क्योंकि उसका टैक्स योग्य उपयोग बदला है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "kind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "संपत्ति का प्रकार",
+          "options": [
+            {
+              "value": "kind.MOVABLE",
+              "label": "kind.MOVABLE"
+            },
+            {
+              "value": "kind.IMMOVABLE",
+              "label": "kind.IMMOVABLE"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "kind.MOVABLE": "kind.MOVABLE",
+                "kind.IMMOVABLE": "kind.IMMOVABLE"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "kind.MOVABLE": "kind.MOVABLE",
+              "kind.IMMOVABLE": "kind.IMMOVABLE"
+            },
+            "options": ["kind.MOVABLE", "kind.IMMOVABLE"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "acquisitionYear": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "पहले उपयोग का वर्ष",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "initialInputVat": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "खरीद पर इनपुट VAT",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "initialDeductionPercent": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "खरीद पर क्रेडिट हिस्सा (%)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "adjustmentYear": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "जांच का वर्ष",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currentDeductionPercent": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "उस वर्ष क्रेडिट हिस्सा (%)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "देश के नियम",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "legalBasis": {
+          "type": "text",
+          "label": "कानूनी आधार",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "year": {
+          "type": "text",
+          "label": "वर्ष",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "periodYears": {
+          "type": "text",
+          "label": "समायोजन अवधि (वर्ष)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "yearNumber": {
+          "type": "text",
+          "label": "अवधि का वर्ष",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "annualShare": {
+          "type": "text",
+          "label": "प्रति वर्ष इनपुट VAT",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "changePoints": {
+          "type": "text",
+          "label": "बदलाव (प्रतिशत अंक)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "calculatedAdjustment": {
+          "type": "text",
+          "label": "गणना किया गया सुधार",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adjustment": {
+          "type": "text",
+          "label": "सुधार",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "belowMateriality": {
+          "type": "text",
+          "label": "छोटी रकम की सीमा से नीचे",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "remainingYears": {
+          "type": "text",
+          "label": "जांच के लिए बाकी वर्ष",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "year": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "yearNumber": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "year": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "yearNumber": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["टैक्स", "VAT"],
+    "aliases": ["tax-capital-goods-vat"],
+    "credits": 0
+  },
+  {
+    "toolName": "tax-vat-coefficient",
+    "title": "VAT क्रेडिट अनुपात",
+    "titleShort": "VAT अनुपात",
+    "description": "टैक्स योग्य और छूट वाली बिक्री, दोनों में लगे खर्चों का इनपुट VAT बांटता है और साल के अंत का सुधार दिखाता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "कंपनी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxYear": {
+          "type": "form_field",
+          "fieldType": "int",
+          "label": "टैक्स वर्ष",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "taxableSupplies": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "टैक्स योग्य टर्नओवर",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "exemptSupplies": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "छूट वाला टर्नओवर, बिना क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "provisionalPercent": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "साल भर लगाया गया अनुपात (%)",
+          "description": "इस साल रिटर्न में लगाया गया क्रेडिट हिस्सा, आम तौर पर पिछले साल का अंतिम अनुपात।",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mixedInputVat": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "मिले-जुले उपयोग वाले खर्चों पर इनपुट VAT",
+          "schema": {
+            "def": {
+              "type": "number",
+              "coerce": true,
+              "checks": [{}, {}]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "profileId": {
+          "type": "text",
+          "label": "देश के नियम",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "legalBasis": {
+          "type": "text",
+          "label": "कानूनी आधार",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rawPercent": {
+          "type": "text",
+          "label": "सटीक हिस्सा (%)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "finalPercent": {
+          "type": "text",
+          "label": "अंतिम अनुपात (%)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "provisionalDeduction": {
+          "type": "text",
+          "label": "साल भर में लिया गया क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "finalDeduction": {
+          "type": "text",
+          "label": "साल के लिए योग्य क्रेडिट",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "adjustment": {
+          "type": "text",
+          "label": "सुधार",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "tax",
+    "tags": ["टैक्स", "VAT"],
+    "aliases": ["tax-vat-coefficient"],
     "credits": 0
   },
   {
@@ -939523,6 +943280,54 @@
           "label": "Timestamp format in log files. Auto-resolved from VIBE_SERVER_MODE if not set: elapsed (0.123s) for atlas-dev/hermes-dev, iso (HH:MM:SS.mmm) for hermes-prod/mcp. Only used when VIBE_LOG_TARGET=file.",
           "description": "Timestamp format in log files. Auto-resolved from VIBE_SERVER_MODE if not set: elapsed (0.123s) for atlas-dev/hermes-dev, iso (HH:MM:SS.mmm) for hermes-prod/mcp. Only used when VIBE_LOG_TARGET=file.",
           "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "HOST_BOX_LABEL": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
+          "description": "Name of the machine this instance runs on, as you would name it to its hosting vendor. Host CPU steal warnings are grouped per box and day under this name. Unset: the container hostname.",
+          "placeholder": "node-1",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "HOST_VENDOR": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Hosting vendor of this machine (who to open a ticket with when it steals CPU). Named in host CPU steal warnings.",
+          "description": "Hosting vendor of this machine (who to open a ticket with when it steals CPU). Named in host CPU steal warnings.",
+          "placeholder": "Example Hosting",
           "columns": 12,
           "schema": {
             "def": {

@@ -1,0 +1,147 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    tax: "impuestos",
+    vat: "IVA",
+    advances: "pagos a cuenta",
+  },
+  kind: {
+    MOVABLE: "Bien mueble (máquina, vehículo, equipo)",
+    IMMOVABLE: "Edificio o terreno",
+  },
+  frequency: {
+    NONE: "Sin pagos a cuenta",
+    QUARTERLY: "Trimestral",
+    MONTHLY: "Mensual",
+  },
+  fields: {
+    companyId: "Empresa",
+    taxYear: "Ejercicio",
+    baseYear: "Año de referencia",
+    baseYearHelp:
+      "Año de la última cuota liquidada en la que se basan los pagos a cuenta. Normalmente el año anterior.",
+    baseTax: "Cuota del año de referencia",
+    baseTaxHelp: "Impuesto sobre la renta liquidado para el año de referencia, antes de restar los pagos a cuenta.",
+    taxableSupplies: "Operaciones sujetas",
+    exemptSupplies: "Operaciones exentas sin derecho a deducción",
+    provisionalPercent: "Prorrata aplicada durante el año (%)",
+    provisionalPercentHelp:
+      "El porcentaje deducible que aplicó en sus autoliquidaciones este año, normalmente la prorrata definitiva del año pasado.",
+    mixedInputVat: "IVA soportado en gastos de uso mixto",
+    kind: "Tipo de bien",
+    acquisitionYear: "Año de primera utilización",
+    initialInputVat: "IVA soportado en la compra",
+    initialDeductionPercent: "Porcentaje deducido en la compra (%)",
+    adjustmentYear: "Año a revisar",
+    currentDeductionPercent: "Porcentaje deducible ese año (%)",
+    profileId: "Reglas del país",
+    legalBasis: "Base legal",
+    currency: "Moneda",
+    frequency: "Periodicidad",
+    upliftPercent: "Incremento (%)",
+    annualAdvance: "Pagos a cuenta del año",
+    instalments: "Calendario de pagos",
+    number: "N.º",
+    dueDate: "Vence",
+    amount: "Importe",
+    rawPercent: "Porcentaje exacto (%)",
+    finalPercent: "Prorrata definitiva (%)",
+    provisionalDeduction: "Deducido durante el año",
+    finalDeduction: "Deducible del año",
+    adjustment: "Regularización",
+    periodYears: "Periodo de regularización (años)",
+    yearNumber: "Año del periodo",
+    annualShare: "IVA por año",
+    changePoints: "Cambio (puntos porcentuales)",
+    calculatedAdjustment: "Regularización calculada",
+    belowMateriality: "Bajo el umbral de importes pequeños",
+    remainingYears: "Años que quedan por revisar",
+    year: "Año",
+  },
+  advances: {
+    title: "Calendario de pagos a cuenta",
+    titleShort: "Pagos a cuenta",
+    description:
+      "A partir del impuesto del año pasado calcula cada cuánto, cuánto y hasta cuándo paga a cuenta.",
+    success: "Calendario calculado",
+    calculate: "Calcular calendario",
+    noAdvances:
+      "Sin pagos a cuenta: la cuota queda por debajo del umbral.",
+  },
+  coefficient: {
+    title: "Prorrata de deducción del IVA",
+    titleShort: "Prorrata de IVA",
+    description:
+      "Reparte el IVA de gastos usados para operaciones sujetas y exentas y muestra la regularización de fin de año.",
+    success: "Prorrata calculada",
+    calculate: "Calcular prorrata",
+    deductMore: "Deduzca {{amount}} más de IVA en la última autoliquidación del año.",
+    payBack: "Ingrese {{amount}} de IVA en la última autoliquidación del año.",
+    noChange: "No hace falta regularizar a fin de año.",
+  },
+  capitalGoods: {
+    title: "Regularización del IVA de bienes de inversión",
+    titleShort: "IVA de bienes de inversión",
+    description:
+      "Comprueba si el IVA deducido de una máquina, vehículo o edificio debe regularizarse porque cambió su uso sujeto.",
+    success: "Regularización calculada",
+    calculate: "Calcular regularización",
+    outsidePeriod:
+      "{{year}} queda fuera del periodo de regularización. Nada que regularizar ese año.",
+    belowMateriality:
+      "La regularización de {{amount}} queda bajo el umbral de importes pequeños y no se contabiliza.",
+    deductMore: "Deduzca {{amount}} más de IVA en {{year}}.",
+    payBack: "Ingrese {{amount}} de IVA en {{year}}.",
+    noChange: "Uso sin cambios. Nada que regularizar en {{year}}.",
+  },
+  draft: {
+    title: "Borrador para su asesor fiscal",
+    notice:
+      "Estas cifras siguen reglas en borrador para su país. Pida a su asesor fiscal que las revise antes de presentar o pagar.",
+  },
+  errors: {
+    validation: {
+      title: "Datos no válidos",
+      description: "Revise los campos e inténtelo de nuevo.",
+    },
+    unauthorized: {
+      title: "Sesión no iniciada",
+      description: "Inicie sesión para usar los cálculos fiscales.",
+    },
+    forbidden: {
+      title: "Acceso denegado",
+      description: "No tiene acceso a los cálculos fiscales de esta empresa.",
+    },
+    notFound: {
+      title: "No encontrado",
+      description: "No se encontró la empresa.",
+    },
+    conflict: {
+      title: "Conflicto",
+      description: "Los datos cambiaron mientras tanto. Recargue e inténtelo de nuevo.",
+    },
+    network: {
+      title: "Error de red",
+      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+    },
+    server: {
+      title: "Error del servidor",
+      description: "El cálculo falló de forma inesperada.",
+    },
+    unknown: {
+      title: "Error inesperado",
+      description: "Se produjo un error inesperado.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Guarde o descarte los cambios antes de salir.",
+    },
+    notConfigured:
+      "Estos cálculos fiscales aún no están configurados para el país de esta empresa.",
+    notConfiguredCurrency:
+      "Estos cálculos fiscales solo sirven para empresas que llevan la contabilidad en {{currency}}.",
+    noSupplies: "Indique operaciones sujetas o exentas mayores que cero.",
+    baseYearAfterTaxYear: "El año de referencia debe ser anterior al ejercicio.",
+  },
+};
