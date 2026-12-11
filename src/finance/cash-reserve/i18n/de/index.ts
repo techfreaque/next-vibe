@@ -1,0 +1,139 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    state: {
+      ok: "Reserve reicht",
+      tight: "Reserve wird im Planungszeitraum unterschritten",
+      short: "Heute unter der Reserve",
+    },
+  },
+  tags: {
+    cash: "Liquidität",
+    reserve: "Liquiditätsreserve",
+  },
+  reserve: {
+    title: "Mindestliquidität",
+    titleShort: "Liquiditätsreserve",
+    description:
+      "Wie viel Geld auf dem Konto bleiben muss und ob die geplanten Zahlungen genug übrig lassen. Grundlage sind Ihre Kontostände, die durchschnittlichen laufenden Kosten und der Zahlungsplan.",
+    success: "Liquiditätsreserve berechnet",
+    show: "Berechnen",
+    editPolicy: "Regel ändern",
+    openPlan: "Zahlungsplan öffnen",
+    ok: "Bis {{date}} sind {{free}} frei verfügbar, ohne die Reserve anzutasten.",
+    tight:
+      "Am {{date}} fällt der Kontostand unter die Reserve. Tiefster Stand: {{lowest}}. Verschieben oder stoppen Sie Rechnungen im Zahlungsplan.",
+    short:
+      "Auf dem Konto liegen {{cash}}, die Reserve verlangt {{required}}. Rechnungen zurückhalten oder für Geldeingang sorgen.",
+    defaultPolicyTitle: "Standardregel",
+    defaultPolicy:
+      "Ein Monat laufende Kosten, 10 % Aufschlag auf geplante Rechnungen, offene Forderungen zählen nicht. Passen Sie die Regel an Ihr Geschäft an.",
+    costBasis:
+      "{{amount}} pro Monat (letzte {{months}} Monate), Reserve für {{reserveMonths}} Monate",
+    withBuffer: "{{amount}}, mit Aufschlag {{buffered}}",
+    counted: "{{amount}} fällig, davon {{counted}} angerechnet",
+    excluded:
+      "Rechnungen in {{currencies}} fließen nicht in die Berechnung ein. Es zählt nur die Unternehmenswährung.",
+    belowReserve: "unter Reserve",
+  },
+  policy: {
+    title: "Regel für die Liquiditätsreserve",
+    titleShort: "Regel",
+    description:
+      "Wie viel Geld das Unternehmen als Sicherheitspolster hält. Es gilt der höhere Wert aus Mindestbetrag und Monaten laufender Kosten.",
+    success: "Regel gespeichert",
+    submit: "Regel speichern",
+    saved:
+      "{{months}} Monate laufende Kosten, mindestens {{minimum}}, {{days}} Tage Vorschau.",
+    reserveSection: "Reserve",
+    horizonSection: "Vorschau",
+  },
+  fields: {
+    companyId: "Unternehmen",
+    currency: "Währung",
+    horizonEnd: "Vorschau bis",
+    policy: "Regel",
+    state: "Status",
+    cash: "Bank und Kasse heute",
+    cashAccounts: "Bank- und Kassenkonten",
+    monthlyCosts: "Laufende Kosten",
+    costMonths: "Laufende Kosten pro Monat",
+    requiredReserve: "Erforderliche Reserve",
+    plannedPayments: "Geplante Rechnungszahlungen",
+    plannedPaymentsBuffered: "Geplante Zahlungen mit Aufschlag",
+    heldBills: "Zurückgehaltene Rechnungen (nicht angerechnet)",
+    receivablesDue: "Fällige Kundenrechnungen",
+    receivablesCounted: "Angerechnete Kundenzahlungen",
+    projectedCash: "Kontostand am Ende",
+    lowestBalance: "Tiefster Kontostand",
+    lowestDate: "Tiefststand am",
+    headroom: "Spielraum",
+    freeCash: "Frei verfügbar",
+    breachDate: "Unter der Reserve ab",
+    days: "Tag für Tag",
+    excludedCurrencies: "Andere Währungen",
+    date: "Datum",
+    outflow: "Ausgang",
+    inflow: "Eingang",
+    balance: "Saldo",
+    account: "Konto",
+    reserveMonths: "Monate laufende Kosten",
+    reserveMonthsHint:
+      "Wie viele Monate das Unternehmen seine laufenden Kosten ohne Einnahmen tragen könnte. Üblich sind 1 bis 3.",
+    minimumAmount: "Mindestbetrag",
+    minimumAmountHint: "Nie darunter, egal wie hoch die laufenden Kosten sind.",
+    horizonDays: "Tage Vorschau",
+    horizonDaysHint:
+      "Wie weit Zahlungsplan und Kundenrechnungen in die Zukunft berücksichtigt werden.",
+    outflowBufferPercent: "Aufschlag auf Rechnungen (%)",
+    outflowBufferPercentHint:
+      "Zuschlag auf geplante Rechnungszahlungen für Kosten, die noch nicht in Rechnung gestellt sind.",
+    receivablesPercent: "Angerechnete Kundenzahlungen (%)",
+    receivablesPercentHint:
+      "Anteil der fälligen Kundenrechnungen, auf den Sie sich verlassen. 0 heißt: gar keiner.",
+    averageMonths: "Monate für den Durchschnitt",
+    averageMonthsHint:
+      "Volle Monate, aus denen der Durchschnitt der laufenden Kosten berechnet wird.",
+  },
+  errors: {
+    validation: {
+      title: "Eingaben prüfen",
+      description: "Einige Felder fehlen oder sind ungültig.",
+    },
+    network: {
+      title: "Netzwerkfehler",
+      description: "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+    },
+    unauthorized: {
+      title: "Anmeldung erforderlich",
+      description: "Melden Sie sich an, um fortzufahren.",
+    },
+    forbidden: {
+      title: "Kein Zugriff",
+      description:
+        "Um die Regel zu ändern, brauchen Sie in diesem Unternehmen Buchhalter-, Admin- oder Inhaberrechte.",
+    },
+    notFound: {
+      title: "Nicht gefunden",
+      description: "Dieses Unternehmen gibt es nicht.",
+    },
+    server: {
+      title: "Etwas ist schiefgelaufen",
+      description: "Die Berechnung ist fehlgeschlagen. Bitte erneut versuchen.",
+    },
+    unknown: {
+      title: "Unerwarteter Fehler",
+      description: "Etwas Unerwartetes ist passiert. Bitte erneut versuchen.",
+    },
+    unsavedChanges: {
+      title: "Ungespeicherte Änderungen",
+      description: "Sie haben Änderungen, die noch nicht gespeichert sind.",
+    },
+    conflict: {
+      title: "Gerade nicht möglich",
+      description:
+        "Die Daten haben sich geändert. Neu laden und erneut versuchen.",
+    },
+  },
+};

@@ -54,7 +54,7 @@ import {
   priorYearEquivalentDate,
 } from "./model";
 
-interface AggregatedAccountRow {
+export interface AggregatedAccountRow {
   accountId: string;
   code: string;
   name: string;
@@ -64,7 +64,7 @@ interface AggregatedAccountRow {
   foreignSummary: string | null;
 }
 
-function isAnnualOpeningJournal(): SQL {
+export function isAnnualOpeningJournal(): SQL {
   return sql`exists (
     select 1
     from ${accountingYearClosings}
@@ -76,7 +76,7 @@ function isAnnualOpeningJournal(): SQL {
   )`;
 }
 
-async function aggregateAccounts(
+export async function aggregateAccounts(
   tx: LedgerTransaction,
   conditions: SQL[],
   scope: LedgerReportCurrencyScope,
@@ -112,7 +112,7 @@ async function aggregateAccounts(
     .orderBy(accountNodes.code);
 }
 
-function toAccountUnits(
+export function toAccountUnits(
   rows: readonly AggregatedAccountRow[],
 ): LedgerAccountUnits[] {
   return rows.map((row) => ({
