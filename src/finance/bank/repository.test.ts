@@ -9,6 +9,7 @@ import { AccountSubtype, JournalEntryStatus, LineType } from "@/chart-of-account
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { BANK_STATEMENT_HEADER } from "./csv";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "./tests/split-ledger-ddl";
 import listDefinition, { type BankListRequest } from "./list/definition";
 
 const pg = new PGlite();
@@ -128,6 +129,8 @@ beforeAll(async () => {
       new URL("../../../drizzle/20261207105600_bank_statements.sql", import.meta.url),
     ).text(),
   );
+  // Bill candidates subtract bank-split allocations and supplier credit notes.
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 afterAll(() => pg.close());
 

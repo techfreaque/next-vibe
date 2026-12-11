@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 
 import {
   accountNodes,
@@ -14,7 +14,10 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import {
   paymentBills,
   paymentInvoiceReceipts,
@@ -30,7 +33,7 @@ import { cashUnits } from "./model";
 export type CashPayment =
   | { kind: "standalone" }
   | { kind: "invoice"; id: string; settled: boolean }
-  | { kind: "bill"; id: string };
+  | { kind: "bill"; id: string; settled: boolean };
 
 export async function resolveCashPayment(
   tx: LedgerTransaction,
@@ -152,7 +155,6 @@ export async function resolveCashPayment(
       bill.status !== BillStatus.APPROVED ||
       bill.currency !== data.currency ||
       !bill.journalEntryId ||
-      bill.total !== Number(data.amount) ||
       !(await matchesIssuance(
         tx,
         data,
@@ -165,7 +167,23 @@ export async function resolveCashPayment(
     ) {
       return null;
     }
-    return { kind: "bill", id: bill.id };
+    // Earlier partial payments, bank splits and supplier credit notes already
+    // reduced the bill: a cash voucher settles exactly the remainder (one
+    // voucher per bill, see uq_cash_book_voucher_bill), never the full total.
+    const paid = getBillPaymentsSubquery(tx, data.companyId, data.currency);
+    const [paidRow] = await tx
+      .select({ paid: paid.paid })
+      .from(paid)
+      .where(sql`${paid.billId} = ${bill.id}`)
+      .limit(1);
+    const amount = cashUnits(data.amount);
+    const open =
+      cashUnits(bill.total.toFixed(4)) -
+      cashUnits(Number(paidRow?.paid ?? 0).toFixed(4));
+    if (amount !== open) {
+      return null;
+    }
+    return { kind: "bill", id: bill.id, settled: true };
   }
 
   return null;
@@ -254,7 +272,7 @@ export async function recordCashSettlement(
       journalEntryId,
       response: { success: true, message: null },
     });
-  } else if (payment.kind === "bill") {
+  } else if (payment.kind === "bill" && payment.settled) {
     await tx
       .update(paymentBills)
       .set({ status: BillStatus.PAID, paidAt: data.day, updatedAt })

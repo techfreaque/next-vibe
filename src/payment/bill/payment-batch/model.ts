@@ -1,6 +1,7 @@
 /**
  * Shared server-side domain logic for AP payment batches:
- * - Bill open balance calculation (read-only against payment_bills & GL AP_PAYMENT lines)
+ * - Bill open balance calculation (read-only: payment_bills minus AP payments,
+ *   bank-split allocations and supplier credit notes)
  * - Sequential company-scoped batch numbering under company lock
  * - Metadata bank-detail extraction (strict Zod parsing, no casts)
  * - Structured CSV & JSON export builders for non-EUR / non-SEPA or audit exports
@@ -8,22 +9,12 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import {
-  accountNodes,
-  journalEntries,
-  journalEntryLines,
-} from "@/chart-of-accounts/db";
-import {
-  AccountSubtype,
-  JournalEntryStatus,
-  JournalSourceType,
-  LineType,
-} from "@/chart-of-accounts/enum";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import { companyPaymentSettings, paymentBills } from "@/payment/db";
 import type { BillStatusDBType } from "@/payment/enum";
 
@@ -170,32 +161,17 @@ export async function loadBillOpenSnapshots(
     )
     .for("share");
 
+  // Everything that already settled the bill: AP payments, bank-split
+  // allocations and supplier credit notes (same source as the bill list).
+  const payments = getBillPaymentsSubquery(tx, companyId);
   const paidRows = await tx
     .select({
-      billId: journalEntries.sourceId,
-      currency: journalEntryLines.currency,
-      paid: sql<string>`coalesce(sum(${journalEntryLines.amount}), 0)::text`,
+      billId: payments.billId,
+      currency: payments.currency,
+      paid: sql<string>`coalesce(${payments.paid}, 0)::text`,
     })
-    .from(journalEntries)
-    .innerJoin(
-      journalEntryLines,
-      eq(journalEntryLines.journalEntryId, journalEntries.id),
-    )
-    .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
-    .where(
-      and(
-        eq(journalEntries.companyId, companyId),
-        eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
-        eq(journalEntries.status, JournalEntryStatus.POSTED),
-        isNull(journalEntries.reversalOfId),
-        isNull(journalEntries.reversedById),
-        eq(accountNodes.companyId, companyId),
-        eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_PAYABLE),
-        eq(journalEntryLines.type, LineType.DEBIT),
-        inArray(journalEntries.sourceId, uniqueIds),
-      ),
-    )
-    .groupBy(journalEntries.sourceId, journalEntryLines.currency);
+    .from(payments)
+    .where(inArray(payments.billId, uniqueIds));
 
   const paidByBillCurrency = new Map<string, number>();
   for (const row of paidRows) {

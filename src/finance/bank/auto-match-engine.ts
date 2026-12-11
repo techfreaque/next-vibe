@@ -34,7 +34,10 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { purchasingVendors } from "@/purchasing/db";
@@ -354,13 +357,24 @@ export async function runBankAutoMatch(
     )
     .orderBy(asc(paymentInvoices.createdAt), asc(paymentInvoices.id));
 
+  // Only approved bills carry an AP liability; the amount to match is what
+  // partial payments, bank splits and supplier credit notes left open.
+  const billPayments = getBillPaymentsSubquery(tx, scope.companyId);
   const openBills = await tx
     .select({
       bill: paymentBills,
+      paid: sql<string>`coalesce(${billPayments.paid}, 0)`,
       vendorName: purchasingVendors.name,
       vendorNotes: purchasingVendors.notes,
     })
     .from(paymentBills)
+    .leftJoin(
+      billPayments,
+      and(
+        sql`${billPayments.billId} = ${paymentBills.id}`,
+        sql`${billPayments.currency} = ${paymentBills.currency}`,
+      ),
+    )
     .leftJoin(
       purchasingVendors,
       and(
@@ -371,10 +385,7 @@ export async function runBankAutoMatch(
     .where(
       and(
         eq(paymentBills.companyId, scope.companyId),
-        inArray(paymentBills.status, [
-          BillStatus.RECEIVED,
-          BillStatus.APPROVED,
-        ]),
+        eq(paymentBills.status, BillStatus.APPROVED),
       ),
     )
     .orderBy(asc(paymentBills.billDate), asc(paymentBills.id));
@@ -670,7 +681,10 @@ export async function runBankAutoMatch(
 
       for (const row of openBills) {
         const { bill, vendorName, vendorNotes } = row;
-        if (claimedBills.has(bill.id) || bill.total <= 0) {
+        const openUnits =
+          Math.round(bill.total * 10_000) -
+          Math.round(Number(row.paid) * 10_000);
+        if (claimedBills.has(bill.id) || openUnits <= 0) {
           continue;
         }
         const billMeta = metadataContactSchema.safeParse(bill.metadata ?? {});
@@ -680,7 +694,7 @@ export async function runBankAutoMatch(
             : null) ??
           extractIbanFromText(vendorNotes) ??
           null;
-        const signedOpen = `-${bill.total.toFixed(4)}`;
+        const signedOpen = `-${(openUnits / 10_000).toFixed(4)}`;
 
         const scored = scoreDocumentMatch({
           lineCorpus,

@@ -793,6 +793,7 @@ test("ties invoice installments and supplier settlement to exactly one matching 
   ).toHaveLength(2);
 
   const billId = crypto.randomUUID();
+  const splitLineId = crypto.randomUUID();
   const billJournal = await sourceJournal(
     fixture,
     JournalSourceType.AP_BILL,
@@ -811,18 +812,36 @@ test("ties invoice installments and supplier settlement to exactly one matching 
     documentNumber: "BILL-1",
     amount: "80.0000",
   });
-  expect((await record({ ...bill, amount: "79.9900" })).success).toBe(false);
-  expect(await record(bill)).toMatchObject({
+  // A bank split already paid 30: cash settles exactly the 50 remainder,
+  // neither the full total (overpaying AP) nor more or less.
+  await pg.query(
+    "INSERT INTO bank_statement_lines (id, company_id, currency, booked_date, amount) VALUES ($1,$2,'EUR','2026-03-01',-30)",
+    [splitLineId, companyId],
+  );
+  await pg.query(
+    "INSERT INTO bank_statement_line_splits (bank_statement_line_id, company_id, target_type, bill_id, amount, created_journal_entry_id) VALUES ($1,$2,'bill',$3,-30,$4)",
+    [splitLineId, companyId, billId, billJournal],
+  );
+  expect(
+    (await record({ ...bill, evidence: "BILL-FULL", amount: "80.0000" }))
+      .success,
+  ).toBe(false);
+  expect(
+    (await record({ ...bill, evidence: "BILL-PART", amount: "30.0000" }))
+      .success,
+  ).toBe(false);
+  expect(await record({ ...bill, amount: "50.0000" })).toMatchObject({
     success: true,
-    data: { voucher: { billId, balanceAfter: "20.0000" } },
+    data: { voucher: { billId, balanceAfter: "50.0000" } },
   });
-  expect(await record(bill)).toMatchObject({
+  expect(await record({ ...bill, amount: "50.0000" })).toMatchObject({
     success: true,
     data: { replayed: true },
   });
-  expect((await record({ ...bill, evidence: "BILL-PAY-TWICE" })).success).toBe(
-    false,
-  );
+  expect(
+    (await record({ ...bill, evidence: "BILL-PAY-TWICE", amount: "0.0100" }))
+      .success,
+  ).toBe(false);
   expect(
     await db
       .select({ status: paymentBills.status })
@@ -846,7 +865,7 @@ test("ties invoice installments and supplier settlement to exactly one matching 
         fixture.accounts.get("211.1") ?? crypto.randomUUID(),
       ),
     );
-  expect(net?.amount).toBe("20.0000");
+  expect(net?.amount).toBe("50.0000");
 });
 
 test("permits confirmed offsetting year-end journals without creating a voucher or changing cash on hand", async () => {

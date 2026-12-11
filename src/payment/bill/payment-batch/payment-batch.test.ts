@@ -13,7 +13,12 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus } from "@/payment/enum";
+import {
+  VendorCreditAllocationKind,
+  VendorCreditStatus,
+} from "@/payment/vendor-credit/enum";
 
 import {
   amountToCents,
@@ -259,6 +264,11 @@ beforeAll(async () => {
       AccountSubtype.BANK,
     ],
   );
+});
+
+beforeAll(async () => {
+  // Bill open balances also subtract bank-split allocations and supplier credit notes.
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(async () => {
@@ -818,6 +828,69 @@ describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
       defaultLocale,
     );
     expect(recreated.success).toBe(true);
+  });
+
+  it("pays only what a bank split and a supplier credit note left open", async () => {
+    const { PaymentBatchCreateRepository } = await import(
+      "./create/repository"
+    );
+    const bill = await insertBill({
+      supplierName: "Split Supplier GmbH",
+      billNumber: "INV-2026-SPLIT",
+      status: BillStatus.APPROVED,
+      total: 100,
+      metadata: { creditorIban: CREDITOR_IBAN_AT },
+    });
+    const splitEntry = crypto.randomUUID();
+    const splitLine = crypto.randomUUID();
+    const creditNote = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO journal_entries (id, company_id, entry_number, status, source_type, source_id)
+       VALUES ($1, $2, 'JE-SPLIT', $3, $4, $5)`,
+      [
+        splitEntry,
+        companyId,
+        JournalEntryStatus.POSTED,
+        JournalSourceType.BANK_RECONCILIATION,
+        splitLine,
+      ],
+    );
+    await pg.query(
+      `INSERT INTO bank_statement_lines (id, company_id, currency, amount) VALUES ($1, $2, 'EUR', -40)`,
+      [splitLine, companyId],
+    );
+    await pg.query(
+      `INSERT INTO bank_statement_line_splits (bank_statement_line_id, company_id, target_type, bill_id, amount, created_journal_entry_id)
+       VALUES ($1, $2, 'bill', $3, -40, $4)`,
+      [splitLine, companyId, bill, splitEntry],
+    );
+    await pg.query(
+      `INSERT INTO vendor_credit_notes (id, company_id, currency, status, total) VALUES ($1, $2, 'EUR', $3, 25)`,
+      [creditNote, companyId, VendorCreditStatus.POSTED],
+    );
+    await pg.query(
+      `INSERT INTO vendor_credit_allocations (company_id, credit_note_id, kind, bill_id, amount)
+       VALUES ($1, $2, $3, $4, 25)`,
+      [companyId, creditNote, VendorCreditAllocationKind.BILL, bill],
+    );
+
+    const dryRun = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        debtorIban: DEBTOR_IBAN_DE,
+        debtorBic: "COBADEFFXXX",
+        dryRun: true,
+        items: [{ billId: bill }],
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(dryRun.success).toBe(true);
+    if (dryRun.success) {
+      expect(dryRun.data.controlSum).toBe("35.00");
+    }
   });
 
   it("refuses approval with 409 CONFLICT if a bill was settled/paid between preparation and approval", async () => {

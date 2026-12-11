@@ -21,6 +21,7 @@ import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
 import { BANK_STATEMENT_HEADER } from "../csv";
 import type { BankSplitRequest } from "../split/definition";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "./split-ledger-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -278,6 +279,8 @@ beforeAll(async () => {
     import.meta.url,
   );
   await pg.exec(await Bun.file(migration).text());
+  // Bill open balances subtract bank-split allocations and supplier credit notes.
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });
 
 afterAll(() => pg.close());
@@ -776,5 +779,72 @@ describe("bank feed books recurring counterparties like before", () => {
         [feeAccountId, LineType.DEBIT, 7.25],
       ].toSorted(),
     );
+  });
+});
+
+describe("bank auto-match on partly settled bills", () => {
+  it("matches the open remainder of a bill a split already part-paid, not its total", async () => {
+    const { BankReconciliationRepository } = await import("../repository");
+    const { BankSplitRepository } = await import("../split-repository");
+    const billId = crypto.randomUUID();
+    await pg.exec(`
+      INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, due_date, currency, subtotal, tax_amount, total, status, metadata) VALUES
+        ('${billId}', '${companyId}', 'Partial Parts GmbH', 'BILL-2026-PART', '2026-11-10T00:00:00Z', '2026-11-28T00:00:00Z', 'EUR', 100.0000, 0.0000, 100.0000, '${BillStatus.APPROVED}', '{"supplierIban":"AT611904300234573201"}'::jsonb);
+    `);
+    const imported = await BankReconciliationRepository.importStatement(
+      userId,
+      {
+        companyId,
+        accountId: bankAccountId,
+        csv: [
+          BANK_STATEMENT_HEADER,
+          "tx-part-first,2026-11-26,-40.0000,EUR",
+          "tx-part-total,2026-11-27,-100.0000,EUR",
+          "tx-part-rest,2026-11-28,-60.0000,EUR",
+        ].join("\n"),
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(imported.success).toBe(true);
+    const lineOf = async (transactionId: string): Promise<string> => {
+      const [row] = await testDb
+        .select({ id: bankStatementLines.id })
+        .from(bankStatementLines)
+        .where(eq(bankStatementLines.transactionId, transactionId));
+      return row?.id ?? "";
+    };
+    const first = await BankSplitRepository.applySplit(
+      userId,
+      {
+        companyId,
+        lineId: await lineOf("tx-part-first"),
+        allocations: [{ targetType: "bill", targetId: billId, amount: "-40.0000" }],
+        confirm: true,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(first.success).toBe(true);
+    for (const transactionId of ["tx-part-total", "tx-part-rest"]) {
+      await testDb
+        .update(bankStatementLines)
+        .set({ description: "Payment BILL-2026-PART", counterparty: "Partial Parts GmbH" })
+        .where(eq(bankStatementLines.transactionId, transactionId));
+    }
+
+    const applied = await BankReconciliationRepository.autoMatchAccount(
+      userId,
+      { companyId, accountId: bankAccountId, dryRun: false },
+      logger,
+      defaultLocale,
+    );
+    expect(applied.success).toBe(true);
+    const [total] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.transactionId, "tx-part-total"));
+    const [rest] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.transactionId, "tx-part-rest"));
+    expect(total?.matchedAt).toBeNull();
+    expect(rest?.supplierBillId).toBe(billId);
+    const [bill] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, billId));
+    expect(bill?.status).toBe(BillStatus.PAID);
   });
 });

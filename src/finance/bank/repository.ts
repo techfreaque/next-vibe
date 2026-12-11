@@ -47,7 +47,10 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { screenBankFileRows } from "@/finance/bank-connections/privacy/repository";
-import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import {
   canManageCompanyDocuments,
   getDocumentAccess,
@@ -1297,31 +1300,44 @@ export class BankReconciliationRepository {
           });
         }
 
+        // Approved bills only (they carry the AP liability), offered at what
+        // partial payments, splits and credit notes left open.
+        const billPayments = getBillPaymentsSubquery(
+          db,
+          line.companyId,
+          line.currency,
+        );
         const openBills = await db
           .select({
             id: paymentBills.id,
             billNumber: paymentBills.billNumber,
             supplierName: paymentBills.supplierName,
             total: paymentBills.total,
+            paid: sql<string>`coalesce(${billPayments.paid}, 0)`,
             currency: paymentBills.currency,
             dueDate: paymentBills.dueDate,
           })
           .from(paymentBills)
+          .leftJoin(
+            billPayments,
+            sql`${billPayments.billId} = ${paymentBills.id}`,
+          )
           .where(
             and(
               eq(paymentBills.companyId, line.companyId),
-              inArray(paymentBills.status, [
-                BillStatus.RECEIVED,
-                BillStatus.APPROVED,
-              ]),
+              eq(paymentBills.status, BillStatus.APPROVED),
               sql`${paymentBills.currency} = ${line.currency}`,
             ),
           )
           .limit(30);
-        for (const bill of openBills) {
-          if (bill.total <= 0) {
+        for (const row of openBills) {
+          const open =
+            Math.round(row.total * 10_000) -
+            Math.round(Number(row.paid) * 10_000);
+          if (open <= 0) {
             continue;
           }
+          const bill = { ...row, total: open / 10_000 };
           documentCandidates.push({
             id: bill.id,
             documentType: "bill",
