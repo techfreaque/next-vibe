@@ -325,3 +325,36 @@ describe("executeCancelStream safety timeout lifecycle", () => {
     });
   });
 });
+
+describe("executeCancelStream pre-request resend", () => {
+  it("asks callApi to resend a cancel that never left the browser, on the first send and on the resend", async () => {
+    const { logger } = createTestLogger();
+    const threadId = "6f1c2f0e-5b1a-4c8e-9d2a-3e4f5a6b7c8d";
+    const sent: boolean[] = [];
+    await executeCancelStream({
+      threadId,
+      logger,
+      postAtCancel: {
+        accepted: Promise.resolve(true),
+        attempt: {},
+        startedAt: 0,
+        hasMultipartUpload: false,
+        abortController: new AbortController(),
+        cancelledByUser: false,
+      },
+      sendCancel: ({ retryPreRequestTransport }) => {
+        sent.push(retryPreRequestTransport);
+        return Promise.resolve(success({ cancelled: false }));
+      },
+      setAborting: () => undefined,
+      clearThread: () => undefined,
+      isAborting: () => false,
+      isPending: () => false,
+      isIncognito: () => false,
+      stopAudio: () => undefined,
+      getOnline: () => true,
+      getVisibility: () => "visible",
+    });
+    expect(sent).toEqual([true, true]);
+  });
+});

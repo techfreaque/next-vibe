@@ -182,6 +182,12 @@ export interface ExecuteCancelStreamParams {
   sendCancel: (params: {
     requestData: { threadId: string };
     onRequestId: (id: string) => void;
+    /**
+     * A cancel the browser never started sending (ResourceTiming shows no
+     * request start) is sent again when the page is visible or online again,
+     * instead of surfacing a transport error the server never saw.
+     */
+    retryPreRequestTransport: true;
   }) => Promise<ResponseType<{ cancelled: boolean }>>;
   setAborting: (threadId: string, aborting: boolean) => void;
   clearThread: (threadId: string) => void;
@@ -329,6 +335,9 @@ export async function executeCancelStream({
   try {
     const result = await sendCancel({
       requestData: { threadId },
+      // Prod 338415f6: Android cut a Stop POST 20 s after the tab hid,
+      // before it left the browser; the run went on until its own end.
+      retryPreRequestTransport: true,
       onRequestId: (id) => {
         attempt.requestId = id;
         attempt.requestStartedAt = Date.now();
@@ -411,6 +420,7 @@ export async function executeCancelStream({
   try {
     const second = await sendCancel({
       requestData: { threadId },
+      retryPreRequestTransport: true,
       onRequestId: (id) => {
         resend.requestId = id;
       },
