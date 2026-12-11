@@ -1470,6 +1470,20 @@ export async function middleware(
           authorizationPresent: authHeader !== null,
           leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
           refererPage,
+          // Which site linked or embedded the address. Only the host of a
+          // foreign referer (browsers send at most the origin cross-site), so
+          // a private thread file shown on another site names that site (prod
+          // 2026-12-11 21:53: 24 cookieless image loads of thread files with a
+          // foreign referer, one Safari via a relay, one Hetzner image proxy).
+          refererHost:
+            referer !== null && refererMatchesPublicApp === false
+              ? (URL.parse(referer)?.host ?? "unparsable")
+              : null,
+          // Unknown agents ("other") are named by their own words, capped.
+          userAgentExcerpt:
+            userAgentFamily(userAgent) === "other"
+              ? (userAgent ?? "").slice(0, 160)
+              : null,
           identityRequestContext,
           telemetryEndpoint,
           // A join hint from the original HTML response. It is client-reported

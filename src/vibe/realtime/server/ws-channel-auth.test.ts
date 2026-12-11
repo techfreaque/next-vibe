@@ -207,6 +207,13 @@ describe("isAppUpgradeWithoutCookies", () => {
   it("names our own page that lost every cookie", () => {
     expect(isAppUpgradeWithoutCookies(appUpgrade)).toBe(true);
   });
+  // Prod 12cff844 (2026-12-11 21:37): Chrome sends no Sec-Fetch-Site on the
+  // socket handshake; the public-app Origin carries the proof.
+  it("names a Chrome page without fetch metadata on the handshake", () => {
+    expect(isAppUpgradeWithoutCookies({ ...appUpgrade, fetchSite: null })).toBe(
+      true,
+    );
+  });
   it("keeps every other refused upgrade a warning", () => {
     expect(
       isAppUpgradeWithoutCookies({ ...appUpgrade, documentBuildId: null }),

@@ -88,7 +88,12 @@ export function isAppUpgradeWithoutCookies(input: {
     input.cookieHeader.length === 0 &&
     !input.searchParams.has("token") &&
     !input.searchParams.has("leadId") &&
-    input.fetchSite === "same-origin" &&
+    // Chrome sends no fetch metadata on the socket handshake; the Origin
+    // header (public app, same host) is the browser's own word for it. Prod
+    // 12cff844 (2026-12-11 21:37): Chrome/158 with no cookie at all, fetchSite
+    // null, while its credits read from the same page one second earlier was
+    // already refused as cookies cleared (same-origin fetch metadata).
+    (input.fetchSite === "same-origin" || input.fetchSite === null) &&
     input.originRelation === "public-app" &&
     input.originHostMatchesUpgradeHost === true
   );

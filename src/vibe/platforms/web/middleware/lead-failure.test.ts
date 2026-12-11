@@ -354,6 +354,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
           authorizationPresent: false,
           leadCookiePresent: false,
           refererPage: null,
+          refererHost: null,
+          userAgentExcerpt: null,
           identityRequestContext: "other-api",
           telemetryEndpoint: null,
           reportedDocumentEdgeRequestId: null,
@@ -394,6 +396,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
           authorizationPresent: true,
           leadCookiePresent: true,
           refererPage: "threads",
+          refererHost: null,
+          userAgentExcerpt: null,
           identityRequestContext: "other-api",
           telemetryEndpoint: null,
           reportedDocumentEdgeRequestId: null,
@@ -482,8 +486,9 @@ it("returns a counted not-found response for observed unregistered probe targets
     warn,
   });
   const address = "198.51.100.235";
+  // "status" became a real route (support status page, 2026-12-11).
   const missingRoutes = [
-    "status",
+    "graphql",
     "pricing",
     "notice",
     "credits/packages",
