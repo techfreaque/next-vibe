@@ -171,6 +171,8 @@ const EVENT_LOOP_REPORTS = new Set([
   "[EventLoop] Elevated lag while the host stole CPU",
   "[EventLoop] High lag - requests may be timing out",
   "[EventLoop] High lag - requests may be timing out while the host stole CPU",
+  "[EventLoop] Elevated lag while other host processes saturated the CPU",
+  "[EventLoop] High lag - requests may be timing out while other host processes saturated the CPU",
 ]);
 
 function isEvidenceRecord(

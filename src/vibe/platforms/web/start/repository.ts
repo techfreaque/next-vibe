@@ -104,6 +104,7 @@ import {
   cgroupCpuUsageMs,
   cpuPressureWindow,
   cpuThrottleWindow,
+  describeHostCpuContention,
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
@@ -122,6 +123,7 @@ import {
 import { writeHealthSnapshot } from "./health-snapshot";
 import type { ServerStartT } from "./i18n";
 import { scopedTranslation as serverStartScopedTranslation } from "./i18n";
+import { warmMailParser } from "./mail-parser-warmup";
 import { nextRendererArgs, resolveNextBin } from "./next-renderer-command";
 import { NextRendererWatchdog } from "./next-renderer-watchdog";
 import { findPortHolders } from "./port-holders";
@@ -1160,7 +1162,19 @@ export class ServerStartRepository {
             hostCpuStealEvidence,
             schedulerEvidence,
           );
-          const lagSuffix = hostCpuStealLag ? " while the host stole CPU" : "";
+          const hostCpuContentionEvidence = hostCpuStealLag
+            ? undefined
+            : describeHostCpuContention(
+                windowHostCpu,
+                windowCgroupCpuMs,
+                windowEndedAt - windowStartedAt,
+                schedulerEvidence,
+              );
+          const lagSuffix = hostCpuStealLag
+            ? " while the host stole CPU"
+            : hostCpuContentionEvidence
+              ? " while other host processes saturated the CPU"
+              : "";
           // Keep the 500 ms service-impact threshold when the ticker measures
           // a longer stall than the histogram. Shorter external observations
           // are counted separately from application warnings.
@@ -1198,6 +1212,7 @@ export class ServerStartRepository {
               ? PhaseProfiler.closesDuring(stall.startedAt, stall.endedAt)
               : undefined,
             hostCpuStealEvidence,
+            hostCpuContentionEvidence,
             heapMb,
             prevHeapMb,
             rssMb: Math.round(mem.rss / 1024 / 1024),
@@ -2340,6 +2355,16 @@ export class ServerStartRepository {
             // first live S3 import otherwise blocks HTTP and WS together.
             await warmS3Sdk().catch((error: Error) => {
               logger.warn("S3 SDK warmup failed", {
+                errorType: parseError(error).name,
+              });
+            });
+          }
+          if (!disableProxy) {
+            // Mail tasks (bill scan, signup bounces, ticket intake) otherwise
+            // pay mailparser's synchronous charset-table load on their first
+            // run after each deploy, stalling HTTP and WS with it.
+            await warmMailParser().catch((error: Error) => {
+              logger.warn("Mail parser warmup failed", {
                 errorType: parseError(error).name,
               });
             });

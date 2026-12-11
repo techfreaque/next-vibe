@@ -59,7 +59,10 @@ export async function readHostCpuSample(
     return undefined;
   }
   try {
-    return parseHostCpuSample(await readFile("/proc/stat", "utf8"), includeVcpus);
+    return parseHostCpuSample(
+      await readFile("/proc/stat", "utf8"),
+      includeVcpus,
+    );
   } catch {
     // Some containers do not expose the host counters.
     return undefined;
@@ -139,13 +142,43 @@ export function describeHostCpuSteal(
   return evidence.length > 0 ? evidence.join(", ") : undefined;
 }
 
+/**
+ * The main thread waited runnable while the guest's CPUs were saturated by
+ * work outside this container (prod Woji4Py9 12-11 10:50: 637 ms+ runnable
+ * wait, host 1% idle, the container used 0.9 s of ~20 s busy CPU time).
+ */
+export function describeHostCpuContention(
+  windowHostCpu: ReturnType<typeof hostCpuWindow>,
+  windowCgroupCpuMs: number | undefined,
+  windowMs: number,
+  schedulerEvidence: string,
+): string | undefined {
+  if (
+    schedulerEvidence !== "main-thread-runnable-wait" ||
+    !windowHostCpu ||
+    windowHostCpu.measuredVcpus <= 0 ||
+    windowHostCpu.idlePct > 5 ||
+    windowCgroupCpuMs === undefined ||
+    windowMs <= 0
+  ) {
+    return undefined;
+  }
+  const busyHostCpuMs =
+    (windowMs * windowHostCpu.measuredVcpus * windowHostCpu.guestBusyPct) / 100;
+  if (busyHostCpuMs <= 0 || windowCgroupCpuMs > busyHostCpuMs / 4) {
+    return undefined;
+  }
+  return `host ${String(windowHostCpu.idlePct)}% idle, this container used ${String(Math.round((100 * windowCgroupCpuMs) / busyHostCpuMs))}% of the busy CPU time`;
+}
+
 /** Host contention alone does not explain stalls dominated by application CPU. */
 export function isHostCpuStealLag(
   hostCpuStealEvidence: string | undefined,
   schedulerEvidence: string,
 ): boolean {
   return (
-    hostCpuStealEvidence !== undefined && schedulerEvidence !== "main-thread-cpu"
+    hostCpuStealEvidence !== undefined &&
+    schedulerEvidence !== "main-thread-cpu"
   );
 }
 
@@ -309,7 +342,10 @@ export function schedulerStallBounds(
         : Math.max(
             0,
             Math.floor(
-              stallMs - scheduler.stallThreadCpuMs - scheduler.stallRunQueueMs - 1,
+              stallMs -
+                scheduler.stallThreadCpuMs -
+                scheduler.stallRunQueueMs -
+                1,
             ),
           ),
   };

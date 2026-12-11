@@ -4,6 +4,7 @@ import {
   cgroupCpuUsageMs,
   cpuPressureWindow,
   cpuThrottleWindow,
+  describeHostCpuContention,
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
@@ -350,5 +351,48 @@ describe("cpuPressureWindow", () => {
       hostSomeMs: 23,
       cgroupSomeMs: undefined,
     });
+  });
+});
+
+describe("describeHostCpuContention", () => {
+  const saturated = {
+    guestBusyPct: 79,
+    idlePct: 1,
+    ioWaitPct: 0,
+    measuredVcpus: 4,
+    peakVcpuStealPct: 22,
+  };
+
+  it("names a runnable wait on a host saturated outside the container", () => {
+    expect(
+      describeHostCpuContention(
+        saturated,
+        899,
+        5007,
+        "main-thread-runnable-wait",
+      ),
+    ).toBe("host 1% idle, this container used 6% of the busy CPU time");
+  });
+
+  it("leaves the container's own load and idle hosts alone", () => {
+    expect(
+      describeHostCpuContention(
+        saturated,
+        12_000,
+        5007,
+        "main-thread-runnable-wait",
+      ),
+    ).toBeUndefined();
+    expect(
+      describeHostCpuContention(
+        { ...saturated, idlePct: 24 },
+        899,
+        5007,
+        "main-thread-runnable-wait",
+      ),
+    ).toBeUndefined();
+    expect(
+      describeHostCpuContention(saturated, 899, 5007, "main-thread-cpu"),
+    ).toBeUndefined();
   });
 });
