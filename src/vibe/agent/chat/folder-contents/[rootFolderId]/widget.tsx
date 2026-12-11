@@ -101,6 +101,7 @@ import { supportsFolderProjects } from "../../folders/subfolders/[subFolderId]/p
 import renameDefinitions from "../../folders/subfolders/[subFolderId]/rename/definition";
 import { scopedTranslation as renameFolderTranslation } from "../../folders/subfolders/[subFolderId]/rename/i18n";
 import { useBootSeed, useChatBootContext } from "../../hooks/context";
+import { useChatStore } from "../../hooks/store";
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
 import {
   type ChatT,
@@ -399,6 +400,7 @@ function ThreadRow({
           locale,
           {
             onSuccess: async () => {
+              useChatStore.getState().markThreadDeleted(item.id);
               const { getAudioQueue } =
                 await import("../../../ai-stream/stream/hooks/audio-queue");
               getAudioQueue(logger).discardThread(item.id);
@@ -915,6 +917,7 @@ function ThreadRowShared({
         locale,
         {
           onSuccess: async () => {
+            useChatStore.getState().markThreadDeleted(item.id);
             const { getAudioQueue } =
               await import("../../../ai-stream/stream/hooks/audio-queue");
             getAudioQueue(logger).discardThread(item.id);

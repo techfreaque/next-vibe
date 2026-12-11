@@ -76,7 +76,11 @@ import pathDefinitions from "../path/definition";
 import { DetailsDisplayContext, withDetailsDisplay } from "./details-display";
 import { ErrorRetryContext } from "./error-retry-context";
 import { FlatMessageView } from "./flat-view/view";
-import { leaveGoneThread, shouldLeaveThread } from "./gone-thread";
+import {
+  isGoneThreadResponse,
+  leaveGoneThread,
+  shouldLeaveThread,
+} from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { LoadingIndicator } from "./loading-indicator";
@@ -412,6 +416,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
             locale,
             logger,
             navigation,
+            deleted: isGoneThreadResponse(response),
           });
         } else if (!response.success && response.errorType?.errorCode === 404) {
           // Thread not yet persisted (new thread just created) - skip silently.

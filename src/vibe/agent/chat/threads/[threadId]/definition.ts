@@ -729,6 +729,10 @@ const { DELETE } = createEndpoint({
         const { useAIStreamStore } =
           await import("../../../ai-stream/stream/hooks/store");
         useAIStreamStore.getState().clearThread(threadId);
+        // A chat still showing this thread (this tab, another tab, another
+        // device) leaves it instead of rendering its cached messages.
+        const { useChatStore } = await import("../../hooks/store");
+        useChatStore.getState().markThreadDeleted(threadId);
 
         const rootFolderId = requestData.rootFolderId;
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");

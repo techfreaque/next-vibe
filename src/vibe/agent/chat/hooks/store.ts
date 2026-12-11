@@ -34,6 +34,12 @@ interface ChatState {
   // Prevents useLazyBranchLoader from fetching messages for brand-new threads (404).
   pendingNewThreadIds: Set<string>;
 
+  // Threads deleted while this tab was open (here, in another tab or on
+  // another device). Their message cache outlives them, so a chat still
+  // showing one, or showing it again, leaves it instead of rendering messages
+  // whose attachments the server no longer serves.
+  deletedThreadIds: Set<string>;
+
   // Lazy loading state - tracks whether a thread's messages are fully or partially loaded
   // 'full' = all messages loaded (original behavior), 'partial' = only active branch path
   threadLoadMode: Record<string, "full" | "partial">;
@@ -46,6 +52,7 @@ interface ChatState {
     logger: EndpointLogger,
   ) => void;
   deleteThread: (threadId: string, logger: EndpointLogger) => void;
+  markThreadDeleted: (threadId: string) => void;
 
   // Folder actions
   addFolder: (folder: ChatFolder) => void;
@@ -73,6 +80,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   folders: {},
   threadLoadMode: {},
   pendingNewThreadIds: new Set<string>(),
+  deletedThreadIds: new Set<string>(),
 
   // Thread actions
   addThread: (thread: ChatThread, logger: EndpointLogger): void => {
@@ -146,6 +154,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
         threads: remainingThreads,
       };
     }),
+
+  markThreadDeleted: (threadId: string): void =>
+    set((state) =>
+      state.deletedThreadIds.has(threadId)
+        ? state
+        : { deletedThreadIds: new Set([...state.deletedThreadIds, threadId]) },
+    ),
 
   // Thread load mode
   setThreadLoadMode: (threadId: string, mode: "full" | "partial"): void =>
@@ -225,6 +240,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       folders: {},
       threadLoadMode: {},
       pendingNewThreadIds: new Set<string>(),
+      deletedThreadIds: new Set<string>(),
     });
   },
 }));

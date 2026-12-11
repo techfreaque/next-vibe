@@ -7,11 +7,13 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as realLocationModule from "next-vibe/ui/lib/location";
 import * as realStoreModule from "next-vibe/unified-ui/hooks/store";
 
-import { NEW_MESSAGE_ID } from "../../../../enum";
+import { NEW_MESSAGE_ID, ThreadStatus } from "../../../../enum";
 import { useChatStore } from "../../../../hooks/store";
 import { createChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
 import { scopedTranslation } from "../i18n";
@@ -134,6 +136,7 @@ it("drops a gone thread from the stores and opens a new chat once", async () => 
         locale: defaultLocale,
         logger,
         navigation: navigationStore.getState(),
+        deleted: true,
       });
     await leave();
 
@@ -149,6 +152,8 @@ it("drops a gone thread from the stores and opens a new chat once", async () => 
       `/${defaultLocale}/threads/${DefaultFolderId.PRIVATE}/${NEW_MESSAGE_ID}`,
     ]);
     expect(deleteThread).toHaveBeenCalledWith(threadId, logger);
+    // Deleted for good: showing it again in this tab leaves at once.
+    expect(useChatStore.getState().deletedThreadIds.has(threadId)).toBe(true);
     expect(cacheWrites).toEqual([
       {
         path: "vibe/agent/chat/folder-contents/[rootFolderId]",
@@ -186,4 +191,79 @@ it("drops a gone thread from the stores and opens a new chat once", async () => 
     deleteThread.mockRestore();
     setNavigation.mockRestore();
   }
+});
+
+it("leaves a thread this tab learned was deleted, even with cached messages", async () => {
+  const { isDeletedThread } = await import("./gone-thread");
+  const cached = success({ messages: [] });
+  // prod 2026-12-11: the tab still rendered a deleted thread from its cache
+  // (no gone answer, the list read never ran again) and requested its images.
+  expect(isDeletedThread(cached, true)).toBe(true);
+  expect(isDeletedThread(undefined, true)).toBe(true);
+  expect(isDeletedThread(cached, false)).toBe(false);
+  const t = scopedTranslation.scopedT(defaultLocale).t;
+  expect(
+    isDeletedThread(
+      fail({
+        message: t("get.errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+        gone: true,
+      }),
+      false,
+    ),
+  ).toBe(true);
+});
+
+it("marks a thread deleted from the thread-deleted event", async () => {
+  const deletedId = crypto.randomUUID();
+  const { default: threadByIdDefinition } = await import("../../definition");
+  const onEvent = threadByIdDefinition.DELETE.events?.["thread-deleted"]?.onEvent;
+  expect(onEvent).toBeDefined();
+  const user: JwtPayloadType = {
+    isPublic: true,
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  await onEvent?.({
+    responseData: {
+      userId: null,
+      title: "Deleted thread",
+      rootFolderId: DefaultFolderId.PRIVATE,
+      folderId: null,
+      status: ThreadStatus.ACTIVE,
+      description: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    requestData: { rootFolderId: DefaultFolderId.PRIVATE },
+    urlPathParams: { threadId: deletedId },
+    payload: undefined,
+    user,
+    logger: createEndpointLogger(false, defaultLocale),
+    locale: defaultLocale,
+  });
+  expect(useChatStore.getState().deletedThreadIds.has(deletedId)).toBe(true);
+});
+
+it("keeps another account's thread reopenable (403 is not a delete)", async () => {
+  const { leaveGoneThread } = await import("./gone-thread");
+  const forbiddenId = crypto.randomUUID();
+  const navigationStore = createChatNavigationStore({
+    activeThreadId: forbiddenId,
+    currentRootFolderId: DefaultFolderId.PRIVATE,
+    currentSubFolderId: null,
+    leafMessageId: null,
+    isEmbedded: false,
+  });
+  await leaveGoneThread({
+    threadId: forbiddenId,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    subFolderId: null,
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    navigation: navigationStore.getState(),
+    deleted: false,
+  });
+  expect(navigationStore.getState().activeThreadId).toBe(NEW_MESSAGE_ID);
+  expect(useChatStore.getState().deletedThreadIds.has(forbiddenId)).toBe(false);
 });

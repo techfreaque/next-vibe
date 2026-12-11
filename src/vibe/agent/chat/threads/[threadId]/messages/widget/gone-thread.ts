@@ -45,6 +45,21 @@ export function shouldLeaveThread<TData>(
 }
 
 /**
+ * The active thread was deleted: the server answered `gone`, or this tab
+ * learned of the delete (the `thread-deleted` event, a delete from this tab).
+ * The thread's messages stay cached after the delete; a tab that went on
+ * rendering them asked for attachments the server no longer serves (prod
+ * 2026-12-11: an image of a thread its owner deleted 66 s earlier, requested
+ * from /threads/private/new).
+ */
+export function isDeletedThread<TData>(
+  response: ResponseType<TData> | undefined,
+  markedDeleted: boolean,
+): boolean {
+  return markedDeleted || isGoneThreadResponse(response);
+}
+
+/**
  * Leave a thread the server deleted: drop it from the sidebar lists and the
  * thread store, then open a new chat in the same root folder, the same place
  * deleting the open thread from the sidebar lands. Navigating away unmounts
@@ -58,9 +73,18 @@ export async function leaveGoneThread(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   navigation: Pick<ChatNavigationState, "activeThreadId" | "setNavigation">;
+  /** Deleted for good (not a 403): reopening it in this tab leaves again. */
+  deleted: boolean;
 }): Promise<void> {
-  const { threadId, rootFolderId, subFolderId, locale, logger, navigation } =
-    params;
+  const {
+    threadId,
+    rootFolderId,
+    subFolderId,
+    locale,
+    logger,
+    navigation,
+    deleted,
+  } = params;
   const wasActive = navigation.activeThreadId === threadId;
   logger.debug("Chat: Leaving a thread the server deleted", {
     threadId,
@@ -73,6 +97,9 @@ export async function leaveGoneThread(params: {
       currentSubFolderId: null,
     });
     silentReplaceState(`/${locale}/threads/${rootFolderId}/${NEW_MESSAGE_ID}`);
+  }
+  if (deleted) {
+    useChatStore.getState().markThreadDeleted(threadId);
   }
   useChatStore.getState().deleteThread(threadId, logger);
 

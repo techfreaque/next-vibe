@@ -324,6 +324,9 @@ function ThreadRow({
           locale,
           {
             onSuccess: async () => {
+              // The active thread deleted from this list: the open chat
+              // leaves it (this list does not navigate itself).
+              useChatStore.getState().markThreadDeleted(thread.id);
               const { getAudioQueue } =
                 await import("../../../ai-stream/stream/hooks/audio-queue");
               getAudioQueue(logger).discardThread(thread.id);

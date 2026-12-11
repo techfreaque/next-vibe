@@ -26,13 +26,18 @@ import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
 import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { ChatBootContext } from "../../../../hooks/context";
+import { useChatStore } from "../../../../hooks/store";
 import {
   useChatNavigationStore,
   useChatNavigationStoreApi,
 } from "../../../../hooks/use-chat-navigation-store";
 import type definition from "../definition";
 import messagesDefinition from "../definition";
-import { leaveGoneThread, shouldLeaveThread } from "./gone-thread";
+import {
+  isDeletedThread,
+  leaveGoneThread,
+  shouldLeaveThread,
+} from "./gone-thread";
 import { LinearMessageView } from "./linear-view/view";
 import { ChatMessages } from "./messages";
 
@@ -71,9 +76,11 @@ function InteractiveMessages(): React.JSX.Element {
 
 /**
  * The list query this widget renders answered `gone` (the thread was deleted,
- * e.g. from another device while this tab slept) or a signed-in 403 (another
- * account's thread). Leave it once instead of showing an empty thread that
- * every resume and reconnect asks for again.
+ * e.g. from another device while this tab slept), a signed-in 403 (another
+ * account's thread), or this tab learned the thread was deleted (the
+ * `thread-deleted` event, a delete from any list in this tab). Leave it once
+ * instead of rendering its cached messages, whose attachments the server no
+ * longer serves.
  */
 function useLeaveGoneThread(): void {
   const response = useWidgetResponse();
@@ -81,8 +88,13 @@ function useLeaveGoneThread(): void {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const navigationStore = useChatNavigationStoreApi();
+  const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
+  const markedDeleted = useChatStore(
+    (s) => activeThreadId !== null && s.deletedThreadIds.has(activeThreadId),
+  );
   const leftThreadIdRef = useRef<string | null>(null);
-  const gone = shouldLeaveThread(response, !user.isPublic);
+  const deleted = isDeletedThread(response, markedDeleted);
+  const gone = deleted || shouldLeaveThread(response, !user.isPublic);
 
   useEffect(() => {
     const navigation = navigationStore.getState();
@@ -103,8 +115,9 @@ function useLeaveGoneThread(): void {
       locale,
       logger,
       navigation,
+      deleted,
     });
-  }, [gone, navigationStore, locale, logger]);
+  }, [gone, deleted, navigationStore, locale, logger]);
 }
 
 /**
