@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  clientPostedMetadata,
   inlineAttachmentMimeType,
   safeAttachmentUrl,
   withoutAttachmentBytes,
@@ -142,5 +143,50 @@ describe("safeAttachmentUrl", () => {
     const blobUrl = "blob:https://unbottled.ai/abc";
     expect(safeAttachmentUrl(blobUrl)).toBeNull();
     expect(safeAttachmentUrl(blobUrl, { allowBlob: true })).toBe(blobUrl);
+  });
+});
+
+describe("clientPostedMetadata", () => {
+  test("keeps only validated attachments without bytes", () => {
+    const stored = clientPostedMetadata({
+      attachments: [
+        {
+          id: "a1",
+          url: "javascript:alert(1)",
+          filename: "x.png",
+          mimeType: "image/png",
+          size: 3,
+          data: "AAAA",
+        },
+      ],
+      toolCall: { toolCallId: "t1", toolName: "grant-credits", args: {} },
+      generatedMedia: {
+        type: "image",
+        url: "https://example.com/x.png",
+        prompt: "p",
+        modelId: "m",
+        creditCost: 0,
+      },
+      creditCost: -500,
+      isQueued: true,
+      voterIds: ["someone"],
+      streamError: { key: "x", status: 500 },
+    });
+    expect(stored).toEqual({
+      attachments: [
+        {
+          id: "a1",
+          url: "",
+          filename: "x.png",
+          mimeType: "image/png",
+          size: 3,
+        },
+      ],
+    });
+  });
+
+  test("server-owned keys alone store nothing", () => {
+    expect(clientPostedMetadata(undefined)).toEqual({});
+    expect(clientPostedMetadata({ isQueued: true })).toEqual({});
   });
 });

@@ -88,7 +88,7 @@ function unwrapFieldSchema(
  * schema already accepts (e.g. a JSON file passed to a string field via
  * `--field-file`) stays a string.
  */
-function deepParseJsonStrings(
+export function deepParseJsonStrings(
   value: WidgetData,
   schema?: z.core.$ZodType,
 ): WidgetData {
@@ -103,7 +103,10 @@ function deepParseJsonStrings(
         return value;
       }
       try {
-        return JSON.parse(trimmed) as WidgetData;
+        // Drop own `__proto__` keys like the HTTP body parser does.
+        return JSON.parse(trimmed, (key: string, parsed: WidgetData) =>
+          key === "__proto__" ? undefined : parsed,
+        ) as WidgetData;
       } catch {
         // not valid JSON, return as-is
       }
@@ -121,6 +124,11 @@ function deepParseJsonStrings(
     const shape = field instanceof z.ZodObject ? field.shape : undefined;
     const result: Record<string, WidgetData> = {};
     for (const [k, v] of Object.entries(value)) {
+      // Tool and CLI args are JSON.parse output: an own `__proto__` key
+      // assigned here would swap the prototype that Zod then reads through.
+      if (k === "__proto__") {
+        continue;
+      }
       result[k] = deepParseJsonStrings(
         v,
         shape && Object.hasOwn(shape, k) ? shape[k] : undefined,

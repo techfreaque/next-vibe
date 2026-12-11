@@ -239,8 +239,17 @@ export async function authenticateWsRequest(
     | "rejected-cookie"
     | "rejected-query";
 } | null> {
-  const cookieHeader = req.headers.get("cookie") ?? "";
   const url = new URL(req.url);
+  // A cross-site page must never ride the visitor's cookies into a socket
+  // (frame-redeemed cookies are SameSite=None). Browsers mark the handshake;
+  // server-to-server clients send no Sec-Fetch-Site and use query params.
+  const crossSite = req.headers.get("sec-fetch-site") === "cross-site";
+  const cookieHeader = crossSite ? "" : (req.headers.get("cookie") ?? "");
+  if (crossSite && req.headers.has("cookie")) {
+    logger.debug("[WS] Cross-site upgrade - cookies ignored", {
+      origin: req.headers.get("origin") ?? undefined,
+    });
+  }
 
   const cookieToken = parseCookieValue(cookieHeader, AUTH_TOKEN_COOKIE_NAME);
   const token = cookieToken ?? url.searchParams.get("token") ?? null;
@@ -255,17 +264,29 @@ export async function authenticateWsRequest(
 
   if (token) {
     try {
-      const { validateWsSession, verifyWsJwt } =
+      const { isWsAccountActive, validateWsSession, verifyWsJwt } =
         await import("../../identity/auth/ws-auth");
       const result = await verifyWsJwt(token, logger, defaultLocale);
 
-      if (result.success && (result.data.isPublic || !cookieToken)) {
+      if (result.success && !cookieToken && !result.data.isPublic) {
+        // Query tokens carry no session row (connectors, self-hub sockets),
+        // but a deleted, deactivated or banned account loses them at once.
+        if (await isWsAccountActive(result.data.id, logger)) {
+          return { user: result.data, source: "query-token" };
+        }
+        logger.warn(
+          "[WS] Query token of an inactive account - connecting as guest",
+          {
+            connectorInstanceId:
+              url.searchParams.get("connectorInstanceId") ?? undefined,
+          },
+        );
+      } else if (result.success && result.data.isPublic) {
         return {
           user: result.data,
           source: cookieToken ? "cookie-jwt" : "query-token",
         };
-      }
-      if (result.success) {
+      } else if (result.success) {
         // Browser cookie: the page treats a JWT whose session row is gone
         // (logout elsewhere, deleted or suspended account) as a guest, so the
         // socket must too. Otherwise the tab renders as guest and asks for

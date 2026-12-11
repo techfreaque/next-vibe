@@ -8,6 +8,7 @@
 
 import { parseUrl } from "../../core/utils/parse-url";
 import type { MessageMetadata } from "./db";
+import { messageMetadataSchema } from "./message-schema";
 
 type StoredAttachment = NonNullable<MessageMetadata["attachments"]>[number];
 
@@ -93,4 +94,20 @@ export function withoutAttachmentBytes(
           : [],
     ),
   };
+}
+
+/**
+ * Metadata a client may set when it posts a message: attachments only, each
+ * validated by the tolerant metadata schema and stripped of bytes. Every other
+ * key (toolCall, generatedMedia, creditCost, streamError, votes, queue state,
+ * variants, ...) is written by the server and never taken from a request.
+ */
+export function clientPostedMetadata(
+  metadata: MessageMetadata | undefined,
+): MessageMetadata {
+  const parsed = messageMetadataSchema.safeParse(metadata ?? {});
+  if (!parsed.success || !parsed.data.attachments) {
+    return {};
+  }
+  return withoutAttachmentBytes({ attachments: parsed.data.attachments });
 }

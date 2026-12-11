@@ -99,6 +99,29 @@ export async function verifyWsJwt(
   }
 }
 
+/**
+ * Account gate for server-to-server query tokens (connectors, self-hub
+ * sockets). Those JWTs are minted without a browser session row, so the
+ * session lookup does not apply, but a deleted, deactivated or banned account
+ * must not keep realtime access until its token expires.
+ */
+export async function isWsAccountActive(
+  userId: string,
+  logger: EndpointLogger,
+): Promise<boolean> {
+  try {
+    const [userRow] = await db
+      .select({ isBanned: users.isBanned, isActive: users.isActive })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return Boolean(userRow && userRow.isActive && !userRow.isBanned);
+  } catch (error) {
+    logger.error("Error checking WS token account", parseError(error));
+    return false;
+  }
+}
+
 export async function validateWsSession(
   token: string,
   userId: string,

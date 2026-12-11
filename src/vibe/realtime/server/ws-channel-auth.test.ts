@@ -429,10 +429,39 @@ describe("WebSocket browser session authorization", () => {
       UserPermissionRole.PARTNER_EMPLOYEE,
     ]);
 
+    // Cross-site page: the visitor's cookies never authenticate the socket.
+    const crossSite = new Request("http://localhost/ws", {
+      headers: {
+        cookie: `${AUTH_TOKEN_COOKIE_NAME}=${signed.data}; ${LEAD_ID_COOKIE_NAME}=${LEAD}`,
+        origin: "https://attacker.example",
+        "sec-fetch-site": "cross-site",
+      },
+    });
+    expect(await authenticateWsRequest(crossSite, logger)).toBeNull();
+
+    // Server-to-server query token (no session row needed) while active.
+    const selfSigned = await AuthRepository.signJwt(loggedIn, logger, defaultLocale);
+    expect(selfSigned.success).toBe(true);
+    if (!selfSigned.success) {
+      return;
+    }
+    const queryRequest = new Request(
+      `http://localhost/ws?token=${encodeURIComponent(selfSigned.data)}&leadId=${LEAD}`,
+    );
+    expect(await authenticateWsRequest(queryRequest, logger)).toEqual({
+      user: loggedIn,
+      source: "query-token",
+    });
+
     await db.update(users).set({ isBanned: true }).where(eq(users.id, USER));
     expect(await authenticateWsRequest(request, logger)).toEqual({
       user: guest,
       source: "rejected-cookie",
+    });
+    // A banned account's query token stops working before it expires.
+    expect(await authenticateWsRequest(queryRequest, logger)).toEqual({
+      user: guest,
+      source: "rejected-query",
     });
   });
 

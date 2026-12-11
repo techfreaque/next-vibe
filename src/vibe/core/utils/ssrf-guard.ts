@@ -63,38 +63,84 @@ export function allowsPrivateTargets(): boolean {
 }
 
 /**
+ * Validation result for one hop. `pinnedAddress` is the resolved public
+ * address the request must connect to, so a second DNS answer (rebinding to
+ * an internal address between check and connect) is never used.
+ */
+interface PublicTargetCheck {
+  refusal: string | null;
+  pinnedAddress: string | null;
+}
+
+async function inspectPublicHttpUrl(
+  rawUrl: string,
+): Promise<PublicTargetCheck> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { refusal: "Invalid URL", pinnedAddress: null };
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return { refusal: "URL must use http or https", pinnedAddress: null };
+  }
+  if (allowsPrivateTargets()) {
+    return { refusal: null, pinnedAddress: null };
+  }
+  const host = parsed.hostname;
+  if (isPrivateAddress(host)) {
+    return {
+      refusal: "URL must not point to a private or loopback address",
+      pinnedAddress: null,
+    };
+  }
+  if (isIP(host.replace(/^\[|\]$/g, "")) !== 0) {
+    return { refusal: null, pinnedAddress: null };
+  }
+  const addresses = await lookup(host, { all: true }).catch(() => null);
+  const first = addresses?.[0];
+  if (!addresses || !first) {
+    return { refusal: "URL host does not resolve", pinnedAddress: null };
+  }
+  if (addresses.some((entry) => isPrivateAddress(entry.address))) {
+    return {
+      refusal: "URL must not point to a private or loopback address",
+      pinnedAddress: null,
+    };
+  }
+  return { refusal: null, pinnedAddress: first.address };
+}
+
+/**
  * Null when `rawUrl` is a public http(s) URL the server may fetch, else the
  * reason it may not.
  */
 export async function checkPublicHttpUrl(
   rawUrl: string,
 ): Promise<string | null> {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return "Invalid URL";
+  return (await inspectPublicHttpUrl(rawUrl)).refusal;
+}
+
+/**
+ * Plain-http hops connect to the address that was validated, with the
+ * original Host header. HTTPS keeps the hostname: certificate validation
+ * already refuses an internal endpoint a rebound name points at.
+ */
+export function pinHttpRequest(
+  rawUrl: string,
+  pinnedAddress: string | null,
+  init: RequestInit,
+): { url: string; init: RequestInit } {
+  const parsed = URL.parse(rawUrl);
+  if (!pinnedAddress || !parsed || parsed.protocol !== "http:") {
+    return { url: rawUrl, init };
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return "URL must use http or https";
-  }
-  if (allowsPrivateTargets()) {
-    return null;
-  }
-  const host = parsed.hostname;
-  if (isPrivateAddress(host)) {
-    return "URL must not point to a private or loopback address";
-  }
-  if (isIP(host.replace(/^\[|\]$/g, "")) === 0) {
-    const addresses = await lookup(host, { all: true }).catch(() => null);
-    if (!addresses || addresses.length === 0) {
-      return "URL host does not resolve";
-    }
-    if (addresses.some((entry) => isPrivateAddress(entry.address))) {
-      return "URL must not point to a private or loopback address";
-    }
-  }
-  return null;
+  const headers = new Headers(init.headers);
+  headers.set("host", parsed.host);
+  const pinned = new URL(parsed.href);
+  pinned.hostname =
+    isIP(pinnedAddress) === 6 ? `[${pinnedAddress}]` : pinnedAddress;
+  return { url: pinned.toString(), init: { ...init, headers } };
 }
 
 const MAX_REDIRECTS = 3;
@@ -122,16 +168,17 @@ export async function fetchPublicUrl(
   // Supplying a signal opts external SSRF-guarded fetches out of dedupeFetch.
   const signal = init.signal ?? new AbortController().signal;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const refusal = await checkPublicHttpUrl(current);
+    const { refusal, pinnedAddress } = await inspectPublicHttpUrl(current);
     if (refusal !== null) {
       onOutcome?.({ redirectHops: hop, refusal });
       return null;
     }
-    const response = await fetchImpl(current, {
+    const request = pinHttpRequest(current, pinnedAddress, {
       ...init,
       redirect: "manual",
       signal,
     });
+    const response = await fetchImpl(request.url, request.init);
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
       onOutcome?.({ redirectHops: hop, refusal: null });
