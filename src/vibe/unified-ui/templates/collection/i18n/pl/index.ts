@@ -94,4 +94,15 @@ export const translations: typeof enTranslations = {
   actionCancel: "Anuluj",
   actionDone: "{{action}}: gotowe",
   actionFailed: "Nie udało się: {{action}}",
+  bulkEdit: "Zmień pole",
+  bulkEditTitle: "Zmień {{count}} rekordów",
+  bulkEditField: "Pole",
+  bulkEditFieldPlaceholder: "Wybierz pole",
+  bulkEditHint:
+    "Nowa wartość zastąpi obecną w każdym zaznaczonym rekordzie, który możesz zmieniać.",
+  bulkEditApply: "Zastosuj do {{count}}",
+  bulkEditDone: "{{field}}: zmienione",
+  bulkEditMissing: "Brak odpowiedzi dla tego rekordu",
+  customFieldsFilter: "Własne pola",
+  customFieldValue: "Wartość pola {{field}}",
 };

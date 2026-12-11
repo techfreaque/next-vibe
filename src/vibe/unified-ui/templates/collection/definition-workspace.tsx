@@ -54,7 +54,19 @@ import {
   type SearchOption,
 } from "../control-panel/search";
 import type { ResourceBulkResult } from "./bulk-actions";
+import { ResourceBulkEditDialog, useBulkEditEndpoint } from "./bulk-edit";
 import { useCollectionCreateAction } from "./create-action";
+import {
+  CustomColumnCell,
+  CustomColumnFilters,
+  customColumnId,
+  customFilterLabel,
+  formatCustomValue,
+  readCustomColumns,
+  readCustomFilters,
+  readCustomValue,
+  toCustomFilterList,
+} from "./custom-columns";
 import { scopedTranslation } from "./i18n";
 import { groupFilterValue, KanbanColumnRows } from "./kanban-column";
 import { type ResourceSumValue, toResourceDecimal } from "./list-totals";
@@ -175,6 +187,7 @@ function FilterFields({
   fields,
   keys,
   slots,
+  extra,
   onApply,
   translate,
   applyLabel,
@@ -183,12 +196,14 @@ function FilterFields({
   fields: ReadonlyMap<string, ExtractedField<string>>;
   keys: readonly string[];
   slots: Readonly<Record<string, ReactNode>> | undefined;
+  /** Controls after the declared filters, e.g. custom field filters. */
+  extra?: ReactNode;
   onApply: () => void;
   translate: (key: string) => string;
   applyLabel: string;
   disabled: boolean | undefined;
 }): JSX.Element | null {
-  if (!keys.length) {
+  if (!keys.length && !extra) {
     return null;
   }
   return (
@@ -223,6 +238,7 @@ function FilterFields({
           </Div>
         );
       })}
+      {extra}
       <Button
         type="button"
         onClick={onApply}
@@ -310,6 +326,12 @@ export function DefinitionWorkspace({
   const [draft, setDraft] = useState<{ base: WidgetData; value: string }>();
   const [pendingAction, setPendingAction] = useState<PendingResourceAction>();
   const [cursorHistory, setCursorHistory] = useState<readonly WidgetData[]>([]);
+  // Custom field filters staged in the filter panel, for the applied ones.
+  const [customDraft, setCustomDraft] = useState<{
+    base: string;
+    values: Readonly<Record<string, string>>;
+  }>();
+  const bulkEditEndpoint = useBulkEditEndpoint(view.bulkEdit);
   const declaredFields = extractAllFields(endpoint.fields);
   const fieldAt = (path: string): ExtractedField<string> | undefined => {
     const [head = "", ...rest] = path.split(".");
@@ -501,7 +523,39 @@ export function DefinitionWorkspace({
           },
         ]
       : [];
+  // Company-defined custom fields (view.custom): columns, filters, chips.
+  const customSpec = view.custom;
+  const customColumns = readCustomColumns(customSpec, result);
+  const appliedCustom = readCustomFilters(customSpec, read.request);
+  const appliedCustomKey = JSON.stringify(appliedCustom);
+  const customValues =
+    customDraft && customDraft.base === appliedCustomKey
+      ? customDraft.values
+      : appliedCustom;
+  const customFilterKey = customSpec?.filter;
+  const customFilterColumns = customFilterKey ? customColumns : [];
+  const customFacets: SearchFacet[] = customFilterKey
+    ? Object.entries(appliedCustom).flatMap(([key, value]): SearchFacet[] => {
+        const column = customColumns.find((candidate) => candidate.key === key);
+        if (!column) {
+          return [];
+        }
+        const rest = Object.fromEntries(
+          Object.entries(appliedCustom).filter(([other]) => other !== key),
+        );
+        return [
+          {
+            id: `custom:${key}`,
+            kind: "filter",
+            label: customFilterLabel(column, value, locale),
+            onRemove: () =>
+              apply({ [customFilterKey]: toCustomFilterList(rest) }),
+          },
+        ];
+      })
+    : [];
   const facets: SearchFacet[] = [
+    ...customFacets,
     ...activePresets.map((preset): SearchFacet => ({
       id: `preset:${preset.id}`,
       kind: "filter",
@@ -623,12 +677,33 @@ export function DefinitionWorkspace({
       facets={facets}
       filters={presetOptions}
       filterFields={
-        filterKeys.length > 0 ? (
+        filterKeys.length > 0 || customFilterColumns.length > 0 ? (
           <FilterFields
             fields={formFields}
             keys={filterKeys}
             slots={slots.filterFields}
-            onApply={() => apply()}
+            extra={
+              customFilterColumns.length > 0 ? (
+                <CustomColumnFilters
+                  columns={customFilterColumns}
+                  draft={customValues}
+                  locale={locale}
+                  onChange={(key, value) =>
+                    setCustomDraft({
+                      base: appliedCustomKey,
+                      values: { ...customValues, [key]: value },
+                    })
+                  }
+                />
+              ) : undefined
+            }
+            onApply={() =>
+              apply(
+                customFilterKey
+                  ? { [customFilterKey]: toCustomFilterList(customValues) }
+                  : undefined,
+              )
+            }
             translate={ownerT}
             applyLabel={panelT("applyFilters")}
             disabled={loading}
@@ -684,6 +759,20 @@ export function DefinitionWorkspace({
       total: sum ? { server } : undefined,
     };
   });
+  const customListColumns =
+    customSpec && mode !== "group"
+      ? customColumns.filter((column) => column.column)
+      : [];
+  for (const column of customListColumns) {
+    if (customSpec) {
+      columns.push({
+        id: customColumnId(customSpec, column),
+        label: column.label,
+        align: column.kind === "number" ? "end" : "start",
+        tag: false,
+      });
+    }
+  }
   const rowSums = (row: ResourceRecord): Record<string, ResourceSumValue> =>
     Object.fromEntries(
       sumSpecs.flatMap(({ field, currency }) => {
@@ -904,12 +993,28 @@ export function DefinitionWorkspace({
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
       badge: group ? renderValue(group.field, groupField, row) : undefined,
-      cells: Object.fromEntries(
-        plan.columns.map(({ key, field }) => [
+      cells: Object.fromEntries([
+        ...plan.columns.map(({ key, field }): [string, ReactNode] => [
           key,
           renderValue(key, field, row),
         ]),
-      ),
+        ...customListColumns.flatMap((column): [string, ReactNode][] =>
+          customSpec
+            ? [
+                [
+                  customColumnId(customSpec, column),
+                  <CustomColumnCell
+                    key={column.key}
+                    column={column}
+                    value={readCustomValue(customSpec, row, column.key)}
+                    locale={locale}
+                    emptyLabel={panelT("empty")}
+                  />,
+                ],
+              ]
+            : [],
+        ),
+      ]),
       cellText: Object.fromEntries(
         stringColumns.flatMap(({ key }): [string, string][] => {
           const value = readResourceField(row, key);
@@ -1440,20 +1545,41 @@ export function DefinitionWorkspace({
         ? (labels[index] ?? key)
         : `${labels[index] ?? key} (${key})`,
     );
+    // Custom field columns: the company's label, values as shown.
+    const customChosen = customSpec
+      ? customListColumns.filter((column) =>
+          columnIds.includes(customColumnId(customSpec, column)),
+        )
+      : [];
+    const customHeaders = customChosen.map((column) =>
+      [...headers, ...labels].includes(column.label)
+        ? `${column.label} (${column.key})`
+        : column.label,
+    );
     const csvRows = records
       .filter(({ id }) => keys.includes(id))
       .map(({ id, row }) => ({
         key: id,
-        cells: Object.fromEntries(
-          chosen.map(({ key, field }, index) => [
+        cells: Object.fromEntries([
+          ...chosen.map(({ key, field }, index) => [
             headers[index] ?? key,
             exportCell(field, readResourceField(row, key)),
           ]),
-        ),
+          ...customChosen.map((column, index) => [
+            customHeaders[index] ?? column.label,
+            customSpec
+              ? (formatCustomValue(
+                  column,
+                  readCustomValue(customSpec, row, column.key),
+                  locale,
+                ) ?? null)
+              : null,
+          ]),
+        ]),
       }));
     downloadFile(
       `${endpoint.path.join("-")}.csv`,
-      senseTableCsv(headers, csvRows, {
+      senseTableCsv([...headers, ...customHeaders], csvRows, {
         source: viewId,
         rows: String(csvRows.length),
       }),
@@ -1544,6 +1670,27 @@ export function DefinitionWorkspace({
       onBulkSettled={() => {
         void apiClient.refetchEndpointVariants(endpoint, logger);
       }}
+      bulkEdit={
+        view.bulkEdit && bulkEditEndpoint
+          ? {
+              label: t("bulkEdit"),
+              render: (keys, close) =>
+                view.bulkEdit ? (
+                  <ResourceBulkEditDialog
+                    spec={view.bulkEdit}
+                    endpoint={bulkEditEndpoint}
+                    keys={keys}
+                    titles={new Map(rows.map((row) => [row.key, row.title]))}
+                    locale={locale}
+                    onClose={close}
+                    onSettled={() => {
+                      void apiClient.refetchEndpointVariants(endpoint, logger);
+                    }}
+                  />
+                ) : null,
+            }
+          : undefined
+      }
       dialog={
         pendingAction && (
           <ResourceActionDialog

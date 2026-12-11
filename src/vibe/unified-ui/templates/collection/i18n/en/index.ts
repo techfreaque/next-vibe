@@ -89,4 +89,15 @@ export const translations = {
   actionCancel: "Cancel",
   actionDone: "{{action}}: done",
   actionFailed: "{{action}} did not work",
+  bulkEdit: "Edit a field",
+  bulkEditTitle: "Edit {{count}} records",
+  bulkEditField: "Field",
+  bulkEditFieldPlaceholder: "Choose a field",
+  bulkEditHint:
+    "The new value replaces the current one on every selected record you may change.",
+  bulkEditApply: "Apply to {{count}}",
+  bulkEditDone: "{{field}}: changed",
+  bulkEditMissing: "No answer for this record",
+  customFieldsFilter: "Custom fields",
+  customFieldValue: "Value for {{field}}",
 };

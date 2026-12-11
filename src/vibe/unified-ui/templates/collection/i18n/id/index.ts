@@ -94,4 +94,15 @@ export const translations: typeof enTranslations = {
   actionCancel: "Batal",
   actionDone: "{{action}}: selesai",
   actionFailed: "{{action}} gagal",
+  bulkEdit: "Ubah satu kolom",
+  bulkEditTitle: "Ubah {{count}} data",
+  bulkEditField: "Kolom",
+  bulkEditFieldPlaceholder: "Pilih kolom",
+  bulkEditHint:
+    "Nilai baru menggantikan nilai lama di setiap data terpilih yang boleh Anda ubah.",
+  bulkEditApply: "Terapkan ke {{count}}",
+  bulkEditDone: "{{field}}: diubah",
+  bulkEditMissing: "Tidak ada jawaban untuk data ini",
+  customFieldsFilter: "Kolom khusus",
+  customFieldValue: "Nilai {{field}}",
 };

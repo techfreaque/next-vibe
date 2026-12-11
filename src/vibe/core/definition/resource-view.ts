@@ -9,7 +9,13 @@ import type {
   InferRequestOutput,
   InferResponseOutput,
 } from "./create";
+import type {
+  BulkEditResult,
+  CustomColumn,
+  CustomColumnValues,
+} from "./custom-columns";
 import type { CreateApiEndpointAny } from "./endpoint-base";
+import { Methods } from "./enums";
 import { uiEndpointRefSchema, uiIdSchema, uiReadRefSchema } from "./ui-binding";
 
 const fieldKey = z
@@ -78,6 +84,35 @@ export const resourceActionRefSchema = resourceViewRefSchema.extend({
   when: actionWhenSchema.optional(),
 });
 export type ResourceActionWhen = z.infer<typeof actionWhenSchema>;
+
+/**
+ * Bulk editing on a list selection (Odoo's mass edit): the user picks one of
+ * `fields`, sets its value once, and the target applies it to every selected
+ * record. The target receives the selected identities in `ids` and answers
+ * one entry per record in `results` (see `bulkEditResultSchema`); it checks
+ * permissions per record, so one forbidden record never blocks the others.
+ */
+export const resourceBulkEditSchema = uiEndpointRefSchema.extend({
+  method: z.enum(["POST", "PATCH", "PUT"]),
+  ids: fieldKey,
+  fields: z.array(fieldKey).min(1).max(32),
+  results: fieldKey,
+});
+export type ResourceBulkEdit = z.infer<typeof resourceBulkEditSchema>;
+
+/**
+ * Company-defined extra fields (custom fields) on the listed records: the
+ * response field `fields` holds their definitions (`customColumnSchema`),
+ * each row's `values` field their values by key, and the request field
+ * `filter` takes "key=value" filters. Labels are the company's own words:
+ * shown as typed, never translated.
+ */
+export const resourceCustomColumnsSchema = z.strictObject({
+  fields: fieldKey,
+  values: fieldKey,
+  filter: fieldPath.optional(),
+});
+export type ResourceCustomColumns = z.infer<typeof resourceCustomColumnsSchema>;
 
 /** Whether a row action applies to this row (see `when`). */
 export function resourceActionApplies(
@@ -242,6 +277,8 @@ export const resourceViewSchema = z.strictObject({
   open: resourceReadRefSchema.optional(),
   related: z.array(resourceReadRefSchema).max(32).optional(),
   actions: z.array(resourceActionRefSchema).max(32).optional(),
+  bulkEdit: resourceBulkEditSchema.optional(),
+  custom: resourceCustomColumnsSchema.optional(),
   activity: resourceReadRefSchema.optional(),
 });
 
@@ -508,6 +545,13 @@ type AuthoredView<
   open?: TRead;
   related?: TRead[];
   actions?: TAction[];
+  /** Mass edit of a selection, see `resourceBulkEdit`. */
+  bulkEdit?: ResourceBulkEdit;
+  custom?: {
+    fields: MatchingKey<TResponse, readonly CustomColumn[] | undefined>;
+    values: MatchingKey<TRow, CustomColumnValues | undefined>;
+    filter?: MatchingPath<TRequest, readonly string[] | undefined>;
+  };
   activity?: TRead;
 };
 
@@ -666,5 +710,44 @@ export function resourceViewRef<
       when: { field: options.when.field, in: [...options.when.in] },
     }),
     [sourceRows]: rows,
+  };
+}
+
+/**
+ * Declares a list's bulk edit (`view.bulkEdit`): `endpoint` receives the
+ * selected identities in `ids` plus one of `fields`, and answers per record
+ * in `results`.
+ */
+export function resourceBulkEdit<
+  const TTarget extends CreateApiEndpointAny,
+  const TIds extends MatchingKey<
+    TTarget["types"]["RequestInput"],
+    readonly string[]
+  >,
+>(
+  endpoint: TTarget,
+  options: {
+    ids: TIds;
+    fields: readonly Exclude<
+      StringKey<TTarget["types"]["RequestInput"]>,
+      TIds
+    >[];
+    results: MatchingKey<
+      TTarget["types"]["ResponseOutput"],
+      readonly BulkEditResult[]
+    >;
+  },
+): ResourceBulkEdit {
+  return {
+    method:
+      endpoint.method === Methods.PATCH
+        ? "PATCH"
+        : endpoint.method === Methods.PUT
+          ? "PUT"
+          : "POST",
+    path: [...endpoint.path],
+    ids: options.ids,
+    fields: [...options.fields],
+    results: options.results,
   };
 }

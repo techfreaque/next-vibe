@@ -91,4 +91,15 @@ export const translations: typeof enTranslations = {
   actionCancel: "रद्द करें",
   actionDone: "{{action}}: हो गया",
   actionFailed: "{{action}} नहीं हो पाया",
+  bulkEdit: "फ़ील्ड बदलें",
+  bulkEditTitle: "{{count}} रिकॉर्ड बदलें",
+  bulkEditField: "फ़ील्ड",
+  bulkEditFieldPlaceholder: "फ़ील्ड चुनें",
+  bulkEditHint:
+    "नई वैल्यू हर उस चुने गए रिकॉर्ड में पुरानी की जगह लेगी, जिसे आप बदल सकते हैं।",
+  bulkEditApply: "{{count}} पर लागू करें",
+  bulkEditDone: "{{field}}: बदल गया",
+  bulkEditMissing: "इस रिकॉर्ड का कोई जवाब नहीं आया",
+  customFieldsFilter: "अपने फ़ील्ड",
+  customFieldValue: "{{field}} की वैल्यू",
 };

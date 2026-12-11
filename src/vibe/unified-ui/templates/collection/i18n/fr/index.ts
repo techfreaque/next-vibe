@@ -94,4 +94,15 @@ export const translations: typeof enTranslations = {
   actionCancel: "Annuler",
   actionDone: "{{action}} : fait",
   actionFailed: "Échec : {{action}}",
+  bulkEdit: "Modifier un champ",
+  bulkEditTitle: "Modifier {{count}} enregistrements",
+  bulkEditField: "Champ",
+  bulkEditFieldPlaceholder: "Choisissez un champ",
+  bulkEditHint:
+    "La nouvelle valeur remplace l'actuelle sur chaque enregistrement sélectionné que vous pouvez modifier.",
+  bulkEditApply: "Appliquer à {{count}}",
+  bulkEditDone: "{{field}} : modifié",
+  bulkEditMissing: "Aucune réponse pour cet enregistrement",
+  customFieldsFilter: "Champs personnalisés",
+  customFieldValue: "Valeur de {{field}}",
 };

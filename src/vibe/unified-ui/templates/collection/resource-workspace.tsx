@@ -165,6 +165,17 @@ export interface ResourceWorkspaceProps {
   onExport?: (keys: readonly string[], columns: readonly string[]) => void;
   /** A bulk run ended; reload the list. */
   onBulkSettled?: () => void;
+  /**
+   * Mass edit of a selection (view.bulkEdit): the menu label and the dialog
+   * for the selected keys; `close` gets the keys that changed.
+   */
+  bulkEdit?: {
+    label: string;
+    render: (
+      keys: readonly string[],
+      close: (succeeded: readonly string[]) => void,
+    ) => ReactNode;
+  };
   /** Tells "nothing yet" apart from "nothing matches". */
   empty?: ResourceEmptyView;
   /** A row action's confirm or input dialog. */
@@ -679,6 +690,7 @@ export function ResourceWorkspace({
   completeTotals,
   onExport,
   onBulkSettled,
+  bulkEdit,
   empty,
   dialog,
 }: ResourceWorkspaceProps): JSX.Element {
@@ -715,6 +727,7 @@ export function ResourceWorkspace({
     action: ResourceBulkAction<ResourceRowView>;
     selectedCount: number;
   }>();
+  const [bulkEditKeys, setBulkEditKeys] = useState<readonly string[]>();
   const single = selectedRows.length === 1 ? selectedRows[0] : undefined;
   const selectionActions: ControlPanelSelectionAction[] = single
     ? [
@@ -746,6 +759,16 @@ export function ResourceWorkspace({
                 selectedRows.map(({ key }) => key),
                 visibleColumns.map(({ id }) => id),
               ),
+          },
+        ]
+      : []),
+    ...(bulkEdit
+      ? [
+          {
+            id: "bulk-edit",
+            label: bulkEdit.label,
+            run: (): void =>
+              setBulkEditKeys(selectedRows.map(({ key }) => key)),
           },
         ]
       : []),
@@ -1170,6 +1193,19 @@ export function ResourceWorkspace({
       </Div>
       {footer}
       {dialog}
+      {bulkEdit &&
+        bulkEditKeys &&
+        bulkEdit.render(bulkEditKeys, (succeeded) => {
+          setBulkEditKeys(undefined);
+          // Records that did not change stay selected, ready for another try.
+          setSelected((previous) => {
+            const next = new Set(previous);
+            for (const key of succeeded) {
+              next.delete(key);
+            }
+            return next;
+          });
+        })}
       {bulkRun && (
         <ResourceBulkDialog
           action={bulkRun.action}

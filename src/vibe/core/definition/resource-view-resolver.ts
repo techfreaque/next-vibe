@@ -689,6 +689,34 @@ export function resolveResourceView(
       "Money columns need a visible number or decimal column outside sums and a string currency field",
     );
   }
+  if (view.custom) {
+    check(
+      unwrap(schemaAt(response, view.custom.fields)) instanceof z.ZodArray &&
+        unwrap(own(row, view.custom.values)) instanceof z.ZodRecord &&
+        (!view.custom.filter ||
+          (unwrap(schemaAt(request, view.custom.filter)) instanceof
+            z.ZodArray &&
+            !controlKeys.includes(view.custom.filter))),
+      "custom",
+      "Custom fields need a response definitions array, a row values record and an optional request filter array outside the filter controls",
+    );
+  }
+  if (view.bulkEdit && findEndpoint) {
+    const { ids, fields, results, ...ref } = view.bulkEdit;
+    const target = findEndpoint({ ...ref, bind: {} });
+    const targetRequest = target ? shape(target.requestSchema) : undefined;
+    check(
+      Boolean(
+        target &&
+        sameEndpoint({ ...ref, bind: {} }, target) &&
+        unwrap(schemaAt(targetRequest, ids)) instanceof z.ZodArray &&
+        exactKeys([ids, ...fields]) &&
+        fields.every((key) => schemaAt(targetRequest, key)),
+      ) && results.length > 0,
+      "bulkEdit",
+      `Bulk edit needs a registered ${ref.method} ${ref.path.join("/")} with an ids array and the listed request fields`,
+    );
+  }
   if (view.measures) {
     const measureKeys = view.measures.map((measure) =>
       measure.kind === "count" ? "count" : `sum:${measure.field}`,

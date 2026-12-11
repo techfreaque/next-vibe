@@ -94,4 +94,15 @@ export const translations: typeof enTranslations = {
   actionCancel: "Zrušiť",
   actionDone: "{{action}}: hotovo",
   actionFailed: "Nepodarilo sa: {{action}}",
+  bulkEdit: "Upraviť pole",
+  bulkEditTitle: "Upraviť {{count}} záznamov",
+  bulkEditField: "Pole",
+  bulkEditFieldPlaceholder: "Vyberte pole",
+  bulkEditHint:
+    "Nová hodnota nahradí súčasnú v každom vybranom zázname, ktorý môžete meniť.",
+  bulkEditApply: "Použiť na {{count}}",
+  bulkEditDone: "{{field}}: zmenené",
+  bulkEditMissing: "K tomuto záznamu neprišla odpoveď",
+  customFieldsFilter: "Vlastné polia",
+  customFieldValue: "Hodnota poľa {{field}}",
 };
