@@ -32,6 +32,11 @@ import { agentEnv } from "../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../env-availability";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
+import {
+  type DirectLaneEvidence,
+  type DirectLaneResult,
+  fetchDirect,
+} from "./direct-fetch";
 import type { FetchWorkerEvidence } from "./fetch-worker";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
@@ -336,6 +341,8 @@ type RequestModePreferenceEvidence = {
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
+  /** The direct lane, run only after both scraper lanes failed. */
+  directLane?: DirectLaneEvidence;
   cacheLookup?: CacheLookupEvidence;
   htmlConversionMs?: number;
   requestModePreference?: RequestModePreferenceEvidence;
@@ -952,6 +959,7 @@ class FetchUrlService {
       retiredBy: null,
       evictionCount: this.requestModeEvictionCount,
     };
+    const scraperStartedAt = performance.now();
     const scrappeyResult = await this.fetchFromScrappey(
       url,
       fetchImpl,
@@ -972,6 +980,8 @@ class FetchUrlService {
         : "expired";
     }
 
+    let scrappeyResponse: ScrappeyResponse;
+    let directLane: DirectLaneEvidence | undefined;
     if (!scrappeyResult.ok) {
       // Reuse the lane that answered for this exact input. A verified 404
       // after a redirect can qualify after a browser timeout or missing
@@ -1005,10 +1015,47 @@ class FetchUrlService {
         this.rememberRequestMode(urlKey);
         requestModePreference.saved = true;
       }
-      return { ...scrappeyResult, cacheLookup, requestModePreference };
+      if (!this.directLaneEligible(url, scrappeyResult)) {
+        return { ...scrappeyResult, cacheLookup, requestModePreference };
+      }
+      // The direct lane gets what is left of the scraper budget, capped
+      // like the request lane, so the tool still answers in time.
+      const directDeadlineMs = Math.min(
+        this.REQUEST_MODE_DEADLINE_MS,
+        Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+      );
+      const direct: DirectLaneResult =
+        directDeadlineMs > 0
+          ? await fetchDirect(url, fetchImpl, directDeadlineMs)
+          : {
+              ok: false,
+              evidence: {
+                outcome: "no-budget",
+                deadlineMs: directDeadlineMs,
+                elapsedMs: 0,
+              },
+            };
+      if (!direct.ok) {
+        return {
+          ...scrappeyResult,
+          cacheLookup,
+          requestModePreference,
+          directLane: direct.evidence,
+        };
+      }
+      directLane = direct.evidence;
+      scrappeyResponse = {
+        solution: {
+          response: direct.html,
+          currentUrl: direct.currentUrl,
+          statusCode: direct.statusCode,
+        },
+        timeElapsed: direct.evidence.elapsedMs,
+        targetStatusReported: true,
+      };
+    } else {
+      scrappeyResponse = scrappeyResult.data;
     }
-
-    const scrappeyResponse = scrappeyResult.data;
 
     const conversionStartedAt = performance.now();
     const markdownResult = await convertHtmlInWorker(
@@ -1026,6 +1073,7 @@ class FetchUrlService {
         requestModePreference,
         scraperAttempts: scrappeyResult.scraperAttempts,
         laneMemory: scrappeyResult.laneMemory,
+        directLane,
         htmlConversionDetail: {
           status: markdownResult.conversionStatus,
           elapsedMs: htmlConversionMs,
@@ -1088,6 +1136,7 @@ class FetchUrlService {
       requestModePreference,
       scraperAttempts: scrappeyResult.scraperAttempts,
       laneMemory: scrappeyResult.laneMemory,
+      directLane,
       data: {
         url: scrappeyResponse.solution.currentUrl,
         content,
@@ -1202,6 +1251,37 @@ class FetchUrlService {
     return keepStatuslessPage(
       { ...second, scraperAttempts: attempts, laneMemory },
       kept,
+    );
+  }
+
+  /**
+   * The direct lane runs only when both scraper lanes ran and failed at the
+   * supplier: no lane verified a site status or a site-side network failure,
+   * the caller's input was fine, and the host did not just refuse us (that
+   * answer stays the site's refusal).
+   */
+  private directLaneEligible(
+    url: string,
+    result: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
+  ): boolean {
+    const attempts = result.scraperAttempts ?? [];
+    const modes = new Set(attempts.map((attempt) => attempt.mode));
+    return (
+      !result.isCallerError &&
+      result.urlRejection === undefined &&
+      modes.has("browser") &&
+      modes.has("request") &&
+      attempts.every(
+        (attempt) =>
+          !attempt.ok &&
+          attempt.failureStage?.startsWith("proxy-") === true &&
+          !(
+            attempt.solutionVerified === true &&
+            attempt.targetStatusCode !== undefined &&
+            attempt.targetStatusCode !== 407
+          ),
+      ) &&
+      this.recentHostRefusal(url) === undefined
     );
   }
 
@@ -1990,6 +2070,7 @@ export class FetchUrlContentRepository {
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         requestModePreference: result.requestModePreference,
+        ...(result.directLane && { directLane: { ...result.directLane } }),
         scrapeCallerContext,
         timeoutMs: fetchService.TIMEOUT,
         elapsedMs: Date.now() - startedAt,
@@ -2193,7 +2274,22 @@ export class FetchUrlContentRepository {
       });
     }
 
-    if (recoveredFrom) {
+    if (result.directLane?.outcome === "recovered") {
+      // Both scraper lanes failed at the supplier; our own fetch delivered.
+      logger.info(OperationalOutcome.FETCH_DIRECT, {
+        provider: "scrappey",
+        targetHost,
+        requestedPathTag,
+        requestedUrlTag,
+        directLane: { ...result.directLane },
+        phases,
+        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        scrapeCallerContext,
+        htmlConversionMs: result.htmlConversionMs,
+        selectionMs,
+        elapsedMs: Date.now() - startedAt,
+      });
+    } else if (recoveredFrom) {
       // Keep the failed attempt visible even when the fallback delivered the page.
       const browserFailed = recoveredFrom.mode === "browser";
       logger.info(

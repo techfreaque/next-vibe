@@ -261,6 +261,7 @@ export const OperationalOutcome = {
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
   FETCH_BROWSER: "Fetch URL recovered via scraper browser mode",
+  FETCH_DIRECT: "Fetch URL recovered via direct fetch",
   HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",
   HOST_CPU_CONTENTION:
     "[EventLoop] Lag while other host processes saturated the CPU",

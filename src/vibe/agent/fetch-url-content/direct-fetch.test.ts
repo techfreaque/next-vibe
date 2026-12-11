@@ -1,0 +1,149 @@
+/**
+ * The direct Fetch URL lane: RFC 9309 robots.txt matching, and the SSRF
+ * guard's production branch (resolved private addresses, redirect hops).
+ */
+
+import { describe, expect, it, mock } from "bun:test";
+
+import { Environment } from "../../env/env-util";
+
+let answers: Record<string, string[]> = {};
+mock.module("node:dns/promises", () => ({
+  lookup: (host: string): Promise<{ address: string; family: number }[]> =>
+    Promise.resolve(
+      (answers[host] ?? []).map((address) => ({ address, family: 4 })),
+    ),
+}));
+mock.module("../../core/env", () => ({
+  coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false },
+}));
+
+const loadDirect = (): Promise<typeof import("./direct-fetch")> =>
+  import("./direct-fetch");
+
+function recordingFetch(
+  calls: string[],
+  respond: (url: string) => Response,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (input: string | URL | Request): Promise<Response> => {
+      calls.push(String(input));
+      return Promise.resolve(respond(String(input)));
+    },
+    { preconnect: globalThis.fetch.preconnect },
+  );
+}
+
+describe("robotsAllows", () => {
+  const robots = [
+    "User-agent: *",
+    "Disallow: /private",
+    "Allow: /private/press",
+    "Disallow: /*.pdf$",
+    "",
+    "User-agent: other-bot",
+    "Disallow: /",
+  ].join("\n");
+
+  it("applies the longest matching rule of the * group", async () => {
+    const { robotsAllows } = await loadDirect();
+    expect(robotsAllows(robots, "unbottled-fetch", "/article")).toBe(true);
+    expect(robotsAllows(robots, "unbottled-fetch", "/private/x")).toBe(false);
+    expect(robotsAllows(robots, "unbottled-fetch", "/private/press/1")).toBe(
+      true,
+    );
+    expect(robotsAllows(robots, "unbottled-fetch", "/doc/a.pdf")).toBe(false);
+    expect(robotsAllows(robots, "unbottled-fetch", "/doc/a.pdf?x=1")).toBe(
+      true,
+    );
+  });
+
+  it("uses only the group naming our token when there is one", async () => {
+    const { robotsAllows } = await loadDirect();
+    const own = `${robots}\n\nUser-agent: Unbottled-Fetch\nDisallow: /article\n`;
+    expect(robotsAllows(own, "unbottled-fetch", "/article")).toBe(false);
+    expect(robotsAllows(own, "unbottled-fetch", "/private/x")).toBe(true);
+    expect(robotsAllows("User-agent: *\nDisallow: /", "unbottled-fetch", "/robots.txt")).toBe(true);
+  });
+
+  it("lets Allow win a tie and treats an empty Disallow as no rule", async () => {
+    const { robotsAllows } = await loadDirect();
+    expect(
+      robotsAllows("User-agent: *\nDisallow: /a\nAllow: /a", "x", "/a"),
+    ).toBe(true);
+    expect(robotsAllows("User-agent: *\nDisallow:", "x", "/anything")).toBe(
+      true,
+    );
+  });
+});
+
+describe("fetchDirect SSRF guard", () => {
+  it("never connects to a host that resolves to a private address", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "internal.example.com": ["10.0.0.5"] };
+    const calls: string[] = [];
+    const result = await fetchDirect(
+      "https://internal.example.com/page",
+      recordingFetch(calls, () => new Response("secret")),
+      5_000,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      evidence: { outcome: "ssrf-refused" },
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("re-validates a redirect hop to an internal address", async () => {
+    const { fetchDirect } = await loadDirect();
+    answers = { "public.example.com": ["93.184.215.14"] };
+    const calls: string[] = [];
+    const result = await fetchDirect(
+      "https://public.example.com/page",
+      recordingFetch(calls, (url) =>
+        url.endsWith("/robots.txt")
+          ? new Response(null, { status: 404 })
+          : new Response(null, {
+              status: 302,
+              headers: { location: "http://169.254.169.254/latest/meta-data" },
+            }),
+      ),
+      5_000,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      evidence: {
+        outcome: "ssrf-refused",
+        robotsStatus: 404,
+        redirectHops: 1,
+      },
+    });
+    expect(calls).toEqual([
+      "https://public.example.com/robots.txt",
+      "https://public.example.com/page",
+    ]);
+  });
+
+  it("refuses a page body above the cap without reading it", async () => {
+    const { fetchDirect, DIRECT_FETCH_MAX_BYTES } = await loadDirect();
+    answers = { "big.example.com": ["93.184.215.14"] };
+    const result = await fetchDirect(
+      "https://big.example.com/page",
+      recordingFetch([], (url) =>
+        url.endsWith("/robots.txt")
+          ? new Response(null, { status: 404 })
+          : new Response("x", {
+              headers: {
+                "content-type": "text/html",
+                "content-length": String(DIRECT_FETCH_MAX_BYTES + 1),
+              },
+            }),
+      ),
+      5_000,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      evidence: { outcome: "too-large" },
+    });
+  });
+});
