@@ -7,6 +7,7 @@
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import type { EndpointForm } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
@@ -61,7 +62,8 @@ describe("E2E: execute-tool", () => {
 
   e2e.it(
     "runs a picked tool through execute-tool and returns its result",
-    async ({ open, capture }) => {
+    async ({ open, capture, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await pickTool(form, "skills");
 
@@ -78,7 +80,8 @@ describe("E2E: execute-tool", () => {
 
   e2e.it(
     "rejects an unknown tool name on the server",
-    async ({ open, capture }) => {
+    async ({ open, capture, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await pickTool(form, "e2e-no-such-tool");
 
@@ -91,7 +94,8 @@ describe("E2E: execute-tool", () => {
 
   e2e.it(
     "blocks confirming without a tool name and says why",
-    async ({ open }) => {
+    async ({ open, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await confirmButton(form).click();
 
