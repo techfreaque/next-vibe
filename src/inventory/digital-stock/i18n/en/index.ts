@@ -19,10 +19,11 @@ export const translations = {
       "No provider wallets for this company. Wallets appear once a provider is bound to it in Finance.",
     movementsSection: "Movements per month",
     movementsHint:
-      "Measured months add up the hourly readings and end on the counted balance. Estimated months come from top-up bills, bank lines and our usage log; one counting adjustment ties them to the first reading.",
+      "Measured months add up the hourly readings and end on the counted balance. Estimated months take their refills from top-up bills and bank lines. The first reading is the stocktake: usage our log missed is spread over those months by their refills.",
     allProviders: "All providers",
     productsSection: "Digital products",
-    productsHint: "Digital items in the catalog. Plans and credit packs are written there from the pricing config. Units sold count paid invoice lines in the year.",
+    productsHint:
+      "Digital items in the catalog. Plans and credit packs are written there from the pricing config. Units sold count paid invoice lines in the year.",
     productsEmpty: "No digital products in this company's catalog.",
     tieHint:
       "Provider credit on hand is worth {{value}}. The prepaid account in the ledger holds {{ledger}}: {{gap}} of credit on hand is booked as expense.",

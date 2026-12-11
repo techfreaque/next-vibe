@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Diese Firma hat keine Anbieterkonten. Sie erscheinen, sobald ein Anbieter in Finanzen mit ihr verknüpft ist.",
     movementsSection: "Bewegungen je Monat",
     movementsHint:
-      "Gemessene Monate summieren die stündlichen Abfragen und enden auf dem gezählten Stand. Geschätzte Monate stammen aus Aufladerechnungen, Bankzeilen und unserem Verbrauchsprotokoll; eine Inventurdifferenz gleicht sie mit der ersten Messung ab.",
+      "Gemessene Monate summieren die stündlichen Abfragen und enden auf dem gezählten Stand. Geschätzte Monate nehmen ihre Aufladungen aus Rechnungen und Bankzeilen. Die erste Messung ist die Inventur: Verbrauch, den unser Protokoll nicht erfasst hat, verteilt sich nach den Aufladungen auf diese Monate.",
     allProviders: "Alle Anbieter",
     productsSection: "Digitale Produkte",
-    productsHint: "Digitale Artikel im Katalog. Tarife und Credit-Pakete kommen automatisch aus der Preiskonfiguration. Verkaufte Stück zählen bezahlte Rechnungszeilen im Jahr.",
+    productsHint:
+      "Digitale Artikel im Katalog. Tarife und Credit-Pakete kommen automatisch aus der Preiskonfiguration. Verkaufte Stück zählen bezahlte Rechnungszeilen im Jahr.",
     productsEmpty: "Im Katalog dieser Firma gibt es keine digitalen Produkte.",
     tieHint:
       "Das Anbieterguthaben ist {{value}} wert. Das Konto für geleistete Vorauszahlungen weist {{ledger}} aus: {{gap}} Guthaben stehen noch als Aufwand in den Büchern.",

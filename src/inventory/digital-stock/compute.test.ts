@@ -27,17 +27,21 @@ describe("walletMonths", () => {
       ],
     });
     expect(months).toHaveLength(12);
+    // 20 bought, 12 counted at the first reading: 8 used, the ledger logged 4.
+    // The 4 it missed follow the refills (Feb and Apr bought 10 each).
     const feb = months[1];
     expect(feb?.receipts).toBe(10);
+    expect(feb?.issues).toBe(-2);
     expect(feb?.basis).toBe("estimated");
     const apr = months[3];
     expect(apr?.receipts).toBe(10);
+    expect(apr?.issues).toBe(-2);
     const may = months[4];
     expect(may?.issues).toBe(-4);
-    expect(may?.closing).toBe(16);
+    expect(may?.closing).toBe(12);
     const nov = months[10];
-    // 12 counted vs 16 running: one counting adjustment of -4.
-    expect(nov?.adjustments).toBe(-4);
+    // The stocktake ties: no counting adjustment left.
+    expect(nov?.adjustments).toBe(0);
     expect(nov?.receipts).toBe(10);
     expect(nov?.issues).toBe(-1);
     expect(nov?.closing).toBe(21);
@@ -46,6 +50,24 @@ describe("walletMonths", () => {
     expect(dec?.opening).toBe(21);
     expect(dec?.issues).toBe(-3.5);
     expect(dec?.closing).toBe(17.5);
+  });
+
+  it("keeps a counting adjustment when the counted balance exceeds every documented receipt", () => {
+    const months = walletMonths({
+      yearStart: d("2026-01-01T00:00:00Z"),
+      until: d("2026-03-05T00:00:00Z"),
+      unitUsd: 1,
+      topUpMinUnits: 0.5,
+      billedTopUps: [{ at: d("2026-01-10T00:00:00Z"), usd: 10 }],
+      bankTopUps: [],
+      ledgerUsage: [{ at: d("2026-01-20T00:00:00Z"), usd: 3 }],
+      snapshots: [{ at: d("2026-02-01T00:00:00Z"), balance: 15 }],
+    });
+    expect(months[0]?.issues).toBe(-3);
+    expect(months[0]?.closing).toBe(7);
+    // A receipt is missing: the stocktake shows it, usage stays as logged.
+    expect(months[1]?.adjustments).toBe(8);
+    expect(months[1]?.closing).toBe(15);
   });
 
   it("splits a top-up and usage in the same hour by the provider's usage count", () => {

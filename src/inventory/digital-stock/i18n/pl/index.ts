@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Ta firma nie ma kont u dostawców. Pojawią się, gdy w Finansach przypiszesz do niej dostawcę.",
     movementsSection: "Ruchy w miesiącach",
     movementsHint:
-      "Miesiące zmierzone sumują cogodzinne odczyty i kończą się na policzonym saldzie. Miesiące szacowane pochodzą z faktur za doładowania, wyciągów bankowych i naszego dziennika zużycia; jedna korekta inwentaryzacyjna wiąże je z pierwszym odczytem.",
+      "Miesiące zmierzone sumują cogodzinne odczyty i kończą się na policzonym saldzie. Miesiące szacowane biorą doładowania z faktur i wyciągów bankowych. Pierwszy odczyt to inwentaryzacja: zużycie, którego nasz dziennik nie zapisał, rozkładamy na te miesiące według doładowań.",
     allProviders: "Wszyscy dostawcy",
     productsSection: "Produkty cyfrowe",
-    productsHint: "Pozycje cyfrowe w katalogu. Plany i pakiety kredytów trafiają tam z konfiguracji cen. Sprzedane sztuki to opłacone pozycje faktur w danym roku.",
+    productsHint:
+      "Pozycje cyfrowe w katalogu. Plany i pakiety kredytów trafiają tam z konfiguracji cen. Sprzedane sztuki to opłacone pozycje faktur w danym roku.",
     productsEmpty: "W katalogu tej firmy nie ma produktów cyfrowych.",
     tieHint:
       "Środki u dostawców są warte {{value}}. Konto rozliczeń międzyokresowych w księgach pokazuje {{ledger}}: {{gap}} środków nadal figuruje jako koszt.",

@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Nessun conto fornitore per questa azienda. Compaiono quando in Finanza le colleghi un fornitore.",
     movementsSection: "Movimenti per mese",
     movementsHint:
-      "I mesi misurati sommano le letture orarie e chiudono sul saldo contato. I mesi stimati derivano da fatture di ricarica, righe bancarie e dal nostro registro dei consumi; una rettifica inventariale li allinea alla prima lettura.",
+      "I mesi misurati sommano le letture orarie e chiudono sul saldo contato. I mesi stimati prendono le ricariche da fatture e righe bancarie. La prima lettura fa da inventario: il consumo sfuggito al nostro registro viene ripartito su quei mesi in base alle ricariche.",
     allProviders: "Tutti i fornitori",
     productsSection: "Prodotti digitali",
-    productsHint: "Gli articoli digitali del catalogo. Piani e pacchetti di crediti arrivano dal listino. Le unità vendute contano le righe di fatture pagate nell'anno.",
+    productsHint:
+      "Gli articoli digitali del catalogo. Piani e pacchetti di crediti arrivano dal listino. Le unità vendute contano le righe di fatture pagate nell'anno.",
     productsEmpty: "Nessun prodotto digitale nel catalogo di questa azienda.",
     tieHint:
       "Il credito presso i fornitori vale {{value}}. Il conto risconti attivi riporta {{ledger}}: {{gap}} di credito risulta ancora a costo.",

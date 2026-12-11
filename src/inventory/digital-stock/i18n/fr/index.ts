@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Aucun compte fournisseur pour cette entreprise. Ils apparaissent dès qu'un fournisseur lui est rattaché dans Finance.",
     movementsSection: "Mouvements par mois",
     movementsHint:
-      "Les mois mesurés additionnent les relevés horaires et finissent sur le solde compté. Les mois estimés viennent des factures de recharge, des lignes bancaires et de notre journal de consommation ; un écart d'inventaire les raccorde au premier relevé.",
+      "Les mois mesurés additionnent les relevés horaires et finissent sur le solde compté. Les mois estimés reprennent les recharges des factures et des lignes bancaires. Le premier relevé fait office d'inventaire : la consommation absente de notre journal est répartie sur ces mois selon leurs recharges.",
     allProviders: "Tous les fournisseurs",
     productsSection: "Produits numériques",
-    productsHint: "Les articles numériques du catalogue. Les offres et packs de crédits y sont inscrits depuis la grille tarifaire. Les unités vendues comptent les lignes de factures payées de l'année.",
+    productsHint:
+      "Les articles numériques du catalogue. Les offres et packs de crédits y sont inscrits depuis la grille tarifaire. Les unités vendues comptent les lignes de factures payées de l'année.",
     productsEmpty: "Aucun produit numérique au catalogue de cette entreprise.",
     tieHint:
       "Le crédit disponible vaut {{value}}. Le compte de charges constatées d'avance affiche {{ledger}} : {{gap}} de crédit disponible figure encore en charges.",

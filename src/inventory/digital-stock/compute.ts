@@ -15,8 +15,14 @@
  * - Before the first snapshot there is no balance reading. Receipts come from
  *   supplier top-up bills (USD, exact) or, before a provider's first bill,
  *   from bank lines naming it; usage comes from the usage ledger. Those months
- *   are marked estimated. At the first snapshot one counting adjustment brings
- *   the running figure to the measured balance (like a stocktake).
+ *   are marked estimated. The first snapshot is a stocktake: everything bought
+ *   before it minus the counted balance was used. The ledger misses part of
+ *   that (rows before per-call cost stamping resolve to today's routes, not
+ *   the one that served them, and usage charged no credits never lands
+ *   there), so the usage it did not log is spread over the estimated months
+ *   by their refills: a prepaid wallet is refilled as it is drawn down. Only
+ *   a counted balance above everything documented (receipts missing) is left
+ *   as a counting adjustment at the first snapshot.
  *
  * Client+server safe. No server imports.
  */
@@ -136,11 +142,21 @@ export function walletMonths(input: WalletInput): WalletMonth[] {
   };
   const inEstimatedEra = (at: Date): boolean =>
     at >= input.yearStart && at < measuredFrom;
+  // Receipts per month before the first snapshot: the refill pattern that
+  // spreads usage the ledger did not log.
+  const estimatedReceipts = new Map<string, number>();
+  let estimatedReceiptsTotal = 0;
+  const receive = (at: Date, units: number): void => {
+    add(at, "receipts", units);
+    running += units;
+    const key = monthKey(at);
+    estimatedReceipts.set(key, (estimatedReceipts.get(key) ?? 0) + units);
+    estimatedReceiptsTotal += units;
+  };
   for (const bill of input.billedTopUps) {
     const units = toUnits(bill.usd);
     if (units !== null && inEstimatedEra(bill.at)) {
-      add(bill.at, "receipts", units);
-      running += units;
+      receive(bill.at, units);
     }
   }
   for (const line of input.bankTopUps) {
@@ -150,8 +166,7 @@ export function walletMonths(input: WalletInput): WalletMonth[] {
       inEstimatedEra(line.at) &&
       (!firstBill || line.at < firstBill)
     ) {
-      add(line.at, "receipts", units);
-      running += units;
+      receive(line.at, units);
     }
   }
   for (const usage of input.ledgerUsage) {
@@ -164,6 +179,16 @@ export function walletMonths(input: WalletInput): WalletMonth[] {
 
   // Measured era: the counted balance, hour to hour.
   if (firstSnapshot) {
+    const unlogged = running - firstSnapshot.balance;
+    if (unlogged > 0 && estimatedReceiptsTotal > 0) {
+      for (const [key, units] of estimatedReceipts) {
+        const month = months.get(key);
+        if (month) {
+          month.issues -= (unlogged * units) / estimatedReceiptsTotal;
+        }
+      }
+      running = firstSnapshot.balance;
+    }
     add(firstSnapshot.at, "adjustments", firstSnapshot.balance - running);
     for (let i = 1; i < snapshots.length; i++) {
       const previous = snapshots[i - 1];

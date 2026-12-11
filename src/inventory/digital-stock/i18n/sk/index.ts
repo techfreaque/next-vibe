@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Táto firma nemá účty u poskytovateľov. Zobrazia sa, keď jej vo Financiách priradíte poskytovateľa.",
     movementsSection: "Pohyby po mesiacoch",
     movementsHint:
-      "Namerané mesiace sčítavajú hodinové odčítania a končia na spočítanom zostatku. Odhadované mesiace vychádzajú z faktúr za dobitie, bankových riadkov a nášho záznamu spotreby; jeden inventúrny rozdiel ich zladí s prvým odčítaním.",
+      "Namerané mesiace sčítavajú hodinové odčítania a končia na spočítanom zostatku. Odhadované mesiace berú dobitia z faktúr a bankových riadkov. Prvé odčítanie je inventúra: spotrebu, ktorú náš záznam nezachytil, rozdelíme na tieto mesiace podľa dobití.",
     allProviders: "Všetci poskytovatelia",
     productsSection: "Digitálne produkty",
-    productsHint: "Digitálne položky v katalógu. Plány a balíky kreditov sa tam zapisujú z cenníka. Predané kusy počítajú zaplatené riadky faktúr v danom roku.",
+    productsHint:
+      "Digitálne položky v katalógu. Plány a balíky kreditov sa tam zapisujú z cenníka. Predané kusy počítajú zaplatené riadky faktúr v danom roku.",
     productsEmpty: "V katalógu tejto firmy nie sú digitálne produkty.",
     tieHint:
       "Kredit u poskytovateľov má hodnotu {{value}}. Účet nákladov budúcich období ukazuje {{ledger}}: {{gap}} kreditu je stále zaúčtovaných ako náklad.",

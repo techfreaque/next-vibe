@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Perusahaan ini belum punya akun penyedia. Akun muncul setelah penyedia dihubungkan di Keuangan.",
     movementsSection: "Pergerakan per bulan",
     movementsHint:
-      "Bulan terukur menjumlahkan pembacaan per jam dan berakhir pada saldo yang dihitung. Bulan perkiraan berasal dari tagihan isi ulang, baris bank, dan log pemakaian kami; satu penyesuaian stok opname mencocokkannya dengan pembacaan pertama.",
+      "Bulan terukur menjumlahkan pembacaan per jam dan berakhir pada saldo yang dihitung. Bulan perkiraan mengambil isi ulang dari tagihan dan baris bank. Pembacaan pertama adalah stok opname: pemakaian yang tidak tercatat di log kami dibagi ke bulan-bulan itu sesuai isi ulangnya.",
     allProviders: "Semua penyedia",
     productsSection: "Produk digital",
-    productsHint: "Item digital di katalog. Paket langganan dan paket kredit ditulis otomatis dari konfigurasi harga. Unit terjual menghitung baris faktur yang lunas dalam tahun itu.",
+    productsHint:
+      "Item digital di katalog. Paket langganan dan paket kredit ditulis otomatis dari konfigurasi harga. Unit terjual menghitung baris faktur yang lunas dalam tahun itu.",
     productsEmpty: "Tidak ada produk digital di katalog perusahaan ini.",
     tieHint:
       "Saldo di penyedia bernilai {{value}}. Akun biaya dibayar di muka di buku besar mencatat {{ledger}}: {{gap}} saldo masih tercatat sebagai beban.",

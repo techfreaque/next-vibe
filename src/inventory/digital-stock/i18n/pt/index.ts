@@ -21,10 +21,11 @@ export const translations: typeof enTranslations = {
       "Esta empresa não tem contas em provedores. Elas aparecem quando você vincula um provedor em Finanças.",
     movementsSection: "Movimentações por mês",
     movementsHint:
-      "Os meses medidos somam as leituras de hora em hora e fecham no saldo contado. Os meses estimados vêm das faturas de recarga, das linhas do banco e do nosso registro de uso; um ajuste de inventário os amarra à primeira leitura.",
+      "Os meses medidos somam as leituras de hora em hora e fecham no saldo contado. Os meses estimados tiram as recargas das faturas e das linhas do banco. A primeira leitura funciona como inventário: o uso que nosso registro não pegou é distribuído entre esses meses conforme as recargas.",
     allProviders: "Todos os provedores",
     productsSection: "Produtos digitais",
-    productsHint: "Os itens digitais do catálogo. Planos e pacotes de créditos vêm da tabela de preços. Unidades vendidas contam as linhas de faturas pagas no ano.",
+    productsHint:
+      "Os itens digitais do catálogo. Planos e pacotes de créditos vêm da tabela de preços. Unidades vendidas contam as linhas de faturas pagas no ano.",
     productsEmpty: "Nenhum produto digital no catálogo desta empresa.",
     tieHint:
       "O crédito nos provedores vale {{value}}. A conta de despesas antecipadas mostra {{ledger}}: {{gap}} de crédito ainda está lançado como despesa.",
