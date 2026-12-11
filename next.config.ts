@@ -41,11 +41,13 @@ const nextConfig: NextConfig = {
     staticGenerationMaxConcurrency: 2,
     // Release each compiler's heap before starting the next compiler.
     webpackBuildWorker: true,
-    // `next start` loads every page and route entry before it listens. On Bun
-    // that is ~650 MB more than a 1 GiB self-hosted pod can hold next to the
-    // proxy, so the pod (VIBE_POD, read when the config loads at start) loads
-    // each entry on its first request instead. Servers keep the warm start.
-    preloadEntriesOnStart: process.env["VIBE_POD"] !== "true",
+    // Off: every entry loads on its first request. Preloading all 1209 page
+    // and route entries (155 MB of entry JS) cost 11-20 s of main-thread CPU
+    // and ~650 MB on every boot (prod 12-11: 19.5 s on S1, 14.9 s on S2) and
+    // saved ~0.5 s summed over the first hits of 32 distinct routes (r1211l
+    // image, measured locally). The heavy user routes are loaded by the start
+    // warm-up (platforms/web/start/renderer-warmup.ts) before the proxy opens.
+    preloadEntriesOnStart: false,
     // Bodies above this are truncated by the proxy. Clients and next-handler
     // check against the same constant (src/vibe/core/route/body-limit.ts).
     proxyClientMaxBodySize: MAX_REQUEST_BODY_BYTES,
