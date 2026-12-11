@@ -1,0 +1,300 @@
+import "server-only";
+
+import { and, eq, inArray } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { companies } from "@/companies/db";
+import { CompanyMemberRole } from "@/companies/enum";
+import { CompanyAuthRepository } from "@/companies/repository";
+
+import { type AuditControlFindingRow, auditControlFindings } from "../db";
+import {
+  type AuditFindingCandidate,
+  daysBetween,
+  detectMarginAndRatioAnomalies,
+  detectSuspiciousSupplierPayments,
+  detectSupplierIbanChanges,
+  detectUnrecordedLiabilities,
+  detectUnusualJournalEntries,
+  sortCandidates,
+} from "../detectors";
+import { AUDIT_CONTROL_RULES, type AuditControlRule } from "../enum";
+import {
+  loadBankLineFacts,
+  loadBillFacts,
+  loadJournalFacts,
+  loadRatioFacts,
+} from "../facts";
+import { scopedTranslation } from "../i18n";
+import { resolveAuditProfileState } from "../profile";
+import { toFindingDto } from "../shared";
+import type {
+  AuditControlsScanRequest,
+  AuditControlsScanResponse,
+} from "./definition";
+
+/** Longest period a single scan may cover (about ten years). */
+export const AUDIT_SCAN_MAX_DAYS = 3660;
+
+const INSERT_CHUNK_SIZE = 200;
+
+const RATIO_RULES: readonly AuditControlRule[] = [
+  "MARGIN_DETERIORATION",
+  "FINANCIAL_WEAKNESS",
+  "RATIO_ANOMALY",
+];
+
+const SEVERITY_RANK: Record<AuditFindingCandidate["severity"], number> = {
+  HIGH: 0,
+  MEDIUM: 1,
+  LOW: 2,
+};
+
+function isRealIsoDay(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+export class AuditControlsScanRepository {
+  static async scan(
+    data: AuditControlsScanRequest,
+    userId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<AuditControlsScanResponse>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    try {
+      if (
+        !isRealIsoDay(data.periodFrom) ||
+        !isRealIsoDay(data.periodTo) ||
+        data.periodTo < data.periodFrom
+      ) {
+        return fail({
+          message: t("errors.invalidPeriod"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (daysBetween(data.periodFrom, data.periodTo) > AUDIT_SCAN_MAX_DAYS) {
+        return fail({
+          message: t("errors.periodTooLong"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
+      const auth = await CompanyAuthRepository.requireMember(
+        userId,
+        data.companyId,
+        CompanyMemberRole.ACCOUNTANT,
+        logger,
+        locale,
+      );
+      if (!auth.success) {
+        return auth;
+      }
+
+      const [company] = await db
+        .select({
+          id: companies.id,
+          country: companies.country,
+          currency: companies.currency,
+        })
+        .from(companies)
+        .where(
+          and(eq(companies.id, data.companyId), eq(companies.isActive, true)),
+        );
+      if (!company) {
+        return fail({
+          message: t("errors.forbidden.description"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
+      const profileState = resolveAuditProfileState(
+        company.country,
+        company.currency,
+      );
+      if (!profileState.configured) {
+        return fail({
+          message:
+            profileState.reason === "country"
+              ? t("errors.notConfiguredCountry")
+              : t("errors.notConfiguredCurrency"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      const { profile } = profileState;
+
+      const context = {
+        companyId: data.companyId,
+        periodFrom: data.periodFrom,
+        periodTo: data.periodTo,
+        profile,
+        currency: profile.currency,
+      };
+
+      const journal = await loadJournalFacts(
+        data.companyId,
+        profile.currency,
+        data.periodFrom,
+        data.periodTo,
+      );
+      const bills = await loadBillFacts(data.companyId, data.periodTo);
+      const bankLines = await loadBankLineFacts(
+        data.companyId,
+        data.periodTo,
+        profile.cutoff.lookaheadDays,
+      );
+      const ratios = await loadRatioFacts(
+        company,
+        data.periodFrom,
+        data.periodTo,
+      );
+
+      const found: AuditFindingCandidate[] = [
+        ...detectUnusualJournalEntries({
+          ...context,
+          entries: journal.entries,
+          history: journal.history,
+        }),
+        ...detectSupplierIbanChanges({ ...context, bills }),
+        ...detectSuspiciousSupplierPayments({
+          ...context,
+          bills,
+          approvalThreshold: data.approvalThreshold,
+        }),
+        ...detectUnrecordedLiabilities({ ...context, bills, bankLines }),
+        ...(ratios.status === "ok"
+          ? detectMarginAndRatioAnomalies({
+              ...context,
+              currency: ratios.currency,
+              current: ratios.current,
+              prior: ratios.prior,
+              accountDeltas: ratios.accountDeltas,
+            })
+          : []),
+      ];
+
+      const byFingerprint = new Map<string, AuditFindingCandidate>();
+      for (const item of sortCandidates(found)) {
+        if (!byFingerprint.has(item.fingerprint)) {
+          byFingerprint.set(item.fingerprint, item);
+        }
+      }
+      const candidates = [...byFingerprint.values()];
+
+      // One atomic batch: a conflict on (companyId, fingerprint) means the
+      // finding already exists, so it is left untouched, reviewer status
+      // included. Nothing in here can fail after a write.
+      const insertedFingerprints = new Set<string>();
+      await db.transaction(async (tx) => {
+        for (const part of chunk(candidates, INSERT_CHUNK_SIZE)) {
+          const inserted = await tx
+            .insert(auditControlFindings)
+            .values(
+              part.map((item) => ({
+                companyId: data.companyId,
+                ruleCode: item.ruleCode,
+                severity: item.severity,
+                fingerprint: item.fingerprint,
+                periodFrom: item.periodFrom,
+                periodTo: item.periodTo,
+                entityType: item.entityType,
+                entityId: item.entityId,
+                title: item.title,
+                summary: item.summary,
+                evidence: item.evidence,
+              })),
+            )
+            .onConflictDoNothing({
+              target: [
+                auditControlFindings.companyId,
+                auditControlFindings.fingerprint,
+              ],
+            })
+            .returning({ fingerprint: auditControlFindings.fingerprint });
+          for (const row of inserted) {
+            insertedFingerprints.add(row.fingerprint);
+          }
+        }
+      });
+
+      const rowsByFingerprint = new Map<string, AuditControlFindingRow>();
+      for (const part of chunk(
+        candidates.map((item) => item.fingerprint),
+        INSERT_CHUNK_SIZE,
+      )) {
+        const rows = await db
+          .select()
+          .from(auditControlFindings)
+          .where(
+            and(
+              eq(auditControlFindings.companyId, data.companyId),
+              inArray(auditControlFindings.fingerprint, part),
+            ),
+          );
+        for (const row of rows) {
+          rowsByFingerprint.set(row.fingerprint, row);
+        }
+      }
+
+      const findings = candidates
+        .toSorted(
+          (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity],
+        )
+        .flatMap((item) => {
+          const row = rowsByFingerprint.get(item.fingerprint);
+          return row ? [toFindingDto(row, t, locale)] : [];
+        });
+
+      const skippedRules: AuditControlRule[] =
+        ratios.status === "ok" ? [] : [...RATIO_RULES];
+      logger.info("Audit control scan finished", {
+        companyId: data.companyId,
+        periodFrom: data.periodFrom,
+        periodTo: data.periodTo,
+        newFindings: insertedFingerprints.size,
+        candidates: candidates.length,
+        userId,
+      });
+
+      return success({
+        scopeCompanyId: data.companyId,
+        profileId: profile.id,
+        currency: profile.currency,
+        scannedRules: AUDIT_CONTROL_RULES.filter(
+          (rule) => !skippedRules.includes(rule),
+        ),
+        skippedRules,
+        newFindings: insertedFingerprints.size,
+        existingFindings: candidates.length - insertedFingerprints.size,
+        findings,
+      });
+    } catch (error) {
+      logger.error("Error scanning audit controls", parseError(error));
+      return fail({
+        message: t("errors.server.description"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+}

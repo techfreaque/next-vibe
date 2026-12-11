@@ -1,0 +1,275 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    accounting: "contabilidad",
+    anomalyDetection: "detección de anomalías",
+    audit: "control",
+  },
+  rules: {
+    UNUSUAL_JOURNAL_ENTRY: "Asiento inusual",
+    SUPPLIER_IBAN_CHANGE: "Cambio de cuenta bancaria del proveedor",
+    SUSPICIOUS_SUPPLIER_PAYMENT: "Pago sospechoso a proveedor",
+    UNRECORDED_LIABILITY: "Posible deuda sin registrar",
+    MARGIN_DETERIORATION: "Caída del margen",
+    FINANCIAL_WEAKNESS: "Debilidad financiera",
+    RATIO_ANOMALY: "Salto de un ratio",
+  },
+  severity: {
+    HIGH: "Alta",
+    MEDIUM: "Media",
+    LOW: "Baja",
+  },
+  status: {
+    OPEN: "Abierto",
+    INVESTIGATING: "En revisión",
+    RESOLVED_VALID: "Revisado, todo correcto",
+    CONFIRMED_ISSUE: "Problema confirmado",
+  },
+  subKind: {
+    WEEKEND_POSTING: "Contabilizado en fin de semana",
+    ROUND_AMOUNT: "Importe redondo elevado",
+    STATISTICAL_OUTLIER: "Muy por encima del importe habitual",
+    UNUSUAL_ACCOUNT_SIDE: "Lado debe o haber inusual",
+    IBAN_CHANGED: "Cuenta bancaria nueva",
+    SPLIT_BELOW_THRESHOLD: "Fraccionado bajo el límite de aprobación",
+    RAPID_DUPLICATE_AMOUNT: "Mismo importe dos veces",
+    POST_CUTOFF_BILL: "Factura registrada tras el cierre",
+    POST_CUTOFF_BANK_OUTFLOW: "Pago tras el cierre",
+    GROSS_MARGIN_DROP: "Margen bruto a la baja",
+    OPERATING_MARGIN_DROP: "Margen operativo a la baja",
+    NET_MARGIN_DROP: "Margen neto a la baja",
+    LOW_QUICK_RATIO_L2: "Prueba ácida por debajo de 1",
+    NEGATIVE_EQUITY: "Patrimonio neto negativo",
+    HIGH_DEBT_RATIO: "Endeudamiento alto",
+    PERIOD_RATIO_SPIKE: "Cambio brusco de un ratio",
+  },
+  metric: {
+    GROSS_MARGIN: "Margen bruto",
+    OPERATING_MARGIN: "Margen operativo",
+    NET_MARGIN: "Margen neto",
+    QUICK_RATIO_L2: "Prueba ácida (L2)",
+    TOTAL_EQUITY: "Patrimonio neto",
+    DEBT_RATIO: "Ratio de endeudamiento",
+    CASH_RATIO: "Ratio de tesorería",
+    CURRENT_RATIO: "Ratio de liquidez",
+    EQUITY_RATIO: "Ratio de autonomía",
+    ASSET_TURNOVER: "Rotación del activo",
+  },
+  weekday: {
+    SUNDAY: "Domingo",
+    MONDAY: "Lunes",
+    TUESDAY: "Martes",
+    WEDNESDAY: "Miércoles",
+    THURSDAY: "Jueves",
+    FRIDAY: "Viernes",
+    SATURDAY: "Sábado",
+  },
+  side: {
+    DEBIT: "Debe",
+    CREDIT: "Haber",
+  },
+  findings: {
+    UNUSUAL_JOURNAL_ENTRY: {
+      title: "Asiento inusual",
+      summary:
+        "El asiento {{entryNumber}} del {{entryDate}} por {{amount}} activa {{kindCount}} control(es).",
+    },
+    SUPPLIER_IBAN_CHANGE: {
+      title: "El proveedor cambió de cuenta bancaria",
+      summary:
+        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}; las facturas anteriores, {{previousIban}}. Confirme el cambio por teléfono con el proveedor antes de pagar.",
+    },
+    SUSPICIOUS_SUPPLIER_PAYMENT: {
+      title: "Pago sospechoso a proveedor",
+      summarySplit:
+        "{{billCount}} facturas de {{supplierName}} en {{windowDays}} días suman {{combinedAmount}}; cada una queda por debajo del límite de aprobación de {{threshold}}.",
+      summaryDuplicate:
+        "{{supplierName}} facturó {{amount}} dos veces en {{windowDays}} días ({{billNumber}}).",
+    },
+    UNRECORDED_LIABILITY: {
+      title: "Posible deuda sin registrar",
+      summaryBill:
+        "La factura {{billNumber}} de {{supplierName}} tiene fecha {{issueDate}} pero se registró el {{recordedDate}}, después del cierre del periodo el {{periodTo}}.",
+      summaryBank:
+        "El pago de {{amount}} a {{counterparty}} del {{recordedDate}} puede corresponder al periodo cerrado el {{periodTo}} y no tiene factura ni periodificación.",
+    },
+    MARGIN_DETERIORATION: {
+      title: "El margen ha caído",
+      summary:
+        "{{metric}} bajó de {{prior}} a {{current}} ({{deltaBps}} puntos básicos).",
+    },
+    FINANCIAL_WEAKNESS: {
+      title: "Debilidad financiera",
+      summaryQuickRatio:
+        "La prueba ácida es {{current}}, por debajo de {{threshold}}: el activo a corto plazo no cubre las deudas a corto plazo.",
+      summaryNegativeEquity:
+        "El patrimonio neto es negativo ({{current}}): las deudas superan al activo.",
+      summaryDebtRatio:
+        "El ratio de endeudamiento es {{current}}, por encima de {{threshold}}.",
+    },
+    RATIO_ANOMALY: {
+      title: "Cambio brusco de un ratio",
+      summary:
+        "{{metric}} pasó de {{prior}} a {{current}} ({{deltaPercent}}) frente al periodo anterior.",
+    },
+  },
+  evidence: {
+    account: "Cuenta",
+    amount: "Importe",
+    billNumber: "Factura",
+    billNumbers: "Facturas",
+    changeBps: "Cambio (puntos básicos)",
+    changePercent: "Cambio",
+    combinedAmount: "Importe conjunto",
+    counterparty: "Contraparte",
+    current: "Actual",
+    dayOfWeek: "Día",
+    entryDate: "Fecha del asiento",
+    entryNumber: "Asiento",
+    historicalCount: "Asientos anteriores",
+    issueDate: "Fecha de factura",
+    mean: "Media",
+    median: "Mediana",
+    metric: "Indicador",
+    newIban: "Cuenta bancaria nueva",
+    previousBill: "Factura anterior",
+    previousIban: "Cuenta bancaria anterior",
+    prior: "Anterior",
+    recordedDate: "Registrada el",
+    side: "Lado",
+    stddev: "Desviación típica",
+    supplier: "Proveedor",
+    supplierTaxId: "NIF del proveedor",
+    threshold: "Límite",
+    windowDays: "Ventana (días)",
+    zScore: "Puntuación Z",
+  },
+  fields: {
+    approvalThreshold: "Límite de aprobación",
+    companyId: "Empresa",
+    currency: "Moneda",
+    existingFindings: "Ya conocidos",
+    finding: "Hallazgo",
+    findingId: "Hallazgo",
+    findings: "Hallazgos",
+    newFindings: "Hallazgos nuevos",
+    periodFrom: "Desde",
+    periodTo: "Hasta",
+    previousStatus: "Estado anterior",
+    profileConfigured: "Perfil de país configurado",
+    profileId: "Perfil de país",
+    resolutionNote: "Nota",
+    ruleCode: "Control",
+    scannedRules: "Controles ejecutados",
+    severity: "Gravedad",
+    skippedRules: "Controles omitidos",
+    status: "Estado",
+    summary: "Resumen",
+    targetStatus: "Nuevo estado",
+    total: "Total",
+  },
+  placeholders: {
+    approvalThreshold: "5000",
+    periodFrom: "2026-01-01",
+    periodTo: "2026-12-31",
+    resolutionNote: "Qué revisó y qué encontró",
+  },
+  list: {
+    title: "Controles contables",
+    titleShort: "Controles",
+    description:
+      "Revisa la contabilidad en busca de asientos en fin de semana, cuentas de proveedores cambiadas, facturas fraccionadas, deudas registradas tarde y márgenes a la baja. Cada hallazgo enlaza a sus pruebas.",
+    success: "Hallazgos cargados",
+    pickCompany: "Elija una empresa para ver sus hallazgos.",
+    scanAction: "Ejecutar control",
+    reviewAction: "Revisar",
+    back: "Volver",
+    allRules: "Todos los controles",
+    allSeverities: "Todas las gravedades",
+    allStatuses: "Todos los estados",
+    openHigh: "Abiertos, altos",
+    openMedium: "Abiertos, medios",
+    openLow: "Abiertos, bajos",
+    investigating: "En revisión",
+    resolvedValid: "Revisados, todo correcto",
+    confirmedIssues: "Problemas confirmados",
+    empty: "Sin hallazgos. Ejecute un control para un periodo.",
+    truncatedNotice: "Se muestran {{shown}} de {{total}} hallazgos. Afine los filtros para ver el resto.",
+    draftTitle: "Límites en borrador",
+    draftNotice:
+      "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
+    notConfiguredTitle: "Sin configurar",
+    notConfiguredCountry:
+      "Los controles aún no están configurados para el país de esta empresa.",
+    notConfiguredCurrency:
+      "Los controles aún no están configurados para la moneda de esta empresa.",
+    periodLabel: "Periodo",
+    detectedLabel: "Detectado el",
+    reviewedAtLabel: "Revisado el",
+    resolutionNoteLabel: "Nota de revisión",
+    affectedAccountsTitle: "Cuentas detrás del cambio",
+    deltaLabel: "Cambio",
+  },
+  scan: {
+    title: "Ejecutar control",
+    titleShort: "Control",
+    description:
+      "Ejecuta todos los controles de un periodo. Un hallazgo ya revisado nunca se reabre ni se duplica.",
+    success: "Control terminado",
+  },
+  resolve: {
+    title: "Revisar hallazgo",
+    titleShort: "Revisar hallazgo",
+    description:
+      "Fije el resultado de un hallazgo con una nota. Cada cambio guarda quién lo hizo y cuándo.",
+    success: "Hallazgo actualizado",
+  },
+  errors: {
+    validation: {
+      title: "Datos no válidos",
+      description: "Revise los campos e inténtelo de nuevo.",
+    },
+    unauthorized: {
+      title: "Sesión no iniciada",
+      description: "Inicie sesión para ver los controles.",
+    },
+    forbidden: {
+      title: "Acceso denegado",
+      description: "No tiene permiso para los controles de esta empresa.",
+    },
+    notFound: {
+      title: "No encontrado",
+      description: "No se encontró el hallazgo.",
+    },
+    conflict: {
+      title: "Conflicto",
+      description: "El hallazgo cambió mientras tanto. Recargue e inténtelo de nuevo.",
+    },
+    network: {
+      title: "Error de red",
+      description: "No se puede conectar con el servidor. Inténtelo de nuevo.",
+    },
+    server: {
+      title: "Error del servidor",
+      description: "Los controles fallaron de forma inesperada.",
+    },
+    unknown: {
+      title: "Error inesperado",
+      description: "Se produjo un error inesperado.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Guarde o descarte los cambios antes de salir.",
+    },
+    findingNotFound: "No se encontró este hallazgo para esta empresa.",
+    invalidPeriod: "La fecha de inicio debe ser igual o anterior a la fecha de fin.",
+    periodTooLong: "Un control abarca como máximo 10 años.",
+    noChange: "El hallazgo ya tiene este estado.",
+    noteRequired: "Anote qué revisó.",
+    notConfiguredCountry:
+      "Los controles aún no están configurados para el país de esta empresa.",
+    notConfiguredCurrency:
+      "Los controles aún no están configurados para la moneda de esta empresa.",
+  },
+};
