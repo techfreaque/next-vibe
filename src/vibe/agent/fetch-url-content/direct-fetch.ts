@@ -67,6 +67,11 @@ export interface DirectLaneEvidence {
   bodyBytes?: number;
   contentType?: string;
   refusal?: string;
+  /**
+   * Why our own fetch threw: error name and system code only (prod
+   * 93094846, 12-11 17:55: "transport-error" after 14 ms said nothing).
+   */
+  transportError?: { name: string; code: string | null };
 }
 
 export type DirectLaneResult =
@@ -346,10 +351,25 @@ export async function fetchDirect(
       evidence,
     };
   } catch (error) {
-    return finish(
-      error instanceof Error && (isAbort(error) || signal.aborted)
-        ? "deadline"
-        : "transport-error",
-    );
+    if (error instanceof Error && (isAbort(error) || signal.aborted)) {
+      return finish("deadline");
+    }
+    evidence.transportError =
+      error instanceof Error
+        ? describeTransportError(error)
+        : { name: typeof error, code: null };
+    return finish("transport-error");
   }
+}
+
+/** Name and system code of a thrown fetch error, never its message. */
+export function describeTransportError(error: Error): {
+  name: string;
+  code: string | null;
+} {
+  const own = Reflect.get(error, "code");
+  const causeCode =
+    error.cause instanceof Error ? Reflect.get(error.cause, "code") : undefined;
+  const code = typeof own === "string" ? own : causeCode;
+  return { name: error.name, code: typeof code === "string" ? code : null };
 }

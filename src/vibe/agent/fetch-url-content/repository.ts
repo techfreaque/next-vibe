@@ -2085,11 +2085,37 @@ export class FetchUrlContentRepository {
         firstAttempt.solutionVerified === true
           ? firstStatus
           : undefined;
+      // The site's own answer when the last lane to end failed at the
+      // supplier: a status another lane verified (prod 1b013be3 12-11 17:48:
+      // request lane verified 422, browser lane timed out, the caller was
+      // told the service failed), else the status our direct fetch received
+      // (prod 832da6df 17:32: both scraper lanes failed, the site answered
+      // our own fetch 429).
+      // A failure of our scraper key or quota (supplier 4xx) still takes
+      // precedence, as for priorVerifiedStatus.
+      const supplierKeyOrQuotaFailure =
+        result.upstreamStatus !== undefined &&
+        result.upstreamStatus >= 400 &&
+        result.upstreamStatus < 500;
+      const otherLaneSiteStatus =
+        result.failureStage === "target-status" || supplierKeyOrQuotaFailure
+          ? undefined
+          : (phases.find(
+              (phase) =>
+                !phase.ok &&
+                phase.failureStage === "target-status" &&
+                phase.solutionVerified === true &&
+                phase.targetStatusCode !== undefined &&
+                phase.targetStatusCode !== 407,
+            )?.targetStatusCode ??
+            (result.directLane?.outcome === "http-status"
+              ? result.directLane.status
+              : undefined));
       const targetStatusCode =
         (targetNoContent || result.failureStage === "target-status") &&
         result.solutionVerified === true
           ? result.targetStatusCode
-          : priorVerifiedStatus;
+          : (priorVerifiedStatus ?? otherLaneSiteStatus);
       const networkFailure =
         result.failureStage === "target-network"
           ? result.targetNetworkFailure

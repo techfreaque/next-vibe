@@ -1957,6 +1957,67 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
+  it("answers with the site's status when only our direct fetch reached the site", async () => {
+    // Prod 832da6df 12-11 17:32: both scraper lanes failed at the supplier,
+    // the site answered our own fetch 429; the caller was told the service
+    // failed. The supplier failure keeps its error row.
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const origin = `https://limited-${crypto.randomUUID()}.test`;
+    const url = `${origin}/article`;
+    const fixture: typeof fetch = Object.assign(
+      async (...[input]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        const target = String(input);
+        if (target.startsWith("https://publisher.scrappey.com/")) {
+          return Response.json(
+            { data: "error", error: "CODE-0002", solution: { verified: false } },
+            { status: 500 },
+          );
+        }
+        return new Response("Too many requests", { status: 429 });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((target) =>
+      fetchUrl(target, fixture),
+    );
+    const list = spyOn(getStorageAdapter(), "listFilesByThread").mockResolvedValue([]);
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        url,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: true,
+        data: {
+          statusCode: 429,
+          message: t("get.errors.target.httpStatus", { status: "429" }),
+        },
+      });
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          directLane: expect.objectContaining({ outcome: "http-status", status: 429 }),
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+      list.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("skips the direct lane when a scraper lane verified the site's status", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";

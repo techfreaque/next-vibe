@@ -147,3 +147,22 @@ describe("fetchDirect SSRF guard", () => {
     });
   });
 });
+
+it("names a thrown transport error by name and system code only", async () => {
+  const { describeTransportError } = await loadDirect();
+  const refused = Object.assign(new Error("connect ECONNREFUSED 203.0.113.5:443"), {
+    code: "ECONNREFUSED",
+  });
+  expect(describeTransportError(refused)).toEqual({
+    name: "Error",
+    code: "ECONNREFUSED",
+  });
+  const wrapped = new TypeError("fetch failed", {
+    cause: Object.assign(new Error("dns"), { code: "ENOTFOUND" }),
+  });
+  expect(describeTransportError(wrapped)).toEqual({
+    name: "TypeError",
+    code: "ENOTFOUND",
+  });
+  expect(JSON.stringify(describeTransportError(refused))).not.toContain("203.0.113.5");
+});
