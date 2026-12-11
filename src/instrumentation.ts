@@ -257,27 +257,44 @@ export async function register(): Promise<void> {
     // Renderer event-loop stalls: the proxy's lag watchdog sees only its own
     // process. Once the renderer listens, a stall that held requests is an
     // error row naming the work in flight (./renderer-stalls.ts).
-    const [{ startRendererStallMonitor, RENDERER_STALL_ERROR_MS }, inFlight] =
-      await Promise.all([
-        import("@/vibe/platforms/web/renderer-stalls"),
-        import("@/vibe/platforms/web/in-flight-requests"),
-      ]);
+    const [
+      { startRendererStallMonitor, RENDERER_STALL_ERROR_MS },
+      inFlight,
+      { isRendererAdmitted },
+    ] = await Promise.all([
+      import("@/vibe/platforms/web/renderer-stalls"),
+      import("@/vibe/platforms/web/in-flight-requests"),
+      import("@/vibe/platforms/web/renderer-admission"),
+    ]);
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
       (stall) => {
+        if (draining || stall.stallMs < RENDERER_STALL_ERROR_MS) {
+          return;
+        }
         const listening = [...(globalThis.__vibeRendererListeners ?? [])].some(
           (server) => server.listening,
         );
-        if (!listening || draining || stall.stallMs < RENDERER_STALL_ERROR_MS) {
-          return;
-        }
-        logger.error("[Renderer] Event loop stalled while taking traffic", {
+        const details = {
           stallMs: stall.stallMs,
           stallStartedAt: new Date(stall.startedAt).toISOString(),
           stallEndedAt: new Date(stall.endedAt).toISOString(),
           inFlightAtRecovery: stall.inFlight,
           rendererUptimeMs: Math.round(process.uptime() * 1000),
-        });
+        };
+        // Only a stall after `vibe start` opened the public proxy held user
+        // requests. Before that (boot, warm-up) the node was not admitted.
+        if (listening && isRendererAdmitted()) {
+          logger.error(
+            "[Renderer] Event loop stalled while taking traffic",
+            details,
+          );
+          return;
+        }
+        logger.warn(
+          "[Renderer] Event loop stalled during boot, before the node took traffic",
+          details,
+        );
       },
     );
     void import("@/leads/geo/lookup")

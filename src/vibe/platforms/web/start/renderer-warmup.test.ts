@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
 
+import { RENDERER_WARMUP_HEADER } from "../renderer-warmup-token";
 import {
   mergeCookies,
   RENDERER_WARMUP_USER_AGENT,
@@ -13,13 +14,24 @@ it("keeps name=value pairs of Set-Cookie answers, later values win", () => {
 });
 
 it("requests every path in order as one guest and records failures", async () => {
-  const seen: { url: string; cookie: string | null; ua: string | null }[] = [];
+  const seen: {
+    url: string;
+    cookie: string | null;
+    ua: string | null;
+    token: string | null;
+  }[] = [];
   const steps = await warmRenderer({
     baseUrl: "http://127.0.0.1:1",
+    token: "t".repeat(48),
     paths: ["/page", "/api/route", "/broken"],
     fetchImpl: (url, init) => {
       const headers = new Headers(init.headers);
-      seen.push({ url, cookie: headers.get("cookie"), ua: headers.get("user-agent") });
+      seen.push({
+        url,
+        cookie: headers.get("cookie"),
+        ua: headers.get("user-agent"),
+        token: headers.get(RENDERER_WARMUP_HEADER),
+      });
       if (url.endsWith("/broken")) {
         return Promise.reject(new TypeError("connection refused"));
       }
@@ -39,6 +51,7 @@ it("requests every path in order as one guest and records failures", async () =>
   expect(seen[0]?.cookie).toBeNull();
   expect(seen[1]?.cookie).toBe("lead_id=l1");
   expect(seen.every((s) => s.ua === RENDERER_WARMUP_USER_AGENT)).toBe(true);
+  expect(seen.every((s) => s.token === "t".repeat(48))).toBe(true);
   expect(steps.map((s) => [s.path, s.status, s.error])).toEqual([
     ["/page", 200, undefined],
     ["/api/route", 405, undefined],

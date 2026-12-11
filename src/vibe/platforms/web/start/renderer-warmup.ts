@@ -1,3 +1,5 @@
+import { RENDERER_WARMUP_HEADER } from "../renderer-warmup-token";
+
 /**
  * Warm the Next.js renderer before this node binds its public proxy.
  *
@@ -8,22 +10,25 @@
  * endpoint registry compiling on its first call) while the node was the only
  * one serving, and the edge shed anonymous pages.
  *
- * The requests go straight to the renderer's loopback port as one guest
- * (the first page hands out the lead cookie, every later request sends it).
- * The user agent is a monitor/bot UA, so analytics leave that guest out.
- * GETs only: no request here writes anything but that guest's lead.
+ * The requests go straight to the renderer's loopback port with a monitor
+ * user agent; cookies the renderer sets are sent back on later requests.
+ * GETs only, and the bot UA gets no lead, so nothing here writes a row. Each
+ * request carries this boot's warm-up token (../renderer-warmup-token.ts):
+ * checks meant for outside probes skip it explicitly instead of logging our
+ * own GET on the POST-only chat stream route as a probe.
  */
 
 /** Pages and routes whose first request does the most one-time work. */
 export const RENDERER_WARMUP_PATHS = [
-  // Public page: lead + CSRF cookie, the story layout and its i18n.
+  // Public page: the story layout and its i18n.
   "/en-US/story",
   // The chat app shell a visitor lands on.
   "/en-US/threads/private/new",
   // Endpoint registry + definition graphs: the same lookups the first chat
   // message and the first tool call make.
   "/en-US/tools",
-  // The chat stream route module (GET answers 405, no side effects).
+  // The chat stream route module (GET answers 405 from the route layer, no
+  // side effects; the middleware lets the token-marked GET through).
   "/api/en-US/vibe/agent/ai-stream/stream",
 ] as const;
 
@@ -63,6 +68,8 @@ export function mergeCookies(
 
 export async function warmRenderer(options: {
   baseUrl: string;
+  /** This boot's warm-up token, sent in {@link RENDERER_WARMUP_HEADER}. */
+  token: string;
   paths?: readonly string[];
   fetchImpl?: FetchLike;
 }): Promise<RendererWarmupStep[]> {
@@ -83,6 +90,7 @@ export async function warmRenderer(options: {
         headers: {
           "user-agent": RENDERER_WARMUP_USER_AGENT,
           "x-forwarded-proto": "https",
+          [RENDERER_WARMUP_HEADER]: options.token,
           ...(cookie ? { cookie } : {}),
         },
         signal: AbortSignal.timeout(WARMUP_REQUEST_DEADLINE_MS),

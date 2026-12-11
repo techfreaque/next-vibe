@@ -100,7 +100,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "memoryUsedPct",
   "diskUsedPct",
   "uptimeHours",
-  // "[Renderer] Event loop stalled while taking traffic": per-stall values.
+  // "[Renderer] Event loop stalled ..." rows: per-stall values.
   "inFlightAtRecovery",
   "rendererUptimeMs",
   // Per-request usage figures ("[AI Stream] Upstream cost missing for cut-off

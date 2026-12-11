@@ -9,6 +9,7 @@
 
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { hostname, loadavg } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
@@ -97,6 +98,8 @@ import {
   writePidFile,
 } from "../pid";
 import type { WebProxyHandle } from "../proxy";
+import { markRendererAdmitted } from "../renderer-admission";
+import { RENDERER_WARMUP_TOKEN_ENV } from "../renderer-warmup-token";
 import type {
   ServerStartRequestOutput,
   ServerStartResponseOutput,
@@ -193,6 +196,11 @@ function signalChildProcesses(
 /** Restart backoff delays in ms (doubles each attempt, capped at 30s) */
 const NEXT_RESTART_DELAYS = [2000, 4000, 8000, 16000, 30000];
 const NEXT_STARTUP_GRACE_MS = 30_000;
+/**
+ * Marks the start warm-up's requests to the renderer (one per process, sent
+ * to the Next.js child in its env; ../renderer-warmup-token.ts).
+ */
+const rendererWarmupToken = randomBytes(24).toString("hex");
 const NEXT_RESTART_GRACE_MS = 60_000;
 
 /** Health snapshot file written every 60s so the supervisor can read pre-crash memory on OOM */
@@ -2412,6 +2420,9 @@ export class ServerStartRepository {
       let proxyStarted = false;
       let proxyOpening: Promise<void> | null = null;
       let rendererWatchdog: NextRendererWatchdog | undefined;
+      // Not admitted until the proxy opens (renderer stalls before that are
+      // boot stalls, ../renderer-admission.ts).
+      markRendererAdmitted(false);
       const openProxy = async (): Promise<void> => {
         rendererWatchdog?.markStarted();
         if (proxyStarted || ServerStartRepository.nextServerShuttingDown) {
@@ -2472,7 +2483,10 @@ export class ServerStartRepository {
             // after the renderer ran the requests whose first call does
             // one-time work (prod 12-11: first chat froze it 7.7-14 s).
             const steps = await trackStartupPhase("renderer-warmup", () =>
-              warmRenderer({ baseUrl: `http://127.0.0.1:${nextPort}` }),
+              warmRenderer({
+                baseUrl: `http://127.0.0.1:${nextPort}`,
+                token: rendererWarmupToken,
+              }),
             );
             const failed = steps.filter(
               (step) => step.status === null || step.status >= 500,
@@ -2507,6 +2521,7 @@ export class ServerStartRepository {
           });
           ServerStartRepository.wsServerHandle = wsHandle ?? null;
           proxyStarted = true;
+          markRendererAdmitted(true);
           onReady?.();
         });
         try {
@@ -2558,6 +2573,7 @@ export class ServerStartRepository {
               NODE_ENV: "production",
               NEXT_DIST_DIR: ".next-prod",
               PORT: String(nextPort),
+              [RENDERER_WARMUP_TOKEN_ENV]: rendererWarmupToken,
               // Explicit, so the Next.js process persists warn/error rows to
               // error_logs from its first request (it never loads
               // logger/env.ts itself, see logger/log-target.ts).

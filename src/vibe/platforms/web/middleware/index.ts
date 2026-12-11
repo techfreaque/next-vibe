@@ -96,6 +96,10 @@ import {
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
+import {
+  isRendererWarmupRequest,
+  RENDERER_WARMUP_HEADER,
+} from "../renderer-warmup-token";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
 import { isPublicDocumentPath } from "./public-document";
@@ -736,6 +740,15 @@ export async function middleware(
       // /api/en-GLOBAL, /graphql, /translate and GET /contact (POST-only)
       // and each new path landed in "API identity rejected in middleware".
       const routeMatch = matchRegisteredApiRoute(routeSegments, request.method);
+      // `vibe start`'s own warm-up loads the POST-only chat stream route with
+      // a GET before the node takes traffic. It carries this boot's token:
+      // the route layer answers it (405), no probe row is written.
+      if (
+        routeMatch.kind === "method-not-allowed" &&
+        isRendererWarmupRequest(request.headers.get(RENDERER_WARMUP_HEADER))
+      ) {
+        return NextResponseClass.next();
+      }
       if (
         routeMatch.kind !== "registered" &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
