@@ -301,6 +301,14 @@ const declaredCrawlerRules: readonly {
     pattern: /(?:^|[\s;(])(dotbot|exasearchbot)(?=\/|[\s;)]|$)/i,
   },
   {
+    // Crawlers whose product token has no bot/crawler/spider suffix or puts
+    // it after a space. Prod 2026-12-11: 335 of 428 crawler guest leads in
+    // 24 h were ibou-search, the rest Sogou, HubSpot, Snap and Andi.
+    botFamily: BotFamily.OTHER_BOT,
+    pattern:
+      /(?:^|[\s;(])(ibou-search|sogou web spider|hubspot crawler|snap url preview service|andi-user)(?=\/|[\s;)]|$)/i,
+  },
+  {
     botFamily: BotFamily.AUTOMATION,
     pattern: /(?:^|\s)(headlesschrome)(?=\/)/i,
   },

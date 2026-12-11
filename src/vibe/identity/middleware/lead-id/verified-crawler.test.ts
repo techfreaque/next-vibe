@@ -448,6 +448,13 @@ describe("lead-id middleware verified crawler bypass", () => {
       ["Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)", BotFamily.OTHER_BOT],
       ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)", BotFamily.PERPLEXITY],
       ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)", BotFamily.OPENAI],
+      // Prod 2026-12-11: still provisioned guest leads (no bot/crawler/spider
+      // product suffix).
+      ["Mozilla/5.0 (compatible; ibou-search/2.0; +https://ibou.com/crawlers.html)", BotFamily.OTHER_BOT],
+      ["Sogou web spider/4.0(+http://www.sogou.com/docs/help/webmasters.htm#07)", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; HubSpot Crawler; +https://www.hubspot.com) Chrome/131.0.0.0 Safari/537.36", BotFamily.OTHER_BOT],
+      ["Snap URL Preview Service; bot; snapchat; https://developers.snap.com/robots", BotFamily.OTHER_BOT],
+      ["Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Andi-User/1.0; +https://andiai.com/bot) Chrome/150 Safari/537.36", BotFamily.OTHER_BOT],
     ] as const;
     const paths = [
       "/en-US/threads/incognito/new",
