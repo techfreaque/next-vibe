@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { describeNonErrorRejection } from "./global-error-listeners";
+import {
+  describeNonErrorRejection,
+  isWebExtensionApiRejection,
+} from "./global-error-listeners";
 
 describe("describeNonErrorRejection", () => {
   it("extracts non-enumerable name, message, code and stack from DOMException-like objects", () => {
@@ -49,5 +52,36 @@ describe("describeNonErrorRejection", () => {
     expect(details.reasonType).toBe("object");
     expect(details.reasonClass).toBe("Object");
     expect(details.reasonKeys).toBeNull();
+  });
+});
+
+describe("isWebExtensionApiRejection", () => {
+  it("recognizes a stackless cross-realm runtime messaging error", () => {
+    // Prod 5dbe04e0: DuckDuckGo iOS, hidden tab.
+    const crossRealm: Record<string, string> = {};
+    Object.defineProperty(crossRealm, "message", {
+      value: "Invalid call to runtime.sendMessage(). Tab not found.",
+      enumerable: false,
+    });
+    Object.defineProperty(crossRealm, "name", {
+      value: "Error",
+      enumerable: false,
+    });
+    const details = describeNonErrorRejection(crossRealm);
+    expect(details.summary).toBe(
+      "Error: Invalid call to runtime.sendMessage(). Tab not found.",
+    );
+    expect(isWebExtensionApiRejection(details)).toBe(true);
+    expect(
+      isWebExtensionApiRejection({
+        ...details,
+        reasonStack: "Error: Invalid call\n    at https://unbottled.ai/_next/x.js:1:1",
+      }),
+    ).toBe(false);
+    expect(
+      isWebExtensionApiRejection(
+        describeNonErrorRejection({ message: "Failed to fetch" }),
+      ),
+    ).toBe(false);
   });
 });

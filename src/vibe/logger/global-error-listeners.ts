@@ -721,6 +721,24 @@ export function isIosBraveOpaqueScriptError(params: {
   // scripts/iframes and no executing DOM <script> are present, the muted event
   // is provably from Brave's host injection.
   return (
+    isHostInjectedOpaqueScriptError(params) &&
+    (params.opaqueDiag?.opaqueErrorHint === "ios-brave-webkit" ||
+      params.opaqueDiag?.opaqueErrorHint === "ios-opera-webkit")
+  );
+}
+
+/**
+ * A muted "Script error." on a page that provably runs no cross-origin
+ * script: no cross-origin <script> or iframe, none in resource timing, no
+ * executing DOM script, only our own bundle loaded. Same-origin scripts are
+ * never muted (HTML error sanitization), so the throwing script is one the
+ * browser or an extension injected outside the DOM (prod 9719fca2, 41 rows
+ * 11-30..12-11, latest VivoBrowser 31 on Android 16).
+ */
+export function isHostInjectedOpaqueScriptError(
+  params: Parameters<typeof isIosBraveOpaqueScriptError>[0],
+): boolean {
+  return (
     params.isTrusted &&
     !params.hasErrorObject &&
     params.message === "Script error." &&
@@ -729,8 +747,6 @@ export function isIosBraveOpaqueScriptError(params: {
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
     params.opaqueDiag !== null &&
-    (params.opaqueDiag.opaqueErrorHint === "ios-brave-webkit" ||
-      params.opaqueDiag.opaqueErrorHint === "ios-opera-webkit") &&
     params.opaqueDiag.crossOriginScripts === "" &&
     params.opaqueDiag.crossOriginScriptsWithoutCors === "" &&
     params.opaqueDiag.crossOriginIframes === "" &&
@@ -1766,21 +1782,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     attributed.errorSource === "opaque-cross-origin" && event.isTrusted
       ? executingScriptEvidence()
       : null;
-  if (
-    isIosBraveOpaqueScriptError({
-      isTrusted: event.isTrusted,
-      message,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-      hasErrorObject: Boolean(event.error),
-      errorSource: attributed.errorSource,
-      opaqueDiag,
-      opaqueScriptTiming,
-      scriptElementLoads: scriptElementLoads?.latest ?? [],
-      executingScript: opaqueExecutingScript,
-    })
-  ) {
+  const opaqueEvidence = {
+    isTrusted: event.isTrusted,
+    message,
+    filename: event.filename,
+    lineno: event.lineno,
+    colno: event.colno,
+    hasErrorObject: Boolean(event.error),
+    errorSource: attributed.errorSource,
+    opaqueDiag,
+    opaqueScriptTiming,
+    scriptElementLoads: scriptElementLoads?.latest ?? [],
+    executingScript: opaqueExecutingScript,
+  };
+  if (isIosBraveOpaqueScriptError(opaqueEvidence)) {
     logger.info(
       opaqueDiag?.opaqueErrorHint === "ios-opera-webkit"
         ? OperationalOutcome.IOS_OPERA_OPAQUE_SCRIPT_ERROR
@@ -1791,6 +1806,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         pageOccurrence: foreignPage?.pageOccurrence ?? null,
       },
     );
+    return;
+  }
+  if (isHostInjectedOpaqueScriptError(opaqueEvidence)) {
+    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+      source: "window.onerror",
+      extensionFailureKind: "host-injected-opaque-script",
+      opaqueErrorHint: opaqueDiag?.opaqueErrorHint ?? null,
+      pageOccurrence: foreignPage?.pageOccurrence ?? null,
+    });
     return;
   }
   const metadata = {
@@ -2536,6 +2560,14 @@ function handleUnhandledRejection(
     });
     return;
   }
+  if (isWebExtensionApiRejection(details)) {
+    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+      source: "unhandledrejection",
+      extensionFailureKind: "webextension-api-rejection",
+      reasonClass: details.reasonClass,
+    });
+    return;
+  }
   logger.error(`Unhandled promise rejection: ${details.summary}`, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -2545,6 +2577,28 @@ function handleUnhandledRejection(
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
   });
+}
+
+/**
+ * A rejection raised by the WebExtension messaging API of an extension or of
+ * the browser's own built-in protections (DuckDuckGo iOS, prod 5dbe04e0:
+ * "Invalid call to runtime.sendMessage(). Tab not found." while the tab was
+ * hidden). It reaches the page as a stackless Error from another realm (not
+ * `instanceof Error`); our code never calls the runtime messaging API.
+ */
+export function isWebExtensionApiRejection(
+  details: Pick<
+    NonErrorRejectionDetails,
+    "summary" | "reasonType" | "reasonStack"
+  >,
+): boolean {
+  return (
+    details.reasonType === "object" &&
+    details.reasonStack === null &&
+    /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
+      details.summary,
+    )
+  );
 }
 
 /** CSP reports keywords as well as URLs. Resolve URLs without logging data payloads. */
