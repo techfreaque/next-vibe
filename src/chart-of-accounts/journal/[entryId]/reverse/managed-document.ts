@@ -11,6 +11,17 @@ import { journalEntries, type JournalEntry } from "../../../db";
 import { JournalSourceType } from "../../../enum";
 import type { LedgerTransaction } from "../../../shared/ledger-write";
 
+const moduleOwnedSources = new Set<string>([
+  JournalSourceType.OPENING_BALANCE,
+  JournalSourceType.AP_CREDIT_NOTE,
+  JournalSourceType.AP_CREDIT_REFUND,
+  JournalSourceType.EXPENSE_REPORT,
+  JournalSourceType.EXPENSE_REIMBURSEMENT,
+  JournalSourceType.SALES_DELIVERY,
+  JournalSourceType.STOCK_MOVEMENT,
+  JournalSourceType.POS_CASH_DIFFERENCE,
+]);
+
 export async function hasManagedJournalDocument(
   tx: LedgerTransaction,
   entry: JournalEntry,
@@ -23,6 +34,14 @@ export async function hasManagedJournalDocument(
   }
   if (entry.sourceType === JournalSourceType.MANUAL) {
     return false;
+  }
+  // Entries whose subledger lives in another module (opening import, supplier
+  // credit notes and refunds, expense reports and reimbursements, stock and
+  // deliveries, POS cash counts). Reversing them here would leave that
+  // module's documents and quantities as if still booked: they are reversed
+  // through their own module, which keeps both sides in step.
+  if (moduleOwnedSources.has(entry.sourceType)) {
+    return true;
   }
 
   let sourceId = entry.sourceId;
