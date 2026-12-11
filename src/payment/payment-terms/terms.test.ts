@@ -249,6 +249,25 @@ describe("payment terms on documents", () => {
         user: admin,
       });
       expect(lateDiscount.success).toBe(false);
+      // End of month + 10 days falls due well after day 14: a 14-day
+      // discount window is valid there.
+      const eomDiscount = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: termCreate.POST,
+        data: {
+          companyId: fixture.companyId,
+          name: "EOM discount",
+          lines: [
+            line(100, 10, {
+              endOfMonth: true,
+              discountPercent: 2,
+              discountDays: 14,
+            }),
+          ],
+        },
+        user: admin,
+      });
+      expect(eomDiscount.success ? true : eomDiscount.message).toBe(true);
 
       const own = await sendTestRequest({
         toolExecutionContext: undefined,

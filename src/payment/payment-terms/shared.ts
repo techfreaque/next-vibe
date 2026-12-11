@@ -403,7 +403,12 @@ export function validateTermLines(
   }
   if (
     normalised.some(
-      (line) => line.discountDays !== null && line.discountDays > line.days,
+      // End-of-month terms fall due after the month end, so a discount
+      // window longer than the extra days ("EOM, 2% within 10 days") is valid.
+      (line) =>
+        !line.endOfMonth &&
+        line.discountDays !== null &&
+        line.discountDays > line.days,
     )
   ) {
     return fail({
