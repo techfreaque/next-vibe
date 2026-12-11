@@ -92,8 +92,9 @@ it("joins telemetry identity refusals to the cookie state at the Bun proxy", asy
       );
     }
 
+    // A registered non-telemetry route: unregistered paths answer 404 now.
     const other = new Request(
-      `http://127.0.0.1/api/${defaultLocale}/analytics/web-vitals/details`,
+      `http://127.0.0.1/api/${defaultLocale}/vibe/agent/ai-stream/stream`,
       { method: "POST", headers },
     );
     const response = await handleHttpProxy(other, context);
