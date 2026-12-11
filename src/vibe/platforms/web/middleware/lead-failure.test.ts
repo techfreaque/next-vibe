@@ -342,6 +342,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
         browserAutomation: "other-crawler",
         refusalDetail: {
           client: "bot",
+          userAgentProduct: "Googlebot",
           fetchDestination: "document",
           acceptsJson: false,
           acceptsHtml: true,
@@ -381,6 +382,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
         browserAutomation: null,
         refusalDetail: {
           client: "none",
+          userAgentProduct: "none",
           fetchDestination: "other",
           acceptsJson: true,
           acceptsHtml: false,
@@ -1008,6 +1010,7 @@ it("identifies a leadless attachment retrieval without logging its file or range
     path: `/api/${defaultLocale}/vibe/agent/chat/threads/files/:id/:id`,
     refusalDetail: {
       identityRequestContext: "thread-attachment",
+      userAgentProduct: "none",
       fetchDestination: "video",
       rangeHeaderPresent: true,
       downloadRequested: true,
@@ -1034,6 +1037,39 @@ it("identifies a leadless attachment retrieval without logging its file or range
   expect(logged).not.toContain("example-file");
   expect(logged).not.toContain("example-token");
   expect(logged).not.toContain("example-name");
+});
+
+it("counts a link-preview bot opening a private thread file link instead of warning", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  // Prod j0n461orP0hAqWSU: Meta's link-preview fetcher navigating a thread
+  // file link someone pasted elsewhere, no cookie at all.
+  const preview = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file.png`,
+  );
+  preview.headers.delete("cookie");
+  preview.headers.set("user-agent", "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)");
+  preview.headers.set("sec-fetch-mode", "navigate");
+  preview.headers.set("sec-fetch-dest", "document");
+  preview.headers.set("sec-fetch-site", "none");
+  preview.headers.set("x-forwarded-for", "192.0.2.61");
+  const refused = await middleware(preview, options);
+  expect(refused.status).toBe(401);
+  expect(refused.headers.get("cache-control")).toBe("private, no-store");
+  expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED)).toEqual([
+    [
+      OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
+      expect.objectContaining({ method: "GET", fetcher: "meta-crawler" }),
+    ],
+  ]);
+  expect(warn.mock.calls.filter(([message]) => message === "API identity rejected in middleware")).toEqual([]);
+  expect(JSON.stringify(info.mock.calls)).not.toContain("example-file");
 });
 
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
@@ -1745,21 +1781,21 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     return incoming;
   }
 
-  const cleared = await middleware(appRead("198.51.100.241", true), options);
+  const cleared = await middleware(appRead("203.0.113.141", true), options);
   expect(cleared.status).toBe(401);
   expect(cleared.headers.get("cache-control")).toBe("private, no-store");
   expect(errorResponseSchema.safeParse(await cleared.json()).success).toBe(true);
 
   // Without the page build header, or with other cookies still present, the
   // caller is not proven to be our page after a cookie wipe: keep the warning.
-  expect((await middleware(appRead("198.51.100.242", false), options)).status).toBe(401);
-  expect((await middleware(appRead("198.51.100.243", true, "theme=dark"), options)).status).toBe(401);
+  expect((await middleware(appRead("203.0.113.142", false), options)).status).toBe(401);
+  expect((await middleware(appRead("203.0.113.148", true, "theme=dark"), options)).status).toBe(401);
 
   // The same page's telemetry POST without any cookie (prod 2026-12-06 18:05,
   // CUkIka1o6I-MdYkE: Firefox web-vitals after the document set the cookie).
   const telemetry = new NextRequest(
     new URL(`/api/${defaultLocale}/analytics/web-vitals`, "https://example.test"),
-    { method: "POST", headers: appRead("198.51.100.244", true).headers },
+    { method: "POST", headers: appRead("203.0.113.144", true).headers },
   );
   expect((await middleware(telemetry, options)).status).toBe(401);
 
@@ -1776,8 +1812,19 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
       { method: "POST", headers },
     );
   }
-  expect((await middleware(beacon("198.51.100.245", true), options)).status).toBe(401);
-  expect((await middleware(beacon("198.51.100.246", false), options)).status).toBe(401);
+  expect((await middleware(beacon("203.0.113.145", true), options)).status).toBe(401);
+  expect((await middleware(beacon("203.0.113.146", false), options)).status).toBe(401);
+
+  // Firefox reports mode "same-origin" for the page's lead-tracking beacon
+  // (prod 2026-12-10 13:15, CUkIka1o6I-MdYkE): still our own page.
+  const sameOriginModeHeaders = appRead("203.0.113.147", true).headers;
+  sameOriginModeHeaders.set("sec-fetch-mode", "same-origin");
+  sameOriginModeHeaders.set(DOCUMENT_LEAD_HEADER, "cookie-set");
+  const sameOriginModeBeacon = new NextRequest(
+    new URL(`/api/${defaultLocale}/leads/tracking`, "https://example.test"),
+    { method: "POST", headers: sameOriginModeHeaders },
+  );
+  expect((await middleware(sameOriginModeBeacon, options)).status).toBe(401);
 
   expect(info.mock.calls.filter(([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED)).toEqual([
     [
@@ -1793,7 +1840,15 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
       expect.objectContaining({
         method: "POST",
         telemetryEndpoint: "analytics/web-vitals",
-        httpCaller: expect.objectContaining({ ip: "198.51.100.245" }),
+        httpCaller: expect.objectContaining({ ip: "203.0.113.145" }),
+      }),
+    ],
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        method: "POST",
+        telemetryEndpoint: "leads/tracking",
+        httpCaller: expect.objectContaining({ ip: "203.0.113.147" }),
       }),
     ],
   ]);
@@ -1801,19 +1856,19 @@ it("counts cookieless same-origin app reads after the browser cleared its cookie
     [
       "API identity rejected in middleware",
       expect.objectContaining({
-        httpCaller: expect.objectContaining({ ip: "198.51.100.242" }),
+        httpCaller: expect.objectContaining({ ip: "203.0.113.142" }),
       }),
     ],
     [
       "API identity rejected in middleware",
       expect.objectContaining({
-        httpCaller: expect.objectContaining({ ip: "198.51.100.243" }),
+        httpCaller: expect.objectContaining({ ip: "203.0.113.148" }),
       }),
     ],
     [
       "API identity rejected in middleware",
       expect.objectContaining({
-        httpCaller: expect.objectContaining({ ip: "198.51.100.246" }),
+        httpCaller: expect.objectContaining({ ip: "203.0.113.146" }),
       }),
     ],
   ]);

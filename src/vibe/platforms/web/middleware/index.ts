@@ -87,6 +87,7 @@ import {
   identifyBrowserAutomation,
   sanitizeRoutePath,
   userAgentFamily,
+  userAgentProduct,
 } from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
 import {
@@ -951,7 +952,11 @@ export async function middleware(
         authHeader === null &&
         !request.headers.has("cookie") &&
         fetchSite === "same-origin" &&
-        fetchMode === "cors" &&
+        // Firefox reports mode "same-origin" for some of the page's own
+        // beacons (prod 2026-12-10 13:15 CUkIka1o6I-MdYkE: leads/tracking,
+        // build header and document lead state "cookie-set", no Cookie
+        // header). Only a document of this origin can issue that mode.
+        (fetchMode === "cors" || fetchMode === "same-origin") &&
         refererMatchesPublicApp === true &&
         (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
           (cookielessTelemetry !== null &&
@@ -1093,21 +1098,12 @@ export async function middleware(
         });
         return response;
       }
-      if (
-        attachment &&
-        guardIp !== null &&
-        isGoogleUserTriggeredFetcher(guardIp) &&
-        leadIdCheck === LeadIdCheckResult.MISSING &&
-        authHeader === null &&
-        !request.headers.has("cookie") &&
-        referer === null &&
-        fetchSite === null &&
-        fetchMode === null &&
-        fetchDestination === null
-      ) {
-        // Google user-triggered proxy fetchers (previews, sharing, translate)
-        // carry no browser cookies and cannot read private thread files. Keep
-        // the non-cacheable 401 refusal and edge refusal guard intact.
+      // Callers that cannot hold our cookies (link-preview and sharing
+      // fetchers) asking for a private thread file: the non-cacheable 401
+      // is the whole answer and the edge refusal guard stays in force.
+      const refuseExternalAttachmentFetcher = (
+        fetcher: string,
+      ): NextResponse => {
         const externalCaller = describeHttpCaller(request, verifiedSession);
         const guardEvidence = refusalGuardEvidence(guardIp, route);
         void recordHttpRefusal(
@@ -1120,6 +1116,7 @@ export async function middleware(
         logger.info(OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED, {
           requestId,
           method: request.method,
+          fetcher,
           httpCaller: externalCaller,
           refusalGuardEvidence: guardEvidence,
           attachmentTargetTag: createHash("sha256")
@@ -1146,6 +1143,23 @@ export async function middleware(
             },
           },
         );
+      };
+      if (
+        attachment &&
+        guardIp !== null &&
+        isGoogleUserTriggeredFetcher(guardIp) &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        referer === null &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null
+      ) {
+        // Google user-triggered proxy fetchers (previews, sharing, translate)
+        // carry no browser cookies and cannot read private thread files. Keep
+        // the non-cacheable 401 refusal and edge refusal guard intact.
+        return refuseExternalAttachmentFetcher("google-user-triggered");
       }
       const telemetryEndpoint = getVisitorTelemetryEndpoint(
         request.method,
@@ -1173,6 +1187,22 @@ export async function middleware(
         botLikeCaller && caller.ipSource === "ha-edge"
           ? await verifyCrawler(userAgent, caller.ip)
           : null;
+      if (
+        attachment &&
+        botLikeCaller &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie")
+      ) {
+        // A crawler or link-preview bot (declared by its user agent) opening
+        // a private thread file link someone pasted elsewhere: bots never
+        // hold a session or lead cookie, so there is nothing of ours to
+        // recover (prod j0n461orP0hAqWSU: Meta link-preview fetcher
+        // navigating a thread file link, no cookie, first route of its IP).
+        return refuseExternalAttachmentFetcher(
+          verifiedCrawler?.id ?? browserAutomation ?? caller.userAgentFamily,
+        );
+      }
       // A self-declared crawler (UA only) reading from one of our pages: the
       // page itself was served without a guest lead (createLeadId declared
       // crawler path), so its API reads have no identity by design. Only
@@ -1372,6 +1402,7 @@ export async function middleware(
           : refusalGuardEvidence(guardIp, route),
         refusalDetail: {
           client: userAgentFamily(userAgent),
+          userAgentProduct: userAgentProduct(userAgent),
           fetchDestination:
             [
               "audio",

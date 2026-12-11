@@ -50,6 +50,21 @@ export function identifyBrowserAutomation(userAgent: string): string | null {
   return null;
 }
 
+/**
+ * The leading product name of a user agent ("Mozilla", "CFNetwork",
+ * "Dart", "okhttp", ...), without its version or comments, so a refusal
+ * from a client family we do not recognise names the software that sent it.
+ */
+export function userAgentProduct(userAgent: string | null): string {
+  if (!userAgent?.trim()) {
+    return "none";
+  }
+  const product = /^\s*([A-Za-z][A-Za-z0-9._-]{0,31})(?:\/|\s|$)/.exec(
+    userAgent,
+  )?.[1];
+  return product ?? "unparsed";
+}
+
 /** Coarse browser/client family for diagnostics. */
 export function userAgentFamily(userAgent: string | null): string {
   if (!userAgent) {
