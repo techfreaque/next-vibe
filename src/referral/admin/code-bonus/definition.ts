@@ -45,7 +45,9 @@ const { POST } = createEndpoint({
   subCategory: "Program",
   tags: ["tags.referral", "tags.admin"],
   aliases: [REFERRAL_CODE_BONUS_ALIAS],
-  allowedRoles: [UserRole.ADMIN],
+  // Never an AI tool: a model can be talked into moving money (prompt
+  // injection). Admins run this from the web UI, CLI or MCP.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: ReferralCodeBonusWidget,

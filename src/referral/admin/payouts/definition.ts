@@ -377,7 +377,9 @@ export const { POST } = createEndpoint({
   subCategory: "Payouts" as const,
   icon: "wallet" as const,
   tags: ["tags.referral"],
-  allowedRoles: [UserRole.ADMIN] as const,
+  // Never an AI tool: a model can be talked into moving money (prompt
+  // injection). Admins run this from the web UI, CLI or MCP.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   options: {
     mutationOptions: {

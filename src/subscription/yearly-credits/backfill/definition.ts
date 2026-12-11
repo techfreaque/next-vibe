@@ -47,7 +47,9 @@ const { POST } = createEndpoint({
   subCategory: "Management",
   tags: ["tags.subscription", "tags.admin"],
   aliases: ["yearly-credits-backfill"],
-  allowedRoles: [UserRole.ADMIN],
+  // Never an AI tool: a model can be talked into moving money (prompt
+  // injection). Admins run this from the web UI, CLI or MCP.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   fields: customWidgetObject({
     render: YearlyCreditsBackfillWidget,

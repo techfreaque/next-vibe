@@ -40,7 +40,9 @@ const { POST } = createEndpoint({
   icon: "wallet",
   tags: ["tags.referral"],
   aliases: ["record-referral-payout"],
-  allowedRoles: [UserRole.ADMIN],
+  // Never an AI tool: a model can be talked into moving money (prompt
+  // injection). Admins run this from the web UI, CLI or MCP.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
 
   options: {
     mutationOptions: {

@@ -37,7 +37,9 @@ const { POST } = createEndpoint({
   subCategory: "Providers",
   icon: "mail-open",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN],
+  // Never an AI tool: inbound mail is attacker-controlled text, and a model
+  // reading it can be talked into answering with private data.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   fields: customWidgetObject({
     render: ReplyWidget,
     usage: { request: "data", response: true } as const,
