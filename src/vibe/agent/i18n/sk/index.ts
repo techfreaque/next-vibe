@@ -1999,7 +1999,7 @@ export const translations: typeof enTranslations = {
         seedance25FlashUncensored:
           "Rýchly Seedance 2.5 Flash bez bežného filtra, poskytovaný cez AI/ML API. Z textu tvorí videá od 4 do 30 sekúnd v 480p, bez zvuku. Rovnakú nahotu a zmyselné scény ako Seedance 2.5 Uncensored zvládne s o niečo slabším pohybom a anatómiou, zato zhruba o štvrtinu lacnejšie. Explicitný sex vychádza zjemnený. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         seedream55Uncensored:
-          "Obrázkový model Seedream 5.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Zadáte text, dostanete obrázok s 2 megapixelmi. Vytvára explicitné scény pre dospelých, ktoré bežný Seedream 5.5 odmietne. Každý obrázok nesie viditeľnú značku „AI generated“, ktorú poskytovateľ nevie vypnúť. Patrí do kategórie bez cenzúry, len od 18 rokov.",
+          "Obrázkový model Seedream 5.5 od ByteDance bez bežného filtra, poskytovaný cez AI/ML API. Zadáte text, dostanete obrázok s 2 megapixelmi. Vytvára explicitné scény pre dospelých, ktoré bežný Seedream 5.5 odmietne. Známe postavičky chránené ochrannou známkou, napríklad Mickey Mouse, poskytovateľ stále blokuje. Každý obrázok nesie viditeľnú značku „AI generated“, ktorú poskytovateľ nevie vypnúť. Patrí do kategórie bez cenzúry, len od 18 rokov.",
         hailuo3Max:
           "Hailuo 3 Max od MiniMax je rýchlejší variant Hailuo 3. Tvorí klipy od 5 do 15 sekúnd v 768p alebo 480p, podporuje prvý aj posledný záber a nemá zvuk. Stojí výrazne menej ako Hailuo 3. Hodí sa na rýchle skúšanie variantov. Hailuo 3 pridáva 2K aj zvuk. Patrí do otvorenej kategórie. Explicitný obsah nepodporuje.",
         runwayGen45:
