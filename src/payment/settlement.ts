@@ -8,10 +8,14 @@
 
 import "server-only";
 
-import { and, asc, eq, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 
 import { accountNodes } from "@/chart-of-accounts/db";
-import { AccountSubtype, LineType } from "@/chart-of-accounts/enum";
+import {
+  AccountSubtype,
+  AccountType,
+  LineType,
+} from "@/chart-of-accounts/enum";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 
@@ -65,9 +69,9 @@ const NON_WRITE_OFF_SUBTYPES = [
 ];
 
 /**
- * A write-off account must be an active postable account of the company
- * that is not a control, cash or advance account (those would hide the
- * residual instead of closing it).
+ * A write-off account must be an active postable expense or revenue account
+ * of the company that is not a control, cash or advance account (those would
+ * hide the residual instead of closing it).
  */
 export async function findWriteOffAccount(
   tx: LedgerTransaction,
@@ -84,6 +88,8 @@ export async function findWriteOffAccount(
         eq(accountNodes.isActive, true),
         eq(accountNodes.isPostable, true),
         notInArray(accountNodes.subtype, NON_WRITE_OFF_SUBTYPES),
+        // Only a P&L account closes a residual (never equity, stock or tax).
+        inArray(accountNodes.type, [AccountType.EXPENSE, AccountType.REVENUE]),
       ),
     )
     .limit(1)

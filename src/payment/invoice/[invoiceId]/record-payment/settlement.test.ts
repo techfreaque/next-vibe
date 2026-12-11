@@ -7,6 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
   AccountSubtype,
+  AccountType,
   JournalEntryStatus,
   JournalSourceType,
   LineType,
@@ -47,7 +48,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, user_id uuid, company_id uuid,
       provider_invoice_id text, invoice_number text, invoice_sequence_number int,
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      due_date timestamp, paid_at timestamp, callback_token text, notes text,
+      invoice_date timestamp, due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
       partner_id uuid,
       payment_terms_id uuid
@@ -63,7 +64,7 @@ beforeAll(async () => {
       created_at timestamp NOT NULL DEFAULT now(), UNIQUE(scope_id, is_company_scope, receipt_key)
     );
     CREATE TABLE account_nodes (
-      id uuid PRIMARY KEY, company_id uuid, subtype text, code text,
+      id uuid PRIMARY KEY, company_id uuid, subtype text, code text, type text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
     );
     CREATE TABLE accounting_periods (
@@ -96,6 +97,7 @@ beforeAll(async () => {
       ('${advancesId}', '${companyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324'),
       ('${vatPayableId}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}', '343'),
       ('${otherAdvancesId}', '${otherCompanyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324');
+    UPDATE account_nodes SET type = '${AccountType.EXPENSE}' WHERE id = '${discountId}';
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '2026-01-01', '2026-12-31', '${PeriodStatus.OPEN}');
   `);

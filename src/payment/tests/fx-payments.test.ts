@@ -71,7 +71,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, user_id uuid, company_id uuid,
       provider_invoice_id text, invoice_number text, invoice_sequence_number int,
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      due_date timestamp, paid_at timestamp, callback_token text, notes text,
+      invoice_date timestamp, due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
       partner_id uuid, payment_terms_id uuid
     );

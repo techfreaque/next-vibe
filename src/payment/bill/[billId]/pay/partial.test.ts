@@ -31,6 +31,7 @@ const bankId = crypto.randomUUID();
 const discountId = crypto.randomUUID();
 const supplierAdvanceId = crypto.randomUUID();
 const vatReceivableId = crypto.randomUUID();
+const equityId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const paidAt = new Date("2026-11-20T10:00:00Z");
 
@@ -88,7 +89,8 @@ beforeAll(async () => {
       ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221'),
       ('${discountId}', '${companyId}', '${AccountType.REVENUE}', '${AccountSubtype.FINANCIAL_INCOME}', '668'),
       ('${supplierAdvanceId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.SUPPLIER_ADVANCE}', '314'),
-      ('${vatReceivableId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343');
+      ('${vatReceivableId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343'),
+      ('${equityId}', '${companyId}', '${AccountType.EQUITY}', '${AccountSubtype.RETAINED_EARNINGS}', '428');
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '2026-01-01', '2026-12-31', '${PeriodStatus.OPEN}');
   `);
@@ -275,6 +277,9 @@ it("writes off a 0.50 residual and refuses a 10.00 one", async () => {
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
   expect(await pay(99.5, bankId)).toMatchObject({ success: false });
+  // Equity, stock or tax accounts never close a residual.
+  expect(await pay(99.5, equityId)).toMatchObject({ success: false });
+  expect(await pay(99.5, vatReceivableId)).toMatchObject({ success: false });
   expect(await ledgerState(billId)).toMatchObject({ payments: 0 });
 
   expect(await pay(99.5)).toMatchObject({
