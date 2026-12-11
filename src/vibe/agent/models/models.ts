@@ -173,7 +173,19 @@ export function getProviderFundingFactor(
  * same route (users are never charged for a failed job). Keyed by provider,
  * then providerModel prefix. Applied to every listed media price of the route
  * (model pages, blog tables, /v1 catalog, pre-flight and charge) through
- * {@link routeRetailCredits}; the model changelog diffs it like a list price.
+ * {@link routeRetailCredits}, and to every token rate and reported cost of a
+ * chat route through {@link PricedRoute}; the model changelog diffs it like a
+ * list price.
+ * - OpenRouter xAI Grok 4.7: xAI bills $0.05 for a request its content
+ *   filter stops (finish_reason content_filter), and the user pays nothing.
+ *   2026-12-06..12-11 UTC: 3 such stops ($0.15) plus one cut-off ($0.03)
+ *   against $1.80 of charged turns (10.1%), which put the model at 16.9% net
+ *   on 12-08. 1.12 keeps it above 30% net at that refusal rate.
+ * - Venice image edits (Qwen Edit, FireRed): Venice bills an edit it refuses
+ *   (HTTP 422) at the full $0.04. Over the wallet hours with balance evidence
+ *   2026-12-04..12-10 UTC the wallet debited $74.26 against $73.11 of ledger
+ *   cost (edits 98% of it) and the charged credits brought $103.87 net:
+ *   28.5% net, 26.9% on 12-10. 1.05 lifts the week to 31.7% and 12-10 to 30.1%.
  * - OpenRouter xAI Grok Imagine Video: OpenRouter /generation reports
  *   content_filter jobs at full price (12 jobs $3.43 on 1.5 Lite, 2 jobs $0.82
  *   on 1.5, 2026-12-01..12-04) against $7.94 billed for 31 delivered 1.5 Lite
@@ -187,6 +199,11 @@ export const PROVIDER_FAILED_JOB_FACTORS: Readonly<
 > = {
   [ApiProvider.OPENROUTER]: {
     "x-ai/grok-imagine-video": 1.5,
+    "x-ai/grok-4.7": 1.12,
+  },
+  [ApiProvider.VENICE_AI]: {
+    "qwen-edit-uncensored": 1.05,
+    "firered-image-edit": 1.05,
   },
 };
 
@@ -287,6 +304,13 @@ export interface ModelProviderConfigTokenBased {
    * never applies a lower default. Unset = the model's maxOutputTokens.
    */
   maxOutputTokens?: number;
+  /**
+   * A decided route (latency or reliability evidence) that serves this model
+   * before cheaper routes whenever it is configured; the cheaper ones stay
+   * its failover. It is also the listed price, so the price a user sees is
+   * the price the preferred route charges. Price order decides the rest.
+   */
+  preferred?: true;
   adminOnly?: boolean;
   creditCostPerImage?: never;
   creditCostPerSecond?: never;
@@ -1196,7 +1220,7 @@ export function calculateSttCreditCost(
  */
 interface CreditCostInput {
   apiProvider: ApiProvider;
-  /** Media routes: decides the failed-job factor (getRouteFailedJobFactor). */
+  /** Decides the route's failed-job factor (getRouteFailedJobFactor). */
   providerModel?: string;
   longContextPricing?: LongContextPricing;
   pricingTiers?: readonly TokenTariff[];
@@ -1285,12 +1309,12 @@ export function calculateTokenCostUsd(
  */
 export function upstreamCostToCredits(
   costUsd: number,
-  apiProvider?: ApiProvider,
+  route?: PricedRoute,
 ): number {
   if (!(costUsd > 0)) {
     return 0;
   }
-  const credits = providerUsdToCredits(costUsd, apiProvider);
+  const credits = providerUsdToCredits(costUsd, route);
   const rounded = Math.ceil(credits * 10 - 1e-9) / 10;
   // Every positive provider charge reaches the ledger.
   return Math.max(0.1, Math.round(rounded * 10) / 10);
@@ -1366,18 +1390,39 @@ export function calculateCreditCost(
       requestStartedAt,
       promptCountKnown,
     ) * getProviderSettlementFactor(modelOption.apiProvider),
-    modelOption.apiProvider,
+    modelOption,
   );
 }
 
+/**
+ * What a USD amount is priced against: a provider (its funding factor), or
+ * one chat route of it, which adds the route's failed-job factor
+ * (PROVIDER_FAILED_JOB_FACTORS: refused calls the provider still bills,
+ * e.g. xAI Grok content-filter stops on OpenRouter). Media prices apply that
+ * factor to their listed unit price instead (routeRetailCredits) and pass
+ * the provider only.
+ */
+export type PricedRoute = ApiProvider | RetailPriceRoute;
+
+function pricedProvider(
+  route: PricedRoute | undefined,
+): ApiProvider | undefined {
+  return typeof route === "string" ? route : route?.apiProvider;
+}
+
+/** Funding factor x (for a route) failed-job factor. */
+function routeCostFactor(route: PricedRoute | undefined): number {
+  const funding = getProviderFundingFactor(pricedProvider(route));
+  return route === undefined || typeof route === "string"
+    ? funding
+    : funding * getRouteFailedJobFactor(route);
+}
+
 /** Unrounded customer credits. Round once after summing all token categories. */
-export function providerUsdToCredits(
-  usd: number,
-  apiProvider?: ApiProvider,
-): number {
+export function providerUsdToCredits(usd: number, route?: PricedRoute): number {
   return (
     (usd / CREDIT_VALUE_USD) *
-    getProviderFundingFactor(apiProvider) *
+    routeCostFactor(route) *
     (1 + STANDARD_MARKUP_PERCENTAGE)
   );
 }
@@ -1385,20 +1430,24 @@ export function providerUsdToCredits(
 /** Unrounded retail credits for a published USD tariff. */
 export function listedTokenRateToCredits(
   usd: number,
-  apiProvider: ApiProvider,
+  route: PricedRoute,
 ): number {
+  const apiProvider = pricedProvider(route);
   return providerUsdToCredits(
-    usd * getProviderSettlementFactor(apiProvider),
-    apiProvider,
+    usd *
+      (apiProvider === undefined
+        ? 1
+        : getProviderSettlementFactor(apiProvider)),
+    route,
   );
 }
 
 /** Token tariffs and charges use the same USD conversion and hundredth-credit ceiling. */
 export function listedCostToCredits(
   costUsd: number,
-  apiProvider?: ApiProvider,
+  route?: PricedRoute,
 ): number {
-  const credits = providerUsdToCredits(costUsd, apiProvider);
+  const credits = providerUsdToCredits(costUsd, route);
   return credits > 0
     ? Math.max(0.01, Math.ceil(credits * 100 - 1e-9) / 100)
     : 0;

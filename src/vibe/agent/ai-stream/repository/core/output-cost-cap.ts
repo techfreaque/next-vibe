@@ -95,10 +95,7 @@ export function worstCaseOutputCredits(
   if (perMillion === null || perMillion <= 0 || outputTokens <= 0) {
     return 0;
   }
-  return providerUsdToCredits(
-    (perMillion / 1_000_000) * outputTokens,
-    model.apiProvider,
-  );
+  return providerUsdToCredits((perMillion / 1_000_000) * outputTokens, model);
 }
 
 /** Whole output tokens `credits` can pay for. Infinity when output is free. */
@@ -114,7 +111,7 @@ export function affordableOutputTokens(
   if (credits <= 0) {
     return 0;
   }
-  const creditsPerMillion = providerUsdToCredits(perMillion, model.apiProvider);
+  const creditsPerMillion = providerUsdToCredits(perMillion, model);
   return Math.floor((credits / creditsPerMillion) * 1_000_000);
 }
 

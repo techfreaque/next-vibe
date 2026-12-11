@@ -1,6 +1,7 @@
 import {
   type ApiProvider,
   listedTokenRateToCredits,
+  type PricedRoute,
 } from "next-vibe/agent/models/models";
 import {
   type TieredTokenRates,
@@ -15,46 +16,50 @@ type CreditRates = Record<
 type CreditTier = CreditRates &
   ({ min_prompt_tokens: number } | { utc_start: number; utc_end: number });
 
-function rate(
-  usd: number | undefined,
-  apiProvider: ApiProvider,
-): number | null {
-  return usd === undefined ? null : listedTokenRateToCredits(usd, apiProvider);
+function rate(usd: number | undefined, route: PricedRoute): number | null {
+  return usd === undefined ? null : listedTokenRateToCredits(usd, route);
 }
 
 /** Customer credits per million at the base context tier, before per-request rounding. */
-function creditRates(model: TokenRates, apiProvider: ApiProvider): CreditRates {
+function creditRates(model: TokenRates, route: PricedRoute): CreditRates {
   return {
-    input_credits_per_million_tokens: rate(model.inputTokenCost, apiProvider),
-    output_credits_per_million_tokens: rate(model.outputTokenCost, apiProvider),
+    input_credits_per_million_tokens: rate(model.inputTokenCost, route),
+    output_credits_per_million_tokens: rate(model.outputTokenCost, route),
     cache_read_credits_per_million_tokens: rate(
       model.cacheReadTokenCost,
-      apiProvider,
+      route,
     ),
     cache_write_credits_per_million_tokens: rate(
       model.cacheWriteTokenCost,
-      apiProvider,
+      route,
     ),
     cache_write_1h_credits_per_million_tokens: rate(
       model.cacheWrite1hTokenCost,
-      apiProvider,
+      route,
     ),
   };
 }
 
 export function chatTokenPricing(
-  model: TieredTokenRates & { apiProvider: ApiProvider },
+  model: TieredTokenRates & {
+    apiProvider: ApiProvider;
+    providerModel?: string;
+  },
 ): CreditRates & { tiers?: CreditTier[] } {
   const tiers = tokenTariffs(model);
+  const route = {
+    apiProvider: model.apiProvider,
+    providerModel: model.providerModel,
+  };
   return {
-    ...creditRates(model, model.apiProvider),
+    ...creditRates(model, route),
     ...(tiers.length
       ? {
           tiers: tiers.map((tier) => ({
             ...("minPromptTokens" in tier
               ? { min_prompt_tokens: tier.minPromptTokens }
               : { utc_start: tier.utcStart, utc_end: tier.utcEnd }),
-            ...creditRates(tier, model.apiProvider),
+            ...creditRates(tier, route),
           })),
         }
       : {}),

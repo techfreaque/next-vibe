@@ -34,6 +34,7 @@ import {
   isApiProviderAvailable,
   listedTokenRateToCredits,
   modelProviders,
+  type PricedRoute,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
 import {
@@ -83,6 +84,8 @@ export interface ModelFacts extends ModelRef {
   /** Provider behind the displayed reference price and token rates. */
   priceProvider: string;
   priceApiProvider: ApiProvider;
+  /** Route behind the displayed price (decides its failed-job factor). */
+  priceProviderModel: string;
   supportsTools: boolean;
   /** Credits for one reference message on the cheapest public provider. */
   creditsPerMessage: number;
@@ -136,6 +139,23 @@ for (const option of chatModelOptionsPool) {
       options.push(option);
     }
   }
+}
+
+/** Routes the catalog marks `preferred`: they serve first when configured. */
+const preferredRouteKeys: ReadonlySet<string> = new Set(
+  Object.values(ChatModelId).flatMap((id) =>
+    (chatModelDefinitions[id]?.providers ?? []).flatMap((route) =>
+      "preferred" in route && route.preferred === true
+        ? [`${id}|${route.apiProvider}|${route.providerModel}`]
+        : [],
+    ),
+  ),
+);
+
+function isPreferredOption(option: ChatModelOption): boolean {
+  return preferredRouteKeys.has(
+    `${option.id}|${option.apiProvider}|${option.providerModel}`,
+  );
 }
 
 /** Configured public routes allowed by this instance's relay policy. */
@@ -284,21 +304,18 @@ function roundCredits(value: number): number {
 }
 
 /** USD per 1M tokens (provider list price) → credits per 1M, markup included. */
-function perMillionCredits(
-  usdPerMillion: number,
-  apiProvider: ApiProvider,
-): number;
+function perMillionCredits(usdPerMillion: number, route: PricedRoute): number;
 function perMillionCredits(
   usdPerMillion: number | undefined,
-  apiProvider: ApiProvider,
+  route: PricedRoute,
 ): number | null;
 function perMillionCredits(
   usdPerMillion: number | undefined,
-  apiProvider: ApiProvider,
+  route: PricedRoute,
 ): number | null {
   return usdPerMillion === undefined
     ? null
-    : listedTokenRateToCredits(usdPerMillion, apiProvider);
+    : listedTokenRateToCredits(usdPerMillion, route);
 }
 
 function buildModelFacts(
@@ -311,7 +328,12 @@ function buildModelFacts(
       option,
       cost: estimateReferenceChatTurnCredits(option),
     }))
-    .toSorted((a, b) => a.cost - b.cost);
+    // The preferred route serves first, so its price is the one a user pays.
+    .toSorted(
+      (a, b) =>
+        Number(isPreferredOption(b.option)) -
+          Number(isPreferredOption(a.option)) || a.cost - b.cost,
+    );
   const first = options[0];
   if (first === undefined) {
     return null;
@@ -324,29 +346,23 @@ function buildModelFacts(
     typeof cheapest.inputTokenCost === "number" &&
     typeof cheapest.outputTokenCost === "number"
       ? {
-          inputCredits: perMillionCredits(
-            cheapest.inputTokenCost,
-            cheapest.apiProvider,
-          ),
-          outputCredits: perMillionCredits(
-            cheapest.outputTokenCost,
-            cheapest.apiProvider,
-          ),
+          inputCredits: perMillionCredits(cheapest.inputTokenCost, cheapest),
+          outputCredits: perMillionCredits(cheapest.outputTokenCost, cheapest),
           cacheReadCredits: perMillionCredits(
             cheapest.cacheReadTokenCost,
-            cheapest.apiProvider,
+            cheapest,
           ),
           cacheWriteCredits: perMillionCredits(
             cheapest.cacheWriteTokenCost,
-            cheapest.apiProvider,
+            cheapest,
           ),
           cacheWrite1hCredits: perMillionCredits(
             cheapest.cacheWrite1hTokenCost,
-            cheapest.apiProvider,
+            cheapest,
           ),
           imageOutputCredits: perMillionCredits(
             cheapest.imageOutputTokenCost,
-            cheapest.apiProvider,
+            cheapest,
           ),
         }
       : null;
@@ -379,6 +395,7 @@ function buildModelFacts(
     creditsPerMessage,
     tokenPrice,
     priceApiProvider: cheapest.apiProvider,
+    priceProviderModel: cheapest.providerModel,
     pricingTiers: tokenTariffs(cheapest),
     parameterCount: def.parameterCount ?? null,
     strengths: def.utilities.filter((utility) =>

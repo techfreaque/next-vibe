@@ -86,10 +86,7 @@ export function worstCaseInputCredits(
   if (perMillion === null || inputTokens <= 0) {
     return 0;
   }
-  return upstreamCostToCredits(
-    (perMillion / 1_000_000) * inputTokens,
-    model.apiProvider,
-  );
+  return upstreamCostToCredits((perMillion / 1_000_000) * inputTokens, model);
 }
 
 export interface InputCostGateResult {

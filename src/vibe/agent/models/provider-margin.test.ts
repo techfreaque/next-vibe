@@ -13,11 +13,15 @@ import {
   videoClipCredits,
   videoGenModelOptions,
 } from "../video-generation/models";
+import { chatModelOptionsPool } from "../ai-stream/models";
+import { ChatModelId } from "../ai-stream/models-definitions";
 import {
   ApiProvider,
   calculateCreditCost,
   getModelPrice,
   getRouteFailedJobFactor,
+  listedTokenRateToCredits,
+  upstreamCostToCredits,
 } from "./models";
 import {
   MEDIA_MODEL_COST_EVIDENCE,
@@ -130,6 +134,44 @@ describe("media model net margin guard", () => {
         option.apiProvider === ApiProvider.OPENROUTER,
     );
     expect(seedance && getRouteFailedJobFactor(seedance)).toBe(1);
+  });
+
+  it("bills Grok 4.7 chat for the content-filter stops xAI still charges", () => {
+    const grok = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.GROK_4_7 &&
+        option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    expect(grok).toBeDefined();
+    if (!grok) {
+      return;
+    }
+    expect(getRouteFailedJobFactor(grok)).toBe(1.12);
+    // Reported cost and listed rates carry the factor; the bare provider does not.
+    expect(upstreamCostToCredits(1, grok)).toBeCloseTo(
+      upstreamCostToCredits(1, ApiProvider.OPENROUTER) * 1.12,
+      0,
+    );
+    expect(listedTokenRateToCredits(2, grok)).toBeCloseTo(
+      listedTokenRateToCredits(2, ApiProvider.OPENROUTER) * 1.12,
+      6,
+    );
+    // 10.1% absorbed on top of the ledger cost (2026-12-06..12-11) stays >= 30% net.
+    const cashPerLedgerUsd =
+      (PROVIDER_WALLET_EVIDENCE[ApiProvider.OPENROUTER]?.cashPerTariffUsd ?? 1) *
+      1.101;
+    const revenuePerLedgerUsd =
+      (upstreamCostToCredits(100, grok) / 100) * PAID_NET_CASH_PER_CREDIT_USD;
+    expect(1 - cashPerLedgerUsd / revenuePerLedgerUsd).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN,
+    );
+    // Other OpenRouter chat routes keep the bare provider price.
+    const kimi = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.KIMI_K3 &&
+        option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    expect(kimi && getRouteFailedJobFactor(kimi)).toBe(1);
   });
 
   it("shows the Grok surcharge in the listed price, not only in the charge", () => {

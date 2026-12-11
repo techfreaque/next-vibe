@@ -108,18 +108,26 @@ function compareEffectivePrices(
   return Math.abs(diff) <= PRICE_TIE_EPSILON ? 0 : diff;
 }
 
+/** True for a route the catalog marks `preferred` (serves before cheaper routes). */
+function isPreferredRoute(p: ChatProviderConfig): boolean {
+  return "preferred" in p && p.preferred === true;
+}
+
 /**
- * Static primary order: public direct routes, then route-only providers,
- * then admin-only ones; cheapest effective price first within each group
- * (stable, so the definition order breaks price ties).
+ * Static primary order: the model's preferred route, then public direct
+ * routes, then route-only providers, then admin-only ones; cheapest
+ * effective price first within each group (stable, so the definition order
+ * breaks price ties). A preferred route-only route is the primary because it
+ * is what a configured instance charges; an instance without its key serves
+ * a cheaper failover, never a dearer one.
  */
 export function compareStaticPrimaryRoutes(
   a: ChatProviderConfig,
   b: ChatProviderConfig,
 ): number {
   const group = (p: ChatProviderConfig): number =>
-    (p.adminOnly === true ? 2 : 0) +
-    (ROUTE_ONLY_PROVIDERS.has(p.apiProvider) ? 1 : 0);
+    (p.adminOnly === true ? 4 : 0) +
+    (isPreferredRoute(p) ? 0 : ROUTE_ONLY_PROVIDERS.has(p.apiProvider) ? 2 : 1);
   return group(a) - group(b) || compareEffectivePrices(a, b);
 }
 
@@ -177,16 +185,20 @@ export function hasReducedOutputLimit(
 
 /**
  * Routing order of one model: routes that write the model's full length
- * first, then price (compareRoutesByPrice). A cheaper route with a lower
- * output limit stays a failover, so a long document is not cut on it while
- * a full-length route of the same model is configured.
+ * first, then the catalog's preferred route, then price
+ * (compareRoutesByPrice). A cheaper route with a lower output limit stays a
+ * failover, so a long document is not cut on it while a full-length route of
+ * the same model is configured; cheaper routes are the preferred route's
+ * failover.
  */
 export function compareRoutesForModel(
   def: ModelDefinition,
 ): (a: ChatProviderConfig, b: ChatProviderConfig) => number {
   return (a, b) =>
     Number(hasReducedOutputLimit(def, a)) -
-      Number(hasReducedOutputLimit(def, b)) || compareRoutesByPrice(a, b);
+      Number(hasReducedOutputLimit(def, b)) ||
+    Number(isPreferredRoute(b)) - Number(isPreferredRoute(a)) ||
+    compareRoutesByPrice(a, b);
 }
 
 function buildChatOption(

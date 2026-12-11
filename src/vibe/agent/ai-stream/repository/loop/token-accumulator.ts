@@ -319,11 +319,8 @@ export function estimateCutOffStepCost(
       typeof modelConfig.creditCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : fallbackPricing
-          ? upstreamCostToCredits(
-              fallbackPricing.fallbackUsd,
-              modelConfig.apiProvider,
-            )
-          : listedCostToCredits(listedUsd, modelConfig.apiProvider),
+          ? upstreamCostToCredits(fallbackPricing.fallbackUsd, modelConfig)
+          : listedCostToCredits(listedUsd, modelConfig),
     estimatedUsd,
     completionTokens,
     imageOutputTokens,
@@ -485,7 +482,7 @@ export class TokenAccumulator {
       if (upstream.provider) {
         ctx.upstreamProvider = upstream.provider;
       }
-      return upstreamCostToCredits(upstream.costUsd, modelConfig.apiProvider);
+      return upstreamCostToCredits(upstream.costUsd, modelConfig);
     }
     const usage = isJsonRecord(upstream.reportedUsage)
       ? upstream.reportedUsage
@@ -516,8 +513,8 @@ export class TokenAccumulator {
       typeof flatCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : fallbackPricing
-          ? upstreamCostToCredits(fallbackUsd, modelConfig.apiProvider)
-          : listedCostToCredits(fallbackUsd, modelConfig.apiProvider);
+          ? upstreamCostToCredits(fallbackUsd, modelConfig)
+          : listedCostToCredits(fallbackUsd, modelConfig);
     if (!usesInvoice) {
       return credits;
     }
@@ -643,7 +640,7 @@ export class TokenAccumulator {
       return {
         credits: upstreamCostToCredits(
           ctx.upstreamCostUsd + ctx.upstreamFallbackCostUsd,
-          modelConfig.apiProvider,
+          modelConfig,
         ),
         upstreamCost: {
           upstreamCostUsd: ctx.upstreamCostUsd,
@@ -682,14 +679,8 @@ export class TokenAccumulator {
       return {
         credits:
           modelConfig.apiProvider === ApiProvider.OPENROUTER
-            ? upstreamCostToCredits(
-                ctx.upstreamFallbackCostUsd,
-                modelConfig.apiProvider,
-              )
-            : listedCostToCredits(
-                ctx.upstreamFallbackCostUsd,
-                modelConfig.apiProvider,
-              ),
+            ? upstreamCostToCredits(ctx.upstreamFallbackCostUsd, modelConfig)
+            : listedCostToCredits(ctx.upstreamFallbackCostUsd, modelConfig),
         upstreamCost:
           modelConfig.apiProvider === ApiProvider.UNBOTTLED
             ? undefined

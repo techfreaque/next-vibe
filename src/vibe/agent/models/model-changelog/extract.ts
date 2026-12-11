@@ -51,7 +51,7 @@ export interface PriceFactors {
   funding: Readonly<Record<string, number>>;
   /** Settlement factor per provider: token tariffs only. */
   settlement: Readonly<Record<string, number>>;
-  /** Failed-job factor per provider, then providerModel prefix: media units. */
+  /** Failed-job factor per provider, then providerModel prefix: media units and token rates. */
   failedJob: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
@@ -114,11 +114,16 @@ const TOKEN_METRICS: ReadonlySet<ModelChangelogPriceMetric> = new Set([
   "output",
 ]);
 
-/** Media unit metrics: the failed-job factor applies to these only. */
-const MEDIA_METRICS: ReadonlySet<ModelChangelogPriceMetric> = new Set([
+/**
+ * Metrics the failed-job factor applies to: media units, and token rates of
+ * chat routes whose refused calls the provider bills (since 2026-12-11).
+ */
+const FAILED_JOB_METRICS: ReadonlySet<ModelChangelogPriceMetric> = new Set([
   "image",
   "second",
   "clip",
+  "input",
+  "output",
 ]);
 
 const CONTENT_BY_KEY: Readonly<Record<string, ModelChangelogContent>> = {
@@ -278,7 +283,7 @@ function userPrice(
     }
     const failed = factors.failedJob[apiProvider];
     if (
-      MEDIA_METRICS.has(metric) &&
+      FAILED_JOB_METRICS.has(metric) &&
       failed !== undefined &&
       providerModel !== undefined
     ) {
@@ -296,6 +301,10 @@ function parsePrices(
   factors: PriceFactors,
 ): Partial<Record<ModelChangelogPriceMetric, number>> {
   const prices: Partial<Record<ModelChangelogPriceMetric, number>> = {};
+  // A `preferred: true` route serves first and is the listed price: its
+  // prices replace the cheapest route's.
+  const preferredPrices: Partial<Record<ModelChangelogPriceMetric, number>> =
+    {};
   // Provider objects open with `{` + `id: XModelId.KEY,` inside `providers: [`.
   const providerChunks = block.split(/\{\s*\n\s*id:\s*[\w.]+,/).slice(1);
   for (const chunk of providerChunks) {
@@ -303,6 +312,7 @@ function parsePrices(
     if (/adminOnly:\s*true/.test(body)) {
       continue;
     }
+    const preferred = /\n {8}preferred:\s*true\b/.test(body);
     const apiProvider = /\n {8}apiProvider:\s*ApiProvider\.(\w+)/.exec(
       body,
     )?.[1];
@@ -321,13 +331,16 @@ function parsePrices(
         providerModel,
         factors,
       );
+      if (preferred) {
+        preferredPrices[metric] = value;
+      }
       const current = prices[metric];
       if (current === undefined || value < current) {
         prices[metric] = value;
       }
     }
   }
-  return prices;
+  return { ...prices, ...preferredPrices };
 }
 
 function hasPublicProvider(block: string): boolean {

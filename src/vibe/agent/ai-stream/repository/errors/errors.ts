@@ -788,10 +788,7 @@ export class AbortErrorHandler {
           const modelCreditCost =
             costResult?.kind === "reconciled" &&
             typeof modelConfig.creditCost !== "number"
-              ? upstreamCostToCredits(
-                  costResult.costUsd,
-                  modelConfig.apiProvider,
-                )
+              ? upstreamCostToCredits(costResult.costUsd, modelConfig)
               : billsCutOffStep
                 ? stepEstimate.credits
                 : 0;

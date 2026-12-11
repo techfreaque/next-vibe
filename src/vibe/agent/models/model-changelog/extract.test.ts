@@ -101,6 +101,63 @@ describe("model changelog extraction", () => {
     expect(snapshot.models.get("text:model-b")?.content).toBe("uncensored");
   });
 
+  test("a preferred route is the listed price even when another route is cheaper", () => {
+    const block = (preferred: boolean): RegistryFileText => ({
+      type: "text",
+      text: [
+        `export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {`,
+        `  [ChatModelId.K]: {`,
+        `    name: "K",`,
+        `    providers: [`,
+        `      {`,
+        `        id: ChatModelId.K,`,
+        `        apiProvider: ApiProvider.OPENUNCENSORED,`,
+        `        providerModel: "k-uncensored",`,
+        `        inputTokenCost: 1.5,`,
+        `        outputTokenCost: 3,`,
+        ...(preferred ? [`        preferred: true,`] : []),
+        `      },`,
+        `      {`,
+        `        id: ChatModelId.K,`,
+        `        apiProvider: ApiProvider.NANO_GPT,`,
+        `        providerModel: "yetalabs/k",`,
+        `        inputTokenCost: 1.4,`,
+        `        outputTokenCost: 2.8,`,
+        `      },`,
+        `    ],`,
+        `    content: ContentLevel.UNCENSORED,`,
+        `  },`,
+        `};`,
+        `export enum ChatModelId {`,
+        `  K = "k",`,
+        `}`,
+      ].join("\n"),
+    });
+    const factors: PriceFactors = {
+      ...IDENTITY_PRICE_FACTORS,
+      settlement: { OPENUNCENSORED: 1.2 },
+    };
+    expect(
+      buildSnapshot([block(false)], factors).models.get("text:k")?.prices,
+    ).toEqual({ input: 1.4, output: 2.8 });
+    expect(
+      buildSnapshot([block(true)], factors).models.get("text:k")?.prices,
+    ).toEqual({ input: 1.8, output: 3.6 });
+  });
+
+  test("a chat route's failed-job factor reprices its token rates", () => {
+    const factors: PriceFactors = {
+      ...IDENTITY_PRICE_FACTORS,
+      failedJob: { OPENROUTER: { "x/model-a": 1.12 } },
+    };
+    expect(
+      buildSnapshot(
+        [registry([{ key: "A", id: "model-a", name: "A", input: 2, output: 6 }])],
+        factors,
+      ).models.get("text:model-a")?.prices,
+    ).toEqual({ input: 2.24, output: 6.72 });
+  });
+
   test("admin-only models are not public", () => {
     const snapshot = buildSnapshot([
       registry([{ key: "A", id: "model-a", name: "A", adminOnly: true }]),

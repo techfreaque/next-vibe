@@ -263,7 +263,10 @@ export function tierPriceText(
             : [
                 t(key, {
                   price: formatMoney(
-                    listedTokenRateToCredits(usd, facts.priceApiProvider),
+                    listedTokenRateToCredits(usd, {
+                      apiProvider: facts.priceApiProvider,
+                      providerModel: facts.priceProviderModel,
+                    }),
                     locale,
                   ),
                 }),

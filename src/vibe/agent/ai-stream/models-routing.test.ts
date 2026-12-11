@@ -175,16 +175,20 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("static primary (listed price, display) is never a route-only provider", () => {
-    for (const id of modelsWithOpenUncensored) {
-      expect(chatModelOptionsIndex[id]?.apiProvider).not.toBe(
-        ApiProvider.OPENUNCENSORED,
+  it("static primary (listed price, display) is a route-only provider only when it is the preferred route", () => {
+    for (const id of [...modelsWithOpenUncensored, ...modelsWithRefuseless]) {
+      const primary = chatModelOptionsIndex[id];
+      const preferred = chatModelDefinitions[id]?.providers.find(
+        (p) => "preferred" in p && p.preferred === true,
       );
-    }
-    for (const id of modelsWithRefuseless) {
-      expect(chatModelOptionsIndex[id]?.apiProvider).not.toBe(
-        ApiProvider.REFUSELESS,
-      );
+      if (preferred) {
+        expect(`${id} ${primary?.apiProvider}`).toBe(
+          `${id} ${preferred.apiProvider}`,
+        );
+        continue;
+      }
+      expect(primary?.apiProvider).not.toBe(ApiProvider.OPENUNCENSORED);
+      expect(primary?.apiProvider).not.toBe(ApiProvider.REFUSELESS);
     }
   });
 
@@ -216,15 +220,35 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("prefers NanoGPT over OpenUncensored for Kimi K3.1 Pro and MiMo when settlement factor makes OU pricier", () => {
+  it("serves Kimi K3.1 Pro Uncensored on OpenUncensored first, NanoGPT YetaLabs as failover", () => {
+    // Max 2026-12-08: OU answers in ~1.5 s, the NanoGPT route took 16.5 s
+    // median to first output; OU wins although it settles dearer.
     const kimi = getChatModelForUser(
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
       publicUser,
-      withOpenUncensored,
+      withOpenUncensoredAndRefuseless,
     );
-    expect(kimi.apiProvider).toBe(ApiProvider.NANO_GPT);
-    expect(kimi.providerModel).toBe("yetalabs/kimi-k3.1-pro-abliterated");
+    expect(kimi.apiProvider).toBe(ApiProvider.OPENUNCENSORED);
+    expect(chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO_UNCENSORED]?.apiProvider).toBe(
+      ApiProvider.OPENUNCENSORED,
+    );
+    const failover = getChatModelForUser(
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      publicUser,
+      withOpenUncensored,
+      (option) => option.apiProvider === ApiProvider.OPENUNCENSORED,
+    );
+    expect(failover.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(failover.providerModel).toBe("yetalabs/kimi-k3.1-pro-abliterated");
+    const withoutOu = getChatModelForUser(
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      publicUser,
+      directOnly,
+    );
+    expect(withoutOu.providerModel).toBe("yetalabs/kimi-k3.1-pro-abliterated");
+  });
 
+  it("prefers NanoGPT over OpenUncensored for MiMo when the settlement factor makes OU pricier", () => {
     const mimo = getChatModelForUser(
       ChatModelId.MIMO_V2_6_FLASH_ABLITERATED,
       publicUser,
@@ -238,8 +262,8 @@ describe("cheapest route per model", () => {
       { id: ChatModelId.GLM_5_3_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
       { id: ChatModelId.GLM_5_3_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
       { id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED, provider: ApiProvider.REFUSELESS },
-      // NanoGPT's YetaLabs route dropped to $1.40 / $2.80 (2026-12-06), under Refuseless's $1.50 / $3.
-      { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.NANO_GPT },
+      // Preferred route, though NanoGPT YetaLabs ($1.40 / $2.80) is cheaper.
+      { id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED, provider: ApiProvider.OPENUNCENSORED },
     ];
     for (const { id, provider } of expected) {
       expect(getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless).apiProvider).toBe(provider);
@@ -373,6 +397,21 @@ describe("route comparators", () => {
     expect(
       [admin, ouCheaper, nano].toSorted(compareStaticPrimaryRoutes),
     ).toEqual([nano, ouCheaper, admin]);
+  });
+
+  it("a preferred route leads routing and the static primary despite its price", () => {
+    const preferredOu = { ...ouPricier, preferred: true as const };
+    const def = chatModelDefinitions[ChatModelId.GLM_5_3_UNCENSORED];
+    expect(def).toBeDefined();
+    if (!def) {
+      return;
+    }
+    expect(
+      [nano, ouCheaper, preferredOu].toSorted(compareRoutesForModel(def)),
+    ).toEqual([preferredOu, ouCheaper, nano]);
+    expect(
+      [nano, ouCheaper, preferredOu].toSorted(compareStaticPrimaryRoutes),
+    ).toEqual([preferredOu, nano, ouCheaper]);
   });
 });
 

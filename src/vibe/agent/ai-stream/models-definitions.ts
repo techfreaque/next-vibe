@@ -7825,9 +7825,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
 
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED]: {
-    // Abliterated Kimi K3.1 Pro through NanoGPT (YetaLabs primary since
-    // 2026-12-01, Lyber fallback; added 2026-11-16):
-    // text only, reasoning on, native tool calls per NanoGPT capabilities.
+    // Abliterated Kimi K3.1 Pro (added 2026-11-16): OpenUncensored first
+    // since 2026-12-08 (~1.5 s to first output vs a 16.5 s median on the
+    // NanoGPT YetaLabs route), NanoGPT YetaLabs then Lyber as failover.
+    // Text only, reasoning on, native tool calls per NanoGPT capabilities.
     name: "Kimi K3.1 Pro Uncensored",
     by: "moonshotAI",
     description: "chat.models.descriptions.kimiK31ProUncensored",
@@ -7839,6 +7840,20 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
     providers: [
+      {
+        // Preferred (Max 2026-12-08): ~1.5 s to first output. With the 1.2
+        // settlement factor it lists ~29% above NanoGPT YetaLabs; the OU
+        // wallet debits ~0.9x the settled ledger cost (2026-12-07..12-09),
+        // so it nets ~37% (>= 30% target) without a price factor.
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "kimi-k3.1-pro-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.5, // updated: 2026-11-27 from openuncensored-api
+        outputTokenCost: 3, // updated: 2026-11-27 from openuncensored-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-01 from openuncensored-api
+        preferred: true,
+      },
       {
         // YetaLabs abliterated Kimi K3.1 Pro on NanoGPT ($1.54/$3.08 vs Lyber
         // $4/$15). Held on 2026-11-26 (all_fallbacks_failed); smoke OK
@@ -7863,7 +7878,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         maxOutputTokens: 262144, // updated: 2026-12-09 from nano-gpt-api
       },
       {
-        // Refuseless direct route ($1.50/$3.00 vs NanoGPT $4/$15); listed before OpenUncensored so direct wins ties when both keys exist.
+        // Refuseless direct route ($1.50/$3.00); never first while OpenUncensored is preferred (no Refuseless key on prod, Max 2026-12-07).
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
         apiProvider: ApiProvider.REFUSELESS,
         providerModel: "kimi-k3.1-pro-abliterated",
@@ -7871,16 +7886,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 1.5, // updated: 2026-11-29 from refuseless-api
         outputTokenCost: 3, // updated: 2026-11-29 from refuseless-api
         cacheReadTokenCost: 0.15, // updated: 2026-11-29 from refuseless-api
-      },
-      {
-        // OpenUncensored (Refuseless host, $1.50/$3.00 vs NanoGPT $4/$15); used when configured and cheapest.
-        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
-        apiProvider: ApiProvider.OPENUNCENSORED,
-        providerModel: "kimi-k3.1-pro-uncensored",
-        creditCost: calculateCreditCost,
-        inputTokenCost: 1.5, // updated: 2026-11-27 from openuncensored-api
-        outputTokenCost: 3, // updated: 2026-11-27 from openuncensored-api
-        cacheReadTokenCost: 0.15, // updated: 2026-12-01 from openuncensored-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
