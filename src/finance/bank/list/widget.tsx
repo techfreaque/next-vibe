@@ -208,9 +208,6 @@ export function BankListWidget(): JSX.Element {
               : t("ui.unmatched")
           }
         />
-        {!line.statementId && (
-          <StatusPill status="unverified" label={t("balances.unverified")} />
-        )}
       </Div>
     );
     const matchButton = onOpen ? (
@@ -517,9 +514,13 @@ export function BankListWidget(): JSX.Element {
       ) : (
         recon &&
         !data?.statementPeriods?.length && (
-          <P className="text-sm text-muted-foreground">
-            {t("balances.unverifiedHint")}
-          </P>
+          // One notice for the whole import (not a badge on every row).
+          <Div className="flex flex-wrap items-center gap-2">
+            <StatusPill status="unverified" label={t("balances.unverified")} />
+            <P className="text-sm text-muted-foreground">
+              {t("balances.unverifiedHint")}
+            </P>
+          </Div>
         )
       )}
       {recon && (
