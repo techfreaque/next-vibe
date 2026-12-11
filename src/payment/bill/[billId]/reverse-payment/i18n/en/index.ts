@@ -1,7 +1,6 @@
 export const translations = {
   title: "Reverse supplier payment",
-  description:
-    "Record why this payment is being corrected. Its original entry stays in the journal.",
+  description: "Record why this payment is being corrected. Its original entry stays in the journal.",
   billId: "Bill reference",
   entryId: "Payment posting reference",
   date: "Reversal date",
@@ -24,10 +23,8 @@ export const translations = {
   invalidDate: "Enter a date from the original payment date through today.",
   noPeriod: "There is no open accounting period for this date.",
   invalidPayment: "This payment cannot be reversed for this bill.",
-  advanceUsed:
-    "Part of the over-payment on this payment was already used on another bill. Reverse that use first.",
-  invalidLines:
-    "The saved payment lines are incomplete or belong to another currency or company.",
+  advanceUsed: "Part of the over-payment on this payment was already used on another bill. Reverse that use first.",
+  invalidLines: "The saved payment lines are incomplete or belong to another currency or company.",
   errors: {
     unauthorized: {
       title: "Unauthorized",

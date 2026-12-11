@@ -11,8 +11,7 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Jumlah yang diterapkan",
-    description:
-      "Kosongkan untuk menerapkan sebanyak yang dimungkinkan tagihan dan uang muka.",
+    description: "Kosongkan untuk menerapkan sebanyak yang dimungkinkan tagihan dan uang muka.",
     placeholder: "0.00",
   },
   appliedAt: {
@@ -29,8 +28,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Uang muka pemasok",
     titleShort: "Uang muka",
-    description:
-      "Sisa tagihan ini dan uang muka yang masih dipegang pemasok untuk Anda.",
+    description: "Sisa tagihan ini dan uang muka yang masih dipegang pemasok untuk Anda.",
     success: {
       title: "Uang muka dimuat",
       description: "Uang muka pemasok dimuat",
@@ -39,8 +37,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Terapkan uang muka pemasok",
     titleShort: "Terapkan uang muka",
-    description:
-      "Lunasi tagihan ini dengan uang yang Anda bayar di muka atau lebih bayar pada tagihan sebelumnya.",
+    description: "Lunasi tagihan ini dengan uang yang Anda bayar di muka atau lebih bayar pada tagihan sebelumnya.",
     success: {
       title: "Uang muka diterapkan",
       description: "Tagihan dilunasi dari uang muka pemasok",
@@ -81,23 +78,17 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Tagihan tidak dapat dilunasi",
-      description:
-        "Hanya tagihan yang disetujui dengan sisa terbuka yang bisa memakai uang muka",
+      description: "Hanya tagihan yang disetujui dengan sisa terbuka yang bisa memakai uang muka",
     },
-    amountPrecision:
-      "Masukkan jumlah positif dengan paling banyak dua desimal.",
-    notOpen:
-      "Hanya tagihan yang disetujui dengan sisa terbuka yang bisa memakai uang muka.",
+    amountPrecision: "Masukkan jumlah positif dengan paling banyak dua desimal.",
+    notOpen: "Hanya tagihan yang disetujui dengan sisa terbuka yang bisa memakai uang muka.",
     noSupplier: "Tagihan ini tidak menyebut pemasok. Tambahkan pemasok dulu.",
     noAdvance: "Pemasok ini tidak memegang uang muka Anda dalam mata uang ini.",
     moreThanOpen: "Jumlah melebihi sisa terbuka tagihan.",
     moreThanAdvance: "Jumlah melebihi uang muka yang masih dipegang pemasok.",
-    advanceAccount:
-      "Perusahaan ini tidak punya akun uang muka pemasok yang aktif. Tambahkan akun bertipe Uang muka kepada pemasok.",
-    approvalPosting:
-      "Tagihan perlu utang yang sudah diposting sebelum uang muka bisa diterapkan.",
-    posting:
-      "Periksa tanggal, periode akuntansi yang terbuka, dan akun posting.",
+    advanceAccount: "Perusahaan ini tidak punya akun uang muka pemasok yang aktif. Tambahkan akun bertipe Uang muka kepada pemasok.",
+    approvalPosting: "Tagihan perlu utang yang sudah diposting sebelum uang muka bisa diterapkan.",
+    posting: "Periksa tanggal, periode akuntansi yang terbuka, dan akun posting.",
   },
   widget: {
     loading: "Memuat tagihan…",
@@ -109,8 +100,7 @@ export const translations: typeof enTranslations = {
     open: "Terbuka: {{amount}}",
     available: "Sisa uang muka: {{amount}}",
     noAdvanceTitle: "Tidak ada uang muka untuk diterapkan",
-    noAdvanceMessage:
-      "Jika Anda membayar pemasok lebih dari tagihan, catat pembayaran dengan opsi menyimpan kelebihannya sebagai uang muka.",
+    noAdvanceMessage: "Jika Anda membayar pemasok lebih dari tagihan, catat pembayaran dengan opsi menyimpan kelebihannya sebagai uang muka.",
     apply: "Terapkan uang muka",
     viewBill: "Lihat tagihan",
     retry: "Coba lagi",

@@ -276,12 +276,14 @@ const { POST } = createEndpoint({
   },
 });
 
-export type BillAdvanceGetUrlPathParams = typeof GET.types.UrlVariablesOutput;
+export type BillAdvanceGetUrlPathParams =
+  typeof GET.types.UrlVariablesOutput;
 export type BillAdvanceGetResponseOutput = typeof GET.types.ResponseOutput;
 export type BillApplyAdvanceUrlPathParams =
   typeof POST.types.UrlVariablesOutput;
 export type BillApplyAdvanceRequestOutput = typeof POST.types.RequestOutput;
-export type BillApplyAdvanceResponseOutput = typeof POST.types.ResponseOutput;
+export type BillApplyAdvanceResponseOutput =
+  typeof POST.types.ResponseOutput;
 
 const endpoints = { GET, POST };
 export default endpoints;

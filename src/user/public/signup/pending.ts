@@ -324,6 +324,27 @@ export async function issueSignupChallenge(
           ...(previous ? { pendingId: previous.id } : {}),
           httpCaller: caller,
         });
+      } else if (
+        !browserResendInCooldown &&
+        hourlyLimits.length > 0 &&
+        httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+          "same-origin" &&
+        previous?.bounced !== true &&
+        previous?.deliveryFailed !== true
+      ) {
+        // A browser refused by an hourly send budget (address, lead or
+        // network) with no failed delivery behind it: the form shows
+        // "wait before asking for another code" with the retry time; that
+        // is the budget's designed answer (prod 2026-12-10 8f92275d +
+        // e79d5cd1: an Outlook address resent five times in 11 min while
+        // Microsoft refused our mail, now confirmed without the code by
+        // 8daf4e2bcb; df640990: a network's hourly budget, retry in 17 s).
+        // Counted with its limits. Bounced or undelivered mail stays a
+        // warning below: there the person never gets a code.
+        logger.info(OperationalOutcome.SIGNUP_SEND_RATE_LIMITED, {
+          ...rateLimitEvidence,
+          ...(previous ? { pendingId: previous.id } : {}),
+        });
       } else {
         (browserResendInCooldown ? logger.info : logger.warn).bind(logger)(
           "Signup confirmation send rate limited",
@@ -653,7 +674,26 @@ export async function consumeSignupChallenge(
       reason === SignupChallengeRejectReason.MISMATCH &&
       guessesLeft > 0 &&
       row?.deliveryFailed !== true;
-    if (!isHandledCodeMismatch) {
+    // A link from the email (no code typed) that expired, or whose challenge
+    // a resend replaced or cleanup removed, gets "invalid or expired, request
+    // a new code" (or the stale-link line); already confirmed links are
+    // answered above. Prod a3W5XjefFWLZq6Xj: a link opened 29 h after it was
+    // sent; cS4ltMmwr5VFUGZM: a link matching no challenge from a browser
+    // with no signup of its own. Counted; a failed lookup, typed codes and
+    // exhausted guesses stay warnings.
+    const linkOutcome =
+      proof.token && !entered && linkState !== SignupLinkState.LOOKUP_FAILED
+        ? reason === SignupChallengeRejectReason.EXPIRED
+          ? OperationalOutcome.SIGNUP_LINK_EXPIRED
+          : linkState === SignupLinkState.NEWER_PENDING ||
+              (reason === SignupChallengeRejectReason.MISSING &&
+                linkState === SignupLinkState.NONE)
+            ? OperationalOutcome.SIGNUP_LINK_STALE
+            : null
+        : null;
+    if (linkOutcome !== null) {
+      logger.info(linkOutcome, { reason, ...challengeEvidence });
+    } else if (!isHandledCodeMismatch) {
       logger.warn("Signup confirmation challenge rejected", {
         reason,
         ...challengeEvidence,
@@ -677,7 +717,7 @@ export async function consumeSignupChallenge(
       challengeEvidence,
     );
     if (!isHandledCodeMismatch) {
-      // The warning above is the record; without the mark the HTTP layer
+      // The warning or counted outcome above is the record; without the mark the HTTP layer
       // logged the same request again as "API Error: request refused
       // [invalid_token_error / 401]" (prod gpHKGrjL + tLQ-szkw, a3W5Xjef +
       // 8I2gtMRe, cS4ltMmw + ZkEfkI59: one requestId, two rows).

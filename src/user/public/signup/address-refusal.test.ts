@@ -362,7 +362,8 @@ it("counts recoverable confirmation address-change and wrong-code refusals only 
       );
       expect(warn).not.toHaveBeenCalled();
 
-      // Cross-site wrong code stays a warning at both the challenge and HTTP layers.
+      // Cross-site wrong code stays a warning at the challenge layer; that
+      // warning is the record, so the HTTP layer adds no second row.
       const crossCodeReq = makeRequest("PATCH", "cross-site");
       setHttpSecurityContext(
         logger,
@@ -383,7 +384,7 @@ it("counts recoverable confirmation address-change and wrong-code refusals only 
       );
       expect(crossMismatch.success).toBe(false);
       if (!crossMismatch.success) {
-        expect(hasReportedHttpRefusal(crossMismatch)).toBe(false);
+        expect(hasReportedHttpRefusal(crossMismatch)).toBe(true);
       }
       expect(warn).toHaveBeenCalledWith(
         "Signup confirmation challenge rejected",

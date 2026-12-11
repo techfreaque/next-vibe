@@ -70,13 +70,6 @@ export interface CronTaskAny {
   historyInterval?: number;
   /** When true, task is hidden from AI system prompt and default task list views (boring system maintenance) */
   hidden?: boolean;
-  /**
-   * Pure, side-effect-free warm-up of the task's first-run cost (module loads,
-   * schema compilation, JIT, cached builds). Runs once at boot, before the
-   * node binds its proxy port, so the first scheduled run does not stall
-   * live requests.
-   */
-  warmup?: () => Promise<void>;
 }
 
 /**
@@ -152,8 +145,6 @@ export function createCronTask<const T extends CreateApiEndpointAny>(
     historyInterval?: number;
     /** When true, task is hidden from AI system prompt and default task list views (boring system maintenance) */
     hidden?: boolean;
-    /** See CronTaskAny.warmup. */
-    warmup?: () => Promise<void>;
   },
 ): CronTaskAny {
   return {

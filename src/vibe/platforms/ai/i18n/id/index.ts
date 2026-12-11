@@ -80,6 +80,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Tidak ada server lokal di {{hubUrl}} untuk menerima hasil "{{toolName}}" dari {{instanceId}} ({{detail}}). Jalankan dulu (`vibe dev`, atau `vibe --hermes dev` untuk Hermes), lalu coba lagi.',
         },
+        instanceNotConnected: {
+          detail:
+            'Tidak ada instance terhubung bernama "{{instanceId}}". Hapus instanceId agar "{{toolName}}" berjalan di sini, atau pakai id instance dari koneksi Anda.',
+        },
         server: {
           title: "Kesalahan eksekusi",
           description: "Rute tujuan mengalami kesalahan server",

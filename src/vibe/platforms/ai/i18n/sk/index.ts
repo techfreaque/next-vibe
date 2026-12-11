@@ -80,6 +80,10 @@ export const translations: typeof enTranslations = {
           detail:
             "Na adrese {{hubUrl}} nebeží server, ktorý by prijal výsledok nástroja „{{toolName}}“ z inštancie {{instanceId}} ({{detail}}). Spustite ho príkazom `vibe dev` alebo pre Hermes `vibe --hermes dev` a skúste znova.",
         },
+        instanceNotConnected: {
+          detail:
+            "Žiadna pripojená inštancia „{{instanceId}}“. Vynechajte instanceId, aby „{{toolName}}“ bežal tu, alebo použite id inštancie z vašich pripojení.",
+        },
         server: {
           title: "Chyba pri vykonávaní",
           description: "Cieľový koncový bod vrátil chybu servera",

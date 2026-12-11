@@ -23,6 +23,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatFolders, chatMessages, chatThreads } from "../../db";
@@ -101,10 +103,25 @@ export class ChatImportRepository {
       truncated: t("post.placeholders.truncated"),
     });
     if (!parsed.ok) {
-      return fail({
+      const refusal = fail({
         message: t(`post.errors.${parsed.reason}`),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+      if (parsed.reason === "unknownFormat") {
+        // The form says which file to upload. A file without ChatGPT or
+        // Claude conversation keys is the user's wrong pick (prod
+        // 28HYiUpA0uZ6: twice in 22 s from settings), counted. A file that
+        // has them but did not parse means the export format moved on: that
+        // is ours to fix and stays a warning with the key shape.
+        (parsed.shape.looksLikeExport ? logger.warn : logger.info).bind(logger)(
+          parsed.shape.looksLikeExport
+            ? "Chat import could not read a conversation export"
+            : OperationalOutcome.CHAT_IMPORT_NOTHING_FOUND,
+          { shape: parsed.shape },
+        );
+        markHttpRefusalReported(refusal);
+      }
+      return refusal;
     }
 
     if (inFlight.has(userId)) {

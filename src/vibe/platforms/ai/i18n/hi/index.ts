@@ -78,6 +78,10 @@ export const translations: typeof enTranslations = {
           detail:
             '{{instanceId}} से "{{toolName}}" का रिज़ल्ट लेने के लिए {{hubUrl}} पर कोई लोकल सर्वर नहीं है ({{detail}})। पहले उसे शुरू करें (`vibe dev`, Hermes के लिए `vibe --hermes dev`), फिर दोबारा कोशिश करें।',
         },
+        instanceNotConnected: {
+          detail:
+            '"{{instanceId}}" नाम की कोई कनेक्टेड इंस्टेंस नहीं है। "{{toolName}}" यहीं चलाने के लिए instanceId हटाएँ, या अपने कनेक्शन में से कोई इंस्टेंस id लें।',
+        },
         server: {
           title: "एक्ज़ीक्यूशन एरर",
           description: "टारगेट रूट पर सर्वर एरर हुआ",

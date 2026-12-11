@@ -802,13 +802,10 @@ function getEvidence(
   }
 
   if (message === NANO_GPT_API_ERROR || message === OPENUNCENSORED_API_ERROR) {
-    // Provider (message) + route (model) + failure kind. Recovered or not is
-    // in the row (recovered, retryEvidence), not the group (owner 2026-12-11:
-    // a recovered vendor failure is still an error for the vendor report).
     const status = field("status");
     const failure =
       typeof status === "number" ? upstreamHttpFailureClass(status) : null;
-    return failure ? [failure, field("model")] : undefined;
+    return failure ? [failure] : undefined;
   }
 
   if (message === SLOW_TURN_PHASE) {

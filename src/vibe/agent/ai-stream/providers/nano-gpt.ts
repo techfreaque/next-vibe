@@ -435,7 +435,6 @@ export function createNanoGPT(
       clearTimeout(retryArrivalTimer);
       logger.error("[NanoGPT] API Error", {
         ...attempt.metadata,
-        recovered: false,
         retryEvidence: {
           failedAttempts: heldFailures.length + 1,
           ending,
@@ -791,23 +790,12 @@ export function createNanoGPT(
         );
         return upstreamErrorResponse(response, upstreamError);
       }
-      const lastHeld = heldFailures.at(-1);
-      if (lastHeld) {
-        // A failure the SDK retry recovered is still a vendor failure: one
-        // error row per request with the outcome (owner 2026-12-11).
-        clearTimeout(retryArrivalTimer);
-        logger.error("[NanoGPT] API Error", {
-          ...lastHeld.metadata,
-          recovered: true,
-          retryEvidence: {
-            failedAttempts: heldFailures.length,
-            ending: "recovered",
-            recoveredBy: "sdk-retry",
-            recoveredRoute: `${ApiProvider.NANO_GPT}:${requestModel}`,
-            earlierAttempts: heldFailures
-              .slice(0, -1)
-              .map(({ summary }) => ({ ...summary })),
-          },
+      if (heldFailures.length > 0) {
+        logger.info(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY, {
+          provider: "NanoGPT",
+          model: requestModel,
+          failedAttempts: heldFailures.length,
+          attempts: heldFailures.map(({ summary }) => ({ ...summary })),
         });
         heldFailures = [];
       }

@@ -25,7 +25,9 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { isGoogleUserTriggeredFetcher } from "../../identity/middleware/lead-id/crawler-ranges";
 import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
@@ -371,6 +373,19 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           // always send the page build header, so their CSRF failures stay
           // warnings.
           logger.info(scriptedOutcome, {
+            ...csrfDetails,
+            ...httpRefusalForLogger(logger, csrfCheck.reason),
+          });
+        } else if (
+          isGoogleUserTriggeredFetcher(csrfCaller?.ip) &&
+          csrfDetails.secFetchSite === null &&
+          csrfDetails.secFetchMode === null
+        ) {
+          // Google's user-triggered proxies (translate, previews) replay a
+          // page's requests from their own ranges without fetch metadata or
+          // our CSRF header (prod voYSF1524lu9O-U8: client-log POST from
+          // 66.102.6.41). No user's browser sent it; the 403 is the answer.
+          logger.info(OperationalOutcome.CSRF_GOOGLE_PROXY_REJECTED, {
             ...csrfDetails,
             ...httpRefusalForLogger(logger, csrfCheck.reason),
           });

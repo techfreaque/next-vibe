@@ -128,6 +128,14 @@ it("recognizes a script reusing a browser user agent and never our own clients",
     requestContext: context,
   };
   expect(isBrowserImpersonatingScript(scripted)).toBe(true);
+  // Prod tjRQnJXc890zc0xT: the same shape with a copied Origin and Referer.
+  expect(
+    isBrowserImpersonatingScript({
+      ...scripted,
+      sessionCookiePresent: true,
+      requestContext: { ...context, origin: "app", referer: "app" },
+    }),
+  ).toBe(true);
   // Our web client: fetch metadata, referer and the page build header.
   expect(
     isBrowserImpersonatingScript({

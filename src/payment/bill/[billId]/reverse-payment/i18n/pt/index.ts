@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Estornar pagamento a fornecedor",
-  description:
-    "Registre por que este pagamento está sendo corrigido. O lançamento original fica no diário.",
+  description: "Registre por que este pagamento está sendo corrigido. O lançamento original fica no diário.",
   billId: "Referência da fatura",
   entryId: "Referência contábil do pagamento",
   date: "Data do estorno",
@@ -26,10 +25,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Escolha uma data entre a data do pagamento e hoje.",
   noPeriod: "Não há período contábil aberto para esta data.",
   invalidPayment: "Este pagamento não pode ser estornado para esta fatura.",
-  advanceUsed:
-    "Parte do pagamento a mais já foi aplicada a outra fatura. Estorne essa aplicação primeiro.",
-  invalidLines:
-    "As linhas salvas do pagamento estão incompletas ou pertencem a outra moeda ou empresa.",
+  advanceUsed: "Parte do pagamento a mais já foi aplicada a outra fatura. Estorne essa aplicação primeiro.",
+  invalidLines: "As linhas salvas do pagamento estão incompletas ou pertencem a outra moeda ou empresa.",
   errors: {
     unauthorized: {
       title: "Não autorizado",

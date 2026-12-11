@@ -43,10 +43,6 @@ const indexNowTask = createCronTask(definitions.POST, tools.POST, {
   // Unchanged runs are not news; keep one history row a day.
   historyInterval: 24 * 60 * 60 * 1000,
   taskInput: { force: false, dryRun: false },
-  warmup: async () => {
-    const { warmIndexNowRun } = await import("./repository");
-    await warmIndexNowRun();
-  },
 });
 
 export const tasks: Task[] = [indexNowTask];

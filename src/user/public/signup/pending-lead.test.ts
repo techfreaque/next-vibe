@@ -13,6 +13,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { hasReportedHttpRefusal } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -236,10 +237,14 @@ it("answers a confirmed link replayed from another browser with already confirme
   expect(unknown.success).toBe(false);
   if (!unknown.success) {
     expect(unknown.message).toBe(t("confirmation.invalid"));
-    // The warning is the record; the HTTP layer adds no second row.
+    // The counted outcome is the record; the HTTP layer adds no second row.
     expect(hasReportedHttpRefusal(unknown)).toBe(true);
   }
-  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.SIGNUP_LINK_STALE,
+    expect.objectContaining({ reason: "missing", linkState: "none" }),
+  );
 });
 
 it("logs why a confirmation proof was refused, never what was sent", async () => {
@@ -249,10 +254,19 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const logger = createEndpointLogger(false, defaultLocale);
   const warnings: Array<Record<string, string | boolean | number>> = [];
-  logger.warn = (message, ...rest): void => {
+  // Links that expired or match no challenge are counted outcomes, typed
+  // codes stay warnings; both carry the same evidence.
+  const levels: string[] = [];
+  const record = (
+    level: string,
+    message: string,
+    rest: readonly LoggerMetadata[],
+  ): void => {
     const [context] = rest;
     if (
-      message === "Signup confirmation challenge rejected" &&
+      (message === "Signup confirmation challenge rejected" ||
+        message === OperationalOutcome.SIGNUP_LINK_STALE ||
+        message === OperationalOutcome.SIGNUP_LINK_EXPIRED) &&
       context &&
       typeof context === "object" &&
       !Array.isArray(context) &&
@@ -269,8 +283,11 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
         }
       }
       warnings.push(flat);
+      levels.push(level);
     }
   };
+  logger.warn = (message, ...rest): void => record("warn", message, rest);
+  logger.info = (message, ...rest): void => record("info", message, rest);
   const leadId = randomUUID();
   await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
   const insert = async (params: {
@@ -409,6 +426,8 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   expect(warnings.at(-1)?.enteredCodeShape).toBe("six-digits");
   expect(warnings[0]?.linkState).toBe("none");
   expect(warnings[0]?.hasMatchingPendingRow).toBe(false);
+  // The two unknown links are counted; expired, exhausted and wrong codes warn.
+  expect(levels).toEqual(["info", "info", "warn", "warn", "warn"]);
   expect(warnings.at(-1)?.hasMatchingPendingRow).toBe(true);
 });
 
@@ -602,6 +621,7 @@ it("counts an hourly refusal of another account after this browser confirmed one
   ): Promise<{
     reported: boolean;
     counted: boolean;
+    sendLimited: boolean;
     warned: boolean;
   }> => {
     const leadId = randomUUID();
@@ -647,6 +667,9 @@ it("counts an hourly refusal of another account after this browser confirmed one
         ([message]) =>
           message === OperationalOutcome.SIGNUP_REPEAT_ACCOUNT_RATE_LIMITED,
       ),
+      sendLimited: info.mock.calls.some(
+        ([message]) => message === OperationalOutcome.SIGNUP_SEND_RATE_LIMITED,
+      ),
       warned: warn.mock.calls.some(
         ([message]) => message === "Signup confirmation send rate limited",
       ),
@@ -654,11 +677,22 @@ it("counts an hourly refusal of another account after this browser confirmed one
   };
 
   const repeat = await refuse(true);
-  expect(repeat).toEqual({ reported: true, counted: true, warned: false });
+  expect(repeat).toEqual({
+    reported: true,
+    counted: true,
+    sendLimited: false,
+    warned: false,
+  });
 
-  // No confirmed account: shared network, blocked mail or a script. Warn.
+  // No confirmed account and no failed delivery: the budget's designed
+  // answer to a browser, counted as its own outcome (prod df640990).
   const first = await refuse(false);
-  expect(first).toEqual({ reported: true, counted: false, warned: true });
+  expect(first).toEqual({
+    reported: true,
+    counted: false,
+    sendLimited: true,
+    warned: false,
+  });
 });
 
 it("counts a scripted signup refused by the hourly budget and keeps the browser warning", async () => {
@@ -724,7 +758,8 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
   expect(
     await refuse({ "user-agent": "python-requests/2.32.3", cookie: "a=b" }),
   ).toEqual({ reported: true, counted: true, warned: false });
-  // A browser on a shared network or with blocked mail keeps the warning.
+  // A browser over the budget with no failed delivery behind it gets the
+  // budget's answer, counted as SIGNUP_SEND_RATE_LIMITED, not a warning.
   expect(
     await refuse({
       "user-agent":
@@ -733,7 +768,7 @@ it("counts a scripted signup refused by the hourly budget and keeps the browser 
       "sec-fetch-mode": "cors",
       "sec-fetch-dest": "empty",
     }),
-  ).toEqual({ reported: true, counted: false, warned: true });
+  ).toEqual({ reported: true, counted: false, warned: false });
 });
 
 it("defers a due reminder without charging the budget and sends once when it clears", async () => {

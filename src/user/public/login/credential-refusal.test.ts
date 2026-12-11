@@ -247,13 +247,23 @@ it("counts a script posing as Chrome guessing credentials and keeps other caller
     );
     expect(scripted.warn).not.toHaveBeenCalled();
 
-    // The native app or an unknown client: no browser user agent claim.
+    // The native app or an unknown client: no browser user agent claim. Its
+    // user typed an unknown address; the audited refusal is counted with the
+    // client evidence (prod g5SU1mWhalyytkN-).
     const other = await attempt({ "user-agent": "okhttp/4.12.0" });
     expect(other.response.success).toBe(false);
-    expect(other.warn).toHaveBeenCalledWith(
-      "Login failed: invalid credentials",
-      expect.objectContaining({ reason: "no_account" }),
+    if (!other.response.success) {
+      expect(hasReportedHttpRefusal(other.response)).toBe(true);
+    }
+    expect(other.info).toHaveBeenCalledWith(
+      OperationalOutcome.LOGIN_CREDENTIALS_REFUSED,
+      expect.objectContaining({
+        reason: "no_account",
+        platform: Platform.NEXT_API,
+        refusalDetail: expect.objectContaining({ auditRecorded: true }),
+      }),
     );
+    expect(other.warn).not.toHaveBeenCalled();
   } finally {
     mock.restore();
     await clearLoginAttempts(missingEmail);

@@ -11,8 +11,7 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Importo da compensare",
-    description:
-      "Lascia vuoto per compensare quanto consentono fattura e anticipo.",
+    description: "Lascia vuoto per compensare quanto consentono fattura e anticipo.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -29,8 +28,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Anticipo a fornitore",
     titleShort: "Anticipo",
-    description:
-      "Importo aperto di questa fattura e anticipo che il fornitore detiene ancora per te.",
+    description: "Importo aperto di questa fattura e anticipo che il fornitore detiene ancora per te.",
     success: {
       title: "Anticipo caricato",
       description: "Anticipo al fornitore caricato",
@@ -39,8 +37,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Compensa anticipo a fornitore",
     titleShort: "Compensa anticipo",
-    description:
-      "Salda questa fattura con denaro versato al fornitore in anticipo o pagato in eccesso su una fattura precedente.",
+    description: "Salda questa fattura con denaro versato al fornitore in anticipo o pagato in eccesso su una fattura precedente.",
     success: {
       title: "Anticipo compensato",
       description: "La fattura è stata saldata con l'anticipo al fornitore",
@@ -81,22 +78,16 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Fattura non saldabile",
-      description:
-        "Solo le fatture approvate con importo aperto accettano un anticipo",
+      description: "Solo le fatture approvate con importo aperto accettano un anticipo",
     },
-    amountPrecision:
-      "Inserisci un importo positivo con al massimo due decimali.",
-    notOpen:
-      "Solo le fatture approvate con importo aperto accettano un anticipo.",
+    amountPrecision: "Inserisci un importo positivo con al massimo due decimali.",
+    notOpen: "Solo le fatture approvate con importo aperto accettano un anticipo.",
     noSupplier: "Questa fattura non indica un fornitore. Aggiungilo prima.",
     noAdvance: "Questo fornitore non detiene anticipi tuoi in questa valuta.",
     moreThanOpen: "L'importo supera quanto resta da pagare sulla fattura.",
-    moreThanAdvance:
-      "L'importo supera l'anticipo che il fornitore detiene ancora.",
-    advanceAccount:
-      "L'azienda non ha un conto attivo per gli anticipi a fornitori. Aggiungine uno di tipo Anticipi a fornitori.",
-    approvalPosting:
-      "La fattura deve avere un debito registrato prima di compensare un anticipo.",
+    moreThanAdvance: "L'importo supera l'anticipo che il fornitore detiene ancora.",
+    advanceAccount: "L'azienda non ha un conto attivo per gli anticipi a fornitori. Aggiungine uno di tipo Anticipi a fornitori.",
+    approvalPosting: "La fattura deve avere un debito registrato prima di compensare un anticipo.",
     posting: "Controlla la data, il periodo contabile aperto e i conti.",
   },
   widget: {
@@ -109,8 +100,7 @@ export const translations: typeof enTranslations = {
     open: "Aperto: {{amount}}",
     available: "Anticipo residuo: {{amount}}",
     noAdvanceTitle: "Nessun anticipo da compensare",
-    noAdvanceMessage:
-      "Se paghi a un fornitore più della fattura, registra il pagamento con l'opzione di tenere l'eccedenza come anticipo.",
+    noAdvanceMessage: "Se paghi a un fornitore più della fattura, registra il pagamento con l'opzione di tenere l'eccedenza come anticipo.",
     apply: "Compensa anticipo",
     viewBill: "Vedi fattura",
     retry: "Riprova",

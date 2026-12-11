@@ -89,12 +89,16 @@ export function sendsFetchMetadata(family: string): boolean {
 
 /**
  * A caller whose user agent claims Chromium or Firefox but whose request has
- * none of the fetch metadata those browsers attach to every HTTPS request, no
- * origin or referer, and no page build header (our web client sends it on
- * every same-origin call). No first-party client sends this: the native app,
- * CLI and remote instances do not claim a browser user agent. It is a script
- * reusing a browser user agent (prod `frD_eY1kXDUEfdZa` GET
- * `chat/threads/1`, `I0tkwHRmfVL67Qj0` urlencoded login POST).
+ * none of the fetch metadata those browsers attach to every HTTPS request
+ * and no page build header (our web client sends it on every same-origin
+ * call). No first-party client sends this: the native app, CLI and remote
+ * instances do not claim a browser user agent. It is a script reusing a
+ * browser user agent (prod `frD_eY1kXDUEfdZa` GET `chat/threads/1`,
+ * `I0tkwHRmfVL67Qj0` urlencoded login POST). A copied Origin or Referer does
+ * not make it a browser: prod `tjRQnJXc890zc0xT`, `YY8d1aGxN0MsRw2D` and
+ * `UHSeZQDbi0XF6yWP` (2026-12-11 01:28-01:38) were one session replaying
+ * ai-stream and thread reads with a Chrome user agent, our Origin and
+ * Referer, a stale CSRF header and no fetch metadata or build header.
  */
 export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
   const context = caller.requestContext;
@@ -105,8 +109,6 @@ export function isBrowserImpersonatingScript(caller: HttpCaller): boolean {
     context.fetchSite === null &&
     context.fetchMode === null &&
     context.fetchDestination === null &&
-    context.origin === null &&
-    context.referer === null &&
     !context.electronUserAgent
   );
 }

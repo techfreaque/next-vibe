@@ -20,6 +20,7 @@ import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { httpRefusalFingerprint } from "../../logger/http-refusal";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import {
   SECURITY_REJECTION_MESSAGE,
@@ -701,6 +702,56 @@ it("counts a CSRF rejection for curl holding a cookie jar instead of warning", a
     );
     expect(info).toHaveBeenCalledWith(
       "API request from an HTTP tool like curl rejected",
+      expect.objectContaining({ reason: "csrf_header_missing" }),
+    );
+  } finally {
+    impl.mockRestore();
+  }
+});
+
+it("counts a CSRF rejection relayed by a Google user-triggered proxy instead of warning", async () => {
+  const locale = "en-US";
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const warn = mock<typeof logger.warn>();
+  const info = mock<typeof logger.info>();
+  const impl = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+    info,
+  });
+  const handler = mock(() =>
+    Promise.resolve(success(trackingDefinitions.POST.examples.responses.default)),
+  );
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler,
+  });
+  try {
+    // Prod voYSF1524lu9O-U8: a page's POST replayed from Google's published
+    // user-triggered fetcher range, without fetch metadata or CSRF header.
+    const request = new NextRequest(
+      "https://example.test/api/en-US/leads/tracking",
+      {
+        method: "POST",
+        headers: {
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
+          "user-agent": "Mozilla/5.0 (compatible; fixture-google-proxy)",
+          "x-forwarded-for": "66.102.6.41",
+          [PAGE_BUILD_HEADER_NAME]: "csrf-fixture-build",
+        },
+      },
+    );
+    const response = await route(request, {
+      params: Promise.resolve({ locale }),
+    });
+    expect(response.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(
+      "[CSRF] Mutating request rejected",
+      expect.anything(),
+    );
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.CSRF_GOOGLE_PROXY_REJECTED,
       expect.objectContaining({ reason: "csrf_header_missing" }),
     );
   } finally {

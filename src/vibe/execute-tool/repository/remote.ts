@@ -206,27 +206,40 @@ export class RemoteDispatch {
 
     // A real connection row is required either way — it resolves the wire leg.
     if (connInfo === null) {
-      logger.warn(
-        "[RouteExecute] caller has no active connection for instance",
+      const connectionState =
+        await RemoteConnectionRepository.describeUnavailableDispatchTarget(
+          user.id,
+          instanceId,
+        );
+      // A model naming an instance this user never connected (prod
+      // 8GpOAF19yiHqARgH: tool-help on "local") gets told so, not "tool not
+      // found", and the call is counted. Inactive connections, failed
+      // lookups and other callers stay warnings.
+      const modelNamedUnknownInstance =
+        platform === Platform.AI && connectionState === "no-connection";
+      (modelNamedUnknownInstance ? logger.info : logger.warn).bind(logger)(
+        modelNamedUnknownInstance
+          ? OperationalOutcome.MODEL_UNKNOWN_INSTANCE_REFUSED
+          : "[RouteExecute] caller has no active connection for instance",
         {
           toolName,
           instanceId,
           toolNameWasNormalized: data.toolName !== toolName,
           platform,
           callbackMode: data.callbackMode ?? CallbackMode.WAIT,
-          connectionEvidence: {
-            state:
-              await RemoteConnectionRepository.describeUnavailableDispatchTarget(
-                user.id,
-                instanceId,
-              ),
-          },
+          connectionEvidence: { state: connectionState },
         },
       );
       return {
         kind: "return",
         value: fail({
-          message: t("executeTool.post.errors.notFound.detail", { toolName }),
+          message:
+            connectionState === "no-connection"
+              ? t("executeTool.post.errors.instanceNotConnected.detail", {
+                  toolName,
+                  instanceId,
+                })
+              : t("executeTool.post.errors.notFound.detail", { toolName }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
       };
@@ -805,9 +818,13 @@ export class RemoteDispatch {
       stage: "before-dispatch" | "awaiting-result",
     ): PhaseResult => {
       PendingCalls.discard(callId);
-      logger.warn("[RouteExecute] Remote wait cancelled by its caller", {
+      // The caller stopped (user stop, closed client): the peer got a cancel
+      // once the request had left, and nobody waits for this answer (prod
+      // 06544f31: cortex-exec on a peer, stopped while awaiting its result).
+      logger.info(OperationalOutcome.REMOTE_WAIT_CALLER_CANCELLED, {
         toolName,
         stage,
+        peerCancelled,
         refusalDetail: { instanceId, callId },
       });
       return {

@@ -136,11 +136,7 @@ import {
   NextUptimeTracker,
   OutputTail,
 } from "./self-heal";
-import {
-  startStartupPhase,
-  startupPhasesDuring,
-  trackStartupPhase,
-} from "./startup-phases";
+import { startupPhasesDuring, trackStartupPhase } from "./startup-phases";
 
 /**
  * Signal the direct children of a process on Linux. The supervisor uses this
@@ -333,8 +329,6 @@ function describeStallProfile(
 
 export class ServerStartRepository {
   private static taskRunnerStarted = false;
-  /** When the boot cron warm-up finished (epoch ms); undefined while it runs. */
-  private static cronWarmupFinishedAt: number | undefined;
   private static taskRunnerStartupScheduled = false;
   private static emailRendererWarmup: Promise<void> | null = null;
   /** Available during pre-listener warmup as well as scheduled task execution. */
@@ -1175,10 +1169,6 @@ export class ServerStartRepository {
                     stallHostCpuStealPct ?? 0,
                     windowHostCpuStealPct ?? 0,
                   ),
-                  noJsSamples:
-                    stallProfile !== undefined &&
-                    "profileEvidence" in stallProfile &&
-                    stallProfile.profileEvidence === "no-js-samples",
                 }
               : undefined,
           );
@@ -1251,13 +1241,6 @@ export class ServerStartRepository {
                   stall?.endedAt ?? windowEndedAt,
                 ),
             taskRunnerRunning: ServerStartRepository.taskRunnerStarted,
-            // Boot phase of the stall: "warmup" until the boot warm-up has
-            // finished, then seconds since (first-run cost the warm-up missed
-            // shows as a small value here).
-            bootPhase:
-              ServerStartRepository.cronWarmupFinishedAt === undefined
-                ? "warmup"
-                : `${String(Math.round(((stall?.startedAt ?? windowStartedAt) - ServerStartRepository.cronWarmupFinishedAt) / 1000))}s after warmup`,
             nextRestartCount: ServerStartRepository.nextRestartCount,
             stallMs: stall ? Math.round(stall.ms) : undefined,
             // Main-thread CPU and runnable wait between the delayed ticker's
@@ -2402,26 +2385,6 @@ export class ServerStartRepository {
                 errorType: parseError(error).name,
               });
             });
-            // First scheduled runs (IndexNow sitemap build, zod schema
-            // compilation, cold module graphs) otherwise land under traffic
-            // minutes after boot (prod lag rows at 114-407 s uptime).
-            const { warmCronTasks } =
-              await import("../../../tasks/unified-runner/boot-warmup");
-            const cronWarmup = await trackStartupPhase("cron-task-warmup", () =>
-              warmCronTasks(startStartupPhase),
-            ).catch((error: Error) => {
-              logger.warn("Cron task warmup failed", {
-                errorType: parseError(error).name,
-              });
-              return undefined;
-            });
-            if (cronWarmup && cronWarmup.failed.length > 0) {
-              logger.warn("Cron task warmup failed for some tasks", {
-                failed: cronWarmup.failed.join(", "),
-                warmed: cronWarmup.warmed.length,
-              });
-            }
-            ServerStartRepository.cronWarmupFinishedAt = Date.now();
           }
           if (warmEmailBeforeProxy && !disableProxy) {
             // A cold React DOM require can stall the Bun proxy after the

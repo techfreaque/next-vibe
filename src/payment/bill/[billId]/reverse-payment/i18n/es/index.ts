@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Revertir pago a proveedor",
-  description:
-    "Indica por qué corriges este pago. El asiento original se queda en el diario.",
+  description: "Indica por qué corriges este pago. El asiento original se queda en el diario.",
   billId: "Referencia de la factura",
   entryId: "Referencia contable del pago",
   date: "Fecha de reversión",
@@ -26,10 +25,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Elige una fecha entre la fecha del pago y hoy.",
   noPeriod: "No hay un periodo contable abierto para esta fecha.",
   invalidPayment: "Este pago no se puede revertir para esta factura.",
-  advanceUsed:
-    "Parte del pago en exceso ya se aplicó a otra factura. Revierte primero esa aplicación.",
-  invalidLines:
-    "Las líneas guardadas del pago están incompletas o son de otra moneda o empresa.",
+  advanceUsed: "Parte del pago en exceso ya se aplicó a otra factura. Revierte primero esa aplicación.",
+  invalidLines: "Las líneas guardadas del pago están incompletas o son de otra moneda o empresa.",
   errors: {
     unauthorized: {
       title: "No autorizado",

@@ -77,6 +77,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Kein lokaler Server unter {{hubUrl}}, der das Ergebnis von "{{toolName}}" von {{instanceId}} empfangen kann ({{detail}}). Starte ihn zuerst (`vibe dev`, für Hermes `vibe --hermes dev`) und versuche es erneut.',
         },
+        instanceNotConnected: {
+          detail:
+            'Keine verbundene Instanz "{{instanceId}}". Lass instanceId weg, damit "{{toolName}}" hier läuft, oder nimm eine Instanz-ID aus deinen Verbindungen.',
+        },
         server: {
           title: "Ausführungsfehler",
           description: "Die Zielroute hat einen Serverfehler gemeldet",

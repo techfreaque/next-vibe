@@ -243,10 +243,30 @@ describe("parseChatExport: limits and errors", () => {
     expect(parseChatExport('[{"foo":1}]', placeholders)).toEqual({
       ok: false,
       reason: "unknownFormat",
+      shape: {
+        topLevel: "array",
+        itemCount: 1,
+        firstItemKeys: ["foo"],
+        looksLikeExport: false,
+      },
     });
     expect(parseChatExport("[]", placeholders)).toEqual({
       ok: false,
       reason: "unknownFormat",
+      shape: {
+        topLevel: "array",
+        itemCount: 0,
+        firstItemKeys: [],
+        looksLikeExport: false,
+      },
+    });
+    // A conversation list we could not read: the shape names it as an export.
+    expect(
+      parseChatExport('[{"title":"x","mapping":3}]', placeholders),
+    ).toMatchObject({
+      ok: false,
+      reason: "unknownFormat",
+      shape: { firstItemKeys: ["mapping", "title"], looksLikeExport: true },
     });
   });
 

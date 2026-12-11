@@ -68,8 +68,24 @@ export type ParseExportResult =
     }
   | {
       ok: false;
-      reason: "tooLarge" | "zip" | "invalidJson" | "unknownFormat";
+      reason: "tooLarge" | "zip" | "invalidJson";
+    }
+  | {
+      ok: false;
+      reason: "unknownFormat";
+      /** Key names and counts only, never content: tells a foreign file from an export we failed to read. */
+      shape: ExportShape;
     };
+
+/** What an unreadable upload looks like, without any of its content. */
+export type ExportShape = {
+  topLevel: "array" | "object" | "other";
+  itemCount: number;
+  /** Sorted key names of the first object item (or the object itself), at most 20. */
+  firstItemKeys: string[];
+  /** The upload carries ChatGPT (mapping) or Claude (chat_messages) conversation keys. */
+  looksLikeExport: boolean;
+};
 
 // ─── Schemas (tolerant: unknown keys dropped, bad values become null) ─────────
 
@@ -232,7 +248,7 @@ export function parseChatExport(
   );
 
   if (chatGptItems.length === 0 && claudeItems.length === 0) {
-    return { ok: false, reason: "unknownFormat" };
+    return { ok: false, reason: "unknownFormat", shape: describeShape(json) };
   }
 
   const source =
@@ -264,6 +280,31 @@ function parseJsonText(raw: string): JsonValue | "invalidJson" {
   } catch {
     return "invalidJson";
   }
+}
+
+const EXPORT_CONVERSATION_KEYS = ["mapping", "chat_messages"];
+
+function describeShape(json: JsonValue): ExportShape {
+  const items = Array.isArray(json) ? json : [json];
+  const first = items.find(
+    (item) => item !== null && typeof item === "object" && !Array.isArray(item),
+  );
+  const firstItemKeys =
+    first !== undefined && first !== null && typeof first === "object"
+      ? Object.keys(first).toSorted().slice(0, 20)
+      : [];
+  return {
+    topLevel: Array.isArray(json)
+      ? "array"
+      : json !== null && typeof json === "object"
+        ? "object"
+        : "other",
+    itemCount: Array.isArray(json) ? json.length : 1,
+    firstItemKeys,
+    looksLikeExport: firstItemKeys.some((key) =>
+      EXPORT_CONVERSATION_KEYS.includes(key),
+    ),
+  };
 }
 
 function parseWith<T>(json: JsonValue, schema: z.ZodType<T>): T | null {

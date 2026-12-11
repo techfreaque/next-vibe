@@ -294,17 +294,6 @@ export interface DomGuardEvent {
   summary: boolean;
   outcomeCount: number;
   uncertainCount: number;
-  /**
-   * Uncertain `removeChild:alreadyDetached` hits: someone else (a page
-   * translator) already took the node out and the parent still holds nodes
-   * React does not own, so a stale replacement may remain there.
-   */
-  uncertainDetachedCount: number;
-  /**
-   * First hit of an `alreadyDetached` removal: direct children of the parent
-   * that React does not own (no React fiber). 0 verifies the removal.
-   */
-  foreignChildCount: number | null;
   /** Summary only: "operation:resolution=count" list */
   operations: string | null;
   /** Summary only: tags of the expected parent, target, and actual parent. */
@@ -335,7 +324,6 @@ let firstSummaryMutation:
   | undefined;
 let confirmedInSummary = 0;
 let uncertainInSummary = 0;
-let uncertainDetachedInSummary = 0;
 const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
@@ -381,26 +369,6 @@ export function describeAppendAnchor(
   );
   const children = count === 1 ? "one-child" : "multiple-children";
   return `${location}/${children}/${wrapper ? "direct-font-wrapper" : "no-direct-font-wrapper"}`;
-}
-
-/**
- * React tags every DOM node it renders (elements and text) with an own
- * `__reactFiber$<random>` property. Translator `<font>` wrappers, replacement
- * text nodes and extension elements have none.
- */
-function isReactOwned(node: Node): boolean {
-  return Object.keys(node).some((key) => key.startsWith("__reactFiber$"));
-}
-
-/** Direct children of `parent` that React did not render. */
-export function countForeignChildren(parent: Node): number {
-  let count = 0;
-  for (const child of parent.childNodes) {
-    if (!isReactOwned(child)) {
-      count += 1;
-    }
-  }
-  return count;
 }
 
 /** Local evidence stays useful when the original node has lost all ancestors. */
@@ -463,16 +431,11 @@ function beforeRepair(
   const targetExtensionMarkers = getMutationTargetMarkers(target);
   const structure = mutationStructure(parent, target);
   const mutation = `${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`;
-  // An already detached node needs no removal. The repair is verified when
-  // the parent holds only nodes React rendered: nothing another script put
-  // there (a translator's replacement text) can still be visible in its place.
-  const foreignChildCount =
-    resolution === "alreadyDetached" ? countForeignChildren(parent) : null;
   // Fallbacks leave either the reference position or the replacement unknown.
   const confirmed =
     resolution !== "appended" &&
     resolution !== "insertedBeforePossibleReplacement" &&
-    (resolution !== "alreadyDetached" || foreignChildCount === 0);
+    resolution !== "alreadyDetached";
 
   return (): void => {
     occurrences += 1;
@@ -483,9 +446,6 @@ function beforeRepair(
         confirmedInSummary += 1;
       } else {
         uncertainInSummary += 1;
-        if (resolution === "alreadyDetached") {
-          uncertainDetachedInSummary += 1;
-        }
       }
       if (appendAnchorEvidence) {
         laterAppendEvidence.add(appendAnchorEvidence);
@@ -524,9 +484,6 @@ function beforeRepair(
       summary: false,
       outcomeCount: confirmed ? 1 : 0,
       uncertainCount: confirmed ? 0 : 1,
-      uncertainDetachedCount:
-        !confirmed && resolution === "alreadyDetached" ? 1 : 0,
-      foreignChildCount,
       operations: null,
       mutationSamples: null,
     };
@@ -574,8 +531,6 @@ function armSummary(): void {
       summary: true,
       outcomeCount: confirmedInSummary,
       uncertainCount: uncertainInSummary,
-      uncertainDetachedCount: uncertainDetachedInSummary,
-      foreignChildCount: null,
       operations: [...laterOperations.entries()]
         .map(([kind, count]) => `${kind}=${count}`)
         .join(", "),
@@ -584,7 +539,6 @@ function armSummary(): void {
     laterOperations.clear();
     confirmedInSummary = 0;
     uncertainInSummary = 0;
-    uncertainDetachedInSummary = 0;
     summaryPath = undefined;
     firstSummaryMutation = undefined;
     laterSamples.length = 0;

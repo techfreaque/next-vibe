@@ -96,6 +96,42 @@ describe("parseSearchParams", () => {
     });
   });
 
+  it("keeps string fields of union options literal", () => {
+    // Prod DD4rp3wT6dmB9Myd: an API key named with digits reached the review
+    // union as a number and the review refused it.
+    const schema = z.object({
+      review: z.discriminatedUnion("kind", [
+        z.object({
+          kind: z.literal("create"),
+          name: z.string(),
+          cap: z.number().optional(),
+        }),
+        z.object({ kind: z.literal("revoke"), id: z.string() }),
+      ]),
+      mixed: z
+        .union([
+          z.object({ value: z.string() }),
+          z.object({ value: z.number() }),
+        ])
+        .optional(),
+    });
+    const parsed = parseSearchParams(
+      new URLSearchParams(
+        "review.kind=create&review.name=2026&review.cap=5&mixed.value=7",
+      ),
+      schema,
+    );
+    expect(parsed).toEqual({
+      review: { kind: "create", name: "2026", cap: 5 },
+      mixed: { value: 7 },
+    });
+    expect(schema.parse(parsed).review).toEqual({
+      kind: "create",
+      name: "2026",
+      cap: 5,
+    });
+  });
+
   it("parses dot notation into nested objects", () => {
     expect(
       parseSearchParams(

@@ -79,6 +79,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Nessun server locale su {{hubUrl}} per ricevere il risultato di "{{toolName}}" da {{instanceId}} ({{detail}}). Avvialo prima (`vibe dev`, oppure `vibe --hermes dev` per Hermes) e riprova.',
         },
+        instanceNotConnected: {
+          detail:
+            'Nessuna istanza collegata "{{instanceId}}". Togli instanceId per eseguire "{{toolName}}" qui, oppure usa l\'id di una delle tue connessioni.',
+        },
         server: {
           title: "Errore di esecuzione",
           description:

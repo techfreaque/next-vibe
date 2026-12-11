@@ -19,6 +19,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -189,12 +191,22 @@ export class ReferralLinksRepository {
         .orderBy(asc(referralCodes.createdAt))
         .limit(1);
       if (!code) {
-        return fail({
+        const refusal = fail({
           message: requested
             ? t("errors.notYourCode", { code: requested })
             : t("errors.noCode"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+        // The form names the typed code and says it is not one of the
+        // caller's codes (or that they need a code first); the caller fixes
+        // the field (prod zcce91Foyf7rlUjJ / X6Xn9SOiB0e4: a free-text guess
+        // like "klickt"). Counted, no second HTTP row.
+        logger.info(OperationalOutcome.REFERRAL_LINK_CODE_REFUSED, {
+          reason: requested ? "not-own-code" : "no-active-code",
+          requestedCodeLength: requested?.length ?? null,
+        });
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
 
       const medium = toUtmSlug(data.medium ?? "", REFERRAL_LINK_DEFAULT_MEDIUM);

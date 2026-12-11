@@ -510,9 +510,7 @@ export function BillGetWidget({
                     )}
                     <Span className="text-xs text-muted-foreground">
                       {formatDocDate(entry.date, locale)}
-                      {entry.reversed
-                        ? ` · ${t("widget.paymentReversed")}`
-                        : ""}
+                      {entry.reversed ? ` · ${t("widget.paymentReversed")}` : ""}
                     </Span>
                   </Div>
                   {isInteractive && data.canManage && !entry.reversed && (

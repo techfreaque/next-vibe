@@ -96,7 +96,6 @@ interface Harness {
   infoMessages: () => string[];
   infoCall: (message: string) => LoggerMetadata | undefined;
   errorMessages: () => string[];
-  errorCall: (message: string) => LoggerMetadata | undefined;
   model: ReturnType<ReturnType<typeof createOpenUncensored>["chat"]>;
 }
 
@@ -171,7 +170,6 @@ function setup(
     infoMessages: () => info.mock.calls.map(([message]) => message),
     infoCall: (message) => info.mock.calls.find(([logged]) => logged === message)?.[1],
     errorMessages: () => error.mock.calls.map(([message]) => message),
-    errorCall: (message) => error.mock.calls.find(([logged]) => logged === message)?.[1],
     model: provider.chat(OU_ROUTE.providerModel),
   };
 }
@@ -334,37 +332,30 @@ describe("OpenUncensored mid-stream route failover", () => {
     expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(NANO_COST_USD);
   }, 20_000);
 
-  it("failed attempts the failover recovered stay one error row that names the route", async () => {
-    // Prod 12-05..12-11 (fcEQJtMe empty-body 503s): a vendor failure stays an
-    // error for the vendor report even when NanoGPT answered the turn.
+  it("failed attempts the failover recovered are one counted outcome, not error rows", async () => {
+    // Prod 12-05..12-11 (fcEQJtMe empty-body 503s, shupm-3y key-check 429s).
     const harness = setup("interrupted", [], 503);
     await drain(streamText({ model: harness.model, prompt: "fixture" }));
 
-    expect(harness.errorMessages().filter((m) => m === OU_API_ERROR)).toHaveLength(1);
-    expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
-      status: 503,
-      recovered: true,
-      retryEvidence: {
-        failedAttempts: 3,
-        recoveredBy: "failover",
-        recoveredRoute: `${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`,
-      },
+    expect(harness.errorMessages()).not.toContain(OU_API_ERROR);
+    expect(harness.infoCall(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY)).toMatchObject({
+      provider: "OpenUncensored",
+      recoveredBy: "failover",
+      failedAttempts: 3,
     });
-    expect(harness.infoMessages()).not.toContain(
-      OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY,
-    );
   }, 20_000);
 
-  it("a key-check 429 the SDK retry recovered stays one error row marked recovered", async () => {
+  it("a key-check 429 the SDK retry recovered is a counted outcome, not an error row", async () => {
     const harness = setup("eof-before-finish", [ANSWER], 429, 1);
     await drain(streamText({ model: harness.model, prompt: "fixture" }));
 
     expect(harness.ouChatRequests()).toBeGreaterThanOrEqual(2);
-    expect(harness.errorMessages().filter((m) => m === OU_API_ERROR)).toHaveLength(1);
-    expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
-      status: 429,
-      recovered: true,
-      retryEvidence: { failedAttempts: 1, recoveredBy: "sdk-retry" },
+    expect(harness.errorMessages()).not.toContain(OU_API_ERROR);
+    expect(harness.infoCall(OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY)).toMatchObject({
+      provider: "OpenUncensored",
+      recoveredBy: "sdk-retry",
+      failedAttempts: 1,
+      attempts: [expect.objectContaining({ status: 429, attemptKind: "sdk-request" })],
     });
   }, 20_000);
 
@@ -373,11 +364,10 @@ describe("OpenUncensored mid-stream route failover", () => {
     await drain(streamText({ model: harness.model, prompt: "fixture" }));
 
     expect(harness.ouChatRequests()).toBe(1);
-    expect(harness.errorCall(OU_API_ERROR)).toMatchObject({
-      status: 400,
-      recovered: false,
-      retryEvidence: { ending: "not-retried" },
-    });
+    expect(harness.errorMessages()).toContain(OU_API_ERROR);
+    expect(harness.infoMessages()).not.toContain(
+      OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY,
+    );
   }, 20_000);
 
   it("a failed attempt the SDK still retries stays on OpenUncensored", async () => {

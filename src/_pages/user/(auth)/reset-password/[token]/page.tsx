@@ -7,11 +7,15 @@ import {
   metadataGenerator,
   NOINDEX_FOLLOW_ROBOTS,
 } from "next-vibe/core/i18n/core/metadata";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { describeDocumentRequest } from "next-vibe/logger/document-request-evidence";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import {
@@ -137,14 +141,27 @@ export async function tanstackLoader({
 
   // User lands on the "invalid/expired link" state - report the reason
   // (never the token itself; it is a live credential until it expires).
+  // A link that matches no live reset (already used, replaced by a newer
+  // request or past its expiry) shows the "invalid or expired" state with a
+  // way to request a new link: counted (prod uABOjdf8fMIJ-k38, opened from
+  // mail clients). A failed lookup is logged as an error by the repository
+  // and stays a warning here.
   if (!tokenValidationResponse.success) {
-    logger.warn("Password reset link rejected", {
-      page: "reset-password/[token]",
-      operation: "verifyResetToken",
-      errorType: tokenValidationResponse.errorType.errorKey,
-      reason: tokenValidationResponse.message,
-      documentRequestContext: requestEvidence.documentRequestContext,
-    });
+    const linkUnknown =
+      tokenValidationResponse.errorType.errorKey ===
+      ErrorResponseTypes.NOT_FOUND.errorKey;
+    (linkUnknown ? logger.info : logger.warn).bind(logger)(
+      linkUnknown
+        ? OperationalOutcome.PASSWORD_RESET_LINK_INVALID
+        : "Password reset link rejected",
+      {
+        page: "reset-password/[token]",
+        operation: "verifyResetToken",
+        errorType: tokenValidationResponse.errorType.errorKey,
+        reason: tokenValidationResponse.message,
+        documentRequestContext: requestEvidence.documentRequestContext,
+      },
+    );
   } else if (!tokenValidationResponse.data?.response?.valid) {
     logger.warn("Password reset link reported invalid", {
       page: "reset-password/[token]",

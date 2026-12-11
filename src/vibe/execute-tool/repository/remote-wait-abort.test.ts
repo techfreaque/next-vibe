@@ -4,6 +4,7 @@ import { makeHeadlessContext } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -59,6 +60,7 @@ it.each(["caller closes", "peer responds"])(
     );
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const deliver = spyOn(ControlSignals, "deliver").mockImplementation(
       () => undefined,
     );
@@ -111,6 +113,11 @@ it.each(["caller closes", "peer responds"])(
       });
       expect(cancel).toHaveBeenCalledTimes(1);
       expect(PendingCalls.get(id)).toBeNull();
+      // A stopped caller is counted, never warned (prod 06544f31).
+      expect(info.mock.calls.some(
+        ([message]) => message === OperationalOutcome.REMOTE_WAIT_CALLER_CANCELLED,
+      )).toBe(event === "caller closes");
+      expect(warn).not.toHaveBeenCalled();
       // A call that finished is never cancelled on the peer, even if the
       // caller aborts afterwards.
       controller.abort();
@@ -124,10 +131,73 @@ it.each(["caller closes", "peer responds"])(
       subscribe.mockRestore();
       emit.mockRestore();
       warn.mockRestore();
+      info.mockRestore();
       deliver.mockRestore();
     }
   },
 );
+
+it("tells a model the instance it named is not connected and counts it", async () => {
+  // Prod 8GpOAF19yiHqARgH: a model called tool-help on instance "local".
+  const lookup = spyOn(
+    RemoteConnectionRepository,
+    "getConnectionTransportForInstance",
+  ).mockResolvedValue(null);
+  const describe = spyOn(
+    RemoteConnectionRepository,
+    "describeUnavailableDispatchTarget",
+  ).mockResolvedValue("no-connection");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const controller = new AbortController();
+  try {
+    const result = await RemoteDispatch.dispatch({
+      ctx: {
+        user,
+        toolName: "tool-help",
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: makeHeadlessContext(
+          controller.signal,
+          undefined,
+          "UTC",
+        ),
+        resolvedModelId: null,
+        platform: Platform.AI,
+      },
+      data: { toolName: "tool-help", callbackMode: CallbackMode.WAIT, input: {} },
+      input: {},
+      instanceId: "local",
+    });
+    expect(result).toMatchObject({
+      kind: "return",
+      value: {
+        success: false,
+        message: t("executeTool.post.errors.instanceNotConnected.detail", {
+          toolName: "tool-help",
+          instanceId: "local",
+        }),
+      },
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MODEL_UNKNOWN_INSTANCE_REFUSED,
+      expect.objectContaining({
+        instanceId: "local",
+        connectionEvidence: { state: "no-connection" },
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    lookup.mockRestore();
+    describe.mockRestore();
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
 
 it("aborts a received WAIT call when its remote caller cancels", async () => {
   const logger = createEndpointLogger(false, defaultLocale);

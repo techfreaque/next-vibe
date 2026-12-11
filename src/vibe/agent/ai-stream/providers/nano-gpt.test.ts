@@ -170,26 +170,22 @@ describe("NanoGPT upstream errors", () => {
       usage: { cost: 0.001 },
     });
     expect(request).toHaveBeenCalledTimes(2);
-    // A failure the retry recovered is still a vendor failure: one error row
-    // marked recovered (owner 2026-12-11).
-    expect(error).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledWith(
-      "[NanoGPT] API Error",
-      expect.objectContaining({
-        status: 429,
-        recovered: true,
-        retryEvidence: {
-          failedAttempts: 1,
-          ending: "recovered",
-          recoveredBy: "sdk-retry",
-          recoveredRoute: "nano-gpt:fixture-model",
-          earlierAttempts: [],
-        },
-      }),
-    );
-    expect(info).not.toHaveBeenCalledWith(
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
       OperationalOutcome.PROVIDER_ATTEMPT_RECOVERED_ON_RETRY,
-      expect.anything(),
+      {
+        provider: "NanoGPT",
+        model: "fixture-model",
+        failedAttempts: 1,
+        attempts: [
+          {
+            status: 429,
+            upstreamErrorCode: "rate_limit_exceeded",
+            retryAfter: "0",
+            providerRequestId: "nano-rate-limit-fixture",
+          },
+        ],
+      },
     );
   });
 
@@ -319,7 +315,6 @@ describe("NanoGPT upstream errors", () => {
           retryAfter: "30",
           requestShape: expect.objectContaining({ parsed: true, messages: 1 }),
         }),
-        recovered: false,
         retryEvidence: {
           failedAttempts: 3,
           ending: "retries-exhausted",

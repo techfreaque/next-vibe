@@ -6,7 +6,6 @@ import "server-only";
  * incremental batches (prioritizing dated blog posts, skills and changelog
  * ahead of bulk compare pages). Idempotent; submits on production only.
  */
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ErrorResponseTypes,
   fail,
@@ -67,23 +66,6 @@ async function observeSitemapPhase<T>(
   } finally {
     end();
   }
-}
-
-/**
- * The cron run's pure steps without submitting or writing anything: model
- * facts, sitemap URL list, content revisions, fingerprints and the stored
- * fingerprint read (drizzle query + zod schema). Run at boot so the first
- * scheduled run after a deploy does not pay their cold cost under traffic
- * (prod [EventLoop] j3QwAFMc 12-10 14:31 at 407 s uptime: zod, pendingUrls
- * and drizzle timestamp frames).
- */
-export async function warmIndexNowRun(): Promise<void> {
-  const availability = await getEnvAvailability();
-  await warmModelFacts(availability);
-  const urls = await withContentRevisions(listSitemapUrls(availability));
-  const fingerprints = await fingerprintUrls(urls, INDEXNOW_URL_SLICE);
-  const previous = await readSubmittedFingerprints();
-  pendingUrls(urls, previous, false, fingerprints);
 }
 
 export class IndexNowRepository {

@@ -11,8 +11,7 @@ export const translations: typeof enTranslations = {
   },
   amount: {
     label: "Importe a aplicar",
-    description:
-      "Déjalo vacío para aplicar todo lo que permitan la factura y el anticipo.",
+    description: "Déjalo vacío para aplicar todo lo que permitan la factura y el anticipo.",
     placeholder: "0,00",
   },
   appliedAt: {
@@ -29,8 +28,7 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Anticipo a proveedor",
     titleShort: "Anticipo",
-    description:
-      "Importe pendiente de esta factura y el anticipo que el proveedor aún tiene a tu favor.",
+    description: "Importe pendiente de esta factura y el anticipo que el proveedor aún tiene a tu favor.",
     success: {
       title: "Anticipo cargado",
       description: "Anticipo del proveedor cargado",
@@ -39,8 +37,7 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Aplicar anticipo a proveedor",
     titleShort: "Aplicar anticipo",
-    description:
-      "Liquida esta factura con dinero que pagaste al proveedor por adelantado o de más en una factura anterior.",
+    description: "Liquida esta factura con dinero que pagaste al proveedor por adelantado o de más en una factura anterior.",
     success: {
       title: "Anticipo aplicado",
       description: "La factura se liquidó con el anticipo del proveedor",
@@ -81,22 +78,16 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "No se puede liquidar la factura",
-      description:
-        "Solo las facturas aprobadas con importe pendiente admiten un anticipo",
+      description: "Solo las facturas aprobadas con importe pendiente admiten un anticipo",
     },
-    amountPrecision:
-      "Introduce un importe positivo con dos decimales como máximo.",
-    notOpen:
-      "Solo las facturas aprobadas con importe pendiente admiten un anticipo.",
+    amountPrecision: "Introduce un importe positivo con dos decimales como máximo.",
+    notOpen: "Solo las facturas aprobadas con importe pendiente admiten un anticipo.",
     noSupplier: "Esta factura no indica proveedor. Añádelo primero.",
     noAdvance: "Este proveedor no tiene anticipos tuyos en esta moneda.",
     moreThanOpen: "El importe supera lo pendiente de la factura.",
-    moreThanAdvance:
-      "El importe supera el anticipo que el proveedor aún tiene.",
-    advanceAccount:
-      "La empresa no tiene una cuenta activa de anticipos a proveedores. Añade una del tipo Anticipos a proveedores.",
-    approvalPosting:
-      "La factura necesita una deuda contabilizada antes de aplicar un anticipo.",
+    moreThanAdvance: "El importe supera el anticipo que el proveedor aún tiene.",
+    advanceAccount: "La empresa no tiene una cuenta activa de anticipos a proveedores. Añade una del tipo Anticipos a proveedores.",
+    approvalPosting: "La factura necesita una deuda contabilizada antes de aplicar un anticipo.",
     posting: "Revisa la fecha, el periodo contable abierto y las cuentas.",
   },
   widget: {
@@ -109,8 +100,7 @@ export const translations: typeof enTranslations = {
     open: "Pendiente: {{amount}}",
     available: "Anticipo restante: {{amount}}",
     noAdvanceTitle: "No hay anticipo para aplicar",
-    noAdvanceMessage:
-      "Si pagas a un proveedor más que la factura, registra el pago con la opción de guardar el exceso como anticipo.",
+    noAdvanceMessage: "Si pagas a un proveedor más que la factura, registra el pago con la opción de guardar el exceso como anticipo.",
     apply: "Aplicar anticipo",
     viewBill: "Ver factura",
     retry: "Reintentar",

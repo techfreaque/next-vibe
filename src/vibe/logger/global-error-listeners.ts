@@ -39,7 +39,6 @@ import {
 import {
   isResizeObserverLoopMessage,
   isSettledResizeObserverDelivery,
-  isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
 import {
@@ -603,29 +602,6 @@ const PAGE_TRANSLATOR_MARKERS: readonly string[] = [
   "immersiveTranslate",
 ];
 
-/**
- * A browser page translator (Chrome/Google, Edge, Yandex, Immersive) is
- * rewriting this page: its class, `<font>` wrappers or node markers are
- * present, or `<html lang>` names another language than the path locale.
- */
-export function isBrowserTranslatedPage(params: {
-  translatedClass: boolean;
-  fontWrapperCount: number;
-  extensionMarkers: string;
-  /** Current `<html lang>`. */
-  htmlLang?: string | null;
-  /** Current page path; its locale segment names the rendered language. */
-  pathname?: string | null;
-}): boolean {
-  const markers = params.extensionMarkers.split(",");
-  return (
-    params.translatedClass ||
-    params.fontWrapperCount > 0 ||
-    PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)) ||
-    isHtmlLangRewritten(params.htmlLang ?? null, params.pathname ?? null)
-  );
-}
-
 export function isTranslatedPageHydrationMismatch(params: {
   errorMessage: string;
   translatedClass: boolean;
@@ -636,9 +612,13 @@ export function isTranslatedPageHydrationMismatch(params: {
   /** Current page path; its locale segment names the rendered language. */
   pathname?: string | null;
 }): boolean {
+  const markers = params.extensionMarkers.split(",");
   return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
-    isBrowserTranslatedPage(params)
+    (params.translatedClass ||
+      params.fontWrapperCount > 0 ||
+      PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)) ||
+      isHtmlLangRewritten(params.htmlLang ?? null, params.pathname ?? null))
   );
 }
 
@@ -721,24 +701,6 @@ export function isIosBraveOpaqueScriptError(params: {
   // scripts/iframes and no executing DOM <script> are present, the muted event
   // is provably from Brave's host injection.
   return (
-    isHostInjectedOpaqueScriptError(params) &&
-    (params.opaqueDiag?.opaqueErrorHint === "ios-brave-webkit" ||
-      params.opaqueDiag?.opaqueErrorHint === "ios-opera-webkit")
-  );
-}
-
-/**
- * A muted "Script error." on a page that provably runs no cross-origin
- * script: no cross-origin <script> or iframe, none in resource timing, no
- * executing DOM script, only our own bundle loaded. Same-origin scripts are
- * never muted (HTML error sanitization), so the throwing script is one the
- * browser or an extension injected outside the DOM (prod 9719fca2, 41 rows
- * 11-30..12-11, latest VivoBrowser 31 on Android 16).
- */
-export function isHostInjectedOpaqueScriptError(
-  params: Parameters<typeof isIosBraveOpaqueScriptError>[0],
-): boolean {
-  return (
     params.isTrusted &&
     !params.hasErrorObject &&
     params.message === "Script error." &&
@@ -747,6 +709,8 @@ export function isHostInjectedOpaqueScriptError(
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
     params.opaqueDiag !== null &&
+    (params.opaqueDiag.opaqueErrorHint === "ios-brave-webkit" ||
+      params.opaqueDiag.opaqueErrorHint === "ios-opera-webkit") &&
     params.opaqueDiag.crossOriginScripts === "" &&
     params.opaqueDiag.crossOriginScriptsWithoutCors === "" &&
     params.opaqueDiag.crossOriginIframes === "" &&
@@ -1782,20 +1746,21 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     attributed.errorSource === "opaque-cross-origin" && event.isTrusted
       ? executingScriptEvidence()
       : null;
-  const opaqueEvidence = {
-    isTrusted: event.isTrusted,
-    message,
-    filename: event.filename,
-    lineno: event.lineno,
-    colno: event.colno,
-    hasErrorObject: Boolean(event.error),
-    errorSource: attributed.errorSource,
-    opaqueDiag,
-    opaqueScriptTiming,
-    scriptElementLoads: scriptElementLoads?.latest ?? [],
-    executingScript: opaqueExecutingScript,
-  };
-  if (isIosBraveOpaqueScriptError(opaqueEvidence)) {
+  if (
+    isIosBraveOpaqueScriptError({
+      isTrusted: event.isTrusted,
+      message,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+      hasErrorObject: Boolean(event.error),
+      errorSource: attributed.errorSource,
+      opaqueDiag,
+      opaqueScriptTiming,
+      scriptElementLoads: scriptElementLoads?.latest ?? [],
+      executingScript: opaqueExecutingScript,
+    })
+  ) {
     logger.info(
       opaqueDiag?.opaqueErrorHint === "ios-opera-webkit"
         ? OperationalOutcome.IOS_OPERA_OPAQUE_SCRIPT_ERROR
@@ -1806,15 +1771,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         pageOccurrence: foreignPage?.pageOccurrence ?? null,
       },
     );
-    return;
-  }
-  if (isHostInjectedOpaqueScriptError(opaqueEvidence)) {
-    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
-      source: "window.onerror",
-      extensionFailureKind: "host-injected-opaque-script",
-      opaqueErrorHint: opaqueDiag?.opaqueErrorHint ?? null,
-      pageOccurrence: foreignPage?.pageOccurrence ?? null,
-    });
     return;
   }
   const metadata = {
@@ -1876,27 +1832,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   };
   if (isResizeObserverLoopMessage(message)) {
     observeResizeObserverDelivery(event.isTrusted, (resizeObserverDelivery) => {
-      // The loop notice is the browser's own text: a masked cross-origin
-      // script error would read "Script error.". Firefox reports the notice
-      // without a filename (prod b121ee8b), so "opaque" says nothing here.
       if (
         event.isTrusted &&
+        !opaqueCrossOrigin &&
         isSettledResizeObserverDelivery(resizeObserverDelivery)
       ) {
         logger.info(OperationalOutcome.RESIZE_OBSERVER_SETTLED, {
           source: "window.onerror",
           elapsedMs: resizeObserverDelivery.elapsedMs ?? null,
         });
-        return;
-      }
-      // A second notice arrived before two frames with every surface stable
-      // (prod f6a23b43): that notice is sampled next and its own sample
-      // decides. A loop that never settles still ends in a pagehide or
-      // deadline sample and is reported.
-      if (
-        event.isTrusted &&
-        isStableResizeObserverRepeat(resizeObserverDelivery)
-      ) {
         return;
       }
       logger.error(report.text, {
@@ -2560,14 +2504,6 @@ function handleUnhandledRejection(
     });
     return;
   }
-  if (isWebExtensionApiRejection(details)) {
-    logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
-      source: "unhandledrejection",
-      extensionFailureKind: "webextension-api-rejection",
-      reasonClass: details.reasonClass,
-    });
-    return;
-  }
   logger.error(`Unhandled promise rejection: ${details.summary}`, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -2577,28 +2513,6 @@ function handleUnhandledRejection(
     reasonCode: details.reasonCode,
     reasonKeys: details.reasonKeys,
   });
-}
-
-/**
- * A rejection raised by the WebExtension messaging API of an extension or of
- * the browser's own built-in protections (DuckDuckGo iOS, prod 5dbe04e0:
- * "Invalid call to runtime.sendMessage(). Tab not found." while the tab was
- * hidden). It reaches the page as a stackless Error from another realm (not
- * `instanceof Error`); our code never calls the runtime messaging API.
- */
-export function isWebExtensionApiRejection(
-  details: Pick<
-    NonErrorRejectionDetails,
-    "summary" | "reasonType" | "reasonStack"
-  >,
-): boolean {
-  return (
-    details.reasonType === "object" &&
-    details.reasonStack === null &&
-    /^(?:Error: )?(?:Invalid call to runtime\.(?:sendMessage|connect)\(\)|Could not establish connection\. Receiving end does not exist\.|Extension context invalidated\.)/.test(
-      details.summary,
-    )
-  );
 }
 
 /** CSP reports keywords as well as URLs. Resolve URLs without logging data payloads. */

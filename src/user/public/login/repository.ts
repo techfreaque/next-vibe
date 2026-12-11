@@ -437,12 +437,31 @@ export class LoginRepository {
           markHttpRefusalReported(response);
           return response;
         }
-        logger.warn("Login failed: invalid credentials", {
-          reason,
-          loginStage: "password-check",
-          platform,
-          refusalDetail: { ...credentialEvidence, auditRecorded },
-        });
+        // Any other client of ours (the native app, an old Safari without
+        // fetch metadata, the CLI) whose user typed a wrong password or an
+        // unknown address got the same generic refusal; the attempt is in
+        // the login audit and the lockout counts it (prod g5SU1mWhalyytkN- /
+        // YEteEoiMTgsDB4BY: next-api calls without fetch metadata). Counted
+        // with its client evidence. Resend and code flows, the bootstrap
+        // account and a failed audit write stay warnings.
+        const handledRefusal =
+          auditRecorded &&
+          reason !== "setup_bootstrap_disabled" &&
+          !data.resendPending &&
+          !data.emailCode &&
+          !data.twoFactorCode;
+        (handledRefusal ? logger.info : logger.warn).bind(logger)(
+          handledRefusal
+            ? OperationalOutcome.LOGIN_CREDENTIALS_REFUSED
+            : "Login failed: invalid credentials",
+          {
+            reason,
+            loginStage: "password-check",
+            platform,
+            refusalDetail: { ...credentialEvidence, auditRecorded },
+            ...(caller !== undefined ? { httpCaller: caller } : {}),
+          },
+        );
         // This warning is the record of the refusal; without the mark the
         // HTTP layer logged the same request a second time as "API Error:
         // request refused [errorTypes.unauthorized / 403]" (prod 782820d0 +

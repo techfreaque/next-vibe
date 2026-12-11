@@ -77,6 +77,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Aucun serveur local sur {{hubUrl}} pour recevoir le résultat de "{{toolName}}" depuis {{instanceId}} ({{detail}}). Démarre-le d\'abord (`vibe dev`, ou `vibe --hermes dev` pour Hermes), puis réessaie.',
         },
+        instanceNotConnected: {
+          detail:
+            'Aucune instance connectée "{{instanceId}}". Retire instanceId pour lancer "{{toolName}}" ici, ou prends l\'id d\'une de tes connexions.',
+        },
         server: {
           title: "Erreur d'exécution",
           description: "La route cible a rencontré une erreur serveur",

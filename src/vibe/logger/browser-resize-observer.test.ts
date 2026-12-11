@@ -6,7 +6,6 @@ import { JSDOM } from "jsdom";
 import {
   isResizeObserverLoopMessage,
   isSettledResizeObserverDelivery,
-  isStableResizeObserverRepeat,
   observeResizeObserverDelivery,
 } from "./browser-resize-observer";
 import {
@@ -188,42 +187,6 @@ describe("ResizeObserver delivery diagnostics", () => {
         animationFrames: 2,
         surfaceChanges: {},
       }),
-    ).toBe(false);
-  });
-
-  it("leaves a stable repeat to the next notice's own sample", () => {
-    // Prod f6a23b43: a second notice 6 ms later, every surface stable.
-    expect(
-      isStableResizeObserverRepeat({
-        observation: "repeat",
-        elapsedMs: 6,
-        animationFrames: 1,
-        surfaceChanges: {
-          document: "stable",
-          popper: "stable",
-          scrollArea: "stable",
-          chatMessages: "stable",
-        },
-      }),
-    ).toBe(true);
-    expect(
-      isStableResizeObserverRepeat({
-        observation: "repeat",
-        elapsedMs: 6,
-        animationFrames: 1,
-        surfaceChanges: { document: "stable", popper: "resized" },
-      }),
-    ).toBe(false);
-    expect(
-      isStableResizeObserverRepeat({
-        observation: "pagehide",
-        elapsedMs: 6,
-        animationFrames: 1,
-        surfaceChanges: { document: "stable" },
-      }),
-    ).toBe(false);
-    expect(
-      isStableResizeObserverRepeat({ observation: "repeat", surfaceChanges: {} }),
     ).toBe(false);
   });
 });

@@ -77,6 +77,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Brak lokalnego serwera pod {{hubUrl}}, który odbierze wynik "{{toolName}}" z {{instanceId}} ({{detail}}). Najpierw go uruchom (`vibe dev`, dla Hermesa `vibe --hermes dev`) i spróbuj ponownie.',
         },
+        instanceNotConnected: {
+          detail:
+            'Brak połączonej instancji "{{instanceId}}". Pomiń instanceId, żeby uruchomić "{{toolName}}" tutaj, albo użyj id instancji z twoich połączeń.',
+        },
         server: {
           title: "Błąd wykonania",
           description: "Docelowa trasa napotkała błąd serwera",
