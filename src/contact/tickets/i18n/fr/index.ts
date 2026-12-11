@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
     description:
       "Confirmez qu'un de vos tickets de support est réglé. Il passe en résolu ; un nouveau message le rouvre.",
     response: {
-      success: "Le ticket {{ticketRef}} est résolu. Écrivez-y à tout moment pour le rouvrir.",
+      success:
+        "Le ticket {{ticketRef}} est résolu. Écrivez-y à tout moment pour le rouvrir.",
     },
     success: {
       title: "Ticket résolu",
-      description: "Ravis que ça fonctionne. Le ticket est clôturé comme résolu.",
+      description:
+        "Ravis que ça fonctionne. Le ticket est clôturé comme résolu.",
     },
   },
 
@@ -161,7 +163,8 @@ export const translations: typeof enTranslations = {
       "Passe en résolu les tickets qui attendent le client sans réponse depuis 7 jours. Un message ultérieur du client les rouvre. Tourne chaque jour.",
     dryRun: {
       label: "Simulation",
-      description: "Compter seulement les tickets concernés, sans rien modifier.",
+      description:
+        "Compter seulement les tickets concernés, sans rien modifier.",
     },
     resolved: "Résolus",
     due: "Concernés",
@@ -285,7 +288,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "Le support a répondu. Si le problème n'est pas encore réglé, répondez ci-dessous et le ticket sera rouvert.",
     markSolved: "C'est réglé",
-    autoResolveHint: "Sans réponse sous {{days}} jours, il sera clôturé comme résolu.",
+    autoResolveHint:
+      "Sans réponse sous {{days}} jours, il sera clôturé comme résolu.",
     backToList: "Tous les tickets",
     openedOn: "Ouvert le {{date}}",
     send: "Envoyer",

@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
     description:
       "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
     response: {
-      success: "El ticket {{ticketRef}} está resuelto. Escribe en él cuando quieras y se vuelve a abrir.",
+      success:
+        "El ticket {{ticketRef}} está resuelto. Escribe en él cuando quieras y se vuelve a abrir.",
     },
     success: {
       title: "Ticket resuelto",
-      description: "Nos alegra que funcione. El ticket queda cerrado como resuelto.",
+      description:
+        "Nos alegra que funcione. El ticket queda cerrado como resuelto.",
     },
   },
 
@@ -285,7 +287,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "Soporte ya respondió. Si aún no está resuelto, responde abajo y el ticket se vuelve a abrir.",
     markSolved: "Ya está resuelto",
-    autoResolveHint: "Si no respondes en {{days}} días, se cierra como resuelto.",
+    autoResolveHint:
+      "Si no respondes en {{days}} días, se cierra como resuelto.",
     backToList: "Todos los tickets",
     openedOn: "Abierto el {{date}}",
     send: "Enviar",

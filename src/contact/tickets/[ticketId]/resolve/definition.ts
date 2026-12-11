@@ -78,7 +78,8 @@ const { POST } = createEndpoint({
     },
     responses: {
       default: {
-        success: "Ticket T-42 is resolved. Write on it any time to open it again.",
+        success:
+          "Ticket T-42 is resolved. Write on it any time to open it again.",
         ticketRef: "T-42",
         ticketStatus: ContactStatus.RESOLVED,
       },

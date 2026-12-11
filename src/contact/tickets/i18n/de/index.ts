@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
     description:
       "Bestätigen Sie, dass eines Ihrer Support-Tickets gelöst ist. Es wird als gelöst geschlossen; eine neue Nachricht öffnet es wieder.",
     response: {
-      success: "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht öffnen Sie es jederzeit wieder.",
+      success:
+        "Ticket {{ticketRef}} ist gelöst. Mit einer neuen Nachricht öffnen Sie es jederzeit wieder.",
     },
     success: {
       title: "Ticket gelöst",
-      description: "Schön, dass es funktioniert. Das Ticket ist als gelöst geschlossen.",
+      description:
+        "Schön, dass es funktioniert. Das Ticket ist als gelöst geschlossen.",
     },
   },
 
@@ -285,7 +287,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "Der Support hat geantwortet. Ist das Problem noch nicht gelöst, antworten Sie unten, dann wird das Ticket wieder geöffnet.",
     markSolved: "Problem gelöst",
-    autoResolveHint: "Kommt binnen {{days}} Tagen keine Antwort, schließen wir es als gelöst.",
+    autoResolveHint:
+      "Kommt binnen {{days}} Tagen keine Antwort, schließen wir es als gelöst.",
     backToList: "Alle Tickets",
     openedOn: "Eröffnet am {{date}}",
     send: "Senden",

@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
     description:
       "Confirme que um dos seus chamados de suporte foi resolvido. Ele passa para resolvido; uma nova mensagem reabre o chamado.",
     response: {
-      success: "O chamado {{ticketRef}} está resolvido. Escreva nele quando quiser para reabrir.",
+      success:
+        "O chamado {{ticketRef}} está resolvido. Escreva nele quando quiser para reabrir.",
     },
     success: {
       title: "Chamado resolvido",
-      description: "Que bom que funcionou. O chamado foi encerrado como resolvido.",
+      description:
+        "Que bom que funcionou. O chamado foi encerrado como resolvido.",
     },
   },
 
@@ -284,7 +286,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "O suporte respondeu. Se ainda não resolveu, responda abaixo e o chamado é reaberto.",
     markSolved: "Já resolveu",
-    autoResolveHint: "Sem resposta em {{days}} dias, o chamado é encerrado como resolvido.",
+    autoResolveHint:
+      "Sem resposta em {{days}} dias, o chamado é encerrado como resolvido.",
     backToList: "Todos os chamados",
     openedOn: "Aberto em {{date}}",
     send: "Enviar",

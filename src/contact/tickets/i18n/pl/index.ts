@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
     description:
       "Potwierdź, że Twoje zgłoszenie do supportu jest rozwiązane. Dostaje status rozwiązane; nowa wiadomość otworzy je ponownie.",
     response: {
-      success: "Zgłoszenie {{ticketRef}} jest rozwiązane. Napisz w nim w dowolnej chwili, a otworzy się ponownie.",
+      success:
+        "Zgłoszenie {{ticketRef}} jest rozwiązane. Napisz w nim w dowolnej chwili, a otworzy się ponownie.",
     },
     success: {
       title: "Zgłoszenie rozwiązane",
-      description: "Super, że działa. Zgłoszenie jest zamknięte jako rozwiązane.",
+      description:
+        "Super, że działa. Zgłoszenie jest zamknięte jako rozwiązane.",
     },
   },
 
@@ -283,7 +285,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "Support odpowiedział. Jeśli problem nie jest rozwiązany, odpisz poniżej, a zgłoszenie otworzy się ponownie.",
     markSolved: "Rozwiązane",
-    autoResolveHint: "Bez odpowiedzi w ciągu {{days}} dni zamkniemy je jako rozwiązane.",
+    autoResolveHint:
+      "Bez odpowiedzi w ciągu {{days}} dni zamkniemy je jako rozwiązane.",
     backToList: "Wszystkie zgłoszenia",
     openedOn: "Otwarte {{date}}",
     send: "Wyślij",

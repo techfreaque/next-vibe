@@ -145,11 +145,13 @@ export const translations: typeof enTranslations = {
     description:
       "बताएं कि आपका सपोर्ट टिकट हल हो गया है। टिकट हल हुआ मान लिया जाएगा; दोबारा लिखने पर यह फिर से खुल जाएगा।",
     response: {
-      success: "टिकट {{ticketRef}} हल हो गया। कभी भी इस पर लिखें, यह फिर से खुल जाएगा।",
+      success:
+        "टिकट {{ticketRef}} हल हो गया। कभी भी इस पर लिखें, यह फिर से खुल जाएगा।",
     },
     success: {
       title: "टिकट हल हुआ",
-      description: "अच्छा लगा कि अब सब ठीक है। टिकट हल हुआ मानकर बंद कर दिया गया है।",
+      description:
+        "अच्छा लगा कि अब सब ठीक है। टिकट हल हुआ मानकर बंद कर दिया गया है।",
     },
   },
 
@@ -169,8 +171,7 @@ export const translations: typeof enTranslations = {
       description: "बिना जवाब वाले टिकट हल कर दिए गए।",
     },
     taskName: "सपोर्ट टिकट: अपने आप हल करना",
-    taskDescription:
-      "रोज़: 7 दिन से ग्राहक के जवाब का इंतज़ार कर रहे टिकट हल करना।",
+    taskDescription: "रोज़: 7 दिन से ग्राहक के जवाब का इंतज़ार कर रहे टिकट हल करना।",
   },
 
   admin: {
@@ -281,7 +282,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "सपोर्ट ने जवाब दे दिया है। अगर दिक्कत अभी भी है, तो नीचे जवाब दें, टिकट फिर से खुल जाएगा।",
     markSolved: "हल हो गया",
-    autoResolveHint: "{{days}} दिन में जवाब न आया तो टिकट हल हुआ मानकर बंद हो जाएगा।",
+    autoResolveHint:
+      "{{days}} दिन में जवाब न आया तो टिकट हल हुआ मानकर बंद हो जाएगा।",
     backToList: "सभी टिकट",
     openedOn: "{{date}} को खुला",
     send: "भेजें",

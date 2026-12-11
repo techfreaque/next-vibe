@@ -147,7 +147,8 @@ export const translations: typeof enTranslations = {
     description:
       "Confermi che uno dei suoi ticket di assistenza è risolto. Passa a risolto; un nuovo messaggio lo riapre.",
     response: {
-      success: "Il ticket {{ticketRef}} è risolto. Scriva quando vuole per riaprirlo.",
+      success:
+        "Il ticket {{ticketRef}} è risolto. Scriva quando vuole per riaprirlo.",
     },
     success: {
       title: "Ticket risolto",
@@ -286,7 +287,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "L'assistenza ha risposto. Se il problema non è ancora risolto, risponda qui sotto e il ticket si riapre.",
     markSolved: "È risolto",
-    autoResolveHint: "Senza risposta entro {{days}} giorni, viene chiuso come risolto.",
+    autoResolveHint:
+      "Senza risposta entro {{days}} giorni, viene chiuso come risolto.",
     backToList: "Tutti i ticket",
     openedOn: "Aperto il {{date}}",
     send: "Invia",

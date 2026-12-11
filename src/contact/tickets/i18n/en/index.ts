@@ -143,7 +143,8 @@ export const translations = {
     description:
       "Confirm one of your support tickets is solved. It moves to resolved; writing on it again opens it again.",
     response: {
-      success: "Ticket {{ticketRef}} is resolved. Write on it any time to open it again.",
+      success:
+        "Ticket {{ticketRef}} is resolved. Write on it any time to open it again.",
     },
     success: {
       title: "Ticket resolved",

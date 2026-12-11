@@ -145,7 +145,8 @@ export const translations: typeof enTranslations = {
     description:
       "Potvrďte, že váš tiket podpory je vyriešený. Prejde do stavu vyriešený; nová správa ho znova otvorí.",
     response: {
-      success: "Tiket {{ticketRef}} je vyriešený. Kedykoľvek doň napíšte a znova sa otvorí.",
+      success:
+        "Tiket {{ticketRef}} je vyriešený. Kedykoľvek doň napíšte a znova sa otvorí.",
     },
     success: {
       title: "Tiket vyriešený",
@@ -283,7 +284,8 @@ export const translations: typeof enTranslations = {
     waitingHint:
       "Podpora odpovedala. Ak to ešte nie je vyriešené, odpovedzte nižšie a tiket sa znova otvorí.",
     markSolved: "Je to vyriešené",
-    autoResolveHint: "Ak do {{days}} dní neodpoviete, uzavrieme ho ako vyriešený.",
+    autoResolveHint:
+      "Ak do {{days}} dní neodpoviete, uzavrieme ho ako vyriešený.",
     backToList: "Všetky tikety",
     openedOn: "Otvorené {{date}}",
     send: "Odoslať",
