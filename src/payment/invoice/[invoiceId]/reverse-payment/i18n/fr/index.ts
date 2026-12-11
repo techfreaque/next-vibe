@@ -28,6 +28,8 @@ export const translations: typeof enTranslations = {
   noPeriod: "Aucune période comptable ouverte ne couvre cette date.",
   invalidReceipt:
     "Cet encaissement ne peut pas être contrepassé pour cette facture.",
+  advanceUsed:
+    "Une partie du trop-perçu de cet encaissement a déjà été imputée sur une autre facture. Annulez d’abord cette imputation.",
   invalidLines:
     "Les lignes enregistrées sont incomplètes ou concernent une autre devise ou entreprise.",
   errors: {

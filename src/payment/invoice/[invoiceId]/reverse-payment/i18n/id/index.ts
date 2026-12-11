@@ -27,6 +27,8 @@ export const translations: typeof enTranslations = {
     "Pilih tanggal mulai dari tanggal penerimaan awal hingga hari ini.",
   noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
   invalidReceipt: "Penerimaan ini tidak bisa dibalik untuk faktur ini.",
+  advanceUsed:
+    "Sebagian kelebihan bayar dari penerimaan ini sudah dipakai untuk faktur lain. Batalkan pemakaian itu dulu.",
   invalidLines:
     "Item penerimaan yang tersimpan tidak lengkap atau tercatat untuk mata uang atau perusahaan lain.",
   errors: {

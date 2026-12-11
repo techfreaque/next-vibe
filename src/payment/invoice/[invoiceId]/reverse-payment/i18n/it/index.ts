@@ -26,6 +26,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Scegli una data dalla data dell’incasso a oggi.",
   noPeriod: "Nessun periodo contabile aperto include questa data.",
   invalidReceipt: "Questo incasso non può essere stornato per questa fattura.",
+  advanceUsed:
+    "Parte del pagamento in eccesso di questo incasso è già stata usata su un’altra fattura. Annulla prima quell’utilizzo.",
   invalidLines:
     "Le righe salvate sono incomplete o appartengono a un’altra valuta o azienda.",
   errors: {

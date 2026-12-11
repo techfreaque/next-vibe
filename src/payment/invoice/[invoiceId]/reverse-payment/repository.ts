@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -39,6 +39,10 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import { paymentInvoices } from "../../../db";
+import {
+  getCustomerAdvanceBalance,
+  invoiceCustomerKey,
+} from "../apply-advance/advances";
 import { InvoiceStatus } from "../../../enum";
 import type {
   InvoiceReversePaymentRequest,
@@ -84,7 +88,8 @@ export class InvoiceReversePaymentRepository {
       }
 
       return await db.transaction(async (tx) => {
-        if (!(await lockLedgerCompany(tx, companyId))) {
+        const ledgerCompany = await lockLedgerCompany(tx, companyId);
+        if (!ledgerCompany) {
           return fail({
             message: t("errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -196,11 +201,44 @@ export class InvoiceReversePaymentRepository {
           .from(journalEntryLines)
           .where(eq(journalEntryLines.journalEntryId, original.id))
           .orderBy(journalEntryLines.sortOrder);
-        const creditLine = lines.find((line) => line.type === LineType.CREDIT);
+        // Receipts may carry a write-off, an over-payment parked as customer
+        // advance or a realized FX difference next to bank and receivable:
+        // any balanced entry that credits receivables and never debits them.
+        const subtypes = new Map(
+          (
+            await tx
+              .select({ id: accountNodes.id, subtype: accountNodes.subtype })
+              .from(accountNodes)
+              .where(
+                and(
+                  eq(accountNodes.companyId, companyId),
+                  inArray(
+                    accountNodes.id,
+                    lines.map((line) => line.accountId),
+                  ),
+                ),
+              )
+          ).map((row) => [row.id, row.subtype]),
+        );
+        const subtypeOf = (
+          line: (typeof lines)[number],
+        ): string | undefined => subtypes.get(line.accountId);
         if (
-          lines.length !== 2 ||
-          !creditLine ||
-          validateJournalLines(lines, invoice.currency) ||
+          lines.length < 2 ||
+          validateJournalLines(
+            lines,
+            ledgerCompany.currency ?? invoice.currency,
+          ) ||
+          !lines.some(
+            (line) =>
+              line.type === LineType.CREDIT &&
+              subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
+          ) ||
+          lines.some(
+            (line) =>
+              line.type === LineType.DEBIT &&
+              subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
+          ) ||
           !(await haveCompanyAccounts(
             tx,
             companyId,
@@ -214,26 +252,36 @@ export class InvoiceReversePaymentRepository {
           });
         }
 
-        const [receivable] = await tx
-          .select({ id: accountNodes.id })
-          .from(accountNodes)
-          .where(
-            and(
-              eq(accountNodes.id, creditLine.accountId),
-              eq(accountNodes.subtype, AccountSubtype.ACCOUNTS_RECEIVABLE),
-            ),
+        // An over-payment parked as advance may already be applied to
+        // another invoice: reversing the receipt must not take back more
+        // advance than the customer still holds.
+        const advanceByCurrency = new Map<string, number>();
+        for (const line of lines) {
+          if (subtypeOf(line) === AccountSubtype.CUSTOMER_ADVANCE) {
+            advanceByCurrency.set(
+              line.currency,
+              (advanceByCurrency.get(line.currency) ?? 0) +
+                (line.type === LineType.CREDIT ? line.amount : -line.amount),
+            );
+          }
+        }
+        const customerKey = invoiceCustomerKey(invoice);
+        for (const [currency, parked] of advanceByCurrency) {
+          if (parked <= 0 || !customerKey) {
+            continue;
+          }
+          const held = await getCustomerAdvanceBalance(
+            tx,
+            companyId,
+            customerKey,
+            currency,
           );
-        if (
-          !receivable ||
-          lines.some(
-            (line) =>
-              line.type === LineType.DEBIT && line.accountId === receivable.id,
-          )
-        ) {
-          return fail({
-            message: t("invalidLines"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+          if (Math.round(held.amount * 10_000) < Math.round(parked * 10_000)) {
+            return fail({
+              message: t("advanceUsed"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
         }
 
         const reversal = await writeJournalReversal(tx, original, lines, {

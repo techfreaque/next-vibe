@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Podaj datę od dnia wpłaty do dzisiaj.",
   noPeriod: "Dla tej daty nie ma otwartego okresu księgowego.",
   invalidReceipt: "Tej wpłaty nie można cofnąć dla tej faktury.",
+  advanceUsed:
+    "Część nadpłaty z tej wpłaty rozliczono już z inną fakturą. Najpierw cofnij to rozliczenie.",
   invalidLines:
     "Zapisane pozycje wpłaty są niepełne lub dotyczą innej waluty albo firmy.",
   errors: {

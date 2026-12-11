@@ -26,6 +26,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Elige una fecha entre la del cobro y la de hoy.",
   noPeriod: "No hay un período contable abierto para esta fecha.",
   invalidReceipt: "Este cobro no puede revertirse para esta factura.",
+  advanceUsed:
+    "Parte del pago en exceso de este cobro ya se aplicó a otra factura. Anula primero esa aplicación.",
   invalidLines:
     "Las líneas guardadas están incompletas o pertenecen a otra moneda o empresa.",
   errors: {

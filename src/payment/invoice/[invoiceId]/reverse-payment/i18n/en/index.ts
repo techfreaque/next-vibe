@@ -24,6 +24,8 @@ export const translations = {
   invalidDate: "Enter a date from the original receipt date through today.",
   noPeriod: "There is no open accounting period for this date.",
   invalidReceipt: "This receipt cannot be reversed for this invoice.",
+  advanceUsed:
+    "Part of the over-payment on this receipt was already used on another invoice. Reverse that use first.",
   invalidLines:
     "The saved receipt lines are incomplete or belong to another currency or company.",
   errors: {

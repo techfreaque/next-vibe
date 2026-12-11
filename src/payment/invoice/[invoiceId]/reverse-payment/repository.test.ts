@@ -358,3 +358,65 @@ test("linked bill and POS postings require their document workflow while unrelat
     ]);
   }
 });
+
+test("receipts with a write-off or an over-payment reverse, unless the advance was already used", async () => {
+  const { InvoiceReversePaymentRepository } = await import("./repository");
+  const writeOff = id(101);
+  const advance = id(102);
+  const settled = id(111);
+  const overpaid = id(112);
+  const usesAdvance = id(113);
+  const partner = id(120);
+  const [writeOffEntry, overEntry, applyEntry] = [id(131), id(132), id(133)];
+  await pg.exec(`
+    INSERT INTO account_nodes (id, company_id, subtype, code) VALUES
+      ('${writeOff}', '${company}', '${AccountSubtype.FINANCIAL_EXPENSE}', '548'),
+      ('${advance}', '${company}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324');
+    INSERT INTO payment_invoices (id, user_id, company_id, provider_invoice_id, amount, currency, status, partner_id) VALUES
+      ('${settled}', '${accountant}', '${company}', 'INV-WO', 100, 'EUR', '${InvoiceStatus.PAID}', NULL),
+      ('${overpaid}', '${accountant}', '${company}', 'INV-OVER', 100, 'EUR', '${InvoiceStatus.PAID}', '${partner}'),
+      ('${usesAdvance}', '${accountant}', '${company}', 'INV-USE', 50, 'EUR', '${InvoiceStatus.OPEN}', '${partner}');
+    INSERT INTO journal_entries (id, company_id, period_id, entry_number, date, description, status, source_type, source_id) VALUES
+      ('${writeOffEntry}', '${company}', '${newPeriod}', 'JE-WO', '${today}', 'Receipt with write-off', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_PAYMENT}', '${settled}'),
+      ('${overEntry}', '${company}', '${newPeriod}', 'JE-OVER', '${today}', 'Over-payment', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_PAYMENT}', '${overpaid}'),
+      ('${applyEntry}', '${company}', '${newPeriod}', 'JE-APPLY', '${today}', 'Advance applied', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AR_PAYMENT}', '${usesAdvance}');
+    INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, sort_order) VALUES
+      ('${writeOffEntry}', '${bank}', '${LineType.DEBIT}', 98, 'EUR', 0),
+      ('${writeOffEntry}', '${writeOff}', '${LineType.DEBIT}', 2, 'EUR', 1),
+      ('${writeOffEntry}', '${receivable}', '${LineType.CREDIT}', 100, 'EUR', 2),
+      ('${overEntry}', '${bank}', '${LineType.DEBIT}', 120, 'EUR', 0),
+      ('${overEntry}', '${receivable}', '${LineType.CREDIT}', 100, 'EUR', 1),
+      ('${overEntry}', '${advance}', '${LineType.CREDIT}', 20, 'EUR', 2),
+      ('${applyEntry}', '${advance}', '${LineType.DEBIT}', 20, 'EUR', 0),
+      ('${applyEntry}', '${receivable}', '${LineType.CREDIT}', 20, 'EUR', 1);
+  `);
+  const reverse = (invoiceId: string, paymentEntryId: string) =>
+    InvoiceReversePaymentRepository.reversePayment(
+      invoiceId,
+      { paymentEntryId, reason: "Booked on the wrong invoice." },
+      accountant,
+      logger,
+      defaultLocale,
+    );
+
+  const reversedWriteOff = await reverse(settled, writeOffEntry);
+  expect(reversedWriteOff.success).toBe(true);
+  const reversalLines = await db
+    .select({ account: journalEntryLines.accountId, type: journalEntryLines.type, amount: journalEntryLines.amount })
+    .from(journalEntryLines)
+    .innerJoin(journalEntries, eq(journalEntries.id, journalEntryLines.journalEntryId))
+    .where(eq(journalEntries.reversalOfId, writeOffEntry));
+  expect(reversalLines).toHaveLength(3);
+  expect(reversalLines).toContainEqual({ account: receivable, type: LineType.DEBIT, amount: 100 });
+  const [reopened] = await db.select({ status: paymentInvoices.status }).from(paymentInvoices).where(eq(paymentInvoices.id, settled));
+  expect(reopened?.status).toBe(InvoiceStatus.OPEN);
+
+  // The 20 advance already paid INV-USE: the over-payment receipt stays.
+  const blocked = await reverse(overpaid, overEntry);
+  expect(blocked.success).toBe(false);
+  if (!blocked.success) {
+    expect(blocked.message).toContain("over-payment");
+  }
+  const [still] = await db.select({ reversedById: journalEntries.reversedById }).from(journalEntries).where(eq(journalEntries.id, overEntry));
+  expect(still?.reversedById).toBeNull();
+});

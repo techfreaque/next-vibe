@@ -26,6 +26,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Informe uma data entre a do recebimento original e hoje.",
   noPeriod: "Nenhum período contábil está aberto para essa data.",
   invalidReceipt: "Não é possível estornar este recebimento para esta fatura.",
+  advanceUsed:
+    "Parte do pagamento em excesso deste recebimento já foi usada em outra fatura. Desfaça esse uso primeiro.",
   invalidLines:
     "Os itens salvos do recebimento estão incompletos ou pertencem a outra moeda ou empresa.",
   errors: {

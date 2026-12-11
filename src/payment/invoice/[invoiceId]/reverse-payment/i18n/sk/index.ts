@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   invalidDate: "Zadajte dátum od pôvodnej úhrady do dnešného dňa vrátane.",
   noPeriod: "Pre tento dátum nie je otvorené účtovné obdobie.",
   invalidReceipt: "Túto úhradu nemožno pri danej faktúre stornovať.",
+  advanceUsed:
+    "Časť preplatku z tejto úhrady už bola započítaná na inú faktúru. Najprv zrušte toto započítanie.",
   invalidLines:
     "Položky úhrady sú neúplné alebo patria inej spoločnosti či mene.",
   errors: {
