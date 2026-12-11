@@ -481,6 +481,9 @@ const KEY_MAP: Record<string, string> = {
   "Ctrl+D": "\u0004",
 };
 
+/** Quiet time after the last stdout write before a frame counts as complete. */
+const FRAME_SETTLE_MS = 15;
+
 function frameFilePath(pid: number): string {
   return resolve(TMP_DIR, `.vibe-interactive-${pid}.frame`);
 }
@@ -547,6 +550,7 @@ function setupAgentControl(pid: number): {
   // (erase sequences + content). We accumulate all writes and extract the
   // clean frame on each onRender callback.
   const frameBuffer: string[] = [];
+  let frameCaptureTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Create a stdout proxy stream with TTY properties so Ink renders
   // interactive frames even when the real stdout is piped/redirected.
@@ -572,6 +576,7 @@ function setupAgentControl(pid: number): {
       const text =
         typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk);
       frameBuffer.push(text);
+      scheduleFrameCapture();
       return Reflect.apply(target, thisArg, argArray) as boolean;
     },
   });
@@ -617,13 +622,18 @@ function setupAgentControl(pid: number): {
     pendingFrame = "";
   };
 
-  const onRender = (): void => {
+  const captureFrame = (): void => {
+    frameCaptureTimer = null;
     const raw = frameBuffer.join("");
     frameBuffer.length = 0;
-    pendingFrame = stripAnsi(raw)
+    const frame = stripAnsi(raw)
       .split("\n")
       .filter((line) => line.trim())
       .join("\n");
+    if (!frame) {
+      return;
+    }
+    pendingFrame = frame;
 
     const elapsed = Date.now() - lastFrameWriteTime;
     if (elapsed >= 1000) {
@@ -636,6 +646,23 @@ function setupAgentControl(pid: number): {
         flushFrame();
       }, 1000 - elapsed);
     }
+  };
+
+  // Ink calls onRender synchronously, but its throttled log writes the frame
+  // to stdout later (trailing edge). Reading the buffer inside onRender saw
+  // an empty buffer, so a re-render from async state (e.g. a list that loads
+  // after mount) never reached the frame file until the next key. Capture
+  // once the writes of one frame have settled instead; Ink's render throttle
+  // (~32 ms) keeps consecutive frames apart.
+  function scheduleFrameCapture(): void {
+    if (frameCaptureTimer) {
+      clearTimeout(frameCaptureTimer);
+    }
+    frameCaptureTimer = setTimeout(captureFrame, FRAME_SETTLE_MS);
+  }
+
+  const onRender = (): void => {
+    scheduleFrameCapture();
   };
 
   // Queue of keys waiting to be injected. We push one key per tick to
@@ -711,6 +738,10 @@ function setupAgentControl(pid: number): {
     }
     if (frameWriteTimer) {
       clearTimeout(frameWriteTimer);
+    }
+    if (frameCaptureTimer) {
+      clearTimeout(frameCaptureTimer);
+      captureFrame();
     }
     // Flush any pending frame before cleanup
     flushFrame();

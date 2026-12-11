@@ -16,7 +16,7 @@ One folder per feature. `definition.ts` defines the contract, `route.ts` wires i
 
 > **Linux gets the most testing.** macOS and Windows use the same three commands and the self-host page lists the per-OS prerequisites, but they see less testing. Issues and PRs welcome.
 
-> **Interactive CLI broken since v3.2.0.** `vibe -i` / `--interactive` is temporarily disabled. The trade-off was intentional: the entire codebase now runs on CLI and web through the same renderer layer. `next-vibe-ui` has a CLI equivalent of every component - same props, same types, shadcn-derived for web, Ink-based for terminal. Interactive mode returns once the unified renderer is fully stable.
+> **Interactive CLI.** `vibe -i` opens a terminal browser for every tool you can call: pick a category, read a tool's fields, run it. It renders through the same layer as the web UI: `next-vibe-ui` has a CLI equivalent of every component (same props, same types, shadcn-derived on web, Ink in the terminal). Agents drive it with `--agent-control` plus the `interactive-capture` and `interactive-send-keys` tools.
 
 > **Migrating from Next.js to TanStack Start + Vite Nitro.** Dev already defaults to TanStack - fast cold start, lighter footprint, and still optimizing. Production runs Next.js - stable and proven. The tradeoff: occasional SSR hydration errors in dev that clear on refresh. Actively being resolved.
 
