@@ -180,6 +180,10 @@ export const translations: typeof enTranslations = {
       "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Tiket nemá účet, preto sa 800 kreditov za spätnú väzbu nepridelilo. Vypýtajte si e-mail účtu a pridelte ich ručne.",
+  },
   mailSync: {
     title: "Priradiť odpovede zo schránok k tiketom",
     titleShort: "Synchronizácia mailov tiketov",
@@ -199,6 +203,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Uložené odpovede",
     answersFiled: "Uložené reakcie zákazníkov",
     alreadyOnTicket: "Už v tikete",
+    feedbackCreditsGranted: "Pridelené kredity za spätnú väzbu",
     ticketRefs: "Tikety",
     failedMailboxes: "Nedostupné schránky",
     success: {

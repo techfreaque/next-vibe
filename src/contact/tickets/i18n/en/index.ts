@@ -178,6 +178,10 @@ export const translations = {
       "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "No account on this ticket, so the 800 feedback credits were not granted. Ask for the account email and grant them by hand.",
+  },
   mailSync: {
     title: "File mailbox replies on tickets",
     titleShort: "Ticket mail sync",
@@ -197,6 +201,7 @@ export const translations = {
     repliesFiled: "Replies filed",
     answersFiled: "Customer answers filed",
     alreadyOnTicket: "Already on the ticket",
+    feedbackCreditsGranted: "Feedback credits granted",
     ticketRefs: "Tickets",
     failedMailboxes: "Mailboxes not reachable",
     success: {

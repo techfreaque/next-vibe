@@ -182,6 +182,10 @@ export const translations: typeof enTranslations = {
       "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Este chamado não tem conta, então os 800 créditos de feedback não foram concedidos. Peça o e-mail da conta e conceda-os manualmente.",
+  },
   mailSync: {
     title: "Registrar nos chamados as respostas das caixas de e-mail",
     titleShort: "Sincronizar e-mails dos chamados",
@@ -201,6 +205,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Respostas registradas",
     answersFiled: "Respostas de clientes registradas",
     alreadyOnTicket: "Já estavam no chamado",
+    feedbackCreditsGranted: "Créditos de feedback concedidos",
     ticketRefs: "Chamados",
     failedMailboxes: "Caixas inacessíveis",
     success: {

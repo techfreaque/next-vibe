@@ -183,6 +183,10 @@ export const translations: typeof enTranslations = {
       "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Tiket ini tidak punya akun, jadi 800 kredit masukan tidak diberikan. Minta email akunnya lalu berikan kreditnya secara manual.",
+  },
   mailSync: {
     title: "Masukkan balasan dari kotak surat ke tiket",
     titleShort: "Sinkron email tiket",
@@ -203,6 +207,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Balasan dimasukkan",
     answersFiled: "Tanggapan pelanggan dimasukkan",
     alreadyOnTicket: "Sudah ada di tiket",
+    feedbackCreditsGranted: "Kredit masukan diberikan",
     ticketRefs: "Tiket",
     failedMailboxes: "Kotak surat tak terjangkau",
     success: {

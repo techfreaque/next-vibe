@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 import { getApiDir, getUiDir } from "@/env/paths";
 
@@ -186,10 +186,9 @@ function extractMethodsFromFile(absPath: string): string[] {
  * Given a relative or absolute filename (as reported by fs.watch),
  * return which generator groups it affects - or null if irrelevant.
  */
-export function classifyFile(filename: string): FileClass | null {
-  const normalized = toPosixPath(filename);
-  // Skip generated, temp, and hidden files
-  if (
+/** Generated, temp, dependency and hidden paths never feed a generator. */
+function isIgnoredWatchPath(normalized: string): boolean {
+  return (
     normalized.includes("node_modules") ||
     normalized.includes(".git") ||
     normalized.includes(".next") ||
@@ -197,7 +196,12 @@ export function classifyFile(filename: string): FileClass | null {
     normalized.includes(".tmp") ||
     normalized.includes("~") ||
     normalized.startsWith(".")
-  ) {
+  );
+}
+
+export function classifyFile(filename: string): FileClass | null {
+  const normalized = toPosixPath(filename);
+  if (isIgnoredWatchPath(normalized)) {
     return null;
   }
 
@@ -537,4 +541,38 @@ export function clearDirtyFlags(index: LiveIndex): void {
   index.dirty.skillsIndex = false;
   index.dirty.categoryIndex = false;
   index.dirty.platformRoutes = false;
+}
+
+/**
+ * A directory that appeared (created, moved or copied in): fs.watch reports
+ * one "rename" for the directory itself and none for the files inside it, so
+ * a new feature folder with its own task.ts or definition.ts was never
+ * indexed. Indexes every generator input file below it. Returns whether the
+ * path was a directory.
+ */
+export function addDirectoryToLiveIndex(
+  index: LiveIndex,
+  watchRelativePath: string,
+  absPath: string,
+): boolean {
+  if (isIgnoredWatchPath(toPosixPath(watchRelativePath))) {
+    return false;
+  }
+  const normalized = toPosixPath(absPath);
+  let isDirectory = false;
+  try {
+    isDirectory = statSync(normalized).isDirectory();
+  } catch {
+    return false;
+  }
+  if (!isDirectory) {
+    return false;
+  }
+  for (const file of findFilesRecursively(
+    normalized,
+    (name) => classifyFile(name) !== null,
+  )) {
+    updateLiveIndex(index, "rename", file);
+  }
+  return true;
 }

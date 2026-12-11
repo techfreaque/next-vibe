@@ -182,6 +182,10 @@ export const translations: typeof enTranslations = {
       "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Este ticket no tiene cuenta, así que no se concedieron los 800 créditos por comentarios. Pide el correo de la cuenta y concédelos a mano.",
+  },
   mailSync: {
     title: "Guardar en los tickets las respuestas del buzón",
     titleShort: "Sincronizar correo de tickets",
@@ -201,6 +205,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Respuestas guardadas",
     answersFiled: "Respuestas de clientes guardadas",
     alreadyOnTicket: "Ya estaban en el ticket",
+    feedbackCreditsGranted: "Créditos por comentarios concedidos",
     ticketRefs: "Tickets",
     failedMailboxes: "Buzones no disponibles",
     success: {

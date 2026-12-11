@@ -16,7 +16,7 @@
 
 import "server-only";
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -44,6 +44,9 @@ import {
   vi,
 } from "vitest";
 
+import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
+import { creditPacks, creditWallets } from "@/credits/db";
+import { CreditGrantReason, CreditGrantSurface } from "@/credits/enum";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { parseMailHeaderInfo } from "@/messenger/system-mailbox/imap-ops";
@@ -56,6 +59,11 @@ import { ContactRepository } from "../../repository";
 import { formatTicketRef } from "../constants";
 import { contactTicketMessages } from "../db";
 import { TicketAuthorType, TicketReplyKind } from "../enum";
+import {
+  TICKET_FEEDBACK_CREDITS,
+  TICKET_NOTE_FEEDBACK_NO_ACCOUNT,
+  type TicketAnswerCall,
+} from "../feedback-credits";
 import { scopedTranslation } from "../i18n";
 import { SupportTicketRepository } from "../repository";
 import { resolveSupportMailbox, type SupportMailbox } from "./mailboxes";
@@ -180,15 +188,19 @@ function withoutSystemMailbox(): void {
 
 async function openTicket(
   message: string,
+  options: {
+    subject?: (typeof ContactSubject)[keyof typeof ContactSubject];
+    guest?: boolean;
+  } = {},
 ): Promise<{ id: string; ticketNumber: number; ref: string }> {
   const result = await ContactRepository.create(
     {
       name: "Sync Tester",
       email: requesterEmail,
-      subject: ContactSubject.HELP_SUPPORT,
+      subject: options.subject ?? ContactSubject.HELP_SUPPORT,
       message,
-      userId: owner.user.id,
-      leadId: owner.user.leadId,
+      userId: options.guest ? null : owner.user.id,
+      leadId: options.guest ? crypto.randomUUID() : owner.user.leadId,
       locale: defaultLocale,
     },
     logger,
@@ -238,6 +250,47 @@ async function statusOf(contactId: string): Promise<string | undefined> {
     .from(contacts)
     .where(eq(contacts.id, contactId));
   return row?.status;
+}
+
+/** The sync runs as the support admin (the grant's actor). */
+function adminCall(): TicketAnswerCall {
+  return {
+    user: admin.user,
+    platform: Platform.CLI,
+    request: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  };
+}
+
+/** Feedback packs on the user's wallet, with the grant's ticket key. */
+async function feedbackPacks(
+  userId: string,
+): Promise<{ amount: number; sessionId: string | null }[]> {
+  return await db
+    .select({
+      amount: creditPacks.originalAmount,
+      sessionId: sql<string | null>`${creditPacks.metadata}->>'sessionId'`,
+    })
+    .from(creditPacks)
+    .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
+    .where(
+      and(
+        eq(creditWallets.userId, userId),
+        eq(creditPacks.grantReason, CreditGrantReason.FEEDBACK),
+      ),
+    );
+}
+
+/** A support reply from the mail client, in the support Sent folder. */
+function mailClientReply(ref: string, name: string, body: string): Buffer {
+  return rawMail({
+    from: "Max <support@example.com>",
+    to: requesterEmail,
+    subject: `Re: [#${ref}] ${name}`,
+    messageId: `<${name}-${stamp}@example.com>`,
+    date: minutesFromNow(1),
+    body,
+  });
 }
 
 function minutesFromNow(minutes: number): Date {
@@ -358,7 +411,7 @@ describe("support ticket mail sync", () => {
 
     const dry = await SupportTicketMailSyncRepository.run(
       { dryRun: true, days: 2 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -369,7 +422,7 @@ describe("support ticket mail sync", () => {
 
     const run = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 2 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -407,7 +460,7 @@ describe("support ticket mail sync", () => {
 
     const again = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 2 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -478,7 +531,7 @@ describe("support ticket mail sync", () => {
     });
     const run = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 2 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -546,7 +599,7 @@ describe("support ticket mail sync", () => {
     });
     const run = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 3 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -578,7 +631,7 @@ describe("support ticket mail sync", () => {
     });
     const backfill = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 30 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
@@ -612,13 +665,120 @@ describe("support ticket mail sync", () => {
     });
     const thanks = await SupportTicketMailSyncRepository.run(
       { dryRun: false, days: 30 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );
     expect(thanks.success && thanks.data.answersFiled).toBe(1);
     expect(await thread(id)).toHaveLength(3);
     expect(await statusOf(id)).toBe(ContactStatus.RESOLVED);
+  });
+
+  it("pays a feedback ticket's credits once for a mail-client answer, never twice", async () => {
+    withoutSystemMailbox();
+    stubSmtp();
+    const bug = await openTicket(`Mail sync bug report. ${stamp}`, {
+      subject: ContactSubject.BUG_REPORT,
+    });
+    fakeMailboxes({
+      "support@example.com": {
+        sent: [mailClientReply(bug.ref, "bug", "Fixed, thanks for the report.")],
+        inbox: [],
+      },
+    });
+    const dry = await SupportTicketMailSyncRepository.run(
+      { dryRun: true, days: 2 },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(dry.success && dry.data.feedbackCreditsGranted).toBe(0);
+    expect(await feedbackPacks(owner.user.id)).toHaveLength(0);
+
+    const run = await SupportTicketMailSyncRepository.run(
+      { dryRun: false, days: 2 },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(run.success && run.data.feedbackCreditsGranted).toBe(1);
+    const again = await SupportTicketMailSyncRepository.run(
+      { dryRun: false, days: 2 },
+      adminCall(),
+      logger,
+      t,
+    );
+    expect(again.success && again.data.feedbackCreditsGranted).toBe(0);
+    expect(await feedbackPacks(owner.user.id)).toEqual([
+      {
+        amount: TICKET_FEEDBACK_CREDITS,
+        sessionId: `support-ticket-feedback:${bug.id}`,
+      },
+    ]);
+
+    // Granted by hand after the ticket was opened: the sync skips it.
+    const handled = await openTicket(`Mail sync feedback, paid by hand. ${stamp}`, {
+      subject: ContactSubject.FEEDBACK,
+    });
+    const manual = await AdminAddCreditsRepository.addCredits(
+      {
+        targetUserId: owner.user.id,
+        amount: TICKET_FEEDBACK_CREDITS,
+        reason: CreditGrantReason.FEEDBACK,
+      },
+      {
+        actorUserId: admin.user.id,
+        actorLeadId: admin.user.leadId,
+        actorRoles: [...admin.user.roles],
+        surface: CreditGrantSurface.CLI,
+        platform: Platform.CLI,
+        remoteInstanceId: null,
+        remoteUserId: null,
+        threadId: null,
+        toolCallId: null,
+        aiMessageId: null,
+        cronTaskId: null,
+        requestId: null,
+        ip: null,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(manual.success, JSON.stringify(manual)).toBe(true);
+
+    // A guest's feature request: no account, so a note instead, once.
+    const guest = await openTicket(`Mail sync guest idea. ${stamp}`, {
+      subject: ContactSubject.FEATURE_REQUEST,
+      guest: true,
+    });
+    fakeMailboxes({
+      "support@example.com": {
+        sent: [
+          mailClientReply(handled.ref, "handled", "Thanks, noted."),
+          mailClientReply(guest.ref, "guest", "Good idea, it is on the list."),
+        ],
+        inbox: [],
+      },
+    });
+    for (let pass = 0; pass < 2; pass++) {
+      const result = await SupportTicketMailSyncRepository.run(
+        { dryRun: false, days: 2 },
+        adminCall(),
+        logger,
+        t,
+      );
+      expect(result.success && result.data.feedbackCreditsGranted).toBe(0);
+    }
+    expect(await feedbackPacks(owner.user.id)).toHaveLength(2);
+    const notes = (await thread(guest.id)).filter(
+      (m) => m.authorType === TicketAuthorType.NOTE,
+    );
+    expect(notes.map((m) => m.body)).toEqual([TICKET_NOTE_FEEDBACK_NO_ACCOUNT]);
+    expect(
+      (await thread(handled.id)).some(
+        (m) => m.authorType === TicketAuthorType.NOTE,
+      ),
+    ).toBe(false);
   });
 
   it("fails clearly when no support mailbox is set up", async () => {
@@ -628,7 +788,7 @@ describe("support ticket mail sync", () => {
     };
     const result = await SupportTicketMailSyncRepository.run(
       { dryRun: true, days: 2 },
-      admin.user,
+      adminCall(),
       logger,
       t,
     );

@@ -115641,6 +115641,33 @@
           },
           "schemaType": "primitive"
         },
+        "feedbackCreditsGranted": {
+          "type": "text",
+          "label": "फ़ीडबैक क्रेडिट दिए गए",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "failedMailboxes": {
           "type": "text",
           "label": "न पहुंचे मेलबॉक्स",

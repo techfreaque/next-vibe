@@ -182,6 +182,10 @@ export const translations: typeof enTranslations = {
       "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Kein Konto am Ticket, daher keine 800 Feedback-Credits. Nach der Konto-E-Mail fragen und die Credits von Hand gutschreiben.",
+  },
   mailSync: {
     title: "Antworten aus dem Postfach in Tickets ablegen",
     titleShort: "Ticket-Mailabgleich",
@@ -201,6 +205,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Abgelegte Antworten",
     answersFiled: "Abgelegte Kundenantworten",
     alreadyOnTicket: "Schon im Ticket",
+    feedbackCreditsGranted: "Feedback-Credits vergeben",
     ticketRefs: "Tickets",
     failedMailboxes: "Nicht erreichbare Postfächer",
     success: {

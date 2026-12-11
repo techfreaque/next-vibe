@@ -103,6 +103,11 @@ const { POST } = createEndpoint({
         label: "mailSync.ticketRefs",
         schema: z.array(z.string()),
       }),
+      feedbackCreditsGranted: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "mailSync.feedbackCreditsGranted",
+        schema: z.number().int(),
+      }),
       failedMailboxes: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "mailSync.failedMailboxes",
@@ -127,6 +132,7 @@ const { POST } = createEndpoint({
         repliesFiled: 2,
         answersFiled: 1,
         alreadyOnTicket: 3,
+        feedbackCreditsGranted: 1,
         ticketRefs: ["T-10", "T-14"],
         failedMailboxes: 0,
       },
@@ -136,6 +142,7 @@ const { POST } = createEndpoint({
         repliesFiled: 31,
         answersFiled: 9,
         alreadyOnTicket: 38,
+        feedbackCreditsGranted: 6,
         ticketRefs: ["T-10", "T-14", "T-29"],
         failedMailboxes: 0,
       },

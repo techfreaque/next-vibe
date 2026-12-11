@@ -14,7 +14,20 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, logger, t }) =>
-      SupportTicketMailSyncRepository.run(data, user, logger, t),
+    handler: ({
+      data,
+      user,
+      platform,
+      request,
+      toolExecutionContext,
+      logger,
+      t,
+    }) =>
+      SupportTicketMailSyncRepository.run(
+        data,
+        { user, platform, request, toolExecutionContext },
+        logger,
+        t,
+      ),
   },
 });

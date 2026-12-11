@@ -202,11 +202,36 @@ export class GeneratorRunner {
     });
   }
 
+  /**
+   * Input paths of every cacheable generator, listed BEFORE the shared file
+   * scan of the run. The scan feeds the generators; a file created between
+   * the scan and the generator's own fingerprint (a parallel agent adding a
+   * new task.ts while definitions import) would otherwise be recorded as
+   * generated although the output never saw it, and every later run would
+   * skip it as cached (seen 2026-12-11 with a new cron task).
+   */
+  private static listInputsBeforeScan(
+    generators: readonly GeneratorEntry[],
+    opts: RunGeneratorsOptions,
+  ): Map<string, ReadonlySet<string>> {
+    const listed = new Map<string, ReadonlySet<string>>();
+    if (opts.noCache || opts.force) {
+      return listed;
+    }
+    for (const gen of generators) {
+      if (gen.cacheKey) {
+        listed.set(gen.key, new Set(gen.findInputs(opts.live)));
+      }
+    }
+    return listed;
+  }
+
   private static async runOne(
     gen: GeneratorEntry,
     ctx: GeneratorContext,
     genState: GenState,
     opts: RunGeneratorsOptions,
+    inputsBeforeScan: ReadonlySet<string> | undefined,
   ): Promise<RunOutcome> {
     let preRunFingerprint: string | null = null;
     if (!opts.noCache && !opts.force && gen.cacheKey) {
@@ -214,7 +239,12 @@ export class GeneratorRunner {
       if (isUnchanged(gen.cacheKey, inputs, gen.output, genState)) {
         return { status: "skipped" };
       }
-      preRunFingerprint = fingerprint(inputs);
+      // An input that appeared after the scan is not in this run's output:
+      // record nothing, so the next run generates it.
+      const appearedAfterScan =
+        inputsBeforeScan !== undefined &&
+        inputs.some((file) => !inputsBeforeScan.has(file));
+      preRunFingerprint = appearedAfterScan ? null : fingerprint(inputs);
     }
 
     try {
@@ -397,6 +427,10 @@ export class GeneratorRunner {
       return result;
     }
     const { plan } = planResult;
+    const inputsBeforeScan = GeneratorRunner.listInputsBeforeScan(
+      plan.ordered,
+      opts,
+    );
 
     // Every resolved generator appears as a queued row before any of them run,
     // in planned execution order, so the live frame shows the full plan up front.
@@ -438,7 +472,13 @@ export class GeneratorRunner {
       phaseRow(gen.key).status = "running";
       publishProgress();
       const startedAt = Date.now();
-      const outcome = await GeneratorRunner.runOne(gen, ctx, genState, opts);
+      const outcome = await GeneratorRunner.runOne(
+        gen,
+        ctx,
+        genState,
+        opts,
+        inputsBeforeScan.get(gen.key),
+      );
       if (outcome.status === "failed") {
         failedKeys.add(gen.key);
       }

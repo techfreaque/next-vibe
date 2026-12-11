@@ -12,6 +12,7 @@ import { coreEnv } from "../../core/env";
 import { GeneratorRunner } from "../../core/generators/repository";
 import type { LiveIndex } from "../../core/generators/shared/live-index";
 import {
+  addDirectoryToLiveIndex,
   buildLiveIndex,
   classifyFile,
   clearDirtyFlags,
@@ -240,17 +241,24 @@ const startSmartFileWatcher = async (
               return;
             }
 
-            // classifyFile filters irrelevant files (node_modules, generated, etc.)
-            const fileClass = classifyFile(filename);
-            if (!fileClass) {
-              return;
-            }
-
             // Resolve to absolute path.
             // Use string concat instead of join() - Turbopack's static analysis
             // treats join(watchRoot, ...) as a broad glob over src/_pages/.
             const sep = watchRoot.endsWith("/") ? "" : "/";
             const absPath = watchRoot + sep + filename;
+
+            // classifyFile filters irrelevant files (node_modules, generated, etc.)
+            const fileClass = classifyFile(filename);
+            if (!fileClass) {
+              // A new directory brings its files without events of their own.
+              if (
+                eventType === "rename" &&
+                addDirectoryToLiveIndex(liveIndex, filename, absPath)
+              ) {
+                debouncedRun();
+              }
+              return;
+            }
 
             logger.debug(`📝 File changed: ${filename} (${eventType})`);
 

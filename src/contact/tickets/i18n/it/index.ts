@@ -182,6 +182,10 @@ export const translations: typeof enTranslations = {
       "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Nessun account su questo ticket, quindi gli 800 crediti feedback non sono stati assegnati. Chiedi l'email dell'account e assegnali a mano.",
+  },
   mailSync: {
     title: "Archivia nei ticket le risposte dalle caselle",
     titleShort: "Sync mail dei ticket",
@@ -201,6 +205,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Risposte archiviate",
     answersFiled: "Repliche dei clienti archiviate",
     alreadyOnTicket: "Già nel ticket",
+    feedbackCreditsGranted: "Crediti feedback assegnati",
     ticketRefs: "Ticket",
     failedMailboxes: "Caselle non raggiungibili",
     success: {

@@ -24,7 +24,6 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -44,6 +43,10 @@ import {
   TICKET_MAIL_SYNC_NOTIFY_HOURS,
 } from "../constants";
 import { contactTicketMessages } from "../db";
+import {
+  grantTicketFeedbackCredits,
+  type TicketAnswerCall,
+} from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
 import { parseCustomerMail } from "../mail-intake/parse";
 import { OPEN_TICKET_STATUSES, SupportTicketRepository } from "../repository";
@@ -276,7 +279,7 @@ export class SupportTicketMailSyncRepository {
 
   static async run(
     data: SupportTicketsMailSyncRequestOutput,
-    user: JwtPayloadType,
+    call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketsMailSyncResponseOutput>> {
@@ -296,6 +299,7 @@ export class SupportTicketMailSyncRepository {
       repliesFiled: 0,
       answersFiled: 0,
       alreadyOnTicket: 0,
+      feedbackCreditsGranted: 0,
       failedMailboxes: 0,
     };
     const ticketRefs = new Set<string>();
@@ -399,22 +403,37 @@ export class SupportTicketMailSyncRepository {
                 now.getTime() - header.date.getTime() <=
                 TICKET_MAIL_SYNC_NOTIFY_HOURS * 60 * 60 * 1000,
             },
-            user,
+            call.user,
             logger,
             t,
           );
           if (outcome === "alreadyOnTicket") {
             counts.alreadyOnTicket++;
-            return;
+          } else if (outcome !== "duplicate") {
+            ticketRefs.add(formatTicketRef(contact.ticketNumber));
+            if (folder === "sent") {
+              counts.repliesFiled++;
+            } else {
+              counts.answersFiled++;
+            }
           }
-          if (outcome === "duplicate") {
-            return;
-          }
-          ticketRefs.add(formatTicketRef(contact.ticketNumber));
-          if (folder === "sent") {
-            counts.repliesFiled++;
-          } else {
-            counts.answersFiled++;
+          if (
+            folder === "sent" &&
+            (outcome === "filed" || outcome === "alreadyOnTicket") &&
+            !data.dryRun
+          ) {
+            // A bug, feature or feedback ticket earns its credits once,
+            // whatever channel support answered on (idempotent per ticket;
+            // grants given by hand count).
+            const granted = await grantTicketFeedbackCredits(
+              contact,
+              call,
+              logger,
+              "mailClient",
+            );
+            if (granted !== null) {
+              counts.feedbackCreditsGranted++;
+            }
           }
         };
         const visit = async (

@@ -183,6 +183,10 @@ export const translations: typeof enTranslations = {
       "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Aucun compte sur ce ticket : les 800 crédits de retour n'ont pas été accordés. Demandez l'e-mail du compte et accordez-les à la main.",
+  },
   mailSync: {
     title: "Classer dans les tickets les réponses des boîtes mail",
     titleShort: "Synchro e-mails des tickets",
@@ -202,6 +206,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Réponses classées",
     answersFiled: "Retours clients classés",
     alreadyOnTicket: "Déjà dans le ticket",
+    feedbackCreditsGranted: "Crédits de retour accordés",
     ticketRefs: "Tickets",
     failedMailboxes: "Boîtes injoignables",
     success: {

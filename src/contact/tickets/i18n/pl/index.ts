@@ -182,6 +182,10 @@ export const translations: typeof enTranslations = {
       "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "Zgłoszenie nie ma konta, więc 800 kredytów za opinię nie zostało przyznanych. Poproś o e-mail konta i przyznaj je ręcznie.",
+  },
   mailSync: {
     title: "Dopisz do zgłoszeń odpowiedzi ze skrzynek",
     titleShort: "Synchronizacja maili zgłoszeń",
@@ -201,6 +205,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "Dopisane odpowiedzi",
     answersFiled: "Dopisane odpowiedzi klientów",
     alreadyOnTicket: "Już w zgłoszeniu",
+    feedbackCreditsGranted: "Przyznane kredyty za opinię",
     ticketRefs: "Zgłoszenia",
     failedMailboxes: "Niedostępne skrzynki",
     success: {

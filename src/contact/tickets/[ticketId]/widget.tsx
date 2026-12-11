@@ -43,6 +43,7 @@ import {
   TICKET_MESSAGE_MAX_CHARS,
 } from "../constants";
 import { TicketAuthorType } from "../enum";
+import { isTicketSystemNote } from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
 import type definitions from "./definition";
 import type { SupportTicketMessage } from "./definition";
@@ -110,6 +111,17 @@ function authorLabel(
     : t("enums.author.support");
 }
 
+/** Message text; notes the app writes itself are translation keys. */
+function messageText(
+  message: Pick<SupportTicketMessage, "authorType" | "body">,
+  t: SupportTicketsT,
+): string {
+  return message.authorType === TicketAuthorType.NOTE &&
+    isTicketSystemNote(message.body)
+    ? t(message.body)
+    : message.body;
+}
+
 const bubbleTone: Record<AuthorValue, string> = {
   [TicketAuthorType.USER]: "border-border bg-card",
   [TicketAuthorType.SUPPORT]: "border-primary/25 bg-primary/5",
@@ -143,7 +155,7 @@ export function TicketConversation<M extends ConversationMessage>({
             <Span className="font-semibold">
               {`${authorLabel(message, t, audience)} · ${formatSimpleDate(message.createdAt, locale)}`}
             </Span>
-            <Span>{message.body}</Span>
+            <Span>{messageText(message, t)}</Span>
             {footer?.(message)}
           </Div>
         ))}
@@ -175,7 +187,7 @@ export function TicketConversation<M extends ConversationMessage>({
               </Span>
             </Div>
             <Span className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {message.body}
+              {messageText(message, t)}
             </Span>
             {footer?.(message)}
           </Li>

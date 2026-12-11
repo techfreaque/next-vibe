@@ -180,6 +180,10 @@ export const translations: typeof enTranslations = {
     taskDescription: "रोज़: 7 दिन से ग्राहक के जवाब का इंतज़ार कर रहे टिकट हल करना।",
   },
 
+  notes: {
+    feedbackNoAccount:
+      "इस टिकट से कोई अकाउंट जुड़ा नहीं है, इसलिए 800 फ़ीडबैक क्रेडिट नहीं दिए गए। अकाउंट ईमेल पूछें और क्रेडिट खुद दें।",
+  },
   mailSync: {
     title: "मेलबॉक्स के जवाब टिकट में जोड़ें",
     titleShort: "टिकट मेल सिंक",
@@ -199,6 +203,7 @@ export const translations: typeof enTranslations = {
     repliesFiled: "जोड़े गए जवाब",
     answersFiled: "जोड़े गए ग्राहक जवाब",
     alreadyOnTicket: "टिकट में पहले से",
+    feedbackCreditsGranted: "फ़ीडबैक क्रेडिट दिए गए",
     ticketRefs: "टिकट",
     failedMailboxes: "न पहुंचे मेलबॉक्स",
     success: {
