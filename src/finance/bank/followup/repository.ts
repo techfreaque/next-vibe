@@ -34,6 +34,7 @@ import {
   ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { contactPartners } from "@/contacts/db";
 import {
   getBillPaymentsSubquery,
   getInvoiceOpenBalanceParts,
@@ -42,7 +43,6 @@ import { getDocumentAccess } from "@/finance/document-company-scope";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
 import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { bankStatementLines, bankStatementLineSplits } from "../db";
 import { type BankT, scopedTranslation } from "../i18n";
@@ -384,12 +384,13 @@ export class BankFollowupRepository {
 
     const [vendor] = await tx
       .select()
-      .from(purchasingVendors)
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.id, vendorId),
-          eq(purchasingVendors.companyId, statement.companyId),
-          eq(purchasingVendors.isActive, true),
+          eq(contactPartners.id, vendorId),
+          eq(contactPartners.companyId, statement.companyId),
+          eq(contactPartners.isVendor, true),
+          eq(contactPartners.isActive, true),
         ),
       )
       .for("share");
@@ -460,7 +461,7 @@ export class BankFollowupRepository {
       billNumber: null,
       billDate,
       dueDate:
-        billDueDateFromTerms(billDate, vendor.defaultPaymentTermsDays) ?? null,
+        billDueDateFromTerms(billDate, vendor.vendorPaymentTermsDays) ?? null,
       currency: currency.data,
       subtotal: gross,
       taxAmount: 0,

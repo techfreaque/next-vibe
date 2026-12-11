@@ -11,6 +11,7 @@ import {
 } from "@/chart-of-accounts/enum";
 
 import { BillStatus } from "../enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -104,10 +105,7 @@ async function bill(
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (id uuid PRIMARY KEY, currency text, country text);
-    CREATE TABLE purchasing_vendors (
-      id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL,
-      bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb
-    );
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid NOT NULL, type text NOT NULL, subtype text NOT NULL);
     CREATE TABLE journal_entries (
       id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL,
@@ -142,7 +140,7 @@ beforeAll(async () => {
   );
   for (const [key, id] of Object.entries(vendors)) {
     await pg.query(
-      `INSERT INTO purchasing_vendors (id, company_id, name, bank_counterparty_names) VALUES ($1, $2, $3, $4)`,
+      `INSERT INTO contact_partners (id, company_id, name, bank_counterparty_names, is_vendor) VALUES ($1, $2, $3, $4, true)`,
       [id, companyId, `Vendor ${key}`, JSON.stringify([`vendor ${key}`])],
     );
   }

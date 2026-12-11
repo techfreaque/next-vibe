@@ -367,7 +367,7 @@ export const paymentBills = pgTable("payment_bills", {
     .references(() => companies.id, { onDelete: "cascade" }),
   supplierName: text("supplier_name").notNull(),
   supplierVatNumber: text("supplier_vat_number"),
-  /** Soft ref to purchasing_vendors. */
+  /** Soft ref to contact_partners (the supplier, isVendor). */
   vendorId: uuid("vendor_id"),
   /** Soft ref to purchase_orders when the bill matches a PO. */
   purchaseOrderId: uuid("purchase_order_id"),

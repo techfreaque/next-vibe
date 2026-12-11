@@ -80,6 +80,21 @@ export const contactPartners = pgTable(
     pricelistId: uuid("pricelist_id"),
     iban: text("iban"),
     bic: text("bic"),
+    /** Supplier side: soft ref to tax_rates, default for this supplier's bill lines. */
+    defaultTaxRateId: uuid("default_tax_rate_id"),
+    /** Supplier side: services bought from it are reverse-charge (the buyer owes the VAT). */
+    reverseChargeServices: boolean("reverse_charge_services")
+      .notNull()
+      .default(false),
+    /**
+     * Supplier side: bank counterparty names of this partner. A bank line whose
+     * counterparty contains one of them (case-insensitive) belongs to it, e.g.
+     * for reverse-charge tax on costs booked straight from the bank.
+     */
+    bankCounterpartyNames: jsonb("bank_counterparty_names")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     /** Free tags, e.g. ["wholesale", "key account"]. */
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     notes: text("notes"),

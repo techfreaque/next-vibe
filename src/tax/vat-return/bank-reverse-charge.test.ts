@@ -15,6 +15,7 @@ import {
   matchReverseChargeVendors,
 } from "./bank-reverse-charge";
 import { buildDeUstva } from "./de-ustva";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -89,15 +90,7 @@ async function bankCost(input: {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE purchasing_vendors (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      country text,
-      default_tax_rate_id uuid,
-      reverse_charge_services boolean NOT NULL DEFAULT false,
-      bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb
-    );
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE tax_rates (
       id uuid PRIMARY KEY,
       company_id uuid NOT NULL,
@@ -154,14 +147,14 @@ beforeAll(async () => {
     [taxRateId, companyId],
   );
   await pg.query(
-    `INSERT INTO purchasing_vendors
-      (id, company_id, name, country, default_tax_rate_id, reverse_charge_services, bank_counterparty_names)
+    `INSERT INTO contact_partners
+      (id, company_id, name, country, default_tax_rate_id, reverse_charge_services, bank_counterparty_names, is_vendor)
      VALUES
-      ($1, $5, 'Router Inc', 'US', NULL, true, '["OPENROUTER", "router inc"]'),
-      ($2, $5, 'Host EU', 'CY', $6, true, '["hostco"]'),
-      ($3, $5, 'Local GmbH', 'DE', NULL, true, '["local gmbh"]'),
-      ($4, $5, 'Unflagged', 'US', NULL, false, '["unflagged"]'),
-      (gen_random_uuid(), $7, 'Foreign tenant', 'US', NULL, true, '["openrouter"]')`,
+      ($1, $5, 'Router Inc', 'US', NULL, true, '["OPENROUTER", "router inc"]', true),
+      ($2, $5, 'Host EU', 'CY', $6, true, '["hostco"]', true),
+      ($3, $5, 'Local GmbH', 'DE', NULL, true, '["local gmbh"]', true),
+      ($4, $5, 'Unflagged', 'US', NULL, false, '["unflagged"]', true),
+      (gen_random_uuid(), $7, 'Foreign tenant', 'US', NULL, true, '["openrouter"]', true)`,
     [usVendor, euVendor, domesticVendor, unflaggedVendor, companyId, taxRateId, otherCompanyId],
   );
   await pg.query(

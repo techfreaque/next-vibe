@@ -21,11 +21,7 @@ import {
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { vendorCreditNotes } from "@/payment/vendor-credit/db";
 import { posOrders } from "@/pos/db";
-import {
-  purchaseOrders,
-  purchaseReceipts,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { purchaseOrders, purchaseReceipts } from "@/purchasing/db";
 import { salesDeliveries, salesOrders } from "@/sales/db";
 
 import {
@@ -228,13 +224,13 @@ export async function resolveJournalSources(
       .select({
         id: purchaseReceipts.id,
         poId: purchaseReceipts.poId,
-        partner: purchasingVendors.name,
+        partner: contactPartners.name,
       })
       .from(purchaseReceipts)
       .innerJoin(purchaseOrders, eq(purchaseOrders.id, purchaseReceipts.poId))
       .leftJoin(
-        purchasingVendors,
-        eq(purchasingVendors.id, purchaseOrders.vendorId),
+        contactPartners,
+        eq(contactPartners.id, purchaseOrders.vendorId),
       )
       .where(
         and(

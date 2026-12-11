@@ -29,12 +29,12 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { ProviderSources } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { supplierEvidenceRecords, supplierProviderBindings } from "./db";
 import definitions, { type SupplierEvidenceInput } from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Supplier evidence", () => {
   const e2e = useE2E("finance/supplier-evidence");
@@ -74,8 +74,8 @@ describe("Supplier evidence", () => {
           .delete(accountingPeriods)
           .where(eq(accountingPeriods.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.companyId, companyId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.companyId, companyId));
         await db.delete(companies).where(eq(companies.id, companyId));
         expect(
           await db.select().from(companies).where(eq(companies.id, companyId)),
@@ -104,7 +104,8 @@ describe("Supplier evidence", () => {
         userId: admin.id,
         role: CompanyMemberRole.OWNER,
       });
-      await db.insert(purchasingVendors).values({
+      await db.insert(contactPartners).values({
+        isVendor: true,
         id: vendorId,
         companyId,
         name: "E2E Evidence Supplier",

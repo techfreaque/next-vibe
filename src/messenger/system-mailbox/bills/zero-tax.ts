@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
-import { purchasingVendors } from "@/purchasing/db";
+import { contactPartners } from "@/contacts/db";
 import { taxRates } from "@/tax/db";
 
 import { foreignSupplierWithoutVat } from "./zero-tax-rule";
@@ -22,24 +22,25 @@ export async function supplierChargesNoTax(
 ): Promise<boolean> {
   const [row] = await conn
     .select({
-      vendorCountry: purchasingVendors.country,
+      vendorCountry: contactPartners.country,
       companyCountry: companies.country,
       supplierTaxRate: taxRates.rate,
     })
-    .from(purchasingVendors)
-    .innerJoin(companies, eq(companies.id, purchasingVendors.companyId))
+    .from(contactPartners)
+    .innerJoin(companies, eq(companies.id, contactPartners.companyId))
     .leftJoin(
       taxRates,
       and(
-        eq(taxRates.id, purchasingVendors.defaultTaxRateId),
-        eq(taxRates.companyId, purchasingVendors.companyId),
+        eq(taxRates.id, contactPartners.defaultTaxRateId),
+        eq(taxRates.companyId, contactPartners.companyId),
       ),
     )
     .where(
       and(
-        eq(purchasingVendors.id, vendorId),
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.id, vendorId),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.isActive, true),
       ),
     );
   if (!row) {

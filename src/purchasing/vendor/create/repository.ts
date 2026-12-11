@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -21,15 +21,14 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
+import { PartnerAddressType, PartnerKind } from "@/contacts/enum";
 import {
   normalizeVat,
   validatePartnerIdentifiers,
 } from "@/contacts/partner/shared";
 import { taxRates } from "@/tax/db";
 
-import { purchasingVendors } from "../../db";
 import { scopedTranslation } from "../../i18n";
-import { upsertPartnerForVendor } from "../partner-sync";
 import type {
   VendorCreateRequestOutput,
   VendorCreateResponseOutput,
@@ -110,44 +109,80 @@ export class VendorCreateRepository {
         }
       }
 
+      // A vendor is a contact partner with isVendor. An existing contact
+      // (picked, or a top-level one with the same VAT ID) becomes the
+      // supplier instead of a second record for the same company.
       const vendor = await db.transaction(async (tx) => {
+        const [sameVat] =
+          !source && vatNumber
+            ? await tx
+                .select()
+                .from(contactPartners)
+                .where(
+                  and(
+                    eq(contactPartners.companyId, data.companyId),
+                    eq(contactPartners.vatNumber, vatNumber),
+                    isNull(contactPartners.parentId),
+                  ),
+                )
+                .limit(1)
+            : [];
+        const existing = source ?? sameVat;
+        const values = {
+          name,
+          email: data.email ?? existing?.email ?? null,
+          phone: data.phone ?? existing?.phone ?? null,
+          website: data.website ?? existing?.website ?? null,
+          vatNumber,
+          taxId: data.taxId ?? existing?.taxId ?? null,
+          addressLine1: data.addressLine1 ?? existing?.addressLine1 ?? null,
+          addressLine2: data.addressLine2 ?? existing?.addressLine2 ?? null,
+          city: data.city ?? existing?.city ?? null,
+          region: data.region ?? existing?.region ?? null,
+          postalCode: data.postalCode ?? existing?.postalCode ?? null,
+          country: data.country ?? existing?.country ?? null,
+          defaultCurrency:
+            data.defaultCurrency ?? existing?.defaultCurrency ?? "EUR",
+          vendorPaymentTermsDays:
+            data.defaultPaymentTermsDays ??
+            existing?.vendorPaymentTermsDays ??
+            30,
+          defaultTaxRateId:
+            data.defaultTaxRateId ?? existing?.defaultTaxRateId ?? null,
+          bankCounterpartyNames: [
+            ...new Set([
+              ...(existing?.bankCounterpartyNames ?? []),
+              ...(data.bankCounterpartyNames ?? []),
+            ]),
+          ],
+          isVendor: true,
+          isActive: true,
+        };
+        if (existing) {
+          const [updated] = await tx
+            .update(contactPartners)
+            .set({
+              ...values,
+              code: existing.code ?? data.code ?? null,
+              notes: existing.notes ?? data.notes ?? null,
+              updatedAt: new Date(),
+            })
+            .where(eq(contactPartners.id, existing.id))
+            .returning();
+          return updated;
+        }
         const [inserted] = await tx
-          .insert(purchasingVendors)
+          .insert(contactPartners)
           .values({
+            ...values,
             companyId: data.companyId,
-            partnerId: source?.id ?? null,
-            name,
+            kind: PartnerKind.COMPANY,
+            addressType: PartnerAddressType.CONTACT,
             code: data.code ?? null,
-            email: data.email ?? source?.email ?? null,
-            phone: data.phone ?? source?.phone ?? null,
-            website: data.website ?? source?.website ?? null,
-            vatNumber,
-            taxId: data.taxId ?? source?.taxId ?? null,
-            addressLine1: data.addressLine1 ?? source?.addressLine1 ?? null,
-            addressLine2: data.addressLine2 ?? source?.addressLine2 ?? null,
-            city: data.city ?? source?.city ?? null,
-            region: data.region ?? source?.region ?? null,
-            postalCode: data.postalCode ?? source?.postalCode ?? null,
-            country: data.country ?? source?.country ?? null,
-            defaultCurrency:
-              data.defaultCurrency ?? source?.defaultCurrency ?? "EUR",
-            defaultPaymentTermsDays:
-              data.defaultPaymentTermsDays ??
-              source?.vendorPaymentTermsDays ??
-              30,
-            defaultTaxRateId: data.defaultTaxRateId ?? null,
-            bankCounterpartyNames: [
-              ...new Set(data.bankCounterpartyNames ?? []),
-            ],
             notes: data.notes ?? null,
           })
           .returning();
-        if (!inserted) {
-          return undefined;
-        }
-        // Keep the shared contact master in step (isVendor, same details).
-        const partnerId = await upsertPartnerForVendor(tx, inserted);
-        return { ...inserted, partnerId };
+        return inserted;
       });
 
       if (!vendor) {
@@ -160,7 +195,6 @@ export class VendorCreateRepository {
       logger.info("Vendor created", {
         vendorId: vendor.id,
         companyId: data.companyId,
-        partnerId: vendor.partnerId,
       });
 
       return success({
@@ -169,7 +203,7 @@ export class VendorCreateRepository {
         codeResponse: vendor.code,
         emailResponse: vendor.email,
         isActive: vendor.isActive,
-        partnerIdResponse: vendor.partnerId,
+        partnerIdResponse: vendor.id,
         createdAt: vendor.createdAt,
       });
     } catch (error) {

@@ -27,6 +27,7 @@ import {
 } from "@/chart-of-accounts/shared/journal-validation";
 import { findOpenPeriod } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { hasSupplierBillCandidate } from "@/finance/bank/followup/bill-provenance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { BillMailboxRepository } from "@/messenger/system-mailbox/bills/repository";
@@ -37,7 +38,6 @@ import { readExistingBookingLink } from "@/payment/bill/existing-booking-match";
 import { getBillReverseChargeSupplier } from "@/payment/bill/reverse-charge";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
@@ -124,11 +124,12 @@ export class SupplierCostAutomationRepository {
         })
         .from(supplierProviderBindings)
         .innerJoin(
-          purchasingVendors,
+          contactPartners,
           and(
-            eq(purchasingVendors.id, supplierProviderBindings.vendorId),
-            eq(purchasingVendors.companyId, companyId),
-            eq(purchasingVendors.isActive, true),
+            eq(contactPartners.id, supplierProviderBindings.vendorId),
+            eq(contactPartners.companyId, companyId),
+            eq(contactPartners.isVendor, true),
+            eq(contactPartners.isActive, true),
           ),
         )
         .where(eq(supplierProviderBindings.companyId, companyId));

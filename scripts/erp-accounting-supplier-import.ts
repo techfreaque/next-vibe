@@ -1,6 +1,7 @@
 import "next-vibe/platforms/cli/runtime/cli-widget-plugin";
 
 import { createHash } from "node:crypto";
+
 import { and, asc, eq, or, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { closeDatabase, db } from "next-vibe/database";
@@ -12,6 +13,7 @@ import {
   type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { scopedTranslation } from "@/finance/i18n";
 import {
@@ -27,7 +29,6 @@ import {
 import { mailboxTaxPending } from "@/finance/supplier-evidence/tax-pending";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/u);
 const fingerprintPattern = /^[a-f0-9]{32}$/u;
@@ -82,7 +83,10 @@ const billMetadata = z.object({
 interface SupplierImportDecision {
   status: string;
   plan?: {
-    input: SupplierEvidenceInput & { invoiceReference: string };
+    input: SupplierEvidenceInput & {
+      invoiceReference: string;
+      vendorId: string;
+    };
     audit: z.output<typeof auditSchema>;
     billId: string | null;
     evidenceId: string | null;
@@ -117,7 +121,7 @@ function digest(value: string): string {
 }
 
 function report(value: z.output<ReturnType<typeof z.json>>): void {
-  process.stdout.write(JSON.stringify(value, null, 2) + "\n");
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
 
 function distinct(values: readonly string[]): boolean {
@@ -138,14 +142,15 @@ async function previewDocument(
   doc: Document,
 ): Promise<SupplierImportDecision> {
   const [binding] = await tx
-    .select({ vendor: purchasingVendors, binding: supplierProviderBindings })
+    .select({ vendor: contactPartners, binding: supplierProviderBindings })
     .from(supplierProviderBindings)
     .innerJoin(
-      purchasingVendors,
+      contactPartners,
       and(
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.id, doc.vendorId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.id, doc.vendorId),
+        eq(contactPartners.isActive, true),
       ),
     )
     .where(
@@ -215,9 +220,9 @@ async function previewDocument(
     input.provider,
   );
   if (!preview.success) {
-    return { status: preview.errorType };
+    return { status: preview.errorType.errorKey };
   }
-  const { billId, outcome } = preview.data;
+  const { billId, outcome } = preview.data.result;
   if (outcome !== "preview" && (outcome !== "replayed" || !billId)) {
     return { status: "document-review-required" };
   }
@@ -443,10 +448,10 @@ async function run(): Promise<number> {
           logger,
           plan.input.provider,
         );
-        if (!record.success || !record.data.billId) {
+        if (!record.success || !record.data.result.billId) {
           return tx.rollback();
         }
-        const { billId } = record.data;
+        const { billId } = record.data.result;
         // Confirming a mailbox draft or adopting an exact AP bill can return the
         // existing bill without the ID of its newly recorded supplier evidence.
         const [evidence, competingEvidence] = await tx
@@ -493,7 +498,7 @@ async function run(): Promise<number> {
           );
         applied.push({
           row: index + 1,
-          status: record.data.outcome,
+          status: record.data.result.outcome,
           billId,
           evidenceId: evidence.id,
         });
@@ -509,13 +514,17 @@ async function run(): Promise<number> {
     });
 }
 
-try {
-  process.exitCode = await run();
-} catch {
-  process.stderr.write(
-    "Supplier import failed. Review the manifest and run a fresh preview.\n",
-  );
-  process.exitCode = 1;
-} finally {
-  await closeDatabase(logger);
+async function main(): Promise<void> {
+  try {
+    process.exitCode = await run();
+  } catch {
+    process.stderr.write(
+      "Supplier import failed. Review the manifest and run a fresh preview.\n",
+    );
+    process.exitCode = 1;
+  } finally {
+    await closeDatabase(logger);
+  }
 }
+
+void main();

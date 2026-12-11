@@ -53,10 +53,8 @@ export const vendorCreditNotes = pgTable(
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
-    /** Soft ref to purchasing_vendors. */
+    /** Soft ref to contact_partners (the supplier, isVendor). */
     vendorId: uuid("vendor_id"),
-    /** Soft ref to contact_partners. */
-    partnerId: uuid("partner_id"),
     supplierName: text("supplier_name").notNull(),
     supplierVatNumber: text("supplier_vat_number"),
     /** The supplier's own credit note number. */

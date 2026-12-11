@@ -39,7 +39,6 @@ import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { postAtlasFixture } from "./atlas-test-http";
 import {
@@ -67,6 +66,7 @@ import { persistVerifiedAccountingEvidence } from "./capture";
 import { merchantCredentialId, readVerifiedAccountingEvidence } from "./evidence";
 import { scopedTranslation } from "./i18n";
 import { SalesAccountingRepository } from "./repository";
+import { contactPartners } from "@/contacts/db";
 
 function signStripeFixture(payload: string, secret: string): string {
   const timestamp = Math.floor(Date.now() / 1000);
@@ -303,8 +303,8 @@ describe("E2E: processor accounting source", () => {
         currency: "EUR",
       });
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: "Fixture processor" });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: "Fixture processor" });
       await db.insert(accountNodes).values([
         {
           id: liabilityId,

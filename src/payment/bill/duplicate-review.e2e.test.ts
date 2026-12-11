@@ -50,7 +50,7 @@ import { scopedTranslation as detailCopy } from "./[billId]/get/i18n";
 import { scopedTranslation as createCopy } from "./create/i18n";
 import list from "./list/definition";
 import { scopedTranslation as listCopy } from "./list/i18n";
-import { purchasingVendors } from "@/purchasing/db";
+import { contactPartners } from "@/contacts/db";
 
 const supplier = "E2E Cedar Supply";
 const manualReference = "DUP-90421";
@@ -113,8 +113,8 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.companyId, companyId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.companyId, companyId));
       });
       await db
         .update(companyMembers)
@@ -166,8 +166,8 @@ describe("E2E: accountant reviews cross-source supplier bill duplicates", () => 
         },
       ]);
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: supplier });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: supplier });
       const date = new Date();
       await db.insert(accountingPeriods).values({
         companyId,

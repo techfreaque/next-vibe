@@ -17,7 +17,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
-import { ensureVendorForPartner } from "@/purchasing/vendor/partner-sync";
 
 import { contactPartners } from "../../db";
 import { PartnerAddressType, PartnerKind } from "../../enum";
@@ -82,26 +81,19 @@ export class PartnerCreateRepository {
       // A new top-level contact is a customer unless it is created as a vendor.
       const isCustomer =
         data.isCustomer ?? (!isChild && data.isVendor !== true);
-      // A supplier gets its purchasing vendor row in the same transaction.
-      const row = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(contactPartners)
-          .values({
-            ...partnerPatch(data),
-            companyId: data.companyId,
-            name: data.name.trim(),
-            kind:
-              data.kind ?? (isChild ? PartnerKind.PERSON : PartnerKind.COMPANY),
-            addressType: data.addressType ?? PartnerAddressType.CONTACT,
-            isCustomer,
-            isVendor: data.isVendor ?? false,
-          })
-          .returning();
-        if (created) {
-          await ensureVendorForPartner(tx, created);
-        }
-        return created;
-      });
+      const [row] = await db
+        .insert(contactPartners)
+        .values({
+          ...partnerPatch(data),
+          companyId: data.companyId,
+          name: data.name.trim(),
+          kind:
+            data.kind ?? (isChild ? PartnerKind.PERSON : PartnerKind.COMPANY),
+          addressType: data.addressType ?? PartnerAddressType.CONTACT,
+          isCustomer,
+          isVendor: data.isVendor ?? false,
+        })
+        .returning();
       if (!row) {
         return fail({
           message: t("errors.server.title"),

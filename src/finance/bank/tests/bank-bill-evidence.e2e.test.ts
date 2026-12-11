@@ -36,11 +36,11 @@ import { BillApproveRepository } from "@/payment/bill/[billId]/approve/repositor
 import { scopedTranslation as billTranslations } from "@/payment/bill/[billId]/get/i18n";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { bankStatementLines } from "../db";
 import followup from "../followup/definition";
 import { BankFollowupRepository } from "../followup/repository";
+import { contactPartners } from "@/contacts/db";
 
 describe("Bank-origin bills and supplier evidence", () => {
   const e2e = useE2E("finance/bank-bill-evidence");
@@ -61,8 +61,8 @@ describe("Bank-origin bills and supplier evidence", () => {
           .delete(bankStatementLines)
           .where(eq(bankStatementLines.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
       });
       await db.insert(accountNodes).values([
         {
@@ -84,8 +84,8 @@ describe("Bank-origin bills and supplier evidence", () => {
       ]);
       const supplier = "Fixture hosting supplier";
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: supplier });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: supplier });
       await db.insert(bankStatementLines).values({
         id: lineId,
         companyId,
@@ -177,8 +177,8 @@ describe("Bank-origin bills and supplier evidence", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
         expect(
           await db
             .select({ id: paymentBills.id })
@@ -227,7 +227,8 @@ describe("Bank-origin bills and supplier evidence", () => {
           subtype: AccountSubtype.VAT_RECEIVABLE,
         },
       ]);
-      await db.insert(purchasingVendors).values({
+      await db.insert(contactPartners).values({
+        isVendor: true,
         id: vendorId,
         companyId,
         name: "Fixture hosting supplier",

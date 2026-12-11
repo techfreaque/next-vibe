@@ -21,6 +21,7 @@ import {
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import type { SupplierEvidenceOutput } from "@/finance/supplier-evidence/definition";
@@ -35,7 +36,6 @@ import {
 } from "@/finance/supplier-evidence/tax-pending";
 import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { resolveSystemMailboxConfig } from "../config";
 import { systemMailboxEnv } from "../env";
@@ -487,13 +487,14 @@ export class BillMailboxRepository {
       return false;
     }
     const [vendor] = await db
-      .select({ id: purchasingVendors.id })
-      .from(purchasingVendors)
+      .select({ id: contactPartners.id })
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.id, binding.vendorId),
-          eq(purchasingVendors.companyId, binding.companyId),
-          eq(purchasingVendors.isActive, true),
+          eq(contactPartners.id, binding.vendorId),
+          eq(contactPartners.companyId, binding.companyId),
+          eq(contactPartners.isVendor, true),
+          eq(contactPartners.isActive, true),
         ),
       );
     const [account] = await db
@@ -983,7 +984,7 @@ export class BillMailboxRepository {
           issue: billMailboxReview.issue,
           aiReviewRequested: billMailboxReview.aiReviewRequested,
           fileCount: billMailboxReview.fileCount,
-          vendor: purchasingVendors.name,
+          vendor: contactPartners.name,
           billId: billMailboxReview.billId,
           billMetadata: paymentBills.metadata,
         })
@@ -996,8 +997,8 @@ export class BillMailboxRepository {
           ),
         )
         .innerJoin(
-          purchasingVendors,
-          eq(billMailboxReview.vendorId, purchasingVendors.id),
+          contactPartners,
+          eq(billMailboxReview.vendorId, contactPartners.id),
         )
         .where(eq(billMailboxReview.companyId, companyId))
         .orderBy(desc(billMailboxReview.createdAt))
@@ -1269,13 +1270,14 @@ export class BillMailboxRepository {
       });
     }
     const [vendor] = await tx
-      .select({ id: purchasingVendors.id })
-      .from(purchasingVendors)
+      .select({ id: contactPartners.id })
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.id, record.vendorId),
-          eq(purchasingVendors.companyId, record.companyId),
-          eq(purchasingVendors.isActive, true),
+          eq(contactPartners.id, record.vendorId),
+          eq(contactPartners.companyId, record.companyId),
+          eq(contactPartners.isVendor, true),
+          eq(contactPartners.isActive, true),
         ),
       )
       .for("share");

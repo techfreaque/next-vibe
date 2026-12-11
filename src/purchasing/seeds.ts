@@ -3,7 +3,7 @@
  * Creates demo vendors for the demo company
  */
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -19,7 +19,7 @@ import { DEMO_MAIN_WAREHOUSE_CODE } from "@/inventory/demo-warehouse";
 import { DEMO_STOCK_SKU } from "@/products/catalog/demo-products";
 import { catalogProducts } from "@/products/db";
 
-import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "./db";
+import { purchaseOrderLines, purchaseOrders } from "./db";
 import { PurchaseOrderStatus } from "./enum";
 import { OrderReceiveRepository } from "./order/[poId]/receive/repository";
 
@@ -117,64 +117,31 @@ export async function dev(
     return;
   }
 
+  // Vendors are supplier contacts: one contact_partners row per demo vendor.
   for (const vendor of DEMO_VENDORS) {
-    // Check if vendor with this code already exists for the company
-    const existing = await db
-      .select({ id: purchasingVendors.id })
-      .from(purchasingVendors)
+    const [existing] = await db
+      .select({ id: contactPartners.id, isVendor: contactPartners.isVendor })
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.companyId, company.id),
-          eq(purchasingVendors.code, vendor.code),
+          eq(contactPartners.companyId, company.id),
+          eq(contactPartners.code, vendor.code),
         ),
       )
       .limit(1);
-
-    if (existing.length > 0) {
-      logger.debug(
-        `Vendor ${vendor.code} already exists for company ${company.name}`,
-      );
-      continue;
-    }
-
-    await db.insert(purchasingVendors).values({
-      companyId: company.id,
-      name: vendor.name,
-      code: vendor.code,
-      email: vendor.email,
-      phone: vendor.phone ?? null,
-      defaultCurrency: vendor.defaultCurrency,
-      defaultPaymentTermsDays: vendor.defaultPaymentTermsDays,
-      vatNumber: vendor.vatNumber ?? null,
-      city: vendor.city ?? null,
-      country: vendor.country ?? null,
-      isActive: true,
-    });
-
-    logger.debug(`Created vendor: ${vendor.name} (${vendor.code})`);
-  }
-
-  // Every vendor is also a supplier contact, like vendors created in the app.
-  for (const vendor of DEMO_VENDORS) {
-    const partnerId = demoRecordId(company.id, `contact:vendor:${vendor.code}`);
-    const [linked] = await db
-      .update(purchasingVendors)
-      .set({ partnerId })
-      .where(
-        and(
-          eq(purchasingVendors.companyId, company.id),
-          eq(purchasingVendors.code, vendor.code),
-          isNull(purchasingVendors.partnerId),
-        ),
-      )
-      .returning({ id: purchasingVendors.id });
-    if (!linked) {
+    if (existing) {
+      if (!existing.isVendor) {
+        await db
+          .update(contactPartners)
+          .set({ isVendor: true, updatedAt: new Date() })
+          .where(eq(contactPartners.id, existing.id));
+      }
       continue;
     }
     await db
       .insert(contactPartners)
       .values({
-        id: partnerId,
+        id: demoRecordId(company.id, `contact:vendor:${vendor.code}`),
         companyId: company.id,
         kind: PartnerKind.COMPANY,
         name: vendor.name,
@@ -189,16 +156,18 @@ export async function dev(
         vendorPaymentTermsDays: vendor.defaultPaymentTermsDays,
       })
       .onConflictDoNothing();
+    logger.debug(`Created vendor: ${vendor.name} (${vendor.code})`);
   }
 
   const companyId = company.id;
   const [vendor] = await db
-    .select({ id: purchasingVendors.id })
-    .from(purchasingVendors)
+    .select({ id: contactPartners.id })
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.code, "ACME"),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.code, "ACME"),
       ),
     )
     .limit(1);

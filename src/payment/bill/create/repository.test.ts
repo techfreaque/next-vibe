@@ -15,6 +15,7 @@ import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { BillStatus } from "../../enum";
 import type { BillCreateRequestOutput } from "./definition";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -43,7 +44,7 @@ beforeAll(async () => {
     );
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, type text, is_active boolean DEFAULT true, is_postable boolean DEFAULT true);
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, owner_user_id uuid);
-    CREATE TABLE purchasing_vendors (id uuid PRIMARY KEY, company_id uuid, name text, vat_number text, is_active boolean, default_payment_terms_days int, partner_id uuid);
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, supplier_name text,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,
@@ -67,9 +68,9 @@ beforeAll(async () => {
       VALUES ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
     INSERT INTO account_nodes (id, company_id, type) VALUES ('${ownExpenseId}', '${companyId}', '${AccountType.EXPENSE}'), ('${foreignExpenseId}', '${foreignCompanyId}', '${AccountType.EXPENSE}');
     INSERT INTO catalog_products VALUES ('${ownProductId}', '${companyId}', null), ('${foreignProductId}', '${foreignCompanyId}', null);
-    INSERT INTO purchasing_vendors VALUES
-      ('${vendorId}', '${companyId}', 'Synthetic Parts Supplier', 'ATU12345678', true, 30),
-      ('${foreignVendorId}', '${foreignCompanyId}', 'Foreign supplier', 'DE123456789', true, 60);
+    INSERT INTO contact_partners (id, company_id, name, vat_number, is_active, vendor_payment_terms_days, is_vendor) VALUES
+      ('${vendorId}', '${companyId}', 'Synthetic Parts Supplier', 'ATU12345678', true, 30, true),
+      ('${foreignVendorId}', '${foreignCompanyId}', 'Foreign supplier', 'DE123456789', true, 60, true);
   `);
 });
 afterAll(() => pg.close());

@@ -29,7 +29,6 @@ import {
 } from "@/payment/db";
 import invoiceSend from "@/payment/invoice/[invoiceId]/send/definition";
 import invoiceCreate from "@/payment/invoice/create/definition";
-import { purchasingVendors } from "@/purchasing/db";
 import {
   createSalesFixture,
   deleteSalesFixture,
@@ -175,9 +174,6 @@ describe("payment terms on documents", () => {
         );
         await db.execute(
           sql`delete from payment_bills where company_id = ${companyId}`,
-        );
-        await db.execute(
-          sql`delete from purchasing_vendors where company_id = ${companyId}`,
         );
         await deleteSalesFixture(companyId);
       });
@@ -483,24 +479,16 @@ describe("payment terms on documents", () => {
   it(
     "dates a bill from the vendor contact's payment terms",
     async () => {
-      const [vendorPartner] = await db
+      const [vendor] = await db
         .insert(contactPartners)
         .values({
           companyId: fixture.companyId,
           name: "Steel Supplier AG",
           isVendor: true,
           vendorPaymentTermsId: days30Id,
+          vendorPaymentTermsDays: 7,
         })
         .returning({ id: contactPartners.id });
-      const [vendor] = await db
-        .insert(purchasingVendors)
-        .values({
-          companyId: fixture.companyId,
-          name: "Steel Supplier AG",
-          partnerId: vendorPartner?.id,
-          defaultPaymentTermsDays: 7,
-        })
-        .returning({ id: purchasingVendors.id });
       const bill = await sendTestRequest({
         toolExecutionContext: undefined,
         endpoint: billCreate.POST,

@@ -22,12 +22,12 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { financeProviderSnapshots } from "../../db";
 import { ProviderSources } from "../../enum";
 import { supplierEvidenceRecords, supplierProviderBindings } from "../db";
 import definitions, { type AutomationOutput } from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Supplier cost automation", () => {
   const e2e = useE2E("finance/supplier-costs");
@@ -65,8 +65,8 @@ describe("Supplier cost automation", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
         await db
           .delete(financeProviderSnapshots)
           .where(
@@ -76,7 +76,8 @@ describe("Supplier cost automation", () => {
             ),
           );
       });
-      await db.insert(purchasingVendors).values({
+      await db.insert(contactPartners).values({
+        isVendor: true,
         id: vendorId,
         companyId,
         name: "Automation fixture supplier",

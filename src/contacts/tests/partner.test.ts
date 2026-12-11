@@ -6,7 +6,7 @@
  * Real Atlas DB. Disposable companies; cleanup registered before writes.
  */
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -22,9 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
-import { purchasingVendors } from "@/purchasing/db";
 import { VendorCreateRepository } from "@/purchasing/vendor/create/repository";
-import { backfillVendorPartners } from "@/purchasing/vendor/partner-sync";
 
 import { contactPartners } from "../db";
 import {
@@ -98,8 +96,8 @@ describe("Contacts partner master", () => {
 
   afterAll(async () => {
     await db
-      .delete(purchasingVendors)
-      .where(inArray(purchasingVendors.companyId, [companyId, foreignCompanyId]));
+      .delete(contactPartners)
+      .where(inArray(contactPartners.companyId, [companyId, foreignCompanyId]));
     await db
       .delete(companies)
       .where(inArray(companies.id, [companyId, foreignCompanyId]));
@@ -482,7 +480,7 @@ describe("Contacts partner master", () => {
   );
 
   it(
-    "backs every vendor with a vendor partner, from new, from an existing contact and by backfill",
+    "stores every vendor as a vendor partner, new or from an existing contact",
     async () => {
       const vendor = await VendorCreateRepository.createVendor(
         admin.id,
@@ -502,7 +500,8 @@ describe("Contacts partner master", () => {
         return;
       }
       const vendorPartnerId = vendor.data.partnerIdResponse;
-      expect(vendorPartnerId).toBeTruthy();
+      // One record: the vendor id is the contact partner id.
+      expect(vendorPartnerId).toBe(vendor.data.id);
       const [linked] = await db
         .select()
         .from(contactPartners)
@@ -539,28 +538,30 @@ describe("Contacts partner master", () => {
         .where(eq(contactPartners.id, customerId));
       expect(both?.isCustomer && both.isVendor).toBe(true);
 
-      const [legacy] = await db
-        .insert(purchasingVendors)
-        .values({ companyId, name: `Legacy Vendor ${run}`, code: `C-${run}` })
-        .returning({ id: purchasingVendors.id });
-      expect(await backfillVendorPartners([companyId], logger)).toBe(1);
-      expect(await backfillVendorPartners([companyId], logger)).toBe(0);
-      const [backfilled] = await db
-        .select({ partnerId: purchasingVendors.partnerId })
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.id, legacy?.id ?? crypto.randomUUID()));
-      const [legacyPartner] = await db
-        .select()
+      // A second vendor create with the same VAT ID reuses the partner.
+      const sameVat = await VendorCreateRepository.createVendor(
+        admin.id,
+        {
+          companyId,
+          name: `Birch Components GmbH ${run}`,
+          vatNumber: "DE987654321",
+          defaultCurrency: "EUR",
+          defaultPaymentTermsDays: 21,
+        },
+        logger,
+        defaultLocale,
+      );
+      expect(sameVat.success && sameVat.data.id).toBe(vendorPartnerId);
+      const vendorRows = await db
+        .select({ id: contactPartners.id })
         .from(contactPartners)
         .where(
-          eq(contactPartners.id, backfilled?.partnerId ?? crypto.randomUUID()),
+          and(
+            eq(contactPartners.companyId, companyId),
+            eq(contactPartners.vatNumber, "DE987654321"),
+          ),
         );
-      // The vendor code is already a customer reference: the partner gets none.
-      expect(legacyPartner).toMatchObject({
-        name: `Legacy Vendor ${run}`,
-        isVendor: true,
-        code: null,
-      });
+      expect(vendorRows).toHaveLength(1);
     },
     TIMEOUT,
   );

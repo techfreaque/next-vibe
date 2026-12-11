@@ -23,9 +23,10 @@ import {
   type CompanyMemberRoleValue,
 } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { catalogProducts } from "@/products/db";
 
-import { purchasingVendorPrices, purchasingVendors } from "../db";
+import { purchasingVendorPrices } from "../db";
 import { scopedTranslation } from "./i18n";
 import type { VendorPriceCandidate } from "./pick";
 
@@ -141,18 +142,21 @@ export async function companyVendor(
 ): Promise<{ id: string; defaultCurrency: string } | undefined> {
   const [vendor] = await client
     .select({
-      id: purchasingVendors.id,
-      defaultCurrency: purchasingVendors.defaultCurrency,
+      id: contactPartners.id,
+      defaultCurrency: contactPartners.defaultCurrency,
     })
-    .from(purchasingVendors)
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.id, vendorId),
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.id, vendorId),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.isActive, true),
       ),
     );
-  return vendor;
+  return vendor
+    ? { id: vendor.id, defaultCurrency: vendor.defaultCurrency ?? "EUR" }
+    : undefined;
 }
 
 /** True when the product belongs to the company (or is the caller's own). */
@@ -220,7 +224,7 @@ export async function loadPriceCandidates(
     .select({
       id: purchasingVendorPrices.id,
       vendorId: purchasingVendorPrices.vendorId,
-      vendorName: purchasingVendors.name,
+      vendorName: contactPartners.name,
       productId: purchasingVendorPrices.productId,
       currency: purchasingVendorPrices.currency,
       price: purchasingVendorPrices.price,
@@ -233,15 +237,16 @@ export async function loadPriceCandidates(
     })
     .from(purchasingVendorPrices)
     .innerJoin(
-      purchasingVendors,
-      eq(purchasingVendors.id, purchasingVendorPrices.vendorId),
+      contactPartners,
+      eq(contactPartners.id, purchasingVendorPrices.vendorId),
     )
     .where(
       and(
         eq(purchasingVendorPrices.companyId, companyId),
-        eq(purchasingVendors.companyId, companyId),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
         eq(purchasingVendorPrices.isActive, true),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.isActive, true),
         inArray(purchasingVendorPrices.productId, [...productIds]),
         vendorId ? eq(purchasingVendorPrices.vendorId, vendorId) : undefined,
       ),

@@ -29,11 +29,12 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { contactPartners } from "@/contacts/db";
 import { getDocumentCompanies } from "@/finance/document-company-scope";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
-import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
+import { purchaseOrderLines, purchaseOrders } from "../db";
 import { PurchaseOrderStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import {
@@ -129,12 +130,13 @@ export class PurchasingDashboardRepository {
             .from(purchaseOrders)
             .where(orderScope),
           db
-            .select({ count: countDistinct(purchasingVendors.id) })
-            .from(purchasingVendors)
+            .select({ count: countDistinct(contactPartners.id) })
+            .from(contactPartners)
             .where(
               and(
-                inArray(purchasingVendors.companyId, companyIds),
-                eq(purchasingVendors.isActive, true),
+                inArray(contactPartners.companyId, companyIds),
+                eq(contactPartners.isVendor, true),
+                eq(contactPartners.isActive, true),
               ),
             ),
           db
@@ -171,17 +173,17 @@ export class PurchasingDashboardRepository {
             .select({
               id: purchaseOrders.id,
               number: purchaseOrders.poNumber,
-              supplier: purchasingVendors.name,
+              supplier: contactPartners.name,
               expected: purchaseOrders.expectedDeliveryDate,
               currency: purchaseOrders.currency,
               total: purchaseOrders.total,
             })
             .from(purchaseOrders)
             .leftJoin(
-              purchasingVendors,
+              contactPartners,
               and(
-                eq(purchasingVendors.id, purchaseOrders.vendorId),
-                eq(purchasingVendors.companyId, purchaseOrders.companyId),
+                eq(contactPartners.id, purchaseOrders.vendorId),
+                eq(contactPartners.companyId, purchaseOrders.companyId),
               ),
             )
             .where(and(orderScope, openOrder))
@@ -197,7 +199,7 @@ export class PurchasingDashboardRepository {
               id: paymentBills.id,
               vendorId: paymentBills.vendorId,
               supplierName: paymentBills.supplierName,
-              vendorName: purchasingVendors.name,
+              vendorName: contactPartners.name,
               number: paymentBills.billNumber,
               date: paymentBills.billDate,
               currency: paymentBills.currency,
@@ -207,10 +209,10 @@ export class PurchasingDashboardRepository {
             })
             .from(paymentBills)
             .leftJoin(
-              purchasingVendors,
+              contactPartners,
               and(
-                eq(purchasingVendors.id, paymentBills.vendorId),
-                eq(purchasingVendors.companyId, paymentBills.companyId),
+                eq(contactPartners.id, paymentBills.vendorId),
+                eq(contactPartners.companyId, paymentBills.companyId),
               ),
             )
             .where(
@@ -245,14 +247,15 @@ export class PurchasingDashboardRepository {
         (spend.byVendor.size
           ? await db
               .select({
-                id: purchasingVendors.id,
-                name: purchasingVendors.name,
+                id: contactPartners.id,
+                name: contactPartners.name,
               })
-              .from(purchasingVendors)
+              .from(contactPartners)
               .where(
                 and(
-                  inArray(purchasingVendors.companyId, companyIds),
-                  inArray(purchasingVendors.id, [...spend.byVendor.keys()]),
+                  inArray(contactPartners.companyId, companyIds),
+                  eq(contactPartners.isVendor, true),
+                  inArray(contactPartners.id, [...spend.byVendor.keys()]),
                 ),
               )
           : []

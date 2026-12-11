@@ -46,6 +46,7 @@ import {
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { screenBankFileRows } from "@/finance/bank-connections/privacy/repository";
 import {
   getBillPaymentsSubquery,
@@ -58,7 +59,6 @@ import {
 import { documentPage } from "@/finance/document-list";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { postBankAdjustment } from "./adjustment";
 import type {
@@ -1701,15 +1701,16 @@ export class BankReconciliationRepository {
         continue;
       }
       const [vendor, ambiguous] = await tx
-        .select({ id: purchasingVendors.id })
-        .from(purchasingVendors)
+        .select({ id: contactPartners.id })
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.companyId, scope.companyId),
-            eq(purchasingVendors.isActive, true),
+            eq(contactPartners.companyId, scope.companyId),
+            eq(contactPartners.isVendor, true),
+            eq(contactPartners.isActive, true),
             assigned
-              ? eq(purchasingVendors.id, assigned)
-              : sql`lower(btrim(${purchasingVendors.name})) = ${name}`,
+              ? eq(contactPartners.id, assigned)
+              : sql`lower(btrim(${contactPartners.name})) = ${name}`,
           ),
         )
         .limit(2);

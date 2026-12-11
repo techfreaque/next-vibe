@@ -21,10 +21,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
 import { taxRates } from "@/tax/db";
 
-import { purchaseOrders, purchasingVendors } from "../../../db";
+import { purchaseOrders } from "../../../db";
 import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { loadVendorSpend, yearPeriod } from "../../spend";
@@ -42,8 +43,13 @@ export class VendorGetRepository {
     try {
       const [vendor] = await db
         .select()
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.id, vendorId))
+        .from(contactPartners)
+        .where(
+          and(
+            eq(contactPartners.id, vendorId),
+            eq(contactPartners.isVendor, true),
+          ),
+        )
         .limit(1);
 
       if (!vendor) {
@@ -179,8 +185,8 @@ export class VendorGetRepository {
           region: vendor.region,
           postalCode: vendor.postalCode,
           country: vendor.country,
-          defaultCurrency: vendor.defaultCurrency,
-          defaultPaymentTermsDays: vendor.defaultPaymentTermsDays,
+          defaultCurrency: vendor.defaultCurrency ?? "EUR",
+          defaultPaymentTermsDays: vendor.vendorPaymentTermsDays,
           reverseChargeServices: vendor.reverseChargeServices,
           bankCounterpartyNames: vendor.bankCounterpartyNames,
           defaultTaxRateId: vendor.defaultTaxRateId,

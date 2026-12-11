@@ -17,6 +17,7 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -132,17 +133,8 @@ beforeAll(async () => {
       paid_at timestamp, metadata jsonb, created_at timestamp DEFAULT now() NOT NULL,
       updated_at timestamp DEFAULT now() NOT NULL
     );
-    CREATE TABLE contact_partners (
-      id uuid PRIMARY KEY, company_id uuid NOT NULL, parent_id uuid, name text NOT NULL,
-      vat_number text, is_active boolean DEFAULT true NOT NULL,
-      customer_payment_terms_id uuid,
-      vendor_payment_terms_id uuid,
-      pricelist_id uuid
-    );
-    CREATE TABLE purchasing_vendors (
-      id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL,
-      vat_number text, is_active boolean DEFAULT true NOT NULL, partner_id uuid
-    );
+    ${CONTACT_PARTNERS_TEST_DDL}
+    
 
     INSERT INTO users (id, public_name) VALUES
       ('${accountantId}', ''), ('${viewerId}', ''), ('${outsiderId}', '');
@@ -163,8 +155,8 @@ beforeAll(async () => {
       ('${companyId}', '2027', '2027-01-01', '2027-12-31', '${PeriodStatus.OPEN}');
     INSERT INTO contact_partners (id, company_id, name) VALUES
       ('${customerId}', '${companyId}', 'Example Customer Ltd');
-    INSERT INTO purchasing_vendors (id, company_id, name, vat_number) VALUES
-      ('${vendorId}', '${companyId}', 'Supplier with VAT', 'DE123456789');
+    INSERT INTO contact_partners (id, company_id, name, vat_number, is_vendor) VALUES
+      ('${vendorId}', '${companyId}', 'Supplier with VAT', 'DE123456789', true);
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
 });

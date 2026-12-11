@@ -24,7 +24,6 @@ import { accountingOriginals } from "@/finance/document-archive/db";
 import { buildUblInvoice } from "@/finance/e-invoice/ubl";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 import { VatTreatment } from "@/tax/compliance/enum";
 
 import resolveDefinition from "./[reviewId]/resolve/definition";
@@ -33,6 +32,7 @@ import { ReviewStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 import intakeDefinition from "./intake/definition";
 import listDefinition from "./list/definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () => {
   const e2e = useE2E("finance/supplier-document-review");
@@ -77,8 +77,8 @@ describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () 
           .delete(companyMembers)
           .where(eq(companyMembers.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
         await db
           .update(companies)
           .set({ isActive: false })
@@ -92,7 +92,8 @@ describe("Inbound UBL e-invoice & uncertain document review inbox on Atlas", () 
         isActive: true,
       });
 
-      await db.insert(purchasingVendors).values({
+      await db.insert(contactPartners).values({
+        isVendor: true,
         id: vendorId,
         companyId,
         name: "Danube Infrastructure s.r.o.",

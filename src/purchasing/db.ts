@@ -1,6 +1,8 @@
 /**
  * Purchasing database schema
- * Vendors, Purchase Orders, Receipts
+ * Purchase orders, receipts, vendor prices and bill mail bindings.
+ * Vendors are contact partners with isVendor = true (src/contacts/db.ts):
+ * every vendor_id column here references contact_partners.id.
  */
 
 import {
@@ -8,7 +10,6 @@ import {
   customType,
   index,
   integer,
-  jsonb,
   pgTable,
   text,
   timestamp,
@@ -20,6 +21,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { companies } from "../companies/db";
+import { contactPartners } from "../contacts/db";
 import { PurchaseOrderStatus, PurchaseOrderStatusDB } from "./enum";
 import { VENDOR_MAIL_COST_DOCUMENTS } from "./vendor/mail-cost-documents";
 
@@ -57,69 +59,6 @@ const numericNumber12 = customType<{
 });
 
 /**
- * Vendors table
- * Supplier master data for a company
- */
-export const purchasingVendors = pgTable(
-  "purchasing_vendors",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    companyId: uuid("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    code: text("code"),
-    email: text("email"),
-    phone: text("phone"),
-    website: text("website"),
-    vatNumber: text("vat_number"),
-    taxId: text("tax_id"),
-    // Address
-    addressLine1: text("address_line1"),
-    addressLine2: text("address_line2"),
-    city: text("city"),
-    region: text("region"),
-    postalCode: text("postal_code"),
-    country: text("country"),
-    // Defaults
-    defaultCurrency: text("default_currency").notNull().default("EUR"),
-    defaultPaymentTermsDays: integer("default_payment_terms_days").default(30),
-    // Soft ref to tax/rates — no FK to avoid cross-module deps
-    defaultTaxRateId: uuid("default_tax_rate_id"),
-    reverseChargeServices: boolean("reverse_charge_services")
-      .notNull()
-      .default(false),
-    /**
-     * Bank counterparty names of this vendor. A bank line whose counterparty
-     * contains one of them (case-insensitive) belongs to this vendor, e.g. for
-     * reverse-charge tax on costs booked straight from the bank.
-     */
-    bankCounterpartyNames: jsonb("bank_counterparty_names")
-      .$type<string[]>()
-      .notNull()
-      .default([]),
-    // Soft ref to contact_partners (shared partner master)
-    partnerId: uuid("partner_id"),
-    // Status
-    isActive: boolean("is_active").notNull().default(true),
-    notes: text("notes"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => [
-    index("idx_purchasing_vendors_company").on(table.companyId),
-    index("idx_purchasing_vendors_company_active").on(
-      table.companyId,
-      table.isActive,
-    ),
-    unique("uq_purchasing_vendors_company_code").on(
-      table.companyId,
-      table.code,
-    ),
-  ],
-);
-
-/**
  * Purchase Orders table
  */
 export const purchaseOrders = pgTable(
@@ -131,7 +70,7 @@ export const purchaseOrders = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id, { onDelete: "restrict" }),
+      .references(() => contactPartners.id, { onDelete: "restrict" }),
     poNumber: text("po_number").notNull(),
     status: text("status", { enum: PurchaseOrderStatusDB })
       .notNull()
@@ -233,11 +172,6 @@ export const purchaseReceiptLines = pgTable("purchase_receipt_lines", {
 });
 
 // Zod schemas
-export const insertPurchasingVendorSchema =
-  createInsertSchema(purchasingVendors);
-export const selectPurchasingVendorSchema =
-  createSelectSchema(purchasingVendors);
-
 export const insertPurchaseOrderSchema = createInsertSchema(purchaseOrders);
 export const selectPurchaseOrderSchema = createSelectSchema(purchaseOrders);
 
@@ -255,9 +189,6 @@ export const selectPurchaseReceiptLineSchema =
   createSelectSchema(purchaseReceiptLines);
 
 // Export types
-export type PurchasingVendor = z.infer<typeof selectPurchasingVendorSchema>;
-export type NewPurchasingVendor = z.infer<typeof insertPurchasingVendorSchema>;
-
 export type PurchaseOrder = z.infer<typeof selectPurchaseOrderSchema>;
 export type NewPurchaseOrder = z.infer<typeof insertPurchaseOrderSchema>;
 
@@ -290,7 +221,7 @@ export const purchasingVendorPrices = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id, { onDelete: "cascade" }),
+      .references(() => contactPartners.id, { onDelete: "cascade" }),
     // Soft ref to catalogProducts, like purchase order lines
     productId: uuid("product_id").notNull(),
     vendorProductCode: text("vendor_product_code"),
@@ -333,7 +264,7 @@ export const purchasingVendorMailBindings = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id, { onDelete: "cascade" }),
+      .references(() => contactPartners.id, { onDelete: "cascade" }),
     /** Lower-case sender address of the bill mails. */
     sender: text("sender").notNull(),
     /** Lower-case mailbox address the bills arrive at, null = any. */

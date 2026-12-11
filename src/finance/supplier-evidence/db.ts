@@ -9,8 +9,8 @@ import {
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { ProviderSources } from "../enum";
 
@@ -23,7 +23,7 @@ export const supplierProviderBindings = pgTable(
       .references(() => companies.id, { onDelete: "restrict" }),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id, { onDelete: "restrict" }),
+      .references(() => contactPartners.id, { onDelete: "restrict" }),
     configuredAt: timestamp("configured_at").defaultNow().notNull(),
     configuredByUserId: uuid("configured_by_user_id").notNull(),
   },
@@ -39,7 +39,7 @@ export const supplierEvidenceRecords = pgTable(
       .references(() => companies.id, { onDelete: "restrict" }),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id, { onDelete: "restrict" }),
+      .references(() => contactPartners.id, { onDelete: "restrict" }),
     sourceScope: text("source_scope").notNull(),
     provider: text("provider", { enum: ProviderSources }),
     externalReference: text("external_reference").notNull(),

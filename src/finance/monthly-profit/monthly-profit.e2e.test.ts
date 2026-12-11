@@ -28,12 +28,12 @@ import {
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { FinanceSource } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { supplierEvidenceRecords } from "../supplier-evidence/db";
 import definitions from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Finance monthly profit", () => {
   const e2e = useE2E("finance/monthly-profit");
@@ -66,8 +66,8 @@ describe("Finance monthly profit", () => {
           .where(eq(supplierEvidenceRecords.companyId, companyId));
         await db.delete(paymentBills).where(eq(paymentBills.id, feeBillId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
         await db
           .delete(journalEntries)
           .where(eq(journalEntries.companyId, companyId));
@@ -142,8 +142,8 @@ describe("Finance monthly profit", () => {
         },
       ]);
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: "Fixture expense supplier" });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: "Fixture expense supplier" });
       await db.insert(paymentBills).values({
         id: feeBillId,
         companyId,

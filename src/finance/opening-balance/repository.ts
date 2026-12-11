@@ -78,7 +78,6 @@ import {
 } from "@/finance/document-balance";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { scopedTranslation } from "./i18n";
 import {
@@ -339,15 +338,17 @@ export class OpeningBalanceRepository {
       pick(
         await client
           .select({
-            id: purchasingVendors.id,
-            name: purchasingVendors.name,
-            vatNumber: purchasingVendors.vatNumber,
+            id: contactPartners.id,
+            name: contactPartners.name,
+            vatNumber: contactPartners.vatNumber,
           })
-          .from(purchasingVendors)
+          .from(contactPartners)
           .where(
             and(
-              eq(purchasingVendors.companyId, companyId),
-              eq(purchasingVendors.isActive, true),
+              eq(contactPartners.companyId, companyId),
+              eq(contactPartners.isVendor, true),
+              eq(contactPartners.isActive, true),
+              isNull(contactPartners.parentId),
             ),
           ),
         vendors,

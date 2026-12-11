@@ -50,6 +50,7 @@ import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { creditTransactions } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import {
@@ -74,7 +75,6 @@ import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import { catalogProducts, productPrices } from "@/products/db";
 import { ProductType } from "@/products/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import {
   PROVIDER_BANK_PATTERNS,
@@ -271,15 +271,15 @@ export class DigitalStockRepository {
         db
           .select({
             provider: supplierEvidenceRecords.provider,
-            vendorName: purchasingVendors.name,
+            vendorName: contactPartners.name,
             date: supplierEvidenceRecords.date,
             gross: supplierEvidenceRecords.grossAmount,
             currency: supplierEvidenceRecords.currency,
           })
           .from(supplierEvidenceRecords)
           .leftJoin(
-            purchasingVendors,
-            eq(purchasingVendors.id, supplierEvidenceRecords.vendorId),
+            contactPartners,
+            eq(contactPartners.id, supplierEvidenceRecords.vendorId),
           )
           .where(
             and(

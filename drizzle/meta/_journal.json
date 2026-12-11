@@ -2097,6 +2097,13 @@
       "breakpoints": true
     },
     {
+      "idx": 299,
+      "version": "7",
+      "when": 1797001638622,
+      "tag": "20261211150718_vendors_are_contact_partners",
+      "breakpoints": true
+    },
+    {
       "idx": 300,
       "version": "7",
       "when": 1797002264638,

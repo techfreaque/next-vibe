@@ -36,7 +36,6 @@ import {
 } from "@/companies/demo-company.repository";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines } from "@/finance/bank/db";
-import { purchasingVendors } from "@/purchasing/db";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import {
@@ -559,8 +558,13 @@ export async function seedDemoHistory(logger: EndpointLogger): Promise<void> {
         );
       const vendors = await tx
         .select()
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.companyId, companyId));
+        .from(contactPartners)
+        .where(
+          and(
+            eq(contactPartners.companyId, companyId),
+            eq(contactPartners.isVendor, true),
+          ),
+        );
       const accounts = await tx
         .select({ id: accountNodes.id, subtype: accountNodes.subtype })
         .from(accountNodes)

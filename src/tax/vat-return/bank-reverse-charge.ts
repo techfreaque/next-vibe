@@ -13,8 +13,8 @@ import {
   lookupExchangeRate,
   lookupMonthlyAverageRate,
 } from "@/chart-of-accounts/exchange-rates/ecb";
+import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { isEuCountry } from "../compliance/identifiers";
 import { type CountryProfile, vatRatesOn } from "../compliance/profiles";
@@ -122,24 +122,25 @@ export async function loadBankReverseCharge(input: {
   const home = input.companyCountry.trim().toUpperCase();
   const vendorRows = await db
     .select({
-      id: purchasingVendors.id,
-      name: purchasingVendors.name,
-      country: purchasingVendors.country,
-      names: purchasingVendors.bankCounterpartyNames,
+      id: contactPartners.id,
+      name: contactPartners.name,
+      country: contactPartners.country,
+      names: contactPartners.bankCounterpartyNames,
       supplierTaxRate: taxRates.rate,
     })
-    .from(purchasingVendors)
+    .from(contactPartners)
     .leftJoin(
       taxRates,
       and(
-        eq(taxRates.id, purchasingVendors.defaultTaxRateId),
+        eq(taxRates.id, contactPartners.defaultTaxRateId),
         eq(taxRates.companyId, input.companyId),
       ),
     )
     .where(
       and(
-        eq(purchasingVendors.companyId, input.companyId),
-        eq(purchasingVendors.reverseChargeServices, true),
+        eq(contactPartners.companyId, input.companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.reverseChargeServices, true),
       ),
     );
   const vendors: ReverseChargeVendor[] = vendorRows.flatMap((vendor) => {

@@ -20,7 +20,6 @@ import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
 import { termNameFor } from "@/payment/payment-terms/shared";
-import { purchasingVendors } from "@/purchasing/db";
 import { salesPricelists } from "@/sales/db";
 
 import { contactPartners } from "../../../db";
@@ -57,7 +56,7 @@ export class PartnerGetRepository {
       }
       const { partner, member } = access.data;
 
-      const [[company], [parent], children, [quotes], [invoices], [vendor]] =
+      const [[company], [parent], children, [quotes], [invoices], [bills]] =
         await Promise.all([
           db
             .select({ name: companies.name })
@@ -115,29 +114,18 @@ export class PartnerGetRepository {
                 eq(paymentInvoices.companyId, partner.companyId),
               ),
             ),
-          db
-            .select({ id: purchasingVendors.id })
-            .from(purchasingVendors)
-            .where(
-              and(
-                eq(purchasingVendors.partnerId, partner.id),
-                eq(purchasingVendors.companyId, partner.companyId),
-              ),
-            )
-            .limit(1),
+          partner.isVendor
+            ? db
+                .select({ value: count() })
+                .from(paymentBills)
+                .where(
+                  and(
+                    eq(paymentBills.vendorId, partner.id),
+                    eq(paymentBills.companyId, partner.companyId),
+                  ),
+                )
+            : Promise.resolve([]),
         ]);
-
-      const [bills] = vendor
-        ? await db
-            .select({ value: count() })
-            .from(paymentBills)
-            .where(
-              and(
-                eq(paymentBills.vendorId, vendor.id),
-                eq(paymentBills.companyId, partner.companyId),
-              ),
-            )
-        : [];
 
       const [pricelist] = partner.pricelistId
         ? await db
@@ -166,7 +154,7 @@ export class PartnerGetRepository {
         quoteCount: quotes?.value ?? 0,
         invoiceCount: invoices?.value ?? 0,
         billCount: bills?.value ?? 0,
-        vendorId: vendor?.id ?? null,
+        vendorId: partner.isVendor ? partner.id : null,
         canEdit: writerRoles.some((role) => role === member.role),
       });
     } catch (error) {

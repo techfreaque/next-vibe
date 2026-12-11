@@ -31,6 +31,7 @@ import {
 } from "@/inventory/stock/ledger-test-schema";
 import { BillStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -53,7 +54,7 @@ beforeAll(async () => {
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, owner_user_id uuid, type text NOT NULL);
     CREATE TABLE stock_levels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), warehouse_id uuid NOT NULL, product_id uuid NOT NULL, quantity_on_hand numeric(12,4) NOT NULL DEFAULT 0, quantity_reserved numeric(12,4) NOT NULL DEFAULT 0, quantity_on_order numeric(12,4) NOT NULL DEFAULT 0, reorder_point numeric(12,4), reorder_quantity numeric(12,4), unit_cost numeric(12,4), updated_at timestamp DEFAULT now() NOT NULL, UNIQUE (warehouse_id, product_id));
     CREATE TABLE stock_movements (id uuid PRIMARY KEY, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, type text NOT NULL, quantity numeric(12,4) NOT NULL, unit_cost numeric(12,4), reference text, source_id uuid, source_type text, journal_entry_id uuid, notes text, created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL);
-    CREATE TABLE purchasing_vendors (id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL, vat_number text, default_payment_terms_days int, partner_id uuid, is_active boolean NOT NULL DEFAULT true, bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb);
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE bank_statement_lines (id uuid PRIMARY KEY, company_id uuid NOT NULL, booked_date date NOT NULL, amount numeric(14,4) NOT NULL, currency text NOT NULL, native_amount numeric(14,4), native_currency text, counterparty text, description text, supplier_bill_id uuid);
     CREATE TABLE bank_statement_line_splits (id uuid PRIMARY KEY, bank_statement_line_id uuid NOT NULL, company_id uuid NOT NULL, target_type text NOT NULL, account_id uuid, amount numeric(14,4) NOT NULL, created_journal_entry_id uuid);
     CREATE TABLE purchase_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, vendor_id uuid NOT NULL, po_number text NOT NULL, status text NOT NULL, currency text NOT NULL, delivery_warehouse_id uuid, bill_id uuid, received_at timestamp, updated_at timestamp);
@@ -90,7 +91,7 @@ beforeAll(async () => {
     [product, service, company, user, ProductType.PHYSICAL, ProductType.SERVICE],
   );
   await pg.query(
-    `INSERT INTO purchasing_vendors (id, company_id, name, default_payment_terms_days) VALUES ($1, $2, 'Box Supplier', 30)`,
+    `INSERT INTO contact_partners (id, company_id, name, vendor_payment_terms_days, is_vendor) VALUES ($1, $2, 'Box Supplier', 30, true)`,
     [vendor, company],
   );
   const accounts: Array<[string, string, string]> = [

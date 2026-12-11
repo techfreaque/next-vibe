@@ -7,6 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
 import { AccountType, JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { BillStatus } from "@/payment/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -26,7 +27,7 @@ beforeAll(async () => {
   await pg.exec(`
     create table companies(id uuid primary key,is_active boolean,name text,currency text);
     create table company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
-    create table purchasing_vendors(id uuid,company_id uuid,name text,is_active boolean,bank_counterparty_names jsonb default '[]');
+    ${CONTACT_PARTNERS_TEST_DDL}
     create table purchase_orders(id uuid default gen_random_uuid(), company_id uuid, vendor_id uuid, po_number text, status text,currency text,expected_delivery_date timestamp,total numeric,created_at timestamp default now());
     create table purchase_order_lines(po_id uuid, quantity numeric,quantity_received numeric,line_total numeric);
     create table payment_bills(id uuid default gen_random_uuid(),company_id uuid,status text,paid_at timestamp,currency text,total numeric,vendor_id uuid,supplier_name text default 'Mill',bill_number text,bill_date timestamp default now(),created_at timestamp default now(),metadata jsonb);
@@ -36,7 +37,7 @@ beforeAll(async () => {
     create table bank_statement_line_splits(bank_statement_line_id uuid,company_id uuid,target_type text,bill_id uuid,account_id uuid,created_journal_entry_id uuid);
     insert into companies values ('${company}',true,'Mill','PLN'),('${other}',true,'Other','EUR');
     insert into company_members(company_id,user_id,role,is_active) values ('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
-    insert into purchasing_vendors values ('${vendor}','${company}','Mill',true,'["mill paper"]');
+    insert into contact_partners(id,company_id,name,is_active,bank_counterparty_names,is_vendor) values ('${vendor}','${company}','Mill',true,'["mill paper"]',true);
     insert into account_nodes values ('${expense}','${company}','${AccountType.EXPENSE}',null);
     insert into journal_entries values ('${entry}','${JournalEntryStatus.POSTED}',null,null);
     insert into payment_bills(id,company_id,status,paid_at,currency,total,vendor_id,bill_number,metadata) values

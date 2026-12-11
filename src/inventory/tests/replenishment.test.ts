@@ -22,11 +22,7 @@ import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
-import {
-  purchaseOrderLines,
-  purchaseOrders,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import orderCreate from "@/purchasing/order/create/definition";
 import lineAdd from "@/purchasing/order/line/add/definition";
 import priceUpdate from "@/purchasing/vendor-price/[priceId]/update/definition";
@@ -39,6 +35,7 @@ import ruleList from "../reorder-rule/list/definition";
 import ruleSet from "../reorder-rule/set/definition";
 import replenishment from "../replenishment/definition";
 import replenishmentOrder from "../replenishment/order/definition";
+import { contactPartners } from "@/contacts/db";
 
 const TIMEOUT = 60_000;
 
@@ -82,7 +79,7 @@ async function deleteCompany(companyId: string): Promise<void> {
   const statements = [
     sql`delete from purchase_orders where company_id = ${companyId}`,
     sql`delete from purchasing_vendor_prices where company_id = ${companyId}`,
-    sql`delete from purchasing_vendors where company_id = ${companyId}`,
+    sql`delete from contact_partners where company_id = ${companyId}`,
     sql`delete from stock_levels where warehouse_id in (select id from warehouses where company_id = ${companyId})`,
     sql`delete from warehouses where company_id = ${companyId}`,
     sql`delete from catalog_products where company_id = ${companyId}`,
@@ -168,12 +165,12 @@ describe("Vendor prices and replenishment", () => {
       ])
       .returning({ id: catalogProducts.id });
     const vendors = await db
-      .insert(purchasingVendors)
+      .insert(contactPartners)
       .values([
-        { companyId: ids.company, name: "Vendor A", code: `VA-${tag}` },
-        { companyId: ids.company, name: "Vendor B", code: `VB-${tag}` },
+        { isVendor: true, companyId: ids.company, name: "Vendor A", code: `VA-${tag}` },
+        { isVendor: true, companyId: ids.company, name: "Vendor B", code: `VB-${tag}` },
       ])
-      .returning({ id: purchasingVendors.id });
+      .returning({ id: contactPartners.id });
     ids.warehouse = warehouse?.id ?? "";
     ids.productA = products[0]?.id ?? "";
     ids.productC = products[1]?.id ?? "";
@@ -582,9 +579,9 @@ describe("Vendor prices and replenishment", () => {
       );
       // A vendor of another company cannot be priced in this one.
       const [foreignVendor] = await db
-        .insert(purchasingVendors)
-        .values({ companyId: ids.foreignCompany, name: "Foreign vendor" })
-        .returning({ id: purchasingVendors.id });
+        .insert(contactPartners)
+        .values({ isVendor: true, companyId: ids.foreignCompany, name: "Foreign vendor" })
+        .returning({ id: contactPartners.id });
       const crossVendor = await createPrice({
         vendorId: foreignVendor?.id ?? "",
         productId: ids.productA,

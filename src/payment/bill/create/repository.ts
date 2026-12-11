@@ -20,16 +20,13 @@ import { AccountType } from "@/chart-of-accounts/enum";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
   partnerPaymentTermsId,
   termDueDate,
 } from "@/payment/payment-terms/shared";
-import {
-  purchaseOrderLines,
-  purchaseOrders,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { refreshPurchaseOrderBilling } from "@/purchasing/order/three-way-match";
 import {
@@ -201,18 +198,18 @@ export class BillCreateRepository {
         const [vendor] = vendorId
           ? await tx
               .select({
-                id: purchasingVendors.id,
-                name: purchasingVendors.name,
-                vatNumber: purchasingVendors.vatNumber,
-                paymentTermsDays: purchasingVendors.defaultPaymentTermsDays,
-                partnerId: purchasingVendors.partnerId,
+                id: contactPartners.id,
+                name: contactPartners.name,
+                vatNumber: contactPartners.vatNumber,
+                paymentTermsDays: contactPartners.vendorPaymentTermsDays,
               })
-              .from(purchasingVendors)
+              .from(contactPartners)
               .where(
                 and(
-                  eq(purchasingVendors.id, vendorId),
-                  eq(purchasingVendors.companyId, data.companyId),
-                  eq(purchasingVendors.isActive, true),
+                  eq(contactPartners.id, vendorId),
+                  eq(contactPartners.companyId, data.companyId),
+                  eq(contactPartners.isVendor, true),
+                  eq(contactPartners.isActive, true),
                 ),
               )
               .limit(1)
@@ -228,11 +225,11 @@ export class BillCreateRepository {
         // No due date given: the vendor contact's payment terms (last
         // instalment), else the vendor's payment days.
         const vendorTermsId =
-          suppliedDueDate === undefined && vendor?.partnerId
+          suppliedDueDate === undefined && vendor
             ? await partnerPaymentTermsId(
                 tx,
                 data.companyId,
-                vendor.partnerId,
+                vendor.id,
                 "vendor",
               )
             : null;

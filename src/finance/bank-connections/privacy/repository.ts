@@ -16,8 +16,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { purchasingVendors } from "@/purchasing/db";
 
 import {
   normalizedStatementRowsSchema,
@@ -890,12 +890,13 @@ export class BankPrivacyRepository {
       // business decision can remember the alias in one step.
       const vendors = reviews.length
         ? await db
-            .select({ id: purchasingVendors.id, name: purchasingVendors.name })
-            .from(purchasingVendors)
+            .select({ id: contactPartners.id, name: contactPartners.name })
+            .from(contactPartners)
             .where(
               and(
-                eq(purchasingVendors.companyId, mapping.companyId),
-                eq(purchasingVendors.isActive, true),
+                eq(contactPartners.companyId, mapping.companyId),
+                eq(contactPartners.isVendor, true),
+                eq(contactPartners.isActive, true),
               ),
             )
             .limit(500)
@@ -929,20 +930,21 @@ export class BankPrivacyRepository {
         );
       const names = await db
         .select({
-          name: purchasingVendors.name,
+          name: contactPartners.name,
           supplierId: sql<
             string | null
-          >`case when count(*) = 1 then min(${purchasingVendors.id}::text) end`,
+          >`case when count(*) = 1 then min(${contactPartners.id}::text) end`,
         })
-        .from(purchasingVendors)
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.companyId, mapping.companyId),
-            eq(purchasingVendors.isActive, true),
+            eq(contactPartners.companyId, mapping.companyId),
+            eq(contactPartners.isVendor, true),
+            eq(contactPartners.isActive, true),
           ),
         )
-        .groupBy(purchasingVendors.name)
-        .orderBy(purchasingVendors.name)
+        .groupBy(contactPartners.name)
+        .orderBy(contactPartners.name)
         .limit(12);
       const candidates = names.filter(
         ({ name }) =>
@@ -959,13 +961,14 @@ export class BankPrivacyRepository {
       );
       const ruleSuppliers = configuredIds.length
         ? await db
-            .select({ id: purchasingVendors.id, name: purchasingVendors.name })
-            .from(purchasingVendors)
+            .select({ id: contactPartners.id, name: contactPartners.name })
+            .from(contactPartners)
             .where(
               and(
-                eq(purchasingVendors.companyId, mapping.companyId),
-                eq(purchasingVendors.isActive, true),
-                inArray(purchasingVendors.id, configuredIds),
+                eq(contactPartners.companyId, mapping.companyId),
+                eq(contactPartners.isVendor, true),
+                eq(contactPartners.isActive, true),
+                inArray(contactPartners.id, configuredIds),
               ),
             )
         : [];
@@ -1025,13 +1028,14 @@ export class BankPrivacyRepository {
         const [supplier] =
           result === "business"
             ? await db
-                .select({ id: purchasingVendors.id })
-                .from(purchasingVendors)
+                .select({ id: contactPartners.id })
+                .from(contactPartners)
                 .where(
                   and(
-                    eq(purchasingVendors.id, supplierId),
-                    eq(purchasingVendors.companyId, mapping.companyId),
-                    eq(purchasingVendors.isActive, true),
+                    eq(contactPartners.id, supplierId),
+                    eq(contactPartners.companyId, mapping.companyId),
+                    eq(contactPartners.isVendor, true),
+                    eq(contactPartners.isActive, true),
                   ),
                 )
             : [];
@@ -1138,13 +1142,14 @@ export class BankPrivacyRepository {
       }
       if (data.supplierId) {
         const [supplier] = await db
-          .select({ id: purchasingVendors.id })
-          .from(purchasingVendors)
+          .select({ id: contactPartners.id })
+          .from(contactPartners)
           .where(
             and(
-              eq(purchasingVendors.id, data.supplierId),
-              eq(purchasingVendors.companyId, mapping.companyId),
-              eq(purchasingVendors.isActive, true),
+              eq(contactPartners.id, data.supplierId),
+              eq(contactPartners.companyId, mapping.companyId),
+              eq(contactPartners.isVendor, true),
+              eq(contactPartners.isActive, true),
             ),
           );
         if (!supplier) {

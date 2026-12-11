@@ -6,10 +6,10 @@ import { z } from "zod";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { contactPartners } from "@/contacts/db";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { evidenceCurrencies, evidenceDay, parseEvidenceAmount } from "./rules";
 
@@ -52,12 +52,13 @@ export async function parkMailboxTaxPending(
   }
   const [vendor] = await tx
     .select()
-    .from(purchasingVendors)
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.id, input.vendorId),
-        eq(purchasingVendors.companyId, input.companyId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.id, input.vendorId),
+        eq(contactPartners.companyId, input.companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.isActive, true),
       ),
     )
     .for("share");
@@ -133,7 +134,7 @@ export async function parkMailboxTaxPending(
       billNumber: input.reference.trim(),
       billDate: date,
       dueDate:
-        billDueDateFromTerms(date, vendor.defaultPaymentTermsDays) ?? null,
+        billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ?? null,
       currency: currency.data,
       total: amount,
       metadata: {

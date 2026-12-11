@@ -19,9 +19,10 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { catalogProducts } from "@/products/db";
 
-import { purchasingVendorPrices, purchasingVendors } from "../../db";
+import { purchasingVendorPrices } from "../../db";
 import { scopedTranslation } from "../i18n";
 import { calendarDay } from "../pick";
 import { canWritePurchasing, resolveCompany } from "../shared";
@@ -67,7 +68,7 @@ export class VendorPriceListRepository {
         .select({
           id: purchasingVendorPrices.id,
           vendorId: purchasingVendorPrices.vendorId,
-          vendorName: purchasingVendors.name,
+          vendorName: contactPartners.name,
           productId: purchasingVendorPrices.productId,
           productName: catalogProducts.name,
           vendorProductCode: purchasingVendorPrices.vendorProductCode,
@@ -83,8 +84,8 @@ export class VendorPriceListRepository {
         })
         .from(purchasingVendorPrices)
         .innerJoin(
-          purchasingVendors,
-          eq(purchasingVendors.id, purchasingVendorPrices.vendorId),
+          contactPartners,
+          eq(contactPartners.id, purchasingVendorPrices.vendorId),
         )
         .leftJoin(
           catalogProducts,
@@ -104,7 +105,7 @@ export class VendorPriceListRepository {
               : undefined,
             term
               ? or(
-                  ilike(purchasingVendors.name, term),
+                  ilike(contactPartners.name, term),
                   ilike(catalogProducts.name, term),
                   ilike(purchasingVendorPrices.vendorProductCode, term),
                   ilike(purchasingVendorPrices.vendorProductName, term),
@@ -115,7 +116,7 @@ export class VendorPriceListRepository {
         .orderBy(
           asc(catalogProducts.name),
           desc(purchasingVendorPrices.isPreferred),
-          asc(purchasingVendors.name),
+          asc(contactPartners.name),
           asc(purchasingVendorPrices.minQuantity),
         )
         .limit(1000);

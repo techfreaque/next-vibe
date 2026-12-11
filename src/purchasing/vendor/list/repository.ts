@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -21,10 +21,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 
-import { purchasingVendors } from "../../db";
 import { scopedTranslation } from "../../i18n";
-import { backfillVendorPartners } from "../partner-sync";
 import { loadVendorSpend, type MoneyTotal, yearPeriod } from "../spend";
 import type { VendorListGetRequestOutput } from "./definition";
 
@@ -99,23 +98,26 @@ export class VendorListRepository {
         if (!authResult.success) {
           return authResult;
         }
-        // One-off, idempotent: link older vendors to the contact master.
-        await backfillVendorPartners([data.companyId], logger);
-
         const vendors = await db
           .select({
-            id: purchasingVendors.id,
-            name: purchasingVendors.name,
-            code: purchasingVendors.code,
-            email: purchasingVendors.email,
-            vatNumber: purchasingVendors.vatNumber,
-            defaultCurrency: purchasingVendors.defaultCurrency,
-            defaultPaymentTermsDays: purchasingVendors.defaultPaymentTermsDays,
-            isActive: purchasingVendors.isActive,
-            createdAt: purchasingVendors.createdAt,
+            id: contactPartners.id,
+            name: contactPartners.name,
+            code: contactPartners.code,
+            email: contactPartners.email,
+            vatNumber: contactPartners.vatNumber,
+            defaultCurrency: sql<string>`coalesce(${contactPartners.defaultCurrency}, 'EUR')`,
+            defaultPaymentTermsDays: contactPartners.vendorPaymentTermsDays,
+            isActive: contactPartners.isActive,
+            createdAt: contactPartners.createdAt,
           })
-          .from(purchasingVendors)
-          .where(eq(purchasingVendors.companyId, data.companyId));
+          .from(contactPartners)
+          .where(
+            and(
+              eq(contactPartners.companyId, data.companyId),
+              eq(contactPartners.isVendor, true),
+              isNull(contactPartners.parentId),
+            ),
+          );
 
         return success({
           vendors: await withSpend(vendors, [data.companyId], year),
@@ -141,22 +143,26 @@ export class VendorListRepository {
       if (companyIds.length === 0) {
         return success({ vendors: [], spendYear: year });
       }
-      await backfillVendorPartners(companyIds, logger);
-
       const vendors = await db
         .select({
-          id: purchasingVendors.id,
-          name: purchasingVendors.name,
-          code: purchasingVendors.code,
-          email: purchasingVendors.email,
-          vatNumber: purchasingVendors.vatNumber,
-          defaultCurrency: purchasingVendors.defaultCurrency,
-          defaultPaymentTermsDays: purchasingVendors.defaultPaymentTermsDays,
-          isActive: purchasingVendors.isActive,
-          createdAt: purchasingVendors.createdAt,
+          id: contactPartners.id,
+          name: contactPartners.name,
+          code: contactPartners.code,
+          email: contactPartners.email,
+          vatNumber: contactPartners.vatNumber,
+          defaultCurrency: sql<string>`coalesce(${contactPartners.defaultCurrency}, 'EUR')`,
+          defaultPaymentTermsDays: contactPartners.vendorPaymentTermsDays,
+          isActive: contactPartners.isActive,
+          createdAt: contactPartners.createdAt,
         })
-        .from(purchasingVendors)
-        .where(inArray(purchasingVendors.companyId, companyIds));
+        .from(contactPartners)
+        .where(
+          and(
+            inArray(contactPartners.companyId, companyIds),
+            eq(contactPartners.isVendor, true),
+            isNull(contactPartners.parentId),
+          ),
+        );
 
       return success({
         vendors: await withSpend(vendors, companyIds, year),

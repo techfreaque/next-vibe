@@ -29,9 +29,9 @@ import { platformCatalogEntries } from "@/products/catalog/platform-sku";
 import { catalogProducts, productPrices } from "@/products/db";
 import { ProductType } from "@/products/enum";
 import { ProductIds, productsRepository } from "@/products/repository-client";
-import { purchasingVendors } from "@/purchasing/db";
 
 import digitalStock from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 const TIMEOUT = 120_000;
 
@@ -97,9 +97,9 @@ describe("Platform catalog sync and digital stock", () => {
       active: true,
     });
     const [vendor] = await db
-      .insert(purchasingVendors)
-      .values({ companyId: ids.company, name: "OpenRouter", code: `OR-${tag}` })
-      .returning({ id: purchasingVendors.id });
+      .insert(contactPartners)
+      .values({ isVendor: true, companyId: ids.company, name: "OpenRouter", code: `OR-${tag}` })
+      .returning({ id: contactPartners.id });
     ids.vendor = vendor?.id ?? "";
     const bound = await db
       .insert(supplierProviderBindings)
@@ -123,7 +123,7 @@ describe("Platform catalog sync and digital stock", () => {
       sql`delete from payment_accounting_offers where company_id = ${ids.company}`,
       sql`delete from product_prices where product_id in (select id from catalog_products where company_id = ${ids.company})`,
       sql`delete from catalog_products where company_id = ${ids.company}`,
-      sql`delete from purchasing_vendors where company_id = ${ids.company}`,
+      sql`delete from contact_partners where company_id = ${ids.company}`,
       sql`delete from account_nodes where company_id = ${ids.company}`,
       sql`delete from company_members where company_id = ${ids.company}`,
     ];

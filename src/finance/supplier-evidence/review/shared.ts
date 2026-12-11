@@ -9,9 +9,9 @@ import {
   JournalEntryStatus,
   JournalSourceType,
 } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { accountingOriginals } from "@/finance/document-archive/db";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import {
   supplierDocumentReviewItems,
@@ -120,7 +120,7 @@ export interface MatchedVendor {
 
 /**
  * Matches an incoming supplier against active company vendors in
- * `purchasing_vendors` (priority: VAT number -> tax/registration ID -> exact name).
+ * vendor partners (priority: VAT number -> tax/registration ID -> exact name).
  */
 export async function matchVendorForCompany(
   tx: ReviewDbClient,
@@ -134,17 +134,18 @@ export async function matchVendorForCompany(
 ): Promise<MatchedVendor | null> {
   const vendors = await tx
     .select({
-      id: purchasingVendors.id,
-      name: purchasingVendors.name,
-      vatNumber: purchasingVendors.vatNumber,
-      taxId: purchasingVendors.taxId,
-      defaultPaymentTermsDays: purchasingVendors.defaultPaymentTermsDays,
+      id: contactPartners.id,
+      name: contactPartners.name,
+      vatNumber: contactPartners.vatNumber,
+      taxId: contactPartners.taxId,
+      defaultPaymentTermsDays: contactPartners.vendorPaymentTermsDays,
     })
-    .from(purchasingVendors)
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.isActive, true),
       ),
     );
 

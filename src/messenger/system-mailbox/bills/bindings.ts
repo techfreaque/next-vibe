@@ -3,10 +3,8 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
-import {
-  purchasingVendorMailBindings,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { contactPartners } from "@/contacts/db";
+import { purchasingVendorMailBindings } from "@/purchasing/db";
 
 import { type MailboxBinding, readEnvMailboxBindings } from "./env";
 
@@ -25,10 +23,10 @@ export async function loadMailboxBindings(
     .select({ binding: purchasingVendorMailBindings })
     .from(purchasingVendorMailBindings)
     .innerJoin(
-      purchasingVendors,
+      contactPartners,
       and(
-        eq(purchasingVendors.id, purchasingVendorMailBindings.vendorId),
-        eq(purchasingVendors.companyId, purchasingVendorMailBindings.companyId),
+        eq(contactPartners.id, purchasingVendorMailBindings.vendorId),
+        eq(contactPartners.companyId, purchasingVendorMailBindings.companyId),
       ),
     )
     .where(

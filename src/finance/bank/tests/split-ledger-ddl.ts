@@ -36,12 +36,13 @@ export const BANK_SPLIT_LEDGER_TEST_DDL = `
     ADD COLUMN IF NOT EXISTS amount numeric(14, 4),
     ADD COLUMN IF NOT EXISTS account_id uuid,
     ADD COLUMN IF NOT EXISTS created_journal_entry_id uuid;
-  CREATE TABLE IF NOT EXISTS purchasing_vendors (
+  CREATE TABLE IF NOT EXISTS contact_partners (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   );
-  ALTER TABLE purchasing_vendors
+  ALTER TABLE contact_partners
     ADD COLUMN IF NOT EXISTS company_id uuid,
     ADD COLUMN IF NOT EXISTS name text,
+    ADD COLUMN IF NOT EXISTS is_vendor boolean NOT NULL DEFAULT false,
     ADD COLUMN IF NOT EXISTS bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb;
   CREATE TABLE IF NOT EXISTS vendor_credit_notes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid()
@@ -49,7 +50,6 @@ export const BANK_SPLIT_LEDGER_TEST_DDL = `
   ALTER TABLE vendor_credit_notes
     ADD COLUMN IF NOT EXISTS company_id uuid,
     ADD COLUMN IF NOT EXISTS vendor_id uuid,
-    ADD COLUMN IF NOT EXISTS partner_id uuid,
     ADD COLUMN IF NOT EXISTS supplier_name text,
     ADD COLUMN IF NOT EXISTS supplier_vat_number text,
     ADD COLUMN IF NOT EXISTS credit_note_number text,

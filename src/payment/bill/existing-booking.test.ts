@@ -15,6 +15,7 @@ import {
   pickExistingBooking,
   readExistingBookingLink,
 } from "./existing-booking-match";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 const testDb = drizzle(pg);
@@ -116,15 +117,7 @@ const bill = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE purchasing_vendors (
-      id uuid PRIMARY KEY,
-      company_id uuid NOT NULL,
-      name text NOT NULL,
-      country text,
-      default_tax_rate_id uuid,
-      reverse_charge_services boolean NOT NULL DEFAULT false,
-      bank_counterparty_names jsonb NOT NULL DEFAULT '[]'::jsonb
-    );
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE tax_rates (id uuid PRIMARY KEY, company_id uuid NOT NULL, rate numeric(10, 4) NOT NULL);
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY,
@@ -193,9 +186,9 @@ beforeAll(async () => {
     prepaidId,
   ]);
   await pg.query(
-    `INSERT INTO purchasing_vendors
-       (id, company_id, name, country, reverse_charge_services, bank_counterparty_names)
-     VALUES ($1, $2, 'Router Inc', 'US', true, '["openrouter"]')`,
+    `INSERT INTO contact_partners
+       (id, company_id, name, country, reverse_charge_services, bank_counterparty_names, is_vendor)
+     VALUES ($1, $2, 'Router Inc', 'US', true, '["openrouter"]', true)`,
     [vendorId, companyId],
   );
 

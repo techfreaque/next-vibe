@@ -19,6 +19,7 @@ import { z } from "zod";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import {
@@ -26,11 +27,7 @@ import {
   termDueDate,
 } from "@/payment/payment-terms/shared";
 
-import {
-  purchaseOrderLines,
-  purchaseOrders,
-  purchasingVendors,
-} from "../../../db";
+import { purchaseOrderLines, purchaseOrders } from "../../../db";
 import { PurchaseOrderStatus } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import {
@@ -163,17 +160,17 @@ export class OrderConvertToBillRepository {
             status: purchaseOrders.status,
             currency: purchaseOrders.currency,
             vendorId: purchaseOrders.vendorId,
-            supplier: purchasingVendors.name,
-            vatNumber: purchasingVendors.vatNumber,
-            terms: purchasingVendors.defaultPaymentTermsDays,
-            vendorPartnerId: purchasingVendors.partnerId,
+            supplier: contactPartners.name,
+            vatNumber: contactPartners.vatNumber,
+            terms: contactPartners.vendorPaymentTermsDays,
+            vendorPartnerId: contactPartners.id,
           })
           .from(purchaseOrders)
           .innerJoin(
-            purchasingVendors,
+            contactPartners,
             and(
-              eq(purchaseOrders.vendorId, purchasingVendors.id),
-              eq(purchaseOrders.companyId, purchasingVendors.companyId),
+              eq(purchaseOrders.vendorId, contactPartners.id),
+              eq(purchaseOrders.companyId, contactPartners.companyId),
             ),
           )
           .where(

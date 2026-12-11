@@ -20,8 +20,8 @@ import {
   demoRecordId,
   findDemoCompany,
 } from "@/companies/demo-company.repository";
+import { contactPartners } from "@/contacts/db";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
-import { purchasingVendors } from "@/purchasing/db";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import {
@@ -77,11 +77,12 @@ export async function seedDemoDocuments(
       }
       const [vendor] = await tx
         .select()
-        .from(purchasingVendors)
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.companyId, companyId),
-            eq(purchasingVendors.code, "ACME"),
+            eq(contactPartners.companyId, companyId),
+            eq(contactPartners.isVendor, true),
+            eq(contactPartners.code, "ACME"),
           ),
         )
         .limit(1);

@@ -18,7 +18,6 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { syncVendorFromPartner } from "@/purchasing/vendor/partner-sync";
 
 import { contactPartners } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
@@ -62,7 +61,6 @@ export class PartnerArchiveRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
-        await syncVendorFromPartner(tx, row);
         logger.info(
           data.restore
             ? "Contact partner restored"

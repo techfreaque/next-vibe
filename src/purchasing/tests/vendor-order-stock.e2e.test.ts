@@ -28,7 +28,7 @@ import { ProductType } from "@/products/enum";
 
 import { paymentBills } from "@/payment/db";
 
-import { purchaseOrderLines, purchaseOrders, purchaseReceipts, purchasingVendors } from "../db";
+import { purchaseOrderLines, purchaseOrders, purchaseReceipts } from "../db";
 import { scopedTranslation } from "../i18n";
 import orderDefinition from "../order/[poId]/get/definition";
 import receiveDefinition from "../order/[poId]/receive/definition";
@@ -37,6 +37,7 @@ import listOrders from "../order/list/definition";
 import createVendor from "../vendor/create/definition";
 import deactivateVendor from "../vendor/[vendorId]/deactivate/definition";
 import updateVendor from "../vendor/[vendorId]/update/definition";
+import { contactPartners } from "@/contacts/db";
 
 const companyName = "E2E Purchase Workshop";
 const vendorName = "E2E Birch Components";
@@ -80,7 +81,7 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         await db.delete(stockLevels).where(eq(stockLevels.warehouseId, warehouseId));
         await db.delete(catalogProducts).where(eq(catalogProducts.id, productId));
         await db.delete(warehouses).where(eq(warehouses.id, warehouseId));
-        await db.delete(purchasingVendors).where(eq(purchasingVendors.companyId, companyId));
+        await db.delete(contactPartners).where(eq(contactPartners.companyId, companyId));
       });
       await db.insert(warehouses).values({
         id: warehouseId,
@@ -141,8 +142,8 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       await submitAction(t("vendorCreate.post.title"), "/purchasing/vendor/create");
       const [vendor] = await db
         .select()
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.companyId, companyId));
+        .from(contactPartners)
+        .where(eq(contactPartners.companyId, companyId));
       expect(vendor).toMatchObject({ name: vendorName, email: null });
       if (!vendor) return;
       const [vendorDetail] = await Promise.all([
@@ -476,9 +477,9 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       const vendorActive = async (): Promise<boolean | undefined> =>
         (
           await db
-            .select({ isActive: purchasingVendors.isActive })
-            .from(purchasingVendors)
-            .where(eq(purchasingVendors.id, vendor.id))
+            .select({ isActive: contactPartners.isActive })
+            .from(contactPartners)
+            .where(eq(contactPartners.id, vendor.id))
         )[0]?.isActive;
       expect(await vendorActive()).toBe(false);
       const refused = await postAtlas(fixtures, "purchasing/order/create", {
@@ -508,8 +509,8 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
       expect(await vendorActive()).toBe(true);
       const [stillNamed] = await db
         .select()
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.id, vendor.id));
+        .from(contactPartners)
+        .where(eq(contactPartners.id, vendor.id));
       expect(stillNamed).toMatchObject({ name: vendorName, email: null });
     },
     300_000,

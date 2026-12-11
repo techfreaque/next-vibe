@@ -11,7 +11,6 @@ import {
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import { purchasingVendors } from "@/purchasing/db";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import {
@@ -38,6 +37,7 @@ import privacy from "./privacy/definition";
 import { scopedTranslation as privacyTranslation } from "./privacy/i18n";
 import { BankPrivacyRepository } from "./privacy/repository";
 import { listBankFeeds, syncBankFeed } from "./repository";
+import { contactPartners } from "@/contacts/db";
 
 async function prepareBankFeedFixture(fixtures: E2EFixtures): Promise<{
   companyId: string;
@@ -68,8 +68,8 @@ async function prepareBankFeedFixture(fixtures: E2EFixtures): Promise<{
   const expiry = new Date(Date.now() + 86400000);
   const uid = randomUUID();
   await db
-    .insert(purchasingVendors)
-    .values({ companyId, name: "Synthetic Cloud" });
+    .insert(contactPartners)
+    .values({ isVendor: true, companyId, name: "Synthetic Cloud" });
   await db.insert(accountNodes).values({
     id: accountId,
     companyId,
@@ -680,16 +680,18 @@ describe("Owner-authorized bank feed", () => {
         fixtures,
         "E2E unlinked supplier company",
       );
-      await db.insert(purchasingVendors).values([
-        { id: supplierId, companyId, name: "Fixture Hosting Co." },
-        { id: otherSupplierId, companyId, name: "Fixture Service LLC" },
+      await db.insert(contactPartners).values([
+        { isVendor: true, id: supplierId, companyId, name: "Fixture Hosting Co." },
+        { isVendor: true, id: otherSupplierId, companyId, name: "Fixture Service LLC" },
         {
+          isVendor: true,
           id: inactiveSupplierId,
           companyId,
           name: "Fixture inactive",
           isActive: false,
         },
         {
+          isVendor: true,
           id: foreignSupplierId,
           companyId: foreign.companyId,
           name: "Fixture foreign",

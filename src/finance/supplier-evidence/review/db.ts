@@ -12,8 +12,8 @@ import {
 import { users } from "next-vibe/identity/user/db";
 
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 import {
   type FieldConfidenceEntry,
@@ -51,7 +51,7 @@ export const supplierDocumentReviewItems = pgTable(
     supplierRegistrationNumber: text("supplier_registration_number"),
     supplierIban: text("supplier_iban"),
     matchedVendorId: uuid("matched_vendor_id").references(
-      () => purchasingVendors.id,
+      () => contactPartners.id,
       { onDelete: "set null" },
     ),
     documentNumber: text("document_number"),

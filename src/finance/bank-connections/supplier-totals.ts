@@ -3,8 +3,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { bankUnits } from "../bank/reconciliation-plan";
 import type { StatementSourceRow } from "../bank/statement-format";
@@ -25,12 +25,13 @@ export async function supplierTotals(
     return [];
   }
   const vendors = await db
-    .select({ id: purchasingVendors.id, name: purchasingVendors.name })
-    .from(purchasingVendors)
+    .select({ id: contactPartners.id, name: contactPartners.name })
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.companyId, companyId),
-        eq(purchasingVendors.isActive, true),
+        eq(contactPartners.companyId, companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.isActive, true),
       ),
     );
   const nameById = new Map(vendors.map(({ id, name }) => [id, name]));

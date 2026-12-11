@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -20,8 +20,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 
-import { purchasingVendors } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 
 interface VendorDeactivateResult {
@@ -41,11 +41,16 @@ export class VendorDeactivateRepository {
     try {
       const [existing] = await db
         .select({
-          id: purchasingVendors.id,
-          companyId: purchasingVendors.companyId,
+          id: contactPartners.id,
+          companyId: contactPartners.companyId,
         })
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.id, vendorId))
+        .from(contactPartners)
+        .where(
+          and(
+            eq(contactPartners.id, vendorId),
+            eq(contactPartners.isVendor, true),
+          ),
+        )
         .limit(1);
 
       if (!existing) {
@@ -70,12 +75,12 @@ export class VendorDeactivateRepository {
       }
 
       const [updated] = await db
-        .update(purchasingVendors)
+        .update(contactPartners)
         .set({ isActive: false, updatedAt: new Date() })
-        .where(eq(purchasingVendors.id, vendorId))
+        .where(eq(contactPartners.id, vendorId))
         .returning({
-          id: purchasingVendors.id,
-          isActive: purchasingVendors.isActive,
+          id: contactPartners.id,
+          isActive: contactPartners.isActive,
         });
 
       if (!updated) {

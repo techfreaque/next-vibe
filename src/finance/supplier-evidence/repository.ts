@@ -39,6 +39,7 @@ import {
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import {
   findBankBillStatement,
   hasSupplierBillCandidate,
@@ -50,7 +51,6 @@ import { paymentAccountingEvidence } from "@/payment/accounting/db";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus, PaymentProvider } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 import { payoutRequests } from "@/referral/db";
 import { PayoutStatus } from "@/referral/enum";
 import { canDocumentReferralPayout } from "@/referral/payout-actions";
@@ -107,24 +107,25 @@ export class SupplierEvidenceRepository {
           .select({
             provider: supplierProviderBindings.provider,
             configuredAt: supplierProviderBindings.configuredAt,
-            vendorId: purchasingVendors.id,
-            vendorName: purchasingVendors.name,
+            vendorId: contactPartners.id,
+            vendorName: contactPartners.name,
           })
           .from(supplierProviderBindings)
           .innerJoin(
-            purchasingVendors,
+            contactPartners,
             and(
-              eq(purchasingVendors.id, supplierProviderBindings.vendorId),
-              eq(purchasingVendors.companyId, companyId),
+              eq(contactPartners.id, supplierProviderBindings.vendorId),
+              eq(contactPartners.companyId, companyId),
+              eq(contactPartners.isVendor, true),
             ),
           )
           .where(eq(supplierProviderBindings.companyId, companyId))
-          .orderBy(purchasingVendors.name, supplierProviderBindings.provider),
+          .orderBy(contactPartners.name, supplierProviderBindings.provider),
         db
           .select({
             id: supplierEvidenceRecords.id,
             kind: supplierEvidenceRecords.kind,
-            vendorName: purchasingVendors.name,
+            vendorName: contactPartners.name,
             externalReference: supplierEvidenceRecords.externalReference,
             description: supplierEvidenceRecords.description,
             date: supplierEvidenceRecords.date,
@@ -137,10 +138,11 @@ export class SupplierEvidenceRepository {
           })
           .from(supplierEvidenceRecords)
           .innerJoin(
-            purchasingVendors,
+            contactPartners,
             and(
-              eq(purchasingVendors.id, supplierEvidenceRecords.vendorId),
-              eq(purchasingVendors.companyId, companyId),
+              eq(contactPartners.id, supplierEvidenceRecords.vendorId),
+              eq(contactPartners.companyId, companyId),
+              eq(contactPartners.isVendor, true),
             ),
           )
           .leftJoin(
@@ -346,11 +348,12 @@ export class SupplierEvidenceRepository {
       requestedProvider ?? (ambiguousProvider ? undefined : inferred?.provider);
     const [vendor] = await tx
       .select()
-      .from(purchasingVendors)
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.id, vendorId),
-          eq(purchasingVendors.companyId, companyId),
+          eq(contactPartners.id, vendorId),
+          eq(contactPartners.companyId, companyId),
+          eq(contactPartners.isVendor, true),
         ),
       )
       .for("share");
@@ -922,7 +925,7 @@ export class SupplierEvidenceRepository {
             : {
                 billDate: date,
                 dueDate:
-                  billDueDateFromTerms(date, vendor.defaultPaymentTermsDays) ??
+                  billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ??
                   null,
                 subtotal: amount.net,
                 taxAmount: amount.tax,
@@ -951,7 +954,7 @@ export class SupplierEvidenceRepository {
         billNumber: invoiceNumber,
         billDate: date,
         dueDate:
-          billDueDateFromTerms(date, vendor.defaultPaymentTermsDays) ?? null,
+          billDueDateFromTerms(date, vendor.vendorPaymentTermsDays) ?? null,
         currency,
         metadata: {
           vendorId,

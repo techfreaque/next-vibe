@@ -22,7 +22,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
-import { purchasingVendors } from "@/purchasing/db";
+import { contactPartners } from "@/contacts/db";
 
 import { paymentBills } from "../../db";
 import { BillStatus } from "../../enum";
@@ -65,7 +65,6 @@ export class VendorCreditCreateRepository {
         let supplierName = data.supplierName ?? null;
         let supplierVatNumber = data.supplierVatNumber || null;
         let vendorId = data.vendorId ?? null;
-        let partnerId: string | null = null;
         let currency: Currencies =
           data.currency ??
           CurrenciesArr.find((code) => code === company?.currency) ??
@@ -104,15 +103,15 @@ export class VendorCreditCreateRepository {
         if (vendorId) {
           const [vendor] = await tx
             .select({
-              name: purchasingVendors.name,
-              vatNumber: purchasingVendors.vatNumber,
-              partnerId: purchasingVendors.partnerId,
+              name: contactPartners.name,
+              vatNumber: contactPartners.vatNumber,
             })
-            .from(purchasingVendors)
+            .from(contactPartners)
             .where(
               and(
-                eq(purchasingVendors.id, vendorId),
-                eq(purchasingVendors.companyId, data.companyId),
+                eq(contactPartners.id, vendorId),
+                eq(contactPartners.companyId, data.companyId),
+                eq(contactPartners.isVendor, true),
               ),
             )
             .limit(1);
@@ -125,7 +124,6 @@ export class VendorCreditCreateRepository {
           }
           supplierName = supplierName ?? vendor.name;
           supplierVatNumber = supplierVatNumber ?? vendor.vatNumber;
-          partnerId = vendor.partnerId;
         }
         if (!supplierName) {
           return failWith(
@@ -140,7 +138,6 @@ export class VendorCreditCreateRepository {
           .values({
             companyId: data.companyId,
             vendorId,
-            partnerId,
             supplierName,
             supplierVatNumber,
             creditNoteNumber: data.creditNoteNumber,

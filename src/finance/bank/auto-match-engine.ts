@@ -34,13 +34,13 @@ import {
 } from "@/chart-of-accounts/shared/auto-post";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import {
   getBillPaymentsSubquery,
   getInvoiceOpenBalanceParts,
 } from "@/finance/document-balance";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { postBankAdjustment } from "./adjustment";
 import {
@@ -364,8 +364,8 @@ export async function runBankAutoMatch(
     .select({
       bill: paymentBills,
       paid: sql<string>`coalesce(${billPayments.paid}, 0)`,
-      vendorName: purchasingVendors.name,
-      vendorNotes: purchasingVendors.notes,
+      vendorName: contactPartners.name,
+      vendorNotes: contactPartners.notes,
     })
     .from(paymentBills)
     .leftJoin(
@@ -376,10 +376,11 @@ export async function runBankAutoMatch(
       ),
     )
     .leftJoin(
-      purchasingVendors,
+      contactPartners,
       and(
-        eq(purchasingVendors.companyId, scope.companyId),
-        sql`${paymentBills.metadata}->>'vendorId' = ${purchasingVendors.id}::text`,
+        eq(contactPartners.companyId, scope.companyId),
+        eq(contactPartners.isVendor, true),
+        sql`${paymentBills.metadata}->>'vendorId' = ${contactPartners.id}::text`,
       ),
     )
     .where(

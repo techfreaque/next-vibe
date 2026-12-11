@@ -20,13 +20,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 
 import {
   purchaseOrderLines,
   purchaseOrders,
   purchaseReceiptLines,
   purchaseReceipts,
-  purchasingVendors,
 } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import type { OrderGetResponseOutput } from "./definition";
@@ -76,12 +76,13 @@ export class OrderGetRepository {
         .orderBy(purchaseOrderLines.sortOrder);
 
       const [vendor] = await db
-        .select({ name: purchasingVendors.name })
-        .from(purchasingVendors)
+        .select({ name: contactPartners.name })
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.id, po.vendorId),
-            eq(purchasingVendors.companyId, po.companyId),
+            eq(contactPartners.id, po.vendorId),
+            eq(contactPartners.companyId, po.companyId),
+            eq(contactPartners.isVendor, true),
           ),
         );
 

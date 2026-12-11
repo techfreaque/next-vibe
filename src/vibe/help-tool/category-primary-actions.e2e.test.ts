@@ -28,11 +28,7 @@ import { CATEGORY_REGISTRY } from "@/generated/categories/registry";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
 import createInvoice from "@/payment/invoice/create/definition";
-import {
-  purchaseOrderLines,
-  purchaseOrders,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { scopedTranslation as purchasingCopy } from "@/purchasing/i18n";
 import createOrder from "@/purchasing/order/create/definition";
 import createSkill from "@/vibe/agent/skills/create/definition";
@@ -42,6 +38,7 @@ import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 import { localizedLabel } from "./localized-label";
 import { selectToolsCompany } from "./shell/test-helpers";
+import { contactPartners } from "@/contacts/db";
 
 const catalogResponse = z.object({
   success: z.literal(true),
@@ -347,10 +344,11 @@ describe("category landing primary actions", () => {
             .delete(purchaseOrders)
             .where(eq(purchaseOrders.companyId, company.companyId));
           await db
-            .delete(purchasingVendors)
-            .where(eq(purchasingVendors.id, vendorId));
+            .delete(contactPartners)
+            .where(eq(contactPartners.id, vendorId));
         });
-        await db.insert(purchasingVendors).values({
+        await db.insert(contactPartners).values({
+          isVendor: true,
           id: vendorId,
           companyId: company.companyId,
           name: "Fixture KPI supplier",

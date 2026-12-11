@@ -13,11 +13,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { warehouses } from "@/inventory/db";
 import { catalogProducts } from "@/products/db";
 import { TaxCalculator } from "@/tax/calculator";
 
-import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../db";
+import { purchaseOrderLines, purchaseOrders } from "../db";
 import { PurchaseOrderStatus } from "../enum";
 
 type PurchaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -83,13 +84,14 @@ export async function validOrderReferences(
 ): Promise<boolean> {
   if (refs.vendorId) {
     const [vendor] = await tx
-      .select({ id: purchasingVendors.id })
-      .from(purchasingVendors)
+      .select({ id: contactPartners.id })
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.id, refs.vendorId),
-          eq(purchasingVendors.companyId, companyId),
-          eq(purchasingVendors.isActive, true),
+          eq(contactPartners.id, refs.vendorId),
+          eq(contactPartners.companyId, companyId),
+          eq(contactPartners.isVendor, true),
+          eq(contactPartners.isActive, true),
         ),
       )
       .for("share");

@@ -29,7 +29,6 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 import { payoutRequests } from "@/referral/db";
 import { PayoutCurrency, PayoutStatus } from "@/referral/enum";
 import { scopedTranslation as payoutTranslation } from "@/referral/i18n";
@@ -38,6 +37,7 @@ import { scopedTranslation } from "../i18n";
 import monthlyProfit from "../monthly-profit/definition";
 import { supplierEvidenceRecords } from "./db";
 import definition, { type SupplierEvidenceInput } from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Documented referral payable", () => {
   const e2e = useE2E("finance/referral-payable");
@@ -85,15 +85,17 @@ describe("Documented referral payable", () => {
         .update(users)
         .set({ emailVerified: true })
         .where(eq(users.id, recipient.data.user.id));
-      await db.insert(purchasingVendors).values([
-        { id: vendorId, companyId, name: "E2E Design Studio", email },
+      await db.insert(contactPartners).values([
+        { isVendor: true, id: vendorId, companyId, name: "E2E Design Studio", email },
         {
+          isVendor: true,
           id: otherVendor,
           companyId: other.companyId,
           name: "E2E Same Recipient",
           email,
         },
         {
+          isVendor: true,
           id: incompatibleVendor,
           companyId,
           name: "E2E Other Studio",

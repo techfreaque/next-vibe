@@ -21,10 +21,11 @@ import { BillStatus } from "@/payment/enum";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
 
-import { purchaseOrderLines, purchaseOrders, purchaseReceipts, purchasingVendors } from "../db";
+import { purchaseOrderLines, purchaseOrders, purchaseReceipts } from "../db";
 import { scopedTranslation } from "../i18n";
 import orderDetails from "../order/[poId]/get/definition";
 import receiveDefinition from "../order/[poId]/receive/definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Purchasing receipt and supplier bill", () => {
   const e2e = useE2E("purchasing/receipt-to-bill");
@@ -45,7 +46,7 @@ describe("Purchasing receipt and supplier bill", () => {
         await db.delete(stockLevels).where(eq(stockLevels.warehouseId, warehouseId));
         await db.delete(catalogProducts).where(eq(catalogProducts.id, productId));
         await db.delete(warehouses).where(eq(warehouses.id, warehouseId));
-        await db.delete(purchasingVendors).where(eq(purchasingVendors.id, vendorId));
+        await db.delete(contactPartners).where(eq(contactPartners.id, vendorId));
         expect(
           await db.select().from(purchaseReceipts).where(eq(purchaseReceipts.poId, poId)),
         ).toEqual([]);
@@ -55,8 +56,8 @@ describe("Purchasing receipt and supplier bill", () => {
       });
 
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: "E2E Stock Vendor" });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: "E2E Stock Vendor" });
       await db.insert(warehouses).values({
         id: warehouseId,
         companyId,

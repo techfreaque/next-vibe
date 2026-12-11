@@ -30,7 +30,6 @@ import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { bankStatementLines } from "../bank/db";
 import { bankFeedCheckpoints, bankFeedMappings } from "./db";
@@ -49,6 +48,7 @@ import {
 import { bankPrivacyReview } from "./privacy/db";
 import { BankPrivacyRepository } from "./privacy/repository";
 import { listBankFeeds, syncBankFeed } from "./repository";
+import { contactPartners } from "@/contacts/db";
 
 const scheme =
   process.env["ERP_BANK_CONNECT_SCHEME"] === "light" ? "light" : "dark";
@@ -119,8 +119,8 @@ describe("Bank connection wizard", () => {
           },
         ]);
         await db
-          .insert(purchasingVendors)
-          .values({ id: vendorId, companyId, name: supplier });
+          .insert(contactPartners)
+          .values({ isVendor: true, id: vendorId, companyId, name: supplier });
         await db.insert(accountingPeriods).values({
           id: periodId,
           companyId,

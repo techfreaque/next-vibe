@@ -32,7 +32,6 @@ import { scopedTranslation as billDetailTranslation } from "@/payment/bill/[bill
 import billCreate from "@/payment/bill/create/definition";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { encryptEvidence } from "./attachments";
 import attachment from "./attachment/definition";
@@ -43,6 +42,7 @@ import { scopedTranslation } from "./i18n";
 import type { BillMailbox } from "./imap";
 import { BillMailboxRepository } from "./repository";
 import syncDefinition from "./sync/definition";
+import { contactPartners } from "@/contacts/db";
 
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
 
@@ -91,12 +91,12 @@ describe("E2E: email supplier bill review", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
       });
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: synthetic });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: synthetic });
       const uidValidity = "42";
       const uid = "7";
       const contents = Buffer.from("Synthetic receipt fixture.").toString(
@@ -293,12 +293,12 @@ describe("E2E: email supplier bill review", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
       });
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: vendor });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: vendor });
 
       await db.insert(accountNodes).values({
         id: prepaidId,
@@ -654,8 +654,8 @@ describe("E2E: email supplier bill review", () => {
 
       const otherVendorId = randomUUID();
       await db
-        .insert(purchasingVendors)
-        .values({ id: otherVendorId, companyId, name: `${vendor} alternate` });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: otherVendorId, companyId, name: `${vendor} alternate` });
       expect((await createManual(`${reference}-4`, otherVendorId)).ok).toBe(
         true,
       );
@@ -718,12 +718,12 @@ describe("E2E: email supplier bill review", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.id, vendorId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.id, vendorId));
       });
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: vendor });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: vendor });
       await db.insert(accountNodes).values({
         id: prepaidId,
         companyId,
@@ -1039,15 +1039,16 @@ describe("E2E: email supplier bill review", () => {
           .delete(paymentBills)
           .where(eq(paymentBills.companyId, companyId));
         await db
-          .delete(purchasingVendors)
-          .where(eq(purchasingVendors.companyId, companyId));
+          .delete(contactPartners)
+          .where(eq(contactPartners.companyId, companyId));
       });
       await db
         .update(companies)
         .set({ country: "DE" })
         .where(eq(companies.id, companyId));
-      await db.insert(purchasingVendors).values([
+      await db.insert(contactPartners).values([
         {
+          isVendor: true,
           id: foreignId,
           companyId,
           name: "Synthetic renewal supplier",
@@ -1055,6 +1056,7 @@ describe("E2E: email supplier bill review", () => {
           reverseChargeServices: true,
         },
         {
+          isVendor: true,
           id: domesticId,
           companyId,
           name: "Synthetic domestic renewal supplier",

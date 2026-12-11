@@ -6,6 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { BillStatus } from "@/payment/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -19,17 +20,17 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies(id uuid PRIMARY KEY,is_active boolean NOT NULL DEFAULT true);
     CREATE TABLE company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
-    CREATE TABLE purchasing_vendors(id uuid PRIMARY KEY,company_id uuid,name text,vat_number text,default_payment_terms_days int,partner_id uuid);
+    
     CREATE TABLE purchase_orders(id uuid PRIMARY KEY,company_id uuid,vendor_id uuid,po_number text,status text,currency text,bill_id uuid,subtotal numeric,tax_amount numeric,total numeric,updated_at timestamp);
     CREATE TABLE purchase_order_lines(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),po_id uuid,description text,product_id uuid,quantity numeric,unit_price numeric,tax_rate numeric,tax_amount numeric,line_total numeric,quantity_received numeric NOT NULL DEFAULT 0,quantity_billed numeric NOT NULL DEFAULT 0,sort_order int);
     CREATE TABLE payment_bills(id uuid PRIMARY KEY,company_id uuid,supplier_name text,supplier_vat_number text,vendor_id uuid,purchase_order_id uuid,bill_number text,bill_date timestamp,due_date timestamp,currency text,status text,subtotal numeric,tax_amount numeric,total numeric,notes text,journal_entry_id uuid,paid_at timestamp,metadata jsonb,created_at timestamp,updated_at timestamp);
     CREATE TABLE payment_bill_lines(id uuid DEFAULT gen_random_uuid(),bill_id uuid,description text CHECK(description <> 'broken'), product_id uuid,purchase_order_line_id uuid,expense_account_id uuid,quantity numeric,unit_price numeric,tax_rate numeric,tax_amount numeric,line_total numeric,sort_order int,created_at timestamp,updated_at timestamp, dimension_id uuid);
-    CREATE TABLE contact_partners(id uuid PRIMARY KEY,company_id uuid,customer_payment_terms_id uuid,vendor_payment_terms_id uuid);
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE payment_terms(id uuid PRIMARY KEY,company_id uuid,name text,name_key text,note text,is_active boolean NOT NULL DEFAULT true,created_at timestamp NOT NULL DEFAULT now(),updated_at timestamp NOT NULL DEFAULT now());
     CREATE TABLE payment_term_lines(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),term_id uuid,sequence int NOT NULL DEFAULT 0,percent numeric NOT NULL,days int NOT NULL DEFAULT 0,end_of_month boolean NOT NULL DEFAULT false,discount_percent numeric,discount_days int,created_at timestamp NOT NULL DEFAULT now(),updated_at timestamp NOT NULL DEFAULT now());
     INSERT INTO companies(id) VALUES ('${company}');
     INSERT INTO company_members(company_id,user_id,role,is_active) VALUES ('${company}','${user}','${CompanyMemberRole.ACCOUNTANT}',true),('${company}','${member}','${CompanyMemberRole.MEMBER}',true);
-    INSERT INTO purchasing_vendors VALUES ('${vendor}','${company}','Office supply',null,14);
+    INSERT INTO contact_partners(id,company_id,name,vat_number,vendor_payment_terms_days,is_vendor) VALUES ('${vendor}','${company}','Office supply',null,14,true);
   `);
 });
 afterAll(() => pg.close());
@@ -168,8 +169,7 @@ test("the vendor contact's payment terms set the due date of a converted bill", 
   await pg.exec(`
     INSERT INTO payment_terms(id,company_id,name) VALUES ('${term}','${company}','45 days');
     INSERT INTO payment_term_lines(term_id,percent,days) VALUES ('${term}',100,45);
-    INSERT INTO contact_partners VALUES ('${partner}','${company}',null,'${term}');
-    INSERT INTO purchasing_vendors VALUES ('${termsVendor}','${company}','Terms supplier',null,14,'${partner}');
+    INSERT INTO contact_partners(id,company_id,name,vendor_payment_terms_days,vendor_payment_terms_id,is_vendor) VALUES ('${termsVendor}','${company}','Terms supplier',14,'${term}',true);
   `);
   const id = crypto.randomUUID();
   await pg.query(

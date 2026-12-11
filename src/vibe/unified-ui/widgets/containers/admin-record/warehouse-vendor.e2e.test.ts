@@ -18,10 +18,11 @@ import { scopedTranslation as inventoryTranslation } from "@/inventory/i18n";
 import warehouseDetail from "@/inventory/warehouse/[warehouseId]/get/definition";
 import { catalogProducts } from "@/products/db";
 import { ProductType } from "@/products/enum";
-import { purchaseOrders, purchasingVendors } from "@/purchasing/db";
+import { purchaseOrders } from "@/purchasing/db";
 import { scopedTranslation as purchasingTranslation } from "@/purchasing/i18n";
 import orderList from "@/purchasing/order/list/definition";
 import vendorDetail from "@/purchasing/vendor/[vendorId]/get/definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Warehouse and vendor record details", () => {
   const e2e = useE2E("admin-record-warehouse-vendor");
@@ -60,8 +61,8 @@ describe("Warehouse and vendor record details", () => {
           .delete(purchaseOrders)
           .where(inArray(purchaseOrders.id, orderIds));
         await db
-          .delete(purchasingVendors)
-          .where(inArray(purchasingVendors.id, vendorIds));
+          .delete(contactPartners)
+          .where(inArray(contactPartners.id, vendorIds));
         await db
           .delete(stockLevels)
           .where(inArray(stockLevels.warehouseId, warehouseIds));
@@ -119,18 +120,20 @@ describe("Warehouse and vendor record details", () => {
           unitCost: 200,
         },
       ]);
-      await db.insert(purchasingVendors).values([
+      await db.insert(contactPartners).values([
         {
+          isVendor: true,
           id: vendorId,
           companyId,
           name: vendorName,
           code: "BOX",
           email: "boxes@example.invalid",
           defaultCurrency: "EUR",
-          defaultPaymentTermsDays: 30,
+          vendorPaymentTermsDays: 30,
         },
-        { id: otherVendor, companyId, name: "E2E Other Vendor" },
+        { isVendor: true, id: otherVendor, companyId, name: "E2E Other Vendor" },
         {
+          isVendor: true,
           id: outsideVendor,
           companyId: other.companyId,
           name: "E2E Outside Vendor",

@@ -1,10 +1,10 @@
 import "server-only";
 
-import { and, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  ErrorResponseTypes,
   type ErrorResponseType,
+  ErrorResponseTypes,
   fail,
   type ResponseType,
   success,
@@ -18,9 +18,9 @@ import {
   CompaniesRepository,
   CompanyAuthRepository,
 } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { BillCreateRepository } from "@/payment/bill/create/repository";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { accountingImportApplications as applications } from "./db";
@@ -28,12 +28,12 @@ import type { PreviewInput } from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
   draftInput,
+  type ImportCompany,
+  type ImportVendor,
   matchesSourceCompany,
   matchSupplier,
   normalizeRegistration,
   sourceKeys,
-  type ImportCompany,
-  type ImportVendor,
 } from "./mapping";
 import type {
   BillReceipt,
@@ -70,7 +70,7 @@ export class AccountingImportRepository {
   }
 
   private static normalizedIdentifier(
-    column: typeof purchasingVendors.vatNumber | typeof purchasingVendors.taxId,
+    column: typeof contactPartners.vatNumber | typeof contactPartners.taxId,
   ): SQL {
     return sql`upper(regexp_replace(${column}, '[[:space:]]', '', 'g'))`;
   }
@@ -95,20 +95,21 @@ export class AccountingImportRepository {
     );
     return await db
       .select({
-        id: purchasingVendors.id,
-        name: purchasingVendors.name,
-        vatNumber: purchasingVendors.vatNumber,
-        taxId: purchasingVendors.taxId,
-        country: purchasingVendors.country,
+        id: contactPartners.id,
+        name: contactPartners.name,
+        vatNumber: contactPartners.vatNumber,
+        taxId: contactPartners.taxId,
+        country: contactPartners.country,
       })
-      .from(purchasingVendors)
+      .from(contactPartners)
       .where(
         and(
-          eq(purchasingVendors.companyId, companyId),
-          eq(purchasingVendors.isActive, true),
+          eq(contactPartners.companyId, companyId),
+          eq(contactPartners.isVendor, true),
+          eq(contactPartners.isActive, true),
           or(
-            sql`${this.normalizedIdentifier(purchasingVendors.vatNumber)} in (${list})`,
-            sql`${this.normalizedIdentifier(purchasingVendors.taxId)} in (${list})`,
+            sql`${this.normalizedIdentifier(contactPartners.vatNumber)} in (${list})`,
+            sql`${this.normalizedIdentifier(contactPartners.taxId)} in (${list})`,
           ),
         ),
       );

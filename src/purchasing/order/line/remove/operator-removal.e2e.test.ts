@@ -17,10 +17,11 @@ import {
   saveAdminViewMatrix,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 
-import { purchaseOrderLines, purchaseOrders, purchasingVendors } from "../../../db";
+import { purchaseOrderLines, purchaseOrders } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import orderDefinition from "../../[poId]/get/definition";
 import remove from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 async function expectVisibleAmountRow(
   section: Locator,
@@ -77,9 +78,10 @@ describe("Purchase order line removal", () => {
       const other = "Fixture mailing cartons";
       fixtures.cleanup(async () => {
         await db.delete(purchaseOrders).where(inArray(purchaseOrders.id, [poId, sentId]));
-        await db.delete(purchasingVendors).where(eq(purchasingVendors.id, vendorId));
+        await db.delete(contactPartners).where(eq(contactPartners.id, vendorId));
       });
-      await db.insert(purchasingVendors).values({
+      await db.insert(contactPartners).values({
+        isVendor: true,
         id: vendorId, companyId, name: "E2E Packaging",
       });
       const order = { companyId, vendorId, currency: "EUR", createdByUserId: userId };

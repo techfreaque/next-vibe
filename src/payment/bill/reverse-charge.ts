@@ -5,7 +5,7 @@ import type { db } from "next-vibe/database";
 import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
-import { purchasingVendors } from "@/purchasing/db";
+import { contactPartners } from "@/contacts/db";
 import { isEuCountry } from "@/tax/compliance/identifiers";
 
 import type { paymentBills } from "../db";
@@ -22,14 +22,15 @@ export async function getBillReverseChargeSupplier(
   }
   const [vendor] = await tx
     .select({
-      country: purchasingVendors.country,
-      automatic: purchasingVendors.reverseChargeServices,
+      country: contactPartners.country,
+      automatic: contactPartners.reverseChargeServices,
     })
-    .from(purchasingVendors)
+    .from(contactPartners)
     .where(
       and(
-        eq(purchasingVendors.companyId, bill.companyId),
-        eq(purchasingVendors.id, vendorId),
+        eq(contactPartners.companyId, bill.companyId),
+        eq(contactPartners.isVendor, true),
+        eq(contactPartners.id, vendorId),
       ),
     );
   const country = vendor?.country?.trim().toUpperCase();

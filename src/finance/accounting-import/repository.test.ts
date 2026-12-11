@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 
 import { CompanyMemberRole } from "@/companies/enum";
 import { BillStatus } from "@/payment/enum";
+import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -40,11 +41,7 @@ beforeAll(async () => {
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
       created_at timestamp, updated_at timestamp
     );
-    CREATE TABLE purchasing_vendors (
-      id uuid PRIMARY KEY, company_id uuid, name text, vat_number text,
-      tax_id text, country text, is_active boolean, default_payment_terms_days int,
-      partner_id uuid
-    );
+    ${CONTACT_PARTNERS_TEST_DDL}
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, supplier_name text,
       supplier_vat_number text, bill_number text, bill_date timestamp, due_date timestamp,
@@ -70,9 +67,9 @@ beforeAll(async () => {
       ('${companyId}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true),
       ('${companyId}', '${viewerId}', '${CompanyMemberRole.VIEWER}', true),
       ('${otherCompany}', '${userId}', '${CompanyMemberRole.ACCOUNTANT}', true);
-    INSERT INTO purchasing_vendors VALUES
-      ('${vendorId}', '${companyId}', 'Žitný & syn', 'SK2020765512', '2020765512', 'SK', true, 30),
-      (gen_random_uuid(), '${otherCompany}', 'Unrelated vendor', 'SK2020765512', '2020765512', 'SK', true, 30);
+    INSERT INTO contact_partners (id, company_id, name, vat_number, tax_id, country, is_active, vendor_payment_terms_days, is_vendor) VALUES
+      ('${vendorId}', '${companyId}', 'Žitný & syn', 'SK2020765512', '2020765512', 'SK', true, 30, true),
+      (gen_random_uuid(), '${otherCompany}', 'Unrelated vendor', 'SK2020765512', '2020765512', 'SK', true, 30, true);
   `);
   await pg.exec(`
 CREATE TABLE "accounting_import_applications" (

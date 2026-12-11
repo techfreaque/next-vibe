@@ -6,7 +6,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
@@ -14,7 +14,6 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import invoiceCreate from "@/payment/invoice/create/definition";
-import { purchasingVendors } from "@/purchasing/db";
 import vendorCreate from "@/purchasing/vendor/create/definition";
 import {
   createSalesFixture,
@@ -48,9 +47,6 @@ describe("partner guards", () => {
     if (!fixture) {
       return;
     }
-    await db.execute(
-      sql`delete from purchasing_vendors where company_id = ${fixture.companyId}`,
-    );
     await db.execute(
       sql`update contact_partners set parent_id = null where company_id = ${fixture.companyId}`,
     );
@@ -139,14 +135,19 @@ describe("partner guards", () => {
       expect(created.success ? true : created.message).toBe(true);
       const [vendor] = await db
         .select({
-          id: purchasingVendors.id,
-          partnerId: purchasingVendors.partnerId,
-          vatNumber: purchasingVendors.vatNumber,
+          id: contactPartners.id,
+          vatNumber: contactPartners.vatNumber,
         })
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.companyId, fixture.companyId));
+        .from(contactPartners)
+        .where(
+          and(
+            eq(contactPartners.companyId, fixture.companyId),
+            eq(contactPartners.isVendor, true),
+          ),
+        );
       expect(vendor?.vatNumber).toBe("DE987654321");
-      expect(vendor?.partnerId).toBe(fixture.partnerId);
+      // The supplier is the existing customer contact with the same VAT ID.
+      expect(vendor?.id).toBe(fixture.partnerId);
 
       const invalid = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -174,9 +175,9 @@ describe("partner guards", () => {
       });
       expect(cleared.success ? true : cleared.message).toBe(true);
       const [after] = await db
-        .select({ days: purchasingVendors.defaultPaymentTermsDays })
-        .from(purchasingVendors)
-        .where(eq(purchasingVendors.id, vendor?.id ?? ""));
+        .select({ days: contactPartners.vendorPaymentTermsDays })
+        .from(contactPartners)
+        .where(eq(contactPartners.id, vendor?.id ?? ""));
       expect(after?.days).toBeNull();
     },
     TIMEOUT,

@@ -26,12 +26,12 @@ import evidence, {
 import { paymentBills } from "@/payment/db";
 import billDetail from "@/payment/bill/[billId]/get/definition";
 import { BillStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { outreachContacts, outreachDeals } from "../db";
 import { OutreachDealStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import crm from "./definition";
+import { contactPartners } from "@/contacts/db";
 
 describe("Creator deal supplier evidence", () => {
   const e2e = useE2E("creator-deal-payable");
@@ -92,8 +92,8 @@ describe("Creator deal supplier evidence", () => {
         },
       ]);
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: "Disposable Fixture Vendor" });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: "Disposable Fixture Vendor" });
       await db.insert(accountNodes).values([
         {
           id: expenseId,

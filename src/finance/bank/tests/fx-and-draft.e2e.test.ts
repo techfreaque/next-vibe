@@ -26,11 +26,11 @@ import {
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import candidates from "../candidates/definition";
 import { scopedTranslation } from "../i18n";
 import { bankAccountReconciliationSettings, bankStatementLines } from "../db";
+import { contactPartners } from "@/contacts/db";
 
 describe("Bank FX and supplier evidence", () => {
   const e2e = useE2E("finance/bank-fx-draft");
@@ -123,8 +123,8 @@ describe("Bank FX and supplier evidence", () => {
         },
       ]);
       await db
-        .insert(purchasingVendors)
-        .values({ id: vendorId, companyId, name: "E2E Verified Supplier" });
+        .insert(contactPartners)
+        .values({ isVendor: true, id: vendorId, companyId, name: "E2E Verified Supplier" });
       await db.insert(paymentBills).values({
         id: billId,
         companyId,

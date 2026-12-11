@@ -31,8 +31,9 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 
-import { purchaseOrders, purchasingVendors } from "../../db";
+import { purchaseOrders } from "../../db";
 import { PurchaseOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
@@ -115,7 +116,7 @@ export class OrderListRepository {
         const pattern = `%${search.replaceAll(/[\\%_]/g, "\\$&")}%`;
         const match = or(
           ilike(purchaseOrders.poNumber, pattern),
-          ilike(purchasingVendors.name, pattern),
+          ilike(contactPartners.name, pattern),
         );
         if (match) {
           conditions.push(match);
@@ -127,8 +128,8 @@ export class OrderListRepository {
         .select({ status: purchaseOrders.status, count: count() })
         .from(purchaseOrders)
         .leftJoin(
-          purchasingVendors,
-          eq(purchaseOrders.vendorId, purchasingVendors.id),
+          contactPartners,
+          eq(purchaseOrders.vendorId, contactPartners.id),
         )
         .where(and(...conditions))
         .groupBy(purchaseOrders.status);
@@ -141,7 +142,7 @@ export class OrderListRepository {
           id: purchaseOrders.id,
           poNumber: purchaseOrders.poNumber,
           vendorId: purchaseOrders.vendorId,
-          vendorName: purchasingVendors.name,
+          vendorName: contactPartners.name,
           status: purchaseOrders.status,
           currency: purchaseOrders.currency,
           total: purchaseOrders.total,
@@ -150,8 +151,8 @@ export class OrderListRepository {
         })
         .from(purchaseOrders)
         .leftJoin(
-          purchasingVendors,
-          eq(purchaseOrders.vendorId, purchasingVendors.id),
+          contactPartners,
+          eq(purchaseOrders.vendorId, contactPartners.id),
         )
         .where(and(...conditions))
         .orderBy(desc(purchaseOrders.createdAt));

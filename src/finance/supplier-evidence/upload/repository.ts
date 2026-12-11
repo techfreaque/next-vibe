@@ -15,6 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
+import { contactPartners } from "@/contacts/db";
 import { bankStatementLines } from "@/finance/bank/db";
 import { readBankBillOrigin } from "@/finance/bank/followup/bill-provenance";
 import { readOriginal } from "@/finance/document-archive/bytes";
@@ -25,10 +26,7 @@ import { readPdfText } from "@/messenger/system-mailbox/bills/attachments";
 import { extractSupplierDocument } from "@/messenger/system-mailbox/bills/parser";
 import { supplierChargesNoTax } from "@/messenger/system-mailbox/bills/zero-tax";
 import { paymentBills } from "@/payment/db";
-import {
-  purchasingVendorMailBindings,
-  purchasingVendors,
-} from "@/purchasing/db";
+import { purchasingVendorMailBindings } from "@/purchasing/db";
 
 import { SupplierEvidenceRepository } from "../repository";
 import { evidenceCurrencies, evidenceDay, parseEvidenceAmount } from "../rules";
@@ -88,16 +86,17 @@ export class SupplierInvoiceUploadRepository {
       }
       const [vendor] = await db
         .select({
-          id: purchasingVendors.id,
-          name: purchasingVendors.name,
-          bankCounterpartyNames: purchasingVendors.bankCounterpartyNames,
+          id: contactPartners.id,
+          name: contactPartners.name,
+          bankCounterpartyNames: contactPartners.bankCounterpartyNames,
         })
-        .from(purchasingVendors)
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.id, data.vendorId),
-            eq(purchasingVendors.companyId, data.companyId),
-            eq(purchasingVendors.isActive, true),
+            eq(contactPartners.id, data.vendorId),
+            eq(contactPartners.companyId, data.companyId),
+            eq(contactPartners.isVendor, true),
+            eq(contactPartners.isActive, true),
           ),
         );
       if (!vendor) {

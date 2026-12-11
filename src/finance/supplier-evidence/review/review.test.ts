@@ -142,31 +142,47 @@ beforeAll(async () => {
       created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE IF NOT EXISTS purchasing_vendors (
+    CREATE TABLE IF NOT EXISTS contact_partners (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       company_id uuid NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      kind text DEFAULT 'enums.partnerKind.company' NOT NULL,
+      parent_id uuid,
+      address_type text DEFAULT 'enums.partnerAddressType.contact' NOT NULL,
       name text NOT NULL,
       code text,
+      job_title text,
       email text,
       phone text,
       website text,
       vat_number text,
       tax_id text,
+      registration_number text,
       address_line1 text,
       address_line2 text,
       city text,
       region text,
       postal_code text,
       country text,
-      default_currency text NOT NULL DEFAULT 'EUR',
-      default_payment_terms_days integer DEFAULT 30,
+      language text,
+      is_customer boolean DEFAULT false NOT NULL,
+      is_vendor boolean DEFAULT false NOT NULL,
+      default_currency text,
+      customer_payment_terms_days integer,
+      vendor_payment_terms_days integer,
+      customer_payment_terms_id uuid,
+      vendor_payment_terms_id uuid,
+      pricelist_id uuid,
+      iban text,
+      bic text,
       default_tax_rate_id uuid,
-      reverse_charge_services boolean NOT NULL DEFAULT false,
-      is_active boolean NOT NULL DEFAULT true,
+      reverse_charge_services boolean DEFAULT false NOT NULL,
+      bank_counterparty_names jsonb DEFAULT '[]'::jsonb NOT NULL,
+      tags jsonb DEFAULT '[]'::jsonb NOT NULL,
       notes text,
+      is_active boolean DEFAULT true NOT NULL,
+      user_id uuid,
       created_at timestamp DEFAULT now() NOT NULL,
-      updated_at timestamp DEFAULT now() NOT NULL,
-      partner_id uuid
+      updated_at timestamp DEFAULT now() NOT NULL
     );
     CREATE TABLE IF NOT EXISTS payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -267,7 +283,7 @@ beforeAll(async () => {
       supplier_vat_number text,
       supplier_registration_number text,
       supplier_iban text,
-      matched_vendor_id uuid REFERENCES purchasing_vendors(id) ON DELETE SET NULL,
+      matched_vendor_id uuid REFERENCES contact_partners(id) ON DELETE SET NULL,
       document_number text,
       issue_date date,
       due_date date,
@@ -320,8 +336,8 @@ beforeAll(async () => {
     ],
   );
   await pg.query(
-    `INSERT INTO purchasing_vendors (id, company_id, name, vat_number, tax_id, country, is_active)
-     VALUES ($1, $2, 'Tatra Cloud s.r.o.', 'SK2020123456', '35757442', 'SK', true)`,
+    `INSERT INTO contact_partners (id, company_id, name, vat_number, tax_id, country, is_active, is_vendor)
+     VALUES ($1, $2, 'Tatra Cloud s.r.o.', 'SK2020123456', '35757442', 'SK', true, true)`,
     [vendorId, companyId],
   );
 });

@@ -19,11 +19,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 
 import {
   purchasingVendorMailBindings,
-  purchasingVendors,
   type VENDOR_MAIL_COST_DOCUMENTS,
 } from "../../../db";
 import type {
@@ -366,12 +366,17 @@ export class VendorMailBindingRepository {
   ): Promise<{ id: string; companyId: string; name: string } | undefined> {
     const [vendor] = await db
       .select({
-        id: purchasingVendors.id,
-        companyId: purchasingVendors.companyId,
-        name: purchasingVendors.name,
+        id: contactPartners.id,
+        companyId: contactPartners.companyId,
+        name: contactPartners.name,
       })
-      .from(purchasingVendors)
-      .where(eq(purchasingVendors.id, vendorId))
+      .from(contactPartners)
+      .where(
+        and(
+          eq(contactPartners.id, vendorId),
+          eq(contactPartners.isVendor, true),
+        ),
+      )
       .limit(1);
     return vendor;
   }

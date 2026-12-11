@@ -12,6 +12,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import {
   classifyBankLine,
@@ -20,7 +21,6 @@ import {
   matchesCounterparty,
 } from "@/finance/supplier-evidence/upload/bank-match";
 import { BankMatchKind } from "@/finance/supplier-evidence/upload/enum";
-import { purchasingVendors } from "@/purchasing/db";
 
 import { paymentBills } from "../db";
 import {
@@ -68,14 +68,15 @@ export async function findExistingBankBookings(
   const [vendor] = vendorId
     ? await tx
         .select({
-          name: purchasingVendors.name,
-          names: purchasingVendors.bankCounterpartyNames,
+          name: contactPartners.name,
+          names: contactPartners.bankCounterpartyNames,
         })
-        .from(purchasingVendors)
+        .from(contactPartners)
         .where(
           and(
-            eq(purchasingVendors.id, vendorId),
-            eq(purchasingVendors.companyId, bill.companyId),
+            eq(contactPartners.id, vendorId),
+            eq(contactPartners.companyId, bill.companyId),
+            eq(contactPartners.isVendor, true),
           ),
         )
     : [];

@@ -251,7 +251,6 @@ export async function deleteWorkflowCompany(companyId: string): Promise<void> {
     sql`delete from purchase_receipts where po_id in (select id from purchase_orders where company_id = ${companyId})`,
     sql`delete from purchase_order_lines where po_id in (select id from purchase_orders where company_id = ${companyId})`,
     byCompany("purchase_orders"),
-    byCompany("purchasing_vendors"),
     sql`delete from stock_movements where warehouse_id in (select id from warehouses where company_id = ${companyId})`,
     sql`delete from stock_levels where warehouse_id in (select id from warehouses where company_id = ${companyId})`,
     byCompany("inventory_fifo_allocations"),

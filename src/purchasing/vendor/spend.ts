@@ -18,11 +18,10 @@ import {
   AccountType,
   JournalEntryStatus,
 } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
 import { paymentBills } from "@/payment/db";
 import { matchReverseChargeVendors } from "@/tax/vat-return/bank-reverse-charge";
-
-import { purchasingVendors } from "../db";
 
 export interface MoneyTotal {
   currency: string;
@@ -113,12 +112,17 @@ export async function loadVendorBankPayments(input: {
 
   const vendors = await db
     .select({
-      id: purchasingVendors.id,
-      companyId: purchasingVendors.companyId,
-      names: purchasingVendors.bankCounterpartyNames,
+      id: contactPartners.id,
+      companyId: contactPartners.companyId,
+      names: contactPartners.bankCounterpartyNames,
     })
-    .from(purchasingVendors)
-    .where(inArray(purchasingVendors.companyId, [...input.companyIds]));
+    .from(contactPartners)
+    .where(
+      and(
+        inArray(contactPartners.companyId, [...input.companyIds]),
+        eq(contactPartners.isVendor, true),
+      ),
+    );
   if (vendors.length === 0) {
     return [];
   }

@@ -13,8 +13,8 @@ import {
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
+import { contactPartners } from "@/contacts/db";
 import { paymentBills } from "@/payment/db";
-import { purchasingVendors } from "@/purchasing/db";
 
 export const billMailboxReview = pgTable(
   "bill_mailbox_review",
@@ -28,7 +28,7 @@ export const billMailboxReview = pgTable(
       .references(() => companies.id),
     vendorId: uuid("vendor_id")
       .notNull()
-      .references(() => purchasingVendors.id),
+      .references(() => contactPartners.id),
     debitAccountId: uuid("debit_account_id")
       .notNull()
       .references(() => accountNodes.id),
