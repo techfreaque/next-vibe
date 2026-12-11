@@ -230,6 +230,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Factures nationales reçues avec déduction",
     B31: "B.3.1 Factures simplifiées reçues (total)",
     C1: "C.1 Avoirs émis",
+    C2: "C.2 Avoirs reçus",
     D1: "D.1 Chiffre d'affaires de caisse",
     D2: "D.2 Autres opérations (clients sans numéro de TVA)",
   },

@@ -225,6 +225,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Krajowe faktury otrzymane z odliczeniem",
     B31: "B.3.1 Otrzymane faktury uproszczone (suma)",
     C1: "C.1 Wystawione faktury korygujące",
+    C2: "C.2 Otrzymane faktury korygujące",
     D1: "D.1 Obrót z kasy fiskalnej",
     D2: "D.2 Pozostałe dostawy (klienci bez numeru VAT)",
   },

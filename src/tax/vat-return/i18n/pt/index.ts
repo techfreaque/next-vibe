@@ -226,6 +226,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Faturas nacionais recebidas com dedução de IVA",
     B31: "B.3.1 Faturas simplificadas recebidas (total)",
     C1: "C.1 Notas de crédito emitidas",
+    C2: "C.2 Notas de crédito recebidas",
     D1: "D.1 Receita registrada em caixa fiscal",
     D2: "D.2 Outras operações (clientes sem número de IVA)",
   },

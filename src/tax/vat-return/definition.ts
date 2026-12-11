@@ -55,6 +55,7 @@ export const KV_SECTIONS = [
   "B2",
   "B31",
   "C1",
+  "C2",
   "D1",
   "D2",
 ] as const;

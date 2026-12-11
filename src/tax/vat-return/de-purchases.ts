@@ -16,6 +16,8 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { paymentBills } from "@/payment/db";
+import { vendorCreditNotes } from "@/payment/vendor-credit/db";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import type { VatReportRow } from "./sk-dph";
 
@@ -97,6 +99,69 @@ export async function loadGermanReverseCharge(
         rate: charge.ratePercent / 100,
         taxableAmount: eurBase ?? 0,
         taxAmount: eurAmount ?? 0,
+      });
+    }
+  }
+
+  // Posted supplier credit notes on reverse-charge bills take back their
+  // share of the self-assessed VAT (and of the deduction) in the period of
+  // their tax date; the EÜR expense goes down when the note is booked.
+  const noteSnapshot = sql`${vendorCreditNotes.metadata}->'reverseCharge'`;
+  const noteBookedDay = sql<string>`${journalEntries.date}::date::text`;
+  const noteFilingDay = sql<string>`coalesce(${noteSnapshot}->>'taxDate', ${noteBookedDay})`;
+  const notes = await db
+    .select({
+      metadata: vendorCreditNotes.metadata,
+      currency: vendorCreditNotes.currency,
+      bookedDay: noteBookedDay,
+      filingDay: noteFilingDay,
+    })
+    .from(vendorCreditNotes)
+    .innerJoin(
+      journalEntries,
+      eq(journalEntries.id, vendorCreditNotes.journalEntryId),
+    )
+    .where(
+      and(
+        eq(vendorCreditNotes.companyId, companyId),
+        eq(vendorCreditNotes.status, VendorCreditStatus.POSTED),
+        eq(journalEntries.companyId, companyId),
+        eq(journalEntries.sourceType, JournalSourceType.AP_CREDIT_NOTE),
+        eq(journalEntries.sourceId, vendorCreditNotes.id),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        sql`jsonb_typeof(${noteSnapshot}) = 'object'`,
+        sql`((${noteFilingDay} >= ${from} and ${noteFilingDay} < ${until})
+        or (${noteBookedDay} >= ${from} and ${noteBookedDay} < ${until}))`,
+      ),
+    );
+  for (const note of notes) {
+    const parsed = snapshotSchema.safeParse(note.metadata).data;
+    if (!parsed) {
+      continue;
+    }
+    const charge = parsed.reverseCharge;
+    const eurBase =
+      charge.eurBase ?? (note.currency === "EUR" ? charge.base : null);
+    const eurAmount =
+      charge.eurAmount ?? (note.currency === "EUR" ? charge.amount : null);
+    if (
+      note.bookedDay >= from &&
+      note.bookedDay < until &&
+      eurAmount !== null
+    ) {
+      bookedExpense -= eurAmount;
+    }
+    if (note.filingDay >= from && note.filingDay < until) {
+      rows.push({
+        direction: "reverseCharge",
+        reverseChargeScope:
+          eurAmount === null || eurBase === null
+            ? null
+            : (charge.scope ?? null),
+        reverseChargeDeductible: parsed.inputVatDeductible === true,
+        rate: charge.ratePercent / 100,
+        taxableAmount: -(eurBase ?? 0),
+        taxAmount: -(eurAmount ?? 0),
       });
     }
   }

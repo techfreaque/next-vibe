@@ -228,6 +228,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Facturas nacionales recibidas con deducción",
     B31: "B.3.1 Facturas simplificadas recibidas (total)",
     C1: "C.1 Facturas rectificativas emitidas",
+    C2: "C.2 Facturas rectificativas recibidas",
     D1: "D.1 Ventas de caja fiscal",
     D2: "D.2 Otras entregas (clientes sin NIF-IVA)",
   },

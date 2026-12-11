@@ -85,6 +85,7 @@ import {
   type KvReverseChargeIssued,
   type KvTotals,
 } from "./sk-kvdph";
+import { loadSlovakSupplierCredits } from "./sk-purchase-credits";
 import { NO_VAT_XML_EXPORT, prepareVatXmlExport } from "./xml-validation";
 
 const DIRECTIONS: Record<
@@ -831,6 +832,13 @@ export class VatReturnRepository {
         }
       }
 
+      // Received supplier credit notes: B.1 negatives, C.2, B.3.1 totals.
+      const credits = await loadSlovakSupplierCredits(company.id, start, end);
+      b1.push(...credits.b1);
+      b31.base = round2(b31.base + credits.b31.base);
+      b31.tax = round2(b31.tax + credits.b31.tax);
+      b31.deducted = round2(b31.deducted + credits.b31.deducted);
+
       const d1 = emptyTotals();
       for (const row of rows) {
         if (row.direction === "posSales" && row.rate !== null) {
@@ -857,7 +865,7 @@ export class VatReturnRepository {
         b2,
         b31: b31.tax !== 0 ? b31 : null,
         c1,
-        c2: [],
+        c2: credits.c2,
         d1: d1.turnover ? d1 : null,
         d2: d2.turnover ? d2 : null,
       };
@@ -914,6 +922,7 @@ export class VatReturnRepository {
           { section: "B2", count: b2.length },
           { section: "B31", count: kvInput.b31 ? 1 : 0 },
           { section: "C1", count: c1.length },
+          { section: "C2", count: credits.c2.length },
           { section: "D1", count: kvInput.d1 ? 1 : 0 },
           { section: "D2", count: kvInput.d2 ? 1 : 0 },
         ],

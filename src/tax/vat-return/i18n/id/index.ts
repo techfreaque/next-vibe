@@ -227,6 +227,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Faktur masukan domestik dengan pengkreditan PPN",
     B31: "B.3.1 Faktur sederhana yang diterima (total)",
     C1: "C.1 Nota kredit yang diterbitkan",
+    C2: "C.2 Nota kredit yang diterima",
     D1: "D.1 Omzet yang tercatat di mesin kasir fiskal",
     D2: "D.2 Penyerahan lainnya (pelanggan tanpa ID PPN)",
   },

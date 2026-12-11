@@ -219,6 +219,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Prijaté tuzemské faktúry s odpočítaním dane",
     B31: "B.3.1 Prijaté zjednodušené faktúry (súhrnne)",
     C1: "C.1 Vyhotovené opravné faktúry",
+    C2: "C.2 Prijaté opravné faktúry",
     D1: "D.1 Tržby z pokladnice",
     D2: "D.2 Ostatné plnenia (odberatelia bez IČ DPH)",
   },

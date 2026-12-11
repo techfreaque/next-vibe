@@ -229,6 +229,7 @@ export const translations: typeof enTranslations = {
     B2: "B.2 Inländische Eingangsrechnungen mit Vorsteuerabzug",
     B31: "B.3.1 Erhaltene vereinfachte Rechnungen (Summe)",
     C1: "C.1 Ausgestellte Gutschriften",
+    C2: "C.2 Erhaltene Gutschriften",
     D1: "D.1 Kassenumsätze",
     D2: "D.2 Sonstige Umsätze (Kunden ohne USt-IdNr.)",
   },

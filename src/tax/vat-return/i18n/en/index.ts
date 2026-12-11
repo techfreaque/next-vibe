@@ -216,6 +216,7 @@ export const translations = {
     B2: "B.2 Received domestic invoices with deduction",
     B31: "B.3.1 Simplified invoices received (total)",
     C1: "C.1 Issued credit notes",
+    C2: "C.2 Received credit notes",
     D1: "D.1 Fiscal register turnover",
     D2: "D.2 Other supplies (customers without VAT ID)",
   },
