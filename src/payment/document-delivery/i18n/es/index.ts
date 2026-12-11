@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
     theaBlocked: "Los correos del ERP deben usar la cuenta hi@, nunca thea@.",
     mailerUnavailable:
       "El correo de la plataforma no está configurado. Revisa la cuenta SMTP predeterminada.",
+    providerIssued:
+      "Stripe ya emitió la factura de este pago ({{number}}). Este registro es solo contable y no se envía.",
     recipientNotCustomer:
       "{{email}} no es un contacto de este cliente. Los documentos solo se envían a los correos guardados en la ficha del cliente.",
     dailyLimitReached:

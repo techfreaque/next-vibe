@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
       "ERP-E-Mails müssen über das Plattform-Konto hi@ gesendet werden, niemals über thea@.",
     mailerUnavailable:
       "Plattform-Mailer ist nicht konfiguriert. Prüfen Sie das Standard-SMTP-Konto.",
+    providerIssued:
+      "Stripe hat die Rechnung zu dieser Zahlung bereits ausgestellt ({{number}}). Dieser Beleg dient nur der Buchhaltung und wird nicht versendet.",
     recipientNotCustomer:
       "{{email}} gehört nicht zu diesem Kunden. Belege gehen nur an die E-Mail-Adressen, die beim Kunden hinterlegt sind.",
     dailyLimitReached:

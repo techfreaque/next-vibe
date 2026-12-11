@@ -7,6 +7,9 @@
  * - A paid one-time checkout's draft is promoted into the numbered invoice.
  * - Legacy drafts: a paid one is voided pointing at its invoice, an abandoned
  *   one is voided, an open one stays; a rerun changes nothing.
+ * - A Stripe subscription payment is booked under Stripe's invoice number,
+ *   uses none of our ranges and is never mailed; older records get their
+ *   supply date and that marker from the annotation backfill, once.
  */
 
 import "server-only";
@@ -37,7 +40,10 @@ import { readLegalSnapshot } from "@/tax/compliance/legal-snapshot";
 import { companyTaxRegimes } from "@/tax/regime/db";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 
-import { paymentInvoices, paymentTransactions } from "../db";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+
+import { DocumentDeliveryService } from "../document-delivery/service";
+import { paymentInvoices, paymentTransactions, paymentWebhooks } from "../db";
 import {
   CheckoutMode,
   InvoiceStatus,
@@ -54,6 +60,11 @@ import {
   paymentAccountingOffers,
   paymentAccountingPostings,
 } from "./db";
+import {
+  applyInvoiceAnnotations,
+  planInvoiceAnnotations,
+} from "./invoice-annotations";
+import { readProviderIssued } from "./provider-document";
 import { SalesAccountingRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -66,6 +77,7 @@ const year = new Date().getUTCFullYear();
 const day = (date: Date): string => date.toISOString().slice(0, 10);
 
 let owner: TestUser;
+const webhookIds: string[] = [];
 let buyer: TestUser;
 const transactionIds: string[] = [];
 const evidenceIds: Record<string, string> = {};
@@ -258,6 +270,11 @@ describe("late-issued invoices and checkout drafts", () => {
   });
 
   afterAll(async () => {
+    if (webhookIds.length) {
+      await db
+        .delete(paymentWebhooks)
+        .where(inArray(paymentWebhooks.providerEventId, webhookIds));
+    }
     await db
       .delete(paymentAccountingPostings)
       .where(eq(paymentAccountingPostings.companyId, companyId));
@@ -301,13 +318,20 @@ describe("late-issued invoices and checkout drafts", () => {
   it("numbers recovered sales in the late range with the payment day as supply date", async () => {
     const firstPaid = new Date(Date.now() - 300 * DAY);
     const secondPaid = new Date(Date.now() - 200 * DAY);
-    await addTransaction({ providerInvoiceId: `in_late_a${key}` });
-    await addTransaction({ providerInvoiceId: `in_late_b${key}` });
-    const first = await addSaleEvidence("a", `in_late_a${key}`, firstPaid, {
-      invoiceReference: `in_late_a${key}`,
+    // Credit packs: no provider invoice, so ours is the customer invoice
+    await addTransaction({
+      providerSessionId: `cs_late_a${key}`,
+      mode: CheckoutMode.PAYMENT,
     });
-    const second = await addSaleEvidence("b", `in_late_b${key}`, secondPaid, {
-      invoiceReference: `in_late_b${key}`,
+    await addTransaction({
+      providerSessionId: `cs_late_b${key}`,
+      mode: CheckoutMode.PAYMENT,
+    });
+    const first = await addSaleEvidence("a", `pi_late_a${key}`, firstPaid, {
+      checkoutId: `cs_late_a${key}`,
+    });
+    const second = await addSaleEvidence("b", `pi_late_b${key}`, secondPaid, {
+      checkoutId: `cs_late_b${key}`,
     });
 
     const one = await invoiceOf(await post(first, InvoiceNumberRange.LATE));
@@ -460,5 +484,116 @@ describe("late-issued invoices and checkout drafts", () => {
         ),
       );
     expect(closed?.status).toBe(InvoiceStatus.VOID);
+  }, 60_000);
+
+  it("books a Stripe subscription payment as a record under Stripe's invoice number", async () => {
+    const stripeInvoice = `in_late_stripe${key}`;
+    const eventId = `evt_late_stripe${key}`;
+    webhookIds.push(eventId);
+    await db.insert(paymentWebhooks).values({
+      providerEventId: eventId,
+      eventType: "invoice.finalized",
+      processed: true,
+      data: JSON.stringify({
+        id: eventId,
+        type: "invoice.finalized",
+        livemode: true,
+        data: { object: { id: stripeInvoice, number: `TESTSTRIPE-${key}` } },
+      }),
+    });
+    await addTransaction({ providerInvoiceId: stripeInvoice });
+    const evidence = await addSaleEvidence(
+      "stripe",
+      stripeInvoice,
+      new Date(Date.now() - 100 * DAY),
+      { invoiceReference: stripeInvoice },
+    );
+    // Even the historical runner's late range issues nothing of ours here
+    const record = await invoiceOf(await post(evidence, InvoiceNumberRange.LATE));
+    expect(record?.invoiceNumber).toBe(`TESTSTRIPE-${key}`);
+    expect(record?.invoiceSequenceNumber).toBeNull();
+    expect(readProviderIssued(record?.metadata ?? null)).toEqual({
+      provider: PaymentProvider.STRIPE,
+      providerInvoiceId: stripeInvoice,
+      providerInvoiceNumber: `TESTSTRIPE-${key}`,
+    });
+
+    // Never mailed as a second invoice
+    const sent = await DocumentDeliveryService.sendDocumentEmail({
+      documentType: "invoice",
+      documentId: record?.id ?? "",
+      recipientEmail: `late-buyer-${key}@example.com`,
+      userId: owner.user.id,
+      locale: defaultLocale,
+      logger,
+    });
+    expect(sent.success).toBe(false);
+    expect(!sent.success && sent.errorType).toBe(ErrorResponseTypes.FORBIDDEN);
+  }, 60_000);
+
+  it("backfills supply dates and the Stripe marker on records booked before", async () => {
+    const stripeInvoice = `in_late_old${key}`;
+    const eventId = `evt_late_old${key}`;
+    webhookIds.push(eventId);
+    await db.insert(paymentWebhooks).values({
+      providerEventId: eventId,
+      eventType: "invoice.paid",
+      processed: true,
+      data: JSON.stringify({
+        id: eventId,
+        type: "invoice.paid",
+        livemode: true,
+        data: { object: { id: stripeInvoice, number: `OLDSTRIPE-${key}` } },
+      }),
+    });
+    const paidAt = new Date(Date.now() - 150 * DAY);
+    const createdAt = new Date(Date.now() - 5 * DAY);
+    const evidence = await addSaleEvidence("old", stripeInvoice, paidAt, {
+      invoiceReference: stripeInvoice,
+    });
+    const [old] = await db
+      .insert(paymentInvoices)
+      .values({
+        companyId,
+        userId: owner.user.id,
+        providerInvoiceId: `accounting:${evidence}`,
+        invoiceNumber: "INV-900",
+        invoiceSequenceNumber: 900,
+        amount: "8.00",
+        currency: "EUR",
+        status: InvoiceStatus.PAID,
+        paidAt,
+        createdAt,
+        metadata: { customerId: buyer.user.id, accountingEvidenceId: evidence },
+      })
+      .returning({ id: paymentInvoices.id });
+
+    const window = [new Date(paidAt.getTime() - DAY), new Date(paidAt.getTime() + DAY)] as const;
+    const plan = await planInvoiceAnnotations(db, companyId, ...window);
+    expect(plan).toEqual([
+      expect.objectContaining({
+        invoiceId: old.id,
+        addSnapshot: true,
+        supplyDay: day(paidAt),
+        issueDay: day(createdAt),
+        providerIssued: expect.objectContaining({
+          providerInvoiceNumber: `OLDSTRIPE-${key}`,
+        }),
+      }),
+    ]);
+    expect(await applyInvoiceAnnotations(db, companyId, plan, defaultLocale)).toBe(1);
+    expect(await applyInvoiceAnnotations(db, companyId, plan, defaultLocale)).toBe(0);
+    const [row] = await db
+      .select()
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, old.id));
+    const legal = readLegalSnapshot(row?.metadata ?? null);
+    expect(legal?.supplyDate).toBe(day(paidAt));
+    expect(legal?.issueDate).toBe(day(createdAt));
+    expect(row?.invoiceNumber).toBe("INV-900");
+    expect(readProviderIssued(row?.metadata ?? null)?.providerInvoiceNumber).toBe(
+      `OLDSTRIPE-${key}`,
+    );
+    expect(await planInvoiceAnnotations(db, companyId, ...window)).toEqual([]);
   }, 60_000);
 });

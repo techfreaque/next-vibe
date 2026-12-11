@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       "Les e-mails ERP doivent utiliser le compte hi@, jamais thea@.",
     mailerUnavailable:
       "Le serveur mail n’est pas configuré. Vérifiez le compte SMTP par défaut.",
+    providerIssued:
+      "Stripe a déjà émis la facture de ce paiement ({{number}}). Cette pièce sert uniquement à la comptabilité et n'est pas envoyée.",
     recipientNotCustomer:
       "{{email}} ne fait pas partie des contacts de ce client. Les documents partent uniquement vers les adresses enregistrées pour le client.",
     dailyLimitReached:

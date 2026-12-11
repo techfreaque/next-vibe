@@ -44,6 +44,7 @@ import { buildCiiInvoice } from "@/finance/pdf/zugferd-cii";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
 import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
+import { readProviderIssued } from "@/payment/accounting/provider-document";
 import {
   companyPaymentSettings,
   documentEmailDeliveries,
@@ -669,6 +670,25 @@ export class DocumentDeliveryService {
     );
     if (!auth.success) {
       return auth;
+    }
+
+    // Stripe already issued the customer invoice for this payment: our row
+    // is a bookkeeping record and never goes to the customer as a second one.
+    if (params.documentType !== "estimate") {
+      const [record] = await db
+        .select({ metadata: paymentInvoices.metadata })
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.id, params.documentId))
+        .limit(1);
+      const issued = readProviderIssued(record?.metadata ?? null);
+      if (issued) {
+        return fail({
+          message: t("deliver.providerIssued", {
+            number: issued.providerInvoiceNumber ?? issued.providerInvoiceId,
+          }),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
     }
 
     // Recipients are limited to the contacts stored for the document's

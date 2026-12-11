@@ -88,6 +88,7 @@ import type definition from "./definition";
 import { type AccountingEvidence, merchantCredentialId } from "./evidence";
 import type { scopedTranslation } from "./i18n";
 import { matchAccountingTransaction } from "./match-transaction";
+import { providerIssuedFor, providerIssuesInvoice } from "./provider-document";
 import { readSaleCarryingAmount } from "./recognition/carrying-amount";
 import {
   type RecognizedPackRefund,
@@ -1544,15 +1545,24 @@ export class SalesAccountingRepository {
             customer?.privateName?.trim() || customer?.publicName?.trim();
           const sale = evidence.sourceKind === "sale";
           const issuedAt = new Date();
+          // Stripe already issued the invoice of a subscription payment: this
+          // row is the bookkeeping record under Stripe's number, none of ours.
+          const providerIssued =
+            providerIssuesInvoice(evidence) && evidence.invoiceReference
+              ? await providerIssuedFor(tx, evidence.invoiceReference)
+              : null;
           const late =
             sale &&
+            !providerIssued &&
             "invoiceRange" in source &&
             source.invoiceRange === InvoiceNumberRange.LATE;
-          const sequence = late
-            ? null
-            : await nextCompanyInvoiceSequence(tx, companyId);
-          const invoiceNumber =
-            sequence === null
+          const sequence =
+            late || providerIssued
+              ? null
+              : await nextCompanyInvoiceSequence(tx, companyId);
+          const invoiceNumber = providerIssued
+            ? providerIssued.providerInvoiceNumber
+            : sequence === null
               ? await nextLateInvoiceNumber(tx, companyId, issuedAt)
               : `${sale ? "INV" : "CN"}-${sequence}`;
           // The payment day is the supply date; the issue date is today,
@@ -1576,6 +1586,7 @@ export class SalesAccountingRepository {
             accountingEvidenceId: evidence.id,
             sourceDate: evidence.sourceDate.toISOString(),
             ...(late ? { numberRange: InvoiceNumberRange.LATE } : {}),
+            ...(providerIssued ? { providerIssued } : {}),
             ...(legal?.snapshot ? { legal: legal.snapshot } : {}),
             ...(sale && regime.exempt && regime.notice
               ? {

@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
     theaBlocked: "Email ERP harus memakai pengirim hi@ platform, bukan thea@.",
     mailerUnavailable:
       "Pengirim email platform belum dikonfigurasi. Periksa akun SMTP bawaan.",
+    providerIssued:
+      "Stripe sudah menerbitkan faktur untuk pembayaran ini ({{number}}). Catatan ini hanya untuk pembukuan dan tidak dikirim.",
     recipientNotCustomer:
       "{{email}} bukan kontak pelanggan ini. Dokumen hanya dikirim ke alamat email yang tersimpan di data pelanggan.",
     dailyLimitReached:

@@ -55,6 +55,8 @@ export const translations: typeof enTranslations = {
     theaBlocked: "ERP e-maily musia používať systémový účet hi@, nikdy thea@.",
     mailerUnavailable:
       "Systémový mailer nie je nakonfigurovaný. Skontrolujte predvolený SMTP účet.",
+    providerIssued:
+      "Stripe už vystavil faktúru k tejto platbe ({{number}}). Tento záznam slúži len na účtovníctvo a neodosiela sa.",
     recipientNotCustomer:
       "{{email}} nie je kontakt tohto zákazníka. Doklady posielame len na e-mailové adresy uložené pri zákazníkovi.",
     dailyLimitReached:

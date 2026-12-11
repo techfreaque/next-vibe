@@ -54,6 +54,8 @@ export const translations = {
     theaBlocked: "ERP emails must use the platform hi@ mailer, never thea@.",
     mailerUnavailable:
       "Platform mailer is not configured. Check the default SMTP account.",
+    providerIssued:
+      "Stripe already issued the invoice for this payment ({{number}}). This record is for bookkeeping only and is not sent.",
     recipientNotCustomer:
       "{{email}} is not a contact of this customer. Documents go only to the email addresses saved for the customer.",
     dailyLimitReached:

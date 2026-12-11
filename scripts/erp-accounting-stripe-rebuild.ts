@@ -4,6 +4,10 @@
  * --rebuild-stripe-payments: paid live Stripe invoices of the window without
  *   a payment transaction get one (ledger only: no credits, no commission),
  *   so the normal runner pass can post them (late-issue invoice range).
+ * --annotate-invoices: accounting sales records paid in the window get their
+ *   legal snapshot (supply date = payment day, issue date = record creation
+ *   day) and, for Stripe subscription payments, the marker that Stripe issued
+ *   the invoice (record keeps its number, is never delivered).
  * --void-checkout-drafts: unnumbered checkout drafts created in the window
  *   become VOID: paid ones point at their numbered invoice (supersededBy),
  *   abandoned ones are closed.
@@ -18,6 +22,10 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  applyInvoiceAnnotations,
+  planInvoiceAnnotations,
+} from "@/payment/accounting/invoice-annotations";
 import {
   applyCheckoutDraftCleanup,
   planCheckoutDraftCleanup,
@@ -163,4 +171,51 @@ export async function voidCheckoutDrafts(
     result.abandoned === plan.abandoned.length
     ? 0
     : 1;
+}
+
+export async function annotateInvoices(
+  companyId: string,
+  fromDay: string,
+  throughDay: string,
+  approvedDigest: string | undefined,
+): Promise<number> {
+  const { from, until } = window(fromDay, throughDay);
+  const plan = await planInvoiceAnnotations(db, companyId, from, until);
+  const byMonth: Record<string, number> = {};
+  for (const entry of plan) {
+    const key = `${entry.supplyDay.slice(0, 7)}/${entry.addSnapshot ? "supplyDate" : "-"}/${
+      entry.providerIssued
+        ? entry.providerIssued.providerInvoiceNumber
+          ? "stripeIssued"
+          : "stripeIssuedWithoutNumber"
+        : "own"
+    }`;
+    byMonth[key] = (byMonth[key] ?? 0) + 1;
+  }
+  const digest = createHash("sha256")
+    .update(JSON.stringify([companyId, fromDay, throughDay, plan]))
+    .digest("hex");
+  print({
+    mode: "annotate-invoices",
+    companyId,
+    fromDay,
+    throughDay,
+    digest,
+    records: plan.length,
+    supplyDates: plan.filter((entry) => entry.addSnapshot).length,
+    stripeIssued: plan.filter((entry) => entry.providerIssued).length,
+    counts: byMonth,
+  });
+  const go = await approved(companyId, digest, approvedDigest);
+  if (go === undefined) {
+    return 0;
+  }
+  if (!go) {
+    return 2;
+  }
+  const changed = await db.transaction((tx) =>
+    applyInvoiceAnnotations(tx, companyId, plan, defaultLocale),
+  );
+  print({ applied: { changed } });
+  return changed === plan.length ? 0 : 1;
 }

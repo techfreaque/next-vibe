@@ -53,6 +53,8 @@ export const translations: typeof enTranslations = {
     bodyViewLink: "दस्तावेज़ देखें:",
     theaBlocked: "ERP ईमेल प्लेटफ़ॉर्म के hi@ मेलर से ही जाने चाहिए, thea@ से कभी नहीं।",
     mailerUnavailable: "प्लेटफ़ॉर्म मेलर कॉन्फ़िगर नहीं है। डिफ़ॉल्ट SMTP अकाउंट जाँचें।",
+    providerIssued:
+      "इस भुगतान का इनवॉइस Stripe पहले ही जारी कर चुका है ({{number}})। यह रिकॉर्ड सिर्फ़ हिसाब-किताब के लिए है और भेजा नहीं जाता।",
     recipientNotCustomer:
       "{{email}} इस ग्राहक का संपर्क नहीं है। दस्तावेज़ सिर्फ़ उन्हीं ईमेल पतों पर जाते हैं जो ग्राहक के साथ सेव हैं।",
     dailyLimitReached:

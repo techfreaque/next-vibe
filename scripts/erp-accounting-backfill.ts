@@ -55,6 +55,7 @@ import {
   verifiedBackupPrimary,
 } from "./erp-accounting-primary";
 import {
+  annotateInvoices,
   rebuildStripePayments,
   voidCheckoutDrafts,
 } from "./erp-accounting-stripe-rebuild";
@@ -622,12 +623,15 @@ async function run(): Promise<number> {
   const correcting = mode === "--correct-cash-revenue";
   const rebuilding = mode === "--rebuild-stripe-payments";
   const voiding = mode === "--void-checkout-drafts";
+  const annotating = mode === "--annotate-invoices";
   const args = argsSchema.safeParse(
-    Bun.argv.slice(preparing || correcting || rebuilding || voiding ? 3 : 2),
+    Bun.argv.slice(
+      preparing || correcting || rebuilding || voiding || annotating ? 3 : 2,
+    ),
   );
   if (!args.success || args.data[1] > args.data[2]) {
     process.stderr.write(
-      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue | --rebuild-stripe-payments | --void-checkout-drafts] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
+      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales | --correct-cash-revenue | --rebuild-stripe-payments | --void-checkout-drafts | --annotate-invoices] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
     );
     return 2;
   }
@@ -643,6 +647,9 @@ async function run(): Promise<number> {
   }
   if (voiding) {
     return voidCheckoutDrafts(companyId, fromDay, throughDay, approvedDigest);
+  }
+  if (annotating) {
+    return annotateInvoices(companyId, fromDay, throughDay, approvedDigest);
   }
   if (correcting) {
     return correctCashRevenue(

@@ -56,6 +56,8 @@ export const translations: typeof enTranslations = {
       "Wiadomości ERP muszą korzystać z systemowego konta hi@, nigdy thea@.",
     mailerUnavailable:
       "Systemowa poczta nie jest skonfigurowana. Sprawdź domyślne konto SMTP.",
+    providerIssued:
+      "Stripe wystawił już fakturę za tę płatność ({{number}}). Ten zapis służy tylko księgowości i nie jest wysyłany.",
     recipientNotCustomer:
       "{{email}} nie jest kontaktem tego klienta. Dokumenty wysyłamy tylko na adresy zapisane przy kliencie.",
     dailyLimitReached:
