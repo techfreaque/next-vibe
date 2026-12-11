@@ -102,18 +102,58 @@ export interface SplitThinking {
   text: string;
 }
 
-/** Split <think> reasoning from the visible text (same rules as the markdown renderer). */
+/** True when `text` ends inside an open fenced code block. */
+function endsInsideFence(text: string): boolean {
+  let open = false;
+  for (const line of text.split("\n")) {
+    if (/^\s{0,3}(?:```|~~~)/.test(line)) {
+      open = !open;
+    }
+  }
+  return open;
+}
+
+/**
+ * Join the answer text around a reasoning block the model interleaved.
+ * The answer tokens carry their own spacing and line breaks, so the halves
+ * join as streamed: a blank line in between ended a table or list and split
+ * a code block or sentence wherever the model paused to think (compact mode
+ * showed the answer broken mid-message). Only a finished sentence followed
+ * by a new one on the same line becomes a paragraph break.
+ */
+export function joinAroundReasoning(before: string, after: string): string {
+  if (
+    !before.trim() ||
+    !after.trim() ||
+    /\n[ \t]*$/.test(before) ||
+    /^[ \t]*\n/.test(after) ||
+    endsInsideFence(before) ||
+    /^\s*\|/.test(before.slice(before.lastIndexOf("\n") + 1))
+  ) {
+    return before + after;
+  }
+  if (/[.!?:]["')\]]?[ \t]*$/.test(before) && /^[ \t]*\p{Lu}/u.test(after)) {
+    return `${before.trimEnd()}\n\n${after.trimStart()}`;
+  }
+  return before + after;
+}
+
+/** Split <think> reasoning from the visible text. */
 export function splitThinking(content: string): SplitThinking {
   const thinking: string[] = [];
   const completeRegex = /<think>([\s\S]*?)<\/think>/gi;
   let match: RegExpExecArray | null;
+  let text = "";
+  let textStart = 0;
   while ((match = completeRegex.exec(content)) !== null) {
     const section = match[1].replaceAll(/<\/?think>/gi, "").trim();
     if (section) {
       thinking.push(section);
     }
+    text = joinAroundReasoning(text, content.slice(textStart, match.index));
+    textStart = match.index + match[0].length;
   }
-  let text = content.replace(completeRegex, "\n\n");
+  text = joinAroundReasoning(text, content.slice(textStart));
   let thinkingOpen = false;
   const open = /<think>([\s\S]*)$/i.exec(text);
   if (open) {

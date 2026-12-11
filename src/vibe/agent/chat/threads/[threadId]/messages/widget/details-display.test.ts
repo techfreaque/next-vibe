@@ -203,6 +203,35 @@ describe("splitThinking / stripThinking", () => {
     expect(stripThinking("Just an answer")).toBe("Just an answer");
     expect(stripThinking("<think>only reasoning</think>")).toBe("");
   });
+  it("keeps a table, code block and sentence whole around interleaved reasoning", () => {
+    // Compact (beta) moved the reasoning out and left a blank line in its
+    // place: the table ended at the break, the rest rendered as raw pipes.
+    expect(
+      stripThinking(
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n<think>next row</think>| 3 | 4 |\n",
+      ),
+    ).toBe("| a | b |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |");
+    expect(
+      stripThinking("| a | b |\n| --- | --- |\n| 1 <think>hm</think>| 2 |"),
+    ).toBe("| a | b |\n| --- | --- |\n| 1 | 2 |");
+    expect(
+      stripThinking(
+        "```ts\nconst a = 1;<think>check</think>\nconst b = 2;\n```",
+      ),
+    ).toBe("```ts\nconst a = 1;\nconst b = 2;\n```");
+    expect(
+      stripThinking("```ts\nif (x) {<think>wait</think> return 1; }\n```"),
+    ).toBe("```ts\nif (x) { return 1; }\n```");
+    expect(stripThinking("The answer is<think>hmm</think> 42.")).toBe(
+      "The answer is 42.",
+    );
+    expect(stripThinking("- one\n<think>x</think>- two")).toBe("- one\n- two");
+  });
+  it("still breaks a paragraph between two finished sentences", () => {
+    expect(stripThinking("First point.<think>x</think>Second point.")).toBe(
+      "First point.\n\nSecond point.",
+    );
+  });
 });
 
 describe("buildTurnSegments", () => {
