@@ -1599,26 +1599,6 @@ export const ENV_KEYS = [
     },
   },
   {
-    key: "REFUSELESS_API_KEY",
-    module: "agent",
-    comment:
-      "Refuseless API key (optional) - direct route for abliterated models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro), used when it is the cheapest. Get yours at https://refuseless.com",
-    example: "rf-your-refuseless-key",
-    sensitive: true,
-    fieldType: "text",
-    onboardingRequired: false,
-    provider: {
-      name: "Refuseless",
-      group: "uncensored",
-      keyUrl: "https://refuseless.com",
-      check: {
-        url: "https://api.refuseless.com/v1/models",
-        method: "GET",
-        auth: "bearer",
-      },
-    },
-  },
-  {
     key: "EDEN_AI_API_KEY",
     module: "agent",
     comment:
@@ -4323,15 +4303,6 @@ export const ENV_KEYS = [
   },
   {
     key: "NEXT_PUBLIC_AGENT_OPENUNCENSORED",
-    module: "agent",
-    comment: "",
-    example: "",
-    sensitive: false,
-    fieldType: "text",
-    onboardingRequired: false,
-  },
-  {
-    key: "NEXT_PUBLIC_AGENT_REFUSELESS",
     module: "agent",
     comment: "",
     example: "",
