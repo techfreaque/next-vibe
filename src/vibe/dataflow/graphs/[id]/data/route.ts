@@ -12,6 +12,7 @@ import definitions from "./definition";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
+    dbPool: "long-running",
     handler: ({ data, urlPathParams, user, logger, locale }) =>
       VibeSenseRepository.getGraph(
         urlPathParams.id,

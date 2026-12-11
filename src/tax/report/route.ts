@@ -13,6 +13,7 @@ import { TaxReportRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
+    dbPool: "long-running",
     handler: ({ data, user, logger, locale }) =>
       TaxReportRepository.getReport(data, user.id, logger, locale),
   },

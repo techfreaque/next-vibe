@@ -8,6 +8,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
+    dbPool: "long-running",
     handler: async ({ data, logger, user, locale }) =>
       AccountingDashboardRepository.getDashboard(data, logger, user, locale),
   },

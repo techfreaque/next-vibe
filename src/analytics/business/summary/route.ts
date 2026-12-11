@@ -9,6 +9,7 @@ import { PlatformSummaryRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
+    dbPool: "long-running",
     handler: ({ data, logger, t, locale }) =>
       PlatformSummaryRepository.get(
         logger,

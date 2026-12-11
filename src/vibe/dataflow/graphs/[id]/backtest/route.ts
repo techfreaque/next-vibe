@@ -12,6 +12,7 @@ import definitions from "./definition";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
+    dbPool: "long-running",
     handler: ({ data, urlPathParams, user, logger, locale }) =>
       VibeSenseRepository.backtestGraph(
         urlPathParams.id,

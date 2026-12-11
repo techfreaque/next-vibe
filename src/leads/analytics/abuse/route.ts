@@ -10,6 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
+    dbPool: "long-running",
     handler: ({ data, t, logger }) =>
       AbuseReportRepository.getReport(data, t, logger),
   },

@@ -88,11 +88,11 @@ export class BusinessOverviewRepository {
       }
 
       // One section at a time. Each section already runs its aggregates in
-      // parallel on the request pool (up to 5 at once). All four together
-      // took ~15 of its 10 connections for up to 30 s: users then waited past
-      // their deadlines (prod 2026-12-08 00:35: anonymous lead creation 503,
-      // a chat send failed with a database error) and the overview's own
-      // aggregates hit the statement timeout.
+      // parallel (up to 5 at once). All four together took ~15 connections
+      // for up to 30 s (prod 2026-12-08 00:35, then still on the request
+      // pool: anonymous lead creation 503, a chat send failed). The route now
+      // runs on the long-running pool (5 connections), which one section at
+      // a time fits without queueing.
       const acquisition = await section(
         "acquisition",
         () => getAcquisitionOverview(win, logger, locale),

@@ -14,6 +14,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: leadsDashboardDefinitions,
   [Methods.GET]: {
     email: undefined,
+    dbPool: "long-running",
     handler: ({ logger, t }) =>
       LeadsDashboardRepository.getDashboard(logger, t),
   },

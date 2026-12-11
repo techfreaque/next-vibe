@@ -8,6 +8,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
+    dbPool: "long-running",
     handler: async ({ data, logger, user, locale }) =>
       EquityChangesRepository.getEquityChanges(data, logger, user, locale),
   },

@@ -10,6 +10,7 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
+    dbPool: "long-running",
     handler: ({ data, logger, user, locale }) =>
       PostingReviewRepository.review(data, logger, user.id, locale),
   },
