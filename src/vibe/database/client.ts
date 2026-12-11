@@ -25,6 +25,15 @@ import type { LoggerMetadata } from "../logger/types";
 import { resolveEffectiveDatabaseUrl } from "./effective-url";
 import { databaseEnv } from "./env";
 import {
+  describePgliteHost,
+  diagnosePgliteHost,
+  isPreferredPgliteHost,
+  PGLITE_STEP_DOWN_SIGNAL,
+  reclaimFromNonPreferredHost,
+  startHostHeartbeat,
+} from "./pglite-host";
+import type { ClaimedPgliteServer } from "./pglite-server";
+import {
   observePgliteQueryFailures,
   PglitePoolClient,
 } from "./pglite-pool-client";
@@ -286,6 +295,10 @@ function createSocketPool(
             ownsListener: !!g[PGLITE_GLOBAL_KEY],
             attempt: attempt + 1,
             delayMs,
+            // A blocked host accepts no connection; its heartbeat says so.
+            ...describePgliteHost(
+              diagnosePgliteHost(getPgliteSocketDir(resolvedUrl), port),
+            ),
           },
         );
       },
@@ -334,6 +347,131 @@ const g = globalThis as typeof globalThis & Record<string, PGlite | undefined>;
 
 declare global {
   var __vibePgliteOwnership: Promise<void> | undefined;
+  /** Stops this host's heartbeat; set only while this process hosts. */
+  var __vibePgliteStopHeartbeat: (() => void) | undefined;
+  /** When this process last handed the engine off (ms). */
+  var __vibePgliteSteppedDownAt: number | undefined;
+  var __vibePgliteStepDownRegistered: boolean | undefined;
+}
+
+/**
+ * After a step-down, give the process that asked for the engine this long to
+ * bind the port before this process competes for it again.
+ */
+const HAND_OFF_GRACE_MS = 10_000;
+/** How long a preferred host waits for a non-preferred host to hand off. */
+const HAND_OFF_WAIT_MS = 60_000;
+
+/**
+ * Close the hosted engine cleanly and free the port (SIGUSR2, or a preferred
+ * host taking over). In-flight batches and open transactions finish first;
+ * this process's own pool re-elects on its next query and becomes a client.
+ */
+export async function stepDownPgliteHost(reason: string): Promise<void> {
+  const engine = g[PGLITE_GLOBAL_KEY];
+  if (!engine) {
+    return;
+  }
+  globalThis.__vibePgliteSteppedDownAt = Date.now();
+  const { stopServingPglite } = await import("./pglite-server");
+  const startedAt = Date.now();
+  await stopServingPglite(async () => {
+    try {
+      await engine.exec("CHECKPOINT");
+    } finally {
+      await engine.close();
+    }
+  });
+  g[PGLITE_GLOBAL_KEY] = undefined;
+  pgliteClient = null;
+  globalThis.__vibePgliteStopHeartbeat?.();
+  globalThis.__vibePgliteStopHeartbeat = undefined;
+  pgliteLogger.info("[pglite] Host stepped down and closed the database", {
+    reason,
+    processId: process.pid,
+    elapsedMs: Date.now() - startedAt,
+  });
+}
+
+function registerStepDownSignal(): void {
+  if (globalThis.__vibePgliteStepDownRegistered) {
+    return;
+  }
+  globalThis.__vibePgliteStepDownRegistered = true;
+  process.on(PGLITE_STEP_DOWN_SIGNAL, () => {
+    void stepDownPgliteHost(PGLITE_STEP_DOWN_SIGNAL).catch((error) => {
+      pgliteLogger.error(
+        "[pglite] Host step-down failed",
+        parseError(error),
+        { processId: process.pid },
+      );
+    });
+  });
+}
+
+/** Right after a hand-off, wait for the new host instead of re-claiming. */
+async function waitForHandOffTarget(port: number): Promise<void> {
+  const steppedDownAt = globalThis.__vibePgliteSteppedDownAt;
+  if (steppedDownAt === undefined) {
+    return;
+  }
+  const { isSomethingListening } = await import("./pglite-server");
+  while (Date.now() - steppedDownAt < HAND_OFF_GRACE_MS) {
+    // eslint-disable-next-line no-await-in-loop -- polling one port
+    if (await isSomethingListening(port)) {
+      return;
+    }
+    // eslint-disable-next-line no-await-in-loop -- polling one port
+    await delay(100);
+  }
+}
+
+/**
+ * A preferred host (dev server) lost the election: ask a non-preferred host
+ * to hand off, or stop it when its loop is blocked, then claim the port.
+ */
+async function claimFromNonPreferredHost(
+  port: number,
+  stateDir: string,
+): Promise<ClaimedPgliteServer | null> {
+  const result = await reclaimFromNonPreferredHost(stateDir, port);
+  if (result.action === "none") {
+    return null;
+  }
+  if (result.action === "stopped-stalled-host") {
+    pgliteLogger.error(
+      "[pglite] Stopped a database host whose event loop was blocked",
+      {
+        port,
+        processId: process.pid,
+        hostPid: result.pid,
+        heartbeatAgeMs: result.staleMs,
+      },
+    );
+  } else {
+    pgliteLogger.info("[pglite] Asked a non-preferred host to hand off", {
+      port,
+      processId: process.pid,
+      hostPid: result.pid,
+    });
+  }
+  const { tryClaimPgliteOwnership } = await import("./pglite-server");
+  const deadline = Date.now() + HAND_OFF_WAIT_MS;
+  while (Date.now() < deadline) {
+    // eslint-disable-next-line no-await-in-loop -- sequential claim of one port
+    const claimed = await tryClaimPgliteOwnership(port);
+    if (claimed) {
+      return claimed;
+    }
+    // eslint-disable-next-line no-await-in-loop -- deliberate backoff
+    await delay(200);
+  }
+  pgliteLogger.error("[pglite] Database host did not hand off; staying a client", {
+    port,
+    processId: process.pid,
+    ...describePgliteHost(diagnosePgliteHost(stateDir, port)),
+  });
+  return null;
 }
 
 async function ensurePgliteOwner(
@@ -349,7 +487,17 @@ async function ensurePgliteOwner(
     globalThis.__vibePgliteOwnership ??= (async (): Promise<void> => {
       const { tryClaimPgliteOwnership, servePgliteOn } =
         await import("./pglite-server");
-      const claimed = await tryClaimPgliteOwnership(port);
+      const stateDir = getPgliteSocketDir(resolvedUrl);
+      const preferred = isPreferredPgliteHost();
+      if (!preferred) {
+        await waitForHandOffTarget(port);
+      }
+      let tookOver = false;
+      let claimed = await tryClaimPgliteOwnership(port);
+      if (!claimed && preferred) {
+        claimed = await claimFromNonPreferredHost(port, stateDir);
+        tookOver = claimed !== null;
+      }
       if (!claimed) {
         return;
       }
@@ -357,15 +505,25 @@ async function ensurePgliteOwner(
       try {
         removeStalePgliteLock(resolvedUrl);
         const dbPath = fileURLToPath(resolvedUrl);
-        if (reason === "startup") {
+        if (reason === "startup" && !tookOver) {
           fresh = await openPgliteWithSelfHeal(dbPath);
         } else {
+          // Also after a takeover: the previous host may have been stopped
+          // mid-statement, which Postgres recovers from its WAL; never wipe.
           // A dropped connection alone is never a reason to discard data.
           fresh = new PGlite(dbPath);
           await pinPgliteUtc(fresh);
         }
         servePgliteOn(claimed, fresh);
         g[PGLITE_GLOBAL_KEY] = fresh;
+        globalThis.__vibePgliteSteppedDownAt = undefined;
+        globalThis.__vibePgliteStopHeartbeat?.();
+        globalThis.__vibePgliteStopHeartbeat = startHostHeartbeat(
+          stateDir,
+          port,
+          preferred,
+        );
+        registerStepDownSignal();
         const ownership = {
           port,
           processId: process.pid,

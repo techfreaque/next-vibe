@@ -17,7 +17,11 @@ import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { parseError } from "../../../core/utils/parse-error";
-import { claimProcessShutdown } from "../../../core/utils/process-shutdown";
+import {
+  claimProcessShutdown,
+  PREFERRED_DB_HOST_ENV,
+} from "../../../core/utils/process-shutdown";
+import { recordDerivedEnvKeys } from "../../../env/derived-env";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import { loggerEnv } from "../../../logger/env";
 import {
@@ -92,6 +96,10 @@ export class DevRepository {
     logger: EndpointLogger,
   ): Promise<never> {
     claimProcessShutdown();
+    // The dev server is the preferred PGlite host: a CLI or MCP process that
+    // hosts the engine hands it off when this server's workers need it.
+    process.env[PREFERRED_DB_HOST_ENV] = "1";
+    recordDerivedEnvKeys(process.env, [PREFERRED_DB_HOST_ENV]);
     // Exit promptly if a termination signal arrives during setup.
     const earlyExitHandler = DevRepository.exitDuringSetup;
     process.on("SIGINT", earlyExitHandler);

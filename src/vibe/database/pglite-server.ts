@@ -527,7 +527,13 @@ function describeBatch(messages: Buffer, fenceType: number): string {
   return "extended batch";
 }
 
+/** Every accepted wire socket, so a stepping-down host can close them. */
+const liveSockets: Set<Socket> = ((
+  globalThis as typeof globalThis & { __pglite_sockets__?: Set<Socket> }
+).__pglite_sockets__ ??= new Set<Socket>());
+
 function handleConnection(pg: PGlite, socket: Socket): void {
+  liveSockets.add(socket);
   const pid = nextPid++;
   const secret = (pid * 1234567) & 0x7fffffff;
   let startupDone = false;
@@ -578,6 +584,7 @@ function handleConnection(pg: PGlite, socket: Socket): void {
   });
   socket.on("error", () => undefined);
   socket.on("close", () => {
+    liveSockets.delete(socket);
     clearTimeout(idleTransactionTimer);
     recvBuf = Buffer.alloc(0);
     batchBuf = Buffer.alloc(0);
@@ -861,7 +868,7 @@ export interface PgliteServerOptions {
 }
 
 /** Does a real TCP peer answer a connect on this port right now? */
-function isSomethingListening(port: number): Promise<boolean> {
+export function isSomethingListening(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = connect({ host: "127.0.0.1", port, timeout: 300 });
     const finish = (result: boolean): void => {
@@ -1011,10 +1018,49 @@ export function servePgliteOn(
   return claimed.server;
 }
 
-function exitUnmanagedProcess(): void {
-  if (!processManagesShutdown()) {
-    process.exit(0);
+/**
+ * Hand the engine off: stop accepting, then, as the next turn of the FIFO
+ * queue (after every in-flight batch and after any open transaction ends),
+ * run `closeEngine` and drop every wire socket. Batches queued behind it see
+ * a destroyed socket and are skipped, so their clients get a transport error
+ * (and re-elect) instead of a query against a closed engine.
+ */
+export async function stopServingPglite(
+  closeEngine: () => Promise<void>,
+): Promise<void> {
+  const server = getActiveServer();
+  setActiveServer(null);
+  if (server) {
+    server.close();
   }
+  await serialise(
+    async () => {
+      try {
+        await closeEngine();
+      } finally {
+        for (const socket of liveSockets) {
+          socket.destroy();
+        }
+        liveSockets.clear();
+      }
+    },
+    () => "PGlite host step-down",
+  );
+}
+
+function exitUnmanagedProcess(): void {
+  if (processManagesShutdown()) {
+    return;
+  }
+  // Close the engine first (checkpoint, no half-written batch), then exit.
+  void import("./client")
+    .then(({ stepDownPgliteHost }) => stepDownPgliteHost("SIGTERM"))
+    .catch((error) => {
+      process.stderr.write(
+        `[pglite] Closing the database on SIGTERM failed: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+    })
+    .finally(() => process.exit(0));
 }
 
 function registerShutdownHandlers(): void {
