@@ -85,6 +85,7 @@ export const translations = {
     authorName: "Name",
     body: "Message",
     emailDelivered: "Mail delivered",
+    sourceMailbox: "Mailbox",
     requesterName: "Customer",
     requesterEmail: "Email",
     isGuest: "Guest",
@@ -177,6 +178,39 @@ export const translations = {
       "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
   },
 
+  mailSync: {
+    title: "File mailbox replies on tickets",
+    titleShort: "Ticket mail sync",
+    description:
+      "Reads the Sent folder and inbox of the support mailboxes and puts every mail between support and a ticket's customer on that ticket: replies written in a mail client and the customer's answers to them. Matches by the [#T-42] tag or the mail thread first, else by the customer's address while the ticket is open. A new ticket then waits for the customer. Read-only, runs every 5 minutes. Raise the days to backfill older tickets.",
+    dryRun: {
+      label: "Dry run",
+      description: "Only report what would be filed. Change nothing.",
+    },
+    days: {
+      label: "Days to read",
+      description:
+        "How many days back both folders are read. 2 for the regular run, more to backfill older tickets.",
+    },
+    mailboxes: "Mailboxes",
+    listed: "Mails found",
+    repliesFiled: "Replies filed",
+    answersFiled: "Customer answers filed",
+    alreadyOnTicket: "Already on the ticket",
+    ticketRefs: "Tickets",
+    failedMailboxes: "Mailboxes not reachable",
+    success: {
+      title: "Mailboxes synced",
+      description: "Every reply to a ticket's customer is on the ticket.",
+    },
+    taskName: "Support tickets: sync mailbox replies",
+    taskDescription:
+      "Every 5 minutes: file replies sent from the support mailboxes, and the customers' answers to them, on their tickets.",
+    errors: {
+      notConfigured: "No support mailbox is set up on this instance.",
+      mailbox: "The support mailboxes could not be read. Check the error log.",
+    },
+  },
   mailIntake: {
     title: "File customer mail answers on tickets",
     titleShort: "Ticket mail intake",
@@ -349,6 +383,8 @@ export const translations = {
     triage: "Triage",
     mailDelivered: "Mailed to the customer",
     mailFailed: "Mail to the customer failed",
+    sentByMail: "Sent by mail from {{mailbox}}",
+    receivedByMail: "Received by mail at {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Reply to the customer…",

@@ -35,10 +35,17 @@ export const contactTicketMessages = pgTable(
     /** Support replies: whether the mail to the user went out. */
     emailDelivered: boolean("email_delivered"),
     /**
-     * Message-ID of the mail this message was filed from (customer answers
-     * read from the support mailbox); filing the same mail twice is refused.
+     * Message-ID of the mail this message was sent as or filed from (support
+     * mails, customer answers read from a support mailbox); filing the same
+     * mail twice is refused.
      */
     sourceMessageId: text("source_message_id"),
+    /**
+     * Address of the support mailbox the mail was read from, for messages
+     * the mail sync filed (a reply written in a mail client, a customer
+     * answer). Null for messages written in the app.
+     */
+    sourceMailbox: text("source_mailbox"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

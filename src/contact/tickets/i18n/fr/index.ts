@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nom",
     body: "Message",
     emailDelivered: "E-mail remis",
+    sourceMailbox: "Boîte mail",
     requesterName: "Client",
     requesterEmail: "E-mail",
     isGuest: "Invité",
@@ -182,6 +183,41 @@ export const translations: typeof enTranslations = {
       "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
   },
 
+  mailSync: {
+    title: "Classer dans les tickets les réponses des boîtes mail",
+    titleShort: "Synchro e-mails des tickets",
+    description:
+      "Lit le dossier Envoyés et la boîte de réception des boîtes du support, puis range dans le ticket chaque e-mail échangé entre le support et son client : réponses écrites depuis un logiciel de messagerie et les retours du client. Rattachement d'abord par la référence [#T-42] ou le fil de discussion, sinon par l'adresse du client tant que le ticket est ouvert. Un nouveau ticket passe ensuite en attente du client. Lecture seule, toutes les 5 minutes. Augmentez les jours pour rattraper les anciens tickets.",
+    dryRun: {
+      label: "Simulation",
+      description: "Indique seulement ce qui serait classé. Ne change rien.",
+    },
+    days: {
+      label: "Jours à relire",
+      description:
+        "Nombre de jours relus dans les deux dossiers. 2 pour le passage normal, davantage pour rattraper les anciens tickets.",
+    },
+    mailboxes: "Boîtes mail",
+    listed: "E-mails trouvés",
+    repliesFiled: "Réponses classées",
+    answersFiled: "Retours clients classés",
+    alreadyOnTicket: "Déjà dans le ticket",
+    ticketRefs: "Tickets",
+    failedMailboxes: "Boîtes injoignables",
+    success: {
+      title: "Boîtes synchronisées",
+      description: "Chaque réponse au client figure dans son ticket.",
+    },
+    taskName: "Tickets support : synchroniser les réponses des boîtes mail",
+    taskDescription:
+      "Toutes les 5 minutes : range dans leurs tickets les réponses envoyées depuis les boîtes du support et les retours des clients.",
+    errors: {
+      notConfigured:
+        "Aucune boîte de support n'est configurée sur cette instance.",
+      mailbox:
+        "Impossible de lire les boîtes du support. Consultez le journal des erreurs.",
+    },
+  },
   mailIntake: {
     title: "Classer dans les tickets les réponses par e-mail",
     titleShort: "E-mails des tickets",
@@ -360,6 +396,8 @@ export const translations: typeof enTranslations = {
     triage: "Tri",
     mailDelivered: "Envoyé au client par e-mail",
     mailFailed: "Échec de l'e-mail au client",
+    sentByMail: "Envoyé par e-mail depuis {{mailbox}}",
+    receivedByMail: "Reçu par e-mail sur {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Répondre au client…",

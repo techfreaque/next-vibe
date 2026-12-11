@@ -301,7 +301,7 @@ export interface SystemMailboxSendResult {
  * themselves go out through this repository (import cycle otherwise).
  */
 async function fileSupportReply(
-  mail: { subject: string; to: string; body: string },
+  mail: { subject: string; to: string; body: string; messageId: string },
   call: TicketAnswerCall,
   logger: EndpointLogger,
 ): Promise<string | null> {
@@ -594,7 +594,12 @@ export class SystemMailboxRepository {
       return sent;
     }
     const ticketRef = await fileSupportReply(
-      { subject: input.subject, to: sent.data.toAddress, body: input.body },
+      {
+        subject: input.subject,
+        to: sent.data.toAddress,
+        body: input.body,
+        messageId: sent.data.messageId,
+      },
       call,
       logger,
     );
@@ -622,7 +627,12 @@ export class SystemMailboxRepository {
     }
     const { subject, ...delivery } = sent.data;
     const ticketRef = await fileSupportReply(
-      { subject, to: delivery.toAddress, body: input.body },
+      {
+        subject,
+        to: delivery.toAddress,
+        body: input.body,
+        messageId: delivery.messageId,
+      },
       call,
       logger,
     );

@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nome",
     body: "Mensagem",
     emailDelivered: "E-mail entregue",
+    sourceMailbox: "Caixa de e-mail",
     requesterName: "Cliente",
     requesterEmail: "E-mail",
     isGuest: "Visitante",
@@ -181,6 +182,40 @@ export const translations: typeof enTranslations = {
       "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
   },
 
+  mailSync: {
+    title: "Registrar nos chamados as respostas das caixas de e-mail",
+    titleShort: "Sincronizar e-mails dos chamados",
+    description:
+      "Lê a pasta de enviados e a caixa de entrada das caixas do suporte e registra no chamado cada e-mail entre o suporte e o cliente: respostas escritas num programa de e-mail e o que o cliente responde. Associa primeiro pela referência [#T-42] ou pela conversa do e-mail; se não, pelo endereço do cliente enquanto o chamado está aberto. Um chamado novo passa a aguardar o cliente. Só leitura, a cada 5 minutos. Aumente os dias para recuperar chamados antigos.",
+    dryRun: {
+      label: "Simulação",
+      description: "Só mostra o que seria registrado, sem alterar nada.",
+    },
+    days: {
+      label: "Dias para trás",
+      description:
+        "Quantos dias para trás as duas pastas são lidas. 2 na rodada normal, mais para recuperar chamados antigos.",
+    },
+    mailboxes: "Caixas",
+    listed: "E-mails encontrados",
+    repliesFiled: "Respostas registradas",
+    answersFiled: "Respostas de clientes registradas",
+    alreadyOnTicket: "Já estavam no chamado",
+    ticketRefs: "Chamados",
+    failedMailboxes: "Caixas inacessíveis",
+    success: {
+      title: "Caixas sincronizadas",
+      description: "Toda resposta ao cliente está no chamado.",
+    },
+    taskName: "Chamados de suporte: sincronizar respostas das caixas",
+    taskDescription:
+      "A cada 5 minutos: registra nos chamados as respostas enviadas pelas caixas do suporte e o que os clientes respondem.",
+    errors: {
+      notConfigured: "Esta instância não tem caixa de suporte configurada.",
+      mailbox:
+        "Não foi possível ler as caixas do suporte. Confira o log de erros.",
+    },
+  },
   mailIntake: {
     title: "Registrar nos chamados as respostas por e-mail",
     titleShort: "E-mails dos chamados",
@@ -358,6 +393,8 @@ export const translations: typeof enTranslations = {
     triage: "Triagem",
     mailDelivered: "Enviado ao cliente por e-mail",
     mailFailed: "Falha no e-mail ao cliente",
+    sentByMail: "Enviado por e-mail de {{mailbox}}",
+    receivedByMail: "Recebido por e-mail em {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Responda ao cliente…",

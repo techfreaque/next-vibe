@@ -107,6 +107,7 @@ export class SupportTicketMailIntakeRepository {
               fromAddress: mail.fromAddress,
               body: mail.body,
               messageId: mail.messageId,
+              mailbox: config.address.toLowerCase(),
             },
             { dryRun: data.dryRun },
             user,

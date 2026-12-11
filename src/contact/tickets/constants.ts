@@ -22,6 +22,26 @@ export const SUPPORT_TICKETS_MAIL_INTAKE_ALIAS =
   "support-tickets-mail-intake" as const;
 export const SUPPORT_TICKETS_MAIL_INTAKE_TASK_ID =
   "support-tickets-mail-intake" as const;
+export const SUPPORT_TICKETS_MAIL_SYNC_ALIAS =
+  "support-tickets-mail-sync" as const;
+export const SUPPORT_TICKETS_MAIL_SYNC_TASK_ID =
+  "support-tickets-mail-sync" as const;
+/** Days of Sent and INBOX mail one cron run of the mail sync reads. */
+export const TICKET_MAIL_SYNC_DEFAULT_DAYS = 2;
+/** Longest look-back a sync run accepts (backfill of every ticket). */
+export const TICKET_MAIL_SYNC_MAX_DAYS = 800;
+/**
+ * A mail to a ticket's customer belongs to the ticket while it is open, and
+ * this many days after its last change once it is resolved or closed.
+ */
+export const TICKET_MAIL_SYNC_GRACE_DAYS = 14;
+/**
+ * A sent mail within this many minutes of a support reply written in the
+ * app, with the same text, is that reply's mail (not a second answer).
+ */
+export const TICKET_MAIL_SYNC_SAME_REPLY_MINUTES = 15;
+/** A synced customer answer younger than this still notifies support. */
+export const TICKET_MAIL_SYNC_NOTIFY_HOURS = 6;
 /** Most mailbox answers one intake run reads. */
 export const TICKET_MAIL_INTAKE_MAX_LIMIT = 100;
 

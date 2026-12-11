@@ -116,20 +116,22 @@ const bubbleTone: Record<AuthorValue, string> = {
   [TicketAuthorType.NOTE]: "border-warning/40 border-dashed bg-warning/5",
 };
 
-/** The conversation, oldest first. */
-export function TicketConversation({
+type ConversationMessage = Pick<
+  SupportTicketMessage,
+  "id" | "authorType" | "authorName" | "body" | "createdAt"
+>;
+
+/** The conversation, oldest first. `footer` adds a line under a message. */
+export function TicketConversation<M extends ConversationMessage>({
   messages,
   t,
   audience,
   footer,
 }: {
-  messages: readonly (Pick<
-    SupportTicketMessage,
-    "id" | "authorType" | "authorName" | "body" | "createdAt"
-  > & { emailDelivered?: boolean | null })[];
+  messages: readonly M[];
   t: SupportTicketsT;
   audience: "customer" | "support";
-  footer?: (message: { emailDelivered?: boolean | null }) => ReactNode;
+  footer?: (message: M) => ReactNode;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
@@ -142,6 +144,7 @@ export function TicketConversation({
               {`${authorLabel(message, t, audience)} · ${formatSimpleDate(message.createdAt, locale)}`}
             </Span>
             <Span>{message.body}</Span>
+            {footer?.(message)}
           </Div>
         ))}
       </Div>

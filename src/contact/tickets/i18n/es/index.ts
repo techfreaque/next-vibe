@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nombre",
     body: "Mensaje",
     emailDelivered: "Correo entregado",
+    sourceMailbox: "Buzón",
     requesterName: "Cliente",
     requesterEmail: "Correo",
     isGuest: "Invitado",
@@ -181,6 +182,40 @@ export const translations: typeof enTranslations = {
       "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
   },
 
+  mailSync: {
+    title: "Guardar en los tickets las respuestas del buzón",
+    titleShort: "Sincronizar correo de tickets",
+    description:
+      "Lee la carpeta de enviados y la bandeja de entrada de los buzones de soporte y guarda en el ticket cada correo entre soporte y su cliente: respuestas escritas desde un programa de correo y lo que el cliente contesta. Primero busca la referencia [#T-42] o el hilo del correo; si no, la dirección del cliente mientras el ticket sigue abierto. Un ticket nuevo pasa a esperar al cliente. Solo lectura, cada 5 minutos. Sube los días para recuperar tickets antiguos.",
+    dryRun: {
+      label: "Simulación",
+      description: "Solo informa de lo que se guardaría. No cambia nada.",
+    },
+    days: {
+      label: "Días hacia atrás",
+      description:
+        "Cuántos días hacia atrás se leen ambas carpetas. 2 en la ejecución normal, más para recuperar tickets antiguos.",
+    },
+    mailboxes: "Buzones",
+    listed: "Correos encontrados",
+    repliesFiled: "Respuestas guardadas",
+    answersFiled: "Respuestas de clientes guardadas",
+    alreadyOnTicket: "Ya estaban en el ticket",
+    ticketRefs: "Tickets",
+    failedMailboxes: "Buzones no disponibles",
+    success: {
+      title: "Buzones sincronizados",
+      description: "Cada respuesta al cliente está en su ticket.",
+    },
+    taskName: "Tickets de soporte: sincronizar respuestas del buzón",
+    taskDescription:
+      "Cada 5 minutos: guarda en sus tickets las respuestas enviadas desde los buzones de soporte y lo que los clientes contestan.",
+    errors: {
+      notConfigured: "Esta instancia no tiene buzón de soporte configurado.",
+      mailbox:
+        "No se pudieron leer los buzones de soporte. Revisa el registro de errores.",
+    },
+  },
   mailIntake: {
     title: "Guardar en los tickets las respuestas por correo",
     titleShort: "Correo de tickets",
@@ -358,6 +393,8 @@ export const translations: typeof enTranslations = {
     triage: "Clasificación",
     mailDelivered: "Enviado al cliente por correo",
     mailFailed: "Falló el correo al cliente",
+    sentByMail: "Enviado por correo desde {{mailbox}}",
+    receivedByMail: "Recibido por correo en {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Responde al cliente…",

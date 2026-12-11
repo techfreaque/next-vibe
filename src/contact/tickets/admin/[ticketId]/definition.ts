@@ -193,6 +193,11 @@ const { GET } = createEndpoint({
               label: "fields.emailDelivered",
               schema: z.boolean().nullable(),
             }),
+            sourceMailbox: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "fields.sourceMailbox",
+              schema: z.string().nullable(),
+            }),
             createdAt: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               fieldType: FieldDataType.DATETIME,
@@ -228,6 +233,7 @@ const { GET } = createEndpoint({
             authorName: "Flow",
             body: "Image generation stops halfway once a chat has more than 50 messages.",
             emailDelivered: null,
+            sourceMailbox: null,
             createdAt: "2026-12-06T09:12:00.000Z",
           },
           {
@@ -236,7 +242,17 @@ const { GET } = createEndpoint({
             authorName: "Thea",
             body: "Reproduced on Atlas. Fix in the next deploy.",
             emailDelivered: null,
+            sourceMailbox: null,
             createdAt: "2026-12-06T11:40:00.000Z",
+          },
+          {
+            id: "6d7e8f90-a1b2-4c3d-8e4f-5a6b7c8d9e0f",
+            authorType: TicketAuthorType.SUPPORT,
+            authorName: "Support",
+            body: "Fixed in today's release. Does it work for you now?",
+            emailDelivered: true,
+            sourceMailbox: "support@example.com",
+            createdAt: "2026-12-06T15:05:00.000Z",
           },
         ],
       },

@@ -19,6 +19,11 @@ import {
   apiKeysEnvSchema,
 } from "../../api-keys/env";
 import {
+  ticketMailSyncEnv,
+  ticketMailSyncEnvExamples,
+  ticketMailSyncEnvSchema,
+} from "../../contact/tickets/mail-sync/env";
+import {
   protectionEnv,
   protectionEnvExamples,
   protectionEnvSchema,
@@ -198,6 +203,11 @@ export const envModules: Record<
     schema: apiKeysEnvSchema,
     examples: apiKeysEnvExamples,
   },
+  ticketMailSync: {
+    env: ticketMailSyncEnv,
+    schema: ticketMailSyncEnvSchema,
+    examples: ticketMailSyncEnvExamples,
+  },
   protection: {
     env: protectionEnv,
     schema: protectionEnvSchema,
@@ -336,6 +346,7 @@ export const envModules: Record<
 
 // Combined schema using merge
 export const envSchema = apiKeysEnvSchema
+  .merge(ticketMailSyncEnvSchema)
   .merge(protectionEnvSchema)
   .merge(bankConnectionEnvSchema)
   .merge(financeEnvSchema)

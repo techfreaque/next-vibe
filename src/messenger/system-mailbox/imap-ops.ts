@@ -831,3 +831,182 @@ export function visitUnseenMailBySubject(
     Promise.reject(new InboxOperationError(phase, error)),
   );
 }
+
+/** Which folder a dated scan reads. */
+export type DatedMailFolder = "inbox" | "sent";
+
+/** Header fields of one mail, read without its body. */
+export interface MailHeaderInfo {
+  uid: number;
+  /** Message-ID header; empty when the mail has none. */
+  messageId: string;
+  /** Sender addresses, lower case. */
+  fromAddresses: string[];
+  /** Display name of the first sender, or null. */
+  fromName: string | null;
+  /** To and Cc addresses, lower case. */
+  recipientAddresses: string[];
+  subject: string;
+  /** Date header, else the server's arrival time. */
+  date: Date;
+  /** In-Reply-To and References ids. */
+  references: string[];
+}
+
+/** Largest mail a dated scan reads whole (bigger ones are only listed). */
+const DATED_MAIL_MAX_BYTES = 1_000_000;
+const DATED_HEADER_FIELDS =
+  "HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)";
+const DATED_FETCH_BATCH = 50;
+
+function addressesOf(
+  value: { value: { address?: string | undefined }[] }[],
+): string[] {
+  return value
+    .flatMap((entry) => entry.value)
+    .map((entry) => entry.address?.trim().toLowerCase() ?? "")
+    .filter((address) => address !== "");
+}
+
+/** Header fields of a raw mail (or of its header block alone). */
+export async function parseMailHeaderInfo(
+  uid: number,
+  raw: Buffer,
+  receivedAt: Date,
+): Promise<MailHeaderInfo> {
+  // Lazy: mailparser's module graph is heavy (see parseFull).
+  const { simpleParser } = await import("mailparser");
+  const parsed = await simpleParser(raw, { skipTextToHtml: true });
+  const from = parsed.from ? [parsed.from] : [];
+  const recipients = [parsed.to ?? [], parsed.cc ?? []].flat();
+  return {
+    uid,
+    messageId: parsed.messageId?.trim() ?? "",
+    fromAddresses: addressesOf(from),
+    fromName: parsed.from?.value[0]?.name?.trim() || null,
+    recipientAddresses: addressesOf(recipients),
+    subject: parsed.subject ?? "",
+    date: parsed.date ?? receivedAt,
+    references: [parsed.inReplyTo ?? [], parsed.references ?? []]
+      .flat()
+      .map((id) => id.trim())
+      .filter((id) => id !== ""),
+  };
+}
+
+/** Addresses per IMAP SEARCH (each one nests an OR level). */
+const DATED_ADDRESS_CHUNK = 20;
+
+function anyOf(criteria: SearchCriterion[]): SearchCriterion {
+  const [first, ...rest] = criteria;
+  if (!first) {
+    return "ALL";
+  }
+  return rest.length === 0 ? first : ["OR", first, anyOf(rest)];
+}
+
+/**
+ * Reads the INBOX or the Sent folder of a mailbox from `since` on, without
+ * changing any flag (the folder is opened read-only). The server search
+ * keeps only mails to (To/Cc, `match: "recipient"`) or from (`match:
+ * "sender"`) one of `addresses`; of those only the headers are read first.
+ * `pick` returns the UIDs whose full raw mail is wanted, and `visit` gets
+ * them oldest first. Mails over 1 MB are never fetched whole. Returns the
+ * folder path and how many mails the search found.
+ */
+export function visitMailSince(
+  config: SystemMailboxConfig["imap"],
+  options: {
+    folder: DatedMailFolder;
+    since: Date;
+    match: "recipient" | "sender";
+    addresses: readonly string[];
+  },
+  pick: (headers: MailHeaderInfo[]) => Promise<number[]>,
+  visit: (header: MailHeaderInfo, raw: Buffer) => Promise<void>,
+): Promise<{ folder: string; listed: number }> {
+  let phase: InboxPhase = "connect";
+  return withImap(
+    config,
+    async (imap) => {
+      phase = "open";
+      const folder =
+        options.folder === "sent" ? await getSentFolderName(imap) : "INBOX";
+      await new Promise<void>((resolve, reject) => {
+        imap.openBox(folder, true, (err) => (err ? reject(err) : resolve()));
+      });
+      phase = "search";
+      const found = new Set<number>();
+      const small = new Set<number>();
+      for (
+        let offset = 0;
+        offset < options.addresses.length;
+        offset += DATED_ADDRESS_CHUNK
+      ) {
+        const chunk = options.addresses.slice(
+          offset,
+          offset + DATED_ADDRESS_CHUNK,
+        );
+        const addressCriterion = anyOf(
+          chunk.map((address): SearchCriterion =>
+            options.match === "sender"
+              ? ["FROM", address]
+              : ["OR", ["TO", address], ["CC", address]],
+          ),
+        );
+        for (const uid of await searchUids(imap, [
+          ["SINCE", options.since],
+          addressCriterion,
+        ])) {
+          found.add(uid);
+        }
+        for (const uid of await searchUids(imap, [
+          ["SINCE", options.since],
+          ["SMALLER", DATED_MAIL_MAX_BYTES],
+          addressCriterion,
+        ])) {
+          small.add(uid);
+        }
+      }
+      const uids = [...found].toSorted((a, b) => a - b);
+      const headers: MailHeaderInfo[] = [];
+      for (let offset = 0; offset < uids.length; offset += DATED_FETCH_BATCH) {
+        phase = "fetch";
+        const batch = await fetchRaw(
+          imap,
+          uids.slice(offset, offset + DATED_FETCH_BATCH),
+          DATED_HEADER_FIELDS,
+        );
+        phase = "parse";
+        headers.push(
+          ...(await Promise.all(
+            batch.map((item) =>
+              parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
+            ),
+          )),
+        );
+      }
+      const byUid = new Map(headers.map((header) => [header.uid, header]));
+      const wanted = new Set(await pick(headers));
+      const fetchUids = uids.filter((uid) => wanted.has(uid) && small.has(uid));
+      for (let offset = 0; offset < fetchUids.length; offset += 10) {
+        phase = "fetch";
+        const batch = await fetchRaw(
+          imap,
+          fetchUids.slice(offset, offset + 10),
+        );
+        phase = "parse";
+        for (const message of batch.toSorted((a, b) => a.uid - b.uid)) {
+          const header = byUid.get(message.uid);
+          if (header) {
+            await visit(header, message.raw);
+          }
+        }
+      }
+      return { folder, listed: uids.length };
+    },
+    true,
+  ).catch((error: Error) =>
+    Promise.reject(new InboxOperationError(phase, error)),
+  );
+}

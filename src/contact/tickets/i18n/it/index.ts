@@ -88,6 +88,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nome",
     body: "Messaggio",
     emailDelivered: "Email consegnata",
+    sourceMailbox: "Casella",
     requesterName: "Cliente",
     requesterEmail: "Email",
     isGuest: "Ospite",
@@ -181,6 +182,41 @@ export const translations: typeof enTranslations = {
       "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
   },
 
+  mailSync: {
+    title: "Archivia nei ticket le risposte dalle caselle",
+    titleShort: "Sync mail dei ticket",
+    description:
+      "Legge la cartella Inviata e la posta in arrivo delle caselle del supporto e archivia nel ticket ogni mail tra supporto e cliente: risposte scritte da un programma di posta e le repliche del cliente. Abbina prima con il riferimento [#T-42] o il thread della mail, altrimenti con l'indirizzo del cliente finché il ticket è aperto. Un ticket nuovo passa poi in attesa del cliente. Solo lettura, ogni 5 minuti. Aumenta i giorni per recuperare ticket vecchi.",
+    dryRun: {
+      label: "Prova a vuoto",
+      description: "Mostra solo cosa verrebbe archiviato. Non cambia nulla.",
+    },
+    days: {
+      label: "Giorni da rileggere",
+      description:
+        "Quanti giorni indietro si leggono le due cartelle. 2 nel giro normale, di più per recuperare ticket vecchi.",
+    },
+    mailboxes: "Caselle",
+    listed: "Mail trovate",
+    repliesFiled: "Risposte archiviate",
+    answersFiled: "Repliche dei clienti archiviate",
+    alreadyOnTicket: "Già nel ticket",
+    ticketRefs: "Ticket",
+    failedMailboxes: "Caselle non raggiungibili",
+    success: {
+      title: "Caselle sincronizzate",
+      description: "Ogni risposta al cliente è nel suo ticket.",
+    },
+    taskName: "Ticket di supporto: sincronizza le risposte dalle caselle",
+    taskDescription:
+      "Ogni 5 minuti: porta nei ticket le risposte inviate dalle caselle del supporto e le repliche dei clienti.",
+    errors: {
+      notConfigured:
+        "Su questa istanza non è configurata una casella del supporto.",
+      mailbox:
+        "Impossibile leggere le caselle del supporto. Controlla il log degli errori.",
+    },
+  },
   mailIntake: {
     title: "Archivia nei ticket le risposte via mail",
     titleShort: "Mail dei ticket",
@@ -359,6 +395,8 @@ export const translations: typeof enTranslations = {
     triage: "Smistamento",
     mailDelivered: "Inviata al cliente via email",
     mailFailed: "Email al cliente non riuscita",
+    sentByMail: "Inviata via mail da {{mailbox}}",
+    receivedByMail: "Ricevuta via mail su {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Risponda al cliente…",

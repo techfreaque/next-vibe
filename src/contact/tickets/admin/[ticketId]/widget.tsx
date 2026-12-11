@@ -64,7 +64,12 @@ import {
   TicketConversation,
   TicketStatusPill,
 } from "../../[ticketId]/widget";
-import { TicketCategory, TicketCategoryDB, TicketReplyKind } from "../../enum";
+import {
+  TicketAuthorType,
+  TicketCategory,
+  TicketCategoryDB,
+  TicketReplyKind,
+} from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
 import type definitions from "./definition";
 import replyDefinitions from "./reply/definition";
@@ -203,13 +208,22 @@ export function SupportTicketAdminWidget(): JSX.Element {
     return null;
   };
 
-  const deliveryNote = (message: {
-    emailDelivered?: boolean | null;
+  /** Under a message: where its mail came from, or whether it was mailed. */
+  const messageNote = (message: {
+    authorType: (typeof TicketAuthorType)[keyof typeof TicketAuthorType];
+    emailDelivered: boolean | null;
+    sourceMailbox: string | null;
   }): JSX.Element | null => {
-    if (
-      message.emailDelivered === undefined ||
-      message.emailDelivered === null
-    ) {
+    if (message.sourceMailbox) {
+      return (
+        <Span className="text-xs text-muted-foreground">
+          {message.authorType === TicketAuthorType.USER
+            ? t("widget.receivedByMail", { mailbox: message.sourceMailbox })
+            : t("widget.sentByMail", { mailbox: message.sourceMailbox })}
+        </Span>
+      );
+    }
+    if (message.emailDelivered === null) {
       return null;
     }
     return (
@@ -242,7 +256,12 @@ export function SupportTicketAdminWidget(): JSX.Element {
           {requester.isGuest ? ` · ${t("widget.guest")}` : ""}
           {requester.locale ? ` · ${requester.locale}` : ""}
         </Span>
-        <TicketConversation messages={messages} t={t} audience="support" />
+        <TicketConversation
+          messages={messages}
+          t={t}
+          audience="support"
+          footer={messageNote}
+        />
       </Div>
     );
   }
@@ -375,7 +394,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
         messages={messages}
         t={t}
         audience="support"
-        footer={deliveryNote}
+        footer={messageNote}
       />
     </Div>
   );

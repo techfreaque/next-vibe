@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "नाम",
     body: "मैसेज",
     emailDelivered: "ईमेल पहुँच गया",
+    sourceMailbox: "मेलबॉक्स",
     requesterName: "ग्राहक",
     requesterEmail: "ईमेल",
     isGuest: "गेस्ट",
@@ -179,6 +180,39 @@ export const translations: typeof enTranslations = {
     taskDescription: "रोज़: 7 दिन से ग्राहक के जवाब का इंतज़ार कर रहे टिकट हल करना।",
   },
 
+  mailSync: {
+    title: "मेलबॉक्स के जवाब टिकट में जोड़ें",
+    titleShort: "टिकट मेल सिंक",
+    description:
+      "सपोर्ट मेलबॉक्स के Sent फ़ोल्डर और इनबॉक्स को पढ़ता है और सपोर्ट व टिकट के ग्राहक के बीच का हर मेल उसी टिकट में जोड़ता है: मेल ऐप से लिखे गए जवाब और उन पर ग्राहक के जवाब। पहले [#T-42] जैसे टिकट नंबर या मेल थ्रेड से मिलान होता है, नहीं तो टिकट खुला रहने तक ग्राहक के पते से। नया टिकट इसके बाद ग्राहक के जवाब का इंतज़ार करता है। सिर्फ़ पढ़ता है, हर 5 मिनट में चलता है। पुराने टिकट भरने के लिए दिन बढ़ाएं।",
+    dryRun: {
+      label: "ड्राई रन",
+      description: "सिर्फ़ बताएं कि क्या जुड़ेगा, कुछ न बदलें।",
+    },
+    days: {
+      label: "कितने दिन पीछे",
+      description:
+        "दोनों फ़ोल्डर कितने दिन पीछे तक पढ़े जाएं। सामान्य रन में 2, पुराने टिकट भरने के लिए ज़्यादा।",
+    },
+    mailboxes: "मेलबॉक्स",
+    listed: "मिले मेल",
+    repliesFiled: "जोड़े गए जवाब",
+    answersFiled: "जोड़े गए ग्राहक जवाब",
+    alreadyOnTicket: "टिकट में पहले से",
+    ticketRefs: "टिकट",
+    failedMailboxes: "न पहुंचे मेलबॉक्स",
+    success: {
+      title: "मेलबॉक्स सिंक हो गए",
+      description: "ग्राहक को दिया हर जवाब टिकट में है।",
+    },
+    taskName: "सपोर्ट टिकट: मेलबॉक्स जवाब सिंक",
+    taskDescription:
+      "हर 5 मिनट: सपोर्ट मेलबॉक्स से भेजे गए जवाब और उन पर ग्राहकों के जवाब उनके टिकट में जोड़ना।",
+    errors: {
+      notConfigured: "इस इंस्टेंस पर कोई सपोर्ट मेलबॉक्स सेट नहीं है।",
+      mailbox: "सपोर्ट मेलबॉक्स पढ़े नहीं जा सके। एरर लॉग देखें।",
+    },
+  },
   mailIntake: {
     title: "ग्राहकों के मेल जवाब टिकट में जोड़ें",
     titleShort: "टिकट मेल",
@@ -351,6 +385,8 @@ export const translations: typeof enTranslations = {
     triage: "ट्राइएज",
     mailDelivered: "ग्राहक को ईमेल हो गया",
     mailFailed: "ग्राहक को ईमेल नहीं जा सका",
+    sentByMail: "{{mailbox}} से मेल द्वारा भेजा गया",
+    receivedByMail: "{{mailbox}} पर मेल से मिला",
     composer: {
       reply: {
         placeholder: "ग्राहक को जवाब लिखें…",

@@ -17,12 +17,16 @@ import {
   count,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
+  isNull,
   lt,
+  lte,
   ne,
   or,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import {
   type CountryLanguage,
@@ -82,6 +86,7 @@ import {
   parseTicketSubjectTag,
   TICKET_AUTO_RESOLVE_BATCH,
   TICKET_AUTO_RESOLVE_DAYS,
+  TICKET_MAIL_SYNC_SAME_REPLY_MINUTES,
   TICKET_PREVIEW_CHARS,
 } from "./constants";
 import { contactTicketMessages } from "./db";
@@ -359,6 +364,8 @@ export interface MailboxSupportReply {
   to: string;
   /** Message body as written (Markdown). */
   body: string;
+  /** Message-ID of the sent mail; the mail sync then never files it again. */
+  messageId?: string | undefined;
 }
 
 /** A customer's mail answer read from the support mailbox. */
@@ -371,7 +378,41 @@ export interface MailboxCustomerAnswer {
   body: string;
   /** Message-ID: one mail files at most one message. */
   messageId: string;
+  /** Address of the mailbox the mail was read from. */
+  mailbox?: string | undefined;
 }
+
+/** A mail between support and a ticket's customer, read by the mail sync. */
+export interface SyncedTicketMail {
+  /** outbound: support wrote to the customer; inbound: the customer wrote. */
+  direction: "outbound" | "inbound";
+  messageId: string;
+  /** New text only (quoted history removed). */
+  body: string;
+  sentAt: Date;
+  /** Sender display name (outbound: the person or mailbox that answered). */
+  authorName: string | null;
+  /** Address of the mailbox the mail was read from. */
+  mailbox: string;
+}
+
+/** What the mail sync did with one mail. */
+export type SyncedTicketMailOutcome =
+  | "filed"
+  | "wouldFile"
+  | "duplicate"
+  | "alreadyOnTicket";
+
+/** Letters and digits only, lower case: compares a Markdown body to its mail. */
+function comparableText(text: string): string {
+  return text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/** Statuses a support answer moves to "waiting for the customer". */
+const AWAIT_CUSTOMER_AFTER_ANSWER: readonly TicketStatus[] = [
+  ContactStatus.NEW,
+  ContactStatus.IN_PROGRESS,
+];
 
 /** What happened to a customer's mail answer. */
 export type MailboxCustomerAnswerOutcome =
@@ -786,6 +827,7 @@ export class SupportTicketRepository {
             authorName: contactTicketMessages.authorName,
             body: contactTicketMessages.body,
             emailDelivered: contactTicketMessages.emailDelivered,
+            sourceMailbox: contactTicketMessages.sourceMailbox,
             createdAt: contactTicketMessages.createdAt,
           })
           .from(contactTicketMessages)
@@ -1043,6 +1085,7 @@ export class SupportTicketRepository {
           authorName: contact.name,
           body: mail.body,
           sourceMessageId: mail.messageId,
+          sourceMailbox: mail.mailbox ?? null,
           createdAt: now,
         })
         .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
@@ -1121,16 +1164,27 @@ export class SupportTicketRepository {
       }
       const authorName = await supportAuthorName(adminId);
       const now = new Date();
-      await db.transaction(async (tx) => {
-        await tx.insert(contactTicketMessages).values({
-          contactId: contact.id,
-          authorType: TicketAuthorType.SUPPORT,
-          authorUserId: adminId,
-          authorName,
-          body: mail.body,
-          emailDelivered: true,
-          createdAt: now,
-        });
+      const filed = await db.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(contactTicketMessages)
+          .values({
+            contactId: contact.id,
+            authorType: TicketAuthorType.SUPPORT,
+            authorUserId: adminId,
+            authorName,
+            body: mail.body,
+            emailDelivered: true,
+            sourceMessageId: mail.messageId?.trim() || null,
+            createdAt: now,
+          })
+          .onConflictDoNothing({
+            target: contactTicketMessages.sourceMessageId,
+          })
+          .returning({ id: contactTicketMessages.id });
+        if (!inserted) {
+          // The mail sync filed this mail already.
+          return false;
+        }
         await tx
           .update(contacts)
           .set({
@@ -1139,7 +1193,11 @@ export class SupportTicketRepository {
             updatedAt: now,
           })
           .where(eq(contacts.id, contact.id));
+        return true;
       });
+      if (!filed) {
+        return ticketRef;
+      }
       const feedbackCredits = await grantTicketFeedbackCredits(
         contact,
         call,
@@ -1158,5 +1216,166 @@ export class SupportTicketRepository {
       );
       return null;
     }
+  }
+
+  /**
+   * Files a mail the ticket mail sync read from a support mailbox: support's
+   * answer written in a mail client (outbound) or the customer's answer
+   * (inbound). The message keeps the mail's own time and the mailbox it came
+   * from. One Message-ID files once. An outbound mail that is the mail of a
+   * reply written in the app (same text, sent within minutes), or a customer
+   * mail support already filed by hand, only gets linked to its Message-ID.
+   * Status follows the newest message only: an answer moves a new or
+   * in-progress ticket to waiting for the customer; a `recent` customer
+   * answer reopens a waiting, resolved or closed one and sends support the
+   * usual notice (an old one found by a backfill is only filed).
+   */
+  static async fileSyncedMail(
+    contact: Contact,
+    mail: SyncedTicketMail,
+    options: { dryRun: boolean; recent: boolean },
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<SyncedTicketMailOutcome> {
+    const ticketRef = formatTicketRef(contact.ticketNumber);
+    const [existing] = await db
+      .select({ id: contactTicketMessages.id })
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.sourceMessageId, mail.messageId))
+      .limit(1);
+    if (existing) {
+      return "duplicate";
+    }
+    const outbound = mail.direction === "outbound";
+    // The same message already on the ticket without its Message-ID: a reply
+    // written in the app (its mail goes out within minutes) or a customer
+    // mail support filed by hand (any time after it arrived).
+    const windowMs = TICKET_MAIL_SYNC_SAME_REPLY_MINUTES * 60_000;
+    const candidates = await db
+      .select({
+        id: contactTicketMessages.id,
+        body: contactTicketMessages.body,
+      })
+      .from(contactTicketMessages)
+      .where(
+        and(
+          eq(contactTicketMessages.contactId, contact.id),
+          eq(
+            contactTicketMessages.authorType,
+            outbound ? TicketAuthorType.SUPPORT : TicketAuthorType.USER,
+          ),
+          isNull(contactTicketMessages.sourceMessageId),
+          gte(
+            contactTicketMessages.createdAt,
+            new Date(mail.sentAt.getTime() - windowMs),
+          ),
+          outbound
+            ? lte(
+                contactTicketMessages.createdAt,
+                new Date(mail.sentAt.getTime() + windowMs),
+              )
+            : undefined,
+        ),
+      );
+    const mailText = comparableText(mail.body);
+    const sameMessage = candidates.find((candidate) => {
+      const start = comparableText(candidate.body).slice(0, 80);
+      return start.length > 0 && mailText.includes(start);
+    });
+    if (sameMessage) {
+      if (!options.dryRun) {
+        await db
+          .update(contactTicketMessages)
+          .set({ sourceMessageId: mail.messageId })
+          .where(
+            and(
+              eq(contactTicketMessages.id, sameMessage.id),
+              isNull(contactTicketMessages.sourceMessageId),
+            ),
+          );
+      }
+      return "alreadyOnTicket";
+    }
+    if (options.dryRun) {
+      return "wouldFile";
+    }
+    // An answer of support always counts. An old customer mail found by a
+    // backfill ("thanks, works") never reopens a ticket closed since.
+    const statusRule = outbound
+      ? {
+          from: AWAIT_CUSTOMER_AFTER_ANSWER,
+          to: ContactStatus.WAITING_FOR_USER,
+        }
+      : {
+          from: options.recent ? REOPEN_ON_USER_MESSAGE : [],
+          to: ContactStatus.NEW,
+        };
+    const now = new Date();
+    const filed = await db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(contactTicketMessages)
+        .values({
+          contactId: contact.id,
+          authorType: outbound
+            ? TicketAuthorType.SUPPORT
+            : TicketAuthorType.USER,
+          authorUserId: outbound ? null : contact.userId,
+          authorName: outbound ? mail.authorName : contact.name,
+          body: mail.body,
+          emailDelivered: outbound ? true : null,
+          sourceMessageId: mail.messageId,
+          sourceMailbox: mail.mailbox,
+          createdAt: mail.sentAt,
+        })
+        .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
+        .returning({ id: contactTicketMessages.id });
+      if (!inserted) {
+        return null;
+      }
+      // Only a mail newer than everything on the ticket changes its status:
+      // a backfilled old answer leaves a later state alone.
+      const [updated] = await tx
+        .update(contacts)
+        .set({
+          ...(statusRule.from.length > 0 && {
+            status: sql`CASE WHEN ${contacts.status} IN (${sql.join(
+              statusRule.from.map((status) => sql`${status}`),
+              sql`, `,
+            )}) AND ${contacts.lastActivityAt} <= ${mail.sentAt} THEN ${statusRule.to} ELSE ${contacts.status} END`,
+          }),
+          lastActivityAt: sql`GREATEST(${contacts.lastActivityAt}, ${mail.sentAt})`,
+          updatedAt: now,
+        })
+        .where(eq(contacts.id, contact.id))
+        .returning({ status: contacts.status });
+      return updated?.status ?? contact.status;
+    });
+    if (filed === null) {
+      return "duplicate";
+    }
+    logger.info("Support ticket: mail synced", {
+      ticketRef,
+      direction: mail.direction,
+      status: filed,
+    });
+    if (!outbound && options.recent) {
+      const locale = contact.locale ?? defaultLocale;
+      await sendTicketUserMessageMail(
+        {
+          ticketNumber: contact.ticketNumber,
+          title: ticketTitle(contact, t),
+          name: contact.name,
+          email: contact.email,
+          body: mail.body,
+          linkLocale: locale,
+          leadId: contact.leadId,
+        },
+        user,
+        locale,
+        logger,
+      );
+    }
+    return "filed";
   }
 }

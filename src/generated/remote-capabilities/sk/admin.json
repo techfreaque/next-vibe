@@ -111767,6 +111767,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "sourceMailbox": {
+                "type": "text",
+                "label": "Schránka",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "createdAt": {
                 "type": "text",
                 "fieldType": "datetime",
@@ -115369,6 +115389,294 @@
     "category": "devTools",
     "tags": ["Fronta podpory"],
     "aliases": ["support-tickets-mail-intake"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-mail-sync",
+    "title": "Priradiť odpovede zo schránok k tiketom",
+    "titleShort": "Synchronizácia mailov tiketov",
+    "description": "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+    "fields": {
+      "type": "container",
+      "title": "Priradiť odpovede zo schránok k tiketom",
+      "description": "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Skúšobný beh",
+          "description": "Iba ukáže, čo by sa uložilo. Nič nemení.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "days": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Dní dozadu",
+          "description": "Koľko dní dozadu sa čítajú oba priečinky. 2 pri bežnom behu, viac na doplnenie starších tiketov.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailboxes": {
+          "type": "text",
+          "label": "Schránky",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "listed": {
+          "type": "text",
+          "label": "Nájdené maily",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "repliesFiled": {
+          "type": "text",
+          "label": "Uložené odpovede",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "answersFiled": {
+          "type": "text",
+          "label": "Uložené reakcie zákazníkov",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyOnTicket": {
+          "type": "text",
+          "label": "Už v tikete",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRefs": {
+          "type": "text",
+          "label": "Tikety",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "failedMailboxes": {
+          "type": "text",
+          "label": "Nedostupné schránky",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Fronta podpory"],
+    "aliases": ["support-tickets-mail-sync"],
     "credits": 0
   },
   {
@@ -948382,6 +948690,78 @@
           "label": "Credits a not-yet-unlocked card account may spend through /v1 per UTC day. The chat app is never limited by this.",
           "description": "Credits a not-yet-unlocked card account may spend through /v1 per UTC day. The chat app is never limited by this.",
           "placeholder": "800",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_ADDRESS": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Human support mailbox (IMAP login). Its Sent folder and INBOX are read so replies sent from a mail client show on the ticket.",
+          "description": "Human support mailbox (IMAP login). Its Sent folder and INBOX are read so replies sent from a mail client show on the ticket.",
+          "placeholder": "support@example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_HOST": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "IMAP host of the support mailbox (993, SSL). Defaults to THEA_MAIL_HOST.",
+          "description": "IMAP host of the support mailbox (993, SSL). Defaults to THEA_MAIL_HOST.",
+          "placeholder": "mail.example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_PASSWORD": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Support mailbox password. Only used to read, never to send.",
+          "description": "Support mailbox password. Only used to read, never to send.",
+          "placeholder": "your-mailbox-password",
           "columns": 12,
           "schema": {
             "def": {

@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Imię",
     body: "Wiadomość",
     emailDelivered: "Mail dostarczony",
+    sourceMailbox: "Skrzynka",
     requesterName: "Klient",
     requesterEmail: "E-mail",
     isGuest: "Gość",
@@ -181,6 +182,40 @@ export const translations: typeof enTranslations = {
       "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
   },
 
+  mailSync: {
+    title: "Dopisz do zgłoszeń odpowiedzi ze skrzynek",
+    titleShort: "Synchronizacja maili zgłoszeń",
+    description:
+      "Czyta folder Wysłane i skrzynkę odbiorczą skrzynek supportu i dopisuje do zgłoszenia każdy mail między supportem a klientem: odpowiedzi napisane w programie pocztowym i odpowiedzi klienta na nie. Najpierw dopasowuje po numerze [#T-42] albo wątku maila, potem po adresie klienta, dopóki zgłoszenie jest otwarte. Nowe zgłoszenie czeka potem na klienta. Tylko odczyt, działa co 5 minut. Więcej dni uzupełnia starsze zgłoszenia.",
+    dryRun: {
+      label: "Próba na sucho",
+      description: "Pokaż tylko, co zostałoby dopisane. Nic nie zmieniaj.",
+    },
+    days: {
+      label: "Dni wstecz",
+      description:
+        "Ile dni wstecz czytać oba foldery. 2 przy zwykłym przebiegu, więcej, by uzupełnić starsze zgłoszenia.",
+    },
+    mailboxes: "Skrzynki",
+    listed: "Znalezione maile",
+    repliesFiled: "Dopisane odpowiedzi",
+    answersFiled: "Dopisane odpowiedzi klientów",
+    alreadyOnTicket: "Już w zgłoszeniu",
+    ticketRefs: "Zgłoszenia",
+    failedMailboxes: "Niedostępne skrzynki",
+    success: {
+      title: "Skrzynki zsynchronizowane",
+      description: "Każda odpowiedź do klienta jest w zgłoszeniu.",
+    },
+    taskName: "Zgłoszenia: odpowiedzi ze skrzynek",
+    taskDescription:
+      "Co 5 minut: dopisuje do zgłoszeń odpowiedzi wysłane ze skrzynek supportu i odpowiedzi klientów na nie.",
+    errors: {
+      notConfigured: "Ta instancja nie ma skonfigurowanej skrzynki supportu.",
+      mailbox:
+        "Nie udało się odczytać skrzynek supportu. Sprawdź dziennik błędów.",
+    },
+  },
   mailIntake: {
     title: "Dopisz odpowiedzi mailowe do zgłoszeń",
     titleShort: "Maile do zgłoszeń",
@@ -356,6 +391,8 @@ export const translations: typeof enTranslations = {
     triage: "Kwalifikacja",
     mailDelivered: "Wysłano mailem do klienta",
     mailFailed: "Mail do klienta nie doszedł",
+    sentByMail: "Wysłane mailem z {{mailbox}}",
+    receivedByMail: "Odebrane mailem w {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Odpowiedz klientowi…",

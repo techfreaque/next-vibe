@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Meno",
     body: "Správa",
     emailDelivered: "E-mail doručený",
+    sourceMailbox: "Schránka",
     requesterName: "Zákazník",
     requesterEmail: "E-mail",
     isGuest: "Hosť",
@@ -179,6 +180,39 @@ export const translations: typeof enTranslations = {
       "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
   },
 
+  mailSync: {
+    title: "Priradiť odpovede zo schránok k tiketom",
+    titleShort: "Synchronizácia mailov tiketov",
+    description:
+      "Číta priečinok Odoslané a doručenú poštu schránok podpory a uloží do tiketu každý mail medzi podporou a zákazníkom: odpovede napísané v poštovom programe a reakcie zákazníka na ne. Najprv priraďuje podľa označenia [#T-42] alebo vlákna mailu, inak podľa adresy zákazníka, kým je tiket otvorený. Nový tiket potom čaká na zákazníka. Iba čítanie, beží každých 5 minút. Viac dní doplní staršie tikety.",
+    dryRun: {
+      label: "Skúšobný beh",
+      description: "Iba ukáže, čo by sa uložilo. Nič nemení.",
+    },
+    days: {
+      label: "Dní dozadu",
+      description:
+        "Koľko dní dozadu sa čítajú oba priečinky. 2 pri bežnom behu, viac na doplnenie starších tiketov.",
+    },
+    mailboxes: "Schránky",
+    listed: "Nájdené maily",
+    repliesFiled: "Uložené odpovede",
+    answersFiled: "Uložené reakcie zákazníkov",
+    alreadyOnTicket: "Už v tikete",
+    ticketRefs: "Tikety",
+    failedMailboxes: "Nedostupné schránky",
+    success: {
+      title: "Schránky zosynchronizované",
+      description: "Každá odpoveď zákazníkovi je v tikete.",
+    },
+    taskName: "Tikety podpory: odpovede zo schránok",
+    taskDescription:
+      "Každých 5 minút: uloží do tiketov odpovede odoslané zo schránok podpory a reakcie zákazníkov na ne.",
+    errors: {
+      notConfigured: "Na tejto inštancii nie je nastavená schránka podpory.",
+      mailbox: "Schránky podpory sa nepodarilo prečítať. Pozrite denník chýb.",
+    },
+  },
   mailIntake: {
     title: "Priradiť odpovede z mailov k tiketom",
     titleShort: "Maily k tiketom",
@@ -354,6 +388,8 @@ export const translations: typeof enTranslations = {
     triage: "Triedenie",
     mailDelivered: "Odoslané zákazníkovi e-mailom",
     mailFailed: "E-mail zákazníkovi sa neodoslal",
+    sentByMail: "Odoslané mailom z {{mailbox}}",
+    receivedByMail: "Prijaté mailom v {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Odpoveď zákazníkovi…",

@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Name",
     body: "Nachricht",
     emailDelivered: "E-Mail zugestellt",
+    sourceMailbox: "Postfach",
     requesterName: "Kunde",
     requesterEmail: "E-Mail",
     isGuest: "Gast",
@@ -181,6 +182,41 @@ export const translations: typeof enTranslations = {
       "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
   },
 
+  mailSync: {
+    title: "Antworten aus dem Postfach in Tickets ablegen",
+    titleShort: "Ticket-Mailabgleich",
+    description:
+      "Liest Gesendet-Ordner und Posteingang der Support-Postfächer und legt jede Mail zwischen Support und dem Kunden eines Tickets in diesem Ticket ab: Antworten aus dem Mailprogramm und die Rückmeldungen des Kunden darauf. Zuordnung zuerst über die Kennung [#T-42] oder den Mailverlauf, sonst über die Adresse des Kunden, solange das Ticket offen ist. Ein neues Ticket wartet danach auf den Kunden. Nur lesend, läuft alle 5 Minuten. Für ältere Tickets mehr Tage einstellen.",
+    dryRun: {
+      label: "Testlauf",
+      description: "Nur melden, was abgelegt würde. Nichts ändern.",
+    },
+    days: {
+      label: "Tage zurück",
+      description:
+        "So viele Tage zurück werden beide Ordner gelesen. 2 im regulären Lauf, mehr zum Nachtragen älterer Tickets.",
+    },
+    mailboxes: "Postfächer",
+    listed: "Gefundene Mails",
+    repliesFiled: "Abgelegte Antworten",
+    answersFiled: "Abgelegte Kundenantworten",
+    alreadyOnTicket: "Schon im Ticket",
+    ticketRefs: "Tickets",
+    failedMailboxes: "Nicht erreichbare Postfächer",
+    success: {
+      title: "Postfächer abgeglichen",
+      description: "Jede Antwort an den Kunden steht im Ticket.",
+    },
+    taskName: "Support-Tickets: Antworten aus dem Postfach abgleichen",
+    taskDescription:
+      "Alle 5 Minuten: Antworten aus den Support-Postfächern und die Rückmeldungen der Kunden darauf in ihre Tickets übernehmen.",
+    errors: {
+      notConfigured:
+        "Auf dieser Instanz ist kein Support-Postfach eingerichtet.",
+      mailbox:
+        "Die Support-Postfächer ließen sich nicht lesen. Fehlerprotokoll prüfen.",
+    },
+  },
   mailIntake: {
     title: "Mail-Antworten von Kunden den Tickets zuordnen",
     titleShort: "Ticket-Mail-Eingang",
@@ -360,6 +396,8 @@ export const translations: typeof enTranslations = {
     triage: "Einordnung",
     mailDelivered: "An den Kunden gemailt",
     mailFailed: "Mail an den Kunden fehlgeschlagen",
+    sentByMail: "Per Mail gesendet von {{mailbox}}",
+    receivedByMail: "Per Mail eingegangen bei {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Dem Kunden antworten…",

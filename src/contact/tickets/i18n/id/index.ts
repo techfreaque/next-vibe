@@ -87,6 +87,7 @@ export const translations: typeof enTranslations = {
     authorName: "Nama",
     body: "Pesan",
     emailDelivered: "Email terkirim",
+    sourceMailbox: "Kotak surat",
     requesterName: "Pelanggan",
     requesterEmail: "Email",
     isGuest: "Tamu",
@@ -182,6 +183,40 @@ export const translations: typeof enTranslations = {
       "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
   },
 
+  mailSync: {
+    title: "Masukkan balasan dari kotak surat ke tiket",
+    titleShort: "Sinkron email tiket",
+    description:
+      "Membaca folder Terkirim dan kotak masuk kotak surat dukungan, lalu memasukkan ke tiket setiap email antara tim dukungan dan pelanggannya: balasan yang ditulis di aplikasi email dan tanggapan pelanggan atas balasan itu. Pencocokan lebih dulu lewat kode [#T-42] atau utas email, jika tidak ada lewat alamat pelanggan selama tiket masih terbuka. Tiket baru lalu menunggu pelanggan. Hanya membaca, berjalan setiap 5 menit. Naikkan jumlah hari untuk mengisi tiket lama.",
+    dryRun: {
+      label: "Uji coba",
+      description:
+        "Hanya laporkan apa yang akan dimasukkan, tanpa mengubah apa pun.",
+    },
+    days: {
+      label: "Hari ke belakang",
+      description:
+        "Berapa hari ke belakang kedua folder dibaca. 2 untuk putaran biasa, lebih banyak untuk mengisi tiket lama.",
+    },
+    mailboxes: "Kotak surat",
+    listed: "Email ditemukan",
+    repliesFiled: "Balasan dimasukkan",
+    answersFiled: "Tanggapan pelanggan dimasukkan",
+    alreadyOnTicket: "Sudah ada di tiket",
+    ticketRefs: "Tiket",
+    failedMailboxes: "Kotak surat tak terjangkau",
+    success: {
+      title: "Kotak surat tersinkron",
+      description: "Setiap balasan ke pelanggan ada di tiketnya.",
+    },
+    taskName: "Tiket dukungan: sinkron balasan kotak surat",
+    taskDescription:
+      "Setiap 5 menit: memasukkan ke tiket balasan yang dikirim dari kotak surat dukungan dan tanggapan pelanggan atasnya.",
+    errors: {
+      notConfigured: "Instance ini belum punya kotak masuk dukungan.",
+      mailbox: "Kotak surat dukungan tidak bisa dibaca. Periksa log error.",
+    },
+  },
   mailIntake: {
     title: "Masukkan balasan email pelanggan ke tiket",
     titleShort: "Email tiket",
@@ -358,6 +393,8 @@ export const translations: typeof enTranslations = {
     triage: "Triase",
     mailDelivered: "Terkirim ke email pelanggan",
     mailFailed: "Email ke pelanggan gagal terkirim",
+    sentByMail: "Dikirim lewat email dari {{mailbox}}",
+    receivedByMail: "Diterima lewat email di {{mailbox}}",
     composer: {
       reply: {
         placeholder: "Balas pelanggan…",

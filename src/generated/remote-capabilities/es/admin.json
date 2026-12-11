@@ -111771,6 +111771,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "sourceMailbox": {
+                "type": "text",
+                "label": "Buzón",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "createdAt": {
                 "type": "text",
                 "fieldType": "datetime",
@@ -115377,6 +115397,294 @@
     "category": "devTools",
     "tags": ["Cola de soporte"],
     "aliases": ["support-tickets-mail-intake"],
+    "credits": 0
+  },
+  {
+    "toolName": "support-tickets-mail-sync",
+    "title": "Guardar en los tickets las respuestas del buzón",
+    "titleShort": "Sincronizar correo de tickets",
+    "description": "Lee la carpeta de enviados y la bandeja de entrada de los buzones de soporte y guarda en el ticket cada correo entre soporte y su cliente: respuestas escritas desde un programa de correo y lo que el cliente contesta. Primero busca la referencia [#T-42] o el hilo del correo; si no, la dirección del cliente mientras el ticket sigue abierto. Un ticket nuevo pasa a esperar al cliente. Solo lectura, cada 5 minutos. Sube los días para recuperar tickets antiguos.",
+    "fields": {
+      "type": "container",
+      "title": "Guardar en los tickets las respuestas del buzón",
+      "description": "Lee la carpeta de enviados y la bandeja de entrada de los buzones de soporte y guarda en el ticket cada correo entre soporte y su cliente: respuestas escritas desde un programa de correo y lo que el cliente contesta. Primero busca la referencia [#T-42] o el hilo del correo; si no, la dirección del cliente mientras el ticket sigue abierto. Un ticket nuevo pasa a esperar al cliente. Solo lectura, cada 5 minutos. Sube los días para recuperar tickets antiguos.",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "dryRun": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Simulación",
+          "description": "Solo informa de lo que se guardaría. No cambia nada.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "days": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Días hacia atrás",
+          "description": "Cuántos días hacia atrás se leen ambas carpetas. 2 en la ejecución normal, más para recuperar tickets antiguos.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailboxes": {
+          "type": "text",
+          "label": "Buzones",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "listed": {
+          "type": "text",
+          "label": "Correos encontrados",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "repliesFiled": {
+          "type": "text",
+          "label": "Respuestas guardadas",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "answersFiled": {
+          "type": "text",
+          "label": "Respuestas de clientes guardadas",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyOnTicket": {
+          "type": "text",
+          "label": "Ya estaban en el ticket",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRefs": {
+          "type": "text",
+          "label": "Tickets",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "failedMailboxes": {
+          "type": "text",
+          "label": "Buzones no disponibles",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Cola de soporte"],
+    "aliases": ["support-tickets-mail-sync"],
     "credits": 0
   },
   {
@@ -948408,6 +948716,78 @@
           "label": "Credits a not-yet-unlocked card account may spend through /v1 per UTC day. The chat app is never limited by this.",
           "description": "Credits a not-yet-unlocked card account may spend through /v1 per UTC day. The chat app is never limited by this.",
           "placeholder": "800",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_ADDRESS": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Human support mailbox (IMAP login). Its Sent folder and INBOX are read so replies sent from a mail client show on the ticket.",
+          "description": "Human support mailbox (IMAP login). Its Sent folder and INBOX are read so replies sent from a mail client show on the ticket.",
+          "placeholder": "support@example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_HOST": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "IMAP host of the support mailbox (993, SSL). Defaults to THEA_MAIL_HOST.",
+          "description": "IMAP host of the support mailbox (993, SSL). Defaults to THEA_MAIL_HOST.",
+          "placeholder": "mail.example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUPPORT_MAIL_PASSWORD": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Support mailbox password. Only used to read, never to send.",
+          "description": "Support mailbox password. Only used to read, never to send.",
+          "placeholder": "your-mailbox-password",
           "columns": 12,
           "schema": {
             "def": {
