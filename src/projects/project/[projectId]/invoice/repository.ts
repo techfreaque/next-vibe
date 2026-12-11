@@ -269,9 +269,16 @@ export class ProjectInvoiceRepository {
 
       const entryIds = entries.map((entry) => entry.id);
       const marked = await db.transaction(async (tx) => {
-        // Lock the hours; a parallel run may have billed some of them.
+        // Lock the hours; a parallel run may have billed some of them, and
+        // an edit since they were read (hours, rate, billable) would no
+        // longer match the draft's lines: then the draft is voided.
         const open = await tx
-          .select({ id: timesheetEntries.id })
+          .select({
+            id: timesheetEntries.id,
+            hours: timesheetEntries.hours,
+            hourlyRate: timesheetEntries.hourlyRate,
+            billable: timesheetEntries.billable,
+          })
           .from(timesheetEntries)
           .where(
             and(
@@ -280,7 +287,17 @@ export class ProjectInvoiceRepository {
             ),
           )
           .for("update");
-        if (open.length !== entryIds.length) {
+        const unchanged = open.every((row) => {
+          const read = entries.find((entry) => entry.id === row.id);
+          return (
+            read !== undefined &&
+            row.billable &&
+            Number(row.hours) === Number(read.hours) &&
+            (row.hourlyRate === null ? null : Number(row.hourlyRate)) ===
+              (read.hourlyRate === null ? null : Number(read.hourlyRate))
+          );
+        });
+        if (open.length !== entryIds.length || !unchanged) {
           return false;
         }
         const invoicedAt = new Date();
