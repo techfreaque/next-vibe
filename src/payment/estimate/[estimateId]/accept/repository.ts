@@ -171,6 +171,7 @@ export class EstimateAcceptRepository {
             .returning({
               id: paymentEstimates.id,
               partnerId: paymentEstimates.partnerId,
+              pricelistId: paymentEstimates.pricelistId,
               currency: paymentEstimates.currency,
               notes: paymentEstimates.notes,
             });
@@ -227,6 +228,8 @@ export class EstimateAcceptRepository {
                 paymentTermsDays: null,
                 notes: updated.notes,
                 estimateId: updated.id,
+                // The quote's prices were made with its pricelist.
+                pricelistId: updated.pricelistId,
                 createdByUserId: userId,
                 confirmed: true,
                 lines: lines.map((line) => ({

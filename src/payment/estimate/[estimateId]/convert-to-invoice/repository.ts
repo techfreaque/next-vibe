@@ -20,6 +20,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
+import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { salesOrders } from "@/sales/db";
@@ -168,6 +169,20 @@ export class EstimateConvertToInvoiceRepository {
         );
         const arInvoiceId = `AR-${lockedEstimate.companyId.slice(0, 8)}-${String(nextSeq).padStart(6, "0")}`;
         const currency = lockedEstimate.currency;
+        const customerTerms = lockedEstimate.partnerId
+          ? ((
+              await tx
+                .select({ termsId: contactPartners.customerPaymentTermsId })
+                .from(contactPartners)
+                .where(
+                  and(
+                    eq(contactPartners.id, lockedEstimate.partnerId),
+                    eq(contactPartners.companyId, lockedEstimate.companyId),
+                  ),
+                )
+                .limit(1)
+            )[0]?.termsId ?? null)
+          : null;
 
         // Create invoice from estimate
         const [invoice] = await tx
@@ -181,6 +196,9 @@ export class EstimateConvertToInvoiceRepository {
             status: InvoiceStatus.DRAFT,
             amount: (cents / 100).toFixed(2),
             notes: lockedEstimate.notes ?? null,
+            // The quote's customer master: legal snapshot and terms on send.
+            partnerId: lockedEstimate.partnerId,
+            paymentTermsId: customerTerms,
             metadata: {
               ...(settlement ? { lineSettlement: settlement } : {}),
               estimateId: lockedEstimate.id,
