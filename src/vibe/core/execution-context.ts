@@ -290,6 +290,9 @@ export interface ToolExecutionContext {
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.
    * Without this, re-executing execute-tool(toolName='contact-form') would
    * re-trigger the gate and return waiting_for_confirmation a second time.
+   * Also set by a CLI operator's `--yes` (explicit consent) and, on the peer,
+   * by an authenticated remote HTTP call that carries the caller's approval
+   * (REMOTE_TOOL_CONFIRMED_HEADER). Never set from AI-controlled input.
    */
   isConfirmedReExecution?: boolean;
   /**

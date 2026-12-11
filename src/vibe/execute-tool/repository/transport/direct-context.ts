@@ -10,9 +10,15 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { remoteConnections } from "../../../remote-connection/db";
-import { REMOTE_ORIGIN_INSTANCE_HEADER } from "../../constants";
+import {
+  REMOTE_ORIGIN_INSTANCE_HEADER,
+  REMOTE_TOOL_CONFIRMED_HEADER,
+} from "../../constants";
 
-/** Carry audit metadata from an authenticated HTTP call into the target handler. */
+/**
+ * Carry audit metadata (and the caller's confirmation) from an authenticated
+ * remote HTTP call into the target handler.
+ */
 export async function withDirectDispatchContext(
   context: ToolExecutionContext,
   headers: Headers | undefined,
@@ -27,7 +33,16 @@ export async function withDirectDispatchContext(
   ) {
     return context;
   }
-  const remoteContext = { ...context, remoteHttpDispatch: true };
+  // The caller cleared the target's confirmation gate on its side (approved
+  // AI call or CLI --yes). An HTTP call has no confirmation UI here, so the
+  // gate would otherwise park it as waiting_for_confirmation for good.
+  const remoteContext: ToolExecutionContext = {
+    ...context,
+    remoteHttpDispatch: true,
+    ...(headers?.get(REMOTE_TOOL_CONFIRMED_HEADER) === "1"
+      ? { isConfirmedReExecution: true }
+      : {}),
+  };
   const originHeader = headers?.get(REMOTE_ORIGIN_INSTANCE_HEADER);
   if (!originHeader) {
     return remoteContext;

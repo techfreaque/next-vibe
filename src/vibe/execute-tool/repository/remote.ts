@@ -575,6 +575,10 @@ export class RemoteDispatch {
         logger,
         t,
         toolTimeoutMs: dispatchToolDef?.timeoutMs,
+        // The caller's own gate already ran (the AI gate above, or the CLI
+        // operator's --yes): carry the approval so the peer, which has no
+        // confirmation UI for this HTTP call, does not park it again.
+        confirmed: toolExecutionContext.isConfirmedReExecution === true,
       });
       // No transport attestation here: this inline leg also serves
       // control-plane reads (mirror-back GETs, connection PATCHes) that would

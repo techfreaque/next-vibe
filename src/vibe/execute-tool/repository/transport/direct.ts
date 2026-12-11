@@ -20,7 +20,10 @@ import { parseError } from "../../../core/utils/parse-error";
 import { mintRequestId } from "../../../logger/with-log-context";
 import type { AiT } from "../../../platforms/ai/i18n";
 import { RemoteTransport } from "../../../remote-connection/transport";
-import { REMOTE_ORIGIN_INSTANCE_HEADER } from "../../constants";
+import {
+  REMOTE_ORIGIN_INSTANCE_HEADER,
+  REMOTE_TOOL_CONFIRMED_HEADER,
+} from "../../constants";
 import type { RouteExecuteResponseOutput } from "../../definition";
 import executeDefinition from "../../definition";
 import type { RouteExecuteContext } from "../types";
@@ -44,6 +47,9 @@ export async function callToolDirect(params: {
   logger: RouteExecuteContext["logger"];
   t: AiT;
   toolTimeoutMs?: number;
+  /** The caller already cleared the target's confirmation gate (see
+   *  REMOTE_TOOL_CONFIRMED_HEADER). */
+  confirmed: boolean;
 }): Promise<ResponseType<RouteExecuteResponseOutput>> {
   const {
     connectionId,
@@ -57,6 +63,7 @@ export async function callToolDirect(params: {
     locale,
     logger,
     t,
+    confirmed,
   } = params;
   const url = `${remoteUrl}/api/${locale}/${executeDefinition.POST.path.join("/")}`;
   const timeoutMs =
@@ -86,6 +93,7 @@ export async function callToolDirect(params: {
                   encodeURIComponent(originInstanceId),
               }
             : {}),
+          ...(confirmed ? { [REMOTE_TOOL_CONFIRMED_HEADER]: "1" } : {}),
           // Keepalive socket reuse corrupts multi-MB bodies between Bun's
           // fetch and the peer's HTTP layer (measured: 3/6 uploads of a 5MB
           // JSON body stall ~12s and die with "socket closed unexpectedly";

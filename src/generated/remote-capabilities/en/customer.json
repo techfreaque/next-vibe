@@ -86,6 +86,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Date placed in service",
+          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -113,6 +114,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Book depreciation start",
+          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -1113,6 +1115,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Acquisition date",
+          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "optional",
@@ -1259,6 +1262,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Retirement date",
+          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -1483,6 +1487,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Acquisition date",
+          "description": "Use YYYY-MM-DD.",
           "schema": {
             "def": {
               "type": "string",
@@ -3919,34 +3924,6 @@
                   "response": true
                 },
                 "schemaType": "primitive"
-              },
-              "revision": {
-                "type": "text",
-                "label": "Asset revision",
-                "hidden": true,
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "checks": [
-                      {
-                        "def": {
-                          "type": "number",
-                          "check": "number_format",
-                          "abort": false,
-                          "format": "safeint"
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      }
-                    ]
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
               }
             },
             "schemaType": "object"
@@ -3955,108 +3932,6 @@
           "usage": {
             "response": true
           }
-        },
-        "costTotals": {
-          "type": "text",
-          "label": "Acquisition cost",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "array",
-              "element": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "currency": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    },
-                    "amount": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "array",
-            "element": {
-              "def": {
-                "type": "object",
-                "shape": {
-                  "currency": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  },
-                  "amount": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  }
-                }
-              },
-              "type": "object"
-            }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "statusCounts": {
-          "type": "text",
-          "label": "Status",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "record",
-              "keyType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              },
-              "valueType": {
-                "def": {
-                  "type": "number",
-                  "checks": []
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "record",
-            "keyType": {
-              "def": {
-                "type": "string"
-              },
-              "type": "string"
-            },
-            "valueType": {
-              "def": {
-                "type": "number",
-                "checks": []
-              },
-              "type": "number",
-              "isFinite": true
-            }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
         },
         "selectedCompanyId": {
           "type": "text",
@@ -20712,8 +20587,7 @@
                     }
                   ]
                 },
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               }
             },
             "type": "optional"
@@ -20775,24 +20649,9 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.journalEntryStatus.DRAFT": "enums.journalEntryStatus.DRAFT",
-                    "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
-                    "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.journalEntryStatus.DRAFT": "enums.journalEntryStatus.DRAFT",
-                  "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
-                  "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
-                },
-                "options": [
-                  "enums.journalEntryStatus.DRAFT",
-                  "enums.journalEntryStatus.POSTED",
-                  "enums.journalEntryStatus.REVERSED"
-                ]
+                "type": "string"
               }
             },
             "type": "optional"
@@ -20896,75 +20755,9 @@
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
-                    "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
-                    "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
-                    "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
-                    "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
-                    "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                    "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
-                    "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
-                    "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
-                    "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
-                    "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
-                    "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
-                    "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
-                    "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
-                    "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
-                    "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
-                    "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
-                    "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
-                    "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                    "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
-                  "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
-                  "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
-                  "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
-                  "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
-                  "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                  "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
-                  "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
-                  "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
-                  "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
-                  "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
-                  "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
-                  "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
-                  "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
-                  "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
-                  "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
-                  "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
-                  "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
-                  "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                  "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                },
-                "options": [
-                  "enums.journalSourceType.MANUAL",
-                  "enums.journalSourceType.AR_INVOICE",
-                  "enums.journalSourceType.AR_PAYMENT",
-                  "enums.journalSourceType.AP_BILL",
-                  "enums.journalSourceType.AP_PAYMENT",
-                  "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                  "enums.journalSourceType.BANK_RECONCILIATION",
-                  "enums.journalSourceType.POS_ORDER",
-                  "enums.journalSourceType.TAX_PAYMENT",
-                  "enums.journalSourceType.PERIOD_CLOSE",
-                  "enums.journalSourceType.CREDIT_TRANSACTION",
-                  "enums.journalSourceType.REVENUE_RECOGNITION",
-                  "enums.journalSourceType.STOCK_MOVEMENT",
-                  "enums.journalSourceType.SALES_DELIVERY",
-                  "enums.journalSourceType.OPENING_BALANCE",
-                  "enums.journalSourceType.AP_CREDIT_NOTE",
-                  "enums.journalSourceType.AP_CREDIT_REFUND",
-                  "enums.journalSourceType.EXPENSE_REPORT",
-                  "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                  "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                ]
+                "type": "string"
               }
             },
             "type": "optional"
@@ -21136,7 +20929,6 @@
               },
               "date": {
                 "type": "text",
-                "fieldType": "date",
                 "label": "Date",
                 "schema": {
                   "def": {
@@ -21296,53 +21088,6 @@
                     "label": "enums.journalEntryStatus.REVERSED"
                   }
                 ],
-                "schema": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.journalEntryStatus.DRAFT": "enums.journalEntryStatus.DRAFT",
-                      "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
-                      "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "enums.journalEntryStatus.DRAFT": "enums.journalEntryStatus.DRAFT",
-                    "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
-                    "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
-                  },
-                  "options": [
-                    "enums.journalEntryStatus.DRAFT",
-                    "enums.journalEntryStatus.POSTED",
-                    "enums.journalEntryStatus.REVERSED"
-                  ]
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "amount": {
-                "type": "text",
-                "fieldType": "number",
-                "label": "Amount",
-                "schema": {
-                  "def": {
-                    "type": "number",
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "currency": {
-                "type": "text",
-                "label": "Currency",
-                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "string"
@@ -21505,75 +21250,9 @@
                 ],
                 "schema": {
                   "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
-                      "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
-                      "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
-                      "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
-                      "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
-                      "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                      "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
-                      "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
-                      "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
-                      "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
-                      "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
-                      "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
-                      "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
-                      "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
-                      "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
-                      "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
-                      "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
-                      "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
-                      "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                      "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                    }
+                    "type": "string"
                   },
-                  "type": "enum",
-                  "enum": {
-                    "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
-                    "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
-                    "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
-                    "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
-                    "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
-                    "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                    "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
-                    "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
-                    "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
-                    "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
-                    "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
-                    "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION",
-                    "enums.journalSourceType.STOCK_MOVEMENT": "enums.journalSourceType.STOCK_MOVEMENT",
-                    "enums.journalSourceType.SALES_DELIVERY": "enums.journalSourceType.SALES_DELIVERY",
-                    "enums.journalSourceType.OPENING_BALANCE": "enums.journalSourceType.OPENING_BALANCE",
-                    "enums.journalSourceType.AP_CREDIT_NOTE": "enums.journalSourceType.AP_CREDIT_NOTE",
-                    "enums.journalSourceType.AP_CREDIT_REFUND": "enums.journalSourceType.AP_CREDIT_REFUND",
-                    "enums.journalSourceType.EXPENSE_REPORT": "enums.journalSourceType.EXPENSE_REPORT",
-                    "enums.journalSourceType.EXPENSE_REIMBURSEMENT": "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                    "enums.journalSourceType.POS_CASH_DIFFERENCE": "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                  },
-                  "options": [
-                    "enums.journalSourceType.MANUAL",
-                    "enums.journalSourceType.AR_INVOICE",
-                    "enums.journalSourceType.AR_PAYMENT",
-                    "enums.journalSourceType.AP_BILL",
-                    "enums.journalSourceType.AP_PAYMENT",
-                    "enums.journalSourceType.SUPPLIER_EVIDENCE",
-                    "enums.journalSourceType.BANK_RECONCILIATION",
-                    "enums.journalSourceType.POS_ORDER",
-                    "enums.journalSourceType.TAX_PAYMENT",
-                    "enums.journalSourceType.PERIOD_CLOSE",
-                    "enums.journalSourceType.CREDIT_TRANSACTION",
-                    "enums.journalSourceType.REVENUE_RECOGNITION",
-                    "enums.journalSourceType.STOCK_MOVEMENT",
-                    "enums.journalSourceType.SALES_DELIVERY",
-                    "enums.journalSourceType.OPENING_BALANCE",
-                    "enums.journalSourceType.AP_CREDIT_NOTE",
-                    "enums.journalSourceType.AP_CREDIT_REFUND",
-                    "enums.journalSourceType.EXPENSE_REPORT",
-                    "enums.journalSourceType.EXPENSE_REIMBURSEMENT",
-                    "enums.journalSourceType.POS_CASH_DIFFERENCE"
-                  ]
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -21758,45 +21437,6 @@
           "usage": {
             "response": true
           }
-        },
-        "selectedCompanyId": {
-          "type": "text",
-          "label": "Company",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "string",
-                            "format": "uuid",
-                            "check": "string_format",
-                            "abort": false,
-                            "pattern": {}
-                          },
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
         },
         "totalCount": {
           "type": "text",
@@ -63664,7 +63304,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Supplier",
+              "label": "Vendor",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -64046,7 +63686,7 @@
         },
         "parentName": {
           "type": "text",
-          "label": "Part of",
+          "label": "Company",
           "schema": {
             "def": {
               "type": "nullable",
@@ -64380,7 +64020,7 @@
         },
         "isVendor": {
           "type": "text",
-          "label": "Supplier",
+          "label": "Vendor",
           "schema": {
             "def": {
               "type": "boolean"
@@ -64436,7 +64076,7 @@
         },
         "vendorPaymentTermsDays": {
           "type": "text",
-          "label": "Supplier payment terms (days)",
+          "label": "Vendor payment terms (days)",
           "schema": {
             "def": {
               "type": "nullable",
@@ -64548,7 +64188,7 @@
         },
         "vendorPaymentTermsId": {
           "type": "text",
-          "label": "Supplier payment terms",
+          "label": "Vendor payment terms",
           "hidden": true,
           "schema": {
             "def": {
@@ -64573,7 +64213,7 @@
         },
         "vendorPaymentTermsName": {
           "type": "text",
-          "label": "Supplier payment terms",
+          "label": "Vendor payment terms",
           "schema": {
             "def": {
               "type": "nullable",
@@ -64985,7 +64625,7 @@
         },
         "billCount": {
           "type": "text",
-          "label": "Supplier bills",
+          "label": "Vendor bills",
           "schema": {
             "def": {
               "type": "number",
@@ -65001,7 +64641,7 @@
         },
         "vendorId": {
           "type": "text",
-          "label": "Supplier record",
+          "label": "Vendor record",
           "schema": {
             "def": {
               "type": "nullable",
@@ -65937,7 +65577,7 @@
         "isVendor": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Supplier",
+          "label": "Vendor",
           "description": "You buy from this contact.",
           "columns": 6,
           "schema": {
@@ -66030,8 +65670,8 @@
         "vendorPaymentTermsDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Supplier payment terms (days)",
-          "description": "Days you have to pay this supplier's bills.",
+          "label": "Vendor payment terms (days)",
+          "description": "Days you have to pay this vendor's bills.",
           "placeholder": "30",
           "columns": 4,
           "schema": {
@@ -66145,8 +65785,8 @@
         "vendorPaymentTermsId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Supplier payment terms",
-          "description": "Sets the due date of new bills from this supplier. Overrides the days above.",
+          "label": "Vendor payment terms",
+          "description": "Sets the due date of new bills from this vendor. Overrides the days above.",
           "placeholder": "Use the days",
           "columns": 4,
           "schema": {
@@ -66468,7 +66108,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Supplier",
+              "label": "Vendor",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -66643,7 +66283,7 @@
     "toolName": "contacts-partner-create",
     "title": "New contact",
     "titleShort": "New contact",
-    "description": "Add a customer, supplier, person or address to your company's address book.",
+    "description": "Add a customer, vendor, person or address to your company's address book.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67230,7 +66870,7 @@
         "isVendor": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Supplier",
+          "label": "Vendor",
           "description": "You buy from this contact.",
           "columns": 6,
           "schema": {
@@ -67323,8 +66963,8 @@
         "vendorPaymentTermsDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Supplier payment terms (days)",
-          "description": "Days you have to pay this supplier's bills.",
+          "label": "Vendor payment terms (days)",
+          "description": "Days you have to pay this vendor's bills.",
           "placeholder": "30",
           "columns": 4,
           "schema": {
@@ -67438,8 +67078,8 @@
         "vendorPaymentTermsId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Supplier payment terms",
-          "description": "Sets the due date of new bills from this supplier. Overrides the days above.",
+          "label": "Vendor payment terms",
+          "description": "Sets the due date of new bills from this vendor. Overrides the days above.",
           "placeholder": "Use the days",
           "columns": 4,
           "schema": {
@@ -67761,7 +67401,7 @@
             },
             "isVendor": {
               "type": "text",
-              "label": "Supplier",
+              "label": "Vendor",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -67936,7 +67576,7 @@
     "toolName": "contacts-partners",
     "title": "Contacts",
     "titleShort": "Contacts",
-    "description": "Customers and suppliers of your company in one address book. Search by name, reference, email or VAT ID.",
+    "description": "Customers and vendors of your company in one address book. Search by name, reference, email or VAT ID.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67997,8 +67637,8 @@
         "role": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Customers or suppliers",
-          "description": "Show customers, suppliers or both.",
+          "label": "Customers or vendors",
+          "description": "Show customers, vendors or both.",
           "columns": 4,
           "options": [
             {
@@ -68544,7 +68184,7 @@
               },
               "parentName": {
                 "type": "text",
-                "label": "Part of",
+                "label": "Company",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -68784,7 +68424,7 @@
               },
               "isVendor": {
                 "type": "text",
-                "label": "Supplier",
+                "label": "Vendor",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -69011,7 +68651,7 @@
   {
     "toolName": "credits-balance",
     "title": "Get Credit Balance",
-    "titleShort": "Credit balance",
+    "titleShort": "Balance",
     "description": "Retrieve current user's credit balance with breakdown",
     "fields": {
       "usage": {
@@ -69320,7 +68960,7 @@
   {
     "toolName": "credits-history",
     "title": "Get Credit History",
-    "titleShort": "Credit history",
+    "titleShort": "Credit History",
     "description": "Retrieve paginated credit transaction history",
     "fields": {
       "usage": {
@@ -78460,7 +78100,7 @@
   {
     "toolName": "crm-pipeline-report",
     "title": "Pipeline analysis",
-    "titleShort": "Pipeline report",
+    "titleShort": "Analysis",
     "description": "Open pipeline by stage, won and lost deals in a period, win rate and days to win, per salesperson.",
     "fields": {
       "usage": {
@@ -79995,7 +79635,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Collapsed column",
+              "label": "Folded",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -80161,8 +79801,8 @@
         "isFolded": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Collapsed column",
-          "description": "Show this stage as a narrow, collapsed column on the board.",
+          "label": "Folded",
+          "description": "Show the column folded in the kanban.",
           "columns": 6,
           "schema": {
             "def": {
@@ -80312,7 +79952,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Collapsed column",
+              "label": "Folded",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -80473,8 +80113,8 @@
         "isFolded": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Collapsed column",
-          "description": "Show this stage as a narrow, collapsed column on the board.",
+          "label": "Folded",
+          "description": "Show the column folded in the kanban.",
           "columns": 6,
           "schema": {
             "def": {
@@ -80624,7 +80264,7 @@
             },
             "isFolded": {
               "type": "text",
-              "label": "Collapsed column",
+              "label": "Folded",
               "schema": {
                 "def": {
                   "type": "boolean"
@@ -80860,7 +80500,7 @@
               },
               "isFolded": {
                 "type": "text",
-                "label": "Collapsed column",
+                "label": "Folded",
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -105844,8 +105484,8 @@
   },
   {
     "toolName": "supplier-document-review-intake",
-    "title": "Add a supplier document",
-    "titleShort": "Add document",
+    "title": "Intake Supplier Document",
+    "titleShort": "Intake Document",
     "description": "Ingest an inbound UBL 2.1 XML e-invoice or an uncertain extracted supplier document into the accountant review inbox.",
     "fields": {
       "usage": {
@@ -105876,7 +105516,7 @@
         "sourceChannel": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Received via",
+          "label": "Source channel",
           "options": [
             {
               "value": "UBL_XML",
@@ -106780,7 +106420,7 @@
         },
         "item": {
           "type": "text",
-          "label": "Add a supplier document",
+          "label": "Intake Supplier Document",
           "schema": {
             "def": {
               "type": "object",
@@ -107628,7 +107268,7 @@
         },
         "reused": {
           "type": "text",
-          "label": "Add a supplier document",
+          "label": "Intake Supplier Document",
           "schema": {
             "def": {
               "type": "boolean"
@@ -107654,9 +107294,9 @@
   },
   {
     "toolName": "supplier-document-review-inbox",
-    "title": "Supplier documents to check",
-    "titleShort": "To check",
-    "description": "Bills and receipts from suppliers that need a quick look before they become a bill.",
+    "title": "Supplier Document Review Inbox",
+    "titleShort": "Review Inbox",
+    "description": "Review uncertain supplier documents, verify per-field confidence and duplicate warnings, and convert approved items into draft AP bills.",
     "fields": {
       "usage": {
         "request": "data",
@@ -107687,7 +107327,6 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Status",
-          "placeholder": "Any status",
           "options": [
             {
               "value": "PENDING_REVIEW",
@@ -107744,8 +107383,7 @@
         "sourceChannel": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Received via",
-          "placeholder": "Any source",
+          "label": "Source channel",
           "options": [
             {
               "value": "UBL_XML",
@@ -107810,7 +107448,6 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search",
-          "placeholder": "Supplier, number or file",
           "schema": {
             "def": {
               "type": "optional",
@@ -107868,7 +107505,7 @@
         },
         "items": {
           "type": "text",
-          "label": "Supplier documents to check",
+          "label": "Supplier Document Review Inbox",
           "schema": {
             "def": {
               "type": "array",
@@ -109562,7 +109199,7 @@
         },
         "counts": {
           "type": "text",
-          "label": "Supplier documents to check",
+          "label": "Supplier Document Review Inbox",
           "schema": {
             "def": {
               "type": "object",
@@ -109678,7 +109315,7 @@
         },
         "canManage": {
           "type": "text",
-          "label": "Supplier documents to check",
+          "label": "Supplier Document Review Inbox",
           "schema": {
             "def": {
               "type": "boolean"
@@ -129910,81 +129547,6 @@
           },
           "schemaType": "primitive"
         },
-        "search": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Search",
-          "description": "Product, SKU or warehouse",
-          "placeholder": "Search products or warehouses",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "status": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Stock status",
-          "description": "Show only stock in this state",
-          "options": [
-            {
-              "value": "enums.stockStatus.inStock",
-              "label": "enums.stockStatus.inStock"
-            },
-            {
-              "value": "enums.stockStatus.low",
-              "label": "enums.stockStatus.low"
-            },
-            {
-              "value": "enums.stockStatus.out",
-              "label": "enums.stockStatus.out"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.stockStatus.inStock": "enums.stockStatus.inStock",
-                    "enums.stockStatus.low": "enums.stockStatus.low",
-                    "enums.stockStatus.out": "enums.stockStatus.out"
-                  }
-                },
-                "type": "enum",
-                "enum": {
-                  "enums.stockStatus.inStock": "enums.stockStatus.inStock",
-                  "enums.stockStatus.low": "enums.stockStatus.low",
-                  "enums.stockStatus.out": "enums.stockStatus.out"
-                },
-                "options": [
-                  "enums.stockStatus.inStock",
-                  "enums.stockStatus.low",
-                  "enums.stockStatus.out"
-                ]
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "warehouseId": {
           "type": "form_field",
           "fieldType": "entity_picker",
@@ -130039,133 +129601,6 @@
           },
           "schemaType": "primitive"
         },
-        "selectedCompanyId": {
-          "type": "text",
-          "label": "Company",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
-                },
-                "type": "string"
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "valueTotals": {
-          "type": "text",
-          "label": "Stock value",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "array",
-              "element": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "currency": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    },
-                    "amount": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "array",
-            "element": {
-              "def": {
-                "type": "object",
-                "shape": {
-                  "currency": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  },
-                  "amount": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  }
-                }
-              },
-              "type": "object"
-            }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "statusCounts": {
-          "type": "text",
-          "label": "Stock status",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "record",
-              "keyType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              },
-              "valueType": {
-                "def": {
-                  "type": "number",
-                  "checks": []
-                },
-                "type": "number",
-                "isFinite": true
-              }
-            },
-            "type": "record",
-            "keyType": {
-              "def": {
-                "type": "string"
-              },
-              "type": "string"
-            },
-            "valueType": {
-              "def": {
-                "type": "number",
-                "checks": []
-              },
-              "type": "number",
-              "isFinite": true
-            }
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "stockLevels": {
           "type": "container",
           "child": {
@@ -130216,7 +129651,6 @@
               "productId": {
                 "type": "text",
                 "label": "Product ID",
-                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "string",
@@ -130235,26 +129669,6 @@
               "productName": {
                 "type": "text",
                 "label": "Product",
-                "schema": {
-                  "def": {
-                    "type": "nullable",
-                    "innerType": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    }
-                  },
-                  "type": "nullable"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "sku": {
-                "type": "text",
-                "label": "SKU",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -130384,13 +129798,19 @@
                 "hidden": true,
                 "schema": {
                   "def": {
-                    "type": "string",
-                    "format": "uuid",
-                    "check": "string_format",
-                    "abort": false,
-                    "pattern": {}
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    }
                   },
-                  "type": "string"
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true
@@ -130476,55 +129896,11 @@
               "isLowStock": {
                 "type": "text",
                 "label": "Low stock",
-                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "boolean"
                   },
                   "type": "boolean"
-                },
-                "usage": {
-                  "response": true
-                },
-                "schemaType": "primitive"
-              },
-              "stockStatus": {
-                "type": "badge",
-                "text": "stockList.get.widget.stockStatus",
-                "options": [
-                  {
-                    "value": "enums.stockStatus.inStock",
-                    "label": "enums.stockStatus.inStock"
-                  },
-                  {
-                    "value": "enums.stockStatus.low",
-                    "label": "enums.stockStatus.low"
-                  },
-                  {
-                    "value": "enums.stockStatus.out",
-                    "label": "enums.stockStatus.out"
-                  }
-                ],
-                "schema": {
-                  "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.stockStatus.inStock": "enums.stockStatus.inStock",
-                      "enums.stockStatus.low": "enums.stockStatus.low",
-                      "enums.stockStatus.out": "enums.stockStatus.out"
-                    }
-                  },
-                  "type": "enum",
-                  "enum": {
-                    "enums.stockStatus.inStock": "enums.stockStatus.inStock",
-                    "enums.stockStatus.low": "enums.stockStatus.low",
-                    "enums.stockStatus.out": "enums.stockStatus.out"
-                  },
-                  "options": [
-                    "enums.stockStatus.inStock",
-                    "enums.stockStatus.low",
-                    "enums.stockStatus.out"
-                  ]
                 },
                 "usage": {
                   "response": true
@@ -132803,49 +132179,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "transferCancel.post.response.status",
-              "options": [
-                {
-                  "value": "enums.transferStatus.draft",
-                  "label": "enums.transferStatus.draft"
-                },
-                {
-                  "value": "enums.transferStatus.inTransit",
-                  "label": "enums.transferStatus.inTransit"
-                },
-                {
-                  "value": "enums.transferStatus.received",
-                  "label": "enums.transferStatus.received"
-                },
-                {
-                  "value": "enums.transferStatus.cancelled",
-                  "label": "enums.transferStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -132924,49 +132264,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "transferDispatch.post.response.status",
-              "options": [
-                {
-                  "value": "enums.transferStatus.draft",
-                  "label": "enums.transferStatus.draft"
-                },
-                {
-                  "value": "enums.transferStatus.inTransit",
-                  "label": "enums.transferStatus.inTransit"
-                },
-                {
-                  "value": "enums.transferStatus.received",
-                  "label": "enums.transferStatus.received"
-                },
-                {
-                  "value": "enums.transferStatus.cancelled",
-                  "label": "enums.transferStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -133144,49 +132448,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "transferGet.get.response.status",
-              "options": [
-                {
-                  "value": "enums.transferStatus.draft",
-                  "label": "enums.transferStatus.draft"
-                },
-                {
-                  "value": "enums.transferStatus.inTransit",
-                  "label": "enums.transferStatus.inTransit"
-                },
-                {
-                  "value": "enums.transferStatus.received",
-                  "label": "enums.transferStatus.received"
-                },
-                {
-                  "value": "enums.transferStatus.cancelled",
-                  "label": "enums.transferStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -133444,49 +132712,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "transferReceive.post.response.status",
-              "options": [
-                {
-                  "value": "enums.transferStatus.draft",
-                  "label": "enums.transferStatus.draft"
-                },
-                {
-                  "value": "enums.transferStatus.inTransit",
-                  "label": "enums.transferStatus.inTransit"
-                },
-                {
-                  "value": "enums.transferStatus.received",
-                  "label": "enums.transferStatus.received"
-                },
-                {
-                  "value": "enums.transferStatus.cancelled",
-                  "label": "enums.transferStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -133738,49 +132970,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "transferCreate.post.response.status",
-              "options": [
-                {
-                  "value": "enums.transferStatus.draft",
-                  "label": "enums.transferStatus.draft"
-                },
-                {
-                  "value": "enums.transferStatus.inTransit",
-                  "label": "enums.transferStatus.inTransit"
-                },
-                {
-                  "value": "enums.transferStatus.received",
-                  "label": "enums.transferStatus.received"
-                },
-                {
-                  "value": "enums.transferStatus.cancelled",
-                  "label": "enums.transferStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -133967,167 +133163,6 @@
           },
           "schemaType": "primitive"
         },
-        "search": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Search",
-          "description": "Reference or warehouse name",
-          "placeholder": "Search by reference or warehouse",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "status": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Status",
-          "options": [
-            {
-              "value": "enums.transferStatus.draft",
-              "label": "enums.transferStatus.draft"
-            },
-            {
-              "value": "enums.transferStatus.inTransit",
-              "label": "enums.transferStatus.inTransit"
-            },
-            {
-              "value": "enums.transferStatus.received",
-              "label": "enums.transferStatus.received"
-            },
-            {
-              "value": "enums.transferStatus.cancelled",
-              "label": "enums.transferStatus.cancelled"
-            }
-          ],
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  }
-                },
-                "type": "enum",
-                "enum": {
-                  "enums.transferStatus.draft": "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received": "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                },
-                "options": [
-                  "enums.transferStatus.draft",
-                  "enums.transferStatus.inTransit",
-                  "enums.transferStatus.received",
-                  "enums.transferStatus.cancelled"
-                ]
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "selectedCompanyId": {
-          "type": "text",
-          "label": "Company",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "statusCounts": {
-          "type": "text",
-          "label": "Status",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "record",
-                  "keyType": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "valueType": {
-                    "def": {
-                      "type": "number",
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "record",
-                "keyType": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "valueType": {
-                  "def": {
-                    "type": "number",
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "transfers": {
           "type": "container",
           "child": {
@@ -134223,49 +133258,13 @@
                 "schemaType": "primitive"
               },
               "status": {
-                "type": "badge",
-                "text": "transferList.get.response.status",
-                "options": [
-                  {
-                    "value": "enums.transferStatus.draft",
-                    "label": "enums.transferStatus.draft"
-                  },
-                  {
-                    "value": "enums.transferStatus.inTransit",
-                    "label": "enums.transferStatus.inTransit"
-                  },
-                  {
-                    "value": "enums.transferStatus.received",
-                    "label": "enums.transferStatus.received"
-                  },
-                  {
-                    "value": "enums.transferStatus.cancelled",
-                    "label": "enums.transferStatus.cancelled"
-                  }
-                ],
+                "type": "text",
+                "label": "Status",
                 "schema": {
                   "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.transferStatus.draft": "enums.transferStatus.draft",
-                      "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                      "enums.transferStatus.received": "enums.transferStatus.received",
-                      "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                    }
+                    "type": "string"
                   },
-                  "type": "enum",
-                  "enum": {
-                    "enums.transferStatus.draft": "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit": "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received": "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled": "enums.transferStatus.cancelled"
-                  },
-                  "options": [
-                    "enums.transferStatus.draft",
-                    "enums.transferStatus.inTransit",
-                    "enums.transferStatus.received",
-                    "enums.transferStatus.cancelled"
-                  ]
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -144641,8 +143640,7 @@
             },
             {
               "value": "enums.billStatus.RECEIVED",
-              "label": "enums.billStatus.RECEIVED",
-              "tone": "info"
+              "label": "enums.billStatus.RECEIVED"
             },
             {
               "value": "enums.billStatus.APPROVED",
@@ -146315,8 +145313,7 @@
             },
             {
               "value": "enums.billStatus.RECEIVED",
-              "label": "enums.billStatus.RECEIVED",
-              "tone": "info"
+              "label": "enums.billStatus.RECEIVED"
             },
             {
               "value": "enums.billStatus.APPROVED",
@@ -147241,8 +146238,7 @@
             },
             {
               "value": "enums.billStatus.RECEIVED",
-              "label": "enums.billStatus.RECEIVED",
-              "tone": "info"
+              "label": "enums.billStatus.RECEIVED"
             },
             {
               "value": "enums.billStatus.APPROVED",
@@ -148230,8 +147226,7 @@
             },
             {
               "value": "enums.billStatus.RECEIVED",
-              "label": "enums.billStatus.RECEIVED",
-              "tone": "info"
+              "label": "enums.billStatus.RECEIVED"
             },
             {
               "value": "enums.billStatus.APPROVED",
@@ -149367,8 +148362,7 @@
             },
             {
               "value": "enums.billStatus.RECEIVED",
-              "label": "enums.billStatus.RECEIVED",
-              "tone": "info"
+              "label": "enums.billStatus.RECEIVED"
             },
             {
               "value": "enums.billStatus.APPROVED",
@@ -151427,7 +150421,7 @@
               "billDate": {
                 "type": "text",
                 "label": "Bill date",
-                "fieldType": "date",
+                "fieldType": "datetime",
                 "schema": {
                   "def": {
                     "type": "date",
@@ -151443,7 +150437,7 @@
               "dueDate": {
                 "type": "text",
                 "label": "Due date",
-                "fieldType": "date",
+                "fieldType": "datetime",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -151516,7 +150510,6 @@
               },
               "status": {
                 "type": "badge",
-                "label": "Status",
                 "enumOptions": [
                   {
                     "value": "enums.billStatus.DRAFT",
@@ -151524,8 +150517,7 @@
                   },
                   {
                     "value": "enums.billStatus.RECEIVED",
-                    "label": "enums.billStatus.RECEIVED",
-                    "tone": "info"
+                    "label": "enums.billStatus.RECEIVED"
                   },
                   {
                     "value": "enums.billStatus.APPROVED",
@@ -154884,7 +153876,7 @@
     "toolName": "company-payment-settings",
     "title": "Company payment settings",
     "titleShort": "Company payment settings",
-    "description": "Set the IBAN/BIC printed on invoice PDFs and QR codes, turn on pay-online links for issued invoices, and switch on recurring invoices.",
+    "description": "Configure IBAN/BIC for PDFs and QR codes, bind Stripe online payment links, and enable recurring invoices.",
     "fields": {
       "usage": {
         "request": "data",
@@ -154992,7 +153984,7 @@
         },
         "stripeEnabled": {
           "type": "text",
-          "label": "Add a pay-online link to issued invoices",
+          "label": "Enable Stripe payment links on issued invoices",
           "schema": {
             "def": {
               "type": "boolean"
@@ -155006,7 +153998,7 @@
         },
         "stripeAccountLabel": {
           "type": "text",
-          "label": "Payment account label",
+          "label": "Stripe account label",
           "schema": {
             "def": {
               "type": "nullable",
@@ -155026,7 +154018,7 @@
         },
         "stripeClearingAccountId": {
           "type": "text",
-          "label": "Clearing account for online payments",
+          "label": "Stripe clearing ledger account",
           "schema": {
             "def": {
               "type": "nullable",
@@ -155050,7 +154042,7 @@
         },
         "autoBookStripePayments": {
           "type": "text",
-          "label": "Book online payments to the ledger automatically",
+          "label": "Book Stripe settlements to ledger automatically",
           "schema": {
             "def": {
               "type": "boolean"
@@ -155075,41 +154067,6 @@
             "response": true
           },
           "schemaType": "primitive"
-        },
-        "onlinePaymentProvider": {
-          "type": "text",
-          "label": "Card payments run on",
-          "schema": {
-            "def": {
-              "type": "nullable",
-              "innerType": {
-                "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
-                    "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
-                    "enums.paymentProvider.whop": "enums.paymentProvider.whop"
-                  }
-                },
-                "type": "enum",
-                "enum": {
-                  "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
-                  "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
-                  "enums.paymentProvider.whop": "enums.paymentProvider.whop"
-                },
-                "options": [
-                  "enums.paymentProvider.stripe",
-                  "enums.paymentProvider.nowpayments",
-                  "enums.paymentProvider.whop"
-                ]
-              }
-            },
-            "type": "nullable"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",
@@ -155127,7 +154084,7 @@
     "toolName": "company-payment-settings-save",
     "title": "Save payment settings",
     "titleShort": "Save payment settings",
-    "description": "Set the IBAN/BIC printed on invoice PDFs and QR codes, turn on pay-online links for issued invoices, and switch on recurring invoices.",
+    "description": "Configure IBAN/BIC for PDFs and QR codes, bind Stripe online payment links, and enable recurring invoices.",
     "fields": {
       "usage": {
         "request": "data",
@@ -155241,7 +154198,7 @@
         "stripeEnabled": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Add a pay-online link to issued invoices",
+          "label": "Enable Stripe payment links on issued invoices",
           "schema": {
             "def": {
               "type": "default",
@@ -155262,7 +154219,7 @@
         "stripeAccountLabel": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Payment account label",
+          "label": "Stripe account label",
           "schema": {
             "def": {
               "type": "optional",
@@ -155290,7 +154247,7 @@
         "stripeClearingAccountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Clearing account for online payments",
+          "label": "Stripe clearing ledger account",
           "schema": {
             "def": {
               "type": "optional",
@@ -155322,7 +154279,7 @@
         "autoBookStripePayments": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Book online payments to the ledger automatically",
+          "label": "Book Stripe settlements to ledger automatically",
           "schema": {
             "def": {
               "type": "default",
@@ -161722,7 +160679,7 @@
   {
     "toolName": "payment_estimate_estimateId_accept_POST",
     "title": "Accept estimate",
-    "titleShort": "Mark as accepted",
+    "titleShort": "Accept estimate",
     "description": "Mark estimate as accepted by customer",
     "fields": {
       "usage": {
@@ -161991,7 +160948,7 @@
   {
     "toolName": "payment_estimate_estimateId_decline_POST",
     "title": "Decline estimate",
-    "titleShort": "Mark as declined",
+    "titleShort": "Decline estimate",
     "description": "Mark estimate as declined by customer",
     "fields": {
       "usage": {
@@ -162069,7 +161026,7 @@
   {
     "toolName": "payment_estimate_estimateId_duplicate_POST",
     "title": "Duplicate estimate",
-    "titleShort": "Duplicate",
+    "titleShort": "Duplicate estimate",
     "description": "Clone this estimate to a new draft",
     "fields": {
       "usage": {
@@ -162175,7 +161132,7 @@
   {
     "toolName": "payment-estimate-get",
     "title": "Get estimate",
-    "titleShort": "Quote",
+    "titleShort": "Get estimate",
     "description": "Get a single estimate with all its lines",
     "fields": {
       "usage": {
@@ -165186,7 +164143,7 @@
   {
     "toolName": "payment_estimate_estimateId_send_POST",
     "title": "Mark estimate as sent",
-    "titleShort": "Mark as sent",
+    "titleShort": "Mark estimate as sent",
     "description": "Mark estimate as sent to customer",
     "fields": {
       "usage": {
@@ -165298,7 +164255,7 @@
   {
     "toolName": "payment_estimate_create_POST",
     "title": "Create estimate",
-    "titleShort": "New quote",
+    "titleShort": "Create estimate",
     "description": "Create a new sales estimate or quote in draft status",
     "fields": {
       "usage": {
@@ -167205,8 +166162,8 @@
   },
   {
     "toolName": "payment-estimate-list",
-    "title": "Quotes",
-    "titleShort": "Quotes",
+    "title": "Sales estimates",
+    "titleShort": "Sales estimates",
     "description": "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
     "fields": {
       "usage": {
@@ -167253,7 +166210,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Search documents",
-          "placeholder": "Quote number, customer or title",
+          "placeholder": "Estimate number, customer or title",
           "description": "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
           "schema": {
             "def": {
@@ -167673,7 +166630,7 @@
               },
               "estimateNumber": {
                 "type": "text",
-                "label": "Quote number",
+                "label": "Estimate number",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -167797,7 +166754,7 @@
               },
               "customerName": {
                 "type": "text",
-                "label": "Customer",
+                "label": "Customer name",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -167999,7 +166956,7 @@
               },
               "createdAt": {
                 "type": "text",
-                "label": "Date",
+                "label": "Created at",
                 "schema": {
                   "def": {
                     "type": "pipe",
@@ -193097,7 +192054,6 @@
               },
               "issueDate": {
                 "type": "text",
-                "fieldType": "date",
                 "label": "Date",
                 "schema": {
                   "def": {
@@ -193340,7 +192296,7 @@
   {
     "toolName": "pos-dashboard",
     "title": "Tills and day sales",
-    "titleShort": "Overview",
+    "titleShort": "Tills",
     "description": "Open or close a till, check a shift and see sales and refunds by currency.",
     "fields": {
       "usage": {
@@ -195781,7 +194737,7 @@
             },
             "completedAt": {
               "type": "text",
-              "label": "Completed",
+              "label": "Completed at (UTC)",
               "fieldType": "datetime",
               "schema": {
                 "def": {
@@ -197901,9 +196857,9 @@
         },
         "completedOn": {
           "type": "form_field",
-          "fieldType": "date",
+          "fieldType": "text",
           "label": "Sales date",
-          "description": "Day the sale was completed.",
+          "description": "UTC date the sale was completed (YYYY-MM-DD).",
           "schema": {
             "def": {
               "type": "optional",
@@ -198101,151 +197057,6 @@
           },
           "schemaType": "primitive"
         },
-        "selectedCompanyId": {
-          "type": "text",
-          "label": "Company",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "totals": {
-          "type": "text",
-          "label": "Total",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "object",
-                      "shape": {
-                        "currency": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}]
-                          },
-                          "type": "string"
-                        },
-                        "amount": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}]
-                          },
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "object",
-                    "shape": {
-                      "currency": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      },
-                      "amount": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "statusCounts": {
-          "type": "text",
-          "label": "Status",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "record",
-                  "keyType": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "valueType": {
-                    "def": {
-                      "type": "number",
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "record",
-                "keyType": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "valueType": {
-                  "def": {
-                    "type": "number",
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "orders": {
           "type": "container",
           "columns": 12,
@@ -198259,7 +197070,6 @@
               "id": {
                 "type": "text",
                 "label": "Order ID",
-                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "string",
@@ -198277,7 +197087,7 @@
               },
               "orderNumber": {
                 "type": "text",
-                "label": "Receipt",
+                "label": "Order Number",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -198292,7 +197102,6 @@
               "sessionId": {
                 "type": "text",
                 "label": "Session ID",
-                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "string",
@@ -198329,42 +197138,13 @@
                 "schemaType": "primitive"
               },
               "status": {
-                "type": "badge",
-                "text": "orderList.get.response.status",
-                "options": [
-                  {
-                    "value": "enums.orderStatus.open",
-                    "label": "enums.orderStatus.open"
-                  },
-                  {
-                    "value": "enums.orderStatus.completed",
-                    "label": "enums.orderStatus.completed"
-                  },
-                  {
-                    "value": "enums.orderStatus.voided",
-                    "label": "enums.orderStatus.voided"
-                  }
-                ],
+                "type": "text",
+                "label": "Status",
                 "schema": {
                   "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.orderStatus.open": "enums.orderStatus.open",
-                      "enums.orderStatus.completed": "enums.orderStatus.completed",
-                      "enums.orderStatus.voided": "enums.orderStatus.voided"
-                    }
+                    "type": "string"
                   },
-                  "type": "enum",
-                  "enum": {
-                    "enums.orderStatus.open": "enums.orderStatus.open",
-                    "enums.orderStatus.completed": "enums.orderStatus.completed",
-                    "enums.orderStatus.voided": "enums.orderStatus.voided"
-                  },
-                  "options": [
-                    "enums.orderStatus.open",
-                    "enums.orderStatus.completed",
-                    "enums.orderStatus.voided"
-                  ]
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -198388,7 +197168,6 @@
               "total": {
                 "type": "text",
                 "label": "Total",
-                "fieldType": "number",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -198404,7 +197183,7 @@
               },
               "completedAt": {
                 "type": "text",
-                "label": "Completed",
+                "label": "Completed at (UTC)",
                 "fieldType": "datetime",
                 "schema": {
                   "def": {
@@ -198426,7 +197205,7 @@
               },
               "createdAt": {
                 "type": "text",
-                "label": "Started",
+                "label": "Created At",
                 "fieldType": "datetime",
                 "schema": {
                   "def": {
@@ -202422,34 +201201,11 @@
             "request": "data"
           },
           "children": {
-            "search": {
-              "type": "form_field",
-              "fieldType": "text",
-              "label": "Search by name or SKU",
-              "placeholder": "Search by name or SKU",
-              "schema": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}, {}]
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "optional"
-              },
-              "usage": {
-                "request": "data"
-              },
-              "schemaType": "primitive"
-            },
             "companyId": {
               "type": "form_field",
               "fieldType": "entity_picker",
               "labelField": "name",
-              "label": "Company",
+              "label": "Company ID",
               "description": "Filter products belonging to this company",
               "schema": {
                 "def": {
@@ -202476,7 +201232,7 @@
               "type": "form_field",
               "fieldType": "entity_picker",
               "labelField": "name",
-              "label": "Category",
+              "label": "Category ID",
               "description": "Filter products in this category",
               "schema": {
                 "def": {
@@ -202664,58 +201420,9 @@
           },
           "schemaType": "primitive"
         },
-        "typeCounts": {
-          "type": "text",
-          "label": "Type",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "record",
-                  "keyType": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "valueType": {
-                    "def": {
-                      "type": "number",
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "record",
-                "keyType": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "valueType": {
-                  "def": {
-                    "type": "number",
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "companyName": {
           "type": "text",
-          "label": "Company",
+          "label": "Company ID",
           "hidden": true,
           "schema": {
             "def": {
@@ -212525,70 +211232,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderCancel.post.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -212669,70 +211319,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderConfirm.post.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -213052,70 +211645,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderGet.get.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -214013,70 +212549,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderReceive.post.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Purchase order status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -214245,70 +212724,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderSend.post.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -214829,70 +213251,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderUpdate.patch.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -215314,70 +213679,13 @@
               "schemaType": "primitive"
             },
             "status": {
-              "type": "badge",
-              "text": "orderCreate.post.response.status",
-              "options": [
-                {
-                  "value": "enums.poStatus.draft",
-                  "label": "enums.poStatus.draft"
-                },
-                {
-                  "value": "enums.poStatus.sent",
-                  "label": "enums.poStatus.sent"
-                },
-                {
-                  "value": "enums.poStatus.confirmed",
-                  "label": "enums.poStatus.confirmed"
-                },
-                {
-                  "value": "enums.poStatus.partiallyReceived",
-                  "label": "enums.poStatus.partiallyReceived"
-                },
-                {
-                  "value": "enums.poStatus.received",
-                  "label": "enums.poStatus.received"
-                },
-                {
-                  "value": "enums.poStatus.billed",
-                  "label": "enums.poStatus.billed"
-                },
-                {
-                  "value": "enums.poStatus.cancelled",
-                  "label": "enums.poStatus.cancelled"
-                }
-              ],
+              "type": "text",
+              "label": "Status",
               "schema": {
                 "def": {
-                  "type": "enum",
-                  "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  }
+                  "type": "string"
                 },
-                "type": "enum",
-                "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                },
-                "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
-                ]
+                "type": "string"
               },
               "usage": {
                 "response": true
@@ -215928,30 +214236,6 @@
           },
           "schemaType": "primitive"
         },
-        "search": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Search",
-          "description": "Order number or supplier name",
-          "placeholder": "Search orders or suppliers",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "checks": [{}, {}]
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
         "vendorId": {
           "type": "form_field",
           "fieldType": "uuid",
@@ -216020,33 +214304,33 @@
                 "def": {
                   "type": "enum",
                   "entries": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
+                    "DRAFT": "DRAFT",
+                    "SENT": "SENT",
+                    "CONFIRMED": "CONFIRMED",
+                    "PARTIALLY_RECEIVED": "PARTIALLY_RECEIVED",
+                    "RECEIVED": "RECEIVED",
+                    "BILLED": "BILLED",
+                    "CANCELLED": "CANCELLED"
                   }
                 },
                 "type": "enum",
                 "enum": {
-                  "enums.poStatus.draft": "enums.poStatus.draft",
-                  "enums.poStatus.sent": "enums.poStatus.sent",
-                  "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received": "enums.poStatus.received",
-                  "enums.poStatus.billed": "enums.poStatus.billed",
-                  "enums.poStatus.cancelled": "enums.poStatus.cancelled"
+                  "DRAFT": "DRAFT",
+                  "SENT": "SENT",
+                  "CONFIRMED": "CONFIRMED",
+                  "PARTIALLY_RECEIVED": "PARTIALLY_RECEIVED",
+                  "RECEIVED": "RECEIVED",
+                  "BILLED": "BILLED",
+                  "CANCELLED": "CANCELLED"
                 },
                 "options": [
-                  "enums.poStatus.draft",
-                  "enums.poStatus.sent",
-                  "enums.poStatus.confirmed",
-                  "enums.poStatus.partiallyReceived",
-                  "enums.poStatus.received",
-                  "enums.poStatus.billed",
-                  "enums.poStatus.cancelled"
+                  "DRAFT",
+                  "SENT",
+                  "CONFIRMED",
+                  "PARTIALLY_RECEIVED",
+                  "RECEIVED",
+                  "BILLED",
+                  "CANCELLED"
                 ]
               }
             },
@@ -216054,172 +214338,6 @@
           },
           "usage": {
             "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "overdue": {
-          "type": "form_field",
-          "fieldType": "boolean",
-          "label": "Late deliveries",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "boolean"
-                },
-                "type": "boolean"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "selectedCompanyId": {
-          "type": "text",
-          "label": "Company",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "nullable",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "nullable"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "totals": {
-          "type": "text",
-          "label": "Total",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "array",
-                  "element": {
-                    "def": {
-                      "type": "object",
-                      "shape": {
-                        "currency": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}]
-                          },
-                          "type": "string"
-                        },
-                        "amount": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}]
-                          },
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "type": "object"
-                  }
-                },
-                "type": "array",
-                "element": {
-                  "def": {
-                    "type": "object",
-                    "shape": {
-                      "currency": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      },
-                      "amount": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "type": "object"
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "statusCounts": {
-          "type": "text",
-          "label": "Status",
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "record",
-                  "keyType": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "valueType": {
-                    "def": {
-                      "type": "number",
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "record",
-                "keyType": {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                "valueType": {
-                  "def": {
-                    "type": "number",
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
           },
           "schemaType": "primitive"
         },
@@ -216299,70 +214417,13 @@
                 "schemaType": "primitive"
               },
               "status": {
-                "type": "badge",
-                "text": "orderList.get.response.status",
-                "options": [
-                  {
-                    "value": "enums.poStatus.draft",
-                    "label": "enums.poStatus.draft"
-                  },
-                  {
-                    "value": "enums.poStatus.sent",
-                    "label": "enums.poStatus.sent"
-                  },
-                  {
-                    "value": "enums.poStatus.confirmed",
-                    "label": "enums.poStatus.confirmed"
-                  },
-                  {
-                    "value": "enums.poStatus.partiallyReceived",
-                    "label": "enums.poStatus.partiallyReceived"
-                  },
-                  {
-                    "value": "enums.poStatus.received",
-                    "label": "enums.poStatus.received"
-                  },
-                  {
-                    "value": "enums.poStatus.billed",
-                    "label": "enums.poStatus.billed"
-                  },
-                  {
-                    "value": "enums.poStatus.cancelled",
-                    "label": "enums.poStatus.cancelled"
-                  }
-                ],
+                "type": "text",
+                "label": "Status",
                 "schema": {
                   "def": {
-                    "type": "enum",
-                    "entries": {
-                      "enums.poStatus.draft": "enums.poStatus.draft",
-                      "enums.poStatus.sent": "enums.poStatus.sent",
-                      "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                      "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                      "enums.poStatus.received": "enums.poStatus.received",
-                      "enums.poStatus.billed": "enums.poStatus.billed",
-                      "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                    }
+                    "type": "string"
                   },
-                  "type": "enum",
-                  "enum": {
-                    "enums.poStatus.draft": "enums.poStatus.draft",
-                    "enums.poStatus.sent": "enums.poStatus.sent",
-                    "enums.poStatus.confirmed": "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived": "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received": "enums.poStatus.received",
-                    "enums.poStatus.billed": "enums.poStatus.billed",
-                    "enums.poStatus.cancelled": "enums.poStatus.cancelled"
-                  },
-                  "options": [
-                    "enums.poStatus.draft",
-                    "enums.poStatus.sent",
-                    "enums.poStatus.confirmed",
-                    "enums.poStatus.partiallyReceived",
-                    "enums.poStatus.received",
-                    "enums.poStatus.billed",
-                    "enums.poStatus.cancelled"
-                  ]
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -216403,7 +214464,7 @@
               "expectedDeliveryDate": {
                 "type": "text",
                 "label": "Expected delivery",
-                "fieldType": "date",
+                "fieldType": "datetime",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -216425,7 +214486,7 @@
               "createdAt": {
                 "type": "text",
                 "label": "Created",
-                "fieldType": "date",
+                "fieldType": "datetime",
                 "schema": {
                   "def": {
                     "type": "date",
@@ -224834,7 +222895,7 @@
   {
     "toolName": "referral-stats",
     "title": "Referral Statistics",
-    "titleShort": "Referral program",
+    "titleShort": "Stats",
     "description": "Get your referral program statistics",
     "fields": {
       "usage": {
@@ -233778,8 +231839,8 @@
   },
   {
     "toolName": "sales-pricelists",
-    "title": "Price lists",
-    "titleShort": "Price lists",
+    "title": "Pricelists",
+    "titleShort": "Pricelists",
     "description": "Customer and volume prices. New quote, order and invoice lines take the price from the customer's pricelist.",
     "fields": {
       "usage": {
@@ -237693,7 +235754,7 @@
         },
         "workspaceMethod": {
           "type": "badge",
-          "label": "Record method",
+          "label": "Workspace method",
           "schema": {
             "def": {
               "type": "nullable",
@@ -238614,7 +236675,7 @@
     "toolName": "tax-record-method",
     "title": "Choose the record method",
     "titleShort": "Choose the record method",
-    "description": "Choose once per calendar year. Then record every payment you receive or make.",
+    "description": "Choose once for the selected calendar year. Use the workspace to track cash transactions.",
     "fields": {
       "usage": {
         "request": "data",
@@ -238683,7 +236744,7 @@
         "method": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Record method",
+          "label": "Workspace method",
           "options": [
             {
               "value": "methods.actual",
@@ -238793,7 +236854,7 @@
         },
         "workspaceMethod": {
           "type": "badge",
-          "label": "Record method",
+          "label": "Workspace method",
           "enumOptions": [
             {
               "value": "methods.actual",
@@ -245493,52 +243554,6 @@
             "response": true
           }
         },
-        "headline": {
-          "type": "text",
-          "label": "At a glance",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "object",
-                  "shape": {
-                    "outputVat": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "inputVat": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    "netDue": {
-                      "def": {
-                        "type": "number",
-                        "checks": []
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
         "reconciliation": {
           "type": "text",
           "label": "VAT reconciliation",
@@ -248177,7 +246192,7 @@
         },
         "email": {
           "type": "text",
-          "label": "Email address",
+          "label": "Email Address",
           "schema": {
             "def": {
               "type": "string",
@@ -248195,7 +246210,7 @@
         },
         "privateName": {
           "type": "text",
-          "label": "Your name",
+          "label": "Private Name",
           "schema": {
             "def": {
               "type": "string"
@@ -248209,7 +246224,7 @@
         },
         "publicName": {
           "type": "text",
-          "label": "Display name",
+          "label": "Public Name",
           "schema": {
             "def": {
               "type": "string"
@@ -250204,8 +248219,8 @@
             "privateName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Your name",
-              "description": "Your own name. Not shown in public.",
+              "label": "Private Name",
+              "description": "Your internal/private name",
               "placeholder": "Enter your private name",
               "columns": 6,
               "schema": {
@@ -250229,8 +248244,8 @@
             "publicName": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Display name",
-              "description": "The name other people see.",
+              "label": "Public Name",
+              "description": "Your public display name",
               "placeholder": "Enter your public name",
               "columns": 6,
               "schema": {
@@ -250254,7 +248269,7 @@
             "email": {
               "type": "form_field",
               "fieldType": "email",
-              "label": "Email address",
+              "label": "Email Address",
               "description": "Your login address. A new one only takes over after you click the link we send to it.",
               "placeholder": "Enter your email address",
               "columns": 12,
@@ -251441,7 +249456,7 @@
             },
             "email": {
               "type": "text",
-              "label": "Email address",
+              "label": "Email Address",
               "schema": {
                 "def": {
                   "type": "union",
@@ -251495,7 +249510,7 @@
             },
             "privateName": {
               "type": "text",
-              "label": "Your name",
+              "label": "Private Name",
               "schema": {
                 "def": {
                   "type": "string"
@@ -251509,7 +249524,7 @@
             },
             "publicName": {
               "type": "text",
-              "label": "Display name",
+              "label": "Public Name",
               "schema": {
                 "def": {
                   "type": "string"

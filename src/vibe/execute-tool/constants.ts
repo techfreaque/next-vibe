@@ -4,6 +4,17 @@ export const EXECUTE_TOOL_ALIAS = "execute-tool" as const;
 export const REMOTE_ORIGIN_INSTANCE_HEADER = "x-vibe-origin-instance";
 
 /**
+ * Set on the authenticated inline HTTP transport when the CALLER already
+ * cleared the target's requiresConfirmation gate on its own side: a user
+ * approved the AI tool call (confirmed re-execution) or an operator passed
+ * `--yes` on the CLI. The peer has no confirmation UI for an HTTP call, so
+ * without it every gated tool parked as waiting_for_confirmation there.
+ * Grants nothing beyond the bearer's own reach: the same token can call the
+ * target endpoint directly, which has no confirmation gate.
+ */
+export const REMOTE_TOOL_CONFIRMED_HEADER = "x-vibe-tool-confirmed";
+
+/**
  * Controls how the stream and thread behave after a tool call.
  * All values are mutually exclusive. See ai-stream/spec.md for full details.
  */
