@@ -86,7 +86,7 @@ describe("no-server-only-in-client unit helpers", () => {
     ).toBe(true);
     expect(
       isClientModuleFilename("src/contact/tickets/[ticketId]/widget.cli.tsx"),
-    ).toBe(true);
+    ).toBe(false);
     expect(isClientModuleFilename("src/contact/tickets/hooks.ts")).toBe(true);
     expect(isClientModuleFilename("src/contact/tickets/hooks.tsx")).toBe(true);
     expect(isClientModuleFilename("src/contact/panel.client.tsx")).toBe(true);
@@ -394,7 +394,7 @@ export const Panel = (): Record<string, never> => db;
 `,
     );
 
-    // 7. widget.cli.tsx importing server-only module
+    // 7. widget.cli.tsx importing server-only module (allowed: CLI widgets run server-side)
     writeFixture(
       fixtureRoot,
       "src/cases/cli-widget/widget.cli.tsx",
@@ -531,14 +531,13 @@ export const fn = isTicketSystemNote;
     );
   });
 
-  it("flags direct, transitive, alias, hook, cli-widget, use-client, mixed, re-export, dynamic, and cyclic violations", () => {
+  it("flags direct, transitive, alias, hook, use-client, mixed, re-export, dynamic, and cyclic violations", () => {
     const violatingFiles = [
       "src/cases/direct-server-only.client.tsx",
       "src/cases/via-barrel.client.tsx",
       "src/cases/via-alias/widget.tsx",
       "src/cases/via-helper/hooks.ts",
       "src/cases/use-client-panel.tsx",
-      "src/cases/cli-widget/widget.cli.tsx",
       "src/cases/mixed-import.client.tsx",
       "src/cases/reexport.client.tsx",
       "src/cases/dynamic-import.client.tsx",
@@ -554,13 +553,14 @@ export const fn = isTicketSystemNote;
     }
   });
 
-  it("does not flag type-only imports, server files, use-server actions, clean cycles, or opted-out lines", () => {
+  it("does not flag type-only imports, server files, CLI widgets, use-server actions, clean cycles, or opted-out lines", () => {
     const cleanFiles = [
       "src/clean/type-only/widget.tsx",
       "src/clean/repository.ts",
       "src/clean/use-server-consumer.client.tsx",
       "src/clean/clean-cycle.client.tsx",
       "src/clean/opted-out.client.tsx",
+      "src/cases/cli-widget/widget.cli.tsx",
     ];
 
     for (const file of cleanFiles) {
