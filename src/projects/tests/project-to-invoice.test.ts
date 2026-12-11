@@ -12,6 +12,7 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 
 import { contactPartners } from "@/contacts/db";
+import { paymentInvoices } from "@/payment/db";
 import employeeCreate from "@/hr/employee/create/definition";
 import invoiceGet from "@/payment/invoice/[invoiceId]/get/definition";
 
@@ -190,6 +191,73 @@ describe("project to invoice", () => {
         margin: 660,
         costUnknownHours: 3,
       });
+    },
+    TIMEOUT,
+  );
+  it(
+    "parallel billing runs leave one invoice and no discarded drafts",
+    async () => {
+      const employee = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: employeeCreate.POST,
+        data: { companyId, name: "Race Worker" },
+        user: owner,
+      });
+      const project = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: projectCreate.POST,
+        data: {
+          companyId,
+          name: "Race project",
+          partnerId,
+          billingMode: ProjectBillingMode.TIME_AND_MATERIALS,
+          hourlyRate: 80,
+        },
+        user: owner,
+      });
+      expect(employee.success && project.success).toBe(true);
+      if (!employee.success || !project.success) {
+        return;
+      }
+      const projectId = project.data.project.id;
+      const logged = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: timesheetCreate.POST,
+        data: {
+          projectId,
+          employeeId: employee.data.employee.id,
+          entryDate: "2026-11-25",
+          hours: 5,
+          description: "Race work",
+        },
+        user: owner,
+      });
+      expect(logged.success).toBe(true);
+      const before = await db
+        .select({ id: paymentInvoices.id })
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.companyId, companyId));
+      const runs = await Promise.all(
+        [0, 1, 2].map(() =>
+          sendTestRequest({
+            toolExecutionContext: undefined,
+            endpoint: projectInvoice.POST,
+            urlPathParams: { projectId },
+            data: {
+              mode: ProjectInvoiceMode.HOURS,
+              grouping: InvoiceGrouping.PER_EMPLOYEE,
+              taxRate: 0.19,
+            },
+            user: owner,
+          }),
+        ),
+      );
+      expect(runs.filter((run) => run.success)).toHaveLength(1);
+      const after = await db
+        .select({ id: paymentInvoices.id })
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.companyId, companyId));
+      expect(after.length - before.length).toBe(1);
     },
     TIMEOUT,
   );

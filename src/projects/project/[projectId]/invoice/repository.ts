@@ -4,7 +4,7 @@
  * customer invoice through the invoice create repository (the same code the
  * invoice create endpoint runs; no invoice rows are written here). Then the
  * hours are locked and marked as billed in one transaction. If another run
- * billed some of them meanwhile, the new draft is voided and nothing is
+ * billed some of them meanwhile, the new draft is discarded and nothing is
  * marked.
  */
 
@@ -24,6 +24,7 @@ import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
 import { companies } from "@/companies/db";
 import { hrEmployees } from "@/hr/db";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
+import { InvoiceStatus } from "@/payment/enum";
 import { InvoiceVoidRepository } from "@/payment/invoice/[invoiceId]/void/repository";
 import { InvoiceCreateRepository } from "@/payment/invoice/create/repository";
 import { getCountryProfile, vatRatesOn } from "@/tax/compliance/profiles";
@@ -258,7 +259,7 @@ export class ProjectInvoiceRepository {
           expected: drafts.length,
           found: invoiceLines.length,
         });
-        await ProjectInvoiceRepository.voidDraft(
+        await ProjectInvoiceRepository.discardDraft(
           invoiceId,
           userId,
           logger,
@@ -316,7 +317,7 @@ export class ProjectInvoiceRepository {
         return true;
       });
       if (!marked) {
-        await ProjectInvoiceRepository.voidDraft(
+        await ProjectInvoiceRepository.discardDraft(
           invoiceId,
           userId,
           logger,
@@ -432,12 +433,30 @@ export class ProjectInvoiceRepository {
   }
 
   /** Undo a draft that could not be linked to its hours. */
-  private static async voidDraft(
+  /**
+   * Removes a draft that lost the race for the hours. Drafts carry no
+   * posting, so deleting it gives its sequence number back (numbers are
+   * max + 1); a draft that is no longer a draft is voided instead.
+   */
+  private static async discardDraft(
     invoiceId: string,
     userId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<void> {
+    const deleted = await db
+      .delete(paymentInvoices)
+      .where(
+        and(
+          eq(paymentInvoices.id, invoiceId),
+          eq(paymentInvoices.status, InvoiceStatus.DRAFT),
+          isNull(paymentInvoices.journalEntryId),
+        ),
+      )
+      .returning({ id: paymentInvoices.id });
+    if (deleted.length) {
+      return;
+    }
     const voided = await InvoiceVoidRepository.voidInvoice(
       userId,
       { invoiceId },
