@@ -64,6 +64,9 @@ http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 				request delete
 				resp_headers delete
 				user_id delete
+				# Path of the failed request, ids redacted (deploy 503 reports
+				# group by it): a segment with a digit and 15+ characters.
+				edge_path regexp "/[A-Za-z0-9_-]*[0-9][A-Za-z0-9_-]*[A-Za-z0-9_-]{14,}" "/:id"
 			}
 		}
 	}
@@ -100,6 +103,7 @@ http://@@HA_DOMAIN@@, http://www.@@HA_DOMAIN@@ {
 	# error names the class here; compare bytes_read with the declared length.
 	log_append upstream_error_class {http.response.header.X-Ha-Error-Class}
 	log_append request_content_length {http.request.header.Content-Length}
+	log_append edge_path {http.request.orig_uri.path}
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge

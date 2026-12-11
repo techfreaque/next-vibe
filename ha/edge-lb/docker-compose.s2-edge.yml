@@ -46,6 +46,8 @@ services:
       caddy_internal_10.log.format.fields.request: "delete"
       caddy_internal_10.log.format.fields.resp_headers: "delete"
       caddy_internal_10.log.format.fields.user_id: "delete"
+      # Failed request path, ids redacted (s1-site.caddy.tmpl has the reason).
+      caddy_internal_10.log.format.fields.edge_path: 'regexp "/[A-Za-z0-9_-]*[0-9][A-Za-z0-9_-]*[A-Za-z0-9_-]{14,}" "/:id"'
       caddy_internal_10.@meta_crawler.header_regexp: "User-Agent (?i)facebookexternalhit|meta-externalagent|meta-externalfetcher|meta-webindexer"
       # Search engine crawlers: keep the page path on their 5xx (Search Console triage).
       caddy_internal_10.@search_crawler.header_regexp: "User-Agent (?i)googlebot|google-inspectiontool|bingbot|applebot|duckduckbot|yandexbot"
@@ -76,6 +78,7 @@ services:
       caddy_internal_10.18_log_append: "edge_replay_closed {http.vars.edge_replay_closed}"
       caddy_internal_10.19_log_append: "upstream_error_class {http.response.header.X-Ha-Error-Class}"
       caddy_internal_10.20_log_append: "request_content_length {http.request.header.Content-Length}"
+      caddy_internal_10.21_log_append: "edge_path {http.request.orig_uri.path}"
       caddy_internal_10.tls.issuer: "acme"
       caddy_internal_10.tls.issuer.disable_tlsalpn_challenge: ""
       caddy_internal_10.handle_errors: "502 503 504"
