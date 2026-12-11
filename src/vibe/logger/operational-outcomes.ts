@@ -161,6 +161,25 @@ export const OperationalOutcome = {
   LOGIN_ACCOUNT_LOCKED_REFUSED:
     "Login form refused a sign-in during the failed-attempt lockout",
   PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
+  PASSWORD_RESET_LINK_INVALID:
+    "Password reset link opened after it was used, replaced or expired",
+  SIGNUP_LINK_EXPIRED: "Signup confirmation link opened after it expired",
+  SIGNUP_LINK_STALE:
+    "Signup confirmation link of a replaced or removed challenge opened",
+  SIGNUP_SEND_RATE_LIMITED:
+    "Signup confirmation resend refused by its hourly limit",
+  REFERRAL_LINK_CODE_REFUSED:
+    "Referral link form refused a code that is not one of the caller's",
+  CHAT_IMPORT_NOTHING_FOUND:
+    "Chat import found no ChatGPT or Claude conversations in the upload",
+  MODEL_DENIED_TOOL_REFUSED:
+    "[RouteExecute] Model asked for a tool the user's settings deny",
+  MODEL_UNKNOWN_INSTANCE_REFUSED:
+    "[RouteExecute] Model named an instance the user never connected",
+  REMOTE_WAIT_CALLER_CANCELLED:
+    "[RouteExecute] Remote wait ended because its caller stopped",
+  CSRF_GOOGLE_PROXY_REJECTED:
+    "[CSRF] Mutating request relayed by a Google user-triggered proxy rejected",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
