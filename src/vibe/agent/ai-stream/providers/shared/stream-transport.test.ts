@@ -5,7 +5,6 @@ import { stepCountIs, streamText, tool } from "ai";
 import { expect, it, type Mock, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
@@ -146,9 +145,8 @@ it("keeps the slow supplier attempt receipt out of the public timing snapshot", 
   timing.log({ ...logger, warn, info }, ChatModelId.KIMI_K3_1_PRO_UNCENSORED, "nano-gpt", undefined);
 
   // The whole step was the provider's call: counted as an upstream wait.
-  expect(warn).not.toHaveBeenCalled();
-  expect(info).toHaveBeenCalledWith(
-    OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
     expect.objectContaining({
       slowPhase: "provider-stream",
       slowTurnTiming: expect.objectContaining({
@@ -402,15 +400,18 @@ it.each([29_169, 36_000])("uses measured Qwen first-byte p99 at %d ms", (firstBy
       undefined,
     );
     // Sent to first byte is all provider time: counted, never our warning.
-    expect(warn).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.anything(),
+    );
     if (firstByteMs < 34_758) {
-      expect(info).not.toHaveBeenCalledWith(
-        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
         expect.anything(),
       );
     } else {
-      expect(info).toHaveBeenCalledWith(
-        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
         expect.objectContaining({
           upstreamMs: firstByteMs,
           model: ChatModelId.QWEN_3_8_27B_UNCENSORED,
@@ -469,9 +470,8 @@ it.each(["chunk", "eof"] satisfies ("chunk" | "eof")[])(
         "openuncensored",
         undefined,
       );
-      expect(warn).not.toHaveBeenCalled();
-      expect(info).toHaveBeenCalledWith(
-        OperationalOutcome.AI_UPSTREAM_SLOW_WAIT,
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
         expect.objectContaining({
           slowPhase: "provider-body-read",
           slowTurnTiming: expect.objectContaining({

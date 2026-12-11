@@ -813,9 +813,10 @@ export class TurnTiming {
     // service measured around its request: the model provider, the embedding
     // API, the scraping supplier, a bridge model. Our own slow phase always
     // warns. A slow phase whose time outside the upstream wait stays under
-    // SLOW_PHASE_MS is a provider/supplier latency the turn already waits
-    // out correctly: it is counted (AI_UPSTREAM_SLOW_WAIT) with the full
-    // evidence in the info log, and never hides an own slow phase.
+    // SLOW_PHASE_MS is a provider/supplier latency: a vendor problem, so it
+    // stays a warning that names the vendor ("[AI Stream] Slow upstream
+    // wait: <vendor>", owner 2026-12-11) and goes into the vendor report. It
+    // never hides an own slow phase.
     let ownSlow: SlowCandidate | undefined;
     let upstreamSlow: SlowCandidate | undefined;
     const consider = (
@@ -1199,9 +1200,20 @@ export class TurnTiming {
           slowTurnTiming,
         });
       } else {
-        logger.info(OperationalOutcome.AI_UPSTREAM_SLOW_WAIT, {
+        const vendor = slowPhase.startsWith("provider-")
+          ? provider
+          : (slowTurnTiming.compactionProvider ??
+            (slowPhase === "attachmentBridge"
+              ? slowBridgeCalls?.[0]?.bridgeModel
+              : undefined) ??
+            (slowCause === "message-embed-wait"
+              ? "embedding-api"
+              : slowCause) ??
+            provider);
+        logger.warn(`[AI Stream] Slow upstream wait: ${vendor}`, {
           model,
           provider,
+          vendor,
           slowPhase,
           slowCause,
           upstreamMs: slow.upstreamMs,

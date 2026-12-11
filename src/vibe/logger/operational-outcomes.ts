@@ -56,10 +56,6 @@ export const OperationalOutcome = {
   WS_HANDSHAKE_ALTERED_BY_NETWORK:
     "[WS Client] Handshakes refused because a proxy on the visitor's path altered them",
   WS_IDLE_REAPED: "[WS] Reaped an idle browser socket after previous pongs",
-  WS_CONNECTOR_IDLE_REAPED:
-    "[WS] Reaped a peer connector socket after previous pongs",
-  WS_LEADLESS_PAGE_UPGRADE_REFUSED:
-    "[WS] Upgrade from a page rendered without a guest lead refused until its first API call",
   WS_ABANDONED_HANDSHAKE_REAPED:
     "[WS] Reaped an abandoned browser handshake before first frame",
   WS_UPGRADE_CLIENT_ABORTED:
@@ -84,20 +80,6 @@ export const OperationalOutcome = {
   // thread matches the store.
   CHAT_DELETE_ALREADY_GONE:
     "Chat delete of a message the store no longer held removed it locally",
-  CORTEX_SKILL_FILE_WITHOUT_SKILL:
-    "Cortex write of a skill file with no such skill answered not found",
-  CORTEX_READ_DIRECTORY_REFUSED:
-    "Cortex read of a folder answered with the tool that lists it",
-  MISSING_THREAD_ATTACHMENT_NAVIGATED:
-    "Attachment its thread does not hold opened by hand, answered with the 404 page",
-  DELETED_THREAD_IMAGE_LOAD_REFUSED:
-    "App image of a deleted thread's file answered not found",
-  MESSAGE_DELETE_DURING_REPLY:
-    "[Chat] Delete of a message the running reply has not written yet refused",
-  PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED:
-    "[Chat] Private thread read without its owner's session refused",
-  AI_STREAM_UNKNOWN_SKILL_DEFAULTED:
-    "[Setup] API caller named an unknown skill, ran with the default skill",
   CORTEX_MISSING_DOWNLOAD_NAVIGATED:
     "Cortex download opened by hand for a missing file listed its folder",
   EXTERNAL_FETCHER_ATTACHMENT_REFUSED:
@@ -161,25 +143,6 @@ export const OperationalOutcome = {
   LOGIN_ACCOUNT_LOCKED_REFUSED:
     "Login form refused a sign-in during the failed-attempt lockout",
   PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
-  PASSWORD_RESET_LINK_INVALID:
-    "Password reset link opened after it was used, replaced or expired",
-  SIGNUP_LINK_EXPIRED: "Signup confirmation link opened after it expired",
-  SIGNUP_LINK_STALE:
-    "Signup confirmation link of a replaced or removed challenge opened",
-  SIGNUP_SEND_RATE_LIMITED:
-    "Signup confirmation resend refused by its hourly limit",
-  REFERRAL_LINK_CODE_REFUSED:
-    "Referral link form refused a code that is not one of the caller's",
-  CHAT_IMPORT_NOTHING_FOUND:
-    "Chat import found no ChatGPT or Claude conversations in the upload",
-  MODEL_DENIED_TOOL_REFUSED:
-    "[RouteExecute] Model asked for a tool the user's settings deny",
-  MODEL_UNKNOWN_INSTANCE_REFUSED:
-    "[RouteExecute] Model named an instance the user never connected",
-  REMOTE_WAIT_CALLER_CANCELLED:
-    "[RouteExecute] Remote wait ended because its caller stopped",
-  CSRF_GOOGLE_PROXY_REJECTED:
-    "[CSRF] Mutating request relayed by a Google user-triggered proxy rejected",
   INVALID_SKILL_LANDING_LINK: "Public skill landing rejected a null link",
   REDIS_PUBLISHER_READY: "[PubSub] Redis publisher transport reconnected",
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
@@ -204,12 +167,6 @@ export const OperationalOutcome = {
   ENDPOINT_CREDIT_REFUSED: "Insufficient credits for endpoint",
   AI_STEADY_LONG_GENERATION:
     "[AI Stream] Long provider generation streamed at a steady rate",
-  // A slow turn phase that was a wait on an upstream service (model
-  // provider first byte/stream, embedding API, scraping supplier, bridge
-  // model) with our own share of the phase under the slow threshold. The
-  // full timing evidence stays in the info log; our own slow phases warn.
-  AI_UPSTREAM_SLOW_WAIT:
-    "[AI Stream] Turn phase waited on a slow upstream service",
   AI_TEXT_REPLY_ENDED_BY_DONE:
     "[AI Stream] Text reply ended by [DONE] without a finish reason",
   PROVIDER_ATTEMPT_RECOVERED_ON_RETRY:
