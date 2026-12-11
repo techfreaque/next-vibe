@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       contact: "Kontak",
       bankStatementLine: "Baris rekening koran",
       expenseReport: "Laporan pengeluaran",
+      vendorCredit: "Nota kredit pemasok",
     },
   },
   errors: {

@@ -11,12 +11,15 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { db } from "next-vibe/database";
 
 import { journalEntries } from "@/chart-of-accounts/db";
+import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { contactPartners } from "@/contacts/db";
 import { expenseReports } from "@/expenses/db";
 import { RECEIPT_EVIDENCE_STATUSES } from "@/expenses/shared/access";
 import { bankStatementLines } from "@/finance/bank/db";
 import { paymentBills, paymentEstimates, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { vendorCreditNotes } from "@/payment/vendor-credit/db";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 import { catalogProducts } from "@/products/db";
 import { purchaseOrders } from "@/purchasing/db";
 import { salesOrders } from "@/sales/db";
@@ -41,6 +44,11 @@ export interface RecordResolver {
     companyId: string,
     recordId: string,
   ) => Promise<boolean>;
+  /**
+   * Row-lock the record (inside a transaction) so its evidence state cannot
+   * change between the check and a write that depends on it.
+   */
+  lock: (client: Client, companyId: string, recordId: string) => Promise<void>;
   /** Label and evidence flag per record id, for the ids that exist in the company. */
   describe: (
     client: Client,
@@ -75,6 +83,13 @@ function resolver({
         .where(and(eq(id, recordId), eq(companyId, company)))
         .limit(1);
       return Boolean(row);
+    },
+    lock: async (client, company, recordId) => {
+      await client
+        .select({ found: sql<number>`1` })
+        .from(table)
+        .where(and(eq(id, recordId), eq(companyId, company)))
+        .for("update");
     },
     describe: async (client, company, recordIds) => {
       if (!recordIds.length) {
@@ -140,7 +155,8 @@ export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
       id: journalEntries.id,
       companyId: journalEntries.companyId,
       label: sql<string>`${journalEntries.entryNumber}`,
-      evidence: true,
+      // A draft entry can still change or be deleted: not evidence yet.
+      evidence: ne(journalEntries.status, JournalEntryStatus.DRAFT),
     }),
     [AttachmentRecordType.PRODUCT]: resolver({
       table: catalogProducts,
@@ -170,5 +186,13 @@ export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
       label: sql<string>`concat_ws(' ', ${expenseReports.reportNumber}, ${expenseReports.title})`,
       // Submitted receipts back the approval and the posting: kept from then on.
       evidence: inArray(expenseReports.status, [...RECEIPT_EVIDENCE_STATUSES]),
+    }),
+    [AttachmentRecordType.VENDOR_CREDIT]: resolver({
+      table: vendorCreditNotes,
+      id: vendorCreditNotes.id,
+      companyId: vendorCreditNotes.companyId,
+      label: sql<string>`concat_ws(' ', ${vendorCreditNotes.creditNoteNumber}, ${vendorCreditNotes.supplierName})`,
+      // Posted (and later voided) notes reached the ledger: kept.
+      evidence: ne(vendorCreditNotes.status, VendorCreditStatus.DRAFT),
     }),
   };

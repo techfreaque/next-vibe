@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       contact: "Contatto",
       bankStatementLine: "Riga dell'estratto conto",
       expenseReport: "Nota spese",
+      vendorCredit: "Nota di credito fornitore",
     },
   },
   errors: {

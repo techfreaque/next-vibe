@@ -23,6 +23,7 @@ export const {
   CONTACT: "enums.recordType.contact",
   BANK_STATEMENT_LINE: "enums.recordType.bankStatementLine",
   EXPENSE_REPORT: "enums.recordType.expenseReport",
+  VENDOR_CREDIT: "enums.recordType.vendorCredit",
 });
 
 // DB enum array for Drizzle (stored values are the enum translation keys)
@@ -37,4 +38,5 @@ export const AttachmentRecordTypeDB = [
   AttachmentRecordType.CONTACT,
   AttachmentRecordType.BANK_STATEMENT_LINE,
   AttachmentRecordType.EXPENSE_REPORT,
+  AttachmentRecordType.VENDOR_CREDIT,
 ] as const;

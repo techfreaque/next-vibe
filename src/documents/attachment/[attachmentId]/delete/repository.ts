@@ -72,19 +72,6 @@ export class AttachmentDeleteRepository {
       if (!record.success) {
         return record;
       }
-      const summary = (
-        await recordResolvers[attachment.recordType].describe(
-          db,
-          attachment.companyId,
-          [attachment.recordId],
-        )
-      ).get(attachment.recordId);
-      if (summary?.evidence) {
-        return fail({
-          message: t("errors.evidence"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
       const isUploader =
         attachment.uploadedByUserId === userId &&
         ATTACHMENT_WRITE_ROLES.includes(role);
@@ -94,16 +81,38 @@ export class AttachmentDeleteRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
-      const [row] = await db
-        .update(recordAttachments)
-        .set({ deletedAt: new Date(), deletedByUserId: userId })
-        .where(
-          and(
-            eq(recordAttachments.id, attachment.id),
-            isNull(recordAttachments.deletedAt),
-          ),
-        )
-        .returning({ deletedAt: recordAttachments.deletedAt });
+      const resolver = recordResolvers[attachment.recordType];
+      // The record stays locked until the delete commits, so it cannot turn
+      // into evidence (approve, post) between the check and the delete.
+      const outcome = await db.transaction(async (tx) => {
+        await resolver.lock(tx, attachment.companyId, attachment.recordId);
+        const summary = (
+          await resolver.describe(tx, attachment.companyId, [
+            attachment.recordId,
+          ])
+        ).get(attachment.recordId);
+        if (summary?.evidence) {
+          return "evidence" as const;
+        }
+        const [deleted] = await tx
+          .update(recordAttachments)
+          .set({ deletedAt: new Date(), deletedByUserId: userId })
+          .where(
+            and(
+              eq(recordAttachments.id, attachment.id),
+              isNull(recordAttachments.deletedAt),
+            ),
+          )
+          .returning({ deletedAt: recordAttachments.deletedAt });
+        return deleted;
+      });
+      if (outcome === "evidence") {
+        return fail({
+          message: t("errors.evidence"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      const row = outcome;
       if (!row?.deletedAt) {
         return notFound(locale);
       }

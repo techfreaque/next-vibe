@@ -115,10 +115,12 @@ export class AttachmentUploadRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      // Id and time are set here, so the insert needs no RETURNING.
       const id = crypto.randomUUID();
       const createdAt = new Date();
-      await db.insert(recordAttachments).values({
+      // A concurrent upload of the same bytes loses on the unique index.
+      const [inserted] = await db
+        .insert(recordAttachments)
+        .values({
         id,
         companyId: data.companyId,
         recordType: data.recordType,
@@ -132,7 +134,34 @@ export class AttachmentUploadRepository {
         tags: normalizeTags(data.tags),
         uploadedByUserId: userId,
         createdAt,
-      });
+        })
+        .onConflictDoNothing()
+        .returning({ id: recordAttachments.id });
+      if (!inserted) {
+        const [winner] = await db
+          .select({
+            id: recordAttachments.id,
+            filename: recordAttachments.filename,
+          })
+          .from(recordAttachments)
+          .where(
+            and(
+              eq(recordAttachments.companyId, data.companyId),
+              eq(recordAttachments.recordType, data.recordType),
+              eq(recordAttachments.recordId, data.recordId),
+              eq(recordAttachments.sha256, upload.sha256),
+              isNull(recordAttachments.deletedAt),
+            ),
+          )
+          .limit(1);
+        return fail({
+          message: t("errors.duplicate", {
+            filename: winner?.filename ?? data.filename,
+            id: winner?.id ?? "",
+          }),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
       return success({
         id,
         savedFilename: data.filename,

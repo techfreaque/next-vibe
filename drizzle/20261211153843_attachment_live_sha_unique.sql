@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "record_attachments_live_sha_uq" ON "record_attachments" USING btree ("company_id","record_type","record_id","sha256") WHERE "record_attachments"."deleted_at" is null;

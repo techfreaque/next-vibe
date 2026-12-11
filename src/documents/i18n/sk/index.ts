@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       contact: "Kontakt",
       bankStatementLine: "Položka bankového výpisu",
       expenseReport: "Vyúčtovanie výdavkov",
+      vendorCredit: "Dobropis od dodávateľa",
     },
   },
   errors: {

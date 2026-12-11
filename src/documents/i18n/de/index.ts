@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       contact: "Kontakt",
       bankStatementLine: "Kontoauszugsposition",
       expenseReport: "Spesenabrechnung",
+      vendorCredit: "Lieferantengutschrift",
     },
   },
   errors: {

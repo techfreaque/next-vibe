@@ -17,7 +17,9 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { z } from "zod";
 
+import { JournalEntryStatus } from "@/chart-of-accounts/enum";
 import { CompanyMemberRole } from "@/companies/enum";
+import { VendorCreditStatus } from "@/payment/vendor-credit/enum";
 
 import { AttachmentRecordType } from "../enum";
 import type uploadDefinition from "./upload/definition";
@@ -26,7 +28,10 @@ import { MAX_ATTACHMENT_BYTES } from "./limits";
 const pg = new PGlite();
 const db = drizzle(pg);
 let user: JwtPrivatePayloadType | undefined;
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: { getAuthMinimalUser: () => Promise.resolve(user) },
 }));
@@ -65,7 +70,11 @@ beforeAll(async () => {
     );
     CREATE TABLE sales_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, order_number text NOT NULL, pricelist_id uuid, payment_terms_id uuid);
     CREATE TABLE purchase_orders (id uuid PRIMARY KEY, company_id uuid NOT NULL, po_number text NOT NULL);
-    CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL);
+    CREATE TABLE journal_entries (id uuid PRIMARY KEY, company_id uuid NOT NULL, entry_number text NOT NULL, status text NOT NULL DEFAULT '${JournalEntryStatus.POSTED}');
+    CREATE TABLE vendor_credit_notes (
+      id uuid PRIMARY KEY, company_id uuid NOT NULL, credit_note_number text NOT NULL,
+      supplier_name text NOT NULL, status text NOT NULL
+    );
     CREATE TABLE catalog_products (id uuid PRIMARY KEY, company_id uuid, sku text, name text NOT NULL);
     CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid NOT NULL, name text NOT NULL, customer_payment_terms_id uuid, vendor_payment_terms_id uuid, pricelist_id uuid);
     CREATE TABLE bank_statement_lines (
@@ -77,12 +86,16 @@ beforeAll(async () => {
   for await (const name of new Bun.Glob("*.sql").scan({ cwd: directory })) {
     const ddl = await Bun.file(resolve(directory, name)).text();
     if (/\bCREATE\s+TABLE\s+"record_attachments"\s*\(/iu.test(ddl)) {
+      migrations.unshift(ddl);
+    } else if (/record_attachments_live_sha_uq/u.test(ddl)) {
       migrations.push(ddl);
     }
   }
-  expect(migrations).toHaveLength(1);
-  for (const statement of (migrations[0] ?? "").split("--> statement-breakpoint")) {
-    await pg.exec(statement);
+  expect(migrations).toHaveLength(2);
+  for (const migration of migrations) {
+    for (const statement of migration.split("--> statement-breakpoint")) {
+      await pg.exec(statement);
+    }
   }
 });
 afterAll(() => pg.close());
@@ -473,4 +486,85 @@ test("groups the Documents list by record type with search and tag filters", asy
   expect(filtered.total).toBe(1);
   // Group counts stay over every type when one type is filtered.
   expect(Object.keys(filtered.countsByType)).toHaveLength(2);
+});
+
+test("hardens xml and office uploads, keeps one copy under concurrent uploads, treats draft entries as editable and takes supplier credit notes (M23)", async () => {
+  const f = await fixture();
+  const valid = uploadInput(f.companyId, AttachmentRecordType.ESTIMATE, f.estimate);
+  const xml = (body: string): typeof valid => ({
+    ...valid,
+    filename: "invoice.xml",
+    mimeType: "application/xml",
+    contentBase64: Buffer.from(body).toString("base64"),
+  });
+  const zipWith = (names: string[]): string =>
+    Buffer.concat([
+      Buffer.from("504b0304", "hex"),
+      Buffer.alloc(26),
+      ...names.map((name) => Buffer.from(name, "latin1")),
+    ]).toString("base64");
+  const refused: (typeof uploadDefinition.POST.types.RequestInput)[] = [
+    xml('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><x>&a;</x>'),
+    xml('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'),
+    xml("<!DOCTYPE html><script>alert(1)</script>"),
+    xml('<x:script xmlns:x="http://www.w3.org/1999/xhtml">alert(1)</x:script>'),
+    xml("plain text, not markup"),
+    {
+      ...valid,
+      filename: "report.docx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      contentBase64: zipWith(["META-INF/MANIFEST.MF", "Main.class"]),
+    },
+  ];
+  for (const input of refused) {
+    expect((await upload(input)).status).toBe(400);
+  }
+  await read(
+    await upload(
+      xml('<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID>1</ID></Invoice>'),
+    ),
+    uploaded,
+  );
+  await read(
+    await upload({
+      ...valid,
+      filename: "report.docx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      contentBase64: zipWith(["[Content_Types].xml", "word/document.xml"]),
+    }),
+    uploaded,
+  );
+
+  // Two uploads of the same bytes at once: one row, the other gets 409.
+  const same = uploadInput(f.companyId, AttachmentRecordType.INVOICE, f.openInvoice, "race");
+  const statuses = (await Promise.all([upload(same), upload(same)])).map(
+    (response) => response.status,
+  );
+  expect(statuses.toSorted()).toEqual([200, 409]);
+
+  // A draft journal entry is no evidence yet: its file may go.
+  const draftEntry = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO journal_entries (id, company_id, entry_number, status) VALUES ($1, $2, 'JE-DRAFT', $3)",
+    [draftEntry, f.companyId, JournalEntryStatus.DRAFT],
+  );
+  const draftFile = await read(
+    await upload(uploadInput(f.companyId, AttachmentRecordType.JOURNAL_ENTRY, draftEntry, "draft")),
+    uploaded,
+  );
+  await read(await remove(draftFile.id), z.object({ id: z.uuid() }).loose());
+
+  // Supplier credit notes take files; posted ones keep them.
+  const creditNote = crypto.randomUUID();
+  await pg.query(
+    "INSERT INTO vendor_credit_notes VALUES ($1, $2, 'GS-17', 'Box Supplier', $3)",
+    [creditNote, f.companyId, VendorCreditStatus.POSTED],
+  );
+  const creditFile = await read(
+    await upload(uploadInput(f.companyId, AttachmentRecordType.VENDOR_CREDIT, creditNote, "credit")),
+    uploaded,
+  );
+  expect((await remove(creditFile.id)).status).toBe(403);
 });

@@ -5,6 +5,7 @@
  * exports carry them without a separate object store.
  */
 
+import { sql } from "drizzle-orm";
 import {
   customType,
   index,
@@ -13,6 +14,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "next-vibe/identity/user/db";
@@ -65,6 +67,10 @@ export const recordAttachments = pgTable(
       row.createdAt,
     ),
     index("record_attachments_company_sha_idx").on(row.companyId, row.sha256),
+    // One live copy of the same bytes per record (concurrent uploads).
+    uniqueIndex("record_attachments_live_sha_uq")
+      .on(row.companyId, row.recordType, row.recordId, row.sha256)
+      .where(sql`${row.deletedAt} is null`),
   ],
 );
 
