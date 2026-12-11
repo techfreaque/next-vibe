@@ -204,6 +204,11 @@ export class InvoiceVoidRepository {
                     : LineType.DEBIT,
                 currency: line.currency,
                 amount: line.amount,
+                // Reverse at the original rate: today's rate would leave an
+                // FX residual on receivables and revenue.
+                functionalAmount: line.functionalAmount ?? undefined,
+                functionalCurrency: line.functionalCurrency ?? undefined,
+                exchangeRate: line.exchangeRate ?? undefined,
                 description: line.description ?? undefined,
               })),
               logger,

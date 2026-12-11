@@ -66,6 +66,7 @@ beforeAll(async () => {
     );
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, company_id uuid,
+      invoice_date date DEFAULT CURRENT_DATE,
       provider_invoice_id text, invoice_number text, invoice_sequence_number int,
       amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
@@ -583,4 +584,42 @@ it("keeps bill lines on one expense account apart by dimension and reports cost 
   expect(b?.revenue).toBe(0);
   expect(b?.expenses).toBe(50);
   expect(report.data.reconciles).toBe(true);
+});
+
+it("voids a foreign invoice at its booked rate, not today's", async () => {
+  const invoiceId = await issuedMixedInvoice();
+  // Book it as a USD invoice at 0.90 EUR; today's rate is 0.95.
+  await pg.query(
+    `UPDATE payment_invoices SET currency = 'USD' WHERE id = $1`,
+    [invoiceId],
+  );
+  await pg.query(
+    `UPDATE journal_entry_lines SET currency = 'USD', functional_currency = 'EUR',
+       exchange_rate = 0.9, functional_amount = round(amount * 0.9, 4)
+     WHERE journal_entry_id IN (SELECT id FROM journal_entries WHERE source_id = $1)`,
+    [invoiceId],
+  );
+  await pg.query(
+    `INSERT INTO exchange_rates (company_id, base_currency, quote_currency, rate, rate_date)
+     VALUES (NULL, 'USD', 'EUR', 0.95, CURRENT_DATE), (NULL, 'EUR', 'USD', 1.05263158, CURRENT_DATE)`,
+  );
+  const { InvoiceVoidRepository } =
+    await import("./[invoiceId]/void/repository");
+  const voided = await InvoiceVoidRepository.voidInvoice(
+    ownerId,
+    { invoiceId },
+    logger,
+  );
+  expect(voided.success, voided.success ? "" : voided.message).toBe(true);
+  // Every account nets to zero in EUR across the invoice and its void.
+  const { rows } = await pg.query<{ account_id: string; net: string }>(
+    `SELECT l.account_id,
+       sum(CASE WHEN l.type = '${LineType.DEBIT}' THEN l.functional_amount ELSE -l.functional_amount END)::numeric(14,2)::text AS net
+     FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+     WHERE e.source_id = $1 OR e.reversal_of_id IN (SELECT id FROM journal_entries WHERE source_id = $1)
+     GROUP BY l.account_id`,
+    [invoiceId],
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((row) => row.net === "0.00")).toBe(true);
 });
