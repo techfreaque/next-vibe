@@ -43,6 +43,8 @@ const SLOW_GENERATION_MS = 60_000;
  * in 97 s, Sonnet 37,106 tokens in 192 s, a 3,974-token summary in 26 s).
  */
 const STEADY_OUTPUT_TOKENS_PER_SECOND = 10;
+/** Streamed chars per output token, for a dropped stream without usage. */
+const CHARS_PER_OUTPUT_TOKEN = 4;
 
 /** Stage name the cortex prompt build reports for the embedding wait. */
 const MESSAGE_EMBED_WAIT_STAGE = "cortex:message-embed-wait";
@@ -940,12 +942,36 @@ export class TurnTiming {
         // The wait before the first output and a stall inside the stream are
         // separate upstream behaviours from a slow writing rate.
         const completion = step.providerCompletion;
+        // A stream the upstream dropped reports no usage. Prod 12-11 08:59
+        // (w15dH4): Uncensored LM wrote 10,166 chars in 108 s (~23 tok/s),
+        // then closed the body; the drop has its own rows, the writing rate
+        // was normal. Its streamed chars (~4 per token) give the rate.
+        const timedStep = this.steps.find(
+          (candidate) => candidate.index === step.index,
+        );
+        const streamedChars = timedStep
+          ? this.stepOutputChars.get(timedStep)
+          : undefined;
+        const droppedStreamTokens =
+          completion?.finishReason === "error" &&
+          completion.outputTokens === undefined &&
+          streamedChars
+            ? Math.floor(
+                (streamedChars.text +
+                  streamedChars.reasoning +
+                  streamedChars.toolInput) /
+                  CHARS_PER_OUTPUT_TOKEN,
+              )
+            : undefined;
         const steadyWriting =
           steadyOutput({
             providerMs: step.sdkProviderMs,
-            outputTokens: completion?.outputTokens,
+            outputTokens: completion?.outputTokens ?? droppedStreamTokens,
             firstOutputMs: completion?.firstOutputMs,
-            finishReason: completion?.finishReason,
+            finishReason:
+              droppedStreamTokens === undefined
+                ? completion?.finishReason
+                : "stop",
             firstOutputThresholdMs: Number.POSITIVE_INFINITY,
           }) !== undefined;
         if (!steadyWriting) {

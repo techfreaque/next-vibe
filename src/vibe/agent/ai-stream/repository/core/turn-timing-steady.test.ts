@@ -347,3 +347,44 @@ it("names the slowest attachment bridge call of a slow bridge phase", () => {
     clock.mockRestore();
   }
 });
+
+it("rates a dropped stream without usage by its streamed chars", () => {
+  // Prod 2026-12-11 08:59 (w15dH4): Uncensored LM wrote 10,166 chars in
+  // 108 s, then the upstream closed the body (finish "error", no usage). The
+  // drop has its own rows; the writing rate was normal, not a slow stream.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    timing.recordOutputChars("text", 10_166);
+    now = 121_059;
+    timing.sdkStepEnded(
+      0,
+      121_059,
+      121_059,
+      {},
+      {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          finishReason: "error",
+          reasoningTokens: 0,
+          hasText: true,
+          firstOutputMs: 12_771,
+          longestOutputGapMs: 1_206,
+        },
+      },
+    );
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn },
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    clock.mockRestore();
+  }
+});
