@@ -6,6 +6,7 @@ import {
   describeNestedExecuteToolArgs,
   describeToolArgShape,
   normalizeExecuteToolArgs,
+  renameToolFieldAliases,
   unwrapSelfToolEnvelope,
 } from "./execute-tool-args";
 
@@ -570,5 +571,34 @@ describe("unwrapSelfToolEnvelope", () => {
     expect(unwrapSelfToolEnvelope("rename-thread", ["title"], both)).toBe(both);
     const extra = { input: { title: "a" }, title: "b" };
     expect(unwrapSelfToolEnvelope("rename-thread", ["title"], extra)).toBe(extra);
+  });
+});
+
+describe("renameToolFieldAliases", () => {
+  const editFields = ["path", "find", "replace", "startLine", "endLine", "newContent"];
+
+  it("maps old/new editor field names onto cortex-edit's find/replace", () => {
+    // prod f36bb09d: glm-5.3 sent { path, find, new }.
+    expect(
+      renameToolFieldAliases("cortex-edit", editFields, {
+        path: "/memories/a.md",
+        find: "x",
+        new: "y",
+      }),
+    ).toEqual({ path: "/memories/a.md", find: "x", replace: "y" });
+    expect(
+      renameToolFieldAliases("srv__cortex-edit", editFields, {
+        path: "/a.md",
+        old_string: "x",
+        new_string: "y",
+      }),
+    ).toEqual({ path: "/a.md", find: "x", replace: "y" });
+  });
+
+  it("never overwrites a canonical field or touches other tools", () => {
+    const both = { path: "/a.md", find: "x", replace: "y", new: "z" };
+    expect(renameToolFieldAliases("cortex-edit", editFields, both)).toBe(both);
+    const other = { path: "/a.md", new: "z" };
+    expect(renameToolFieldAliases("cortex-write", editFields, other)).toBe(other);
   });
 });

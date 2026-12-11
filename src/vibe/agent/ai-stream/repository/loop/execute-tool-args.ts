@@ -524,6 +524,53 @@ export function unwrapSelfToolEnvelope(
     : { ...input, callbackMode: args["callbackMode"] };
 }
 
+/**
+ * Field names models carry over from other editors' find-and-replace tools
+ * (old/new, old_string/new_string), per tool. Renamed only when the
+ * canonical field is absent and the alias is not one of the tool's own
+ * fields, so every value still has exactly one place (prod f36bb09d: glm-5.3
+ * sent cortex-edit {path, find, new}, rejected as an unknown key).
+ */
+const TOOL_FIELD_ALIASES: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  "cortex-edit": {
+    new: "replace",
+    new_string: "replace",
+    old: "find",
+    old_string: "find",
+  },
+};
+
+export function renameToolFieldAliases(
+  toolName: string,
+  schemaFields: readonly string[],
+  args: ArgsRecord,
+): ArgsRecord {
+  const tool = Object.keys(TOOL_FIELD_ALIASES).find(
+    (name) => toolName === name || toolName.endsWith(`__${name}`),
+  );
+  const aliases = tool ? TOOL_FIELD_ALIASES[tool] : undefined;
+  if (!aliases) {
+    return args;
+  }
+  let renamed: ArgsRecord | undefined;
+  for (const [alias, canonical] of Object.entries(aliases)) {
+    const source = renamed ?? args;
+    if (
+      !Object.hasOwn(source, alias) ||
+      Object.hasOwn(source, canonical) ||
+      schemaFields.includes(alias) ||
+      !schemaFields.includes(canonical)
+    ) {
+      continue;
+    }
+    const { [alias]: value, ...rest } = source;
+    renamed = { ...rest, [canonical]: value };
+  }
+  return renamed ?? args;
+}
+
 /** Loop control reads the same envelope used for dispatch, not the display defaults. */
 export function modelDispatchControls(
   toolName: string,

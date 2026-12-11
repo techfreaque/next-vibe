@@ -621,3 +621,38 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
     expect.objectContaining({ slowPhase: "tool-execution", slowCause: "fetch-url" }),
   );
 });
+
+it("leaves a nested AI run's length to its own turn timing", () => {
+  // Prod 2026-12-11 16:24 (6132f843): a 154 s ai-run tool reported as this
+  // turn's slow tool execution; the inner run logs its own slow phases.
+  const run = (toolName: string): ReturnType<typeof mock> => {
+    const timing = new TurnTiming(performance.now());
+    timing.startStep(0);
+    timing.sdkStepEnded(0, 156_000, 1_500, { nested: 154_000 }, {
+      toolCalls: [{ toolCallId: "nested", toolName, input: {} }],
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "nested",
+          toolName,
+          input: {},
+          output: { result: { text: "done" } },
+        },
+      ],
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      undefined,
+    );
+    return warn;
+  };
+  expect(run("ai-run")).not.toHaveBeenCalled();
+  // Any other tool that long is still our slow tool execution.
+  expect(run("cortex-search")).toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.objectContaining({ slowPhase: "tool-execution" }),
+  );
+});

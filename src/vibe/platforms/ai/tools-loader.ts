@@ -15,6 +15,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
 import {
   normalizeExecuteToolArgs,
+  renameToolFieldAliases,
   unwrapSelfToolEnvelope,
 } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import {
@@ -197,7 +198,11 @@ export function createToolFromEndpoint(
   ): Record<string, WidgetData> =>
     toolName === EXECUTE_TOOL_ALIAS
       ? normalizeExecuteToolArgs(args)
-      : unwrapSelfToolEnvelope(toolName, ownFields, args);
+      : renameToolFieldAliases(
+          toolName,
+          ownFields,
+          unwrapSelfToolEnvelope(toolName, ownFields, args),
+        );
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,

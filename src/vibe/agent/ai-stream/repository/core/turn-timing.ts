@@ -17,6 +17,7 @@ import {
 } from "../../../fetch-url-content/constants";
 import { takeFetchUrlTurnTiming } from "../../../fetch-url-content/turn-timing-evidence";
 import { ChatModelId } from "../../models";
+import { AI_RUN_ALIAS } from "../../run/constants";
 import { modelDispatchControls } from "../loop/execute-tool-args";
 import type { TurnTimingMetadata } from "./turn-timing-schema";
 
@@ -924,9 +925,15 @@ export class TurnTiming {
     for (const step of timing.steps) {
       consider("between-steps", step.betweenStepsUnattributedMs, step.index);
       const fetchLanes = step.longestToolFetchUrl?.lanes;
+      // A nested AI run is a whole sub-turn: its own TurnTiming reports any
+      // slow phase inside it. Its total length is the work the model asked
+      // for, not our tool overhead (prod 6132f843: a 154 s ai-run reported
+      // as this turn's slow tool execution).
+      const nestedAiRun =
+        (step.longestToolTarget ?? step.longestToolName) === AI_RUN_ALIAS;
       consider(
         "tool-execution",
-        step.longestToolMs,
+        nestedAiRun ? undefined : step.longestToolMs,
         step.index,
         undefined,
         SLOW_PHASE_MS,
