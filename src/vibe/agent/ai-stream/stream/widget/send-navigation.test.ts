@@ -5,6 +5,7 @@ import {
   ownsSendNavigation,
   shouldWarnOnNavigationRevert,
 } from "./send-navigation";
+import { shouldWarnOnThreadRollback } from "../hooks/send-message";
 
 it("restores the failed send only while it owns the active composer", () => {
   const original = { activeThreadId: null, currentRootFolderId: "private", currentSubFolderId: null };
@@ -64,4 +65,22 @@ it("suppresses duplicate rollback warnings only when startStream already logged 
   ).toBe(true);
   expect(shouldWarnOnNavigationRevert(true, { stage: "consent" })).toBe(true);
   expect(shouldWarnOnNavigationRevert(true, undefined)).toBe(true);
+});
+
+it("treats a Stop during the upload as the reason for the rollback", () => {
+  // Prod dfc9c9a5 / 834fc1ca: Stop while the attachments uploaded.
+  expect(shouldWarnOnNavigationRevert(true, { stage: "user-cancel" })).toBe(
+    false,
+  );
+  expect(
+    shouldWarnOnNavigationRevert(true, {
+      stage: "user-cancel",
+      requestId: "req-4",
+    }),
+  ).toBe(false);
+  expect(shouldWarnOnNavigationRevert(false, { stage: "user-cancel" })).toBe(
+    true,
+  );
+  expect(shouldWarnOnThreadRollback({ stage: "user-cancel" })).toBe(false);
+  expect(shouldWarnOnThreadRollback(undefined)).toBe(true);
 });

@@ -33,7 +33,10 @@ export function shouldWarnOnNavigationRevert(
   ownsThread: boolean,
   failure: SendMessageResult["failure"],
 ): boolean {
-  return !ownsThread || !failure?.requestId;
+  return (
+    !ownsThread ||
+    (failure?.stage !== "user-cancel" && !failure?.requestId)
+  );
 }
 
 export function getCommittedThreadUrl(

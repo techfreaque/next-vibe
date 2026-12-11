@@ -97,7 +97,9 @@ export interface StreamFailure {
     | "upload-limit"
     | "transport"
     | "non-api-response"
-    | "server-rejection";
+    | "server-rejection"
+    /** The user pressed Stop while the multipart upload was still running. */
+    | "user-cancel";
   requestId?: string;
   errorKey?: string;
   errorCode?: number;
@@ -749,6 +751,10 @@ export function useAIStream(): UseAIStreamReturn {
             requestId: attempt.requestId,
             operation: data.operation,
           });
+          // The send rollback that follows is the cancel's own result, not
+          // an unexplained failure (prod 144a8e15 / 309fded7: a Stop during
+          // the attachment upload logged two rollback warnings).
+          onFailure?.({ stage: "user-cancel", requestId: attempt.requestId });
           return false;
         }
         // mutateAsync resolves with the full ErrorResponseType on non-success

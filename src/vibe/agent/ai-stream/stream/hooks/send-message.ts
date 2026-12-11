@@ -87,7 +87,7 @@ export interface SendMessageResult {
 export function shouldWarnOnThreadRollback(
   failure: StreamFailure | undefined,
 ): boolean {
-  return !failure?.requestId;
+  return failure?.stage !== "user-cancel" && !failure?.requestId;
 }
 
 export async function sendMessage(
