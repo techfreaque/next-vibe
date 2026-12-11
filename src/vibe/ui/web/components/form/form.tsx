@@ -14,6 +14,8 @@ import { Controller, FormProvider, useFormContext } from "react-hook-form";
 import { cn } from "../../../../unified-ui/_shared/cn";
 import {
   FormNestingProvider,
+  FormSlotProvider,
+  type FormSlotRegistry,
   useInsideForm,
 } from "../../../../unified-ui/_shared/form-nesting";
 import { useWidgetResponseOnly } from "../../../../unified-ui/_shared/use-widget-context";
@@ -124,6 +126,36 @@ export function Form<TRequest extends FieldValues>(
     void props.onSubmit?.(e.currentTarget);
   };
 
+  // Slot hosts this form's `SlotPortal`s render into (a /tools control
+  // panel): where its submit button lives when the page frame moved it.
+  const slotHosts = React.useRef(new Set<HTMLElement>());
+  const registerSlot = React.useCallback<FormSlotRegistry>((host) => {
+    slotHosts.current.add(host);
+    return (): void => {
+      slotHosts.current.delete(host);
+    };
+  }, []);
+  // Enter in a field submits the form (HTML implicit submission) only when
+  // the form holds a submit button. A form whose only submit button was moved
+  // into a slot outside its DOM submits itself, as the browser would have.
+  const handleTopKeyDown = (e: React.KeyboardEvent<HTMLFormElement>): void => {
+    if (
+      e.key !== "Enter" ||
+      e.defaultPrevented ||
+      e.nativeEvent.isComposing ||
+      !(e.target instanceof HTMLInputElement) ||
+      NO_IMPLICIT_SUBMIT_INPUTS.has(e.target.type) ||
+      e.target.closest(NESTED_FORM_BOUNDARY) !== e.currentTarget ||
+      hasOwnSubmitter(e.currentTarget) ||
+      ![...slotHosts.current].some(hasSlottedSubmitter)
+    ) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.requestSubmit();
+  };
+
   // A form inside another form (e.g. the files panel on a record page)
   // cannot be a <form>: the HTML parser drops the inner tag and hydration
   // breaks. It renders a <div role="form"> and performs its own submission:
@@ -183,10 +215,11 @@ export function Form<TRequest extends FieldValues>(
       className={cn(props.className)}
       onSubmit={handleSubmit}
       onClick={handleSlottedSubmitClick}
+      onKeyDown={handleTopKeyDown}
       noValidate={props.noValidate}
       data-hydrated={hydratedAttr}
     >
-      {children}
+      <FormSlotProvider register={registerSlot}>{children}</FormSlotProvider>
     </form>
   );
   const nestedForm = (children: React.ReactNode): React.JSX.Element => (
@@ -198,7 +231,7 @@ export function Form<TRequest extends FieldValues>(
       onKeyDown={handleNestedKeyDown}
       data-hydrated={hydratedAttr}
     >
-      {children}
+      <FormSlotProvider register={registerSlot}>{children}</FormSlotProvider>
     </div>
   );
 
@@ -273,6 +306,33 @@ function isSlottedSubmitter(target: EventTarget): boolean {
     !control.hasAttribute("form") &&
     control.closest(NESTED_FORM_BOUNDARY) === null &&
     control.closest("[data-slot-host]") !== null
+  );
+}
+
+/** True when the form holds a submit button of its own (its default button). */
+function hasOwnSubmitter(form: HTMLFormElement): boolean {
+  return [...form.elements].some(
+    (element) =>
+      (element instanceof HTMLButtonElement && element.type === "submit") ||
+      (element instanceof HTMLInputElement &&
+        (element.type === "submit" || element.type === "image")),
+  );
+}
+
+/** A slot host still in the page holding an enabled, form-less submit button. */
+function hasSlottedSubmitter(host: HTMLElement): boolean {
+  if (!host.isConnected) {
+    return false;
+  }
+  return [...host.querySelectorAll("button, input")].some(
+    (control) =>
+      ((control instanceof HTMLButtonElement && control.type === "submit") ||
+        (control instanceof HTMLInputElement &&
+          (control.type === "submit" || control.type === "image"))) &&
+      !control.disabled &&
+      control.form === null &&
+      !control.hasAttribute("form") &&
+      control.closest(NESTED_FORM_BOUNDARY) === null,
   );
 }
 

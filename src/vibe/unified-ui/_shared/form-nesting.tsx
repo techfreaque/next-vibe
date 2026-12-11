@@ -2,6 +2,35 @@
 
 import { createContext, type JSX, type ReactNode, useContext } from "react";
 
+/** Registers a slot host node with the form that owns it; returns the cleanup. */
+export type FormSlotRegistry = (host: HTMLElement) => () => void;
+
+/**
+ * The nearest form's slot registry. A `SlotPortal` declared inside a form
+ * renders its content (e.g. the form's submit button, moved into a /tools
+ * control panel) into a host outside the form's DOM; registering the host
+ * lets the form find that button again, e.g. for Enter in a field.
+ */
+const FormSlotContext = createContext<FormSlotRegistry | null>(null);
+
+export function useFormSlotRegistry(): FormSlotRegistry | null {
+  return useContext(FormSlotContext);
+}
+
+export function FormSlotProvider({
+  register,
+  children,
+}: {
+  register: FormSlotRegistry;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <FormSlotContext.Provider value={register}>
+      {children}
+    </FormSlotContext.Provider>
+  );
+}
+
 /**
  * True below a rendered `<form>` (or a nested form boundary) in the DOM.
  *
@@ -39,7 +68,9 @@ export function FormBoundaryReset({
 }): JSX.Element {
   return (
     <FormNestingContext.Provider value={false}>
-      {children}
+      <FormSlotContext.Provider value={null}>
+        {children}
+      </FormSlotContext.Provider>
     </FormNestingContext.Provider>
   );
 }
