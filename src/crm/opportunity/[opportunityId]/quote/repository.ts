@@ -23,6 +23,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 import { PartnerKind } from "@/contacts/enum";
 import { PartnerCreateRepository } from "@/contacts/partner/create/repository";
+import { canManageCompanyDocuments } from "@/finance/document-company-scope";
 import { EstimateCreateRepository } from "@/payment/estimate/create/repository";
 
 import { crmOpportunities } from "../../../db";
@@ -57,6 +58,15 @@ export class CrmOpportunityQuoteRepository {
         return access;
       }
       const { companyId } = access.data;
+      // Creating the quote needs document rights: check them before the
+      // customer contact is created and linked, so a refused call writes
+      // nothing.
+      if (!canManageCompanyDocuments(access.data.role)) {
+        return fail({
+          message: t("errors.forbidden.description"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
       const [opportunity] = await db
         .select()
         .from(crmOpportunities)

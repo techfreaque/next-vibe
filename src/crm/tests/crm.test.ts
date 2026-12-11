@@ -22,7 +22,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import activityDone from "../activity/[activityId]/done/definition";
 import activityCreate from "../activity/create/definition";
 import activityList from "../activity/list/definition";
-import { crmStages } from "../db";
+import { contactPartners } from "@/contacts/db";
+
+import { crmOpportunities, crmStages } from "../db";
 import {
   CrmActivityDue,
   CrmActivityKind,
@@ -31,6 +33,7 @@ import {
 import opportunityGet from "../opportunity/[opportunityId]/get/definition";
 import opportunityLost from "../opportunity/[opportunityId]/lost/definition";
 import opportunityMove from "../opportunity/[opportunityId]/move/definition";
+import opportunityQuote from "../opportunity/[opportunityId]/quote/definition";
 import opportunityReopen from "../opportunity/[opportunityId]/reopen/definition";
 import opportunityUpdate from "../opportunity/[opportunityId]/update/definition";
 import opportunityCreate from "../opportunity/create/definition";
@@ -52,6 +55,7 @@ function dayOffset(days: number): string {
 describe("CRM pipeline", () => {
   let admin: JwtPrivatePayloadType;
   let viewer: JwtPrivatePayloadType;
+  let member: JwtPrivatePayloadType;
   let outsider: JwtPrivatePayloadType;
   let companyId = "";
   let foreignCompanyId = "";
@@ -66,6 +70,16 @@ describe("CRM pipeline", () => {
       `crm-viewer-${tag}@example.com`,
       "CRM Viewer",
     );
+    const memberUser = await createTestUser(
+      `crm-member-${tag}@example.com`,
+      "CRM Member",
+    );
+    expect(memberUser.success).toBe(true);
+    if (!memberUser.success) {
+      return;
+    }
+    member = memberUser.data.user;
+    cleanups.push(() => deleteTestUser(memberUser.data.user.id));
     const outsiderUser = await createTestUser(
       `crm-outsider-${tag}@example.com`,
       "CRM Outsider",
@@ -81,7 +95,10 @@ describe("CRM pipeline", () => {
     const created = await createCrmCompany({
       ownerUserId: admin.id,
       name: `CRM test ${tag}`,
-      members: [{ userId: viewer.id, role: CompanyMemberRole.VIEWER }],
+      members: [
+        { userId: viewer.id, role: CompanyMemberRole.VIEWER },
+        { userId: member.id, role: CompanyMemberRole.MEMBER },
+      ],
     });
     const foreign = await createCrmCompany({
       ownerUserId: outsider.id,
@@ -579,6 +596,44 @@ describe("CRM pipeline", () => {
         user: viewer,
       });
       expect(viewerRead.success && viewerRead.data.canWrite).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a member without document rights gets no quote and nothing is written",
+    async () => {
+      const name = `Quote guard ${crypto.randomUUID().slice(0, 8)}`;
+      const created = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityCreate.POST,
+        data: { companyId, title: name, companyName: name, currency: "EUR" },
+        user: admin,
+      });
+      expect(created.success).toBe(true);
+      if (!created.success) {
+        return;
+      }
+      const opportunityId = created.data.opportunity.id;
+      const quoted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: opportunityQuote.POST,
+        urlPathParams: { opportunityId },
+        user: member,
+      });
+      expect(!quoted.success && quoted.errorType).toBe(
+        ErrorResponseTypes.FORBIDDEN,
+      );
+      const [opportunity] = await db
+        .select({ partnerId: crmOpportunities.partnerId })
+        .from(crmOpportunities)
+        .where(eq(crmOpportunities.id, opportunityId));
+      expect(opportunity?.partnerId ?? null).toBeNull();
+      const [contacts] = await db
+        .select({ total: count() })
+        .from(contactPartners)
+        .where(eq(contactPartners.name, name));
+      expect(contacts?.total).toBe(0);
     },
     TIMEOUT,
   );
