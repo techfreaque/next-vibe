@@ -37,6 +37,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "यह कुंजी पहले से किसी दूसरे अनुरोध की है।",
     validation: { title: "इनपुट जांचें", description: "कुछ फ़ील्ड सही नहीं हैं" },
     network: { title: "नेटवर्क त्रुटि", description: "अपना कनेक्शन जांचें" },
     unauthorized: {
@@ -96,5 +97,9 @@ export const translations: typeof enTranslations = {
       void: "रद्द",
       uncollectible: "वसूली नामुमकिन",
     },
+  },
+  requestKey: {
+    label: "अनुरोध कुंजी",
+    description: "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
   },
 };

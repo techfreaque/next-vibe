@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Tento kľúč už patrí inej požiadavke.",
     validation: {
       title: "Skontrolujte údaje",
       description: "Niektoré polia sú neplatné",
@@ -122,5 +123,9 @@ export const translations: typeof enTranslations = {
       PAID: "Uhradená",
       DISPUTED: "Sporná",
     },
+  },
+  requestKey: {
+    label: "Kľúč požiadavky",
+    description: "Rovnakým kľúčom požiadavku zopakujete bez dvojitého zaúčtovania. Na ďalšiu použite nový kľúč.",
   },
 };

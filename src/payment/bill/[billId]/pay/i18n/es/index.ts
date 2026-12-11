@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       description: "La factura que quieres marcar como pagada.",
     },
     errors: {
+      requestKeyConflict: "Esta clave ya pertenece a otra solicitud.",
       missingRate:
         "No hay tipo de cambio de {{from}} a {{to}} para el {{date}}. Añádelo en tipos de cambio o indica el tipo en el pago.",
       fxIncomplete:
@@ -161,5 +162,9 @@ export const translations: typeof enTranslations = {
     description:
       "Valor de 1 unidad de la divisa del pago en la divisa de la factura. Déjalo vacío para usar el tipo guardado de la fecha de pago.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Clave de solicitud",
+    description: "Envía la misma clave para reintentar sin registrar dos veces. Usa una clave nueva para la siguiente.",
   },
 };

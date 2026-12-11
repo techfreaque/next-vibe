@@ -51,6 +51,12 @@ beforeAll(async () => {
       paid_at timestamp, metadata jsonb, created_at timestamp, updated_at timestamp,
       vendor_id uuid, purchase_order_id uuid
     );
+    CREATE TABLE payment_settlement_requests (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      document_id uuid NOT NULL, request_key text NOT NULL, request_digest text NOT NULL,
+      journal_entry_id uuid, response jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now(),
+      UNIQUE (company_id, request_key)
+    );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid, type text, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true
@@ -412,4 +418,40 @@ it("counts a bank split allocation toward the open amount", async () => {
     data: { status: BillStatus.PAID, amountPaid: 100, openAmount: 0 },
   });
   expect(await ledgerState(billId)).toMatchObject({ bank: "-70.00" });
+});
+
+it("books a keyed partial payment once and replays it on retry (M8)", async () => {
+  const { BillPayRepository } = await import("./repository");
+  const billId = await insertApprovedBill();
+  const pay = (
+    data: Parameters<typeof BillPayRepository.payBill>[2],
+  ): ReturnType<typeof BillPayRepository.payBill> =>
+    BillPayRepository.payBill(
+      accountantId,
+      { billId },
+      { paidAt, accountNodeId: bankId, ...data },
+      logger,
+    );
+
+  const first = await pay({ amount: 40, requestKey: "bank-line-7" });
+  expect(first).toMatchObject({
+    success: true,
+    data: { amountPaid: 40, openAmount: 60 },
+  });
+  const retry = await pay({ amount: 40, requestKey: "bank-line-7" });
+  expect(retry).toEqual(first);
+  expect(await ledgerState(billId)).toMatchObject({
+    payments: 1,
+    payable: "60.00",
+    bank: "-40.00",
+  });
+  expect(await pay({ amount: 50, requestKey: "bank-line-7" })).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(await pay({ amount: 60, requestKey: "bank-line-8" })).toMatchObject({
+    success: true,
+    data: { status: BillStatus.PAID, openAmount: 0 },
+  });
+  expect(await ledgerState(billId)).toMatchObject({ payments: 2 });
 });

@@ -22,6 +22,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { settlementRequestKeySchema } from "@/payment/settlement-key";
+
 import { BillStatus, BillStatusDB, BillStatusOptions } from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -218,6 +220,15 @@ const { POST } = createEndpoint({
         description: "appliedAt.description" as const,
         columns: 6,
         schema: dateSchema.optional(),
+      }),
+
+      requestKey: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "requestKey.label" as const,
+        description: "requestKey.description" as const,
+        hidden: true,
+        schema: settlementRequestKeySchema.optional(),
       }),
 
       appliedAmount: responseField(scopedTranslation, {

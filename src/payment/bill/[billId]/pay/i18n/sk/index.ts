@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       description: "Faktúra, ktorú chcete označiť ako uhradenú.",
     },
     errors: {
+      requestKeyConflict: "Tento kľúč už patrí inej požiadavke.",
       missingRate:
         "Chýba kurz {{from}}/{{to}} k {{date}}. Doplňte ho v kurzoch mien alebo zadajte kurz pri platbe.",
       fxIncomplete:
@@ -162,5 +163,9 @@ export const translations: typeof enTranslations = {
     description:
       "Hodnota 1 jednotky meny platby v mene faktúry. Nechajte prázdne pre uložený kurz ku dňu platby.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Kľúč požiadavky",
+    description: "Rovnakým kľúčom požiadavku zopakujete bez dvojitého zaúčtovania. Na ďalšiu použite nový kľúč.",
   },
 };

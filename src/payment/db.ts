@@ -267,6 +267,40 @@ export const paymentInvoiceReceipts = pgTable(
   ],
 );
 
+/** JSON value as stored in a jsonb column. */
+type StoredJson = z.infer<ReturnType<typeof z.json>>;
+
+/**
+ * Idempotency keys of settlement requests that are not invoice receipts:
+ * bill payments and advance applications (customer and supplier). A retry
+ * with the same key and the same request returns the stored response
+ * instead of booking again; the same key with another request is refused.
+ * The digest covers the operation, the document and every amount field.
+ */
+export const paymentSettlementRequests = pgTable(
+  "payment_settlement_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    /** Invoice or bill the request settled (soft reference). */
+    documentId: uuid("document_id").notNull(),
+    requestKey: text("request_key").notNull(),
+    requestDigest: text("request_digest").notNull(),
+    journalEntryId: uuid("journal_entry_id"),
+    /** Response data of the first run, replayed on a retry. */
+    response: jsonb("response").$type<StoredJson>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("uq_payment_settlement_request_key").on(
+      table.companyId,
+      table.requestKey,
+    ),
+  ],
+);
+
 /**
  * Payment disputes table
  * Stores dispute/chargeback records

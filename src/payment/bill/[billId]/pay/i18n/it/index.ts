@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
       description: "La fattura da segnare come pagata.",
     },
     errors: {
+      requestKeyConflict: "Questa chiave appartiene già a un'altra richiesta.",
       missingRate:
         "Nessun tasso di cambio {{from}}/{{to}} per il {{date}}. Aggiungilo nei tassi di cambio o inserisci il tasso nel pagamento.",
       fxIncomplete:
@@ -170,5 +171,9 @@ export const translations: typeof enTranslations = {
     description:
       "Valore di 1 unità della valuta del pagamento nella valuta della fattura. Lascia vuoto per usare il tasso registrato alla data del pagamento.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Chiave richiesta",
+    description: "Invia la stessa chiave per riprovare senza registrare due volte. Usa una chiave nuova per la prossima.",
   },
 };

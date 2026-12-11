@@ -41,6 +41,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Kunci ini sudah dipakai permintaan lain.",
     validation: {
       title: "Periksa isian",
       description: "Beberapa kolom tidak valid",
@@ -119,5 +120,9 @@ export const translations: typeof enTranslations = {
       void: "Dibatalkan",
       uncollectible: "Tidak tertagih",
     },
+  },
+  requestKey: {
+    label: "Kunci permintaan",
+    description: "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
   },
 };

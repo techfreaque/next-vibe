@@ -48,14 +48,20 @@ import {
   findAdvanceAccount,
   remainingControlFunctionalUnits,
 } from "@/payment/settlement";
+import {
+  findSettlementRequest,
+  saveSettlementRequest,
+  settlementRequestIdentity,
+  toStoredResponse,
+} from "@/payment/settlement-requests";
 
 import { billSupplierKey, getSupplierAdvanceBalance } from "./advances";
-import type {
-  BillAdvanceGetResponseOutput,
-  BillAdvanceGetUrlPathParams,
-  BillApplyAdvanceRequestOutput,
-  BillApplyAdvanceResponseOutput,
-  BillApplyAdvanceUrlPathParams,
+import definitions, {
+  type BillAdvanceGetResponseOutput,
+  type BillAdvanceGetUrlPathParams,
+  type BillApplyAdvanceRequestOutput,
+  type BillApplyAdvanceResponseOutput,
+  type BillApplyAdvanceUrlPathParams,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -210,6 +216,36 @@ export class BillApplyAdvanceRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
+
+        // A retry with the same key returns the first answer.
+        const requestIdentity = data.requestKey
+          ? settlementRequestIdentity({
+              companyId,
+              documentId: bill.id,
+              requestKey: data.requestKey,
+              operation: "bill.applyAdvance",
+              parts: [
+                data.amount ?? null,
+                data.appliedAt ? new Date(data.appliedAt).toISOString() : null,
+              ],
+            })
+          : undefined;
+        if (requestIdentity) {
+          const prior = await findSettlementRequest(
+            tx,
+            requestIdentity,
+            definitions.POST.responseSchema,
+          );
+          if (prior.kind === "conflict") {
+            return fail({
+              message: t("errors.requestKeyConflict"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          if (prior.kind === "replay") {
+            return success(prior.response);
+          }
+        }
         if (bill.status !== BillStatus.APPROVED) {
           return fail({
             message: t("errors.notOpen"),
@@ -356,12 +392,21 @@ export class BillApplyAdvanceRepository {
           settled,
         });
 
-        return success({
+        const response = {
           appliedAmount: amount,
           openAmount: remainingCents / 100,
           availableAdvance: (availableCents - appliedCents) / 100,
           status: settled ? BillStatus.PAID : BillStatus.APPROVED,
-        });
+        };
+        if (requestIdentity) {
+          await saveSettlementRequest(
+            tx,
+            requestIdentity,
+            journalEntryId,
+            toStoredResponse(response),
+          );
+        }
+        return success(response);
       });
     } catch (error) {
       logger.error("Failed to apply supplier advance", parseError(error));

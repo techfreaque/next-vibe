@@ -44,6 +44,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Questa chiave appartiene già a un'altra richiesta.",
     validation: {
       title: "Controlla i dati",
       description: "Alcuni campi non sono validi",
@@ -122,5 +123,9 @@ export const translations: typeof enTranslations = {
       void: "Annullata",
       uncollectible: "Inesigibile",
     },
+  },
+  requestKey: {
+    label: "Chiave richiesta",
+    description: "Invia la stessa chiave per riprovare senza registrare due volte. Usa una chiave nuova per la prossima.",
   },
 };

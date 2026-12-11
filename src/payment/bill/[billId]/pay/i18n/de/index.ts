@@ -21,6 +21,7 @@ export const translations: typeof enTranslations = {
       description: "Die zu bezahlende Rechnung",
     },
     errors: {
+      requestKeyConflict: "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
       missingRate:
         "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen oder tragen Sie den Kurs bei der Zahlung ein.",
       fxIncomplete:
@@ -164,5 +165,9 @@ export const translations: typeof enTranslations = {
     description:
       "Wert einer Einheit der Zahlungswährung in Rechnungswährung. Leer lassen, um den hinterlegten Kurs vom Zahlungstag zu nutzen.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Anfrageschlüssel",
+    description: "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
   },
 };

@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       "Zapłać zatwierdzoną fakturę zakupu w całości lub w części. Odpisz drobną różnicę albo zostaw nadpłatę jako zaliczkę.",
     billId: { label: "Faktura", description: "Faktura do opłacenia" },
     errors: {
+      requestKeyConflict: "Ten klucz należy już do innego żądania.",
       missingRate:
         "Brak kursu {{from}}/{{to}} na dzień {{date}}. Dodaj go w kursach walut albo wpisz kurs przy płatności.",
       fxIncomplete:
@@ -154,5 +155,9 @@ export const translations: typeof enTranslations = {
     description:
       "Ile waluty faktury daje 1 jednostka waluty płatności. Zostaw puste, aby użyć zapisanego kursu z dnia płatności.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Klucz żądania",
+    description: "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
   },
 };

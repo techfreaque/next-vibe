@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       description: "Conta que você quer marcar como paga",
     },
     errors: {
+      requestKeyConflict: "Esta chave já pertence a outra solicitação.",
       missingRate:
         "Sem taxa de câmbio de {{from}} para {{to}} em {{date}}. Adicione-a nas taxas de câmbio ou informe a taxa no pagamento.",
       fxIncomplete:
@@ -160,5 +161,9 @@ export const translations: typeof enTranslations = {
     description:
       "Valor de 1 unidade da moeda do pagamento na moeda da fatura. Deixe vazio para usar a taxa salva da data do pagamento.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Chave da solicitação",
+    description: "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
   },
 };

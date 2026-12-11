@@ -47,14 +47,20 @@ import {
   findAdvanceAccount,
   remainingControlFunctionalUnits,
 } from "@/payment/settlement";
+import {
+  findSettlementRequest,
+  saveSettlementRequest,
+  settlementRequestIdentity,
+  toStoredResponse,
+} from "@/payment/settlement-requests";
 
 import { getCustomerAdvanceBalance, invoiceCustomerKey } from "./advances";
-import type {
-  InvoiceAdvanceGetResponseOutput,
-  InvoiceAdvanceGetUrlPathParams,
-  InvoiceApplyAdvanceRequestOutput,
-  InvoiceApplyAdvanceResponseOutput,
-  InvoiceApplyAdvanceUrlPathParams,
+import definitions, {
+  type InvoiceAdvanceGetResponseOutput,
+  type InvoiceAdvanceGetUrlPathParams,
+  type InvoiceApplyAdvanceRequestOutput,
+  type InvoiceApplyAdvanceResponseOutput,
+  type InvoiceApplyAdvanceUrlPathParams,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -223,6 +229,36 @@ export class InvoiceApplyAdvanceRepository {
             errorType: ErrorResponseTypes.FORBIDDEN,
           });
         }
+
+        // A retry with the same key returns the first answer.
+        const requestIdentity = data.requestKey
+          ? settlementRequestIdentity({
+              companyId,
+              documentId: invoice.id,
+              requestKey: data.requestKey,
+              operation: "invoice.applyAdvance",
+              parts: [
+                data.amount ?? null,
+                data.appliedAt ? new Date(data.appliedAt).toISOString() : null,
+              ],
+            })
+          : undefined;
+        if (requestIdentity) {
+          const prior = await findSettlementRequest(
+            tx,
+            requestIdentity,
+            definitions.POST.responseSchema,
+          );
+          if (prior.kind === "conflict") {
+            return fail({
+              message: t("errors.requestKeyConflict"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          if (prior.kind === "replay") {
+            return success(prior.response);
+          }
+        }
         if (
           invoice.status !== InvoiceStatus.OPEN ||
           Number(invoice.amount) <= 0
@@ -376,12 +412,21 @@ export class InvoiceApplyAdvanceRepository {
           settled,
         });
 
-        return success({
+        const response = {
           appliedAmount: amount,
           openAmount: remainingCents / 100,
           availableAdvance: (availableCents - appliedCents) / 100,
           status: settled ? InvoiceStatus.PAID : InvoiceStatus.OPEN,
-        });
+        };
+        if (requestIdentity) {
+          await saveSettlementRequest(
+            tx,
+            requestIdentity,
+            journalEntryId,
+            toStoredResponse(response),
+          );
+        }
+        return success(response);
       });
     } catch (error) {
       logger.error("Failed to apply customer advance", parseError(error));

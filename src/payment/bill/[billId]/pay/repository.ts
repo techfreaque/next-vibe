@@ -60,12 +60,19 @@ import {
 } from "@/payment/settlement";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
+import {
+  findSettlementRequest,
+  saveSettlementRequest,
+  settlementRequestIdentity,
+  toStoredResponse,
+} from "@/payment/settlement-requests";
+
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
-import type {
-  BillPayRequestOutput,
-  BillPayResponseOutput,
-  BillPayUrlPathParams,
+import definitions, {
+  type BillPayRequestOutput,
+  type BillPayResponseOutput,
+  type BillPayUrlPathParams,
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -171,6 +178,44 @@ export class BillPayRepository {
             message: t("post.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
+        }
+
+        // A retry with the same key returns the first answer (a second
+        // run would pay the bill twice).
+        const requestIdentity = data.requestKey
+          ? settlementRequestIdentity({
+              companyId: bill.companyId,
+              documentId: bill.id,
+              requestKey: data.requestKey,
+              operation: "bill.pay",
+              parts: [
+                data.amount ?? null,
+                data.paidAt ? new Date(data.paidAt).toISOString() : null,
+                data.accountNodeId?.toLowerCase() ?? null,
+                data.writeOffAccountId?.toLowerCase() ?? null,
+                data.writeOffReason ?? null,
+                data.overpaymentAsAdvance === true,
+                data.paymentCurrency ?? null,
+                data.paymentAmount ?? null,
+                data.exchangeRate ?? null,
+              ],
+            })
+          : undefined;
+        if (requestIdentity) {
+          const prior = await findSettlementRequest(
+            tx,
+            requestIdentity,
+            definitions.POST.responseSchema,
+          );
+          if (prior.kind === "conflict") {
+            return fail({
+              message: t("post.errors.requestKeyConflict"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          if (prior.kind === "replay") {
+            return success(prior.response);
+          }
         }
 
         if (bill.status !== BillStatus.APPROVED) {
@@ -560,7 +605,7 @@ export class BillPayRepository {
           remaining: unitsToAmount(remainingUnits),
         });
 
-        return success({
+        const response = {
           status: settled ? BillStatus.PAID : BillStatus.APPROVED,
           paidAtResponse: settled ? paidAt : null,
           amountPaid: unitsToAmount(
@@ -569,7 +614,16 @@ export class BillPayRepository {
           openAmount: unitsToAmount(remainingUnits),
           writtenOff: unitsToAmount(writeOff?.units ?? 0),
           advance: unitsToAmount(advance?.units ?? 0),
-        });
+        };
+        if (requestIdentity) {
+          await saveSettlementRequest(
+            tx,
+            requestIdentity,
+            journalEntryId,
+            toStoredResponse(response),
+          );
+        }
+        return success(response);
       });
     } catch (error) {
       logger.error("Failed to pay AP bill", parseError(error));

@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Esta clave ya pertenece a otra solicitud.",
     validation: {
       title: "Revisa los datos",
       description: "Algunos campos no son válidos",
@@ -123,5 +124,9 @@ export const translations: typeof enTranslations = {
       PAID: "Pagada",
       DISPUTED: "En disputa",
     },
+  },
+  requestKey: {
+    label: "Clave de solicitud",
+    description: "Envía la misma clave para reintentar sin registrar dos veces. Usa una clave nueva para la siguiente.",
   },
 };

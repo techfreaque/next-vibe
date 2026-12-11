@@ -54601,6 +54601,1343 @@
     "credits": 0
   },
   {
+    "toolName": "coa-cost-classify",
+    "title": "Classificar uma conta de gasto",
+    "titleShort": "Classificar custo",
+    "description": "Indique se uma conta é custo variável, fixo ou fica fora do ponto de equilíbrio, e se é custo direto ou indireto.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "accountId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Conta",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costBehavior": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Comportamento do custo",
+          "description": "Custos variáveis crescem com as vendas (mercadoria, envio, taxas de pagamento). Custos fixos mantêm-se (renda, salários, software). Excluído: fora da operação, como o imposto sobre o rendimento.",
+          "options": [
+            {
+              "value": "enums.choice.automatic",
+              "label": "enums.choice.automatic"
+            },
+            {
+              "value": "enums.costBehavior.variable",
+              "label": "enums.costBehavior.variable"
+            },
+            {
+              "value": "enums.costBehavior.fixed",
+              "label": "enums.costBehavior.fixed"
+            },
+            {
+              "value": "enums.costBehavior.excluded",
+              "label": "enums.costBehavior.excluded"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.choice.automatic": "enums.choice.automatic",
+                "enums.costBehavior.variable": "enums.costBehavior.variable",
+                "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.choice.automatic": "enums.choice.automatic",
+              "enums.costBehavior.variable": "enums.costBehavior.variable",
+              "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+              "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+            },
+            "options": [
+              "enums.choice.automatic",
+              "enums.costBehavior.variable",
+              "enums.costBehavior.fixed",
+              "enums.costBehavior.excluded"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "costClass": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Tipo de custo",
+          "description": "Custos diretos pertencem a um produto ou trabalho. Os indiretos mantêm a empresa a funcionar.",
+          "options": [
+            {
+              "value": "enums.choice.automatic",
+              "label": "enums.choice.automatic"
+            },
+            {
+              "value": "enums.costClass.direct",
+              "label": "enums.costClass.direct"
+            },
+            {
+              "value": "enums.costClass.indirect",
+              "label": "enums.costClass.indirect"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.choice.automatic": "enums.choice.automatic",
+                "enums.costClass.direct": "enums.costClass.direct",
+                "enums.costClass.indirect": "enums.costClass.indirect"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.choice.automatic": "enums.choice.automatic",
+              "enums.costClass.direct": "enums.costClass.direct",
+              "enums.costClass.indirect": "enums.costClass.indirect"
+            },
+            "options": [
+              "enums.choice.automatic",
+              "enums.costClass.direct",
+              "enums.costClass.indirect"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "code": {
+          "type": "text",
+          "label": "Código",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "name": {
+          "type": "text",
+          "label": "Conta",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "role": {
+          "type": "badge",
+          "text": "fields.role",
+          "options": [
+            {
+              "value": "enums.role.revenue",
+              "label": "enums.role.revenue"
+            },
+            {
+              "value": "enums.costBehavior.variable",
+              "label": "enums.costBehavior.variable"
+            },
+            {
+              "value": "enums.costBehavior.fixed",
+              "label": "enums.costBehavior.fixed"
+            },
+            {
+              "value": "enums.costBehavior.excluded",
+              "label": "enums.costBehavior.excluded"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.role.revenue": "enums.role.revenue",
+                "enums.costBehavior.variable": "enums.costBehavior.variable",
+                "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.role.revenue": "enums.role.revenue",
+              "enums.costBehavior.variable": "enums.costBehavior.variable",
+              "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+              "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+            },
+            "options": [
+              "enums.role.revenue",
+              "enums.costBehavior.variable",
+              "enums.costBehavior.fixed",
+              "enums.costBehavior.excluded"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "roleSuggested": {
+          "type": "text",
+          "label": "automático",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "effectiveCostClass": {
+          "type": "badge",
+          "text": "fields.costClass",
+          "options": [
+            {
+              "value": "enums.costClass.direct",
+              "label": "enums.costClass.direct"
+            },
+            {
+              "value": "enums.costClass.indirect",
+              "label": "enums.costClass.indirect"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.costClass.direct": "enums.costClass.direct",
+                    "enums.costClass.indirect": "enums.costClass.indirect"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.costClass.direct": "enums.costClass.direct",
+                  "enums.costClass.indirect": "enums.costClass.indirect"
+                },
+                "options": [
+                  "enums.costClass.direct",
+                  "enums.costClass.indirect"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "costClassSuggested": {
+          "type": "text",
+          "label": "automático",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Contabilidade", "Custos"],
+    "aliases": ["coa-cost-classify", "cost-classify"],
+    "credits": 0
+  },
+  {
+    "toolName": "coa-break-even",
+    "title": "Ponto de equilíbrio e margem de contribuição",
+    "titleShort": "Ponto de equilíbrio",
+    "description": "Quanta receita cobre os seus custos fixos, quanto rende cada venda e a que distância está dessa linha, acima ou abaixo.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "companyId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "from": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "De",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Até",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Moeda",
+          "description": "Deixe vazio para a moeda da empresa.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "dimensionId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Centro de custo ou projeto",
+          "description": "Só lançamentos atribuídos a esta dimensão, ponderados pela sua parte.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "unitsSold": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Unidades vendidas",
+          "description": "Opcional. Acrescenta receita, custo variável e margem por unidade e o ponto de equilíbrio em unidades.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}, {}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reportCompanyName": {
+          "type": "text",
+          "label": "Empresa",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reportCurrency": {
+          "type": "text",
+          "label": "Moeda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fromResponse": {
+          "type": "text",
+          "label": "De",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "toResponse": {
+          "type": "text",
+          "label": "Até",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "revenue": {
+          "type": "text",
+          "label": "Receita",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "variableCosts": {
+          "type": "text",
+          "label": "Custos variáveis",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "contributionMargin": {
+          "type": "text",
+          "label": "Margem de contribuição",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "contributionMarginPercent": {
+          "type": "text",
+          "label": "Índice de margem de contribuição",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fixedCosts": {
+          "type": "text",
+          "label": "Custos fixos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "operatingResult": {
+          "type": "text",
+          "label": "Resultado operacional",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "breakEvenRevenue": {
+          "type": "text",
+          "label": "Receita no ponto de equilíbrio",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "marginOfSafety": {
+          "type": "text",
+          "label": "Margem de segurança",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "marginOfSafetyPercent": {
+          "type": "text",
+          "label": "Margem de segurança em % da receita",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "text": "fields.status",
+          "options": [
+            {
+              "value": "enums.status.reached",
+              "label": "enums.status.reached"
+            },
+            {
+              "value": "enums.status.notReached",
+              "label": "enums.status.notReached"
+            },
+            {
+              "value": "enums.status.noContribution",
+              "label": "enums.status.noContribution"
+            },
+            {
+              "value": "enums.status.noRevenue",
+              "label": "enums.status.noRevenue"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.status.reached": "enums.status.reached",
+                "enums.status.notReached": "enums.status.notReached",
+                "enums.status.noContribution": "enums.status.noContribution",
+                "enums.status.noRevenue": "enums.status.noRevenue"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.status.reached": "enums.status.reached",
+              "enums.status.notReached": "enums.status.notReached",
+              "enums.status.noContribution": "enums.status.noContribution",
+              "enums.status.noRevenue": "enums.status.noRevenue"
+            },
+            "options": [
+              "enums.status.reached",
+              "enums.status.notReached",
+              "enums.status.noContribution",
+              "enums.status.noRevenue"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "directCosts": {
+          "type": "text",
+          "label": "Custos diretos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "indirectCosts": {
+          "type": "text",
+          "label": "Custos indiretos",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "excludedNet": {
+          "type": "text",
+          "label": "Excluído (líquido)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unclassifiedAccounts": {
+          "type": "text",
+          "label": "Contas em automático",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "perUnit": {
+          "type": "text",
+          "label": "Por unidade",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "unitsSold": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "revenuePerUnit": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "variableCostPerUnit": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "contributionPerUnit": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "breakEvenUnits": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "accounts": {
+          "type": "text",
+          "label": "Contas",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "code": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "role": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.role.revenue": "enums.role.revenue",
+                          "enums.costBehavior.variable": "enums.costBehavior.variable",
+                          "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                          "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.role.revenue": "enums.role.revenue",
+                        "enums.costBehavior.variable": "enums.costBehavior.variable",
+                        "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                        "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+                      },
+                      "options": [
+                        "enums.role.revenue",
+                        "enums.costBehavior.variable",
+                        "enums.costBehavior.fixed",
+                        "enums.costBehavior.excluded"
+                      ]
+                    },
+                    "roleSuggested": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "costClass": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.costClass.direct": "enums.costClass.direct",
+                              "enums.costClass.indirect": "enums.costClass.indirect"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.costClass.direct": "enums.costClass.direct",
+                            "enums.costClass.indirect": "enums.costClass.indirect"
+                          },
+                          "options": [
+                            "enums.costClass.direct",
+                            "enums.costClass.indirect"
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "costClassSuggested": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    },
+                    "amount": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "accountId": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "code": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "role": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.role.revenue": "enums.role.revenue",
+                        "enums.costBehavior.variable": "enums.costBehavior.variable",
+                        "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                        "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.role.revenue": "enums.role.revenue",
+                      "enums.costBehavior.variable": "enums.costBehavior.variable",
+                      "enums.costBehavior.fixed": "enums.costBehavior.fixed",
+                      "enums.costBehavior.excluded": "enums.costBehavior.excluded"
+                    },
+                    "options": [
+                      "enums.role.revenue",
+                      "enums.costBehavior.variable",
+                      "enums.costBehavior.fixed",
+                      "enums.costBehavior.excluded"
+                    ]
+                  },
+                  "roleSuggested": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "costClass": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "enums.costClass.direct": "enums.costClass.direct",
+                            "enums.costClass.indirect": "enums.costClass.indirect"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "enums.costClass.direct": "enums.costClass.direct",
+                          "enums.costClass.indirect": "enums.costClass.indirect"
+                        },
+                        "options": [
+                          "enums.costClass.direct",
+                          "enums.costClass.indirect"
+                        ]
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "costClassSuggested": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  },
+                  "amount": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "accounting",
+    "tags": ["Contabilidade", "Relatórios", "Custos"],
+    "aliases": ["coa-break-even", "break-even"],
+    "credits": 0
+  },
+  {
     "toolName": "accounting-dashboard",
     "title": "Painel contábil",
     "titleShort": "Painel",
@@ -170729,6 +172066,10 @@
             {
               "value": "enums.recordType.expenseReport",
               "label": "enums.recordType.expenseReport"
+            },
+            {
+              "value": "enums.recordType.vendorCredit",
+              "label": "enums.recordType.vendorCredit"
             }
           ],
           "schema": {
@@ -170744,7 +172085,8 @@
                 "enums.recordType.product": "enums.recordType.product",
                 "enums.recordType.contact": "enums.recordType.contact",
                 "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
               }
             },
             "type": "enum",
@@ -170758,7 +172100,8 @@
               "enums.recordType.product": "enums.recordType.product",
               "enums.recordType.contact": "enums.recordType.contact",
               "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
             },
             "options": [
               "enums.recordType.invoice",
@@ -170770,7 +172113,8 @@
               "enums.recordType.product",
               "enums.recordType.contact",
               "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit"
             ]
           },
           "usage": {
@@ -171276,6 +172620,10 @@
             {
               "value": "enums.recordType.expenseReport",
               "label": "enums.recordType.expenseReport"
+            },
+            {
+              "value": "enums.recordType.vendorCredit",
+              "label": "enums.recordType.vendorCredit"
             }
           ],
           "schema": {
@@ -171294,7 +172642,8 @@
                     "enums.recordType.product": "enums.recordType.product",
                     "enums.recordType.contact": "enums.recordType.contact",
                     "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                    "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                    "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                    "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
                   }
                 },
                 "type": "enum",
@@ -171308,7 +172657,8 @@
                   "enums.recordType.product": "enums.recordType.product",
                   "enums.recordType.contact": "enums.recordType.contact",
                   "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                  "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                  "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                  "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
                 },
                 "options": [
                   "enums.recordType.invoice",
@@ -171320,7 +172670,8 @@
                   "enums.recordType.product",
                   "enums.recordType.contact",
                   "enums.recordType.bankStatementLine",
-                  "enums.recordType.expenseReport"
+                  "enums.recordType.expenseReport",
+                  "enums.recordType.vendorCredit"
                 ]
               }
             },
@@ -171951,6 +173302,10 @@
                   {
                     "value": "enums.recordType.expenseReport",
                     "label": "enums.recordType.expenseReport"
+                  },
+                  {
+                    "value": "enums.recordType.vendorCredit",
+                    "label": "enums.recordType.vendorCredit"
                   }
                 ],
                 "schema": {
@@ -171966,7 +173321,8 @@
                       "enums.recordType.product": "enums.recordType.product",
                       "enums.recordType.contact": "enums.recordType.contact",
                       "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                      "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                      "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                      "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
                     }
                   },
                   "type": "enum",
@@ -171980,7 +173336,8 @@
                     "enums.recordType.product": "enums.recordType.product",
                     "enums.recordType.contact": "enums.recordType.contact",
                     "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                    "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                    "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                    "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
                   },
                   "options": [
                     "enums.recordType.invoice",
@@ -171992,7 +173349,8 @@
                     "enums.recordType.product",
                     "enums.recordType.contact",
                     "enums.recordType.bankStatementLine",
-                    "enums.recordType.expenseReport"
+                    "enums.recordType.expenseReport",
+                    "enums.recordType.vendorCredit"
                   ]
                 },
                 "usage": {
@@ -172504,6 +173862,10 @@
             {
               "value": "enums.recordType.expenseReport",
               "label": "enums.recordType.expenseReport"
+            },
+            {
+              "value": "enums.recordType.vendorCredit",
+              "label": "enums.recordType.vendorCredit"
             }
           ],
           "schema": {
@@ -172519,7 +173881,8 @@
                 "enums.recordType.product": "enums.recordType.product",
                 "enums.recordType.contact": "enums.recordType.contact",
                 "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
               }
             },
             "type": "enum",
@@ -172533,7 +173896,8 @@
               "enums.recordType.product": "enums.recordType.product",
               "enums.recordType.contact": "enums.recordType.contact",
               "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
             },
             "options": [
               "enums.recordType.invoice",
@@ -172545,7 +173909,8 @@
               "enums.recordType.product",
               "enums.recordType.contact",
               "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit"
             ]
           },
           "includeInCacheKey": true,
@@ -172819,6 +174184,10 @@
             {
               "value": "enums.recordType.expenseReport",
               "label": "enums.recordType.expenseReport"
+            },
+            {
+              "value": "enums.recordType.vendorCredit",
+              "label": "enums.recordType.vendorCredit"
             }
           ],
           "schema": {
@@ -172834,7 +174203,8 @@
                 "enums.recordType.product": "enums.recordType.product",
                 "enums.recordType.contact": "enums.recordType.contact",
                 "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+                "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
               }
             },
             "type": "enum",
@@ -172848,7 +174218,8 @@
               "enums.recordType.product": "enums.recordType.product",
               "enums.recordType.contact": "enums.recordType.contact",
               "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport": "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
             },
             "options": [
               "enums.recordType.invoice",
@@ -172860,7 +174231,8 @@
               "enums.recordType.product",
               "enums.recordType.contact",
               "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport"
+              "enums.recordType.expenseReport",
+              "enums.recordType.vendorCredit"
             ]
           },
           "usage": {
@@ -216388,7 +217760,8 @@
                               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                               "enums.billStatus.PAID": "enums.billStatus.PAID",
-                              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                             }
                           },
                           "type": "enum",
@@ -216397,14 +217770,16 @@
                             "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                             "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                             "enums.billStatus.PAID": "enums.billStatus.PAID",
-                            "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                            "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                            "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                           },
                           "options": [
                             "enums.billStatus.DRAFT",
                             "enums.billStatus.RECEIVED",
                             "enums.billStatus.APPROVED",
                             "enums.billStatus.PAID",
-                            "enums.billStatus.DISPUTED"
+                            "enums.billStatus.DISPUTED",
+                            "enums.billStatus.VOIDED"
                           ]
                         }
                       },
@@ -216575,7 +217950,8 @@
                             "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                             "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                             "enums.billStatus.PAID": "enums.billStatus.PAID",
-                            "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                            "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                            "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                           }
                         },
                         "type": "enum",
@@ -216584,14 +217960,16 @@
                           "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                           "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                           "enums.billStatus.PAID": "enums.billStatus.PAID",
-                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                          "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                         },
                         "options": [
                           "enums.billStatus.DRAFT",
                           "enums.billStatus.RECEIVED",
                           "enums.billStatus.APPROVED",
                           "enums.billStatus.PAID",
-                          "enums.billStatus.DISPUTED"
+                          "enums.billStatus.DISPUTED",
+                          "enums.billStatus.VOIDED"
                         ]
                       }
                     },
@@ -398155,6 +399533,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -398165,7 +399547,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -398174,14 +399557,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -398399,6 +399784,30 @@
           },
           "schemaType": "primitive"
         },
+        "requestKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Chave da solicitação",
+          "description": "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "appliedAmount": {
           "type": "text",
           "label": "Aplicado",
@@ -398470,6 +399879,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -398480,7 +399893,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -398489,14 +399903,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -398904,6 +400320,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -398914,7 +400334,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -398923,14 +400344,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -399287,7 +400710,8 @@
                                     "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                     "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                     "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                    "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                   }
                                 },
                                 "type": "enum",
@@ -399296,14 +400720,16 @@
                                   "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                 },
                                 "options": [
                                   "enums.billStatus.DRAFT",
                                   "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED"
                                 ]
                               },
                               "source": {
@@ -399413,7 +400839,8 @@
                                     "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                     "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                     "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                    "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                   }
                                 },
                                 "type": "enum",
@@ -399422,14 +400849,16 @@
                                   "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                 },
                                 "options": [
                                   "enums.billStatus.DRAFT",
                                   "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED"
                                 ]
                               },
                               "source": {
@@ -399587,7 +401016,8 @@
                                   "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                 }
                               },
                               "type": "enum",
@@ -399596,14 +401026,16 @@
                                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                               },
                               "options": [
                                 "enums.billStatus.DRAFT",
                                 "enums.billStatus.RECEIVED",
                                 "enums.billStatus.APPROVED",
                                 "enums.billStatus.PAID",
-                                "enums.billStatus.DISPUTED"
+                                "enums.billStatus.DISPUTED",
+                                "enums.billStatus.VOIDED"
                               ]
                             },
                             "source": {
@@ -399713,7 +401145,8 @@
                                   "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                   "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                   "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                  "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                 }
                               },
                               "type": "enum",
@@ -399722,14 +401155,16 @@
                                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                               },
                               "options": [
                                 "enums.billStatus.DRAFT",
                                 "enums.billStatus.RECEIVED",
                                 "enums.billStatus.APPROVED",
                                 "enums.billStatus.PAID",
-                                "enums.billStatus.DISPUTED"
+                                "enums.billStatus.DISPUTED",
+                                "enums.billStatus.VOIDED"
                               ]
                             },
                             "source": {
@@ -400578,6 +402013,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -400588,7 +402027,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -400597,14 +402037,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -401575,6 +403017,30 @@
           },
           "schemaType": "primitive"
         },
+        "requestKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Chave da solicitação",
+          "description": "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "status": {
           "type": "badge",
           "enumOptions": [
@@ -401598,6 +403064,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -401608,7 +403078,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -401617,14 +403088,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -401976,6 +403449,145 @@
     "category": "payments",
     "tags": ["pagamento", "fatura de fornecedor"],
     "aliases": ["bill-reverse-payment"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-void",
+    "title": "Anular fatura de fornecedor",
+    "titleShort": "Anular fatura",
+    "description": "Retire uma fatura que nunca foi aprovada, por exemplo lançada duas vezes ou no pedido errado. Ela fica arquivada como anulada e deixa de contar como faturada.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Referência da fatura",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motivo",
+          "placeholder": "Por exemplo: lançada duas vezes",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "voidedAt": {
+          "type": "text",
+          "label": "Anulada em",
+          "schema": {
+            "def": {
+              "type": "date",
+              "coerce": true
+            },
+            "type": "date"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pagamento", "fatura"],
+    "aliases": ["bill-void"],
     "credits": 0
   },
   {
@@ -402837,6 +404449,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -402847,7 +404463,8 @@
                 "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                 "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                 "enums.billStatus.PAID": "enums.billStatus.PAID",
-                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
               }
             },
             "type": "enum",
@@ -402856,14 +404473,16 @@
               "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
               "enums.billStatus.PAID": "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
             },
             "options": [
               "enums.billStatus.DRAFT",
               "enums.billStatus.RECEIVED",
               "enums.billStatus.APPROVED",
               "enums.billStatus.PAID",
-              "enums.billStatus.DISPUTED"
+              "enums.billStatus.DISPUTED",
+              "enums.billStatus.VOIDED"
             ]
           },
           "usage": {
@@ -403974,6 +405593,10 @@
             {
               "value": "enums.billStatus.DISPUTED",
               "label": "enums.billStatus.DISPUTED"
+            },
+            {
+              "value": "enums.billStatus.VOIDED",
+              "label": "enums.billStatus.VOIDED"
             }
           ],
           "schema": {
@@ -403987,7 +405610,8 @@
                     "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                     "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                     "enums.billStatus.PAID": "enums.billStatus.PAID",
-                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                    "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                   }
                 },
                 "type": "enum",
@@ -403996,14 +405620,16 @@
                   "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                   "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                   "enums.billStatus.PAID": "enums.billStatus.PAID",
-                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                  "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                  "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                 },
                 "options": [
                   "enums.billStatus.DRAFT",
                   "enums.billStatus.RECEIVED",
                   "enums.billStatus.APPROVED",
                   "enums.billStatus.PAID",
-                  "enums.billStatus.DISPUTED"
+                  "enums.billStatus.DISPUTED",
+                  "enums.billStatus.VOIDED"
                 ]
               }
             },
@@ -404405,7 +406031,8 @@
                                           "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                           "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                           "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                          "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                         }
                                       },
                                       "type": "enum",
@@ -404414,14 +406041,16 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       },
                                       "options": [
                                         "enums.billStatus.DRAFT",
                                         "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED"
                                       ]
                                     },
                                     "source": {
@@ -404531,7 +406160,8 @@
                                           "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                           "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                           "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                          "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                         }
                                       },
                                       "type": "enum",
@@ -404540,14 +406170,16 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       },
                                       "options": [
                                         "enums.billStatus.DRAFT",
                                         "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED"
                                       ]
                                     },
                                     "source": {
@@ -404705,7 +406337,8 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       }
                                     },
                                     "type": "enum",
@@ -404714,14 +406347,16 @@
                                       "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                     },
                                     "options": [
                                       "enums.billStatus.DRAFT",
                                       "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED"
                                     ]
                                   },
                                   "source": {
@@ -404831,7 +406466,8 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       }
                                     },
                                     "type": "enum",
@@ -404840,14 +406476,16 @@
                                       "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                     },
                                     "options": [
                                       "enums.billStatus.DRAFT",
                                       "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED"
                                     ]
                                   },
                                   "source": {
@@ -405036,7 +406674,8 @@
                                           "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                           "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                           "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                          "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                         }
                                       },
                                       "type": "enum",
@@ -405045,14 +406684,16 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       },
                                       "options": [
                                         "enums.billStatus.DRAFT",
                                         "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED"
                                       ]
                                     },
                                     "source": {
@@ -405162,7 +406803,8 @@
                                           "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                           "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                           "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                          "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                          "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                         }
                                       },
                                       "type": "enum",
@@ -405171,14 +406813,16 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       },
                                       "options": [
                                         "enums.billStatus.DRAFT",
                                         "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED"
                                       ]
                                     },
                                     "source": {
@@ -405336,7 +406980,8 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       }
                                     },
                                     "type": "enum",
@@ -405345,14 +406990,16 @@
                                       "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                     },
                                     "options": [
                                       "enums.billStatus.DRAFT",
                                       "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED"
                                     ]
                                   },
                                   "source": {
@@ -405462,7 +407109,8 @@
                                         "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                         "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                         "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                        "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                        "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                       }
                                     },
                                     "type": "enum",
@@ -405471,14 +407119,16 @@
                                       "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID": "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                                     },
                                     "options": [
                                       "enums.billStatus.DRAFT",
                                       "enums.billStatus.RECEIVED",
                                       "enums.billStatus.APPROVED",
                                       "enums.billStatus.PAID",
-                                      "enums.billStatus.DISPUTED"
+                                      "enums.billStatus.DISPUTED",
+                                      "enums.billStatus.VOIDED"
                                     ]
                                   },
                                   "source": {
@@ -406131,6 +407781,10 @@
                   {
                     "value": "enums.billStatus.DISPUTED",
                     "label": "enums.billStatus.DISPUTED"
+                  },
+                  {
+                    "value": "enums.billStatus.VOIDED",
+                    "label": "enums.billStatus.VOIDED"
                   }
                 ],
                 "schema": {
@@ -406141,7 +407795,8 @@
                       "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                       "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                       "enums.billStatus.PAID": "enums.billStatus.PAID",
-                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                      "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                      "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                     }
                   },
                   "type": "enum",
@@ -406150,14 +407805,16 @@
                     "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
                     "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
                     "enums.billStatus.PAID": "enums.billStatus.PAID",
-                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+                    "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED",
+                    "enums.billStatus.VOIDED": "enums.billStatus.VOIDED"
                   },
                   "options": [
                     "enums.billStatus.DRAFT",
                     "enums.billStatus.RECEIVED",
                     "enums.billStatus.APPROVED",
                     "enums.billStatus.PAID",
-                    "enums.billStatus.DISPUTED"
+                    "enums.billStatus.DISPUTED",
+                    "enums.billStatus.VOIDED"
                   ]
                 },
                 "usage": {
@@ -434897,6 +436554,30 @@
                   },
                   "type": "transform"
                 }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "requestKey": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Chave da solicitação",
+          "description": "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
               }
             },
             "type": "optional"

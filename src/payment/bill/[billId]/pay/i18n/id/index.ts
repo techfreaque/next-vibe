@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       description: "Tagihan yang akan ditandai lunas",
     },
     errors: {
+      requestKeyConflict: "Kunci ini sudah dipakai permintaan lain.",
       missingRate:
         "Tidak ada kurs {{from}} ke {{to}} untuk {{date}}. Tambahkan di kurs mata uang atau isi kurs pada pembayaran.",
       fxIncomplete:
@@ -165,5 +166,9 @@ export const translations: typeof enTranslations = {
     description:
       "Nilai 1 unit mata uang pembayaran dalam mata uang tagihan. Kosongkan untuk memakai kurs tersimpan pada tanggal pembayaran.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Kunci permintaan",
+    description: "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
   },
 };

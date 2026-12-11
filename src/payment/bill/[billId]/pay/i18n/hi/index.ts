@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
       "मंज़ूर किया गया बिल पूरा या आंशिक रूप से चुकाएं। छोटा अंतर बट्टे में डालें या अतिरिक्त राशि अग्रिम के रूप में रखें।",
     billId: { label: "बिल", description: "जिस बिल को चुकाया चिह्नित करना है" },
     errors: {
+      requestKeyConflict: "यह कुंजी पहले से किसी दूसरे अनुरोध की है।",
       missingRate:
         "{{date}} के लिए {{from}} से {{to}} की विनिमय दर नहीं मिली। इसे विनिमय दरों में जोड़ें या भुगतान में दर दर्ज करें।",
       fxIncomplete:
@@ -145,5 +146,9 @@ export const translations: typeof enTranslations = {
     description:
       "भुगतान मुद्रा की 1 इकाई बिल मुद्रा में कितनी है। भुगतान तिथि की सहेजी गई दर के लिए खाली छोड़ें।",
     placeholder: "1.10",
+  },
+  requestKey: {
+    label: "अनुरोध कुंजी",
+    description: "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
   },
 };

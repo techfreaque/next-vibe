@@ -44,6 +44,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Esta chave já pertence a outra solicitação.",
     validation: {
       title: "Verifique os dados",
       description: "Alguns campos são inválidos",
@@ -117,5 +118,9 @@ export const translations: typeof enTranslations = {
       void: "Cancelada",
       uncollectible: "Incobrável",
     },
+  },
+  requestKey: {
+    label: "Chave da solicitação",
+    description: "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
   },
 };

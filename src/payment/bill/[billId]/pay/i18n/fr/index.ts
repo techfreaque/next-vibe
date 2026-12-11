@@ -16,6 +16,7 @@ export const translations: typeof enTranslations = {
       description: "La facture à marquer comme payée",
     },
     errors: {
+      requestKeyConflict: "Cette clé appartient déjà à une autre requête.",
       missingRate:
         "Aucun taux de change {{from}} vers {{to}} au {{date}}. Ajoutez-le dans les taux de change ou saisissez le taux sur le paiement.",
       fxIncomplete:
@@ -169,5 +170,9 @@ export const translations: typeof enTranslations = {
     description:
       "Valeur d'une unité de la devise du paiement en devise de la facture. Laissez vide pour le taux enregistré à la date du paiement.",
     placeholder: "1,10",
+  },
+  requestKey: {
+    label: "Clé de requête",
+    description: "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
   },
 };

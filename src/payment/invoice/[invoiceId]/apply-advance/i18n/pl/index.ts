@@ -41,6 +41,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Ten klucz należy już do innego żądania.",
     validation: {
       title: "Sprawdź dane",
       description: "Niektóre pola są niepoprawne",
@@ -115,5 +116,9 @@ export const translations: typeof enTranslations = {
       void: "Anulowana",
       uncollectible: "Nieściągalna",
     },
+  },
+  requestKey: {
+    label: "Klucz żądania",
+    description: "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
   },
 };

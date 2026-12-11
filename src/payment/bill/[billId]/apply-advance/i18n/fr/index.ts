@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "Cette clé appartient déjà à une autre requête.",
     validation: {
       title: "Vérifiez la saisie",
       description: "Certains champs ne sont pas valides",
@@ -125,5 +126,9 @@ export const translations: typeof enTranslations = {
       PAID: "Payée",
       DISPUTED: "Contestée",
     },
+  },
+  requestKey: {
+    label: "Clé de requête",
+    description: "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
   },
 };

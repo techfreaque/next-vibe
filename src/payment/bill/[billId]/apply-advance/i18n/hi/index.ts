@@ -46,6 +46,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    requestKeyConflict: "यह कुंजी पहले से किसी दूसरे अनुरोध की है।",
     validation: {
       title: "इनपुट जांचें",
       description: "कुछ फ़ील्ड सही नहीं हैं",
@@ -117,5 +118,9 @@ export const translations: typeof enTranslations = {
       PAID: "भुगतान हो गया",
       DISPUTED: "विवादित",
     },
+  },
+  requestKey: {
+    label: "अनुरोध कुंजी",
+    description: "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
   },
 };
