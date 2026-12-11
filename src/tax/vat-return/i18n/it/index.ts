@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Nota di credito",
       bill: "Fattura fornitore",
       expenseReport: "Nota spese",
+      supplierCreditNote: "Nota di credito del fornitore",
     },
     reason: {
       sourceAmount:

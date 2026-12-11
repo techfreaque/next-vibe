@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Dobropis",
       bill: "Prijatá faktúra",
       expenseReport: "Výkaz výdavkov",
+      supplierCreditNote: "Dobropis od dodávateľa",
     },
     reason: {
       sourceAmount: "Vypočítaná DPH sa líši od sumy evidovanej pri položke.",

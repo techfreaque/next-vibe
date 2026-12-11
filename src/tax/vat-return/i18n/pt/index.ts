@@ -112,6 +112,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Nota de crédito",
       bill: "Fatura de fornecedor",
       expenseReport: "Relatório de despesas",
+      supplierCreditNote: "Nota de crédito do fornecedor",
     },
     reason: {
       sourceAmount: "O IVA calculado para a linha difere do valor registrado.",

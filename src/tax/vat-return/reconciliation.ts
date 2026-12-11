@@ -28,6 +28,7 @@ import {
   billTaxSnapshot,
   invoiceHistory,
   loadVatEvidence,
+  supplierCreditSnapshot,
   type VatEvidence,
 } from "./reconciliation-evidence";
 import type { VatFinding, VatReconciliation } from "./reconciliation-schema";
@@ -36,6 +37,9 @@ type Invoice = NonNullable<ReturnType<VatEvidence["invoices"]["get"]>>;
 type Bill = NonNullable<ReturnType<VatEvidence["bills"]["get"]>>;
 type ExpenseReport = NonNullable<
   ReturnType<VatEvidence["expenseReports"]["get"]>
+>;
+type SupplierCredit = NonNullable<
+  ReturnType<VatEvidence["supplierCreditNotes"]["get"]>
 >;
 type Entry = VatEvidence["entries"][number];
 type Leg = NonNullable<ReturnType<VatEvidence["legs"]["get"]>>[number];
@@ -460,6 +464,47 @@ function expenseLegs(
   ];
 }
 
+/**
+ * Supplier credit note: it takes back input VAT the bill deducted (the
+ * note's line VAT, when the bill's VAT was deductible) and inverts the
+ * credited share of a reverse charge: output VAT down, and input VAT down
+ * by the same amount when it was deductible. Both sides in EUR like the
+ * bill's reverse-charge legs.
+ */
+function supplierCreditLegs(
+  note: SupplierCredit,
+  add: AddFinding,
+): TaxLeg[] {
+  const snapshot = supplierCreditSnapshot.safeParse(note.metadata).data;
+  if (snapshot?.inputVatDeductible === undefined) {
+    if (note.taxAmount !== 0 || snapshot?.reverseCharge) {
+      add("missingHistory");
+      return [];
+    }
+  }
+  const deductible = snapshot?.inputVatDeductible === true;
+  const expected: TaxLeg[] = [
+    {
+      kind: "input",
+      currency: note.currency,
+      units: deductible ? -units(note.taxAmount) : 0,
+    },
+    { kind: "output", currency: note.currency, units: 0 },
+  ];
+  const charge = snapshot?.reverseCharge;
+  if (charge && charge.eurAmount !== 0) {
+    expected.push(
+      { kind: "output", currency: "EUR", units: -units(charge.eurAmount) },
+      {
+        kind: "input",
+        currency: "EUR",
+        units: deductible ? -units(charge.eurAmount) : 0,
+      },
+    );
+  }
+  return expected;
+}
+
 function journalTaxLegs(legs: Leg[]): TaxLeg[] {
   return legs.flatMap<TaxLeg>((leg) => {
     if (leg.subtype === AccountSubtype.VAT_RECEIVABLE) {
@@ -548,6 +593,7 @@ export async function reconcileVat(
     bill: Bill | undefined,
     invoice: Invoice | undefined,
     expense?: ExpenseReport,
+    supplierCredit?: SupplierCredit,
   ): void => {
     const reversal = Boolean(entry?.reversalOfId);
     const parent = entry?.reversalOfId
@@ -593,7 +639,7 @@ export async function reconcileVat(
     ) {
       return;
     }
-    const sourceRecord = bill ?? invoice ?? expense;
+    const sourceRecord = bill ?? invoice ?? expense ?? supplierCredit;
     // A posting that was reversed after its source moved on to a newer
     // posting is superseded: the invoice or bill is compared to the
     // replacement, and the reversed pair only has to cancel out.
@@ -612,14 +658,19 @@ export async function reconcileVat(
           ? "bill"
           : expense || entry?.sourceType === JournalSourceType.EXPENSE_REPORT
             ? "expenseReport"
-            : credit
-              ? "creditNote"
-              : "invoice",
-      sourceId: bill?.id ?? invoice?.id ?? expense?.id ?? null,
+            : supplierCredit ||
+                entry?.sourceType === JournalSourceType.AP_CREDIT_NOTE
+              ? "supplierCreditNote"
+              : credit
+                ? "creditNote"
+                : "invoice",
+      sourceId:
+        bill?.id ?? invoice?.id ?? expense?.id ?? supplierCredit?.id ?? null,
       reference:
         bill?.billNumber ||
         invoice?.invoiceNumber ||
         expense?.reportNumber ||
+        supplierCredit?.creditNoteNumber ||
         entry?.reference ||
         bill?.id ||
         invoice?.id ||
@@ -640,7 +691,11 @@ export async function reconcileVat(
         description: null,
         rate: null,
         currency:
-          bill?.currency ?? invoice?.currency ?? expense?.currency ?? null,
+          bill?.currency ??
+          invoice?.currency ??
+          expense?.currency ??
+          supplierCredit?.currency ??
+          null,
         expected: null,
         actual: null,
         ...detail,
@@ -652,7 +707,7 @@ export async function reconcileVat(
     } else if (!entry.periodValid) {
       add("postingPeriod");
     }
-    if (!bill && !invoice && !expense) {
+    if (!bill && !invoice && !expense && !supplierCredit) {
       add(reversal ? "reversalLink" : "postingLink");
     } else if (reversal) {
       if (
@@ -703,7 +758,9 @@ export async function reconcileVat(
             )
           : expense
             ? expenseLegs(expense, date, profile, evidence, add)
-            : [];
+            : supplierCredit
+              ? supplierCreditLegs(supplierCredit, add)
+              : [];
       if (entry && sourceRecord?.journalEntryId !== entry.id && !superseded) {
         add("postingLink");
       } else if (entry && expected.length) {
@@ -745,7 +802,11 @@ export async function reconcileVat(
       sourceId && entry.sourceType === JournalSourceType.EXPENSE_REPORT
         ? evidence.expenseReports.get(sourceId)
         : undefined;
-    review(entry, bill, invoice, expense);
+    const supplierCredit =
+      sourceId && entry.sourceType === JournalSourceType.AP_CREDIT_NOTE
+        ? evidence.supplierCreditNotes.get(sourceId)
+        : undefined;
+    review(entry, bill, invoice, expense, supplierCredit);
   }
   for (const bill of evidence.bills.values()) {
     if (!bill.hasPosting && !seen.has(bill.id)) {

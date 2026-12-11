@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Nota kredit",
       bill: "Faktur pemasok",
       expenseReport: "Laporan pengeluaran",
+      supplierCreditNote: "Nota kredit pemasok",
     },
     reason: {
       sourceAmount:

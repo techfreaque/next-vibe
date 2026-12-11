@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { z } from "zod";
 
@@ -24,6 +24,7 @@ import {
   paymentInvoices,
 } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
+import { vendorCreditNotes } from "@/payment/vendor-credit/db";
 import { companyTaxRegimes } from "@/tax/regime/db";
 
 export const billChargeEvidence = z.object({
@@ -41,6 +42,17 @@ export const billTaxSnapshot = z.object({
       eurAmount: z.number().optional(),
       taxDate: z.iso.date().optional(),
       scope: z.enum(["eu", "thirdCountry"]).nullish(),
+    })
+    .nullish(),
+});
+
+/** What a posted supplier credit note recorded about its VAT. */
+export const supplierCreditSnapshot = z.object({
+  inputVatDeductible: z.boolean().optional(),
+  reverseCharge: z
+    .object({
+      eurAmount: z.number(),
+      taxDate: z.iso.date().optional(),
     })
     .nullish(),
 });
@@ -116,6 +128,16 @@ type ExpenseReport = Pick<
   "id" | "reportNumber" | "journalEntryId" | "currency" | "taxAmount"
 >;
 
+type SupplierCreditNote = Pick<
+  typeof vendorCreditNotes.$inferSelect,
+  | "id"
+  | "creditNoteNumber"
+  | "journalEntryId"
+  | "currency"
+  | "taxAmount"
+  | "metadata"
+>;
+
 type Leg = Pick<
   typeof journalEntryLines.$inferSelect,
   "journalEntryId" | "type" | "currency" | "amount"
@@ -134,6 +156,10 @@ export interface VatEvidence {
   invoices: Map<string, Invoice & { hasPosting: boolean }>;
   bills: Map<string, Bill & { hasPosting: boolean }>;
   expenseReports: Map<string, ExpenseReport & { hasPosting: boolean }>;
+  supplierCreditNotes: Map<
+    string,
+    SupplierCreditNote & { hasPosting: boolean }
+  >;
   /** Functional currency: only receipts in it carry domestic input VAT. */
   companyCurrency: string | null;
   originalInvoices: Map<
@@ -180,7 +206,16 @@ export async function loadVatEvidence(
           JournalSourceType.AP_BILL,
           JournalSourceType.AR_INVOICE,
           JournalSourceType.EXPENSE_REPORT,
+          JournalSourceType.AP_CREDIT_NOTE,
         ]),
+        // Supplier credit notes: only the note's own posting and its
+        // reversal. FX settlements of allocations share the source type
+        // but carry no VAT.
+        or(
+          ne(journalEntries.sourceType, JournalSourceType.AP_CREDIT_NOTE),
+          sql`exists (select 1 from ${vendorCreditNotes} where ${vendorCreditNotes.companyId} = ${companyId} and ${vendorCreditNotes.id} = ${journalEntries.sourceId} and ${vendorCreditNotes.journalEntryId} = ${journalEntries.id})`,
+          sql`exists (select 1 from ${vendorCreditNotes} where ${vendorCreditNotes.companyId} = ${companyId} and ${vendorCreditNotes.journalEntryId} = ${journalEntries.reversalOfId})`,
+        ),
         // Opening-balance anchors (and their reversals) debit and credit the
         // same receivable / payable account: no revenue, expense or VAT leg,
         // so nothing to reconcile. The document's VAT was declared before
@@ -230,7 +265,12 @@ export async function loadVatEvidence(
       ? [entry.sourceId]
       : [],
   );
-  const [expenseRows, companyRows] = await Promise.all([
+  const supplierCreditIds = [...entries, ...parents].flatMap((entry) =>
+    entry.sourceId && entry.sourceType === JournalSourceType.AP_CREDIT_NOTE
+      ? [entry.sourceId]
+      : [],
+  );
+  const [expenseRows, companyRows, supplierCreditRows] = await Promise.all([
     expenseIds.length
       ? reader
           .select({
@@ -254,6 +294,25 @@ export async function loadVatEvidence(
       .from(companies)
       .where(eq(companies.id, companyId))
       .limit(1),
+    supplierCreditIds.length
+      ? reader
+          .select({
+            id: vendorCreditNotes.id,
+            creditNoteNumber: vendorCreditNotes.creditNoteNumber,
+            journalEntryId: vendorCreditNotes.journalEntryId,
+            currency: vendorCreditNotes.currency,
+            taxAmount: vendorCreditNotes.taxAmount,
+            metadata: vendorCreditNotes.metadata,
+            hasPosting: sql<boolean>`${vendorCreditNotes.journalEntryId} is not null`,
+          })
+          .from(vendorCreditNotes)
+          .where(
+            and(
+              eq(vendorCreditNotes.companyId, companyId),
+              inArray(vendorCreditNotes.id, supplierCreditIds),
+            ),
+          )
+      : [],
   ]);
   const invoiceIssueDay = sql<string>`${paymentInvoices.invoiceDate}::text`;
   const [invoiceRows, billRows, elections, legs] = await Promise.all([
@@ -460,6 +519,9 @@ export async function loadVatEvidence(
     invoices: new Map(invoiceRows.map((row) => [row.id, row])),
     bills: new Map(billRows.map((row) => [row.id, row])),
     expenseReports: new Map(expenseRows.map((row) => [row.id, row])),
+    supplierCreditNotes: new Map(
+      supplierCreditRows.map((row) => [row.id, row]),
+    ),
     companyCurrency: companyRows[0]?.currency ?? null,
     originalInvoices: new Map(originalInvoices.map((row) => [row.id, row])),
     invoiceLines: groupBy(invoiceLines, (line) => line.invoiceId),

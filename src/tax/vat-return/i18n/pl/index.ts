@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Faktura korygująca",
       bill: "Faktura zakupu",
       expenseReport: "Raport wydatków",
+      supplierCreditNote: "Korekta od dostawcy",
     },
     reason: {
       sourceAmount:

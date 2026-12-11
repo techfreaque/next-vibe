@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
       creditNote: "Korrekturrechnung",
       bill: "Eingangsrechnung",
       expenseReport: "Spesenabrechnung",
+      supplierCreditNote: "Lieferantengutschrift",
     },
     reason: {
       sourceAmount: "Die berechnete Steuer weicht von der erfassten Steuer ab.",

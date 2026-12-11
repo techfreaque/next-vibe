@@ -101,6 +101,7 @@ export const translations = {
       creditNote: "Credit note",
       bill: "Supplier bill",
       expenseReport: "Expense report",
+      supplierCreditNote: "Supplier credit note",
     },
     reason: {
       sourceAmount: "The line calculation differs from the recorded VAT.",

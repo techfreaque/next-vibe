@@ -1206,3 +1206,127 @@ it("checks expense report input VAT against the posting and shows it on the DE r
     expect.arrayContaining([expect.objectContaining({ line: "Kz 66", amount: 45 })]),
   );
 });
+
+it("checks supplier credit notes: input VAT taken back and the reverse charge inverted (M10)", async () => {
+  const { makeVatAccounts } = await import("./reconciliation-fixture");
+  const { vendorCreditNotes } = await import("@/payment/vendor-credit/db");
+  const { VendorCreditStatus } = await import("@/payment/vendor-credit/enum");
+  const companyId = await company("DE");
+  const accounts = await makeVatAccounts(
+    companyId,
+    at("2026-01-01"),
+    at("2026-12-31"),
+  );
+  const note = async (
+    number: string,
+    legs: { account: string; type: string; amount: number }[],
+    metadata: Record<string, boolean | { eurAmount: number }>,
+    taxAmount: number,
+  ): Promise<string> => {
+    const noteId = crypto.randomUUID();
+    const entryId = crypto.randomUUID();
+    await database.insert(journalEntries).values({
+      id: entryId,
+      companyId,
+      periodId: accounts.period,
+      entryNumber: `JE-${number}`,
+      description: "Supplier credit note",
+      date: at("2026-03-12"),
+      sourceType: JournalSourceType.AP_CREDIT_NOTE,
+      sourceId: noteId,
+      status: JournalEntryStatus.POSTED,
+    });
+    await database.insert(journalEntryLines).values(
+      legs.map((leg, index) => ({
+        journalEntryId: entryId,
+        accountId: leg.account,
+        type: leg.type,
+        amount: leg.amount,
+        currency: "EUR",
+        sortOrder: index,
+      })),
+    );
+    await database.insert(vendorCreditNotes).values({
+      id: noteId,
+      companyId,
+      supplierName: "Fixture supplier",
+      creditNoteNumber: number,
+      issueDate: at("2026-03-12"),
+      currency: "EUR",
+      status: VendorCreditStatus.POSTED,
+      subtotal: 50,
+      taxAmount,
+      total: 50 + taxAmount,
+      journalEntryId: entryId,
+      metadata,
+    });
+    return noteId;
+  };
+  const okId = await note(
+    "CN-OK",
+    [
+      { account: accounts.payable, type: LineType.DEBIT, amount: 59.5 },
+      { account: accounts.expense, type: LineType.CREDIT, amount: 50 },
+      { account: accounts.input, type: LineType.CREDIT, amount: 9.5 },
+    ],
+    { inputVatDeductible: true },
+    9.5,
+  );
+  await note(
+    "CN-GAP",
+    [
+      { account: accounts.payable, type: LineType.DEBIT, amount: 59.5 },
+      { account: accounts.expense, type: LineType.CREDIT, amount: 50.5 },
+      { account: accounts.input, type: LineType.CREDIT, amount: 9 },
+    ],
+    { inputVatDeductible: true },
+    9.5,
+  );
+  // Reverse charge credited: output VAT down 9.50, deductible input too.
+  await note(
+    "CN-RC",
+    [
+      { account: accounts.payable, type: LineType.DEBIT, amount: 50 },
+      { account: accounts.expense, type: LineType.CREDIT, amount: 50 },
+      { account: accounts.output, type: LineType.DEBIT, amount: 9.5 },
+      { account: accounts.input, type: LineType.CREDIT, amount: 9.5 },
+    ],
+    { inputVatDeductible: true, reverseCharge: { eurAmount: 9.5 } },
+    0,
+  );
+  // An FX settlement of an allocation shares the source but has no VAT.
+  const settlement = crypto.randomUUID();
+  await database.insert(journalEntries).values({
+    id: settlement,
+    companyId,
+    periodId: accounts.period,
+    entryNumber: "JE-FX",
+    description: "FX settlement",
+    date: at("2026-03-20"),
+    sourceType: JournalSourceType.AP_CREDIT_NOTE,
+    sourceId: okId,
+    status: JournalEntryStatus.POSTED,
+  });
+
+  const prepared = await prepare(companyId, "2026-03");
+  expect(prepared.success, prepared.success ? "" : prepared.message).toBe(
+    true,
+  );
+  if (!prepared.success) {
+    return;
+  }
+  expect(prepared.data.reconciliation).toMatchObject({
+    checked: 3,
+    affected: 1,
+    findings: [
+      {
+        source: "supplierCreditNote",
+        reference: "CN-GAP",
+        reason: "postedAmount",
+        kind: "input",
+        expected: -9.5,
+        actual: -9,
+      },
+    ],
+  });
+});

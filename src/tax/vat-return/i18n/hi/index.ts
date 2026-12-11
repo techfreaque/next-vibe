@@ -100,6 +100,7 @@ export const translations: typeof enTranslations = {
       creditNote: "क्रेडिट नोट",
       bill: "आपूर्तिकर्ता की इनवॉइस",
       expenseReport: "खर्च रिपोर्ट",
+      supplierCreditNote: "आपूर्तिकर्ता क्रेडिट नोट",
     },
     reason: {
       sourceAmount: "इस पंक्ति में गणना किया गया वैट दर्ज रकम से अलग है।",
