@@ -280,7 +280,8 @@ describe("E2E: lead magnet capture", () => {
 
   e2e.it(
     "rejects an unknown skill with a visible alert",
-    async ({ open, uniqueEmail }) => {
+    async ({ open, uniqueEmail, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint, { query: { skillId: randomUUID() } });
       // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- EndpointForm fills controls from a structured value.
       await form.fill({
@@ -298,7 +299,8 @@ describe("E2E: lead magnet capture", () => {
     },
   );
 
-  e2e.it("blocks a malformed email before sending", async ({ open }) => {
+  e2e.it("blocks a malformed email before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint, { query: { skillId: randomUUID() } });
     // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- EndpointForm fills controls from a structured value.
     await form.fill({
