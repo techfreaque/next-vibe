@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
   CurrenciesArr,
@@ -14,7 +14,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -32,11 +31,17 @@ import { writeJournalReversal } from "@/chart-of-accounts/shared/ledger-reversal
 import {
   findOpenPeriod,
   type LedgerTransaction,
+  ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
+import {
+  getBillPaymentsSubquery,
+  getInvoiceOpenBalanceParts,
+} from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
-import { paymentBillLines, paymentBills } from "@/payment/db";
+import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
+import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { purchasingVendors } from "@/purchasing/db";
 
 import { bankStatementLines, bankStatementLineSplits } from "../db";
@@ -60,7 +65,8 @@ export class BankFollowupRepository {
       });
     }
     try {
-      return await db.transaction(async (tx) => {
+      // A failure after a reversal was written rolls the whole release back.
+      return await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -129,25 +135,53 @@ export class BankFollowupRepository {
       });
     }
 
+    // Entries this match created: the adjustment entry and the consolidated
+    // bank-split entry (stored on the split rows; a pure split keeps no
+    // adjustment id because its bank leg is the matched leg). Both are
+    // reversed, so the documents they settled are open again in the ledger
+    // exactly as they are in the subledger once the split rows go.
+    const splitRows = await tx
+      .select({
+        createdJournalEntryId: bankStatementLineSplits.createdJournalEntryId,
+        invoiceId: bankStatementLineSplits.invoiceId,
+        billId: bankStatementLineSplits.billId,
+      })
+      .from(bankStatementLineSplits)
+      .where(eq(bankStatementLineSplits.bankStatementLineId, statement.id));
+    const createdEntryIds = [
+      ...new Set(
+        [
+          statement.adjustmentJournalEntryId,
+          ...splitRows.map((row) => row.createdJournalEntryId),
+        ].filter((entryId): entryId is string => entryId !== null),
+      ),
+    ];
+
     let reversalId = statement.adjustmentReversalEntryId;
-    if (statement.adjustmentJournalEntryId) {
+    for (const entryId of createdEntryIds) {
       const reversalDate = data.reverseDate ? new Date(data.reverseDate) : null;
       const [entry] = await tx
         .select()
         .from(journalEntries)
         .where(
           and(
-            eq(journalEntries.id, statement.adjustmentJournalEntryId),
+            eq(journalEntries.id, entryId),
             eq(journalEntries.companyId, statement.companyId),
             eq(journalEntries.sourceId, statement.id),
             eq(
               journalEntries.sourceType,
               JournalSourceType.BANK_RECONCILIATION,
             ),
-            eq(journalEntries.status, JournalEntryStatus.POSTED),
           ),
         )
         .for("update");
+      if (
+        entry &&
+        (entry.status !== JournalEntryStatus.POSTED || entry.reversedById)
+      ) {
+        // Already reversed: nothing left to undo for this entry.
+        continue;
+      }
       const period =
         reversalDate &&
         (await findOpenPeriod(tx, statement.companyId, reversalDate));
@@ -198,7 +232,89 @@ export class BankFollowupRepository {
         adjustmentReversalEntryId: reversalId,
       })
       .where(eq(bankStatementLines.id, statement.id));
+    await BankFollowupRepository.reopenSettledDocuments(
+      tx,
+      statement.companyId,
+      statement.currency,
+      splitRows,
+    );
     return success({ released: true, billId: null, reversalId });
+  }
+
+  /**
+   * Documents the released split marked paid go back to open / approved when
+   * money is still owed without the split rows. Partly settled documents
+   * were never marked paid and need no change.
+   */
+  private static async reopenSettledDocuments(
+    tx: LedgerTransaction,
+    companyId: string,
+    currency: string,
+    splitRows: Array<{ invoiceId: string | null; billId: string | null }>,
+  ): Promise<void> {
+    const invoiceIds = splitRows
+      .map((row) => row.invoiceId)
+      .filter((id): id is string => id !== null);
+    if (invoiceIds.length > 0) {
+      const parts = getInvoiceOpenBalanceParts(tx, companyId, currency);
+      const rows = await tx
+        .select({ id: paymentInvoices.id, open: parts.openAmount })
+        .from(paymentInvoices)
+        .leftJoin(parts.payments, parts.paymentJoin)
+        .leftJoin(parts.credits, parts.creditJoin)
+        .where(
+          and(
+            eq(paymentInvoices.companyId, companyId),
+            inArray(paymentInvoices.id, invoiceIds),
+            eq(paymentInvoices.status, InvoiceStatus.PAID),
+          ),
+        );
+      const reopen = rows
+        .filter((row) => Number(row.open) > 0)
+        .map((row) => row.id);
+      if (reopen.length > 0) {
+        await tx
+          .update(paymentInvoices)
+          .set({ status: InvoiceStatus.OPEN, paidAt: null, updatedAt: new Date() })
+          .where(inArray(paymentInvoices.id, reopen));
+      }
+    }
+
+    const billIds = splitRows
+      .map((row) => row.billId)
+      .filter((id): id is string => id !== null);
+    if (billIds.length > 0) {
+      const paid = getBillPaymentsSubquery(tx, companyId, currency);
+      const rows = await tx
+        .select({
+          id: paymentBills.id,
+          total: paymentBills.total,
+          paid: sql<string>`coalesce(${paid.paid}, 0)`,
+        })
+        .from(paymentBills)
+        .leftJoin(paid, sql`${paid.billId} = ${paymentBills.id}`)
+        .where(
+          and(
+            eq(paymentBills.companyId, companyId),
+            inArray(paymentBills.id, billIds),
+            eq(paymentBills.status, BillStatus.PAID),
+            isNotNull(paymentBills.paidAt),
+          ),
+        );
+      const reopen = rows
+        .filter(
+          (row) =>
+            Math.round(Number(row.paid) * 10_000) <
+            Math.round(Number(row.total) * 10_000),
+        )
+        .map((row) => row.id);
+      if (reopen.length > 0) {
+        await tx
+          .update(paymentBills)
+          .set({ status: BillStatus.APPROVED, paidAt: null, updatedAt: new Date() })
+          .where(inArray(paymentBills.id, reopen));
+      }
+    }
   }
 
   private static async createDraft(

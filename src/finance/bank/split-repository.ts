@@ -149,6 +149,19 @@ export class BankSplitRepository {
           });
         }
 
+        // One allocation per invoice / bill: two rows for the same document
+        // would each be checked against the same open balance and together
+        // over-settle it.
+        const documentTargets = parsedAllocations
+          .filter((a) => a.targetType === "invoice" || a.targetType === "bill")
+          .map((a) => `${a.targetType}:${a.targetId}`);
+        if (new Set(documentTargets).size !== documentTargets.length) {
+          return fail({
+            message: t("check.splitTargetInvalid"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
+
         const journalAllocations = parsedAllocations.filter(
           (a) => a.targetType === "journal_line",
         );
@@ -265,10 +278,13 @@ export class BankSplitRepository {
                 )
                 .limit(1);
               const inv = invRow?.invoice;
+              // Invoices settle in whole cents: a sub-cent tail would be
+              // credited to AR but vanish from the cent-rounded open balance.
               if (
                 !inv ||
                 inv.currency !== line.currency ||
-                alloc.units <= BigInt(0)
+                alloc.units <= BigInt(0) ||
+                alloc.units % BigInt(100) !== BigInt(0)
               ) {
                 return fail({
                   message: t("check.splitTargetInvalid"),
@@ -304,10 +320,8 @@ export class BankSplitRepository {
                   and(
                     eq(paymentBills.id, alloc.targetId),
                     eq(paymentBills.companyId, data.companyId),
-                    inArray(paymentBills.status, [
-                      BillStatus.RECEIVED,
-                      BillStatus.APPROVED,
-                    ]),
+                    // Only approved bills carry an AP liability to settle.
+                    eq(paymentBills.status, BillStatus.APPROVED),
                   ),
                 )
                 .limit(1)
@@ -388,47 +402,57 @@ export class BankSplitRepository {
             }
           }
 
-          if (bankPostingUnits !== BigInt(0)) {
-            const journalLines: AutoPostLine[] = [
-              {
-                accountNodeId: line.accountId,
-                subtype: AccountSubtype.BANK,
-                type:
-                  bankPostingUnits > BigInt(0)
-                    ? LineType.DEBIT
-                    : LineType.CREDIT,
-                amount: Math.abs(Number(bankPostingUnits)) / 10_000,
-                currency: line.currency,
-                description: `Bank split ${line.transactionId}`,
-              },
-              ...counterLines,
-            ];
+          // Always post the document legs, even when they net to zero on the
+          // bank (e.g. an invoice offset by a bill): the entry carries the
+          // settlement and its period check. Only the bank leg is dropped.
+          const journalLines: AutoPostLine[] = [
+            ...(bankPostingUnits === BigInt(0)
+              ? []
+              : [
+                  {
+                    accountNodeId: line.accountId,
+                    subtype: AccountSubtype.BANK,
+                    type:
+                      bankPostingUnits > BigInt(0)
+                        ? LineType.DEBIT
+                        : LineType.CREDIT,
+                    amount: Math.abs(Number(bankPostingUnits)) / 10_000,
+                    currency: line.currency,
+                    description: `Bank split ${line.transactionId}`,
+                  },
+                ]),
+            ...counterLines,
+          ];
 
-            createdJournalEntryId = await postJournalEntry(
-              {
-                companyId: data.companyId,
-                date: new Date(`${line.bookedDate}T00:00:00Z`),
-                description: `Bank split reconciliation: ${line.transactionId}`,
-                sourceType: JournalSourceType.BANK_RECONCILIATION,
-                sourceId: line.id,
-                postedByUserId: userId,
-                lines: journalLines,
-                logger,
-              },
-              tx,
-            );
-            if (!createdJournalEntryId) {
-              return fail({
-                message: t("adjustment.unavailable"),
-                errorType: ErrorResponseTypes.VALIDATION_ERROR,
-              });
-            }
+          createdJournalEntryId = await postJournalEntry(
+            {
+              companyId: data.companyId,
+              date: new Date(`${line.bookedDate}T00:00:00Z`),
+              description: `Bank split reconciliation: ${line.transactionId}`,
+              sourceType: JournalSourceType.BANK_RECONCILIATION,
+              sourceId: line.id,
+              postedByUserId: userId,
+              lines: journalLines,
+              logger,
+            },
+            tx,
+          );
+          if (!createdJournalEntryId) {
+            return fail({
+              message: t("adjustment.unavailable"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          if (bankPostingUnits !== BigInt(0)) {
             const [bankLeg] = await tx
               .select({ id: journalEntryLines.id })
               .from(journalEntryLines)
               .where(
                 and(
-                  eq(journalEntryLines.journalEntryId, createdJournalEntryId),
+                  eq(
+                    journalEntryLines.journalEntryId,
+                    createdJournalEntryId,
+                  ),
                   eq(journalEntryLines.accountId, line.accountId),
                 ),
               )

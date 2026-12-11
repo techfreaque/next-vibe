@@ -399,3 +399,175 @@ describe("partial bank-split allocations reduce document open balances", () => {
     expect(net(bankAccountId)).toBe(170);
   });
 });
+
+describe("bank split guards and release", () => {
+  const invoiceA = crypto.randomUUID();
+  const invoiceB = crypto.randomUUID();
+  const invoiceC = crypto.randomUUID();
+  const billB = crypto.randomUUID();
+  const closedPeriodId = crypto.randomUUID();
+  const manualEntryId = crypto.randomUUID();
+  const manualBankLegId = crypto.randomUUID();
+
+  async function lineId(transactionId: string): Promise<string> {
+    const [line] = await testDb
+      .select({ id: bankStatementLines.id })
+      .from(bankStatementLines)
+      .where(eq(bankStatementLines.transactionId, transactionId));
+    return line?.id ?? "";
+  }
+
+  async function postedNet(accountId: string): Promise<number> {
+    const legs = await testDb
+      .select({ type: journalEntryLines.type, amount: journalEntryLines.amount })
+      .from(journalEntryLines)
+      .innerJoin(journalEntries, eq(journalEntries.id, journalEntryLines.journalEntryId))
+      .where(eq(journalEntryLines.accountId, accountId));
+    return legs.reduce(
+      (sum, leg) => sum + (leg.type === LineType.DEBIT ? 1 : -1) * Number(leg.amount),
+      0,
+    );
+  }
+
+  async function status(invoiceId: string): Promise<string | undefined> {
+    const [row] = await testDb.select({ status: paymentInvoices.status }).from(paymentInvoices).where(eq(paymentInvoices.id, invoiceId));
+    return row?.status;
+  }
+
+  beforeAll(async () => {
+    await pg.exec(`
+      INSERT INTO accounting_periods (id, company_id, name, start_date, end_date, status)
+        VALUES ('${closedPeriodId}', '${companyId}', '2026-10', '2026-10-01T00:00:00Z', '2026-10-31T23:59:59Z', '${PeriodStatus.CLOSED}');
+      INSERT INTO payment_invoices (id, user_id, company_id, provider_invoice_id, invoice_number, amount, currency, status) VALUES
+        ('${invoiceA}', '${userId}', '${companyId}', 'INV-A', 'INV-A', 100.00, 'EUR', '${InvoiceStatus.OPEN}'),
+        ('${invoiceB}', '${userId}', '${companyId}', 'INV-B', 'INV-B', 40.00, 'EUR', '${InvoiceStatus.OPEN}'),
+        ('${invoiceC}', '${userId}', '${companyId}', 'INV-C', 'INV-C', 50.00, 'EUR', '${InvoiceStatus.OPEN}');
+      INSERT INTO payment_bills (id, company_id, supplier_name, bill_number, bill_date, currency, subtotal, tax_amount, total, status) VALUES
+        ('${billB}', '${companyId}', 'Offset Supplier', 'BILL-OFF', '2026-10-01T00:00:00Z', 'EUR', 50.0000, 0.0000, 50.0000, '${BillStatus.APPROVED}');
+      INSERT INTO journal_entries (id, company_id, period_id, entry_number, date, description, status)
+        VALUES ('${manualEntryId}', '${companyId}', '${periodId}', 'JE-MAN-1', '2026-11-02T00:00:00Z', 'Owner deposit', '${JournalEntryStatus.POSTED}');
+      INSERT INTO journal_entry_lines (id, journal_entry_id, account_id, type, amount, currency) VALUES
+        ('${manualBankLegId}', '${manualEntryId}', '${bankAccountId}', '${LineType.DEBIT}', 100.0000, 'EUR'),
+        (gen_random_uuid(), '${manualEntryId}', '${feeAccountId}', '${LineType.CREDIT}', 100.0000, 'EUR');
+    `);
+    const { BankReconciliationRepository } = await import("../repository");
+    const imported = await BankReconciliationRepository.importStatement(
+      userId,
+      {
+        companyId,
+        accountId: bankAccountId,
+        csv: [
+          BANK_STATEMENT_HEADER,
+          "tx-dup,2026-11-26,+120.0000,EUR",
+          "tx-subcent,2026-11-26,+100.0099,EUR",
+          "tx-netzero-closed,2026-10-15,+100.0000,EUR",
+          "tx-pure-split,2026-11-27,+100.0000,EUR",
+        ].join("\n"),
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(imported.success).toBe(true);
+  });
+
+  it("refuses the same invoice twice and sub-cent invoice allocations", async () => {
+    const { BankSplitRepository } = await import("../split-repository");
+    const dup = await BankSplitRepository.applySplit(
+      userId,
+      {
+        companyId,
+        lineId: await lineId("tx-dup"),
+        allocations: [
+          { targetType: "invoice", targetId: invoiceA, amount: "60.0000" },
+          { targetType: "invoice", targetId: invoiceA, amount: "60.0000" },
+        ],
+        confirm: true,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(dup.success).toBe(false);
+    const subCent = await splitOne("tx-subcent", "invoice", invoiceA, "100.0099");
+    expect(subCent.success).toBe(false);
+    expect(await invoiceOpen(invoiceA)).toBe(100);
+  });
+
+  it("posts offsetting document legs with no bank movement and respects a closed period", async () => {
+    const { BankSplitRepository } = await import("../split-repository");
+    const closed = await BankSplitRepository.applySplit(
+      userId,
+      {
+        companyId,
+        lineId: await lineId("tx-netzero-closed"),
+        allocations: [
+          { targetType: "journal_line", targetId: manualBankLegId, amount: "100.0000" },
+          { targetType: "invoice", targetId: invoiceC, amount: "50.0000" },
+          { targetType: "bill", targetId: billB, amount: "-50.0000" },
+        ],
+        confirm: true,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(closed.success).toBe(false);
+    expect(await status(invoiceC)).toBe(InvoiceStatus.OPEN);
+    const [bill] = await testDb.select().from(paymentBills).where(eq(paymentBills.id, billB));
+    expect(bill?.status).toBe(BillStatus.APPROVED);
+    expect(await billPaid(billB)).toBe(0);
+  });
+
+  it("release reverses the split entry and reopens what the split paid", async () => {
+    const { BankSplitRepository } = await import("../split-repository");
+    const { BankFollowupRepository } = await import("../followup/repository");
+    const arBefore = await postedNet(arAccountId);
+    const bankBefore = await postedNet(bankAccountId);
+    const id = await lineId("tx-pure-split");
+    const split = await BankSplitRepository.applySplit(
+      userId,
+      {
+        companyId,
+        lineId: id,
+        allocations: [
+          { targetType: "invoice", targetId: invoiceA, amount: "60.0000" },
+          { targetType: "invoice", targetId: invoiceB, amount: "40.0000" },
+        ],
+        confirm: true,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(split.success).toBe(true);
+    expect(await status(invoiceB)).toBe(InvoiceStatus.PAID);
+    expect(await invoiceOpen(invoiceA)).toBe(40);
+    expect(await postedNet(arAccountId)).toBe(arBefore - 100);
+
+    const [line] = await testDb.select().from(bankStatementLines).where(eq(bankStatementLines.id, id));
+    const released = await BankFollowupRepository.run(
+      {
+        companyId,
+        lineId: id,
+        action: "release",
+        expectedJournalLineId: line?.matchedJournalLineId ?? undefined,
+        expectedMatchedAt: line?.matchedAt?.toISOString(),
+        reverseDate: "2026-11-28",
+        reason: "Wrong customer",
+        confirm: true,
+      },
+      userId,
+      logger,
+      defaultLocale,
+    );
+    expect(released.success).toBe(true);
+    // Ledger and subledger agree again: AR and bank back where they were.
+    expect(await postedNet(arAccountId)).toBe(arBefore);
+    expect(await postedNet(bankAccountId)).toBe(bankBefore);
+    expect(await status(invoiceB)).toBe(InvoiceStatus.OPEN);
+    expect(await invoiceOpen(invoiceB)).toBe(40);
+    expect(await invoiceOpen(invoiceA)).toBe(100);
+    const [entry] = await testDb
+      .select({ reversedById: journalEntries.reversedById })
+      .from(journalEntries)
+      .where(eq(journalEntries.id, split.success ? (split.data.createdJournalEntryId ?? "") : ""));
+    expect(entry?.reversedById).not.toBeNull();
+  });
+});
