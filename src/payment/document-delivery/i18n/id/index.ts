@@ -56,6 +56,10 @@ export const translations: typeof enTranslations = {
     theaBlocked: "Email ERP harus memakai pengirim hi@ platform, bukan thea@.",
     mailerUnavailable:
       "Pengirim email platform belum dikonfigurasi. Periksa akun SMTP bawaan.",
+    recipientNotCustomer:
+      "{{email}} bukan kontak pelanggan ini. Dokumen hanya dikirim ke alamat email yang tersimpan di data pelanggan.",
+    dailyLimitReached:
+      "Batas harian tercapai: perusahaan Anda sudah mengirim {{limit}} email dokumen hari ini. Pengiriman bisa lagi setelah tengah malam UTC.",
   },
   fields: {
     invoiceId: "Faktur",

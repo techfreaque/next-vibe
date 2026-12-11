@@ -56,6 +56,10 @@ export const translations: typeof enTranslations = {
       "Wiadomości ERP muszą korzystać z systemowego konta hi@, nigdy thea@.",
     mailerUnavailable:
       "Systemowa poczta nie jest skonfigurowana. Sprawdź domyślne konto SMTP.",
+    recipientNotCustomer:
+      "{{email}} nie jest kontaktem tego klienta. Dokumenty wysyłamy tylko na adresy zapisane przy kliencie.",
+    dailyLimitReached:
+      "Dzienny limit wyczerpany: Twoja firma wysłała dziś już {{limit}} e-maili z dokumentami. Wysyłka ruszy ponownie po północy UTC.",
   },
   fields: {
     invoiceId: "Faktura",

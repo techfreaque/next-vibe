@@ -57,6 +57,10 @@ export const translations: typeof enTranslations = {
       "E-mails do ERP devem usar a conta hi@ da plataforma, nunca thea@.",
     mailerUnavailable:
       "O serviço de e-mail da plataforma não está configurado. Verifique a conta SMTP padrão.",
+    recipientNotCustomer:
+      "{{email}} não é um contato deste cliente. Os documentos só são enviados para os e-mails cadastrados no cliente.",
+    dailyLimitReached:
+      "Limite diário atingido: sua empresa já enviou {{limit}} e-mails de documentos hoje. O envio volta a funcionar após a meia-noite UTC.",
   },
   fields: {
     invoiceId: "Fatura",

@@ -55,6 +55,10 @@ export const translations: typeof enTranslations = {
     theaBlocked: "Le e-mail ERP devono usare l’account hi@, mai thea@.",
     mailerUnavailable:
       "Il mailer della piattaforma non è configurato. Controlla l’account SMTP predefinito.",
+    recipientNotCustomer:
+      "{{email}} non è un contatto di questo cliente. I documenti partono solo verso gli indirizzi salvati nella scheda cliente.",
+    dailyLimitReached:
+      "Limite giornaliero raggiunto: oggi la tua azienda ha già inviato {{limit}} email con documenti. Potrai inviare di nuovo dopo la mezzanotte UTC.",
   },
   fields: {
     invoiceId: "Fattura",

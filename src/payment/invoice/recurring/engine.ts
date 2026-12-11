@@ -251,7 +251,7 @@ export async function runDueRecurringInvoices(params: {
         status = "issued";
         issuedCount += 1;
         if (sched.autoSendEmail && sched.customerEmail) {
-          await DocumentDeliveryService.sendDocumentEmail({
+          const mailed = await DocumentDeliveryService.sendDocumentEmail({
             documentType: "invoice",
             documentId: invoiceId,
             recipientEmail: sched.customerEmail,
@@ -260,6 +260,11 @@ export async function runDueRecurringInvoices(params: {
             locale,
             logger: params.logger,
           });
+          // The invoice is issued either way; a refused or failed mail is
+          // reported on the run item instead of disappearing.
+          if (!mailed.success) {
+            errMsg = mailed.message;
+          }
         }
       } else {
         status = "failed";

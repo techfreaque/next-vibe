@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gte, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -28,6 +28,7 @@ import { z } from "zod";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import {
@@ -62,6 +63,7 @@ import { scopedTranslation } from "./i18n";
 const invoiceMetaSchema = z
   .object({
     customerId: z.uuid().optional(),
+    partnerId: z.uuid().optional(),
     customerName: z.string().optional(),
     customerEmail: z.email().optional(),
     originalInvoiceId: z.uuid().optional(),
@@ -70,6 +72,63 @@ const invoiceMetaSchema = z
     taxExemptionNotice: z.string().optional(),
   })
   .loose();
+
+/**
+ * Document mails one company may send through the platform mailer per UTC
+ * day (every attempt in `document_email_deliveries` counts). Keeps the hi@
+ * mailer from being usable as a bulk relay.
+ */
+export const DOCUMENT_EMAIL_DAILY_CAP = 200;
+
+function normalizeEmail(email: string | null | undefined): string | null {
+  const trimmed = email?.trim().toLowerCase();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Emails stored for the document's customer partner: the partner itself, its
+ * parent (when the partner is a person of a customer company) and every
+ * contact person under that customer. Same company only.
+ */
+async function partnerContactEmails(
+  companyId: string,
+  partnerId: string,
+): Promise<string[]> {
+  const [partner] = await db
+    .select({
+      id: contactPartners.id,
+      parentId: contactPartners.parentId,
+      email: contactPartners.email,
+    })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.id, partnerId),
+        eq(contactPartners.companyId, companyId),
+      ),
+    )
+    .limit(1);
+  if (!partner) {
+    return [];
+  }
+  const rootId = partner.parentId ?? partner.id;
+  const rows = await db
+    .select({ email: contactPartners.email })
+    .from(contactPartners)
+    .where(
+      and(
+        eq(contactPartners.companyId, companyId),
+        or(
+          eq(contactPartners.id, rootId),
+          eq(contactPartners.parentId, rootId),
+        ),
+      ),
+    );
+  return [partner.email, ...rows.map((row) => row.email)].flatMap((email) => {
+    const normalized = normalizeEmail(email);
+    return normalized ? [normalized] : [];
+  });
+}
 
 function sanitizeFilename(name: string): string {
   return (
@@ -98,6 +157,10 @@ export interface GeneratedDocumentPdf {
   companyName: string;
   defaultRecipientEmail: string | null;
   defaultRecipientName: string | null;
+  /** Customer partner (contact_partners) the document is addressed to. */
+  partnerId: string | null;
+  /** Every email stored on the document for its customer, lowercased. */
+  customerEmails: string[];
 }
 
 export interface DeliveryRecordItem {
@@ -181,15 +244,26 @@ export class DocumentDeliveryService {
         meta?.customerEmail ?? legal?.customer?.email ?? null;
       let recipientName: string | null =
         meta?.customerName ?? legal?.customer?.name ?? null;
-      if (!recipientEmail && meta?.customerId) {
+      let customerUserEmail: string | null = null;
+      if (meta?.customerId) {
         const [customer] = await db
           .select({ email: users.email, publicName: users.publicName })
           .from(users)
           .where(eq(users.id, meta.customerId))
           .limit(1);
-        recipientEmail = customer?.email ?? null;
+        customerUserEmail = customer?.email ?? null;
+        recipientEmail = recipientEmail ?? customerUserEmail;
         recipientName = recipientName ?? customer?.publicName ?? null;
       }
+      const partnerId = invoice.partnerId ?? meta?.partnerId ?? null;
+      const customerEmails = [
+        meta?.customerEmail,
+        legal?.customer?.email,
+        customerUserEmail,
+      ].flatMap((email) => {
+        const normalized = normalizeEmail(email);
+        return normalized ? [normalized] : [];
+      });
 
       // Compute open balance
       let amountPaid = 0;
@@ -410,6 +484,8 @@ export class DocumentDeliveryService {
         companyName: seller.name,
         defaultRecipientEmail: recipientEmail,
         defaultRecipientName: recipientName,
+        partnerId,
+        customerEmails,
       });
     } catch (error) {
       logger.error("Failed to generate invoice PDF", parseError(error));
@@ -524,6 +600,11 @@ export class DocumentDeliveryService {
         companyName: seller.name,
         defaultRecipientEmail: estimate.customerEmail ?? null,
         defaultRecipientName: estimate.customerName ?? null,
+        partnerId: estimate.partnerId ?? null,
+        customerEmails: [estimate.customerEmail].flatMap((email) => {
+          const normalized = normalizeEmail(email);
+          return normalized ? [normalized] : [];
+        }),
       });
     } catch (error) {
       logger.error("Failed to generate estimate PDF", parseError(error));
@@ -588,6 +669,44 @@ export class DocumentDeliveryService {
     );
     if (!auth.success) {
       return auth;
+    }
+
+    // Recipients are limited to the contacts stored for the document's
+    // customer: the mailer is never a relay to arbitrary addresses.
+    const recipient = normalizeEmail(params.recipientEmail);
+    const allowedRecipients = new Set([
+      ...doc.customerEmails,
+      ...(doc.partnerId
+        ? await partnerContactEmails(doc.companyId, doc.partnerId)
+        : []),
+    ]);
+    if (!recipient || !allowedRecipients.has(recipient)) {
+      return fail({
+        message: t("deliver.recipientNotCustomer", {
+          email: params.recipientEmail,
+        }),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const [sentToday] = await db
+      .select({ total: count() })
+      .from(documentEmailDeliveries)
+      .where(
+        and(
+          eq(documentEmailDeliveries.companyId, doc.companyId),
+          gte(documentEmailDeliveries.sentAt, dayStart),
+        ),
+      );
+    if ((sentToday?.total ?? 0) >= DOCUMENT_EMAIL_DAILY_CAP) {
+      return fail({
+        message: t("deliver.dailyLimitReached", {
+          limit: DOCUMENT_EMAIL_DAILY_CAP,
+        }),
+        errorType: ErrorResponseTypes.TOO_MANY_REQUESTS,
+      });
     }
 
     const subject =

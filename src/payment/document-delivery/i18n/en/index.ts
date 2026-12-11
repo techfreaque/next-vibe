@@ -54,6 +54,10 @@ export const translations = {
     theaBlocked: "ERP emails must use the platform hi@ mailer, never thea@.",
     mailerUnavailable:
       "Platform mailer is not configured. Check the default SMTP account.",
+    recipientNotCustomer:
+      "{{email}} is not a contact of this customer. Documents go only to the email addresses saved for the customer.",
+    dailyLimitReached:
+      "Daily limit reached: your company has sent {{limit}} document emails today. Sending works again after midnight UTC.",
   },
   fields: {
     invoiceId: "Invoice",

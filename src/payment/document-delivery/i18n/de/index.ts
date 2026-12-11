@@ -58,6 +58,10 @@ export const translations: typeof enTranslations = {
       "ERP-E-Mails müssen über das Plattform-Konto hi@ gesendet werden, niemals über thea@.",
     mailerUnavailable:
       "Plattform-Mailer ist nicht konfiguriert. Prüfen Sie das Standard-SMTP-Konto.",
+    recipientNotCustomer:
+      "{{email}} gehört nicht zu diesem Kunden. Belege gehen nur an die E-Mail-Adressen, die beim Kunden hinterlegt sind.",
+    dailyLimitReached:
+      "Tageslimit erreicht: Ihr Unternehmen hat heute schon {{limit}} Beleg-E-Mails versendet. Ab Mitternacht (UTC) geht der Versand wieder.",
   },
   fields: {
     invoiceId: "Rechnung",

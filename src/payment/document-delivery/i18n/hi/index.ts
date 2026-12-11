@@ -53,6 +53,10 @@ export const translations: typeof enTranslations = {
     bodyViewLink: "दस्तावेज़ देखें:",
     theaBlocked: "ERP ईमेल प्लेटफ़ॉर्म के hi@ मेलर से ही जाने चाहिए, thea@ से कभी नहीं।",
     mailerUnavailable: "प्लेटफ़ॉर्म मेलर कॉन्फ़िगर नहीं है। डिफ़ॉल्ट SMTP अकाउंट जाँचें।",
+    recipientNotCustomer:
+      "{{email}} इस ग्राहक का संपर्क नहीं है। दस्तावेज़ सिर्फ़ उन्हीं ईमेल पतों पर जाते हैं जो ग्राहक के साथ सेव हैं।",
+    dailyLimitReached:
+      "आज की सीमा पूरी हो गई: आपकी कंपनी आज {{limit}} दस्तावेज़ ईमेल भेज चुकी है। UTC आधी रात के बाद फिर से भेज सकेंगे।",
   },
   fields: {
     invoiceId: "इनवॉइस",
