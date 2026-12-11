@@ -92,3 +92,40 @@ it("preserves the shared path rejection for other SSH operations", async () => {
   expect(await moveSshPath(userId, path, path)).toBeNull();
   expect(select).not.toHaveBeenCalled();
 });
+
+it("answers a skill file write for a missing skill with a counted not-found", async () => {
+  const { CortexWriteRepository } = await import("./repository");
+  const { OperationalOutcome } =
+    await import("next-vibe/logger/operational-outcomes");
+  const error = mock<EndpointLogger["error"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), error, info };
+  const userId = "c8d910af-b361-4b3d-9374-e894d0a17929";
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const result = await CortexWriteRepository.writeFile({
+    userId,
+    user: {
+      id: userId,
+      isPublic: false,
+      leadId: "bc23e53d-cfb2-4023-b73e-92c384f90e2e",
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    locale: defaultLocale,
+    path: "/skills/fixture-skill.md",
+    content: "fixture",
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    message: t("post.errors.skillNotFound"),
+  });
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CORTEX_SKILL_FILE_WITHOUT_SKILL,
+    { endpoint: "cortex-write", pathDepth: 2, relayed: false },
+  );
+});

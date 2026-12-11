@@ -44,6 +44,9 @@ export interface VirtualWriteResult {
 
 export type VirtualSshWriteFailure = SshWriteFailure | "admin-required";
 
+/** A /skills file write names no skill of the caller's. */
+export type VirtualSkillWriteFailure = "skill-not-found";
+
 export interface VirtualDeleteResult {
   path: string;
   deleted: boolean;
@@ -283,11 +286,17 @@ export async function resolveVirtualWrite(
   content: string,
   mountPrefix: string,
   onSshFailure?: (failure: VirtualSshWriteFailure) => void,
+  onSkillFailure?: (failure: VirtualSkillWriteFailure) => void,
 ): Promise<VirtualWriteResult | null> {
   switch (mountPrefix) {
     case "/skills": {
       const { writeSkillPath } = await import("./skills");
-      return writeSkillPath(ctx, path, content);
+      const result = await writeSkillPath(ctx, path, content);
+      if (result && "failure" in result) {
+        onSkillFailure?.(result.failure);
+        return null;
+      }
+      return result;
     }
     case "/ssh": {
       const { writeSshPath } = await import("./ssh");

@@ -44,6 +44,7 @@ import {
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
+  isLeadlessAppPageUpgrade,
   isCrawlerPageUpgradeWithoutLead,
 } from "./ws-channel-auth";
 
@@ -151,6 +152,42 @@ describe("isCrawlerPageUpgradeWithoutLead", () => {
         ...crawlerUpgrade,
         searchParams: new URLSearchParams(`leadId=${LEAD}`),
       }),
+    ).toBe(false);
+  });
+});
+
+describe("isLeadlessAppPageUpgrade", () => {
+  // Prod 12cff844 (2026-12-10 22:29): Firefox retrying /ws from our page with
+  // only the script-visible theme and locale cookies.
+  const leadless = {
+    documentBuildId: "728fdf5dd7370d518c734dd196a683b9a1fc9c44",
+    verifiedCrawler: false,
+    cookieHeader: "theme_v2=dark; locale=en-GLOBAL",
+    leadCookieState: "absent" as const,
+    sessionCookieState: "absent" as const,
+    searchParams: new URLSearchParams("retry=1"),
+    fetchSite: "same-origin",
+    originRelation: "public-app",
+    originHostMatchesUpgradeHost: true,
+  };
+  it("names our page rendered without a lead", () => {
+    expect(isLeadlessAppPageUpgrade(leadless)).toBe(true);
+  });
+  it("keeps sessions, empty lead cookies and foreign pages warnings", () => {
+    expect(
+      isLeadlessAppPageUpgrade({ ...leadless, sessionCookieState: "present" }),
+    ).toBe(false);
+    expect(
+      isLeadlessAppPageUpgrade({ ...leadless, leadCookieState: "empty" }),
+    ).toBe(false);
+    expect(isLeadlessAppPageUpgrade({ ...leadless, cookieHeader: "" })).toBe(
+      false,
+    );
+    expect(
+      isLeadlessAppPageUpgrade({ ...leadless, documentBuildId: null }),
+    ).toBe(false);
+    expect(
+      isLeadlessAppPageUpgrade({ ...leadless, fetchSite: "cross-site" }),
     ).toBe(false);
   });
 });
@@ -660,17 +697,38 @@ describe("WebSocket browser session authorization", () => {
     const persist = spyOn(logPersistence, "persistErrorLog").mockImplementation(
       (): void => undefined,
     );
+    const descriptor = {
+      endpointPath: messageEndpoint.path,
+      method: messageEndpoint.method,
+      urlPathParams: params,
+      requestData,
+    };
     try {
+      // A guest page holding an account's private thread is told to sign in
+      // (its owner's session ended), not left on a bare denial.
       expect(
         await authorizeWsChannel(
           guest,
           messageChannel,
-          {
-            endpointPath: messageEndpoint.path,
-            method: messageEndpoint.method,
-            urlPathParams: params,
-            requestData,
-          },
+          descriptor,
+          logger,
+          defaultLocale,
+          requestId,
+        ),
+      ).toEqual({ allowed: false, reason: "sign-in-required" });
+      expect(persist).not.toHaveBeenCalledWith(
+        "warn",
+        "[Chat] Thread message access denied",
+        undefined,
+        expect.anything(),
+        defaultLocale,
+        expect.anything(),
+      );
+      expect(
+        await authorizeWsChannel(
+          loggedIn,
+          messageChannel,
+          descriptor,
           logger,
           defaultLocale,
           requestId,
@@ -684,7 +742,7 @@ describe("WebSocket browser session authorization", () => {
           expect.objectContaining({
             operation: "subscribe-messages",
             gate: "owner-only",
-            actor: "guest",
+            actor: "authenticated",
           }),
           expect.objectContaining({ requestId }),
         ]),

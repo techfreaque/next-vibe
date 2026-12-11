@@ -9,9 +9,10 @@ import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type {
-  ChannelDecision,
-  RemoteEventHandlerProps,
+import {
+  type ChannelDecision,
+  type RemoteEventHandlerProps,
+  SIGN_IN_REQUIRED_CHANNEL,
 } from "next-vibe/core/route/handler-realtime";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -286,7 +287,22 @@ export class MessagesRepository {
       undefined,
       "subscribe-messages",
     );
-    return { kind: canView ? "resource" : "deny" };
+    if (canView) {
+      return { kind: "resource" };
+    }
+    // A guest socket asking for an account's private thread: the page was
+    // rendered for its signed-in owner and the session has since ended (prod
+    // 2026-11-30..12-09: a replayed listener 77 s into a guest socket). Like
+    // the private folder list, sign-in-required lets the page reload its
+    // identity instead of staying stuck on a denied subscription.
+    if (
+      ctx.user.isPublic &&
+      thread.userId !== null &&
+      thread.rootFolderId === DefaultFolderId.PRIVATE
+    ) {
+      return SIGN_IN_REQUIRED_CHANNEL;
+    }
+    return { kind: "deny" };
   }
 
   /**

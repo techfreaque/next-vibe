@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
         "फ़ाइल का छोटा पाथ दें और फ़ोल्डरों के नाम लिखें। लगातार बिंदु और कंट्रोल कैरेक्टर हटाएँ।",
       pathWildcards: "फ़ाइल के पाथ में % की जगह हाइफ़न लगाएँ।",
       pathNeedsFileName: "फ़ोल्डर के पाथ में फ़ाइल का नाम जोड़ें, जैसे notes.md।",
+      skillNotFound:
+        "इस फ़ाइल नाम वाला कोई skill नहीं है। पहले skill-create से skill बनाएँ, फिर उसकी फ़ाइल लिखें।",
       validation: { title: "गलत इनपुट", description: "पाथ और कंटेंट जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },

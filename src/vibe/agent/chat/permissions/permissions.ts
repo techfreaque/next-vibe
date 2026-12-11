@@ -40,6 +40,7 @@ import {
 } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import { foreignScriptRejectionOutcome } from "next-vibe/logger/http-refusal";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -687,10 +688,29 @@ export async function canViewThread(
           parentFolderFound: folder !== null,
         },
       };
-      if (scriptedOutcome === null) {
-        logger.warn("[Chat] Thread message access denied", denial);
-      } else {
+      // An account's private thread read without its owner's session: a
+      // signed-in account in another browser holding a link the owner passed
+      // on (thread ids are not guessable; prod 2026-12-08..11: five reads,
+      // each a different account and lead), or a guest page whose owner
+      // session ended (the socket answers sign-in-required so the page
+      // reloads its identity). Owner-only is the policy and the denial its
+      // whole answer. A signed-in account on the creator's own lead and
+      // folder-permission denials keep the warning.
+      const otherAccountsPrivateThread =
+        gate === "owner-only" &&
+        thread.rootFolderId === DefaultFolderId.PRIVATE &&
+        thread.userId !== null &&
+        (user.isPublic ||
+          denial.refusalDetail.leadRelationship === "different-lead");
+      if (scriptedOutcome !== null) {
         logger.info(scriptedOutcome, denial);
+      } else if (otherAccountsPrivateThread) {
+        logger.info(
+          OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+          denial,
+        );
+      } else {
+        logger.warn("[Chat] Thread message access denied", denial);
       }
     }
     return false;

@@ -95,6 +95,40 @@ export function isAppUpgradeWithoutCookies(input: {
 }
 
 /**
+ * Our own page (build id, same origin, public app) upgrading with the
+ * script-visible theme/locale cookies but neither a lead nor a session
+ * cookie: the document was rendered leadless (lead pool congested, a lead
+ * insert that failed, crawler-shaped headers), so no identity exists yet.
+ * The page's first API call provisions the lead and the socket's retry then
+ * authenticates. Prod 12cff844 (2026-12-06..10): Firefox tabs with only
+ * theme_v2 + locale cookies retrying /ws.
+ */
+export function isLeadlessAppPageUpgrade(input: {
+  documentBuildId: string | null;
+  verifiedCrawler: boolean;
+  cookieHeader: string;
+  leadCookieState: "absent" | "empty" | "present";
+  sessionCookieState: "absent" | "empty" | "present";
+  searchParams: URLSearchParams;
+  fetchSite: string | null;
+  originRelation: string;
+  originHostMatchesUpgradeHost: boolean | null;
+}): boolean {
+  return (
+    input.documentBuildId !== null &&
+    !input.verifiedCrawler &&
+    input.cookieHeader.length > 0 &&
+    input.leadCookieState === "absent" &&
+    input.sessionCookieState === "absent" &&
+    !input.searchParams.has("token") &&
+    !input.searchParams.has("leadId") &&
+    input.fetchSite === "same-origin" &&
+    input.originRelation === "public-app" &&
+    input.originHostMatchesUpgradeHost === true
+  );
+}
+
+/**
  * A page rendered for a crawler or automation browser carries no guest lead:
  * the lead middleware serves declared crawlers (HeadlessChrome, ...) and
  * verified search bots their documents without provisioning one. Its socket

@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Reemplaza los caracteres % de la ruta por guiones.",
       pathNeedsFileName:
         "Agrega un nombre de archivo a la ruta de la carpeta, por ejemplo notas.md.",
+      skillNotFound:
+        "Ningún skill tiene este nombre de archivo. Crea primero el skill con skill-create y luego escribe su archivo.",
       validation: {
         title: "Mala entrada",
         description: "Ver ruta y contenido",

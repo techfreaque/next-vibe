@@ -60,6 +60,8 @@ export const translations = {
       note: { content: "Note" },
     },
     errors: {
+      isDirectory:
+        "{{path}} is a folder. List its files with cortex-list, then read one of them.",
       validation: { title: "Bad Input", description: "Check the path" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },

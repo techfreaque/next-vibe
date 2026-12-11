@@ -352,6 +352,8 @@ export const translations = {
         title: "Message Not Found",
         description: "The specified message does not exist",
       },
+      messageStillStreaming:
+        "This message is still being written. Stop the reply or wait until it finishes, then delete it.",
     },
     success: {
       title: "Success",

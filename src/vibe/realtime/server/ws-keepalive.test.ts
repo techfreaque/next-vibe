@@ -12,6 +12,7 @@ import {
   diagnoseWsClose,
   isAbandonedBrowserHandshake,
   isCleanIdleBrowserSleep,
+  isCleanIdleConnectorSleep,
   isOpenProbePong,
   recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
@@ -279,6 +280,44 @@ describe("WS keepalive", () => {
     expect(
       isCleanIdleBrowserSleep(diagnoseWsClose(base, 1006, "", NOW, 1_500), true),
     ).toBe(false);
+  });
+
+  it("counts a peer connector that answered pings and then slept, keeps degraded ones", () => {
+    const connector: WsConnectionData = {
+      ...socketData(705_111, 79_969, 32),
+      connectorInstanceId: "peer",
+      lastPingAt: NOW - 20_000,
+      lastPongAt: NOW - 79_969,
+      pingCount: 35,
+      lastPingWrite: "sent",
+      lastPingBackpressured: false,
+      lastInboundFrame: "pong",
+    };
+    const reaped = (data: WsConnectionData, lagMs = 0) =>
+      diagnoseWsClose(
+        data,
+        WS_HEARTBEAT_TIMEOUT_CODE,
+        WS_HEARTBEAT_TIMEOUT_REASON,
+        NOW,
+        lagMs,
+      );
+    expect(isCleanIdleConnectorSleep(reaped(connector))).toBe(true);
+    // Browsers have their own rule; never-answered, backpressured or a
+    // lagging server stay warnings.
+    expect(
+      isCleanIdleConnectorSleep(
+        reaped({ ...connector, connectorInstanceId: undefined }),
+      ),
+    ).toBe(false);
+    expect(
+      isCleanIdleConnectorSleep(reaped({ ...connector, pongCount: 0 })),
+    ).toBe(false);
+    expect(
+      isCleanIdleConnectorSleep(
+        reaped({ ...connector, lastPingBackpressured: true }),
+      ),
+    ).toBe(false);
+    expect(isCleanIdleConnectorSleep(reaped(connector, 1_500))).toBe(false);
   });
 
   it("classifies silent public-app abandoned browser handshakes separately from active or degraded sockets", () => {

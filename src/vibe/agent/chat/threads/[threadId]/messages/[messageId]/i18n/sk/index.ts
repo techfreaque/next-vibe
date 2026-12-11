@@ -355,6 +355,8 @@ export const translations: typeof enTranslations = {
         title: "Správa sa nenašla",
         description: "Zadaná správa neexistuje",
       },
+      messageStillStreaming:
+        "Táto správa sa ešte píše. Zastav odpoveď alebo počkaj, kým skončí, a potom ju zmaž.",
     },
     success: {
       title: "Hotovo",

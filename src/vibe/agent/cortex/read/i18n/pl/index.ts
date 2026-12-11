@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Uwaga" },
     },
     errors: {
+      isDirectory:
+        "{{path}} to folder. Wyświetl jego pliki przez cortex-list i otwórz jeden z nich.",
       validation: { title: "Błędne dane", description: "Sprawdź ścieżkę" },
       network: { title: "Offline", description: "Brak połączenia z serwerem" },
       unauthorized: {

@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Sostituisci i caratteri % nel percorso con trattini.",
       pathNeedsFileName:
         "Aggiungi al percorso della cartella un nome di file, ad esempio note.md.",
+      skillNotFound:
+        "Nessuna skill ha questo nome di file. Crea prima la skill con skill-create, poi scrivi il suo file.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso e il contenuto",

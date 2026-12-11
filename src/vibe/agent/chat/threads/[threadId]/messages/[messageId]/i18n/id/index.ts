@@ -353,6 +353,8 @@ export const translations: typeof enTranslations = {
         title: "Pesan tidak ditemukan",
         description: "Pesan yang diminta tidak ada",
       },
+      messageStillStreaming:
+        "Pesan ini masih ditulis. Hentikan balasannya atau tunggu sampai selesai, lalu hapus.",
     },
     success: {
       title: "Berhasil",

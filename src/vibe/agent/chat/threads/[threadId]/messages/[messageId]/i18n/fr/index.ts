@@ -354,6 +354,8 @@ export const translations: typeof enTranslations = {
         title: "Message introuvable",
         description: "Le message indiqué n'existe pas",
       },
+      messageStillStreaming:
+        "Ce message est encore en cours d'écriture. Arrêtez la réponse ou attendez qu'elle se termine, puis supprimez-le.",
     },
     success: {
       title: "Succès",

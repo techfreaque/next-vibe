@@ -47,6 +47,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Zastąp znaki % w ścieżce pliku myślnikami.",
       pathNeedsFileName:
         "Dodaj nazwę pliku do ścieżki folderu, np. notatki.md.",
+      skillNotFound:
+        "Żaden skill nie ma takiej nazwy pliku. Najpierw utwórz skill przez skill-create, potem zapisz jego plik.",
       validation: {
         title: "Błędne dane",
         description: "Sprawdź ścieżkę i treść",

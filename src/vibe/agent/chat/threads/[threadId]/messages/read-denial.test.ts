@@ -22,10 +22,14 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { ChatMessageRole, ThreadModerationStatus } from "../../../enum";
 import { scopedTranslation } from "./i18n";
 
+// The creating browser's lead: none on the shared fixture row.
+function creatorLead(): string | null {
+  return null;
+}
 const thread = {
   id: crypto.randomUUID(),
   userId: crypto.randomUUID(),
-  leadId: null,
+  leadId: creatorLead(),
   rootFolderId: DefaultFolderId.PRIVATE,
   rolesView: null,
   moderationStatus: ThreadModerationStatus.VISIBLE,
@@ -550,5 +554,86 @@ it("counts a denied thread read from curl and keeps the warning for our clients"
     );
   } finally {
     hasRole.mockRestore();
+  }
+});
+
+it("counts another account's read of a private thread created in another browser", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const hasRole = spyOn(UserRolesRepository, "hasRole").mockResolvedValue(
+    success(false),
+  );
+  limit.mockResolvedValueOnce([{ ...thread, leadId: crypto.randomUUID() }]);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id },
+      user,
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+      expect.objectContaining({
+        gate: "owner-only",
+        refusalDetail: expect.objectContaining({
+          leadRelationship: "different-lead",
+        }),
+      }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[Chat] Thread message access denied",
+      expect.anything(),
+    );
+  } finally {
+    hasRole.mockRestore();
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
+it("tells a guest page holding an account's private thread to sign in, counted", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const { SIGN_IN_REQUIRED_CHANNEL } =
+    await import("next-vibe/core/route/handler-realtime");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  try {
+    expect(
+      await MessagesRepository.resolveSubscriptionChannel({
+        user: {
+          isPublic: true,
+          leadId: crypto.randomUUID(),
+          roles: [UserPermissionRole.PUBLIC],
+        },
+        urlPathParams: { threadId: thread.id },
+        logger,
+        locale: defaultLocale,
+      }),
+    ).toEqual(SIGN_IN_REQUIRED_CHANNEL);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+      expect.objectContaining({
+        operation: "subscribe-messages",
+        actor: "guest",
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
   }
 });

@@ -417,6 +417,32 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
   });
 
+  it("logs a block that failed to parse and could not go back once, with the parser evidence", async () => {
+    const warn = mock(() => undefined);
+    const error = mock(() => undefined);
+    const response = await processStreamingResponseWithToolCalls(
+      upstream(
+        ['<tool_calls>[{"arguments": {"q": "fixture"}, "dangling" }]</tool_calls>'],
+        "stop",
+      ),
+      { ...logger, warn, error },
+      "test",
+      true,
+    );
+    await response.text();
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[test] Tool-call markup did not parse",
+      expect.objectContaining({
+        notReturnedBecause: "no-name",
+        parserEvidence: expect.objectContaining({
+          parserStage: "structural-repair",
+        }),
+      }),
+    );
+  });
+
   it("masks every word and number of a markup body shape", () => {
     // Prod 2026-12-11 (IgLNNzBK): a body that was neither JSON nor a tag.
     expect(maskedMarkupShape('web_search(query="Zürich 2026 news")\n')).toBe(

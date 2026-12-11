@@ -88,7 +88,14 @@ export class FolderContentsRepository {
     const { rootFolderId } = urlPathParams;
     const rootDecision = folderIdToChannelDecision(user, rootFolderId);
     const { kind } = rootDecision;
-    if (kind === "deny" || !requestData.subFolderId) {
+    // Incognito folders live only in the browser: the server holds no row to
+    // check, and the decision is already the caller's own user channel (prod
+    // 2026-12-11: every incognito subfolder subscribe was denied).
+    if (
+      kind === "deny" ||
+      !requestData.subFolderId ||
+      rootFolderId === DefaultFolderId.INCOGNITO
+    ) {
       return rootDecision;
     }
 

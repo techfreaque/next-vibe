@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
         "Ganti setiap karakter % pada jalur berkas dengan tanda hubung.",
       pathNeedsFileName:
         "Tambahkan nama berkas di akhir jalur folder, misalnya notes.md.",
+      skillNotFound:
+        "Tidak ada skill dengan nama berkas ini. Buat dulu skill-nya dengan skill-create, lalu tulis berkasnya.",
       validation: {
         title: "Masukan tidak valid",
         description: "Periksa jalur dan isi",

@@ -405,6 +405,8 @@ export async function processStreamingResponseWithToolCalls(
       allowToolCalls ? scanLogger : null,
     );
     let returnedUnparsed = false;
+    // Set when the markup row above already carries the parser evidence.
+    let parseFailureReported = false;
     const firstBlock = finalScan.blocks[0];
     if (!hasDetectedToolCalls && firstBlock) {
       hasDetectedToolCalls = true;
@@ -494,6 +496,7 @@ export async function processStreamingResponseWithToolCalls(
         // it can resend it in this turn; the chat loop reports whether its
         // next request carried that error (tool-parts.ts logValidationFailure).
         if (!unparsed) {
+          parseFailureReported = true;
           (unfinished ? logger.info : logger.warn).bind(logger)(
             unfinished
               ? `[${providerName}] Returned an unfinished tool call to the model`
@@ -538,6 +541,10 @@ export async function processStreamingResponseWithToolCalls(
               visibleOutputChars: toolMarkupStart,
               finishReason,
               runawayCutOff,
+              // The parser's own failure evidence for this same block: one
+              // row per event instead of a second "Failed to parse tool
+              // calls JSON" error (prod 2026-12-09 a7960ba8).
+              parserEvidence: held.parseFailure?.evidence ?? null,
               upstreamUsageReceived: usage !== undefined,
               hasCodeFence: body.includes("```"),
             },
@@ -545,7 +552,7 @@ export async function processStreamingResponseWithToolCalls(
         }
       }
     }
-    if (held.parseFailure && !returnedUnparsed) {
+    if (held.parseFailure && !returnedUnparsed && !parseFailureReported) {
       logger.error(held.parseFailure.message, held.parseFailure.evidence);
     }
 

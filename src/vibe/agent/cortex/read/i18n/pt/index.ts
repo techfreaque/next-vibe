@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Observação" },
     },
     errors: {
+      isDirectory:
+        "{{path}} é uma pasta. Liste os arquivos dela com cortex-list e depois leia um deles.",
       validation: {
         title: "Entrada inválida",
         description: "Confira o caminho",

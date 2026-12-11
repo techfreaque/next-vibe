@@ -22,7 +22,10 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../../../../env";
@@ -137,7 +140,47 @@ export function isStaleDeletedAttachmentNavigation(
   denialCode: string,
   request: Request,
 ): boolean {
-  if (denialCode !== "attachment-thread-deleted" || request.method !== "GET") {
+  return (
+    denialCode === "attachment-thread-deleted" &&
+    isUserOpenedAttachmentDocument(request)
+  );
+}
+
+/**
+ * Same user-opened tab or bookmark (no app referer) for a file its thread
+ * does not hold (prod 2026-12-04..09 DijfGa0I: a user opened image links in a
+ * new tab 19 times and read a raw JSON 404). They get the same localized
+ * page with a way back to Chat.
+ */
+export function isMissingAttachmentNavigation(
+  denialCode: string,
+  request: Request,
+): boolean {
+  return (
+    denialCode === "attachment-thread-has-no-matching-file" &&
+    isUserOpenedAttachmentDocument(request)
+  );
+}
+
+/**
+ * An image element on one of our pages loading a file of a deleted thread
+ * (prod 2026-12-04..11 XBMooYoZ: a page still holding the old thread's
+ * image URLs). The thread and its files are gone; the 404 is the answer.
+ */
+export function isDeletedThreadImageLoad(
+  denialCode: string,
+  request: Request,
+): boolean {
+  return (
+    denialCode === "attachment-thread-deleted" &&
+    request.method === "GET" &&
+    request.headers.get("sec-fetch-dest") === "image" &&
+    request.headers.get("sec-fetch-site") === "same-origin"
+  );
+}
+
+function isUserOpenedAttachmentDocument(request: Request): boolean {
+  if (request.method !== "GET") {
     return false;
   }
   const requestUrl = URL.parse(request.url);
@@ -622,13 +665,31 @@ export class ChatFileRepository {
         request,
       );
       if (lookup.source === null) {
-        if (isStaleDeletedAttachmentNavigation(lookup.denialCode, request)) {
-          logger.info(OperationalOutcome.DELETED_THREAD_ATTACHMENT_NAVIGATED, {
-            storage: agentEnv.CHAT_STORAGE_TYPE,
-          });
+        const missingNavigation = isMissingAttachmentNavigation(
+          lookup.denialCode,
+          request,
+        );
+        if (
+          missingNavigation ||
+          isStaleDeletedAttachmentNavigation(lookup.denialCode, request)
+        ) {
+          logger.info(
+            missingNavigation
+              ? OperationalOutcome.MISSING_THREAD_ATTACHMENT_NAVIGATED
+              : OperationalOutcome.DELETED_THREAD_ATTACHMENT_NAVIGATED,
+            { storage: agentEnv.CHAT_STORAGE_TYPE },
+          );
           return createStreamingResponse(
             buildDeletedAttachmentNotFoundResponse(locale, t),
           );
+        }
+        if (isDeletedThreadImageLoad(lookup.denialCode, request)) {
+          logger.info(OperationalOutcome.DELETED_THREAD_IMAGE_LOAD_REFUSED, {
+            storage: agentEnv.CHAT_STORAGE_TYPE,
+          });
+          const refusal = notFound();
+          markHttpRefusalReported(refusal);
+          return refusal;
         }
         return withHttpFailureSource(
           logger,

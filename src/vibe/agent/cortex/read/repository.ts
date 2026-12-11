@@ -20,6 +20,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  * Reads files from both the document workspace and virtual mounts
  */
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -282,13 +283,18 @@ export class CortexReadRepository {
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
-      logger.warn("Cortex read rejected a directory", {
+      // A folder has no content to read. The answer says so and names the
+      // tool that lists it (prod 2026-12-11 06:22: the caller got a bare
+      // "Bad Input" and could not tell why).
+      logger.info(OperationalOutcome.CORTEX_READ_DIRECTORY_REFUSED, {
         endpoint: "cortex-read",
       });
-      return fail({
-        message: t("get.errors.validation.title"),
+      const refusal = fail({
+        message: t("get.errors.isDirectory", { path }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+      markHttpRefusalReported(refusal);
+      return refusal;
     }
 
     return success({

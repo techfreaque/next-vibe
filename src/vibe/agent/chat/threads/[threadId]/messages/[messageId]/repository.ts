@@ -16,7 +16,11 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -350,18 +354,40 @@ export class MessageRepository {
           .from(chatMessages)
           .where(eq(chatMessages.id, urlPathParams.messageId))
           .limit(1);
+        const deleteEvidence = {
+          messageInOtherThread: elsewhere !== undefined,
+          threadStreamingState: thread.streamingState,
+          threadHasStreamingRun: thread.streamingRunId !== null,
+          threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
+        };
+        if (elsewhere === undefined && thread.streamingRunId !== null) {
+          // The reply is still running and its rows land as it writes them
+          // (prod 2026-12-11 01:36: a delete 15 s into a run whose messages
+          // had not landed yet; the user then got "Message Not Found").
+          // Deleting now would race the insert, so the answer says to stop
+          // or wait; the delete works once the row exists.
+          logger.info(OperationalOutcome.MESSAGE_DELETE_DURING_REPLY, {
+            operation: "delete-message",
+            actor,
+            rootFolder: thread.rootFolderId,
+            deleteEvidence,
+          });
+          const refusal = fail({
+            message: t("delete.errors.messageStillStreaming"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+          markHttpRefusalReported(refusal);
+          return refusal;
+        }
         logger.warn("[Chat] Message missing from thread during delete", {
           operation: "delete-message",
           actor,
           rootFolder: thread.rootFolderId,
-          deleteEvidence: {
-            messageInOtherThread: elsewhere !== undefined,
-            threadStreamingState: thread.streamingState,
-            threadHasStreamingRun: thread.streamingRunId !== null,
-            threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
-          },
+          deleteEvidence,
         });
-        return withHttpFailureSource(
+        // This warning carries the evidence: one row per event, not a second
+        // generic HTTP refusal row for the same delete.
+        const refusal = withHttpFailureSource(
           logger,
           fail({
             message: t("delete.errors.messageNotFound.title"),
@@ -370,6 +396,8 @@ export class MessageRepository {
           "handler-result",
           "chat-delete-message-missing",
         );
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
 
       // Get parent folder for permission check

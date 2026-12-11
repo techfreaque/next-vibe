@@ -4,6 +4,8 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { scopedTranslation } from "./i18n";
 import {
   buildDeletedAttachmentNotFoundResponse,
+  isDeletedThreadImageLoad,
+  isMissingAttachmentNavigation,
   isStaleDeletedAttachmentNavigation,
 } from "./repository";
 
@@ -118,5 +120,57 @@ describe("deleted thread attachment document navigation", () => {
     expect(body).toContain(t("get.errors.notFound.title"));
     expect(body).toContain(t("get.errors.notFound.description"));
     expect(body).toContain(`href="/${defaultLocale}/threads"`);
+  });
+});
+
+describe("missing and deleted attachment classes", () => {
+  it("gives a user-opened tab for a file its thread lacks the 404 page", () => {
+    expect(
+      isMissingAttachmentNavigation(
+        "attachment-thread-has-no-matching-file",
+        navRequest(),
+      ),
+    ).toBe(true);
+    // In-app loads and other denials keep their warning.
+    expect(
+      isMissingAttachmentNavigation(
+        "attachment-thread-has-no-matching-file",
+        navRequest({ headers: { referer: "https://unbottled.ai/en-GLOBAL/threads" } }),
+      ),
+    ).toBe(false);
+    expect(
+      isMissingAttachmentNavigation("attachment-thread-deleted", navRequest()),
+    ).toBe(false);
+  });
+
+  it("counts an app image load of a deleted thread's file", () => {
+    const imageLoad = navRequest({
+      headers: {
+        "sec-fetch-mode": "no-cors",
+        "sec-fetch-dest": "image",
+        "sec-fetch-user": null,
+        referer: "https://unbottled.ai/es-PE/threads/private/new",
+      },
+    });
+    expect(
+      isDeletedThreadImageLoad("attachment-thread-deleted", imageLoad),
+    ).toBe(true);
+    expect(
+      isDeletedThreadImageLoad(
+        "attachment-thread-has-no-matching-file",
+        imageLoad,
+      ),
+    ).toBe(false);
+    expect(
+      isDeletedThreadImageLoad(
+        "attachment-thread-deleted",
+        navRequest({
+          headers: {
+            "sec-fetch-dest": "image",
+            "sec-fetch-site": "cross-site",
+          },
+        }),
+      ),
+    ).toBe(false);
   });
 });

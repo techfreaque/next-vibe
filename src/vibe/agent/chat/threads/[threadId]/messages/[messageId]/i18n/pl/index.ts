@@ -312,6 +312,8 @@ export const translations: typeof enTranslations = {
         title: "Wiadomość nie znaleziona",
         description: "Określona wiadomość nie istnieje",
       },
+      messageStillStreaming:
+        "Ta wiadomość jeszcze się pisze. Zatrzymaj odpowiedź albo poczekaj, aż się skończy, i wtedy ją usuń.",
     },
     success: { title: "Sukces", description: "Wiadomość usunięta pomyślnie" },
   },

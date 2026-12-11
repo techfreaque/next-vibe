@@ -357,6 +357,8 @@ export const translations: typeof enTranslations = {
         title: "Mensaje no encontrado",
         description: "El mensaje especificado no existe",
       },
+      messageStillStreaming:
+        "Este mensaje aún se está escribiendo. Detén la respuesta o espera a que termine y luego bórralo.",
     },
     success: {
       title: "Operación completada",

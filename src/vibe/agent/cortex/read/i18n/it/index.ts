@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Nota" },
     },
     errors: {
+      isDirectory:
+        "{{path}} è una cartella. Elenca i suoi file con cortex-list, poi leggine uno.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso",

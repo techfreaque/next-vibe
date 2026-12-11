@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Catatan" },
     },
     errors: {
+      isDirectory:
+        "{{path}} adalah folder. Lihat berkasnya dengan cortex-list, lalu baca salah satunya.",
       validation: {
         title: "Masukan tidak valid",
         description: "Periksa jalur file",

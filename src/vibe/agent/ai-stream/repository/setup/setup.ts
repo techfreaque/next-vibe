@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
@@ -613,18 +614,29 @@ async function withResolvableSkill(
   if (resolvable.has(skill)) {
     return data;
   }
-  logger.warn("[Setup] Unknown skill id - running with the default skill", {
-    skillId: data.skill.slice(0, 120),
-    isPublic: user.isPublic,
-    threadId: data.threadId ?? null,
-    refusalDetail: {
-      fallbackSkillId: NO_SKILL_ID,
-      reportedPageBuildId: readPageBuildId(
-        request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
-      ),
-      matchesNoSkillPlaceholder: false,
+  const reportedPageBuildId = readPageBuildId(
+    request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+  );
+  // Our web app stamps its build id and only sends skills it listed, so a
+  // miss there is ours to explain (warn). A caller without it (an API
+  // script; prod 2026-12-11 03:54: guest, skill "general", a made-up
+  // 3333... thread id) named a skill we never had; the run uses the default
+  // skill and that is the answer, counted.
+  (reportedPageBuildId === null ? logger.info : logger.warn).bind(logger)(
+    reportedPageBuildId === null
+      ? OperationalOutcome.AI_STREAM_UNKNOWN_SKILL_DEFAULTED
+      : "[Setup] Unknown skill id - running with the default skill",
+    {
+      skillId: data.skill.slice(0, 120),
+      isPublic: user.isPublic,
+      threadId: data.threadId ?? null,
+      refusalDetail: {
+        fallbackSkillId: NO_SKILL_ID,
+        reportedPageBuildId,
+        matchesNoSkillPlaceholder: false,
+      },
     },
-  });
+  );
   return { ...data, skill: NO_SKILL_ID };
 }
 

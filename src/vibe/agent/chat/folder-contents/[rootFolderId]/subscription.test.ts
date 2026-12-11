@@ -71,3 +71,24 @@ describe("folder contents subscription policy", () => {
     ).toEqual({ kind: "deny" });
   });
 });
+
+describe("folder contents subscription resolver", () => {
+  it("admits an incognito subfolder on the caller's own channel without a server row", async () => {
+    const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { FolderContentsRepository } = await import("./repository");
+    const logger = createEndpointLogger(false, defaultLocale);
+    for (const user of [guest, account]) {
+      expect(
+        await FolderContentsRepository.resolveSubscriptionChannel({
+          user,
+          urlPathParams: { rootFolderId: DefaultFolderId.INCOGNITO },
+          // Browser-only folder: no chat_folders row exists for it.
+          requestData: { subFolderId: crypto.randomUUID() },
+          logger,
+          locale: defaultLocale,
+        }),
+      ).toEqual({ kind: "user" });
+    }
+  });
+});

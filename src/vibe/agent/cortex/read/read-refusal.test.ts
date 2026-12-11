@@ -3,6 +3,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { CortexNodeType } from "../enum";
@@ -44,6 +45,7 @@ it("reports the rejected path class or directory lookup without storing the path
   });
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const { t } = scopedTranslation.scopedT(defaultLocale);
   try {
     for (const path of [rejected, directory]) {
@@ -68,11 +70,27 @@ it("reports the rejected path class or directory lookup without storing the path
         "Cortex read rejected invalid file path",
         { endpoint: "cortex-read", pathError: "sql-like-wildcard" },
       ],
-      ["Cortex read rejected a directory", { endpoint: "cortex-read" }],
     ]);
+    // A folder read is answered with a message naming cortex-list, counted.
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.CORTEX_READ_DIRECTORY_REFUSED,
+      { endpoint: "cortex-read" },
+    );
+    const folderRead = await CortexReadRepository.readFile({
+      user,
+      userId: user.id,
+      path: directory,
+      locale: defaultLocale,
+      logger,
+      t,
+    });
+    expect(folderRead.success ? null : folderRead.message).toBe(
+      t("get.errors.isDirectory", { path: directory }),
+    );
   } finally {
     getNode.mockRestore();
     warn.mockRestore();
+    info.mockRestore();
   }
 });
 

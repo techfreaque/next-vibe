@@ -23,6 +23,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -30,7 +32,10 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import type { CortexDiff } from "../_shared/content-diff";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
-import type { VirtualSshWriteFailure } from "../mounts/resolver";
+import type {
+  VirtualSkillWriteFailure,
+  VirtualSshWriteFailure,
+} from "../mounts/resolver";
 import {
   ensureParentDirs,
   getMountPrefix,
@@ -162,6 +167,7 @@ export class CortexWriteRepository {
                 locale,
               );
         let sshFailure: VirtualSshWriteFailure | undefined;
+        let skillFailure: VirtualSkillWriteFailure | undefined;
         const result = await resolveVirtualWrite(
           { userId, user, locale, logger, toolExecutionContext },
           path,
@@ -170,7 +176,27 @@ export class CortexWriteRepository {
           (failure) => {
             sshFailure = failure;
           },
+          (failure) => {
+            skillFailure = failure;
+          },
         );
+        if (!result && skillFailure === "skill-not-found") {
+          // The caller wrote a skill file for a skill it does not have (prod
+          // 2026-12-11 05:58: a model wrote /skills/<slug>.md three times and
+          // read "Server Error" each time). The answer names the tool that
+          // creates a skill; the refusal is the whole outcome.
+          logger.info(OperationalOutcome.CORTEX_SKILL_FILE_WITHOUT_SKILL, {
+            endpoint: "cortex-write",
+            pathDepth,
+            relayed,
+          });
+          const refusal = fail({
+            message: t("post.errors.skillNotFound"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+          markHttpRefusalReported(refusal);
+          return refusal;
+        }
         if (!result) {
           logger.error("Cortex virtual write returned no result", {
             endpoint: "cortex-write",

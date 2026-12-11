@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Nahraď znaky % v ceste spojovníkmi.",
       pathNeedsFileName:
         "K ceste priečinka pridaj názov súboru, napríklad poznamky.md.",
+      skillNotFound:
+        "Žiadny skill nemá tento názov súboru. Najprv vytvor skill cez skill-create, potom zapíš jeho súbor.",
       validation: {
         title: "Neplatný vstup",
         description: "Skontroluj cestu a obsah.",

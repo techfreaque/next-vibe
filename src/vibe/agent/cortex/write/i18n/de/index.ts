@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Ersetze % im Dateipfad durch Bindestriche.",
       pathNeedsFileName:
         "Ergänze den Ordnerpfad um einen Dateinamen wie notizen.md.",
+      skillNotFound:
+        "Zu diesem Dateinamen gibt es keinen Skill. Lege den Skill zuerst mit skill-create an und schreib dann seine Datei.",
       validation: {
         title: "Ungültige Eingabe",
         description: "Pfad und Inhalt prüfen",

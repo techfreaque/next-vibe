@@ -55,6 +55,10 @@ import {
   WsHandshakeRefusalReason,
 } from "../core/handshake-refusal";
 import {
+  wsHandshakeRefusalCookie,
+  WsHandshakeRefusalReason,
+} from "../core/handshake-refusal";
+import {
   clearLocalBroadcast,
   registerLocalBroadcast,
 } from "../core/local-broadcast";
@@ -93,6 +97,7 @@ import {
   describeCookieNames,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
+  isLeadlessAppPageUpgrade,
   describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isAppUpgradeWithoutCookies,
@@ -100,6 +105,7 @@ import {
   isRequestedUidLinkedLead,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
+  isCleanIdleConnectorSleep,
 import {
   diagnoseWsClose,
   isAbandonedBrowserHandshake,
@@ -253,6 +259,14 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
  * 1.3/1.4: lengths 3 and 28 fail, a padded 24 upgrades).
  */
 function readWebSocketKeyLength(headers: Headers): number | null {
+/** The browser reached us over TLS (directly or through the edge). */
+function isHttpsRequest(req: Request, url: URL): boolean {
+  return (
+    url.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto")?.toLowerCase() === "https"
+  );
+}
+
   const key = headers.get("sec-websocket-key");
   return key === null ? null : key.trim().length;
 }
@@ -845,8 +859,15 @@ export function startWebSocketServer(
           // its path sent no RFC 6455 key or a key of the wrong length, and
           // Bun refuses it after auth (prod lP2VJzevz2LFq1KB 2026-12-07
           // 22:39: one guest tab, seven retries, each refused in 0 ms with
+          // Tell the page why: a browser sees only 1006 for this answer.
+          const refusalCookie = wsHandshakeRefusalCookie(
+            WsHandshakeRefusalReason.MALFORMED_KEY,
+            requestId,
+            isHttpsRequest(req, url),
+          );
           // every other upgrade header valid). Answer the malformed request
           // before auth, counted with the evidence that names the sender.
+            headers: refusalCookie ? { "Set-Cookie": refusalCookie } : {},
           logger.info(OperationalOutcome.WS_MALFORMED_HANDSHAKE_KEY, {
             requestId,
             firstDropRequestId,
@@ -939,7 +960,20 @@ export function startWebSocketServer(
             leadCookieState: credentials.leadCookieState,
             searchParams: url.searchParams,
           });
-          (cookiesClearedByBrowser || crawlerPageWithoutLead
+          const leadlessAppPage =
+            !cookiesClearedByBrowser &&
+            !crawlerPageWithoutLead &&
+            isLeadlessAppPageUpgrade({
+              documentBuildId,
+              verifiedCrawler: verifiedCrawler !== null,
+              cookieHeader,
+              leadCookieState: credentials.leadCookieState,
+              sessionCookieState: credentials.sessionCookieState,
+              searchParams: url.searchParams,
+              fetchSite,
+              ...upgradeOrigin,
+            });
+          (cookiesClearedByBrowser || crawlerPageWithoutLead || leadlessAppPage
             ? logger.info
             : logger.warn
           ).bind(logger)(
@@ -947,7 +981,9 @@ export function startWebSocketServer(
               ? OperationalOutcome.WS_UPGRADE_SESSION_COOKIES_CLEARED
               : crawlerPageWithoutLead
                 ? OperationalOutcome.WS_CRAWLER_PAGE_UPGRADE_REFUSED
-                : "[WS] Rejected upgrade - no lead id (cookie or query)",
+                : leadlessAppPage
+                  ? OperationalOutcome.WS_LEADLESS_PAGE_UPGRADE_REFUSED
+                  : "[WS] Rejected upgrade - no lead id (cookie or query)",
             {
               endpoint: "/ws",
               status: 401,
@@ -1151,6 +1187,52 @@ export function startWebSocketServer(
 
         // Unreachable after successful upgrade
         return new Response(null, { status: 101 });
+      }
+
+      // ── /ws without a WebSocket upgrade ──────────────────────────────────
+      // Our page only opens /ws with `new WebSocket()`. A plain GET here means
+      // a proxy on the visitor's path dropped the Upgrade/Connection headers
+      // (prod 2026-12-11 08:31-09:44: two guest tabs, every handshake reached
+      // both edges as HTTP/1.1 without Upgrade while other visitors upgraded;
+      // Next answered the locale redirect 307 /en-GB/ws and the browser saw
+      // 1006). Answer 426 instead of rendering a page, count it, and name the
+      // handshake for the page so its drop report carries the cause.
+      if (
+        url.pathname === "/ws" &&
+        (req.method === "GET" || req.method === "HEAD")
+      ) {
+        const suppliedRequestId = url.searchParams.get("requestId");
+        const requestId =
+          suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
+            ? suppliedRequestId
+            : undefined;
+        logger.info(OperationalOutcome.WS_UPGRADE_HEADERS_STRIPPED, {
+          requestId,
+          clientRetry: url.searchParams.get("retry") === "1",
+          documentBuildId: readPageBuildId(
+            url.searchParams.get(WS_DOCUMENT_BUILD_PARAM),
+          ),
+          ingressRequestId: readEdgeRequestId(
+            req.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+          ),
+          browserHandshake: req.headers.has("origin"),
+          userAgentFamily: userAgentFamily(req.headers.get("user-agent")),
+          upgradeEvidence: describeUpgradeHeaders(req.headers),
+        });
+        const refusalCookie = wsHandshakeRefusalCookie(
+          WsHandshakeRefusalReason.UPGRADE_STRIPPED,
+          requestId,
+          isHttpsRequest(req, url),
+        );
+        return new Response("WebSocket upgrade required", {
+          status: 426,
+          headers: {
+            Upgrade: "websocket",
+            Connection: "Upgrade",
+            "Cache-Control": "no-store",
+            ...(refusalCookie ? { "Set-Cookie": refusalCookie } : {}),
+          },
+        });
       }
 
       // ── /ws without a WebSocket upgrade ──────────────────────────────────
@@ -1518,6 +1600,10 @@ export function startWebSocketServer(
             subscribedChannels: [...ws.data.channels],
           });
         }
+          const cleanConnectorSleep =
+            !cleanClientSleep &&
+            !abandonedHandshake &&
+            isCleanIdleConnectorSleep(diagnosis);
       },
 
       close(ws, code, reason): void {
@@ -1565,15 +1651,19 @@ export function startWebSocketServer(
               deniedSubscriptions: ws.data.deniedSubscriptions ?? 0,
             });
           const logFn =
-            cleanClientSleep || abandonedHandshake ? logger.info : logger.warn;
+            cleanClientSleep || abandonedHandshake || cleanConnectorSleep
+              ? logger.info
+              : logger.warn;
           logFn(
             cleanClientSleep
               ? OperationalOutcome.WS_IDLE_REAPED
               : abandonedHandshake
                 ? OperationalOutcome.WS_ABANDONED_HANDSHAKE_REAPED
-                : diagnosis.meta.idleEvidence === "silent-window"
-                  ? "[WS] Socket closed after inactivity without a close reason"
-                  : "[WS] Closed idle socket - client stopped answering pings",
+                : cleanConnectorSleep
+                  ? OperationalOutcome.WS_CONNECTOR_IDLE_REAPED
+                  : diagnosis.meta.idleEvidence === "silent-window"
+                    ? "[WS] Socket closed after inactivity without a close reason"
+                    : "[WS] Closed idle socket - client stopped answering pings",
             {
               ...diagnosis.meta,
               transportPeerPort: ws.data.transportPeerPort ?? null,

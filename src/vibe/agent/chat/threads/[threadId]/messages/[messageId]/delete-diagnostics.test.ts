@@ -8,6 +8,7 @@ import {
   setHttpSecurityContext,
 } from "next-vibe/logger/security-event";
 import { NextRequest } from "next-vibe/ui/lib/request";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -20,7 +21,15 @@ const thread = {
   streamingRunId: "run-fixture",
   updatedAt: new Date(Date.now() - 2_000),
 };
-const limit = mock<() => Promise<(typeof thread | { deletedAt: Date })[]>>();
+const idleThread = {
+  ...thread,
+  streamingState: ThreadStreamingState.IDLE,
+  streamingRunId: null,
+};
+const limit =
+  mock<
+    () => Promise<(typeof thread | typeof idleThread | { deletedAt: Date })[]>
+  >();
 const where = (): { limit: typeof limit } => ({ limit });
 const from = (): { where: typeof where } => ({ where });
 const select = (): { from: typeof from } => ({ from });
@@ -54,11 +63,13 @@ it("distinguishes a missing thread from a missing message during delete", async 
   );
   setHttpSecurityContext(logger, request.headers, undefined, request);
   const { t } = scopedTranslation.scopedT(defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  logger.info = info;
   // Thread, then its tombstone (deleted on this instance), then the thread.
   limit
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([{ deletedAt: new Date(Date.now() - 5_000) }])
-    .mockResolvedValueOnce([thread]);
+    .mockResolvedValueOnce([idleThread]);
   // Message lookup in the thread, then the id across all threads.
   limit.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
@@ -105,6 +116,30 @@ it("distinguishes a missing thread from a missing message during delete", async 
     stage: "handler-result",
     denialCode: "chat-delete-message-missing",
   });
+  // Mid-reply the row has not landed yet: say so instead of "not found".
+  limit
+    .mockResolvedValueOnce([thread])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
+  const duringReply = await MessageRepository.deleteMessage(
+    params,
+    user,
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(duringReply).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+    message: t("delete.errors.messageStillStreaming"),
+  });
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.MESSAGE_DELETE_DURING_REPLY,
+    expect.objectContaining({
+      operation: "delete-message",
+      deleteEvidence: expect.objectContaining({ threadHasStreamingRun: true }),
+    }),
+  );
   expect(checkPermission).not.toHaveBeenCalled();
   expect(warn.mock.calls).toEqual([
     [
@@ -127,8 +162,8 @@ it("distinguishes a missing thread from a missing message during delete", async 
         rootFolder: DefaultFolderId.PRIVATE,
         deleteEvidence: {
           messageInOtherThread: false,
-          threadStreamingState: ThreadStreamingState.STREAMING,
-          threadHasStreamingRun: true,
+          threadStreamingState: ThreadStreamingState.IDLE,
+          threadHasStreamingRun: false,
           threadUpdatedAgeMs: expect.any(Number),
         },
       },

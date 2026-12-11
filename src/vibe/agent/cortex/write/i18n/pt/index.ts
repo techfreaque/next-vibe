@@ -48,6 +48,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Troque qualquer % no caminho do arquivo por hífen.",
       pathNeedsFileName:
         "Acrescente um nome de arquivo ao caminho da pasta, como notes.md.",
+      skillNotFound:
+        "Nenhuma skill tem este nome de arquivo. Crie primeiro a skill com skill-create e depois grave o arquivo dela.",
       validation: {
         title: "Dados inválidos",
         description: "Confira o caminho e o conteúdo",

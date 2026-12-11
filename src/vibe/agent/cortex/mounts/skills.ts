@@ -409,7 +409,7 @@ export async function writeSkillPath(
   ctx: MountWriteContext,
   path: string,
   content: string,
-): Promise<VirtualWriteResult | null> {
+): Promise<VirtualWriteResult | { failure: "skill-not-found" } | null> {
   const segments = path.split("/").filter(Boolean);
   if (segments.length < 2) {
     return null;
@@ -444,7 +444,9 @@ export async function writeSkillPath(
   }
 
   if (!targetId) {
-    return null;
+    // A skill file stands for an existing skill: writing one never creates
+    // the skill (that needs skill-create's model and tool settings).
+    return { failure: "skill-not-found" };
   }
 
   await db
@@ -498,24 +500,45 @@ export async function deleteSkillPath(
     .from(customSkills)
     .where(eq(customSkills.userId, ctx.userId));
 
-  let targetId: string | null = null;
+  let target: { id: string; slug: string | null } | null = null;
   for (const s of rows) {
     const slug = s.slug ?? s.id;
     if (UUID_RE.test(raw) && s.id === raw) {
-      targetId = s.id;
+      target = s;
       break;
     }
     if (raw === slug || variantSuffixForSlug(raw, slug) !== null) {
-      targetId = s.id;
+      target = s;
       break;
     }
   }
 
-  if (!targetId) {
+  if (!target) {
     return null;
   }
 
-  await db.delete(customSkills).where(eq(customSkills.id, targetId));
+  // Favorites point at the skill by slug (or by UUID on older rows). Remove
+  // them with the skill, as the skill DELETE endpoint does: a favorite left
+  // behind kept naming a skill that no longer exists (prod 2026-12-11
+  // 05:58: every favorite list and the chat page's skill read missed "mia"
+  // until the user recreated it).
+  const { chatFavorites } = await import("../../skills/favorites/db");
+  const referenceIds =
+    target.slug && target.slug !== target.id
+      ? [target.slug, target.id]
+      : [target.id];
+  const targetId = target.id;
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(chatFavorites)
+      .where(
+        and(
+          eq(chatFavorites.userId, ctx.userId),
+          inArray(chatFavorites.skillId, referenceIds),
+        ),
+      );
+    await tx.delete(customSkills).where(eq(customSkills.id, targetId));
+  });
 
   void (async (): Promise<void> => {
     const { removeVirtualNode } = await import("../embeddings/sync-virtual");

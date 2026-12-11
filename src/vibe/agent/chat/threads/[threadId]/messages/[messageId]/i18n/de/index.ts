@@ -321,6 +321,8 @@ export const translations: typeof enTranslations = {
         title: "Nachricht nicht gefunden",
         description: "Die angegebene Nachricht existiert nicht",
       },
+      messageStillStreaming:
+        "Diese Nachricht wird gerade noch geschrieben. Stopp die Antwort oder warte, bis sie fertig ist, und lösch sie dann.",
     },
     success: { title: "Erfolg", description: "Nachricht erfolgreich gelöscht" },
   },

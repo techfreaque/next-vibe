@@ -63,6 +63,8 @@ export const translations: typeof enTranslations = {
       note: { content: "Remarque" },
     },
     errors: {
+      isDirectory:
+        "{{path}} est un dossier. Affichez ses fichiers avec cortex-list, puis lisez-en un.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez le chemin",

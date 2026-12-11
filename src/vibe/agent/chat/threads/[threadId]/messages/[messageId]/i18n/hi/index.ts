@@ -353,6 +353,8 @@ export const translations: typeof enTranslations = {
         title: "मैसेज नहीं मिला",
         description: "यह मैसेज मौजूद नहीं है",
       },
+      messageStillStreaming:
+        "यह मैसेज अभी लिखा जा रहा है। जवाब रोकें या उसके पूरा होने तक रुकें, फिर इसे डिलीट करें।",
     },
     success: {
       title: "सफल",

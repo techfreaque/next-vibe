@@ -275,6 +275,28 @@ export function isCleanIdleBrowserSleep(
   );
 }
 
+/**
+ * A peer instance's connector socket (a user's own Hermes or another
+ * next-vibe install reaching this one) that answered our pings before and
+ * then went silent, while this server kept time and its pings were not held
+ * back: the peer's machine slept or lost its network. The peer's connector
+ * reconnects with backoff as soon as it is back (connector.ts). Prod
+ * 2026-12-05..11 L-XnK2: 13 reaps, each after 30+ answered pings, server
+ * lag 0, none with a newer socket already open.
+ */
+export function isCleanIdleConnectorSleep(
+  diagnosis: WsCloseDiagnosis,
+): boolean {
+  return (
+    diagnosis.kind === "idle-timeout" &&
+    diagnosis.meta.connector &&
+    diagnosis.meta.idleEvidence === "heartbeat-timeout" &&
+    diagnosis.meta.heartbeatDelivery === "previously-answered" &&
+    diagnosis.meta.lastPingBackpressured === false &&
+    (diagnosis.meta.heartbeatLagMs ?? 0) < 1000
+  );
+}
+
 export interface WsAbandonedHandshakeEvidence {
   browserHandshake: boolean;
   originRelation: string | null | undefined;

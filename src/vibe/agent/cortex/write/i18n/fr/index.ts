@@ -49,6 +49,8 @@ export const translations: typeof enTranslations = {
       pathWildcards: "Remplacez les caractères % du chemin par des tirets.",
       pathNeedsFileName:
         "Ajoutez un nom de fichier au chemin du dossier, par exemple notes.md.",
+      skillNotFound:
+        "Aucun skill ne porte ce nom de fichier. Créez d'abord le skill avec skill-create, puis écrivez son fichier.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez le chemin et le contenu",
