@@ -3,7 +3,6 @@
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
-import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
@@ -33,18 +32,16 @@ const paymentT = paymentScopedTranslation.scopedT(defaultLocale).t;
 
 /**
  * Customers land on /invoice/[invoiceId]?token=… (src/_pages/invoice), which
- * mounts this endpoint via EndpointsPage. A running TanStack dev server only
- * learns new page routes on restart, so until Atlas dev restarts the same
- * widget is driven through its tool page. After a restart, switch to:
- *   (invoiceId, token) => `/invoice/${invoiceId}${token ? `?token=${token}` : ""}`
+ * mounts this endpoint via EndpointsPage. That page is the audience's door:
+ * /tools is the signed-in admin shell and refuses guests at every tool path.
  */
-const TOOL_PAGE = `/tools/${endpointToUrlSegment(endpoint)}`;
+function invoicePath(invoiceId: string): string {
+  return `/invoice/${invoiceId}`;
+}
 function invoicePage(invoiceId: string, token?: string): string {
-  const query = new URLSearchParams({ invoiceId });
-  if (token !== undefined) {
-    query.set("token", token);
-  }
-  return `${TOOL_PAGE}?${query.toString()}`;
+  return token === undefined
+    ? invoicePath(invoiceId)
+    : `${invoicePath(invoiceId)}?${new URLSearchParams({ token }).toString()}`;
 }
 
 /** An OPEN (sent) invoice with one line, owned by a throwaway account. */
@@ -108,7 +105,7 @@ describe("E2E: public invoice view", () => {
       .locator("[data-hydrated]")
       .first()
       .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
-    recordPage(e2eEndpointId(endpoint), TOOL_PAGE);
+    recordPage(e2eEndpointId(endpoint), invoicePath(invoiceId));
     const call = await form.firstCall();
     expect(call.requestBody).toMatchObject({ token });
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
@@ -131,7 +128,8 @@ describe("E2E: public invoice view", () => {
     const forged = `${token.slice(0, -4)}0000`;
 
     const form = await fixtures.open(endpoint, {
-      query: { invoiceId, token: forged },
+      path: invoicePath(invoiceId),
+      query: { token: forged },
     });
     const call = await form.firstCall();
     expect(call.response.success).toBe(false);
@@ -144,7 +142,9 @@ describe("E2E: public invoice view", () => {
 
   e2e.it("blocks opening without a token", async (fixtures) => {
     const { invoiceId } = await sentInvoice(fixtures);
-    const form = await fixtures.open(endpoint, { query: { invoiceId } });
+    const form = await fixtures.open(endpoint, {
+      path: invoicePath(invoiceId),
+    });
     const result = await form.submit();
     expect(result.sent).toBe(false);
     if (result.sent) return;
