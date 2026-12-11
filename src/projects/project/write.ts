@@ -1,7 +1,9 @@
 /**
  * Project write rules shared by create and update: customer and manager of
  * the same company, unique code, date order, and the optional PROJECT
- * accounting dimension.
+ * accounting dimension. The customer is a contact partner or, for the company
+ * that sells the platform, a picked user account resolved to its one linked
+ * contact record (customer = user, never a copied customer row).
  */
 
 import "server-only";
@@ -18,7 +20,7 @@ import {
 import type { db } from "next-vibe/database";
 
 import { accountingDimensions } from "@/chart-of-accounts/dimensions/db";
-import { contactPartners } from "@/contacts/db";
+import { customerPartnerIdFor } from "@/contacts/document-partner";
 
 import { projects } from "../db";
 import type { ProjectBillingModeDB, ProjectStatusDB } from "../enum";
@@ -29,11 +31,15 @@ import {
   optionalNumber,
   projectsConflict,
   projectsInvalid,
-  type ProjectsReader,
 } from "../shared/access";
 import { isoDay } from "../shared/definition-shared";
 
 type Writer = Pick<typeof db, "select" | "insert">;
+/** Transaction handle that may link a picked user account to a contact. */
+type ProjectValuesWriter = Pick<
+  typeof db,
+  "select" | "selectDistinct" | "insert" | "update"
+>;
 
 export interface ProjectInput {
   name?: string;
@@ -82,7 +88,7 @@ function optionalDay(
  * `current` is the stored project on update (null on create).
  */
 export async function prepareProjectValues(
-  reader: ProjectsReader,
+  reader: ProjectValuesWriter,
   companyId: string,
   current: {
     id: string;
@@ -118,19 +124,16 @@ export async function prepareProjectValues(
     return projectsInvalid(t("errors.invalidDates"));
   }
   if (values.partnerId) {
-    const [partner] = await reader
-      .select({ id: contactPartners.id })
-      .from(contactPartners)
-      .where(
-        and(
-          eq(contactPartners.id, values.partnerId),
-          eq(contactPartners.companyId, companyId),
-        ),
-      )
-      .limit(1);
-    if (!partner) {
+    // A picked platform account resolves to its linked contact record.
+    const partnerId = await customerPartnerIdFor(
+      reader,
+      companyId,
+      values.partnerId,
+    );
+    if (!partnerId) {
       return projectsInvalid(t("errors.unknownPartner"));
     }
+    values.partnerId = partnerId;
   }
   if (values.managerEmployeeId) {
     const manager = await companyEmployee(

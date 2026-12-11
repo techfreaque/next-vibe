@@ -480,7 +480,7 @@ describe("projects", () => {
   );
 
   it(
-    "shows profitability: 495 invoiced - 6.5 h x 40 cost = 235",
+    "shows profitability: the 495 draft is not revenue yet, 6.5 h x 40 cost = -260",
     async () => {
       const asOwner = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -496,10 +496,12 @@ describe("projects", () => {
         toInvoiceHours: 0,
         invoicedHours: 5.5,
         invoicedAmount: 495,
+        // Revenue counts only issued (open or paid) invoices; the draft
+        // from the invoice step does not earn anything yet.
         profitability: {
-          revenue: 495,
+          revenue: 0,
           cost: 260,
-          margin: 235,
+          margin: -260,
           costUnknownHours: 0,
         },
       });
