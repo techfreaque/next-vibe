@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Estorne primeiro os abatimentos e reembolsos desta nota de crédito.",
     alreadyReversed: "Este abatimento já foi estornado.",
+    voidClosedPeriod:
+      "A nota de crédito está lançada num período encerrado e não pode ser anulada. Registre a correção como nova fatura ou nota de crédito do fornecedor no período atual.",
     noPeriod: "Não há período contábil aberto para esta data.",
     alreadyVoided: "Esta nota de crédito já está anulada.",
   },

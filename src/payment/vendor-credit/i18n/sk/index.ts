@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Najprv zrušte započítania a vrátenia peňazí tohto dobropisu.",
     alreadyReversed: "Toto započítanie už bolo zrušené.",
+    voidClosedPeriod:
+      "Dobropis je zaúčtovaný v uzavretom období, preto ho nemožno stornovať. Opravu zaúčtujte ako novú faktúru alebo dobropis dodávateľa v aktuálnom období.",
     noPeriod: "Pre tento dátum nie je otvorené žiadne účtovné obdobie.",
     alreadyVoided: "Tento dobropis je už stornovaný.",
   },

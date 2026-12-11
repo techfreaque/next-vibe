@@ -709,6 +709,36 @@ describe("supplier credit notes", () => {
     expect(open.success && open.data.notes[0]?.remaining).toBe(30);
   });
 
+  it("refuses to void a posted note whose period is closed", async () => {
+    const { billId } = await insertApprovedBill({
+      quantity: 1,
+      unitPrice: 20,
+      taxRate: 0,
+    });
+    const id = await noteId(await create({ originalBillId: billId }));
+    expect(await post(id)).toMatchObject({ success: true });
+    // Book the note into a day no open period covers (as after closing it).
+    await pg.query(
+      "UPDATE journal_entries SET date = '2025-12-15' WHERE source_id = $1",
+      [id],
+    );
+    const { VendorCreditVoidRepository } = await import(
+      "./[creditNoteId]/void/repository"
+    );
+    expect(
+      await VendorCreditVoidRepository.run(id, accountantId, logger),
+    ).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    const { rows } = await pg.query<{ status: string }>(
+      "SELECT status FROM vendor_credit_notes WHERE id = $1",
+      [id],
+    );
+    expect(rows[0]?.status).toBe(VendorCreditStatus.POSTED);
+    await pg.query(
+      "UPDATE journal_entries SET date = $2 WHERE source_id = $1",
+      [id, issueDate],
+    );
+  });
+
   it("keeps every entry balanced", async () => {
     const { rows } = await pg.query<{ unbalanced: number }>(
       `SELECT count(*)::int AS unbalanced FROM (

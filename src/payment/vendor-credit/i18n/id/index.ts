@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Batalkan dulu pemotongan dan pengembalian dana dari nota kredit ini.",
     alreadyReversed: "Pemotongan ini sudah dibatalkan.",
+    voidClosedPeriod:
+      "Nota kredit ini dibukukan di periode yang sudah ditutup, jadi tidak bisa dibatalkan. Catat koreksinya sebagai tagihan atau nota kredit pemasok baru di periode berjalan.",
     noPeriod: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
     alreadyVoided: "Nota kredit ini sudah dibatalkan.",
   },

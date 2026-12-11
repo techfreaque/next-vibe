@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
     refundAccount: "Wybierz aktywne konto bankowe lub kasę tej firmy.",
     liveAllocations: "Najpierw cofnij rozliczenia i zwroty tej korekty.",
     alreadyReversed: "To rozliczenie zostało już cofnięte.",
+    voidClosedPeriod:
+      "Korekta jest zaksięgowana w zamkniętym okresie i nie można jej anulować. Zaksięguj poprawkę jako nową fakturę lub korektę od dostawcy w bieżącym okresie.",
     noPeriod: "Brak otwartego okresu księgowego dla tej daty.",
     alreadyVoided: "Ta korekta jest już anulowana.",
   },

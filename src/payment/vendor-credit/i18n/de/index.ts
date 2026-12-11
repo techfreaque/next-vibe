@@ -102,6 +102,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Heben Sie zuerst die Verrechnungen und Erstattungen dieser Gutschrift auf.",
     alreadyReversed: "Diese Verrechnung wurde bereits aufgehoben.",
+    voidClosedPeriod:
+      "Die Gutschrift ist in einem abgeschlossenen Zeitraum gebucht und kann nicht storniert werden. Buchen Sie die Korrektur als neue Lieferantenrechnung oder Gutschrift im aktuellen Zeitraum.",
     noPeriod: "Für dieses Datum gibt es keine offene Buchungsperiode.",
     alreadyVoided: "Diese Gutschrift ist bereits storniert.",
   },

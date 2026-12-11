@@ -94,6 +94,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Annulez d'abord les imputations et remboursements de cet avoir.",
     alreadyReversed: "Cette imputation a déjà été annulée.",
+    voidClosedPeriod:
+      "L’avoir est comptabilisé dans une période clôturée et ne peut pas être annulé. Enregistrez la correction comme nouvelle facture ou nouvel avoir fournisseur dans la période en cours.",
     noPeriod: "Aucune période comptable ouverte à cette date.",
     alreadyVoided: "Cet avoir est déjà annulé.",
   },

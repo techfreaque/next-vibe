@@ -94,6 +94,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Prima annulla le compensazioni e i rimborsi di questa nota di credito.",
     alreadyReversed: "Questa compensazione è già stata annullata.",
+    voidClosedPeriod:
+      "La nota di credito è registrata in un periodo chiuso e non si può annullare. Registra la correzione come nuova fattura o nota di credito del fornitore nel periodo corrente.",
     noPeriod: "Nessun periodo contabile aperto per questa data.",
     alreadyVoided: "Questa nota di credito è già annullata.",
   },

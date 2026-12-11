@@ -89,6 +89,8 @@ export const translations = {
     liveAllocations:
       "Reverse the allocations and refunds of this credit note first.",
     alreadyReversed: "This allocation was already reversed.",
+    voidClosedPeriod:
+      "The credit note is booked in a closed period, so it cannot be voided. Record the correction as a new supplier bill or credit note in the current period.",
     noPeriod: "No open accounting period for this date.",
     alreadyVoided: "This credit note is already voided.",
   },

@@ -18,6 +18,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { journalEntries } from "@/chart-of-accounts/db";
+import { findOpenPeriod } from "@/chart-of-accounts/shared/ledger-write";
+
 import { vendorCreditAllocations, vendorCreditNotes } from "../../db";
 import { VendorCreditStatus } from "../../enum";
 import { undoStockRevaluations } from "../../posting";
@@ -72,6 +75,30 @@ export class VendorCreditVoidRepository {
               return failWith(
                 locale,
                 "errors.originalPosting",
+                ErrorResponseTypes.CONFLICT,
+              );
+            }
+            // The note's VAT was declared in its own period. Once that period
+            // is closed, voiding would change a filed return retroactively and
+            // leave the void period's VAT without a document: correct it with
+            // a new document instead.
+            const [posting] = await tx
+              .select({ date: journalEntries.date })
+              .from(journalEntries)
+              .where(
+                and(
+                  eq(journalEntries.id, note.journalEntryId),
+                  eq(journalEntries.companyId, note.companyId),
+                ),
+              )
+              .limit(1);
+            if (
+              !posting ||
+              !(await findOpenPeriod(tx, note.companyId, posting.date))
+            ) {
+              return failWith(
+                locale,
+                "errors.voidClosedPeriod",
                 ErrorResponseTypes.CONFLICT,
               );
             }

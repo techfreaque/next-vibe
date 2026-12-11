@@ -94,6 +94,8 @@ export const translations: typeof enTranslations = {
     liveAllocations:
       "Deshaz primero las aplicaciones y reembolsos de esta nota de crédito.",
     alreadyReversed: "Esta aplicación ya se deshizo.",
+    voidClosedPeriod:
+      "El abono está contabilizado en un periodo cerrado y no se puede anular. Registra la corrección como nueva factura o abono del proveedor en el periodo actual.",
     noPeriod: "No hay ningún periodo contable abierto para esta fecha.",
     alreadyVoided: "Esta nota de crédito ya está anulada.",
   },
