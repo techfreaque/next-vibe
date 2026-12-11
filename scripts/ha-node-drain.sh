@@ -124,6 +124,10 @@ local_probe() {
 # Warm a freshly started app before it takes traffic again: the first render
 # of a route after a start can take seconds (seen: 15 s for /en-US on a new
 # container). Best-effort, never fails the caller.
+# The AI stream route is warmed with a GET (answered 405, no side effects):
+# Next loads its module graph to dispatch it. 2026-12-11 the first chat
+# message after a deploy froze the renderer for 14 s on S1 (uptime 238 s) and
+# 7.7 s on S2 (uptime 34 s) while each was taking user traffic.
 warm_up() {
   local p cookie
   cookie="$(head -1 "$WARM_COOKIE_FILE" 2>/dev/null || true)"
@@ -131,7 +135,7 @@ warm_up() {
     log "warm-up skipped (no probe cookie)"
     return 0
   fi
-  for p in ${HA_WARM_PATHS:-/robots.txt /en-US /en-US/threads/private/new /en-US/story}; do
+  for p in ${HA_WARM_PATHS:-/robots.txt /en-US /en-US/threads/private/new /en-US/story /api/en-US/vibe/agent/ai-stream/stream}; do
     curl -s -o /dev/null --max-time 60 -A unbottled-ha-warmup/1 \
       -H "Cookie: $cookie" "${APP_URL}${p}" || true
   done

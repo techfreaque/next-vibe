@@ -236,6 +236,35 @@ describe("admitAnonymousRender", () => {
     resetAnonymousRenderLimit();
   });
 
+  it("keeps the limit when a slow checkout meets few anonymous renders", () => {
+    // Prod S1 2026-12-11 18:47: warm-up and signed-in pages after a deploy
+    // met a cold lead pool with 0-1 anonymous renders in flight; the limit
+    // fell from 48 to 4 and a visitor's prefetches were shed during the
+    // peer's drain at 1-3 renders in flight.
+    resetAnonymousRenderLimit();
+    reportAnonymousRenderLeadDelay(GUEST_LEAD_DB_BUDGET_MS, 50_000);
+    expect(anonymousRenderLimits()).toEqual({
+      total: ANONYMOUS_RENDERS_TOTAL,
+      network: ANONYMOUS_RENDERS_PER_NETWORK,
+    });
+    const slots = [];
+    for (let i = 0; i < ANONYMOUS_RENDERS_TOTAL / 2; i++) {
+      const admission = admitAnonymousRender(
+        new Headers({ "x-forwarded-for": `10.${String(i)}.0.1` }),
+      );
+      if (admission?.admitted) {
+        slots.push(admission.slot);
+      }
+    }
+    expect(slots).toHaveLength(ANONYMOUS_RENDERS_TOTAL / 2);
+    reportAnonymousRenderLeadDelay(GUEST_LEAD_DB_BUDGET_MS, 60_000);
+    expect(anonymousRenderLimits().total).toBe(ANONYMOUS_RENDERS_TOTAL / 4);
+    for (const slot of slots) {
+      slot.release();
+    }
+    resetAnonymousRenderLimit();
+  });
+
   it("never caps signed-in visitors or requests without an edge address", () => {
     expect(
       admitAnonymousRender(

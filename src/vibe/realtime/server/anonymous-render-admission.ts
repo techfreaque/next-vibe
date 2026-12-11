@@ -27,6 +27,16 @@
  * at most once per lead budget; every page answered below that delay raises
  * it by 1/limit, back up to the fixed cap. The per-network limit shrinks
  * with it, so one network keeps at most a quarter of the reduced capacity.
+ *
+ * A slow checkout only cuts the limit while anonymous renders fill at least
+ * half of it. 2026-12-11 18:47 S1 came back from a deploy drain: its first
+ * pages (warm-up probes and signed-in renders, 0-1 anonymous renders in
+ * flight) met a cold lead pool, and min(limit, inFlight) / 2 dropped the
+ * limit straight from 48 to the floor of 4 (one per network). Three minutes
+ * later S1 was the only origin while S2 drained, and a visitor's page
+ * prefetches were shed 29 times at 1-3 renders in flight. With so few
+ * anonymous renders running they are not what holds the pool, and shedding
+ * them relieves nothing.
  */
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
@@ -100,7 +110,10 @@ export function reportAnonymousRenderLeadDelay(
   now = performance.now(),
 ): void {
   if (delayMs >= LEAD_CONGESTION_DELAY_MS) {
-    if (now - lastDecreaseAt >= GUEST_LEAD_DB_BUDGET_MS) {
+    if (
+      totalInFlight * 2 >= currentTotalLimit() &&
+      now - lastDecreaseAt >= GUEST_LEAD_DB_BUDGET_MS
+    ) {
       totalLimit = Math.max(
         ANONYMOUS_RENDERS_MIN_TOTAL,
         Math.min(totalLimit, totalInFlight) / 2,
@@ -291,6 +304,9 @@ export function recordAnonymousRenderShed(
         totalLimit: currentTotalLimit(),
         fixedPerNetworkLimit: ANONYMOUS_RENDERS_PER_NETWORK,
         fixedTotalLimit: ANONYMOUS_RENDERS_TOTAL,
+        lastLimitCutAgoMs: Number.isFinite(lastDecreaseAt)
+          ? Math.round(performance.now() - lastDecreaseAt)
+          : null,
         topNetworks: topEntries(batch.networks, 5),
         topPaths: topEntries(batch.paths, 5),
       });
