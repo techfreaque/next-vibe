@@ -294485,6 +294485,1556 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-history",
+    "title": "फ़ाइल हिस्ट्री",
+    "titleShort": "हिस्ट्री",
+    "description": "किसी Cortex फ़ाइल के सेव किए गए वर्ज़न दिखाता है, सबसे नया पहले। हर एंट्री एक बदलाव है: कब हुआ, किसने किया (AI या यूज़र), किस टूल से (edit, write, revert, restore), कितनी लाइनें जुड़ीं और हटीं, और क्या यह मौजूदा फ़ाइल से मेल खाता है। cortex-revision एक वर्ज़न और मौजूदा फ़ाइल से उसका diff दिखाता है, cortex-restore उसे वापस लाता है। हर फ़ाइल के आखिरी 20 बदलाव रखे जाते हैं।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "path": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "फ़ाइल",
+          "description": "Cortex फ़ाइल का पाथ, जैसे /memories/identity/name.md",
+          "placeholder": "/memories/identity/name.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fileExists": {
+          "type": "badge",
+          "text": "response.fileExists.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "total": {
+          "type": "badge",
+          "text": "response.total.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "revisions": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "revisionId": {
+                "type": "text",
+                "label": "वर्ज़न",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "बदला गया",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "badge",
+                "enumOptions": [
+                  {
+                    "value": "enums.source.ai",
+                    "label": "enums.source.ai"
+                  },
+                  {
+                    "value": "enums.source.user",
+                    "label": "enums.source.user"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.source.ai": "enums.source.ai",
+                          "enums.source.user": "enums.source.user"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.source.ai": "enums.source.ai",
+                        "enums.source.user": "enums.source.user"
+                      },
+                      "options": ["enums.source.ai", "enums.source.user"]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "operation": {
+                "type": "badge",
+                "enumOptions": [
+                  {
+                    "value": "enums.operation.edit",
+                    "label": "enums.operation.edit"
+                  },
+                  {
+                    "value": "enums.operation.write",
+                    "label": "enums.operation.write"
+                  },
+                  {
+                    "value": "enums.operation.revert",
+                    "label": "enums.operation.revert"
+                  },
+                  {
+                    "value": "enums.operation.restore",
+                    "label": "enums.operation.restore"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.operation.edit": "enums.operation.edit",
+                          "enums.operation.write": "enums.operation.write",
+                          "enums.operation.revert": "enums.operation.revert",
+                          "enums.operation.restore": "enums.operation.restore"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.operation.edit": "enums.operation.edit",
+                        "enums.operation.write": "enums.operation.write",
+                        "enums.operation.revert": "enums.operation.revert",
+                        "enums.operation.restore": "enums.operation.restore"
+                      },
+                      "options": [
+                        "enums.operation.edit",
+                        "enums.operation.write",
+                        "enums.operation.revert",
+                        "enums.operation.restore"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "added": {
+                "type": "text",
+                "label": "जोड़ी गई लाइनें",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "removed": {
+                "type": "text",
+                "label": "हटाई गई लाइनें",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "size": {
+                "type": "text",
+                "label": "साइज़",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "isCurrent": {
+                "type": "badge",
+                "text": "response.isCurrent.text",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-history"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-restore",
+    "title": "फ़ाइल वर्ज़न रीस्टोर करें",
+    "titleShort": "वर्ज़न रीस्टोर",
+    "description": "किसी Cortex फ़ाइल का सेव किया गया वर्ज़न वापस लाता है: उस बदलाव के ठीक बाद का कंटेंट मौजूदा कंटेंट बन जाता है। beforeChange को true रखने पर उस बदलाव से ठीक पहले का कंटेंट लौटता है, यानी वह बदलाव और उसके बाद का सब कुछ पलट जाता है। हटाई गई फ़ाइल फिर से बन जाती है। रीस्टोर खुद एक नए वर्ज़न के रूप में सेव होता है, इसलिए इसे पलटा जा सकता है: लौटे हुए newRevisionId और beforeChange true के साथ फिर से कॉल करें। revisionId cortex-history से लें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "revisionId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वर्ज़न",
+          "description": "cortex-history की किसी एंट्री का revisionId",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "beforeChange": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "इस बदलाव से पहले का वर्ज़न",
+          "description": "इस बदलाव के ठीक बाद वाले कंटेंट की जगह ठीक पहले वाला कंटेंट वापस लाएं",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "changed": {
+          "type": "badge",
+          "text": "response.changed.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "text",
+          "label": "साइज़",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "अपडेट हुआ",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newRevisionId": {
+          "type": "text",
+          "label": "पलटने वाला वर्ज़न",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "diff": {
+          "type": "text",
+          "label": "इस बदलाव ने क्या किया",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "added": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "removed": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "hunks": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "oldStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "lines": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "oldStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "oldLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "lines": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "truncated": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-restore"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-revision",
+    "title": "फ़ाइल वर्ज़न",
+    "titleShort": "वर्ज़न",
+    "description": "किसी Cortex फ़ाइल का एक सेव किया गया वर्ज़न दिखाता है: पूरा कंटेंट, उस बदलाव ने क्या किया (पहले से बाद तक का diff) और मौजूदा फ़ाइल से यह कैसे अलग है (currentDiff ठीक वही है जो cortex-restore लागू करेगा)। revisionId cortex-history से लें।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "revisionId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "वर्ज़न",
+          "description": "cortex-history की किसी एंट्री का revisionId",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "responseRevisionId": {
+          "type": "text",
+          "label": "वर्ज़न",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "responsePath": {
+          "type": "text",
+          "label": "फ़ाइल",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "fieldName": "path",
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "createdAt": {
+          "type": "text",
+          "label": "बदला गया",
+          "schema": {
+            "def": {
+              "type": "pipe",
+              "in": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "out": {
+                "def": {
+                  "type": "transform"
+                },
+                "type": "transform"
+              }
+            },
+            "type": "pipe",
+            "in": {
+              "def": {
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "date"
+                    },
+                    "type": "date"
+                  },
+                  {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                ]
+              },
+              "type": "union",
+              "options": [
+                {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                {
+                  "def": {
+                    "type": "date"
+                  },
+                  "type": "date"
+                },
+                {
+                  "def": {
+                    "type": "number",
+                    "coerce": true,
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              ]
+            },
+            "out": {
+              "def": {
+                "type": "transform"
+              },
+              "type": "transform"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.source.ai",
+              "label": "enums.source.ai"
+            },
+            {
+              "value": "enums.source.user",
+              "label": "enums.source.user"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.source.ai": "enums.source.ai",
+                    "enums.source.user": "enums.source.user"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.source.ai": "enums.source.ai",
+                  "enums.source.user": "enums.source.user"
+                },
+                "options": ["enums.source.ai", "enums.source.user"]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "operation": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.operation.edit",
+              "label": "enums.operation.edit"
+            },
+            {
+              "value": "enums.operation.write",
+              "label": "enums.operation.write"
+            },
+            {
+              "value": "enums.operation.revert",
+              "label": "enums.operation.revert"
+            },
+            {
+              "value": "enums.operation.restore",
+              "label": "enums.operation.restore"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.operation.edit": "enums.operation.edit",
+                    "enums.operation.write": "enums.operation.write",
+                    "enums.operation.revert": "enums.operation.revert",
+                    "enums.operation.restore": "enums.operation.restore"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.operation.edit": "enums.operation.edit",
+                  "enums.operation.write": "enums.operation.write",
+                  "enums.operation.revert": "enums.operation.revert",
+                  "enums.operation.restore": "enums.operation.restore"
+                },
+                "options": [
+                  "enums.operation.edit",
+                  "enums.operation.write",
+                  "enums.operation.revert",
+                  "enums.operation.restore"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fileExists": {
+          "type": "badge",
+          "text": "response.fileExists.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "isCurrent": {
+          "type": "badge",
+          "text": "response.isCurrent.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "size": {
+          "type": "text",
+          "label": "साइज़",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "content": {
+          "type": "text",
+          "label": "इस वर्ज़न का कंटेंट",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "changeDiff": {
+          "type": "text",
+          "label": "इस बदलाव ने क्या किया",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "added": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "removed": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "hunks": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "oldStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "lines": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "oldStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "oldLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "lines": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "truncated": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "currentDiff": {
+          "type": "text",
+          "label": "रीस्टोर करने पर क्या बदलेगा",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "added": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "removed": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "hunks": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "oldStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "oldLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newStart": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "newLines": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "lines": {
+                                "def": {
+                                  "type": "array",
+                                  "element": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "oldStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "oldLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newStart": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "newLines": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "lines": {
+                              "def": {
+                                "type": "array",
+                                "element": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "array",
+                              "element": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "truncated": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-revision"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-save-media",
     "title": "मीडिया Cortex में रखें",
     "titleShort": "Cortex में रखें",

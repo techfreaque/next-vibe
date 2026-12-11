@@ -65,6 +65,11 @@ const MARKER: Record<CortexDiffRow["kind"], string> = {
   hunk: "",
 };
 
+/** Right-aligned line number cell text, blank for rows without one. */
+function lineNumber(line: number | null | undefined): string {
+  return `${`${line ?? ""}`.padStart(4)} `;
+}
+
 function DiffRow({ row }: { row: CortexDiffRow }): JSX.Element {
   return (
     <Div
@@ -73,11 +78,12 @@ function DiffRow({ row }: { row: CortexDiffRow }): JSX.Element {
         ROW_STYLE[row.kind],
       )}
     >
+      {/* Padded so terminals (no fixed widths) keep the columns apart. */}
       <Span className="w-9 shrink-0 select-none pr-1 text-right text-muted-foreground/70">
-        {row.oldLine ?? ""}
+        {lineNumber(row.oldLine)}
       </Span>
       <Span className="w-9 shrink-0 select-none pr-2 text-right text-muted-foreground/70">
-        {row.newLine ?? ""}
+        {lineNumber(row.newLine)}
       </Span>
       <Span className="w-3 shrink-0 select-none">{MARKER[row.kind]}</Span>
       <Span className="min-w-0 flex-1 whitespace-pre-wrap break-all pr-2">

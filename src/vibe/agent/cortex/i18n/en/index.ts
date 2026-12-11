@@ -209,6 +209,7 @@ export const translations = {
       search: "Search",
       tree: "Tree",
       saveMedia: "Keep in Cortex",
+      history: "History",
     },
     automaticMedia:
       "Automatic collection: these files belong to their chats and are deleted with them. Use Keep in Cortex on a file to save a copy that stays.",

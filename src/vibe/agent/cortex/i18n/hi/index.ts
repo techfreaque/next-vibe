@@ -209,6 +209,7 @@ export const translations: typeof enTranslations = {
       search: "सर्च करें",
       tree: "ट्री",
       saveMedia: "Cortex में रखें",
+      history: "इतिहास",
     },
     automaticMedia:
       "अपने-आप बना कलेक्शन: ये फ़ाइलें अपनी चैट से जुड़ी हैं और चैट के साथ हट जाती हैं। किसी फ़ाइल पर “Cortex में रखें” दबाकर ऐसी कॉपी सेव करें जो बनी रहे।",

@@ -22,6 +22,7 @@ import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { FolderInput } from "next-vibe/ui/components/icons/FolderInput";
 import { FolderOpen } from "next-vibe/ui/components/icons/FolderOpen";
 import { GitBranch } from "next-vibe/ui/components/icons/GitBranch";
+import { History } from "next-vibe/ui/components/icons/History";
 import { Info } from "next-vibe/ui/components/icons/Info";
 import { Save } from "next-vibe/ui/components/icons/Save";
 import { Search } from "next-vibe/ui/components/icons/Search";
@@ -43,7 +44,8 @@ export type CortexNavAction =
   | "move"
   | "search"
   | "tree"
-  | "saveMedia";
+  | "saveMedia"
+  | "history";
 
 interface CortexNavProps {
   /** Current file/dir path for context display. Optional. */
@@ -72,6 +74,7 @@ const ACTION_META: Record<
   search: { icon: Search, color: "text-cyan-400" },
   tree: { icon: GitBranch, color: "text-orange-400" },
   saveMedia: { icon: Archive, color: "text-green-500" },
+  history: { icon: History, color: "text-indigo-400" },
 };
 
 /** Derive parent directory path from a file path */
@@ -112,6 +115,7 @@ export function CortexNav({
         case "read":
         case "edit":
         case "delete":
+        case "history":
           defaults.path = path;
           break;
         case "write":
@@ -186,6 +190,11 @@ export function CortexNav({
       case "saveMedia": {
         const def = await import("../save-media/definition");
         navigation.push(def.default.POST, { data: merged });
+        break;
+      }
+      case "history": {
+        const def = await import("../revisions/definition");
+        navigation.push(def.default.GET, { data: merged });
         break;
       }
     }

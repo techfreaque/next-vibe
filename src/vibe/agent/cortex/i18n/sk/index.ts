@@ -233,6 +233,7 @@ export const translations: typeof enTranslations = {
       search: "Hľadať",
       tree: "Strom",
       saveMedia: "Uložiť do Cortexu",
+      history: "História",
     },
     automaticMedia:
       "Automatická zbierka: tieto súbory patria k svojim chatom a zmažú sa spolu s nimi. Cez „Uložiť do Cortexu“ si uložíš kópiu, ktorá zostane.",

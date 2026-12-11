@@ -120,6 +120,7 @@ export function CortexReadWidget({
                 "list",
                 "edit",
                 ...(canWriteFromPreview ? ["write" as const] : []),
+                "history",
                 "move",
                 "delete",
               ]
@@ -133,6 +134,7 @@ export function CortexReadWidget({
                 list: { path: value.responsePath },
                 edit: { path: value.responsePath },
                 write: { path: value.responsePath, content: value.content },
+                history: { path: value.responsePath },
                 move: { from: value.responsePath },
                 delete: { path: value.responsePath },
                 saveMedia: { source: value.responsePath },
