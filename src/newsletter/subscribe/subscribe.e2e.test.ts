@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { describe, expect } from "vitest";
 
@@ -29,7 +30,8 @@ async function unsubscribe(email: string): Promise<void> {
 describe("E2E: newsletter subscribe", () => {
   const e2e = useE2E("newsletter/subscribe");
 
-  e2e.it("subscribes with topic preferences picked in the multiselect", async ({ open, uniqueEmail, cleanup }) => {
+  e2e.it("subscribes with topic preferences picked in the multiselect", async ({ open, uniqueEmail, cleanup, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const email = uniqueEmail("newsletter");
     cleanup(() => unsubscribe(email));
 
@@ -47,7 +49,8 @@ describe("E2E: newsletter subscribe", () => {
     expect(result.response.success, JSON.stringify(result.response)).toBe(true);
   });
 
-  e2e.it("blocks a malformed email before sending", async ({ open }) => {
+  e2e.it("blocks a malformed email before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ email: "not-an-email" });
 

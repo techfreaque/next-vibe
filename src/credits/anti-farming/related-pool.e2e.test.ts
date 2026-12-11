@@ -32,7 +32,9 @@ e2e.it(
           },
         }),
     );
-    await goto("/tools/credits-balance", locale);
+    // The credits tab header on the billing history page reads the balance
+    // client-side (signed-out visitors get a sign-in hub at /tools).
+    await goto("/subscription/history", locale);
     const note = page.getByTestId("free-credits-status");
     await note
       .getByText(t(FreeCreditsStatus.SUBNET_LIMIT), { exact: true })

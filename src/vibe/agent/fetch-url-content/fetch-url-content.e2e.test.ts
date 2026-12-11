@@ -6,8 +6,10 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
+import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
 import fetchUrlEndpoints from "./definition";
 
 const endpoint = fetchUrlEndpoints.GET;
@@ -15,14 +17,16 @@ const endpoint = fetchUrlEndpoints.GET;
 const PAGE_URL = "https://example.com/";
 
 describe("E2E: fetch URL content", () => {
-  const e2e = useE2E("vibe/agent/fetch-url-content", {
-    fixtures: true,
-    guestCredits: 100,
-  });
+  // /tools shows signed-out visitors a sign-in hub, so every test signs in.
+  const e2e = useE2E("vibe/agent/fetch-url-content", { fixtures: true });
 
   e2e.it(
     "fetches a page and renders it as markdown",
-    async ({ open, page }) => {
+    async ({ loginAs, open, page, cleanup }) => {
+      // A fetch costs credits: spend from a throwaway account, never the admin's.
+      const buyer = await createE2ECreditUser("fetch-url-content", 10);
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
       const form = await open(endpoint);
       await form.fill({ url: PAGE_URL });
 
@@ -43,7 +47,8 @@ describe("E2E: fetch URL content", () => {
 
   e2e.it(
     "blocks a malformed URL client-side without fetching",
-    async ({ open }) => {
+    async ({ loginAs, open }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
       await form.fill({ url: "not a url" });
 

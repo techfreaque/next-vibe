@@ -5,6 +5,7 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { describe, expect } from "vitest";
 
@@ -35,7 +36,8 @@ async function unsubscribe(email: string): Promise<void> {
 describe("E2E: newsletter status", () => {
   const e2e = useE2E("newsletter/status");
 
-  e2e.it("reports a subscribed address as subscribed", async ({ open, uniqueEmail, cleanup }) => {
+  e2e.it("reports a subscribed address as subscribed", async ({ open, uniqueEmail, cleanup, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const email = uniqueEmail("nl-status");
     await subscribe(email);
     cleanup(() => unsubscribe(email));
@@ -54,7 +56,8 @@ describe("E2E: newsletter status", () => {
     });
   });
 
-  e2e.it("reports an unknown address as not subscribed", async ({ open, uniqueEmail }) => {
+  e2e.it("reports an unknown address as not subscribed", async ({ open, uniqueEmail, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ email: uniqueEmail("nl-status-unknown") });
     const result = await form.submit();
@@ -65,7 +68,8 @@ describe("E2E: newsletter status", () => {
     expect(result.response.data.subscribed).toBe(false);
   });
 
-  e2e.it("blocks a malformed email before sending", async ({ open }) => {
+  e2e.it("blocks a malformed email before sending", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ email: "not-an-email" });
     const result = await form.submit();

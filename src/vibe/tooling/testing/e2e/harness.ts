@@ -397,6 +397,26 @@ export function useE2E(
               const query = openOptions.query
                 ? `?${new URLSearchParams(openOptions.query).toString()}`
                 : "";
+              // The /tools shell shows signed-out visitors a sign-in hub at
+              // every tool path, so a guest never gets the form and the test
+              // would only time out. Say why instead. The server names its
+              // session cookie after its own port, which a login form sets.
+              const port = new URL(baseUrl).port;
+              const sessionCookies = new Set([
+                E2E_AUTH_COOKIE_NAME,
+                ...(port ? [`token_${port}`] : []),
+              ]);
+              if (
+                path.startsWith("/tools/") &&
+                !(await context.cookies(baseUrl)).some((cookie) =>
+                  sessionCookies.has(cookie.name),
+                )
+              ) {
+                // eslint-disable-next-line restricted/restricted-syntax -- test infrastructure failure
+                throw new Error(
+                  `[e2e] ${path}: /tools pages need a signed-in user (call loginAs first); guest flows belong on the public page`,
+                );
+              }
               // Record before navigating so calls fired on mount are captured
               const form = new EndpointForm(page, endpoint);
               await form.attach();

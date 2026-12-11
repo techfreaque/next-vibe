@@ -6,8 +6,10 @@
  */
 
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
+import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
 import webSearchEndpoints from "./definition";
 import { SearchProvider } from "./enum";
 
@@ -15,14 +17,16 @@ const endpoint = webSearchEndpoints.GET;
 const QUERY = "bun runtime";
 
 describe("E2E: web search", () => {
-  const e2e = useE2E("vibe/agent/web-search", {
-    fixtures: true,
-    guestCredits: 100,
-  });
+  // /tools shows signed-out visitors a sign-in hub, so every test signs in.
+  const e2e = useE2E("vibe/agent/web-search", { fixtures: true });
 
   e2e.it(
     "searches with Brave and renders the results",
-    async ({ open, page }) => {
+    async ({ open, page, loginAs, cleanup }) => {
+      // A search costs credits: spend from a throwaway account, never the admin's.
+      const buyer = await createE2ECreditUser("web-search", 10);
+      cleanup(buyer.remove);
+      await loginAs(buyer.user);
       const form = await open(endpoint);
       // Cheapest call: one result, Brave (the default provider).
       // The search bar is a SEARCH_BAR widget (no field driver) — type into it.
@@ -50,7 +54,8 @@ describe("E2E: web search", () => {
 
   e2e.it(
     "blocks an empty query client-side without searching",
-    async ({ open }) => {
+    async ({ open, loginAs }) => {
+      await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
 
       const result = await form.submit();
