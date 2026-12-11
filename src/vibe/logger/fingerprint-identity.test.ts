@@ -125,13 +125,14 @@ it("separates the observed OpenUncensored client abort from a transport read fai
   ).not.toBe(canonical);
 });
 
-it("groups provider HTTP failures by provider and failure class", () => {
+it("groups provider HTTP failures by provider, route and failure class", () => {
   const report = (message: string, status: number, model: string) =>
     fingerprintFromEvidence("error", null, message, [{ status, model }]);
   const nano = "[NanoGPT] API Error";
   const failure = report(nano, 502, "first");
   expect(failure).toBeDefined();
-  expect(report(nano, 500, "second")).toBe(failure);
+  expect(report(nano, 500, "first")).toBe(failure);
+  expect(report(nano, 502, "second")).not.toBe(failure);
   expect(report(nano, 503, "second")).not.toBe(failure);
   expect(report(nano, 504, "second")).not.toBe(failure);
   expect(report("[OpenUncensored] API Error", 502, "first")).not.toBe(failure);
