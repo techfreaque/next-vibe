@@ -13,6 +13,7 @@ import {
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  requestField,
   requestUrlPathParamsField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -44,7 +45,7 @@ const { POST } = createEndpoint({
 
   fields: customWidgetObject({
     render: SupportTicketResolveWidget,
-    usage: { request: "urlPathParams", response: true } as const,
+    usage: { request: "data&urlPathParams", response: true } as const,
     children: {
       ticketId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -53,6 +54,14 @@ const { POST } = createEndpoint({
         description: "fields.ticketId.description",
         placeholder: "fields.ticketId.placeholder",
         schema: z.string().min(1).max(64),
+      }),
+      token: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.accessToken.label",
+        description: "fields.accessToken.description",
+        hidden: true,
+        schema: z.string().min(1).max(128).optional(),
       }),
       success: responseField(scopedTranslation, {
         type: WidgetType.ALERT,
@@ -76,6 +85,9 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { ticketId: "T-42" },
     },
+    requests: {
+      default: {},
+    },
     responses: {
       default: {
         success:
@@ -92,6 +104,7 @@ const { POST } = createEndpoint({
   },
 });
 
+export type SupportTicketResolveRequestOutput = typeof POST.types.RequestOutput;
 export type SupportTicketResolveResponseOutput =
   typeof POST.types.ResponseOutput;
 

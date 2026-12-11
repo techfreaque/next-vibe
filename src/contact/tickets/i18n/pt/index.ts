@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Token de acesso",
+      description:
+        "Vem do link do chamado num e-mail do suporte. Abre só este chamado, sem login.",
+    },
     id: "ID",
     ticketId: {
       label: "Chamado",
@@ -176,6 +181,37 @@ export const translations: typeof enTranslations = {
       "Diariamente: resolve chamados que aguardam o cliente há 7 dias sem resposta.",
   },
 
+  mailIntake: {
+    title: "Registrar nos chamados as respostas por e-mail",
+    titleShort: "E-mails dos chamados",
+    description:
+      "Lê os e-mails não lidos da caixa do suporte que trazem a referência de um chamado, como [#T-42]. Se o remetente for o cliente do chamado, o texto novo entra no chamado como mensagem dele, o chamado é reaberto e o e-mail fica como lido. Os outros e-mails continuam não lidos. Roda a cada 5 minutos.",
+    dryRun: {
+      label: "Simulação",
+      description: "Só mostra o que seria registrado, sem alterar nada.",
+    },
+    limit: {
+      label: "E-mails por rodada",
+      description:
+        "Quantos dos e-mails de chamados não lidos mais recentes cada rodada lê.",
+    },
+    scanned: "E-mails lidos",
+    filed: "Registrados nos chamados",
+    skipped: "Deixados não lidos",
+    ticketRefs: "Chamados",
+    success: {
+      title: "Caixa verificada",
+      description: "As respostas dos clientes estão nos chamados.",
+    },
+    taskName: "Chamados de suporte: registrar respostas por e-mail",
+    taskDescription:
+      "A cada 5 minutos: registra nos chamados as respostas dos clientes que chegam à caixa do suporte.",
+    errors: {
+      notConfigured: "Esta instância não tem caixa de suporte configurada.",
+      mailbox:
+        "Não foi possível ler a caixa do suporte. Confira o log de erros.",
+    },
+  },
   admin: {
     list: {
       title: "Fila de suporte",
@@ -260,6 +296,12 @@ export const translations: typeof enTranslations = {
         description:
           "Deixe vazio: uma resposta define 'aguardando o cliente', um e-mail do cliente registrado reabre o chamado e uma nota mantém o status.",
       },
+      skipFeedbackCredits: {
+        label: "Sem créditos de feedback (spam ou duplicado)",
+        description:
+          "Relatos de bug e pedidos de funcionalidade de usuários com conta ganham 800 créditos na primeira resposta. Marque em caso de spam ou duplicado.",
+      },
+      feedbackCredits: "Créditos de feedback concedidos",
       response: {
         mailed:
           "Resposta salva em {{ticketRef}} e enviada ao cliente por e-mail.",

@@ -3,9 +3,11 @@
  *
  * Ownership: a signed-in user owns tickets saved with their user id or their
  * lead id (submitted as a guest in the same browser before signing up). A
- * guest owns tickets of their lead only. Other tickets read as "not found",
- * never "forbidden", so ticket numbers cannot be probed. Internal notes only
- * leave through the admin methods.
+ * guest owns tickets of their lead only. The link in a support reply mail
+ * carries an access token that opens that one ticket for reading, replying
+ * and resolving in any browser. Other tickets read as "not found", never
+ * "forbidden", so ticket numbers cannot be probed. Internal notes only leave
+ * through the admin methods.
  */
 
 import "server-only";
@@ -34,16 +36,14 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type {
-  JwtPayloadType,
-  JwtPrivatePayloadType,
-} from "next-vibe/identity/auth/types";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type Contact, contacts } from "../db";
 import { ContactStatus, ContactSubject } from "../enum";
 import type {
+  SupportTicketDetailRequestOutput,
   SupportTicketDetailResponseOutput,
   SupportTicketDetailUrlParams,
 } from "./[ticketId]/definition";
@@ -51,7 +51,14 @@ import type {
   SupportTicketReplyRequestOutput,
   SupportTicketReplyResponseOutput,
 } from "./[ticketId]/reply/definition";
-import type { SupportTicketResolveResponseOutput } from "./[ticketId]/resolve/definition";
+import type {
+  SupportTicketResolveRequestOutput,
+  SupportTicketResolveResponseOutput,
+} from "./[ticketId]/resolve/definition";
+import {
+  generateTicketAccessToken,
+  verifyTicketAccessToken,
+} from "./access-token";
 import type {
   SupportTicketAdminResponseOutput,
   SupportTicketAdminUpdateRequestOutput,
@@ -79,6 +86,10 @@ import {
 } from "./constants";
 import { contactTicketMessages } from "./db";
 import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
+import {
+  grantTicketFeedbackCredits,
+  type TicketAnswerCall,
+} from "./feedback-credits";
 import type { SupportTicketsT } from "./i18n";
 import type {
   SupportTicketsListRequestOutput,
@@ -175,6 +186,46 @@ function ownerMatch(user: JwtPayloadType): SQL {
     or(eq(contacts.userId, user.id), eq(contacts.leadId, user.leadId)) ??
     eq(contacts.userId, user.id)
   );
+}
+
+/** Whether the caller owns the ticket (same rule as ownerMatch). */
+function ownsTicket(
+  contact: Pick<Contact, "userId" | "leadId">,
+  user: JwtPayloadType,
+): boolean {
+  if (contact.leadId !== null && contact.leadId === user.leadId) {
+    return true;
+  }
+  return !user.isPublic && contact.userId === user.id;
+}
+
+/**
+ * The ticket the caller may open: their own, or any ticket whose access
+ * token (from the ticket mail link) they hold. Undefined reads as not found.
+ */
+async function findAccessibleTicket(
+  ticketId: string,
+  user: JwtPayloadType,
+  token: string | undefined,
+): Promise<{ contact: Contact; owner: boolean } | undefined> {
+  const match = ticketMatch(ticketId);
+  if (!match) {
+    return undefined;
+  }
+  const [contact] = await db
+    .select()
+    .from(contacts)
+    .where(token ? match : and(match, ownerMatch(user)))
+    .limit(1);
+  if (!contact) {
+    return undefined;
+  }
+  if (ownsTicket(contact, user)) {
+    return { contact, owner: true };
+  }
+  return token && verifyTicketAccessToken(contact.id, token)
+    ? { contact, owner: false }
+    : undefined;
 }
 
 interface MessageStats {
@@ -310,6 +361,26 @@ export interface MailboxSupportReply {
   body: string;
 }
 
+/** A customer's mail answer read from the support mailbox. */
+export interface MailboxCustomerAnswer {
+  /** From "[#T-n]" in the subject. */
+  ticketNumber: number;
+  /** Sender; must be the ticket's requester address. */
+  fromAddress: string;
+  /** New text only (quoted history removed). */
+  body: string;
+  /** Message-ID: one mail files at most one message. */
+  messageId: string;
+}
+
+/** What happened to a customer's mail answer. */
+export type MailboxCustomerAnswerOutcome =
+  | "filed"
+  | "wouldFile"
+  | "duplicate"
+  | "unknownTicket"
+  | "senderMismatch";
+
 export class SupportTicketRepository {
   /**
    * Records the opening message of a new ticket. Called inside the contact
@@ -377,24 +448,22 @@ export class SupportTicketRepository {
   }
 
   static async getOwn(
+    data: SupportTicketDetailRequestOutput,
     urlPathParams: SupportTicketDetailUrlParams,
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketDetailResponseOutput>> {
-    const match = ticketMatch(urlPathParams.ticketId);
-    if (!match) {
-      return notFound(t, urlPathParams.ticketId);
-    }
     try {
-      const [contact] = await db
-        .select()
-        .from(contacts)
-        .where(and(match, ownerMatch(user)))
-        .limit(1);
-      if (!contact) {
+      const access = await findAccessibleTicket(
+        urlPathParams.ticketId,
+        user,
+        data.token,
+      );
+      if (!access) {
         return notFound(t, urlPathParams.ticketId);
       }
+      const { contact } = access;
       const messages = await db
         .select({
           id: contactTicketMessages.id,
@@ -429,19 +498,16 @@ export class SupportTicketRepository {
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketReplyResponseOutput>> {
-    const match = ticketMatch(urlPathParams.ticketId);
-    if (!match) {
-      return notFound(t, urlPathParams.ticketId);
-    }
     try {
-      const [contact] = await db
-        .select()
-        .from(contacts)
-        .where(and(match, ownerMatch(user)))
-        .limit(1);
-      if (!contact) {
+      const access = await findAccessibleTicket(
+        urlPathParams.ticketId,
+        user,
+        data.token,
+      );
+      if (!access) {
         return notFound(t, urlPathParams.ticketId);
       }
+      const { contact } = access;
       const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
         ? ContactStatus.NEW
         : contact.status;
@@ -452,7 +518,10 @@ export class SupportTicketRepository {
           .values({
             contactId: contact.id,
             authorType: TicketAuthorType.USER,
-            authorUserId: user.isPublic ? null : user.id,
+            // Through a mail link the author is the requester, not whoever
+            // holds the link.
+            authorUserId:
+              access.owner && !user.isPublic ? user.id : contact.userId,
             authorName: contact.name,
             body: data.message,
             createdAt: now,
@@ -505,28 +574,22 @@ export class SupportTicketRepository {
    * resolved or closed tickets stay as they are. A later message reopens it.
    */
   static async resolveOwn(
+    data: SupportTicketResolveRequestOutput,
     urlPathParams: SupportTicketDetailUrlParams,
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketResolveResponseOutput>> {
-    const match = ticketMatch(urlPathParams.ticketId);
-    if (!match) {
-      return notFound(t, urlPathParams.ticketId);
-    }
     try {
-      const [contact] = await db
-        .select({
-          id: contacts.id,
-          status: contacts.status,
-          ticketNumber: contacts.ticketNumber,
-        })
-        .from(contacts)
-        .where(and(match, ownerMatch(user)))
-        .limit(1);
-      if (!contact) {
+      const access = await findAccessibleTicket(
+        urlPathParams.ticketId,
+        user,
+        data.token,
+      );
+      if (!access) {
         return notFound(t, urlPathParams.ticketId);
       }
+      const { contact } = access;
       const ticketRef = formatTicketRef(contact.ticketNumber);
       const finished =
         contact.status === ContactStatus.RESOLVED ||
@@ -799,10 +862,11 @@ export class SupportTicketRepository {
   static async replyAdmin(
     data: SupportTicketAdminReplyRequestOutput,
     urlPathParams: SupportTicketDetailUrlParams,
-    admin: JwtPrivatePayloadType,
+    call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SupportTicketsT,
   ): Promise<ResponseType<SupportTicketAdminReplyResponseOutput>> {
+    const admin = call.user;
     try {
       const contact = await SupportTicketRepository.findTicket(
         urlPathParams.ticketId,
@@ -876,6 +940,7 @@ export class SupportTicketRepository {
             body: data.body,
             linkLocale: contact.locale ?? defaultLocale,
             leadId: contact.leadId,
+            accessToken: generateTicketAccessToken(contact.id),
           },
           admin,
           logger,
@@ -885,11 +950,18 @@ export class SupportTicketRepository {
           .set({ emailDelivered })
           .where(eq(contactTicketMessages.id, message.id));
       }
+      // Support answered: a bug report or feature request earns its feedback
+      // credits now, once per ticket, unless support opts the ticket out.
+      const feedbackCredits =
+        kind === TicketReplyKind.REPLY && !data.skipFeedbackCredits
+          ? await grantTicketFeedbackCredits(contact, call, logger)
+          : null;
       logger.info("Support ticket: support message", {
         ticketRef,
         kind,
         status: nextStatus,
         emailDelivered,
+        feedbackCredits,
       });
 
       const successKey =
@@ -908,6 +980,7 @@ export class SupportTicketRepository {
         ticketStatus: nextStatus,
         messageId: message.id,
         emailDelivered,
+        feedbackCredits,
       });
     } catch (error) {
       return dbFailure(t, logger, "support reply", parseError(error));
@@ -915,16 +988,113 @@ export class SupportTicketRepository {
   }
 
   /**
+   * Files a customer's mail answer (read from the support mailbox) as their
+   * message on the ticket, like `support-ticket-admin-reply
+   * --kind=enums.replyKind.userEmail`: the ticket opens again and support
+   * gets the usual "new message" notice. Only when the sender is the
+   * ticket's requester; one Message-ID files at most once. `dryRun` reports
+   * what would happen without writing.
+   */
+  static async recordMailboxCustomerAnswer(
+    mail: MailboxCustomerAnswer,
+    options: { dryRun: boolean },
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: SupportTicketsT,
+  ): Promise<MailboxCustomerAnswerOutcome> {
+    const ticketRef = formatTicketRef(mail.ticketNumber);
+    const [contact] = await db
+      .select()
+      .from(contacts)
+      .where(eq(contacts.ticketNumber, mail.ticketNumber))
+      .limit(1);
+    if (!contact) {
+      logger.warn("Mailbox answer names an unknown ticket", { ticketRef });
+      return "unknownTicket";
+    }
+    if (
+      !contact.email ||
+      contact.email.trim().toLowerCase() !== mail.fromAddress.toLowerCase()
+    ) {
+      return "senderMismatch";
+    }
+    const [existing] = await db
+      .select({ id: contactTicketMessages.id })
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.sourceMessageId, mail.messageId))
+      .limit(1);
+    if (existing) {
+      return "duplicate";
+    }
+    if (options.dryRun) {
+      return "wouldFile";
+    }
+    const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
+      ? ContactStatus.NEW
+      : contact.status;
+    const now = new Date();
+    const filed = await db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(contactTicketMessages)
+        .values({
+          contactId: contact.id,
+          authorType: TicketAuthorType.USER,
+          authorUserId: contact.userId,
+          authorName: contact.name,
+          body: mail.body,
+          sourceMessageId: mail.messageId,
+          createdAt: now,
+        })
+        .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
+        .returning({ id: contactTicketMessages.id });
+      if (!inserted) {
+        return false;
+      }
+      await tx
+        .update(contacts)
+        .set({ status: nextStatus, lastActivityAt: now, updatedAt: now })
+        .where(eq(contacts.id, contact.id));
+      return true;
+    });
+    if (!filed) {
+      return "duplicate";
+    }
+    logger.info("Support ticket: customer mail filed", {
+      ticketRef,
+      reopened: nextStatus !== contact.status,
+    });
+    const locale = contact.locale ?? defaultLocale;
+    await sendTicketUserMessageMail(
+      {
+        ticketNumber: contact.ticketNumber,
+        title: ticketTitle(contact, t),
+        name: contact.name,
+        email: contact.email,
+        body: mail.body,
+        linkLocale: locale,
+        leadId: contact.leadId,
+      },
+      user,
+      locale,
+      logger,
+    );
+    return "filed";
+  }
+
+  /**
    * Files a mail support sent from the mailbox as a support reply on its
    * ticket, so the ticket page, the API and the mail agree. Applies when the
    * subject carries "[#T-n]" and the mail went to that ticket's requester.
    * Never fails the send: returns the ticket reference it filed on, or null.
+   * The first answer on a bug report or feature request grants its feedback
+   * credits (see feedback-credits.ts).
    */
   static async recordMailboxReply(
     mail: MailboxSupportReply,
-    adminId: string,
+    call: TicketAnswerCall,
     logger: EndpointLogger,
   ): Promise<string | null> {
+    const adminId = call.user.id;
     const ticketNumber = parseTicketSubjectTag(mail.subject);
     if (ticketNumber === undefined) {
       return null;
@@ -970,7 +1140,15 @@ export class SupportTicketRepository {
           })
           .where(eq(contacts.id, contact.id));
       });
-      logger.info("Support ticket: mailbox reply filed", { ticketRef });
+      const feedbackCredits = await grantTicketFeedbackCredits(
+        contact,
+        call,
+        logger,
+      );
+      logger.info("Support ticket: mailbox reply filed", {
+        ticketRef,
+        feedbackCredits,
+      });
       return ticketRef;
     } catch (error) {
       logger.error(

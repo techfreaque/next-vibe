@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Token de acceso",
+      description:
+        "Viene del enlace al ticket en un correo de soporte. Abre solo este ticket sin iniciar sesión.",
+    },
     id: "ID",
     ticketId: {
       label: "Ticket",
@@ -176,6 +181,37 @@ export const translations: typeof enTranslations = {
       "A diario: resuelve los tickets que llevan 7 días esperando al cliente sin respuesta.",
   },
 
+  mailIntake: {
+    title: "Guardar en los tickets las respuestas por correo",
+    titleShort: "Correo de tickets",
+    description:
+      "Lee los correos no leídos del buzón de soporte que llevan una referencia de ticket como [#T-42]. Si el remitente es el cliente del ticket, el texto nuevo se guarda como su mensaje, el ticket se reabre y el correo queda como leído. Los demás correos siguen sin leer. Se ejecuta cada 5 minutos.",
+    dryRun: {
+      label: "Simulación",
+      description: "Solo informa de lo que se guardaría. No cambia nada.",
+    },
+    limit: {
+      label: "Correos por ejecución",
+      description:
+        "Cuántos de los correos de tickets no leídos más recientes lee cada ejecución.",
+    },
+    scanned: "Correos leídos",
+    filed: "Guardados en tickets",
+    skipped: "Siguen sin leer",
+    ticketRefs: "Tickets",
+    success: {
+      title: "Buzón revisado",
+      description: "Las respuestas de los clientes están en sus tickets.",
+    },
+    taskName: "Tickets de soporte: guardar respuestas por correo",
+    taskDescription:
+      "Cada 5 minutos: guarda en sus tickets las respuestas de los clientes que llegan al buzón de soporte.",
+    errors: {
+      notConfigured: "Esta instancia no tiene buzón de soporte configurado.",
+      mailbox:
+        "No se pudo leer el buzón de soporte. Revisa el registro de errores.",
+    },
+  },
   admin: {
     list: {
       title: "Cola de soporte",
@@ -261,6 +297,12 @@ export const translations: typeof enTranslations = {
         description:
           "Déjalo vacío: una respuesta pone 'esperando al cliente', un correo del cliente archivado reabre el ticket y una nota mantiene el estado.",
       },
+      skipFeedbackCredits: {
+        label: "Sin créditos por feedback (spam o duplicado)",
+        description:
+          "Los informes de errores y las peticiones de funciones de usuarios con cuenta reciben 800 créditos con la primera respuesta. Márcalo si es spam o un duplicado.",
+      },
+      feedbackCredits: "Créditos por feedback otorgados",
       response: {
         mailed:
           "Respuesta guardada en {{ticketRef}} y enviada al cliente por correo.",

@@ -67,6 +67,19 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_EMPLOYEE,
   ],
 
+  options: {
+    mutationOptions: {
+      // The submission is a new ticket: /user/support must list it at once.
+      onSuccess: async ({ logger }) => {
+        const [{ apiClient }, ticketList] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("./tickets/list/definition"),
+        ]);
+        await apiClient.refetchEndpointVariants(ticketList.default.GET, logger);
+      },
+    },
+  },
+
   fields: customWidgetObject({
     render: ContactFormWidget,
     usage: { request: "data", response: true } as const,

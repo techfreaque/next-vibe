@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Prístupový token",
+      description:
+        "Z odkazu na tiket v maile od podpory. Otvorí iba tento tiket, bez prihlásenia.",
+    },
     id: "ID",
     ticketId: {
       label: "Tiket",
@@ -174,6 +179,36 @@ export const translations: typeof enTranslations = {
       "Denne: vyrieši tikety, ktoré 7 dní čakajú na zákazníka bez odpovede.",
   },
 
+  mailIntake: {
+    title: "Priradiť odpovede z mailov k tiketom",
+    titleShort: "Maily k tiketom",
+    description:
+      "Číta neprečítané maily v schránke podpory s označením tiketu, napr. [#T-42]. Ak je odosielateľ zákazník z tiketu, nový text sa uloží do tiketu ako jeho správa, tiket sa znova otvorí a mail sa označí ako prečítaný. Ostatné maily zostanú neprečítané. Beží každých 5 minút.",
+    dryRun: {
+      label: "Skúšobný beh",
+      description: "Iba ukáže, čo by sa priradilo. Nič nemení.",
+    },
+    limit: {
+      label: "Mailov na beh",
+      description:
+        "Koľko najnovších neprečítaných mailov k tiketom prečíta jeden beh.",
+    },
+    scanned: "Prečítané maily",
+    filed: "Uložené do tiketov",
+    skipped: "Ponechané neprečítané",
+    ticketRefs: "Tikety",
+    success: {
+      title: "Schránka skontrolovaná",
+      description: "Odpovede zákazníkov sú v ich tiketoch.",
+    },
+    taskName: "Tikety podpory: odpovede z mailov",
+    taskDescription:
+      "Každých 5 minút: presunie odpovede zákazníkov zo schránky podpory do ich tiketov.",
+    errors: {
+      notConfigured: "Na tejto inštancii nie je nastavená schránka podpory.",
+      mailbox: "Schránku podpory sa nepodarilo prečítať. Pozrite denník chýb.",
+    },
+  },
   admin: {
     list: {
       title: "Fronta podpory",
@@ -258,6 +293,12 @@ export const translations: typeof enTranslations = {
         description:
           "Nechajte prázdne: odpoveď nastaví 'čaká na zákazníka', založený e-mail zákazníka tiket znova otvorí, poznámka stav nemení.",
       },
+      skipFeedbackCredits: {
+        label: "Bez kreditov za spätnú väzbu (spam alebo duplikát)",
+        description:
+          "Hlásenia chýb a návrhy funkcií od prihlásených používateľov dostanú pri prvej odpovedi 800 kreditov. Pri spame alebo duplikáte zaškrtnite.",
+      },
+      feedbackCredits: "Pripísané kredity za spätnú väzbu",
       response: {
         mailed:
           "Odpoveď je uložená v {{ticketRef}} a odoslaná zákazníkovi e-mailom.",

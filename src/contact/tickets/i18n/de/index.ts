@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Zugangstoken",
+      description:
+        "Aus dem Ticket-Link in einer Support-Mail. Öffnet genau dieses Ticket ohne Anmeldung.",
+    },
     id: "ID",
     ticketId: {
       label: "Ticket",
@@ -176,6 +181,38 @@ export const translations: typeof enTranslations = {
       "Täglich: Tickets, die seit 7 Tagen ohne Kundenantwort warten, auf gelöst setzen.",
   },
 
+  mailIntake: {
+    title: "Mail-Antworten von Kunden den Tickets zuordnen",
+    titleShort: "Ticket-Mail-Eingang",
+    description:
+      "Liest ungelesene Mails im Support-Postfach mit Ticket-Kennung wie [#T-42]. Ist der Absender der Kunde des Tickets, landet der neue Text als seine Nachricht im Ticket, das Ticket geht wieder auf und die Mail wird als gelesen markiert. Alle anderen Mails bleiben ungelesen. Läuft alle 5 Minuten.",
+    dryRun: {
+      label: "Testlauf",
+      description: "Nur melden, was zugeordnet würde. Nichts ändern.",
+    },
+    limit: {
+      label: "Mails pro Durchlauf",
+      description:
+        "So viele der neuesten ungelesenen Ticket-Mails liest ein Durchlauf.",
+    },
+    scanned: "Gelesene Mails",
+    filed: "Im Ticket abgelegt",
+    skipped: "Ungelesen gelassen",
+    ticketRefs: "Tickets",
+    success: {
+      title: "Postfach geprüft",
+      description: "Die Antworten der Kunden stehen in ihren Tickets.",
+    },
+    taskName: "Support-Tickets: Mail-Antworten zuordnen",
+    taskDescription:
+      "Alle 5 Minuten: Kundenantworten aus dem Support-Postfach in ihre Tickets übernehmen.",
+    errors: {
+      notConfigured:
+        "Auf dieser Instanz ist kein Support-Postfach eingerichtet.",
+      mailbox:
+        "Das Support-Postfach ließ sich nicht lesen. Fehlerprotokoll prüfen.",
+    },
+  },
   admin: {
     list: {
       title: "Support-Warteschlange",
@@ -261,6 +298,12 @@ export const translations: typeof enTranslations = {
         description:
           "Leer lassen: Eine Antwort setzt 'Wartet auf Kunden', eine abgelegte Kundenmail öffnet das Ticket wieder, eine Notiz lässt den Status unverändert.",
       },
+      skipFeedbackCredits: {
+        label: "Keine Feedback-Credits (Spam oder Duplikat)",
+        description:
+          "Fehlerberichte und Feature-Wünsche angemeldeter Nutzer bringen mit der ersten Antwort 800 Credits. Bei Spam oder Duplikaten anhaken.",
+      },
+      feedbackCredits: "Gutgeschriebene Feedback-Credits",
       response: {
         mailed:
           "Antwort in {{ticketRef}} gespeichert und an den Kunden gemailt.",

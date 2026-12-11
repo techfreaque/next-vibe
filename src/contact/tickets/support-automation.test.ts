@@ -1,0 +1,730 @@
+/**
+ * Support ticket automation: integration tests (real DB, no IMAP, SMTP
+ * stubbed).
+ *
+ * - Mail intake: a customer's mail answer with "[#T-n]" from the ticket's
+ *   requester is filed on the ticket without the quoted history, reopens it
+ *   and is marked read; other mails stay unread; one Message-ID files once.
+ * - Access tokens: the token in the ticket mail link opens that one ticket
+ *   (read, reply, resolve) without the owner's session; a wrong token or the
+ *   token of another ticket reads as not found.
+ * - Feedback credits: the first support answer on a signed-in user's bug
+ *   report or feature request grants 800 credits once; the opt-out flag,
+ *   other categories, guests and earlier hand-made grants get none.
+ */
+
+import "server-only";
+
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
+import {
+  createTestUser,
+  deleteTestUser,
+  type TestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
+
+import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
+import { creditPacks, creditWallets } from "@/credits/db";
+import { CreditGrantReason, CreditGrantSurface } from "@/credits/enum";
+import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+import type { SystemMailboxConfig } from "@/messenger/system-mailbox/config";
+import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
+import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+
+import { contacts } from "../db";
+import { ContactStatus, ContactSubject } from "../enum";
+import { scopedTranslation as contactScopedTranslation } from "../i18n";
+import { ContactRepository } from "../repository";
+import { generateTicketAccessToken } from "./access-token";
+import { formatTicketRef } from "./constants";
+import { contactTicketMessages } from "./db";
+import {
+  TICKET_FEEDBACK_CREDITS,
+  type TicketAnswerCall,
+  ticketFeedbackGrantKey,
+} from "./feedback-credits";
+import { TicketAuthorType, TicketReplyKind } from "./enum";
+import { scopedTranslation } from "./i18n";
+import {
+  defaultMailIntakeDeps,
+  SupportTicketMailIntakeRepository,
+} from "./mail-intake/repository";
+import { parseCustomerMail, stripQuotedReply } from "./mail-intake/parse";
+import { SupportTicketRepository } from "./repository";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const { t } = scopedTranslation.scopedT(defaultLocale);
+const contactT = contactScopedTranslation.scopedT(defaultLocale).t;
+const stamp = Date.now();
+const requesterEmail = `automation-${stamp}@example.com`;
+
+let owner: TestUser;
+let admin: TestUser;
+const createdContactIds: string[] = [];
+
+const mailboxConfig: SystemMailboxConfig = {
+  accountId: null,
+  address: "support@example.com",
+  fromName: "Support",
+  smtp: {
+    host: "smtp.example.com",
+    port: 465,
+    secure: true,
+    username: "support@example.com",
+    password: "fixture",
+  },
+  imap: {
+    host: "imap.example.com",
+    port: 993,
+    secure: true,
+    username: "support@example.com",
+    password: "fixture",
+  },
+  rateLimitPerHour: 20,
+  reportTo: null,
+};
+
+function answerCall(): TicketAnswerCall {
+  return {
+    user: admin.user,
+    platform: Platform.CLI,
+    request: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  };
+}
+
+function stubSmtp(): MockInstance<typeof SmtpSendingRepository.sendEmail> {
+  return vi
+    .spyOn(SmtpSendingRepository, "sendEmail")
+    .mockImplementation(async ({ to }) =>
+      success({
+        messageId: "fixture",
+        accountId: "fixture",
+        accountName: "fixture",
+        accepted: [to],
+        rejected: [],
+        response: "",
+      }),
+    );
+}
+
+/** Support mailbox configured; captures what it would send. */
+function withMailbox(): MockInstance<
+  typeof SystemMailboxRepository.sendMarkdown
+> {
+  vi.spyOn(SystemMailboxRepository, "getConfig").mockResolvedValue(
+    success(mailboxConfig),
+  );
+  return vi
+    .spyOn(SystemMailboxRepository, "sendMarkdown")
+    .mockImplementation(async (input) =>
+      success({
+        messageId: "<fixture@example.com>",
+        from: "support@example.com",
+        toAddress: input.to,
+        storedInSent: true,
+        sentFolder: "Sent",
+        sentLastHour: 1,
+        rateLimitPerHour: 20,
+      }),
+    );
+}
+
+function withoutMailbox(): void {
+  vi.spyOn(SystemMailboxRepository, "getConfig").mockResolvedValue(
+    fail({
+      message: mailboxScopedTranslation
+        .scopedT(defaultLocale)
+        .t("errors.notConfigured"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    }),
+  );
+}
+
+type Requester = TestUser["user"] | JWTPublicPayloadType;
+
+async function openTicket(
+  user: Requester,
+  message: string,
+  subject: (typeof ContactSubject)[keyof typeof ContactSubject] = ContactSubject.BUG_REPORT,
+): Promise<{ id: string; ticketNumber: number; ref: string }> {
+  const result = await ContactRepository.create(
+    {
+      name: "Automation Tester",
+      email: requesterEmail,
+      subject,
+      message,
+      userId: user.isPublic ? null : user.id,
+      leadId: user.leadId,
+      locale: defaultLocale,
+    },
+    logger,
+    contactT,
+  );
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  const [row] = await db
+    .select({ id: contacts.id, ticketNumber: contacts.ticketNumber })
+    .from(contacts)
+    .where(eq(contacts.message, message));
+  if (row) {
+    createdContactIds.push(row.id);
+  }
+  const ticketNumber = row?.ticketNumber ?? 0;
+  return {
+    id: row?.id ?? "",
+    ticketNumber,
+    ref: formatTicketRef(ticketNumber),
+  };
+}
+
+async function reply(
+  ref: string,
+  body: string,
+  skipFeedbackCredits = false,
+): Promise<number | null> {
+  const result = await SupportTicketRepository.replyAdmin(
+    { body, kind: TicketReplyKind.REPLY, skipFeedbackCredits },
+    { ticketId: ref },
+    answerCall(),
+    logger,
+    t,
+  );
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  return result.success ? result.data.feedbackCredits : null;
+}
+
+/** Feedback packs on the user's wallet since `since`. */
+async function feedbackPacks(
+  userId: string,
+): Promise<{ amount: number; sessionId: string | null }[]> {
+  const rows = await db
+    .select({
+      amount: creditPacks.originalAmount,
+      sessionId: sql<string | null>`${creditPacks.metadata}->>'sessionId'`,
+    })
+    .from(creditPacks)
+    .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
+    .where(
+      and(
+        eq(creditWallets.userId, userId),
+        eq(creditPacks.grantReason, CreditGrantReason.FEEDBACK),
+      ),
+    );
+  return rows;
+}
+
+// ─── Raw mail fixtures (no IMAP) ─────────────────────────────────────────────
+
+function rawMail(mail: {
+  from: string;
+  subject: string;
+  messageId: string;
+  body: string;
+  headers?: string[];
+}): Buffer {
+  return Buffer.from(
+    [
+      `From: Customer <${mail.from}>`,
+      "To: Support <support@example.com>",
+      `Subject: ${mail.subject}`,
+      `Message-ID: ${mail.messageId}`,
+      "Date: Thu, 10 Dec 2026 10:00:00 +0000",
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: 8bit",
+      ...(mail.headers ?? []),
+      "",
+      mail.body,
+    ].join("\r\n"),
+  );
+}
+
+/**
+ * Fake support INBOX: every mail starts unread; the intake's visitor decides
+ * which ones get marked read. Returns the read state per mail.
+ */
+function fakeMailbox(mails: Buffer[]): { seen: boolean[] } {
+  const state = { seen: mails.map(() => false) };
+  SupportTicketMailIntakeRepository.deps = {
+    loadConfig: async () => mailboxConfig,
+    visit: async (_config, options, visit) => {
+      let visited = 0;
+      for (const [index, raw] of mails.entries()) {
+        if (state.seen[index] || visited >= options.limit) {
+          continue;
+        }
+        const outcome = await visit(raw);
+        visited++;
+        if (outcome.markSeen && !options.readOnly) {
+          state.seen[index] = true;
+        }
+        if (outcome.stop) {
+          break;
+        }
+      }
+      return visited;
+    },
+  };
+  return state;
+}
+
+const QUOTED_ANSWER = [
+  "Works now, thanks!",
+  "",
+  "One more thing: the retry button still spins.",
+  "",
+  "On Wed, Dec 9, 2026 at 3:20 PM Support <support@example.com>",
+  "wrote:",
+  "> Fixed in today's release. Does it work for you now?",
+  ">",
+  "> [Open your ticket](https://example.com/en-US/user/support/T-1)",
+].join("\r\n");
+
+describe("quoted history", () => {
+  it("keeps only what the customer wrote", () => {
+    expect(stripQuotedReply(QUOTED_ANSWER)).toBe(
+      "Works now, thanks!\n\nOne more thing: the retry button still spins.",
+    );
+    expect(
+      stripQuotedReply(
+        "Geht wieder.\n\nAm 09.12.2026 um 15:20 schrieb Support <support@example.com>:\n> Behoben.",
+      ),
+    ).toBe("Geht wieder.");
+    expect(
+      stripQuotedReply(
+        "Still broken.\n\n________________________________\nFrom: Support <support@example.com>\nSent: Wednesday, December 9, 2026 3:20 PM\nSubject: [#T-1] Fixed",
+      ),
+    ).toBe("Still broken.");
+    expect(
+      stripQuotedReply(
+        "Thanks.\n\n-----Original Message-----\nFrom: Support\nOld text",
+      ),
+    ).toBe("Thanks.");
+    expect(stripQuotedReply("Short answer.\n-- \nJane Doe\nACME")).toBe(
+      "Short answer.",
+    );
+    expect(stripQuotedReply("> only a quote\n> nothing new")).toBe("");
+  });
+
+  it("reads sender, Message-ID and automatic replies from the raw mail", async () => {
+    const parsed = await parseCustomerMail(
+      rawMail({
+        from: "Jane@Example.COM",
+        subject: "Re: [#T-7] Bug",
+        messageId: "<abc@example.com>",
+        body: QUOTED_ANSWER,
+      }),
+    );
+    expect(parsed.fromAddress).toBe("jane@example.com");
+    expect(parsed.messageId).toBe("<abc@example.com>");
+    expect(parsed.automated).toBe(false);
+    expect(parsed.body).toBe(
+      "Works now, thanks!\n\nOne more thing: the retry button still spins.",
+    );
+    const auto = await parseCustomerMail(
+      rawMail({
+        from: "jane@example.com",
+        subject: "Out of office: [#T-7] Bug",
+        messageId: "<ooo@example.com>",
+        body: "I am away until Monday.",
+        headers: ["Auto-Submitted: auto-replied"],
+      }),
+    );
+    expect(auto.automated).toBe(true);
+  });
+});
+
+describe("support ticket automation", () => {
+  beforeAll(async () => {
+    const [a, c] = await Promise.all([
+      createTestUser(`automation-owner-${stamp}@example.com`, "Ticket Owner"),
+      createTestUser(`automation-admin-${stamp}@example.com`, "Ticket Support"),
+    ]);
+    expect(a.success && c.success).toBe(true);
+    if (!a.success || !c.success) {
+      return;
+    }
+    owner = a.data;
+    admin = {
+      ...c.data,
+      user: {
+        ...c.data.user,
+        roles: [...c.data.user.roles, UserPermissionRole.ADMIN],
+      },
+    };
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    SupportTicketMailIntakeRepository.deps = defaultMailIntakeDeps;
+  });
+
+  afterAll(async () => {
+    if (createdContactIds.length > 0) {
+      await db.delete(contacts).where(inArray(contacts.id, createdContactIds));
+    }
+    await deleteTestUser(owner.user.id);
+    await deleteTestUser(admin.user.id);
+  });
+
+  // ─── Mail intake ───────────────────────────────────────────────────────────
+
+  it("files the requester's mail answer on the ticket and leaves other mail unread", async () => {
+    withoutMailbox();
+    const smtp = stubSmtp();
+    const { id, ref } = await openTicket(
+      owner.user,
+      `Mail intake bug. ${stamp}`,
+    );
+    await reply(ref, "Fixed in today's release. Does it work for you now?");
+
+    const answerId = `<answer-${stamp}@example.com>`;
+    const mailbox = fakeMailbox([
+      rawMail({
+        from: requesterEmail.toUpperCase(),
+        subject: `Re: [#${ref}] Mail intake bug`,
+        messageId: answerId,
+        body: QUOTED_ANSWER,
+      }),
+      rawMail({
+        from: `someone-else-${stamp}@example.com`,
+        subject: `Re: [#${ref}] Mail intake bug`,
+        messageId: `<stranger-${stamp}@example.com>`,
+        body: "Not the requester.",
+      }),
+      rawMail({
+        from: requesterEmail,
+        subject: "No ticket tag at all",
+        messageId: `<untagged-${stamp}@example.com>`,
+        body: "Untagged.",
+      }),
+      rawMail({
+        from: requesterEmail,
+        subject: `Automatic reply: [#${ref}] Mail intake bug`,
+        messageId: `<ooo-${stamp}@example.com>`,
+        body: "Out of office.",
+        headers: ["Auto-Submitted: auto-replied"],
+      }),
+      rawMail({
+        from: requesterEmail,
+        subject: "Re: [#T-999999999] Unknown",
+        messageId: `<unknown-${stamp}@example.com>`,
+        body: "Unknown ticket.",
+      }),
+    ]);
+
+    const dry = await SupportTicketMailIntakeRepository.run(
+      { dryRun: true, limit: 25 },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(dry.success && dry.data.filed).toBe(1);
+    expect(mailbox.seen).toEqual([false, false, false, false, false]);
+    const beforeRun = await db
+      .select({ id: contactTicketMessages.id })
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.contactId, id));
+    expect(beforeRun).toHaveLength(2);
+
+    smtp.mockClear();
+    const run = await SupportTicketMailIntakeRepository.run(
+      { dryRun: false, limit: 25 },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(run.success, JSON.stringify(run)).toBe(true);
+    expect(run.success && run.data).toEqual({
+      scanned: 5,
+      filed: 1,
+      skipped: 4,
+      ticketRefs: [ref],
+    });
+    expect(mailbox.seen).toEqual([true, false, false, false, false]);
+
+    const messages = await db
+      .select()
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.contactId, id))
+      .orderBy(contactTicketMessages.createdAt);
+    const filed = messages.at(-1);
+    expect(messages).toHaveLength(3);
+    expect(filed?.authorType).toBe(TicketAuthorType.USER);
+    expect(filed?.authorUserId).toBe(owner.user.id);
+    expect(filed?.sourceMessageId).toBe(answerId);
+    expect(filed?.body).toBe(
+      "Works now, thanks!\n\nOne more thing: the retry button still spins.",
+    );
+    const [ticket] = await db
+      .select({ status: contacts.status })
+      .from(contacts)
+      .where(eq(contacts.id, id));
+    expect(ticket?.status).toBe(ContactStatus.NEW);
+    // Support gets the usual "new message" notice.
+    expect(
+      smtp.mock.calls.some(([params]) => params.subject.includes(`[#${ref}]`)),
+    ).toBe(true);
+
+    // The same mail again (its read flag was lost): marked read, not filed twice.
+    mailbox.seen[0] = false;
+    const again = await SupportTicketMailIntakeRepository.run(
+      { dryRun: false, limit: 25 },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(again.success && again.data.filed).toBe(0);
+    expect(mailbox.seen[0]).toBe(true);
+    const after = await db
+      .select({ id: contactTicketMessages.id })
+      .from(contactTicketMessages)
+      .where(eq(contactTicketMessages.contactId, id));
+    expect(after).toHaveLength(3);
+  });
+
+  it("fails clearly when no support mailbox is set up", async () => {
+    SupportTicketMailIntakeRepository.deps = {
+      ...defaultMailIntakeDeps,
+      loadConfig: async () => null,
+    };
+    const run = await SupportTicketMailIntakeRepository.run(
+      { dryRun: false, limit: 25 },
+      admin.user,
+      logger,
+      t,
+    );
+    expect(run.success).toBe(false);
+    expect(!run.success && run.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+  });
+
+  // ─── Access tokens ─────────────────────────────────────────────────────────
+
+  it("the mail link token opens that one ticket for a guest in another browser", async () => {
+    stubSmtp();
+    const guest: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: owner.user.leadId,
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const elsewhere: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const first = await openTicket(guest, `Guest token ticket. ${stamp}`);
+    const second = await openTicket(guest, `Second guest ticket. ${stamp}`);
+    const token = generateTicketAccessToken(first.id);
+
+    const mailbox = withMailbox();
+    await reply(first.ref, "Here is the fix.");
+    const [mail] = mailbox.mock.calls[0] ?? [];
+    expect(mail?.body).toContain(`/user/support/${first.ref}?token=${token}`);
+
+    const noToken = await SupportTicketRepository.getOwn(
+      {},
+      { ticketId: first.ref },
+      elsewhere,
+      logger,
+      t,
+    );
+    expect(noToken.success).toBe(false);
+
+    const opened = await SupportTicketRepository.getOwn(
+      { token },
+      { ticketId: first.ref },
+      elsewhere,
+      logger,
+      t,
+    );
+    expect(opened.success, JSON.stringify(opened)).toBe(true);
+    expect(opened.success && opened.data.ticket.ticketRef).toBe(first.ref);
+
+    const wrong = await SupportTicketRepository.getOwn(
+      { token: "0".repeat(64) },
+      { ticketId: first.ref },
+      elsewhere,
+      logger,
+      t,
+    );
+    expect(wrong.success).toBe(false);
+    const otherTicket = await SupportTicketRepository.getOwn(
+      { token },
+      { ticketId: second.ref },
+      elsewhere,
+      logger,
+      t,
+    );
+    expect(otherTicket.success).toBe(false);
+    const otherReply = await SupportTicketRepository.replyOwn(
+      { message: "Writing on the wrong ticket.", token },
+      { ticketId: second.ref },
+      elsewhere,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(otherReply.success).toBe(false);
+
+    const answered = await SupportTicketRepository.replyOwn(
+      { message: "Works for me now.", token },
+      { ticketId: first.ref },
+      elsewhere,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(answered.success, JSON.stringify(answered)).toBe(true);
+    const [message] = await db
+      .select({ authorUserId: contactTicketMessages.authorUserId })
+      .from(contactTicketMessages)
+      .where(
+        eq(
+          contactTicketMessages.id,
+          answered.success ? answered.data.messageId : first.id,
+        ),
+      );
+    expect(message?.authorUserId).toBeNull();
+
+    const resolved = await SupportTicketRepository.resolveOwn(
+      { token },
+      { ticketId: first.ref },
+      elsewhere,
+      logger,
+      t,
+    );
+    expect(resolved.success && resolved.data.ticketStatus).toBe(
+      ContactStatus.RESOLVED,
+    );
+  });
+
+  // ─── Feedback credits ──────────────────────────────────────────────────────
+
+  it("the first support answer on a bug report grants 800 credits once", async () => {
+    withoutMailbox();
+    stubSmtp();
+    const { id, ref } = await openTicket(
+      owner.user,
+      `Feedback bug report. ${stamp}`,
+    );
+    expect(await reply(ref, "Thanks, we are on it.")).toBe(
+      TICKET_FEEDBACK_CREDITS,
+    );
+    expect(await reply(ref, "Fixed now.")).toBeNull();
+    const packs = (await feedbackPacks(owner.user.id)).filter(
+      (pack) => pack.sessionId === ticketFeedbackGrantKey(id),
+    );
+    expect(packs).toEqual([
+      { amount: TICKET_FEEDBACK_CREDITS, sessionId: ticketFeedbackGrantKey(id) },
+    ]);
+  });
+
+  it("opt-out, questions, guests and hand-made grants earn nothing", async () => {
+    withoutMailbox();
+    stubSmtp();
+    const spam = await openTicket(
+      owner.user,
+      `Duplicate feature request. ${stamp}`,
+      ContactSubject.FEATURE_REQUEST,
+    );
+    expect(await reply(spam.ref, "Duplicate of an earlier ticket.", true)).toBeNull();
+    // The opt-out is final: a later answer is not the first one.
+    expect(await reply(spam.ref, "Closing this one.")).toBeNull();
+
+    const question = await openTicket(
+      owner.user,
+      `How do I export a chat? ${stamp}`,
+      ContactSubject.HELP_SUPPORT,
+    );
+    expect(await reply(question.ref, "Use the export button.")).toBeNull();
+
+    const guest: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const guestBug = await openTicket(guest, `Guest bug report. ${stamp}`);
+    expect(await reply(guestBug.ref, "Thanks for the report.")).toBeNull();
+
+    const handled = await openTicket(
+      owner.user,
+      `Bug already rewarded by hand. ${stamp}`,
+    );
+    const manual = await AdminAddCreditsRepository.addCredits(
+      {
+        targetUserId: owner.user.id,
+        amount: TICKET_FEEDBACK_CREDITS,
+        reason: CreditGrantReason.FEEDBACK,
+      },
+      {
+        actorUserId: admin.user.id,
+        actorLeadId: admin.user.leadId,
+        actorRoles: [...admin.user.roles],
+        surface: CreditGrantSurface.CLI,
+        platform: Platform.CLI,
+        remoteInstanceId: null,
+        remoteUserId: null,
+        threadId: null,
+        toolCallId: null,
+        aiMessageId: null,
+        cronTaskId: null,
+        requestId: null,
+        ip: null,
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(manual.success, JSON.stringify(manual)).toBe(true);
+    expect(await reply(handled.ref, "Fixed, thanks.")).toBeNull();
+
+    const keys = new Set(
+      (await feedbackPacks(owner.user.id)).map((pack) => pack.sessionId),
+    );
+    for (const ticket of [spam, question, handled]) {
+      expect(keys.has(ticketFeedbackGrantKey(ticket.id))).toBe(false);
+    }
+  });
+
+  it("support's mailbox answer on a feature request grants the credits too", async () => {
+    const { id, ref } = await openTicket(
+      owner.user,
+      `Feature request answered by mail. ${stamp}`,
+      ContactSubject.FEATURE_REQUEST,
+    );
+    const filed = await SupportTicketRepository.recordMailboxReply(
+      {
+        subject: `Re: [#${ref}] Feature request answered by mail`,
+        to: requesterEmail,
+        body: "Good idea, it is on the list.",
+      },
+      answerCall(),
+      logger,
+    );
+    expect(filed).toBe(ref);
+    const keys = (await feedbackPacks(owner.user.id)).map(
+      (pack) => pack.sessionId,
+    );
+    expect(keys).toContain(ticketFeedbackGrantKey(id));
+  });
+});

@@ -9,7 +9,7 @@ import definitions from "./definition";
 export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ urlPathParams, user, logger, t }) =>
-      SupportTicketRepository.getOwn(urlPathParams, user, logger, t),
+    handler: ({ data, urlPathParams, user, logger, t }) =>
+      SupportTicketRepository.getOwn(data, urlPathParams, user, logger, t),
   },
 });

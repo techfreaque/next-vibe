@@ -1,7 +1,8 @@
 /**
  * One of the user's own support tickets with its full conversation: the
  * user's messages and the support team's replies. Internal notes never leave
- * the admin endpoints.
+ * the admin endpoints. `token` (from the link in a support reply mail) opens
+ * that one ticket without the requester's session.
  */
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
@@ -15,6 +16,7 @@ import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
+  requestField,
   requestUrlPathParamsField,
   responseArrayField,
   responseField,
@@ -62,7 +64,7 @@ const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: SupportTicketDetailWidget,
-    usage: { request: "urlPathParams", response: true } as const,
+    usage: { request: "data&urlPathParams", response: true } as const,
     children: {
       ticketId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -71,6 +73,14 @@ const { GET } = createEndpoint({
         description: "fields.ticketId.description",
         placeholder: "fields.ticketId.placeholder",
         schema: z.string().min(1).max(64),
+      }),
+      token: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.accessToken.label",
+        description: "fields.accessToken.description",
+        hidden: true,
+        schema: z.string().min(1).max(128).optional(),
       }),
       ticket: objectField(scopedTranslation, {
         type: WidgetType.CONTAINER,
@@ -121,6 +131,9 @@ const { GET } = createEndpoint({
     urlPathParams: {
       default: { ticketId: "T-42" },
     },
+    requests: {
+      default: {},
+    },
     responses: {
       default: {
         ticket: {
@@ -163,6 +176,7 @@ const { GET } = createEndpoint({
   },
 });
 
+export type SupportTicketDetailRequestOutput = typeof GET.types.RequestOutput;
 export type SupportTicketDetailResponseOutput = typeof GET.types.ResponseOutput;
 export type SupportTicketDetailUrlParams = typeof GET.types.UrlVariablesOutput;
 export type SupportTicketMessage =

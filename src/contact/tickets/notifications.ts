@@ -40,7 +40,7 @@ export function ticketReplyMailboxMarkdown(
     t("email.reply.greeting", { name: input.name }),
     input.body,
     "---",
-    `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale)})`,
+    `[${t("email.reply.cta")}](${ticketPageUrl(input.ticketNumber, input.linkLocale, input.accessToken)})`,
     t("email.reply.answerHint"),
   ].join("\n\n");
 }

@@ -10,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -33,12 +34,20 @@ export const contactTicketMessages = pgTable(
     body: text("body").notNull(),
     /** Support replies: whether the mail to the user went out. */
     emailDelivered: boolean("email_delivered"),
+    /**
+     * Message-ID of the mail this message was filed from (customer answers
+     * read from the support mailbox); filing the same mail twice is refused.
+     */
+    sourceMessageId: text("source_message_id"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [
     index("contact_ticket_messages_contact_created_idx").on(
       table.contactId,
       table.createdAt,
+    ),
+    uniqueIndex("contact_ticket_messages_source_message_id_uq").on(
+      table.sourceMessageId,
     ),
   ],
 );

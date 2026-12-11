@@ -1,7 +1,8 @@
 /**
  * One support ticket: /[locale]/user/support/T-42, the link in every ticket
  * mail. Customers get their conversation; support (admins) get the support
- * view with notes, status and reply.
+ * view with notes, status and reply. "?token=" (support reply mails) opens
+ * the ticket without the requester's session.
  */
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ import {
 
 interface SupportTicketPageProps {
   params: Promise<{ locale: CountryLanguage; ticketId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({
@@ -50,8 +52,10 @@ export async function generateMetadata({
 
 export async function tanstackLoader({
   params,
+  searchParams,
 }: SupportTicketPageProps): Promise<SupportTicketPageData> {
   const { locale, ticketId } = await params;
+  const query = await searchParams;
   const logger = createEndpointLogger(false, locale);
   const user = await AuthRepository.getAuthMinimalUser(
     [UserRole.CUSTOMER, UserRole.PUBLIC, UserRole.ADMIN],
@@ -62,6 +66,7 @@ export async function tanstackLoader({
   return {
     locale,
     ticketId: decodeURIComponent(ticketId),
+    token: typeof query["token"] === "string" ? query["token"] : "",
     user,
     isAdmin,
     platform: Platform.NEXT_PAGE,
@@ -74,7 +79,8 @@ export function TanstackPage(data: SupportTicketPageData): JSX.Element {
 
 export default async function SupportTicketPage({
   params,
+  searchParams,
 }: SupportTicketPageProps): Promise<JSX.Element> {
-  const data = await tanstackLoader({ params });
+  const data = await tanstackLoader({ params, searchParams });
   return <TanstackPage {...data} />;
 }

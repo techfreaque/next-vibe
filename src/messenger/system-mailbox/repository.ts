@@ -27,6 +27,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import type { TicketAnswerCall } from "@/contact/tickets/feedback-credits";
 import { outreachContacts } from "@/leads/outreach/db";
 import { OutreachContactStatus } from "@/leads/outreach/enum";
 
@@ -301,12 +302,12 @@ export interface SystemMailboxSendResult {
  */
 async function fileSupportReply(
   mail: { subject: string; to: string; body: string },
-  userId: string,
+  call: TicketAnswerCall,
   logger: EndpointLogger,
 ): Promise<string | null> {
   const { SupportTicketRepository } =
     await import("@/contact/tickets/repository");
-  return await SupportTicketRepository.recordMailboxReply(mail, userId, logger);
+  return await SupportTicketRepository.recordMailboxReply(mail, call, logger);
 }
 
 /** A mailbox send plus the support ticket it was filed on, if any. */
@@ -579,13 +580,13 @@ export class SystemMailboxRepository {
    */
   static async sendMarkdownAsSupport(
     input: MailContentInput & { to: string; subject: string },
-    userId: string,
+    call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
     const sent = await SystemMailboxRepository.sendMarkdown(
       input,
-      userId,
+      call.user.id,
       logger,
       t,
     );
@@ -594,7 +595,7 @@ export class SystemMailboxRepository {
     }
     const ticketRef = await fileSupportReply(
       { subject: input.subject, to: sent.data.toAddress, body: input.body },
-      userId,
+      call,
       logger,
     );
     return success({ ...sent.data, ticketRef });
@@ -606,18 +607,23 @@ export class SystemMailboxRepository {
    */
   static async replyAsSupport(
     input: MailContentInput & { messageUid: number; uidValidity: number },
-    userId: string,
+    call: TicketAnswerCall,
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
-    const sent = await SystemMailboxRepository.reply(input, userId, logger, t);
+    const sent = await SystemMailboxRepository.reply(
+      input,
+      call.user.id,
+      logger,
+      t,
+    );
     if (!sent.success) {
       return sent;
     }
     const { subject, ...delivery } = sent.data;
     const ticketRef = await fileSupportReply(
       { subject, to: delivery.toAddress, body: input.body },
-      userId,
+      call,
       logger,
     );
     return success({ ...delivery, ticketRef });

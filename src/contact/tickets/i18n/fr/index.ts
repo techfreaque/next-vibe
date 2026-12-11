@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Jeton d'accès",
+      description:
+        "Issu du lien vers le ticket dans un e-mail du support. Ouvre ce seul ticket sans connexion.",
+    },
     id: "ID",
     ticketId: {
       label: "Ticket",
@@ -177,6 +182,38 @@ export const translations: typeof enTranslations = {
       "Chaque jour : résoudre les tickets en attente du client sans réponse depuis 7 jours.",
   },
 
+  mailIntake: {
+    title: "Classer dans les tickets les réponses par e-mail",
+    titleShort: "E-mails des tickets",
+    description:
+      "Lit les e-mails non lus de la boîte du support qui portent une référence de ticket comme [#T-42]. Si l'expéditeur est le client du ticket, le nouveau texte rejoint le ticket comme son message, le ticket est rouvert et l'e-mail passe en lu. Les autres e-mails restent non lus. Tourne toutes les 5 minutes.",
+    dryRun: {
+      label: "Simulation",
+      description: "Indique seulement ce qui serait classé. Ne change rien.",
+    },
+    limit: {
+      label: "E-mails par passage",
+      description:
+        "Nombre d'e-mails de tickets non lus, les plus récents d'abord, lus à chaque passage.",
+    },
+    scanned: "E-mails lus",
+    filed: "Classés dans les tickets",
+    skipped: "Laissés non lus",
+    ticketRefs: "Tickets",
+    success: {
+      title: "Boîte vérifiée",
+      description: "Les réponses des clients sont dans leurs tickets.",
+    },
+    taskName: "Tickets support : classer les réponses par e-mail",
+    taskDescription:
+      "Toutes les 5 minutes : range dans leurs tickets les réponses des clients reçues dans la boîte du support.",
+    errors: {
+      notConfigured:
+        "Aucune boîte de support n'est configurée sur cette instance.",
+      mailbox:
+        "Impossible de lire la boîte du support. Consultez le journal des erreurs.",
+    },
+  },
   admin: {
     list: {
       title: "File du support",
@@ -262,6 +299,12 @@ export const translations: typeof enTranslations = {
         description:
           "Laissez vide : une réponse passe le ticket 'en attente du client', un e-mail client classé le rouvre, une note ne change pas le statut.",
       },
+      skipFeedbackCredits: {
+        label: "Pas de crédits feedback (spam ou doublon)",
+        description:
+          "Les rapports de bug et demandes de fonctionnalité des utilisateurs connectés rapportent 800 crédits dès la première réponse. Cochez pour un spam ou un doublon.",
+      },
+      feedbackCredits: "Crédits feedback accordés",
       response: {
         mailed:
           "Réponse enregistrée sur {{ticketRef}} et envoyée au client par e-mail.",

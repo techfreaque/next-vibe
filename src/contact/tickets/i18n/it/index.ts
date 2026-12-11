@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Token di accesso",
+      description:
+        "Arriva dal link al ticket in una mail del supporto. Apre solo questo ticket, senza accesso.",
+    },
     id: "ID",
     ticketId: {
       label: "Ticket",
@@ -176,6 +181,38 @@ export const translations: typeof enTranslations = {
       "Ogni giorno: risolve i ticket in attesa del cliente senza risposta da 7 giorni.",
   },
 
+  mailIntake: {
+    title: "Archivia nei ticket le risposte via mail",
+    titleShort: "Mail dei ticket",
+    description:
+      "Legge le mail non lette nella casella del supporto con un riferimento ticket come [#T-42]. Se il mittente è il cliente del ticket, il nuovo testo entra nel ticket come suo messaggio, il ticket si riapre e la mail risulta letta. Le altre mail restano non lette. Gira ogni 5 minuti.",
+    dryRun: {
+      label: "Prova a vuoto",
+      description: "Mostra solo cosa verrebbe archiviato. Non cambia nulla.",
+    },
+    limit: {
+      label: "Mail per giro",
+      description:
+        "Quante delle mail dei ticket non lette più recenti legge ogni giro.",
+    },
+    scanned: "Mail lette",
+    filed: "Archiviate nei ticket",
+    skipped: "Lasciate non lette",
+    ticketRefs: "Ticket",
+    success: {
+      title: "Casella controllata",
+      description: "Le risposte dei clienti sono nei loro ticket.",
+    },
+    taskName: "Ticket di supporto: archivia risposte via mail",
+    taskDescription:
+      "Ogni 5 minuti: porta nei ticket le risposte dei clienti arrivate nella casella del supporto.",
+    errors: {
+      notConfigured:
+        "Su questa istanza non è configurata una casella del supporto.",
+      mailbox:
+        "Impossibile leggere la casella del supporto. Controlla il log degli errori.",
+    },
+  },
   admin: {
     list: {
       title: "Coda di assistenza",
@@ -261,6 +298,12 @@ export const translations: typeof enTranslations = {
         description:
           "Se lo lascia vuoto: una risposta imposta 'in attesa del cliente', un'email del cliente archiviata riapre il ticket, una nota non cambia lo stato.",
       },
+      skipFeedbackCredits: {
+        label: "Niente crediti feedback (spam o duplicato)",
+        description:
+          "Segnalazioni di bug e richieste di funzioni da utenti registrati ricevono 800 crediti alla prima risposta. Spunta in caso di spam o duplicati.",
+      },
+      feedbackCredits: "Crediti feedback assegnati",
       response: {
         mailed:
           "Risposta salvata in {{ticketRef}} e inviata al cliente via email.",

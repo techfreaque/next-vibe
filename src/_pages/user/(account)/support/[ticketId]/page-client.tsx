@@ -15,6 +15,8 @@ import { SupportPageFrame } from "../page-client";
 export interface SupportTicketPageData {
   locale: CountryLanguage;
   ticketId: string;
+  /** Access token from the ticket mail link, "" without one. */
+  token: string;
   user: JwtPayloadType;
   isAdmin: boolean;
   platform: Platform;
@@ -23,6 +25,7 @@ export interface SupportTicketPageData {
 export function SupportTicketPageClient({
   locale,
   ticketId,
+  token,
   user,
   isAdmin,
   platform,
@@ -46,7 +49,12 @@ export function SupportTicketPageClient({
           user={user}
           locale={locale}
           platform={platform}
-          endpointOptions={{ read: { urlPathParams: { ticketId } } }}
+          endpointOptions={{
+            read: {
+              urlPathParams: { ticketId },
+              ...(token ? { initialState: { token } } : {}),
+            },
+          }}
         />
       )}
     </SupportPageFrame>

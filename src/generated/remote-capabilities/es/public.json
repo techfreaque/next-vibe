@@ -430,7 +430,7 @@
     "description": "Uno de tus tickets de soporte con la conversación completa: tus mensajes y cada respuesta de soporte.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -449,6 +449,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acceso",
+          "description": "Viene del enlace al ticket en un correo de soporte. Abre solo este ticket sin iniciar sesión.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -1335,6 +1359,30 @@
           },
           "schemaType": "primitive"
         },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acceso",
+          "description": "Viene del enlace al ticket en un correo de soporte. Abre solo este ticket sin iniciar sesión.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "success": {
           "type": "alert",
           "schema": {
@@ -1457,7 +1505,7 @@
     "description": "Confirma que uno de tus tickets de soporte está resuelto. Pasa a resuelto; si vuelves a escribir, se abre de nuevo.",
     "fields": {
       "usage": {
-        "request": "urlPathParams",
+        "request": "data&urlPathParams",
         "response": true
       },
       "children": {
@@ -1476,6 +1524,30 @@
           },
           "usage": {
             "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "token": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Token de acceso",
+          "description": "Viene del enlace al ticket en un correo de soporte. Abre solo este ticket sin iniciar sesión.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
           },
           "schemaType": "primitive"
         },
@@ -10000,7 +10072,9 @@
                           "MINIMAX_M4": "minimax-m4",
                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                           "QWEN_4_35B": "qwen-4-35b",
-                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                         }
                       },
                       "type": "enum",
@@ -10153,7 +10227,9 @@
                         "MINIMAX_M4": "minimax-m4",
                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                         "QWEN_4_35B": "qwen-4-35b",
-                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -10304,7 +10380,9 @@
                         "minimax-m4",
                         "amazon-ergo-1.0",
                         "qwen-4-35b",
-                        "qwen-4-35b-uncensored"
+                        "qwen-4-35b-uncensored",
+                        "meta-muse-ember-1.1",
+                        "amazon-ergo-1.0-uncensored"
                       ]
                     }
                   },
@@ -13200,7 +13278,9 @@
                               "MINIMAX_M4": "minimax-m4",
                               "AMAZON_ERGO_1": "amazon-ergo-1.0",
                               "QWEN_4_35B": "qwen-4-35b",
-                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                              "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                              "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                             }
                           },
                           "type": "enum",
@@ -13353,7 +13433,9 @@
                             "MINIMAX_M4": "minimax-m4",
                             "AMAZON_ERGO_1": "amazon-ergo-1.0",
                             "QWEN_4_35B": "qwen-4-35b",
-                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                            "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -13504,7 +13586,9 @@
                             "minimax-m4",
                             "amazon-ergo-1.0",
                             "qwen-4-35b",
-                            "qwen-4-35b-uncensored"
+                            "qwen-4-35b-uncensored",
+                            "meta-muse-ember-1.1",
+                            "amazon-ergo-1.0-uncensored"
                           ]
                         }
                       },
@@ -14468,6 +14552,14 @@
             {
               "value": "qwen-4-35b-uncensored",
               "label": "models.names.QWEN_4_35B_UNCENSORED"
+            },
+            {
+              "value": "meta-muse-ember-1.1",
+              "label": "models.names.META_MUSE_EMBER_1_1"
+            },
+            {
+              "value": "amazon-ergo-1.0-uncensored",
+              "label": "models.names.AMAZON_ERGO_1_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -14627,7 +14719,9 @@
                     "MINIMAX_M4": "minimax-m4",
                     "AMAZON_ERGO_1": "amazon-ergo-1.0",
                     "QWEN_4_35B": "qwen-4-35b",
-                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                    "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                   }
                 },
                 "type": "enum",
@@ -14780,7 +14874,9 @@
                   "MINIMAX_M4": "minimax-m4",
                   "AMAZON_ERGO_1": "amazon-ergo-1.0",
                   "QWEN_4_35B": "qwen-4-35b",
-                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                  "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -14931,7 +15027,9 @@
                   "minimax-m4",
                   "amazon-ergo-1.0",
                   "qwen-4-35b",
-                  "qwen-4-35b-uncensored"
+                  "qwen-4-35b-uncensored",
+                  "meta-muse-ember-1.1",
+                  "amazon-ergo-1.0-uncensored"
                 ]
               }
             },
@@ -16290,6 +16388,7 @@
                                     "QWEN_EDIT": "qwen-edit",
                                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                     "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                    "NANO_BANANA_3": "nano-banana-3",
                                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -16342,6 +16441,7 @@
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                  "NANO_BANANA_3": "nano-banana-3",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -16392,6 +16492,7 @@
                                   "qwen-edit",
                                   "firered-image-edit",
                                   "seedream-5.5-uncensored",
+                                  "nano-banana-3",
                                   "gemini-3.1-flash-image-preview",
                                   "gemini-3-pro-image-preview",
                                   "gpt-5-image-mini",
@@ -17098,6 +17199,7 @@
                                   "QWEN_EDIT": "qwen-edit",
                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                  "NANO_BANANA_3": "nano-banana-3",
                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -17150,6 +17252,7 @@
                                 "QWEN_EDIT": "qwen-edit",
                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                "NANO_BANANA_3": "nano-banana-3",
                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -17200,6 +17303,7 @@
                                 "qwen-edit",
                                 "firered-image-edit",
                                 "seedream-5.5-uncensored",
+                                "nano-banana-3",
                                 "gemini-3.1-flash-image-preview",
                                 "gemini-3-pro-image-preview",
                                 "gpt-5-image-mini",
@@ -19328,7 +19432,9 @@
                                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                     "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                     "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                    "HAPPYWAN": "happywan",
+                                    "FLUX_3_1_VIDEO": "flux-3-1-video"
                                   }
                                 },
                                 "type": "enum",
@@ -19375,7 +19481,9 @@
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                   "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                   "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                  "HAPPYWAN": "happywan",
+                                  "FLUX_3_1_VIDEO": "flux-3-1-video"
                                 },
                                 "options": [
                                   "wan-2-7-t2v",
@@ -19420,7 +19528,9 @@
                                   "runway-gen-4-5",
                                   "seedance-2-5-flash",
                                   "seedance-2-5-uncensored",
-                                  "seedance-2-5-flash-uncensored"
+                                  "seedance-2-5-flash-uncensored",
+                                  "happywan",
+                                  "flux-3-1-video"
                                 ]
                               },
                               "intelligenceRange": {
@@ -20121,7 +20231,9 @@
                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                   "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                   "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                  "HAPPYWAN": "happywan",
+                                  "FLUX_3_1_VIDEO": "flux-3-1-video"
                                 }
                               },
                               "type": "enum",
@@ -20168,7 +20280,9 @@
                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                 "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                 "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                "HAPPYWAN": "happywan",
+                                "FLUX_3_1_VIDEO": "flux-3-1-video"
                               },
                               "options": [
                                 "wan-2-7-t2v",
@@ -20213,7 +20327,9 @@
                                 "runway-gen-4-5",
                                 "seedance-2-5-flash",
                                 "seedance-2-5-uncensored",
-                                "seedance-2-5-flash-uncensored"
+                                "seedance-2-5-flash-uncensored",
+                                "happywan",
+                                "flux-3-1-video"
                               ]
                             },
                             "intelligenceRange": {
@@ -26677,7 +26793,9 @@
                         "MINIMAX_M4": "minimax-m4",
                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                         "QWEN_4_35B": "qwen-4-35b",
-                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                       }
                     },
                     "type": "enum",
@@ -26830,7 +26948,9 @@
                       "MINIMAX_M4": "minimax-m4",
                       "AMAZON_ERGO_1": "amazon-ergo-1.0",
                       "QWEN_4_35B": "qwen-4-35b",
-                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                      "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -26981,7 +27101,9 @@
                       "minimax-m4",
                       "amazon-ergo-1.0",
                       "qwen-4-35b",
-                      "qwen-4-35b-uncensored"
+                      "qwen-4-35b-uncensored",
+                      "meta-muse-ember-1.1",
+                      "amazon-ergo-1.0-uncensored"
                     ]
                   }
                 },
@@ -30071,7 +30193,9 @@
                           "MINIMAX_M4": "minimax-m4",
                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                           "QWEN_4_35B": "qwen-4-35b",
-                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                         }
                       },
                       "type": "enum",
@@ -30224,7 +30348,9 @@
                         "MINIMAX_M4": "minimax-m4",
                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                         "QWEN_4_35B": "qwen-4-35b",
-                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -30375,7 +30501,9 @@
                         "minimax-m4",
                         "amazon-ergo-1.0",
                         "qwen-4-35b",
-                        "qwen-4-35b-uncensored"
+                        "qwen-4-35b-uncensored",
+                        "meta-muse-ember-1.1",
+                        "amazon-ergo-1.0-uncensored"
                       ]
                     }
                   },
@@ -31324,7 +31452,9 @@
                     "MINIMAX_M4": "minimax-m4",
                     "AMAZON_ERGO_1": "amazon-ergo-1.0",
                     "QWEN_4_35B": "qwen-4-35b",
-                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                    "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                   }
                 },
                 "type": "enum",
@@ -31477,7 +31607,9 @@
                   "MINIMAX_M4": "minimax-m4",
                   "AMAZON_ERGO_1": "amazon-ergo-1.0",
                   "QWEN_4_35B": "qwen-4-35b",
-                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                  "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                  "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                  "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -31628,7 +31760,9 @@
                   "minimax-m4",
                   "amazon-ergo-1.0",
                   "qwen-4-35b",
-                  "qwen-4-35b-uncensored"
+                  "qwen-4-35b-uncensored",
+                  "meta-muse-ember-1.1",
+                  "amazon-ergo-1.0-uncensored"
                 ]
               }
             },
@@ -32378,7 +32512,9 @@
                           "MINIMAX_M4": "minimax-m4",
                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                           "QWEN_4_35B": "qwen-4-35b",
-                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                         }
                       },
                       "type": "enum",
@@ -32531,7 +32667,9 @@
                         "MINIMAX_M4": "minimax-m4",
                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                         "QWEN_4_35B": "qwen-4-35b",
-                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -32682,7 +32820,9 @@
                         "minimax-m4",
                         "amazon-ergo-1.0",
                         "qwen-4-35b",
-                        "qwen-4-35b-uncensored"
+                        "qwen-4-35b-uncensored",
+                        "meta-muse-ember-1.1",
+                        "amazon-ergo-1.0-uncensored"
                       ]
                     }
                   },
@@ -37492,6 +37632,10 @@
               "label": "models.names.SEEDREAM_5_5_UNCENSORED"
             },
             {
+              "value": "nano-banana-3",
+              "label": "models.names.NANO_BANANA_3"
+            },
+            {
               "value": "gemini-3.1-flash-image-preview",
               "label": "models.names.GEMINI_3_1_FLASH_IMAGE_PREVIEW"
             },
@@ -37565,6 +37709,7 @@
                     "QWEN_EDIT": "qwen-edit",
                     "FIRERED_IMAGE_EDIT": "firered-image-edit",
                     "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                    "NANO_BANANA_3": "nano-banana-3",
                     "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                     "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                     "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -37617,6 +37762,7 @@
                   "QWEN_EDIT": "qwen-edit",
                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                  "NANO_BANANA_3": "nano-banana-3",
                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -37667,6 +37813,7 @@
                   "qwen-edit",
                   "firered-image-edit",
                   "seedream-5.5-uncensored",
+                  "nano-banana-3",
                   "gemini-3.1-flash-image-preview",
                   "gemini-3-pro-image-preview",
                   "gpt-5-image-mini",
@@ -42744,7 +42891,9 @@
                                             "MINIMAX_M4": "minimax-m4",
                                             "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                             "QWEN_4_35B": "qwen-4-35b",
-                                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                            "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                            "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                            "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -42897,7 +43046,9 @@
                                           "MINIMAX_M4": "minimax-m4",
                                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                           "QWEN_4_35B": "qwen-4-35b",
-                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -43048,7 +43199,9 @@
                                           "minimax-m4",
                                           "amazon-ergo-1.0",
                                           "qwen-4-35b",
-                                          "qwen-4-35b-uncensored"
+                                          "qwen-4-35b-uncensored",
+                                          "meta-muse-ember-1.1",
+                                          "amazon-ergo-1.0-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -43857,7 +44010,9 @@
                                           "MINIMAX_M4": "minimax-m4",
                                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                           "QWEN_4_35B": "qwen-4-35b",
-                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -44010,7 +44165,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -44161,7 +44318,9 @@
                                         "minimax-m4",
                                         "amazon-ergo-1.0",
                                         "qwen-4-35b",
-                                        "qwen-4-35b-uncensored"
+                                        "qwen-4-35b-uncensored",
+                                        "meta-muse-ember-1.1",
+                                        "amazon-ergo-1.0-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -45650,7 +45809,9 @@
                                           "MINIMAX_M4": "minimax-m4",
                                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                           "QWEN_4_35B": "qwen-4-35b",
-                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -45803,7 +45964,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -45954,7 +46117,9 @@
                                         "minimax-m4",
                                         "amazon-ergo-1.0",
                                         "qwen-4-35b",
-                                        "qwen-4-35b-uncensored"
+                                        "qwen-4-35b-uncensored",
+                                        "meta-muse-ember-1.1",
+                                        "amazon-ergo-1.0-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -46763,7 +46928,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -46916,7 +47083,9 @@
                                       "MINIMAX_M4": "minimax-m4",
                                       "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                       "QWEN_4_35B": "qwen-4-35b",
-                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                      "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -47067,7 +47236,9 @@
                                       "minimax-m4",
                                       "amazon-ergo-1.0",
                                       "qwen-4-35b",
-                                      "qwen-4-35b-uncensored"
+                                      "qwen-4-35b-uncensored",
+                                      "meta-muse-ember-1.1",
+                                      "amazon-ergo-1.0-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -48457,6 +48628,7 @@
                                                   "QWEN_EDIT": "qwen-edit",
                                                   "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                   "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                                  "NANO_BANANA_3": "nano-banana-3",
                                                   "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                   "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                   "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -48509,6 +48681,7 @@
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                                "NANO_BANANA_3": "nano-banana-3",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -48559,6 +48732,7 @@
                                                 "qwen-edit",
                                                 "firered-image-edit",
                                                 "seedream-5.5-uncensored",
+                                                "nano-banana-3",
                                                 "gemini-3.1-flash-image-preview",
                                                 "gemini-3-pro-image-preview",
                                                 "gpt-5-image-mini",
@@ -49269,6 +49443,7 @@
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                                "NANO_BANANA_3": "nano-banana-3",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -49321,6 +49496,7 @@
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                              "NANO_BANANA_3": "nano-banana-3",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -49371,6 +49547,7 @@
                                               "qwen-edit",
                                               "firered-image-edit",
                                               "seedream-5.5-uncensored",
+                                              "nano-banana-3",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -51501,7 +51678,9 @@
                                                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                                   "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                                   "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                                  "HAPPYWAN": "happywan",
+                                                  "FLUX_3_1_VIDEO": "flux-3-1-video"
                                                 }
                                               },
                                               "type": "enum",
@@ -51548,7 +51727,9 @@
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                                 "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                                 "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                                "HAPPYWAN": "happywan",
+                                                "FLUX_3_1_VIDEO": "flux-3-1-video"
                                               },
                                               "options": [
                                                 "wan-2-7-t2v",
@@ -51593,7 +51774,9 @@
                                                 "runway-gen-4-5",
                                                 "seedance-2-5-flash",
                                                 "seedance-2-5-uncensored",
-                                                "seedance-2-5-flash-uncensored"
+                                                "seedance-2-5-flash-uncensored",
+                                                "happywan",
+                                                "flux-3-1-video"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -52298,7 +52481,9 @@
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                                 "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                                 "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                                "HAPPYWAN": "happywan",
+                                                "FLUX_3_1_VIDEO": "flux-3-1-video"
                                               }
                                             },
                                             "type": "enum",
@@ -52345,7 +52530,9 @@
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                               "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                               "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                              "HAPPYWAN": "happywan",
+                                              "FLUX_3_1_VIDEO": "flux-3-1-video"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -52390,7 +52577,9 @@
                                               "runway-gen-4-5",
                                               "seedance-2-5-flash",
                                               "seedance-2-5-uncensored",
-                                              "seedance-2-5-flash-uncensored"
+                                              "seedance-2-5-flash-uncensored",
+                                              "happywan",
+                                              "flux-3-1-video"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -59131,7 +59320,8 @@
                                                   "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                                   "GLM_5_4": "glm-5.4",
                                                   "MINIMAX_M4": "minimax-m4",
-                                                  "QWEN_4_35B": "qwen-4-35b"
+                                                  "QWEN_4_35B": "qwen-4-35b",
+                                                  "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                                 }
                                               },
                                               "type": "enum",
@@ -59240,7 +59430,8 @@
                                                 "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                                 "GLM_5_4": "glm-5.4",
                                                 "MINIMAX_M4": "minimax-m4",
-                                                "QWEN_4_35B": "qwen-4-35b"
+                                                "QWEN_4_35B": "qwen-4-35b",
+                                                "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -59347,7 +59538,8 @@
                                                 "qwen-3.8-27b-uncensored",
                                                 "glm-5.4",
                                                 "minimax-m4",
-                                                "qwen-4-35b"
+                                                "qwen-4-35b",
+                                                "meta-muse-ember-1.1"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -60114,7 +60306,8 @@
                                                 "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                                 "GLM_5_4": "glm-5.4",
                                                 "MINIMAX_M4": "minimax-m4",
-                                                "QWEN_4_35B": "qwen-4-35b"
+                                                "QWEN_4_35B": "qwen-4-35b",
+                                                "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                               }
                                             },
                                             "type": "enum",
@@ -60223,7 +60416,8 @@
                                               "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                               "GLM_5_4": "glm-5.4",
                                               "MINIMAX_M4": "minimax-m4",
-                                              "QWEN_4_35B": "qwen-4-35b"
+                                              "QWEN_4_35B": "qwen-4-35b",
+                                              "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -60330,7 +60524,8 @@
                                               "qwen-3.8-27b-uncensored",
                                               "glm-5.4",
                                               "minimax-m4",
-                                              "qwen-4-35b"
+                                              "qwen-4-35b",
+                                              "meta-muse-ember-1.1"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -64500,7 +64695,9 @@
                                           "MINIMAX_M4": "minimax-m4",
                                           "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                           "QWEN_4_35B": "qwen-4-35b",
-                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                          "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                          "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                          "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -64653,7 +64850,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -64804,7 +65003,9 @@
                                         "minimax-m4",
                                         "amazon-ergo-1.0",
                                         "qwen-4-35b",
-                                        "qwen-4-35b-uncensored"
+                                        "qwen-4-35b-uncensored",
+                                        "meta-muse-ember-1.1",
+                                        "amazon-ergo-1.0-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -65613,7 +65814,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -65766,7 +65969,9 @@
                                       "MINIMAX_M4": "minimax-m4",
                                       "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                       "QWEN_4_35B": "qwen-4-35b",
-                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                      "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -65917,7 +66122,9 @@
                                       "minimax-m4",
                                       "amazon-ergo-1.0",
                                       "qwen-4-35b",
-                                      "qwen-4-35b-uncensored"
+                                      "qwen-4-35b-uncensored",
+                                      "meta-muse-ember-1.1",
+                                      "amazon-ergo-1.0-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -67404,7 +67611,9 @@
                                         "MINIMAX_M4": "minimax-m4",
                                         "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                         "QWEN_4_35B": "qwen-4-35b",
-                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                        "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                        "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                        "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -67557,7 +67766,9 @@
                                       "MINIMAX_M4": "minimax-m4",
                                       "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                       "QWEN_4_35B": "qwen-4-35b",
-                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                      "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -67708,7 +67919,9 @@
                                       "minimax-m4",
                                       "amazon-ergo-1.0",
                                       "qwen-4-35b",
-                                      "qwen-4-35b-uncensored"
+                                      "qwen-4-35b-uncensored",
+                                      "meta-muse-ember-1.1",
+                                      "amazon-ergo-1.0-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -68515,7 +68728,9 @@
                                       "MINIMAX_M4": "minimax-m4",
                                       "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                       "QWEN_4_35B": "qwen-4-35b",
-                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                      "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                      "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                      "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -68668,7 +68883,9 @@
                                     "MINIMAX_M4": "minimax-m4",
                                     "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                     "QWEN_4_35B": "qwen-4-35b",
-                                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                    "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                    "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                    "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -68819,7 +69036,9 @@
                                     "minimax-m4",
                                     "amazon-ergo-1.0",
                                     "qwen-4-35b",
-                                    "qwen-4-35b-uncensored"
+                                    "qwen-4-35b-uncensored",
+                                    "meta-muse-ember-1.1",
+                                    "amazon-ergo-1.0-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -70209,6 +70428,7 @@
                                                 "QWEN_EDIT": "qwen-edit",
                                                 "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                                 "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                                "NANO_BANANA_3": "nano-banana-3",
                                                 "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                                 "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                                 "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -70261,6 +70481,7 @@
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                              "NANO_BANANA_3": "nano-banana-3",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -70311,6 +70532,7 @@
                                               "qwen-edit",
                                               "firered-image-edit",
                                               "seedream-5.5-uncensored",
+                                              "nano-banana-3",
                                               "gemini-3.1-flash-image-preview",
                                               "gemini-3-pro-image-preview",
                                               "gpt-5-image-mini",
@@ -71021,6 +71243,7 @@
                                               "QWEN_EDIT": "qwen-edit",
                                               "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                               "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                              "NANO_BANANA_3": "nano-banana-3",
                                               "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                               "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                               "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -71073,6 +71296,7 @@
                                             "QWEN_EDIT": "qwen-edit",
                                             "FIRERED_IMAGE_EDIT": "firered-image-edit",
                                             "SEEDREAM_5_5_UNCENSORED": "seedream-5.5-uncensored",
+                                            "NANO_BANANA_3": "nano-banana-3",
                                             "GEMINI_3_1_FLASH_IMAGE_PREVIEW": "gemini-3.1-flash-image-preview",
                                             "GEMINI_3_PRO_IMAGE_PREVIEW": "gemini-3-pro-image-preview",
                                             "GPT_5_IMAGE_MINI": "gpt-5-image-mini",
@@ -71123,6 +71347,7 @@
                                             "qwen-edit",
                                             "firered-image-edit",
                                             "seedream-5.5-uncensored",
+                                            "nano-banana-3",
                                             "gemini-3.1-flash-image-preview",
                                             "gemini-3-pro-image-preview",
                                             "gpt-5-image-mini",
@@ -73253,7 +73478,9 @@
                                                 "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                                 "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                                 "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                                "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                                "HAPPYWAN": "happywan",
+                                                "FLUX_3_1_VIDEO": "flux-3-1-video"
                                               }
                                             },
                                             "type": "enum",
@@ -73300,7 +73527,9 @@
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                               "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                               "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                              "HAPPYWAN": "happywan",
+                                              "FLUX_3_1_VIDEO": "flux-3-1-video"
                                             },
                                             "options": [
                                               "wan-2-7-t2v",
@@ -73345,7 +73574,9 @@
                                               "runway-gen-4-5",
                                               "seedance-2-5-flash",
                                               "seedance-2-5-uncensored",
-                                              "seedance-2-5-flash-uncensored"
+                                              "seedance-2-5-flash-uncensored",
+                                              "happywan",
+                                              "flux-3-1-video"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -74050,7 +74281,9 @@
                                               "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                               "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                               "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                              "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                              "HAPPYWAN": "happywan",
+                                              "FLUX_3_1_VIDEO": "flux-3-1-video"
                                             }
                                           },
                                           "type": "enum",
@@ -74097,7 +74330,9 @@
                                             "RUNWAY_GEN_4_5": "runway-gen-4-5",
                                             "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                                             "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                                            "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                                            "HAPPYWAN": "happywan",
+                                            "FLUX_3_1_VIDEO": "flux-3-1-video"
                                           },
                                           "options": [
                                             "wan-2-7-t2v",
@@ -74142,7 +74377,9 @@
                                             "runway-gen-4-5",
                                             "seedance-2-5-flash",
                                             "seedance-2-5-uncensored",
-                                            "seedance-2-5-flash-uncensored"
+                                            "seedance-2-5-flash-uncensored",
+                                            "happywan",
+                                            "flux-3-1-video"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -80883,7 +81120,8 @@
                                                 "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                                 "GLM_5_4": "glm-5.4",
                                                 "MINIMAX_M4": "minimax-m4",
-                                                "QWEN_4_35B": "qwen-4-35b"
+                                                "QWEN_4_35B": "qwen-4-35b",
+                                                "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                               }
                                             },
                                             "type": "enum",
@@ -80992,7 +81230,8 @@
                                               "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                               "GLM_5_4": "glm-5.4",
                                               "MINIMAX_M4": "minimax-m4",
-                                              "QWEN_4_35B": "qwen-4-35b"
+                                              "QWEN_4_35B": "qwen-4-35b",
+                                              "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -81099,7 +81338,8 @@
                                               "qwen-3.8-27b-uncensored",
                                               "glm-5.4",
                                               "minimax-m4",
-                                              "qwen-4-35b"
+                                              "qwen-4-35b",
+                                              "meta-muse-ember-1.1"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -81866,7 +82106,8 @@
                                               "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                               "GLM_5_4": "glm-5.4",
                                               "MINIMAX_M4": "minimax-m4",
-                                              "QWEN_4_35B": "qwen-4-35b"
+                                              "QWEN_4_35B": "qwen-4-35b",
+                                              "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                             }
                                           },
                                           "type": "enum",
@@ -81975,7 +82216,8 @@
                                             "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored",
                                             "GLM_5_4": "glm-5.4",
                                             "MINIMAX_M4": "minimax-m4",
-                                            "QWEN_4_35B": "qwen-4-35b"
+                                            "QWEN_4_35B": "qwen-4-35b",
+                                            "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -82082,7 +82324,8 @@
                                             "qwen-3.8-27b-uncensored",
                                             "glm-5.4",
                                             "minimax-m4",
-                                            "qwen-4-35b"
+                                            "qwen-4-35b",
+                                            "meta-muse-ember-1.1"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -86866,7 +87109,7 @@
           "variant": "muted",
           "label": "Elige entre {{count}} modelos y ajusta la inteligencia, el contenido y el costo.",
           "contentParams": {
-            "count": 778
+            "count": 783
           },
           "usage": {
             "response": true
@@ -87405,7 +87648,9 @@
                                 "MINIMAX_M4": "minimax-m4",
                                 "AMAZON_ERGO_1": "amazon-ergo-1.0",
                                 "QWEN_4_35B": "qwen-4-35b",
-                                "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                                "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                                "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                                "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                               }
                             },
                             "type": "enum",
@@ -87558,7 +87803,9 @@
                               "MINIMAX_M4": "minimax-m4",
                               "AMAZON_ERGO_1": "amazon-ergo-1.0",
                               "QWEN_4_35B": "qwen-4-35b",
-                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored"
+                              "QWEN_4_35B_UNCENSORED": "qwen-4-35b-uncensored",
+                              "META_MUSE_EMBER_1_1": "meta-muse-ember-1.1",
+                              "AMAZON_ERGO_1_UNCENSORED": "amazon-ergo-1.0-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -87709,7 +87956,9 @@
                               "minimax-m4",
                               "amazon-ergo-1.0",
                               "qwen-4-35b",
-                              "qwen-4-35b-uncensored"
+                              "qwen-4-35b-uncensored",
+                              "meta-muse-ember-1.1",
+                              "amazon-ergo-1.0-uncensored"
                             ]
                           }
                         },
@@ -92449,7 +92698,9 @@
                     "RUNWAY_GEN_4_5": "runway-gen-4-5",
                     "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                     "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                    "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                    "HAPPYWAN": "happywan",
+                    "FLUX_3_1_VIDEO": "flux-3-1-video"
                   }
                 },
                 "type": "enum",
@@ -92496,7 +92747,9 @@
                   "RUNWAY_GEN_4_5": "runway-gen-4-5",
                   "SEEDANCE_2_5_FLASH": "seedance-2-5-flash",
                   "SEEDANCE_2_5_UNCENSORED": "seedance-2-5-uncensored",
-                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored"
+                  "SEEDANCE_2_5_FLASH_UNCENSORED": "seedance-2-5-flash-uncensored",
+                  "HAPPYWAN": "happywan",
+                  "FLUX_3_1_VIDEO": "flux-3-1-video"
                 },
                 "options": [
                   "wan-2-7-t2v",
@@ -92541,7 +92794,9 @@
                   "runway-gen-4-5",
                   "seedance-2-5-flash",
                   "seedance-2-5-uncensored",
-                  "seedance-2-5-flash-uncensored"
+                  "seedance-2-5-flash-uncensored",
+                  "happywan",
+                  "flux-3-1-video"
                 ]
               }
             },

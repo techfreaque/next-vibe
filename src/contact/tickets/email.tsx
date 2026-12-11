@@ -43,14 +43,24 @@ export interface TicketMailInput {
   linkLocale: CountryLanguage;
   /** Requester's lead, for tracking the reply mail. */
   leadId: string | null;
+  /**
+   * Mails to the requester only: the ticket access token, so the link opens
+   * the ticket in any browser (src/contact/tickets/access-token.ts).
+   */
+  accessToken?: string;
 }
 
-/** Absolute ticket page URL in the given locale. */
+/**
+ * Absolute ticket page URL in the given locale; with an access token the
+ * link opens the ticket without the requester's session.
+ */
 export function ticketPageUrl(
   ticketNumber: number,
   locale: CountryLanguage,
+  accessToken?: string,
 ): string {
-  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}${ticketPagePath(ticketNumber)}`;
+  const url = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}${ticketPagePath(ticketNumber)}`;
+  return accessToken ? `${url}?token=${encodeURIComponent(accessToken)}` : url;
 }
 
 const ticketMailPropsSchema = z.object({
@@ -68,7 +78,11 @@ function toProps(input: TicketMailInput): TicketMailProps {
     ticketRef: formatTicketRef(input.ticketNumber),
     title: input.title,
     body: input.body,
-    ticketUrl: ticketPageUrl(input.ticketNumber, input.linkLocale),
+    ticketUrl: ticketPageUrl(
+      input.ticketNumber,
+      input.linkLocale,
+      input.accessToken,
+    ),
   };
 }
 

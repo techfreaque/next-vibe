@@ -9,7 +9,7 @@ import definitions from "./definition";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ urlPathParams, user, logger, t }) =>
-      SupportTicketRepository.resolveOwn(urlPathParams, user, logger, t),
+    handler: ({ data, urlPathParams, user, logger, t }) =>
+      SupportTicketRepository.resolveOwn(data, urlPathParams, user, logger, t),
   },
 });

@@ -1,6 +1,7 @@
 /**
  * Add a message to one of the user's own tickets. A resolved, closed or
  * waiting ticket opens again, and support gets the message by mail.
+ * `token` (from the ticket mail link) allows it without the owner's session.
  */
 
 import { translatedValueSchema } from "next-vibe/core/definition/common.schema";
@@ -70,6 +71,14 @@ const { POST } = createEndpoint({
         placeholder: "reply.message.placeholder",
         columns: 12,
         schema: z.string().trim().min(2).max(TICKET_MESSAGE_MAX_CHARS),
+      }),
+      token: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.accessToken.label",
+        description: "fields.accessToken.description",
+        hidden: true,
+        schema: z.string().min(1).max(128).optional(),
       }),
       success: responseField(scopedTranslation, {
         type: WidgetType.ALERT,

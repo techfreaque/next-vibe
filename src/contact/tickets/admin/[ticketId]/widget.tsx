@@ -11,7 +11,9 @@
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -62,11 +64,7 @@ import {
   TicketConversation,
   TicketStatusPill,
 } from "../../[ticketId]/widget";
-import {
-  type TicketCategory,
-  TicketCategoryDB,
-  TicketReplyKind,
-} from "../../enum";
+import { TicketCategory, TicketCategoryDB, TicketReplyKind } from "../../enum";
 import type { SupportTicketsT } from "../../i18n";
 import type definitions from "./definition";
 import replyDefinitions from "./reply/definition";
@@ -138,6 +136,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
     TicketReplyKind.REPLY,
   );
   const [pendingStatus, setPendingStatus] = useState<string | undefined>();
+  const [skipFeedbackCredits, setSkipFeedbackCredits] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
 
   if (!value) {
@@ -188,7 +187,12 @@ export function SupportTicketAdminWidget(): JSX.Element {
       replyDefinitions.POST,
       logger,
       user,
-      { body, kind: replyKind },
+      {
+        body,
+        kind: replyKind,
+        skipFeedbackCredits:
+          replyKind === TicketReplyKind.REPLY && skipFeedbackCredits,
+      },
       { ticketId: ticket.id },
       locale,
     );
@@ -307,6 +311,14 @@ export function SupportTicketAdminWidget(): JSX.Element {
     },
   ];
 
+  // A signed-in user's bug report or feature request earns feedback credits
+  // with the first reply; support can opt spam or duplicates out here.
+  const earnsFeedbackCredits =
+    replyKind === TicketReplyKind.REPLY &&
+    !requester.isGuest &&
+    (ticket.category === TicketCategory.BUG ||
+      ticket.category === TicketCategory.FEATURE_REQUEST);
+
   const composer = editable ? (
     <TicketComposer
       placeholder={t(`widget.composer.${replyKindKey(replyKind)}.placeholder`)}
@@ -334,6 +346,23 @@ export function SupportTicketAdminWidget(): JSX.Element {
               {t(kind)}
             </Button>
           ))}
+          {earnsFeedbackCredits && (
+            <Div className="ml-auto flex flex-row items-center gap-2">
+              <Checkbox
+                id={`ticket-${ticket.id}-skip-feedback-credits`}
+                checked={skipFeedbackCredits}
+                onCheckedChange={(checked) =>
+                  setSkipFeedbackCredits(checked === true)
+                }
+              />
+              <Label
+                htmlFor={`ticket-${ticket.id}-skip-feedback-credits`}
+                className="text-xs text-muted-foreground"
+              >
+                {t("admin.reply.skipFeedbackCredits.label")}
+              </Label>
+            </Div>
+          )}
         </Div>
       }
     />

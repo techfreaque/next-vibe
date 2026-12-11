@@ -18,6 +18,12 @@ export const SUPPORT_TICKETS_AUTO_RESOLVE_ALIAS =
   "support-tickets-auto-resolve" as const;
 export const SUPPORT_TICKETS_AUTO_RESOLVE_TASK_ID =
   "support-tickets-auto-resolve" as const;
+export const SUPPORT_TICKETS_MAIL_INTAKE_ALIAS =
+  "support-tickets-mail-intake" as const;
+export const SUPPORT_TICKETS_MAIL_INTAKE_TASK_ID =
+  "support-tickets-mail-intake" as const;
+/** Most mailbox answers one intake run reads. */
+export const TICKET_MAIL_INTAKE_MAX_LIMIT = 100;
 
 /** A ticket waiting for the customer this many days without an answer is resolved. */
 export const TICKET_AUTO_RESOLVE_DAYS = 7;

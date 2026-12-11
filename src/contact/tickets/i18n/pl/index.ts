@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Token dostępu",
+      description:
+        "Z linku do zgłoszenia w mailu od supportu. Otwiera tylko to zgłoszenie, bez logowania.",
+    },
     id: "ID",
     ticketId: {
       label: "Zgłoszenie",
@@ -176,6 +181,37 @@ export const translations: typeof enTranslations = {
       "Codziennie: rozwiązuje zgłoszenia, które od 7 dni czekają na klienta bez odpowiedzi.",
   },
 
+  mailIntake: {
+    title: "Dopisz odpowiedzi mailowe do zgłoszeń",
+    titleShort: "Maile do zgłoszeń",
+    description:
+      "Czyta nieprzeczytane maile w skrzynce supportu z numerem zgłoszenia, np. [#T-42]. Jeśli nadawcą jest klient ze zgłoszenia, nowy tekst trafia do zgłoszenia jako jego wiadomość, zgłoszenie znów się otwiera, a mail zostaje oznaczony jako przeczytany. Pozostałe maile zostają nieprzeczytane. Działa co 5 minut.",
+    dryRun: {
+      label: "Próba na sucho",
+      description: "Pokaż tylko, co zostałoby dopisane. Nic nie zmieniaj.",
+    },
+    limit: {
+      label: "Maile na przebieg",
+      description:
+        "Ile najnowszych nieprzeczytanych maili ze zgłoszeń czyta jeden przebieg.",
+    },
+    scanned: "Przeczytane maile",
+    filed: "Dopisane do zgłoszeń",
+    skipped: "Zostawione nieprzeczytane",
+    ticketRefs: "Zgłoszenia",
+    success: {
+      title: "Skrzynka sprawdzona",
+      description: "Odpowiedzi klientów są w ich zgłoszeniach.",
+    },
+    taskName: "Zgłoszenia: odpowiedzi z maili",
+    taskDescription:
+      "Co 5 minut: dopisuje odpowiedzi klientów ze skrzynki supportu do ich zgłoszeń.",
+    errors: {
+      notConfigured: "Ta instancja nie ma skonfigurowanej skrzynki supportu.",
+      mailbox:
+        "Nie udało się odczytać skrzynki supportu. Sprawdź dziennik błędów.",
+    },
+  },
   admin: {
     list: {
       title: "Kolejka supportu",
@@ -260,6 +296,12 @@ export const translations: typeof enTranslations = {
         description:
           "Zostaw puste: odpowiedź ustawia 'czeka na klienta', dołączony mail klienta otwiera zgłoszenie ponownie, notatka nie zmienia statusu.",
       },
+      skipFeedbackCredits: {
+        label: "Bez kredytów za feedback (spam lub duplikat)",
+        description:
+          "Zgłoszenia błędów i propozycje funkcji od zalogowanych użytkowników dostają 800 kredytów przy pierwszej odpowiedzi. Zaznacz przy spamie lub duplikacie.",
+      },
+      feedbackCredits: "Przyznane kredyty za feedback",
       response: {
         mailed: "Odpowiedź zapisana w {{ticketRef}} i wysłana klientowi.",
         noAddress:

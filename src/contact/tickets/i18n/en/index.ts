@@ -58,6 +58,11 @@ export const translations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Access token",
+      description:
+        "From the ticket link in a support mail. Opens this one ticket without signing in.",
+    },
     id: "ID",
     ticketId: {
       label: "Ticket",
@@ -172,6 +177,35 @@ export const translations = {
       "Daily: resolve tickets waiting for the customer with no answer for 7 days.",
   },
 
+  mailIntake: {
+    title: "File customer mail answers on tickets",
+    titleShort: "Ticket mail intake",
+    description:
+      "Reads unread mails in the support mailbox that carry a ticket tag like [#T-42]. When the sender is the ticket's customer, the new text goes on the ticket as their message, the ticket opens again and the mail is marked read. Other mails stay unread. Runs every 5 minutes.",
+    dryRun: {
+      label: "Dry run",
+      description: "Only report what would be filed. Change nothing.",
+    },
+    limit: {
+      label: "Mails per run",
+      description: "How many of the newest unread ticket mails one run reads.",
+    },
+    scanned: "Mails read",
+    filed: "Filed on tickets",
+    skipped: "Left unread",
+    ticketRefs: "Tickets",
+    success: {
+      title: "Mailbox checked",
+      description: "Customer answers are on their tickets.",
+    },
+    taskName: "Support tickets: file mail answers",
+    taskDescription:
+      "Every 5 minutes: file customers' mail answers from the support mailbox on their tickets.",
+    errors: {
+      notConfigured: "No support mailbox is set up on this instance.",
+      mailbox: "The support mailbox could not be read. Check the error log.",
+    },
+  },
   admin: {
     list: {
       title: "Support queue",
@@ -256,6 +290,12 @@ export const translations = {
         description:
           "Leave empty: a reply sets 'waiting for customer', a filed customer mail reopens the ticket, a note keeps the status.",
       },
+      skipFeedbackCredits: {
+        label: "No feedback credits (spam or duplicate)",
+        description:
+          "Bug reports and feature requests from signed-in users earn 800 credits with the first reply. Tick this for spam or duplicates.",
+      },
+      feedbackCredits: "Feedback credits granted",
       response: {
         mailed: "Reply saved on {{ticketRef}} and mailed to the customer.",
         noAddress:

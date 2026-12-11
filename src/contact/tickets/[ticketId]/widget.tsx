@@ -23,6 +23,7 @@ import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetEndpointMutations,
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
@@ -267,6 +268,9 @@ export function SupportTicketDetailWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const read = useWidgetEndpointMutations()?.read;
+  // Access token from the ticket mail link: lets a guest answer the ticket
+  // in a browser that has no session for it.
+  const token = useWidgetForm<typeof definitions.GET>()?.watch("token");
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
 
@@ -291,7 +295,7 @@ export function SupportTicketDetailWidget(): JSX.Element {
       replyDefinitions.POST,
       logger,
       user,
-      { message },
+      { message, token },
       { ticketId: ticket.id },
       locale,
     );
@@ -309,7 +313,7 @@ export function SupportTicketDetailWidget(): JSX.Element {
       resolveDefinitions.POST,
       logger,
       user,
-      undefined,
+      { token },
       { ticketId: ticket.id },
       locale,
     );

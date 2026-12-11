@@ -60,6 +60,11 @@ export const translations: typeof enTranslations = {
   },
 
   fields: {
+    accessToken: {
+      label: "Token akses",
+      description:
+        "Dari tautan tiket di email dukungan. Membuka tiket ini saja tanpa masuk akun.",
+    },
     id: "ID",
     ticketId: {
       label: "Tiket",
@@ -177,6 +182,37 @@ export const translations: typeof enTranslations = {
       "Setiap hari: selesaikan tiket yang sudah 7 hari menunggu pelanggan tanpa balasan.",
   },
 
+  mailIntake: {
+    title: "Masukkan balasan email pelanggan ke tiket",
+    titleShort: "Email tiket",
+    description:
+      "Membaca email belum dibaca di kotak masuk dukungan yang membawa kode tiket seperti [#T-42]. Jika pengirimnya pelanggan pemilik tiket, teks barunya masuk ke tiket sebagai pesannya, tiket dibuka lagi dan email ditandai sudah dibaca. Email lain tetap belum dibaca. Berjalan setiap 5 menit.",
+    dryRun: {
+      label: "Uji coba",
+      description:
+        "Hanya laporkan apa yang akan dimasukkan, tanpa mengubah apa pun.",
+    },
+    limit: {
+      label: "Email per putaran",
+      description:
+        "Berapa email tiket terbaru yang belum dibaca dibaca dalam satu putaran.",
+    },
+    scanned: "Email dibaca",
+    filed: "Masuk ke tiket",
+    skipped: "Dibiarkan belum dibaca",
+    ticketRefs: "Tiket",
+    success: {
+      title: "Kotak masuk diperiksa",
+      description: "Balasan pelanggan sudah ada di tiket mereka.",
+    },
+    taskName: "Tiket dukungan: masukkan balasan email",
+    taskDescription:
+      "Setiap 5 menit: memasukkan balasan pelanggan dari kotak masuk dukungan ke tiket mereka.",
+    errors: {
+      notConfigured: "Instance ini belum punya kotak masuk dukungan.",
+      mailbox: "Kotak masuk dukungan tidak bisa dibaca. Periksa log error.",
+    },
+  },
   admin: {
     list: {
       title: "Antrean dukungan",
@@ -261,6 +297,12 @@ export const translations: typeof enTranslations = {
         description:
           "Biarkan kosong: balasan mengubah status ke 'menunggu pelanggan', email pelanggan yang dicatat membuka tiket lagi, catatan tidak mengubah status.",
       },
+      skipFeedbackCredits: {
+        label: "Tanpa kredit masukan (spam atau duplikat)",
+        description:
+          "Laporan bug dan permintaan fitur dari pengguna yang masuk akun mendapat 800 kredit pada balasan pertama. Centang untuk spam atau duplikat.",
+      },
+      feedbackCredits: "Kredit masukan yang diberikan",
       response: {
         mailed:
           "Balasan tersimpan di {{ticketRef}} dan sudah dikirim ke email pelanggan.",

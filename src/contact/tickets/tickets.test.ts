@@ -25,10 +25,12 @@ import {
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
@@ -66,6 +68,7 @@ import {
   ticketPagePath,
 } from "./constants";
 import { contactTicketMessages } from "./db";
+import type { TicketAnswerCall } from "./feedback-credits";
 import { TicketAuthorType, TicketCategory, TicketReplyKind } from "./enum";
 import { scopedTranslation } from "./i18n";
 import listDefinitions from "./list/definition";
@@ -82,6 +85,16 @@ let owner: TestUser;
 let other: TestUser;
 let admin: TestUser;
 const createdContactIds: string[] = [];
+
+/** Support answering from the CLI (the actor of any feedback grant). */
+function answerCall(): TicketAnswerCall {
+  return {
+    user: admin.user,
+    platform: Platform.CLI,
+    request: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  };
+}
 
 function stubSmtp(): MockInstance<typeof SmtpSendingRepository.sendEmail> {
   return vi
@@ -280,6 +293,7 @@ describe("support tickets", () => {
     ).not.toContain(ref);
 
     const peek = await SupportTicketRepository.getOwn(
+      {},
       { ticketId: ref },
       other.user,
       logger,
@@ -310,6 +324,7 @@ describe("support tickets", () => {
       roles: [UserPermissionRole.PUBLIC],
     };
     const peek = await SupportTicketRepository.getOwn(
+      {},
       { ticketId: formatTicketRef(ticketNumber) },
       stranger,
       logger,
@@ -331,9 +346,10 @@ describe("support tickets", () => {
       {
         body: "Reproduced locally, fix queued.",
         kind: TicketReplyKind.NOTE,
+        skipFeedbackCredits: false,
       },
       { ticketId: ref },
-      admin.user,
+      answerCall(),
       logger,
       t,
     );
@@ -341,9 +357,13 @@ describe("support tickets", () => {
     expect(smtp).not.toHaveBeenCalled();
 
     const reply = await SupportTicketRepository.replyAdmin(
-      { body: "Fixed in today's release.", kind: TicketReplyKind.REPLY },
+      {
+        body: "Fixed in today's release.",
+        kind: TicketReplyKind.REPLY,
+        skipFeedbackCredits: false,
+      },
       { ticketId: id },
-      admin.user,
+      answerCall(),
       logger,
       t,
     );
@@ -358,6 +378,7 @@ describe("support tickets", () => {
     expect(params?.subject).toContain(`[#${ref}]`);
 
     const customerView = await SupportTicketRepository.getOwn(
+      {},
       { ticketId: ref },
       owner.user,
       logger,
@@ -439,6 +460,7 @@ describe("support tickets", () => {
     );
     const ref = formatTicketRef(ticketNumber);
     const foreign = await SupportTicketRepository.resolveOwn(
+      {},
       { ticketId: ref },
       other.user,
       logger,
@@ -447,6 +469,7 @@ describe("support tickets", () => {
     expect(foreign.success).toBe(false);
 
     const resolved = await SupportTicketRepository.resolveOwn(
+      {},
       { ticketId: ref },
       owner.user,
       logger,
@@ -535,6 +558,7 @@ describe("support tickets", () => {
 
     const detail = await sendTestRequest({
       endpoint: detailDefinitions.GET,
+      data: {},
       urlPathParams: { ticketId: ref },
       user: owner.user,
       toolExecutionContext: undefined,
@@ -569,6 +593,7 @@ describe("support tickets", () => {
         data: {
           body: "Customer tries to answer as support.",
           kind: TicketReplyKind.REPLY,
+          skipFeedbackCredits: false,
         },
         urlPathParams: { ticketId: ref },
         user: owner.user,
@@ -615,9 +640,13 @@ describe("support tickets", () => {
     const ref = formatTicketRef(ticketNumber);
 
     const reply = await SupportTicketRepository.replyAdmin(
-      { body: "Fixed in today's release.", kind: TicketReplyKind.REPLY },
+      {
+        body: "Fixed in today's release.",
+        kind: TicketReplyKind.REPLY,
+        skipFeedbackCredits: false,
+      },
       { ticketId: ref },
-      admin.user,
+      answerCall(),
       logger,
       t,
     );
@@ -646,7 +675,7 @@ describe("support tickets", () => {
         to: `someone-else-${stamp}@example.com`,
         body: "Not for this customer.",
       },
-      admin.user.id,
+      answerCall(),
       logger,
     );
     expect(wrongRecipient).toBeNull();
@@ -656,7 +685,7 @@ describe("support tickets", () => {
         to: `tickets-${stamp}@example.com`,
         body: "No ticket tag.",
       },
-      admin.user.id,
+      answerCall(),
       logger,
     );
     expect(untagged).toBeNull();
@@ -667,7 +696,7 @@ describe("support tickets", () => {
         to: `TICKETS-${stamp}@example.com`,
         body: "Found it, the fix ships today.",
       },
-      admin.user.id,
+      answerCall(),
       logger,
     );
     expect(filed).toBe(ref);
@@ -687,6 +716,7 @@ describe("support tickets", () => {
     expect(summary?.status).toBe(ContactStatus.WAITING_FOR_USER);
 
     const detail = await SupportTicketRepository.getOwn(
+      {},
       { ticketId: ref },
       owner.user,
       logger,
@@ -711,13 +741,14 @@ describe("support tickets", () => {
         body: "Here is the answer.",
         tagLinks: false,
       },
-      admin.user.id,
+      answerCall(),
       logger,
       mailboxScopedTranslation.scopedT(defaultLocale).t,
     );
     expect(mailbox).toHaveBeenCalledTimes(1);
     expect(sent.success && sent.data.ticketRef).toBe(ref);
     const detail = await SupportTicketRepository.getOwn(
+      {},
       { ticketId: ref },
       owner.user,
       logger,
