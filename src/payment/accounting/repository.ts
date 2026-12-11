@@ -49,9 +49,15 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
-import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import {
+  InvoiceNumberRange,
+  type InvoiceNumberRangeValue,
+  nextCompanyInvoiceSequence,
+  nextLateInvoiceNumber,
+} from "@/finance/document-number";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import { catalogProducts } from "@/products/db";
+import { evaluateInvoiceIssue } from "@/tax/compliance/invoice-issue";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
@@ -67,6 +73,7 @@ import {
   PaymentStatus,
 } from "../enum";
 import { paymentEnv } from "../env";
+import { findCheckoutDraftForUpdate } from "../invoice/checkout-drafts";
 import { minorToDecimal } from "../money";
 import { germanSmallBusinessRevenueCode } from "./constants";
 import {
@@ -147,6 +154,8 @@ const prepaidOffer = z.object({
   type: z.enum(["credit_pack", "subscription"]),
 });
 const purchasedPack = z.object({ type: z.literal("credit_pack") });
+/** What a promoted checkout draft keeps (callback type, checkout ids) */
+const checkoutDraftMetadata = z.record(z.string(), z.json());
 const maximumInvoiceMinor = 9_999_999_999;
 
 /** Translate each side cumulatively so a split never changes the translated total. */
@@ -625,11 +634,17 @@ export class SalesAccountingRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     verify?: (tx: LedgerTransaction) => Promise<boolean>,
+    /**
+     * Number range of a sales invoice this posting issues: `late` for
+     * payments invoiced after the fact (historical recovery), see
+     * finance/document-number.ts
+     */
+    invoiceRange: InvoiceNumberRangeValue = InvoiceNumberRange.REGULAR,
   ): Promise<SalesAccountingResult> {
     return this.reconcileSource(
       userId,
       companyId,
-      { evidenceId, dryRun, verify },
+      { evidenceId, dryRun, verify, invoiceRange },
       logger,
       locale,
     );
@@ -719,6 +734,7 @@ export class SalesAccountingRepository {
           evidenceId: string;
           dryRun: boolean;
           verify?: (tx: LedgerTransaction) => Promise<boolean>;
+          invoiceRange?: InvoiceNumberRangeValue;
         }
       | {
           evidence: AccountingEvidence;
@@ -1524,44 +1540,100 @@ export class SalesAccountingRepository {
             );
           const customerName =
             customer?.privateName?.trim() || customer?.publicName?.trim();
-          const sequence = await nextCompanyInvoiceSequence(tx, companyId);
-          const [invoice] = await tx
-            .insert(paymentInvoices)
-            .values({
-              companyId,
-              userId,
-              providerInvoiceId: `accounting:${evidence.id}`,
-              invoiceNumber: `${evidence.sourceKind === "refund" ? "CN" : "INV"}-${sequence}`,
-              invoiceSequenceNumber: sequence,
-              currency: transaction.currency,
-              amount: minorToDecimal(
-                evidence.sourceKind === "refund" ? -gross : gross,
-              ),
-              status:
-                evidence.sourceKind === "refund"
-                  ? InvoiceStatus.OPEN
-                  : InvoiceStatus.PAID,
-              ...(evidence.sourceKind === "sale"
-                ? { paidAt: evidence.sourceDate }
-                : {}),
-              metadata: {
-                customerId: transaction.userId,
-                customerName,
-                accountingEvidenceId: evidence.id,
-                sourceDate: evidence.sourceDate.toISOString(),
-                ...(evidence.sourceKind === "sale" &&
-                regime.exempt &&
-                regime.notice
-                  ? {
-                      taxExemptionNotice: regime.notice,
-                    }
-                  : {}),
-                ...(evidence.sourceKind === "refund"
-                  ? { originalInvoiceId: original?.invoiceId }
-                  : {}),
-              },
-            })
-            .returning({ id: paymentInvoices.id });
+          const sale = evidence.sourceKind === "sale";
+          const issuedAt = new Date();
+          const late =
+            sale &&
+            "invoiceRange" in source &&
+            source.invoiceRange === InvoiceNumberRange.LATE;
+          const sequence = late
+            ? null
+            : await nextCompanyInvoiceSequence(tx, companyId);
+          const invoiceNumber =
+            sequence === null
+              ? await nextLateInvoiceNumber(tx, companyId, issuedAt)
+              : `${sale ? "INV" : "CN"}-${sequence}`;
+          // The payment day is the supply date; the issue date is today,
+          // never backdated (country profile decides notes and checks).
+          const legal = sale
+            ? await evaluateInvoiceIssue(tx, {
+                companyId,
+                regime: regime.code,
+                metadata: {
+                  customerId: transaction.userId ?? undefined,
+                  supplyDate: evidence.sourceDate.toISOString().slice(0, 10),
+                },
+                issueDate: issuedAt,
+                lineRates: [net > 0 ? tax / net : 0],
+                locale,
+              })
+            : null;
+          const accountingMetadata = {
+            customerId: transaction.userId,
+            customerName,
+            accountingEvidenceId: evidence.id,
+            sourceDate: evidence.sourceDate.toISOString(),
+            ...(late ? { numberRange: InvoiceNumberRange.LATE } : {}),
+            ...(legal?.snapshot ? { legal: legal.snapshot } : {}),
+            ...(sale && regime.exempt && regime.notice
+              ? {
+                  taxExemptionNotice: regime.notice,
+                }
+              : {}),
+            ...(evidence.sourceKind === "refund"
+              ? { originalInvoiceId: original?.invoiceId }
+              : {}),
+          };
+          const document = {
+            companyId,
+            invoiceNumber,
+            invoiceSequenceNumber: sequence,
+            currency: transaction.currency,
+            amount: minorToDecimal(sale ? gross : -gross),
+            status: sale ? InvoiceStatus.PAID : InvoiceStatus.OPEN,
+            ...(sale ? { paidAt: evidence.sourceDate } : {}),
+          };
+          // A one-time checkout left an unnumbered draft for this payment:
+          // promote it instead of issuing a second document.
+          const draft =
+            sale && transaction.providerSessionId
+              ? await findCheckoutDraftForUpdate(
+                  tx,
+                  transaction.providerSessionId,
+                  transaction.userId,
+                )
+              : undefined;
+          const draftMetadata = draft
+            ? checkoutDraftMetadata.safeParse(draft.metadata)
+            : undefined;
+          const [invoice] = draft
+            ? await tx
+                .update(paymentInvoices)
+                .set({
+                  ...document,
+                  invoiceUrl: null,
+                  metadata: {
+                    ...(draftMetadata?.success ? draftMetadata.data : {}),
+                    ...accountingMetadata,
+                    promotedFromCheckoutDraft: true,
+                    checkoutCreatedAt: draft.createdAt.toISOString(),
+                  },
+                  createdAt: issuedAt,
+                  updatedAt: issuedAt,
+                })
+                .where(eq(paymentInvoices.id, draft.id))
+                .returning({ id: paymentInvoices.id })
+            : await tx
+                .insert(paymentInvoices)
+                .values({
+                  ...document,
+                  userId,
+                  providerInvoiceId: `accounting:${evidence.id}`,
+                  metadata: accountingMetadata,
+                  createdAt: issuedAt,
+                  updatedAt: issuedAt,
+                })
+                .returning({ id: paymentInvoices.id });
           if (!invoice) {
             return tx.rollback();
           }

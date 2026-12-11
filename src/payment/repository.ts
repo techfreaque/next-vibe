@@ -1275,9 +1275,15 @@ export class PaymentRepository {
           ),
         );
 
+      // A closed checkout can no longer be paid: its draft never becomes an invoice
+      const { voidAbandonedCheckoutDrafts } =
+        await import("./invoice/checkout-drafts");
+      const voided = await voidAbandonedCheckoutDrafts(db, [sessionId]);
+
       logger.info("Checkout session closed without payment", {
         sessionId,
         status,
+        voidedDrafts: voided.length,
       });
     } catch (error) {
       logger.error("Failed to process expired checkout session", {

@@ -18,6 +18,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentTransactions } from "../db";
 import { PaymentStatus } from "../enum";
+import { voidAbandonedCheckoutDrafts } from "../invoice/checkout-drafts";
 import type {
   PaymentExpirePendingRequestOutput,
   PaymentExpirePendingResponseOutput,
@@ -50,18 +51,34 @@ export class PaymentExpirePendingRepository {
           dryRunApplied: true,
         });
       }
-      const expired = await db
-        .update(paymentTransactions)
-        .set({ status: PaymentStatus.EXPIRED, updatedAt: now })
-        .where(stale)
-        .returning({ id: paymentTransactions.id });
-      if (expired.length > 0) {
+      const expired = await db.transaction(async (tx) => {
+        const rows = await tx
+          .update(paymentTransactions)
+          .set({ status: PaymentStatus.EXPIRED, updatedAt: now })
+          .where(stale)
+          .returning({
+            id: paymentTransactions.id,
+            checkoutId: paymentTransactions.providerSessionId,
+          });
+        // Their checkout drafts never become invoices
+        const voided = await voidAbandonedCheckoutDrafts(
+          tx,
+          rows.flatMap((row) => (row.checkoutId ? [row.checkoutId] : [])),
+          now,
+        );
+        return { rows, voided };
+      });
+      if (expired.rows.length > 0) {
         logger.info("Expired stale pending payments", {
-          count: expired.length,
+          count: expired.rows.length,
+          voidedDrafts: expired.voided.length,
           olderThanHours: data.olderThanHours,
         });
       }
-      return success({ expiredCount: expired.length, dryRunApplied: false });
+      return success({
+        expiredCount: expired.rows.length,
+        dryRunApplied: false,
+      });
     } catch (error) {
       logger.error("Failed to expire pending payments", parseError(error));
       return fail({
