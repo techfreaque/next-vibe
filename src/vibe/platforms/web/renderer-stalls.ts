@@ -103,8 +103,12 @@ export function startRendererStallMonitor(
       onStall(stall);
     }
   }, TICK_MS);
-  if (typeof current.timer === "object" && "unref" in current.timer) {
-    current.timer.unref();
+  allowProcessExit(current.timer);
+}
+
+function allowProcessExit(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
   }
 }
 
