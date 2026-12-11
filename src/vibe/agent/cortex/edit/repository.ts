@@ -28,6 +28,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
@@ -51,7 +52,12 @@ import {
   parentPath,
   parseFrontmatter,
 } from "../repository";
-import { buildCortexDiff, recordCortexRevision } from "../revert/revisions";
+import {
+  buildCortexDiff,
+  cortexRevisionSource,
+  recordCortexRevision,
+} from "../revert/revisions";
+import { CortexRevisionOperation } from "../revisions/enum";
 import editDefinitions from "./definition";
 import { resolveEditReplacement } from "./edit-params";
 import { type CortexEditT, scopedTranslation } from "./i18n";
@@ -117,6 +123,7 @@ export class CortexEditRepository {
     t,
     relayed = false,
     toolExecutionContext,
+    platform,
     resolveByName = !relayed,
   }: {
     userId: string;
@@ -138,6 +145,8 @@ export class CortexEditRepository {
     relayed?: boolean;
     /** Fixture chain of the calling execution — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
+    /** Where the call came from: decides the revision's source (AI or user). */
+    platform?: Platform;
     /** Look a missing path up by its filename (off for the resolved retry and relays). */
     resolveByName?: boolean;
   }): Promise<ResponseType<CortexEditResult>> {
@@ -167,6 +176,7 @@ export class CortexEditRepository {
             t,
             relayed,
             toolExecutionContext,
+            platform,
             resolveByName: false,
           }),
       });
@@ -203,6 +213,7 @@ export class CortexEditRepository {
         logger,
         t,
         toolExecutionContext,
+        platform,
       });
     }
 
@@ -358,6 +369,8 @@ export class CortexEditRepository {
           path,
           before,
           after: content,
+          source: cortexRevisionSource({ toolExecutionContext, platform }),
+          operation: CortexRevisionOperation.EDIT,
           logger,
         });
 
@@ -458,10 +471,12 @@ export class CortexEditRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
+    platform: Platform | undefined;
     path: string;
     find?: string;
     replace?: string;
@@ -574,6 +589,8 @@ export class CortexEditRepository {
       path,
       before: current.content,
       after: content,
+      source: cortexRevisionSource({ toolExecutionContext, platform }),
+      operation: CortexRevisionOperation.EDIT,
       logger,
     });
 

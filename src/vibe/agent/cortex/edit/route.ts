@@ -8,9 +8,18 @@ export const { PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.PATCH]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexEditRepository.editFile({
         toolExecutionContext: toolExecutionContext,
+        platform,
         userId: user.id,
         user,
         locale,

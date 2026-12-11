@@ -24,6 +24,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
@@ -42,7 +43,15 @@ import {
   normalizeToCanonicalPath,
   parseFrontmatter,
 } from "../repository";
-import { buildCortexDiff, recordCortexRevision } from "../revert/revisions";
+import {
+  buildCortexDiff,
+  cortexRevisionSource,
+  recordCortexRevision,
+} from "../revert/revisions";
+import {
+  CortexRevisionOperation,
+  type CortexRevisionOperationValue,
+} from "../revisions/enum";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
 
@@ -58,6 +67,8 @@ export class CortexWriteRepository {
     t,
     relayed = false,
     toolExecutionContext,
+    platform,
+    revisionOperation = CortexRevisionOperation.WRITE,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -65,6 +76,10 @@ export class CortexWriteRepository {
     path: string;
     content: string;
     createParents?: boolean;
+    /** Where the call came from: decides the revision's source (AI or user). */
+    platform?: Platform;
+    /** Tool recorded on the revision: cortex-revert / cortex-restore pass theirs. */
+    revisionOperation?: CortexRevisionOperationValue;
     logger: EndpointLogger;
     t: CortexWriteT;
     /** Fixture chain of the calling execution — the embedding call binds it. */
@@ -175,6 +190,8 @@ export class CortexWriteRepository {
               path: result.path,
               before: previous.content,
               after: content,
+              source: cortexRevisionSource({ toolExecutionContext, platform }),
+              operation: revisionOperation,
               logger,
             })
           : null;
@@ -313,6 +330,8 @@ export class CortexWriteRepository {
               path,
               before,
               after: content,
+              source: cortexRevisionSource({ toolExecutionContext, platform }),
+              operation: revisionOperation,
               logger,
             });
 

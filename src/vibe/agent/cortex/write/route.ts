@@ -8,7 +8,15 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexWriteRepository.writeFile({
         userId: user.id,
         user,
@@ -19,6 +27,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         toolExecutionContext: toolExecutionContext,
+        platform,
       }),
     onRemoteEvent: {
       "node-written": (props) => CortexWriteRepository.applyRemoteWrite(props),

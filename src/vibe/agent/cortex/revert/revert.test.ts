@@ -31,6 +31,10 @@ import deleteEndpoint from "../delete/definition";
 import editEndpoint from "../edit/definition";
 import readEndpoint from "../read/definition";
 import writeEndpoint from "../write/definition";
+import {
+  CortexRevisionOperation,
+  CortexRevisionSource,
+} from "../revisions/enum";
 import revertEndpoint from "./definition";
 import {
   buildCortexDiff,
@@ -338,6 +342,8 @@ describe("Cortex revert E2E", () => {
           path,
           before: `v${i}`,
           after: `v${i + 1}`,
+          source: CortexRevisionSource.USER,
+          operation: CortexRevisionOperation.WRITE,
           logger,
         }),
       );
@@ -365,6 +371,8 @@ describe("Cortex revert E2E", () => {
       path: `${TEST_PREFIX}/huge.md`,
       before: big,
       after: `${big}y`,
+      source: CortexRevisionSource.USER,
+      operation: CortexRevisionOperation.WRITE,
       logger,
     });
     expect(id).toBeNull();

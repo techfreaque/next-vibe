@@ -20,17 +20,20 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import type { CortexDiff } from "../_shared/content-diff";
-import { CortexNodeType } from "../enum";
-import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
+import { CortexRevisionOperation } from "../revisions/enum";
 import { scopedTranslation as writeScopedTranslation } from "../write/i18n";
 import { CortexWriteRepository } from "../write/repository";
 import type { CortexRevertT } from "./i18n";
-import { CORTEX_REVISION_LIMITS, getCortexRevision } from "./revisions";
+import {
+  CORTEX_REVISION_LIMITS,
+  getCortexRevision,
+  readCortexFileContent,
+} from "./revisions";
 
 interface CortexRevertResult {
   responsePath: string;
@@ -43,36 +46,6 @@ interface CortexRevertResult {
 }
 
 export class CortexRevertRepository {
-  /**
-   * Current content of a cortex file, or null when it no longer exists
-   * (deleted, moved, or turned into a directory).
-   */
-  private static async readCurrent(
-    user: JwtPrivatePayloadType,
-    path: string,
-    locale: CountryLanguage,
-  ): Promise<string | null> {
-    if (isVirtualWritable(path)) {
-      const mountPrefix = getMountPrefix(path, locale);
-      if (!mountPrefix) {
-        return null;
-      }
-      const { resolveVirtualRead } = await import("../mounts/resolver");
-      const current = await resolveVirtualRead(
-        user.id,
-        path,
-        mountPrefix,
-        !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
-        locale,
-      );
-      return current && current.nodeType === "file" ? current.content : null;
-    }
-    const node = await getNode(user.id, path);
-    return node && node.nodeType === CortexNodeType.FILE
-      ? (node.content ?? "")
-      : null;
-  }
-
   static async revert({
     user,
     locale,
@@ -81,6 +54,7 @@ export class CortexRevertRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
   }: {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
@@ -89,6 +63,7 @@ export class CortexRevertRepository {
     logger: EndpointLogger;
     t: CortexRevertT;
     toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
   }): Promise<ResponseType<CortexRevertResult>> {
     const revision = await getCortexRevision(user.id, revisionId);
     if (!revision) {
@@ -106,11 +81,7 @@ export class CortexRevertRepository {
     }
 
     const path = revision.path;
-    const current = await CortexRevertRepository.readCurrent(
-      user,
-      path,
-      locale,
-    );
+    const current = await readCortexFileContent(user, path, locale);
 
     // Already back at the pre-edit version: nothing to write.
     if (current === revision.beforeContent) {
@@ -154,6 +125,8 @@ export class CortexRevertRepository {
       logger,
       t: writeT,
       toolExecutionContext,
+      platform,
+      revisionOperation: CortexRevisionOperation.REVERT,
     });
     if (!written.success) {
       return written;

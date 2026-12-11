@@ -22,6 +22,10 @@ import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { CortexNodeTypeDB, CortexSyncPolicyDB, CortexViewTypeDB } from "./enum";
+import {
+  CortexRevisionOperationDB,
+  CortexRevisionSourceDB,
+} from "./revisions/enum";
 
 /**
  * Custom pgvector type for embedding storage.
@@ -123,8 +127,9 @@ export const cortexNodes = pgTable(
 
 /**
  * Cortex Node Revisions
- * Before/after snapshot of every cortex-edit / cortex-write that changed an
- * existing file. Powers the diff in the tool-call widget and cortex-revert.
+ * Before/after snapshot of every cortex-edit / cortex-write / cortex-revert /
+ * cortex-restore that changed an existing file. Powers the diff in the
+ * tool-call widget, cortex-revert and the file history (./revisions/).
  * Local only (never synced): a peer records its own when it applies an edit.
  * Bounded: see CORTEX_REVISION_LIMITS in ./revert/revisions.ts (per file,
  * per user, max stored size). Rows cascade with the user.
@@ -140,6 +145,10 @@ export const cortexNodeRevisions = pgTable(
     path: text("path").notNull(),
     beforeContent: text("before_content").notNull(),
     afterContent: text("after_content").notNull(),
+    // Who made the change (AI or user). Null on rows stored before 2026-12-11.
+    source: text("source", { enum: CortexRevisionSourceDB }),
+    // Which tool made it (edit/write/revert/restore). Null on older rows.
+    operation: text("operation", { enum: CortexRevisionOperationDB }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => ({

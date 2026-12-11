@@ -8,7 +8,15 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      platform,
+    }) =>
       CortexRevertRepository.revert({
         user,
         locale,
@@ -17,6 +25,7 @@ export const { POST, tools } = endpointsHandler({
         logger,
         t,
         toolExecutionContext,
+        platform,
       }),
   },
 });
