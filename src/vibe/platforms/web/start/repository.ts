@@ -130,6 +130,7 @@ import { warmMailParser } from "./mail-parser-warmup";
 import { nextRendererArgs, resolveNextBin } from "./next-renderer-command";
 import { NextRendererWatchdog } from "./next-renderer-watchdog";
 import { findPortHolders } from "./port-holders";
+import { warmRenderer } from "./renderer-warmup";
 import { patchRuntimeEnvPlaceholders } from "./runtime-env-patch";
 import { warmS3Sdk } from "./s3-sdk-warmup";
 import {
@@ -2465,6 +2466,35 @@ export class ServerStartRepository {
             await trackStartupPhase("email-renderer-warmup", () =>
               ServerStartRepository.warmEmailRendererOnce(logger),
             );
+          }
+          if (!disableProxy) {
+            // The proxy (and /_ha/ready, edge admission, DNS) opens only
+            // after the renderer ran the requests whose first call does
+            // one-time work (prod 12-11: first chat froze it 7.7-14 s).
+            const steps = await trackStartupPhase("renderer-warmup", () =>
+              warmRenderer({ baseUrl: `http://127.0.0.1:${nextPort}` }),
+            );
+            const failed = steps.filter(
+              (step) => step.status === null || step.status >= 500,
+            );
+            const summary = steps
+              .map(
+                (step) =>
+                  `${step.path}=${String(step.status)}/${String(step.ms)}ms`,
+              )
+              .join(" ");
+            if (failed.length > 0) {
+              logger.warn("Renderer warmup failed for some routes", {
+                steps: summary,
+                failedErrors: failed
+                  .map((step) => step.error ?? String(step.status))
+                  .join(", "),
+              });
+            } else {
+              logger.info("Renderer warmed before the proxy opened", {
+                steps: summary,
+              });
+            }
           }
           if (ServerStartRepository.nextServerShuttingDown) {
             return;
