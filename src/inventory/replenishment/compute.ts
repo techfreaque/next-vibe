@@ -15,6 +15,8 @@ import "server-only";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
+import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
+import { companies } from "@/companies/db";
 import { catalogProducts } from "@/products/db";
 import { purchaseOrderLines, purchaseOrders } from "@/purchasing/db";
 import { PURCHASE_ORDER_OPEN_STATUSES } from "@/purchasing/enum";
@@ -151,6 +153,41 @@ export async function replenishmentRows(
   const candidates = await loadPriceCandidates(client, companyId, [
     ...new Set(levels.map((level) => level.productId)),
   ]);
+  // Vendor prices in other currencies are compared in the company currency.
+  const [company] = await client
+    .select({ currency: companies.currency })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  const companyCurrency = (company?.currency ?? "EUR").toUpperCase();
+  const rates = new Map<string, number | null>();
+  for (const currency of new Set(
+    candidates.map((c) => c.currency.toUpperCase()),
+  )) {
+    rates.set(
+      currency,
+      currency === companyCurrency
+        ? 1
+        : ((
+            await lookupExchangeRate(
+              client,
+              currency,
+              companyCurrency,
+              today,
+              companyId,
+            )
+          )?.rate ?? null),
+    );
+  }
+  const inCompanyCurrency = (candidate: {
+    price: number;
+    currency: string;
+  }): number | null => {
+    const rate = rates.get(candidate.currency.toUpperCase()) ?? null;
+    return rate === null || !Number.isFinite(rate) || rate <= 0
+      ? null
+      : candidate.price * rate;
+  };
   const term = filters.search?.trim().toLowerCase();
   const rows: ReplenishmentRow[] = [];
   for (const level of levels) {
@@ -169,6 +206,7 @@ export async function replenishmentRows(
       candidates.filter((c) => c.productId === level.productId),
       need,
       today,
+      inCompanyCurrency,
     );
     const row: ReplenishmentRow = {
       id: level.id,

@@ -99,12 +99,16 @@ export interface ChosenVendorPrice<T extends VendorPriceCandidate> {
 /**
  * The vendor to reorder a product from: the preferred vendor when it has a
  * usable price, else the cheapest usable price (ties: shorter lead time).
+ * Prices in different currencies are compared through `comparable` (the
+ * price in one currency, null without a rate); a vendor whose price cannot
+ * be converted only wins when no vendor's price can be compared.
  * Null when no vendor has a usable price.
  */
 export function chooseReplenishmentPrice<T extends VendorPriceCandidate>(
   candidates: readonly T[],
   quantity: number,
   day: string,
+  comparable: (candidate: T) => number | null = (candidate) => candidate.price,
 ): ChosenVendorPrice<T> | null {
   const usable = candidates.filter((c) => isPriceUsableOn(c, day));
   const preferredVendor = usable.find((c) => c.isPreferred)?.vendorId;
@@ -119,19 +123,26 @@ export function chooseReplenishmentPrice<T extends VendorPriceCandidate>(
     }
   }
   let best: T | undefined;
+  let bestValue: number | null = null;
   for (const vendorId of new Set(usable.map((c) => c.vendorId))) {
     const tier = orderTier(
       usable.filter((c) => c.vendorId === vendorId),
       quantity,
       day,
     );
-    if (
-      tier &&
-      (!best ||
-        tier.price < best.price ||
-        (tier.price === best.price && tier.leadTimeDays < best.leadTimeDays))
-    ) {
+    if (!tier) {
+      continue;
+    }
+    const value = comparable(tier);
+    const better =
+      !best ||
+      (value !== null &&
+        (bestValue === null ||
+          value < bestValue ||
+          (value === bestValue && tier.leadTimeDays < best.leadTimeDays)));
+    if (better) {
       best = tier;
+      bestValue = value;
     }
   }
   return best
