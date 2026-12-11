@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Kontakte" },
+    customFilters: { label: "Filter für eigene Felder" },
     companyId: {
       label: "Unternehmen",
       description:
@@ -250,6 +252,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Eigene Felder",
+    customFields: "Definitionen eigener Felder",
+    results: "Ergebnis je Kontakt",
+    updated: "Geändert",
+    failed: "Nicht geändert",
     subscription: "Abo",
     source: "Datensatz",
     partnerId: "Kontaktdatensatz",
@@ -274,6 +281,9 @@ export const translations: typeof enTranslations = {
     roleCounts: "Kontakte je Rolle",
   },
   errors: {
+    bulkNotContact:
+      "Plattformkonto ohne Kontaktdatensatz: bitte unter Benutzer ändern.",
+    bulkNoChange: "Wählen Sie ein Feld, das geändert werden soll.",
     validation: {
       title: "Bitte Kontaktdaten prüfen",
       description: "Einige Felder fehlen oder haben ein falsches Format.",
@@ -367,6 +377,17 @@ export const translations: typeof enTranslations = {
       title: "Kontakt aktualisiert",
       description:
         "Neue Belege verwenden die neuen Daten. Bereits ausgestellte bleiben unverändert.",
+    },
+  },
+  bulkUpdate: {
+    title: "Ausgewählte Kontakte bearbeiten",
+    titleShort: "Kontakte bearbeiten",
+    description:
+      "Ein Feld für viele Kontakte auf einmal setzen: Kunde oder Lieferant, Währung, Zahlungsziel, Preisliste, Land oder Sprache.",
+    success: {
+      title: "Kontakte aktualisiert",
+      description:
+        "Zu jedem ausgewählten Kontakt sehen Sie, ob er geändert wurde.",
     },
   },
   archive: {

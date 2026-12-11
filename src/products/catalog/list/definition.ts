@@ -5,13 +5,21 @@
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
+  customColumnFilterSchema,
+  customColumnSchema,
+  customColumnValuesSchema,
+} from "next-vibe/core/definition/custom-columns";
+import {
   EndpointErrorTypes,
   FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  resourceBulkEdit,
+  resourceViewRef,
+} from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -29,6 +37,9 @@ import { productsAllowedRoles } from "@/products/allowed-roles";
 import { ProductType, ProductTypeOptions } from "../../enum";
 import productDeactivate from "../[productId]/deactivate/definition";
 import productGet from "../[productId]/get/definition";
+import productBulkUpdate, {
+  PRODUCT_BULK_FIELDS,
+} from "../bulk-update/definition";
 import { PRODUCTS_CATALOG_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -92,6 +103,13 @@ const fields = customWidgetObject({
           description: "get.isActive.description",
           schema: z.boolean().optional(),
         }),
+        customFilters: requestField(scopedTranslation, {
+          type: WidgetType.FORM_FIELD,
+          fieldType: FieldDataType.TEXT_ARRAY,
+          label: "get.customFilters",
+          hidden: true,
+          schema: customColumnFilterSchema.optional(),
+        }),
       },
     }),
     page: requestField(scopedTranslation, {
@@ -126,6 +144,12 @@ const fields = customWidgetObject({
       label: "get.companyId.label",
       hidden: true,
       schema: z.string().optional(),
+    }),
+    customFields: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.customFields",
+      hidden: true,
+      schema: z.array(customColumnSchema).optional(),
     }),
     products: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -200,6 +224,12 @@ const fields = customWidgetObject({
             label: "get.response.createdAt",
             fieldType: FieldDataType.DATETIME,
             schema: z.coerce.date(),
+          }),
+          custom: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "get.response.custom",
+            hidden: true,
+            schema: customColumnValuesSchema,
           }),
         },
       }),
@@ -279,6 +309,16 @@ const { GET } = createEndpoint({
           { when: { field: "isActive", in: [true] } },
         ),
       ],
+      bulkEdit: resourceBulkEdit(productBulkUpdate.PATCH, {
+        ids: "ids",
+        fields: PRODUCT_BULK_FIELDS,
+        results: "results",
+      }),
+      custom: {
+        fields: "customFields",
+        values: "custom",
+        filter: "filters.customFilters",
+      },
     },
   },
 
@@ -357,6 +397,7 @@ const { GET } = createEndpoint({
             billingInterval: null,
             categoryId: null,
             createdAt: new Date("2024-01-01T00:00:00.000Z"),
+            custom: {},
           },
         ],
       },

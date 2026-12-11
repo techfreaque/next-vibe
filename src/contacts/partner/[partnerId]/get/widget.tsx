@@ -35,6 +35,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useMemo } from "react";
 import { z } from "zod";
 
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
@@ -528,6 +530,13 @@ export function PartnerGetWidget({
             </SectionGroup>
           )}
         </Div>
+      ) : null}
+      {interactive && result ? (
+        <RecordCustomFieldsPanel
+          companyId={result.companyId}
+          entity={CustomFieldEntity.CONTACT_PARTNER}
+          recordId={result.id}
+        />
       ) : null}
       {interactive && result ? (
         <RecordAttachmentsPanel

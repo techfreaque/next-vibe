@@ -356,6 +356,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    customFilters: "Filter kolom khusus",
+    custom: "Kolom khusus",
+    customFields: "Definisi kolom khusus",
     id: "ID",
     total: "Total",
     currentPage: "Halaman",

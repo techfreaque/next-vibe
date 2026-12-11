@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Kontakty" },
+    customFilters: { label: "Filtry własnych pól" },
     companyId: {
       label: "Firma",
       description: "Firma, w której bazie kontrahentów jest ten wpis.",
@@ -244,6 +246,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Własne pola",
+    customFields: "Definicje własnych pól",
+    results: "Wynik dla każdego kontaktu",
+    updated: "Zmienione",
+    failed: "Bez zmian",
     subscription: "Subskrypcja",
     source: "Rekord",
     partnerId: "Rekord kontaktu",
@@ -268,6 +275,9 @@ export const translations: typeof enTranslations = {
     roleCounts: "Kontakty według roli",
   },
   errors: {
+    bulkNotContact:
+      "Konto na platformie bez karty kontaktu: zmień je w Użytkownikach.",
+    bulkNoChange: "Wybierz jedno pole do zmiany.",
     validation: {
       title: "Sprawdź dane kontrahenta",
       description: "Brakuje niektórych pól albo mają zły format.",
@@ -355,6 +365,16 @@ export const translations: typeof enTranslations = {
       title: "Kontrahent zaktualizowany",
       description:
         "Nowe dokumenty dostaną nowe dane. Wystawione zostają bez zmian.",
+    },
+  },
+  bulkUpdate: {
+    title: "Edytuj zaznaczone kontakty",
+    titleShort: "Edytuj kontakty",
+    description:
+      "Ustaw jedno pole w wielu kontaktach naraz: klient lub dostawca, waluta, termin płatności, cennik, kraj lub język.",
+    success: {
+      title: "Kontakty zaktualizowane",
+      description: "Przy każdym zaznaczonym kontakcie widać, czy się zmienił.",
     },
   },
   archive: {

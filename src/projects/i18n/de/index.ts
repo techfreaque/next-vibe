@@ -358,6 +358,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    customFilters: "Filter für eigene Felder",
+    custom: "Eigene Felder",
+    customFields: "Definitionen eigener Felder",
     id: "ID",
     total: "Gesamt",
     currentPage: "Seite",

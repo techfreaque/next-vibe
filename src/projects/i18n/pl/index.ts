@@ -355,6 +355,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    customFilters: "Filtry własnych pól",
+    custom: "Własne pola",
+    customFields: "Definicje własnych pól",
     id: "ID",
     total: "Razem",
     currentPage: "Strona",

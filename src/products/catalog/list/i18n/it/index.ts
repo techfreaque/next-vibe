@@ -85,7 +85,10 @@ export const translations: typeof enTranslations = {
       title: "Prodotti recuperati",
       description: "I prodotti del catalogo sono elencati di seguito.",
     },
+    customFilters: "Filtri dei campi personalizzati",
     response: {
+      custom: "Campi personalizzati",
+      customFields: "Definizioni dei campi personalizzati",
       id: "Prodotto ID",
       name: "Nome del prodotto",
       type: "Tipologia",

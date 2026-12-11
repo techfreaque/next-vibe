@@ -5,6 +5,11 @@
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  customColumnFilterSchema,
+  customColumnSchema,
+  customColumnValuesSchema,
+} from "next-vibe/core/definition/custom-columns";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import {
   FieldDataType,
@@ -93,9 +98,22 @@ const fields = customWidgetObject({
         (await import("@/hr/employee/list/definition")).default.GET,
       labelField: "name",
     }),
+    customFilters: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT_ARRAY,
+      label: "response.customFilters" as const,
+      hidden: true,
+      schema: customColumnFilterSchema.optional(),
+    }),
     ...projectsPagingFields,
 
     ...projectsListResponseFields,
+    customFields: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.customFields" as const,
+      hidden: true,
+      schema: z.array(customColumnSchema),
+    }),
     projects: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       columns: 12,
@@ -175,6 +193,12 @@ const fields = customWidgetObject({
             label: "fields.endDate.label" as const,
             schema: z.string().nullable(),
           }),
+          custom: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.custom" as const,
+            hidden: true,
+            schema: customColumnValuesSchema,
+          }),
         },
       }),
     }),
@@ -240,6 +264,11 @@ const { GET } = createEndpoint({
       open: resourceViewRef(fields, "projects", projectDetail.GET, {
         urlPathParams: { projectId: "id" },
       }),
+      custom: {
+        fields: "customFields",
+        values: "custom",
+        filter: "customFilters",
+      },
     },
   },
 
@@ -271,6 +300,7 @@ const { GET } = createEndpoint({
         pageCount: 1,
         selectedCompanyId: PROJECTS_EXAMPLE_IDS.company,
         canWrite: true,
+        customFields: [],
         projects: [
           {
             id: PROJECTS_EXAMPLE_IDS.project,
@@ -286,6 +316,7 @@ const { GET } = createEndpoint({
             toInvoiceAmount: 1350,
             currency: "EUR",
             endDate: "2027-03-31",
+            custom: {},
           },
         ],
       },

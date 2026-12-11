@@ -85,7 +85,10 @@ export const translations: typeof enTranslations = {
       title: "प्रोडक्ट मिल गए",
       description: "आपके कैटलॉग के प्रोडक्ट नीचे लिस्टेड हैं।",
     },
+    customFilters: "अपने फ़ील्ड के फ़िल्टर",
     response: {
+      custom: "अपने फ़ील्ड",
+      customFields: "अपने फ़ील्ड की परिभाषाएँ",
       id: "प्रोडक्ट ID",
       name: "प्रोडक्ट का नाम",
       type: "टाइप",

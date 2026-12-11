@@ -35,6 +35,8 @@ export const translations = {
     },
   },
   fields: {
+    ids: { label: "Contacts" },
+    customFilters: { label: "Custom field filters" },
     companyId: {
       label: "Company",
       description: "The company whose address book this contact belongs to.",
@@ -239,6 +241,11 @@ export const translations = {
     },
   },
   response: {
+    custom: "Custom fields",
+    customFields: "Custom field definitions",
+    results: "Result per contact",
+    updated: "Changed",
+    failed: "Not changed",
     subscription: "Subscription",
     source: "Record",
     partnerId: "Contact record",
@@ -263,6 +270,9 @@ export const translations = {
     roleCounts: "Contacts per role",
   },
   errors: {
+    bulkNotContact:
+      "Platform account without a contact record: change it under Users.",
+    bulkNoChange: "Choose one field to change.",
     validation: {
       title: "Check the contact details",
       description: "Some fields are missing or have the wrong format.",
@@ -349,6 +359,16 @@ export const translations = {
       title: "Contact updated",
       description:
         "New documents use the new details. Issued ones keep theirs.",
+    },
+  },
+  bulkUpdate: {
+    title: "Edit selected contacts",
+    titleShort: "Edit contacts",
+    description:
+      "Set one field on many contacts at once: customer or supplier flag, currency, payment terms, pricelist, country or language.",
+    success: {
+      title: "Contacts updated",
+      description: "Each selected contact shows whether it changed.",
     },
   },
   archive: {

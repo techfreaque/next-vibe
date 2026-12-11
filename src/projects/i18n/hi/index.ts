@@ -349,6 +349,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    customFilters: "अपने फ़ील्ड के फ़िल्टर",
+    custom: "अपने फ़ील्ड",
+    customFields: "अपने फ़ील्ड की परिभाषाएँ",
     id: "ID",
     total: "कुल",
     currentPage: "पेज",

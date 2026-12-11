@@ -83,7 +83,10 @@ export const translations = {
       title: "Products retrieved",
       description: "Your catalog products are listed below.",
     },
+    customFilters: "Custom field filters",
     response: {
+      custom: "Custom fields",
+      customFields: "Custom field definitions",
       id: "Product ID",
       name: "Product name",
       type: "Type",

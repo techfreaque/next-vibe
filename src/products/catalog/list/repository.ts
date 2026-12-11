@@ -16,6 +16,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import {
+  customColumnsForList,
+  customFieldFilterCondition,
+} from "@/companies/custom-fields/repository";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -87,6 +92,15 @@ export class CatalogListRepository {
       if (filters?.isActive !== undefined) {
         conditions.push(eq(catalogProducts.isActive, filters.isActive));
       }
+      // Custom fields belong to a company; personal products have none.
+      conditions.push(
+        await customFieldFilterCondition(
+          filters?.companyId ?? null,
+          CustomFieldEntity.PRODUCT,
+          catalogProducts.id,
+          filters?.customFilters,
+        ),
+      );
 
       const where = and(...conditions);
       const typeRows = await db
@@ -135,9 +149,15 @@ export class CatalogListRepository {
         .limit(pageSize)
         .offset(offset);
 
+      const custom = await customColumnsForList(
+        filters?.companyId ?? null,
+        CustomFieldEntity.PRODUCT,
+        rows.map((row) => row.id),
+      );
       const products = rows.map((row) => ({
         ...row,
         isSubscription: row.isSubscription ?? false,
+        custom: custom.valuesFor(row.id),
       }));
 
       const [company] = filters?.companyId
@@ -152,6 +172,7 @@ export class CatalogListRepository {
         typeCounts,
         products,
         companyName: company?.name,
+        customFields: custom.columns,
       });
     } catch (error) {
       logger.error("Error listing catalog products", parseError(error));

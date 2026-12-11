@@ -85,7 +85,10 @@ export const translations: typeof enTranslations = {
       title: "Produtos carregados",
       description: "Veja abaixo os produtos do seu catálogo.",
     },
+    customFilters: "Filtros de campos próprios",
     response: {
+      custom: "Campos próprios",
+      customFields: "Definições de campos próprios",
       id: "ID do produto",
       name: "Nome do produto",
       type: "Tipo",

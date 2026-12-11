@@ -11,6 +11,7 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -18,6 +19,8 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 
 import { ProjectBillingMode, ProjectStatus } from "../../../enum";
@@ -37,6 +40,7 @@ const STATUS_VARIANT = {
 export function ProjectGetWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const hours = useHoursLabel();
@@ -332,6 +336,13 @@ export function ProjectGetWidget(): JSX.Element {
           </SectionGroup>
         ) : null}
       </Div>
+      {interactive ? (
+        <RecordCustomFieldsPanel
+          companyId={data.companyId}
+          entity={CustomFieldEntity.PROJECT}
+          recordId={projectId}
+        />
+      ) : null}
     </AdminRecordDetail>
   );
 }

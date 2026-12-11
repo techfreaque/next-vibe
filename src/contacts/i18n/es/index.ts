@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Contactos" },
+    customFilters: { label: "Filtros de campos propios" },
     companyId: {
       label: "Empresa",
       description: "La empresa en cuya agenda está este contacto.",
@@ -248,6 +250,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Campos propios",
+    customFields: "Definiciones de campos propios",
+    results: "Resultado por contacto",
+    updated: "Cambiados",
+    failed: "Sin cambios",
     subscription: "Suscripción",
     source: "Registro",
     partnerId: "Ficha de contacto",
@@ -272,6 +279,9 @@ export const translations: typeof enTranslations = {
     roleCounts: "Contactos por rol",
   },
   errors: {
+    bulkNotContact:
+      "Cuenta de la plataforma sin ficha de contacto: cámbiela en Usuarios.",
+    bulkNoChange: "Elija un campo para cambiar.",
     validation: {
       title: "Revise los datos del contacto",
       description: "Faltan campos o alguno tiene un formato incorrecto.",
@@ -362,6 +372,16 @@ export const translations: typeof enTranslations = {
       title: "Contacto actualizado",
       description:
         "Los documentos nuevos usan los datos actualizados. Los ya emitidos no cambian.",
+    },
+  },
+  bulkUpdate: {
+    title: "Editar los contactos seleccionados",
+    titleShort: "Editar contactos",
+    description:
+      "Cambie un campo en muchos contactos a la vez: cliente o proveedor, moneda, plazo de pago, lista de precios, país o idioma.",
+    success: {
+      title: "Contactos actualizados",
+      description: "Cada contacto seleccionado muestra si cambió.",
     },
   },
   archive: {

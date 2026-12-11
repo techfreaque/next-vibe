@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Contacts" },
+    customFilters: { label: "Filtres des champs personnalisés" },
     companyId: {
       label: "Société",
       description: "La société dont le carnet d'adresses contient ce contact.",
@@ -248,6 +250,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Champs personnalisés",
+    customFields: "Définitions des champs personnalisés",
+    results: "Résultat par contact",
+    updated: "Modifiés",
+    failed: "Non modifiés",
     subscription: "Abonnement",
     source: "Fiche",
     partnerId: "Fiche contact",
@@ -272,6 +279,9 @@ export const translations: typeof enTranslations = {
     roleCounts: "Contacts par rôle",
   },
   errors: {
+    bulkNotContact:
+      "Compte de la plateforme sans fiche contact : modifiez-le dans Utilisateurs.",
+    bulkNoChange: "Choisissez un champ à modifier.",
     validation: {
       title: "Vérifiez les coordonnées",
       description: "Certains champs sont vides ou mal renseignés.",
@@ -364,6 +374,16 @@ export const translations: typeof enTranslations = {
       title: "Contact mis à jour",
       description:
         "Les nouveaux documents reprennent ces informations. Les documents déjà émis restent inchangés.",
+    },
+  },
+  bulkUpdate: {
+    title: "Modifier les contacts sélectionnés",
+    titleShort: "Modifier des contacts",
+    description:
+      "Définissez un champ sur plusieurs contacts à la fois : client ou fournisseur, devise, délai de paiement, liste de prix, pays ou langue.",
+    success: {
+      title: "Contacts mis à jour",
+      description: "Chaque contact sélectionné indique s'il a changé.",
     },
   },
   archive: {

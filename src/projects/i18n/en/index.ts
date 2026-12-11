@@ -350,6 +350,9 @@ export const translations = {
     },
   },
   response: {
+    customFilters: "Custom field filters",
+    custom: "Custom fields",
+    customFields: "Custom field definitions",
     id: "ID",
     total: "Total",
     currentPage: "Page",

@@ -16,6 +16,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import {
+  customColumnsForList,
+  customFieldFilterCondition,
+} from "@/companies/custom-fields/repository";
 import { contactPartners } from "@/contacts/db";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
@@ -63,6 +68,7 @@ export class ProjectListRepository {
           ...documentPage(0, data.page, data.pageSize),
           selectedCompanyId: null,
           canWrite: false,
+          customFields: [],
           projects: [],
         });
       }
@@ -75,8 +81,15 @@ export class ProjectListRepository {
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
+      const customWhere = await customFieldFilterCondition(
+        companyId,
+        CustomFieldEntity.PROJECT,
+        projects.id,
+        data.customFilters,
+      );
       const where = and(
         eq(projects.companyId, companyId),
+        customWhere,
         data.scope === ProjectsScope.MINE
           ? mine
             ? or(
@@ -131,12 +144,18 @@ export class ProjectListRepository {
         companyId,
         rows.map((row) => row.id),
       );
+      const custom = await customColumnsForList(
+        companyId,
+        CustomFieldEntity.PROJECT,
+        rows.map((row) => row.id),
+      );
 
       return success({
         total,
         ...pagination,
         selectedCompanyId: companyId,
         canWrite: canWriteProjects(member.role),
+        customFields: custom.columns,
         projects: rows.map((row) => {
           const figure = figuresFor(figures, row.id);
           return {
@@ -144,6 +163,7 @@ export class ProjectListRepository {
             budgetHours: numberOrNull(row.budgetHours),
             hoursLogged: figure.hoursLogged,
             toInvoiceAmount: figure.toInvoiceAmount,
+            custom: custom.valuesFor(row.id),
           };
         }),
       });

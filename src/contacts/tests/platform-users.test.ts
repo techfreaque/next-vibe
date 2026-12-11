@@ -47,6 +47,8 @@ beforeAll(async () => {
     create table payment_accounting_offers(id uuid primary key default gen_random_uuid(),company_id uuid,active boolean);
     create table payment_transactions(id uuid primary key default gen_random_uuid(),user_id uuid,status text,created_at timestamp default now());
     create table subscriptions(id uuid primary key default gen_random_uuid(),user_id uuid unique,status text,cancel_at_period_end boolean default false,cancel_at timestamp);
+    create table custom_field_definitions(id uuid primary key default gen_random_uuid(),company_id uuid,entity text,key text,label text,field_type text,options jsonb default '[]',required boolean default false,show_in_list boolean default true,position integer default 0,is_active boolean default true,created_by_user_id uuid,created_at timestamp default now(),updated_at timestamp default now());
+    create table custom_field_values(company_id uuid,entity text,record_id uuid,values jsonb default '{}',updated_by_user_id uuid,updated_at timestamp default now());
 
     insert into companies values ('${seller}',true,'Platform'),('${shop}',true,'Shop');
     insert into company_members values

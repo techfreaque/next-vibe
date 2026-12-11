@@ -1,0 +1,154 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    customFields: "campos personalizados",
+    settings: "ajustes",
+  },
+  enums: {
+    entity: {
+      contactPartner: "Contactos",
+      product: "Productos",
+      project: "Proyectos",
+    },
+    fieldType: {
+      text: "Texto",
+      number: "Número",
+      date: "Fecha",
+      boolean: "Sí o no",
+      choice: "Lista de opciones",
+    },
+    status: {
+      active: "Activo",
+      archived: "Archivado",
+      all: "Todos",
+    },
+  },
+  fields: {
+    companyId: "Empresa",
+    entity: "Tipo de registro",
+    entityHint: "Dónde aparece el campo: en contactos, productos o proyectos.",
+    status: "Estado",
+    label: "Nombre",
+    labelHint:
+      "Aparece en el registro y como columna de la lista, tal como lo escribe.",
+    labelPlaceholder: "p. ej. Zona, Número de contrato, Tipo de máquina",
+    fieldType: "Tipo",
+    options: "Opciones",
+    optionsHint: "Para una lista de opciones: una opción por línea.",
+    optionsPlaceholder: "Norte\nSur\nExportación",
+    required: "Obligatorio",
+    requiredHint: "El registro no se puede guardar sin un valor.",
+    showInList: "Mostrar como columna",
+    showInListHint: "Añade una columna a la lista y un filtro a la búsqueda.",
+    position: "Orden",
+    isActive: "Activo",
+    isActiveHint:
+      "Los campos archivados conservan sus valores, pero no se muestran.",
+    fieldId: "Campo",
+    recordId: "Registro",
+    values: "Valores",
+    key: "Clave",
+    createdAt: "Creado",
+    updatedAt: "Modificado",
+    usage: "Registros con valor",
+    canManage: "Puede gestionar campos",
+    canEdit: "Puede editar valores",
+    fieldsTotal: "Campos",
+  },
+  list: {
+    title: "Campos personalizados",
+    titleShort: "Campos propios",
+    description:
+      "Campos adicionales que su empresa agrega a contactos, productos y proyectos, con columnas y filtros en las listas.",
+    empty: "Todavía no hay campos personalizados",
+    emptyHint:
+      "Agregue un campo como Zona o Número de contrato. Aparecerá en cada contacto, producto o proyecto.",
+    success: "Campos personalizados cargados",
+  },
+  create: {
+    title: "Agregar campo personalizado",
+    titleShort: "Agregar campo",
+    description:
+      "Agregue un campo a todos los contactos, productos o proyectos de la empresa. El nombre aparece tal como lo escribe.",
+    action: "Agregar campo",
+    success: "Campo agregado",
+  },
+  update: {
+    title: "Editar campo personalizado",
+    titleShort: "Editar campo",
+    description:
+      "Cambie el nombre de un campo, sus opciones o archívelo. Los valores guardados se mantienen.",
+    action: "Guardar campo",
+    success: "Campo guardado",
+  },
+  values: {
+    title: "Valores de campos personalizados",
+    titleShort: "Campos propios",
+    description:
+      "Los campos personalizados de la empresa en un contacto, producto o proyecto.",
+    success: "Valores cargados",
+    heading: "Campos personalizados",
+    noFields: "Este tipo de registro aún no tiene campos personalizados.",
+    manage: "Gestionar campos",
+    readOnly:
+      "Puede ver estos valores. Para cambiarlos necesita permisos de miembro.",
+    choose: "Elegir",
+    none: "Ninguno",
+  },
+  save: {
+    title: "Guardar valores de campos personalizados",
+    titleShort: "Guardar valores",
+    description:
+      "Guarda los valores de los campos personalizados de la empresa en un contacto, producto o proyecto.",
+    action: "Guardar",
+    success: "Valores guardados",
+  },
+  errors: {
+    validation: {
+      title: "Revise el campo",
+      description: "Falta un valor o tiene un formato incorrecto.",
+    },
+    network: {
+      title: "Sin conexión",
+      description: "No se pudo conectar con el servidor. Inténtelo de nuevo.",
+    },
+    unauthorized: {
+      title: "Inicie sesión primero",
+      description:
+        "Los campos personalizados pertenecen a una cuenta de empresa.",
+    },
+    forbidden: {
+      title: "Sin permiso",
+      description:
+        "Gestionar campos requiere ser propietario o administrador; editar valores requiere ser miembro.",
+    },
+    notFound: {
+      title: "No encontrado",
+      description: "Este campo o registro no existe en la empresa.",
+    },
+    server: {
+      title: "Error del servidor",
+      description: "Algo falló de nuestro lado. Inténtelo de nuevo.",
+    },
+    unknown: {
+      title: "Error inesperado",
+      description: "Inténtelo de nuevo o recargue la página.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Primero guarde o descarte sus cambios.",
+    },
+    conflict: {
+      title: "Ese nombre ya existe",
+      description: "Otro campo de este tipo de registro ya tiene ese nombre.",
+    },
+    optionsRequired: "Una lista de opciones necesita al menos una opción.",
+    tooManyFields:
+      "Cada tipo de registro admite como máximo {{max}} campos personalizados.",
+    invalidValue: "{{field}}: el valor no es válido para este campo.",
+    requiredValue: "{{field}} es obligatorio.",
+    unknownField: "{{field}} no es un campo de este tipo de registro.",
+    typeLocked: "No se puede cambiar el tipo de un campo que ya tiene valores.",
+  },
+};

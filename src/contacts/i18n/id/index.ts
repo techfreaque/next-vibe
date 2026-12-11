@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Kontak" },
+    customFilters: { label: "Filter kolom khusus" },
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan pemilik buku alamat tempat kontak ini disimpan.",
@@ -246,6 +248,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Kolom khusus",
+    customFields: "Definisi kolom khusus",
+    results: "Hasil per kontak",
+    updated: "Diubah",
+    failed: "Tidak diubah",
     subscription: "Langganan",
     source: "Catatan",
     partnerId: "Catatan kontak",
@@ -270,6 +277,8 @@ export const translations: typeof enTranslations = {
     roleCounts: "Kontak per peran",
   },
   errors: {
+    bulkNotContact: "Akun platform tanpa data kontak: ubah di Pengguna.",
+    bulkNoChange: "Pilih satu kolom untuk diubah.",
     validation: {
       title: "Periksa data kontak",
       description: "Ada kolom yang kosong atau formatnya salah.",
@@ -359,6 +368,16 @@ export const translations: typeof enTranslations = {
       title: "Kontak diperbarui",
       description:
         "Dokumen baru memakai data terbaru. Dokumen yang sudah terbit tetap memakai data lamanya.",
+    },
+  },
+  bulkUpdate: {
+    title: "Ubah kontak terpilih",
+    titleShort: "Ubah kontak",
+    description:
+      "Atur satu kolom di banyak kontak sekaligus: pelanggan atau pemasok, mata uang, termin pembayaran, daftar harga, negara atau bahasa.",
+    success: {
+      title: "Kontak diperbarui",
+      description: "Setiap kontak terpilih menunjukkan apakah ia berubah.",
     },
   },
   archive: {

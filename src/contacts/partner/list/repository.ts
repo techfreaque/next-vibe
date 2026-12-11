@@ -35,6 +35,11 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { CustomFieldEntity } from "@/companies/custom-fields/enum";
+import {
+  customColumnsForList,
+  customFieldFilterCondition,
+} from "@/companies/custom-fields/repository";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
@@ -112,11 +117,23 @@ export class PartnerListRepository {
           roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
           selectedCompanyId: null,
           canCreate: false,
+          customFields: [],
           partners: [],
         });
       }
 
       const companyIds = memberships.map((row) => row.companyId);
+      const selectedCompanyId =
+        data.companyId ??
+        (companyIds.length === 1 ? (companyIds[0] ?? null) : null);
+      // Custom field filters narrow to contact records of the selected
+      // company; platform accounts hold no custom values.
+      const customWhere = await customFieldFilterCondition(
+        selectedCompanyId,
+        CustomFieldEntity.CONTACT_PARTNER,
+        contactPartners.id,
+        data.customFilters,
+      );
       const parent = alias(contactPartners, "parent_partner");
       const pattern = data.search
         ? documentSearchPattern(data.search)
@@ -151,6 +168,7 @@ export class PartnerListRepository {
           data.subscription
             ? sql`${userSubscriptionSql(contactPartners.userId)} = ${data.subscription}`
             : undefined,
+          customWhere,
         );
       const partnerSelect = {
         id: sql<string>`${contactPartners.id}`.as("row_id"),
@@ -270,6 +288,7 @@ export class PartnerListRepository {
           data.subscription
             ? sql`${userSubscriptionSql(users.id)} = ${data.subscription}`
             : undefined,
+          customWhere ? sql`false` : undefined,
         );
       const rowsUnion = unionAll(
         db
@@ -337,9 +356,11 @@ export class PartnerListRepository {
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
 
-      const selectedCompanyId =
-        data.companyId ??
-        (companyIds.length === 1 ? (companyIds[0] ?? null) : null);
+      const custom = await customColumnsForList(
+        selectedCompanyId,
+        CustomFieldEntity.CONTACT_PARTNER,
+        rows.flatMap((row) => (row.partnerId ? [row.partnerId] : [])),
+      );
       const selectedRole = memberships.find(
         (row) => row.companyId === selectedCompanyId,
       )?.role;
@@ -358,6 +379,7 @@ export class PartnerListRepository {
           : memberships.some((row) =>
               writerRoles.some((writer) => writer === row.role),
             ),
+        customFields: custom.columns,
         partners: rows.map((row) => ({
           id: row.id,
           companyId: row.companyId,
@@ -393,6 +415,7 @@ export class PartnerListRepository {
               : Number(row.customerPaymentTermsDays),
           tags: z.array(z.string()).catch([]).parse(row.tags),
           createdAt: new Date(row.createdAt),
+          custom: custom.valuesFor(row.partnerId),
         })),
       });
     } catch (error) {

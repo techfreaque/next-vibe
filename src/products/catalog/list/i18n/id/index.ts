@@ -86,7 +86,10 @@ export const translations: typeof enTranslations = {
       title: "Produk dimuat",
       description: "Produk dari katalog Anda tampil di bawah.",
     },
+    customFilters: "Filter kolom khusus",
     response: {
+      custom: "Kolom khusus",
+      customFields: "Definisi kolom khusus",
       id: "ID produk",
       name: "Nama produk",
       type: "Jenis",

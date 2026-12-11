@@ -1,0 +1,79 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  tags: {
+    products: "produk",
+  },
+  enums: {
+    productType: {
+      service: "Jasa",
+      physical: "Fisik",
+      digital: "Digital",
+    },
+  },
+  title: "Ubah produk terpilih",
+  titleShort: "Ubah produk",
+  description:
+    "Atur satu kolom di banyak produk sekaligus: jenis, kategori, aktif, satuan, mata uang, atau tarif pajak.",
+  success: {
+    title: "Produk diperbarui",
+    description: "Setiap produk terpilih menunjukkan apakah ia berubah.",
+  },
+  fields: {
+    ids: "Produk",
+    type: "Jenis",
+    categoryId: "Kategori",
+    isActive: "Aktif",
+    isActiveHint:
+      "Produk nonaktif tetap ada di dokumen lama, tetapi tidak muncul di dokumen baru.",
+    unit: "Satuan",
+    unitPlaceholder: "mis. buah, jam, kg",
+    currency: "Mata uang",
+    defaultTaxRate: "Tarif pajak bawaan",
+    defaultTaxRateHint: "Dalam pecahan: 0,2 berarti 20 %.",
+  },
+  response: {
+    updated: "Diubah",
+    failed: "Tidak diubah",
+    results: "Hasil per produk",
+  },
+  errors: {
+    noChange: "Pilih satu kolom untuk diubah.",
+    validation: {
+      title: "Periksa nilainya",
+      description: "Nilai belum diisi atau formatnya salah.",
+    },
+    network: {
+      title: "Tidak ada koneksi",
+      description: "Server tidak dapat dihubungi. Coba lagi.",
+    },
+    unauthorized: {
+      title: "Masuk dulu",
+      description: "Produk dimiliki oleh sebuah akun.",
+    },
+    forbidden: {
+      title: "Tidak diizinkan",
+      description: "Mengubah produk perusahaan memerlukan hak admin.",
+    },
+    notFound: {
+      title: "Tidak ditemukan",
+      description: "Beberapa produk tidak ada.",
+    },
+    server: {
+      title: "Kesalahan server",
+      description: "Ada masalah di pihak kami. Coba lagi.",
+    },
+    unknown: {
+      title: "Kesalahan tak terduga",
+      description: "Coba lagi atau muat ulang halaman.",
+    },
+    unsavedChanges: {
+      title: "Perubahan belum disimpan",
+      description: "Simpan atau buang perubahan Anda dulu.",
+    },
+    conflict: {
+      title: "Konflik",
+      description: "Perubahan lain lebih dulu masuk. Muat ulang dan coba lagi.",
+    },
+  },
+};

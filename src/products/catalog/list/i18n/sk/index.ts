@@ -86,7 +86,10 @@ export const translations: typeof enTranslations = {
       title: "Produkty načítané",
       description: "Produkty z katalógu sú uvedené nižšie.",
     },
+    customFilters: "Filtre vlastných polí",
     response: {
+      custom: "Vlastné polia",
+      customFields: "Definície vlastných polí",
       id: "ID produktu",
       name: "Názov produktu",
       type: "Typ",

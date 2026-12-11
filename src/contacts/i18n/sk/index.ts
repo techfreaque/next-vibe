@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "Kontakty" },
+    customFilters: { label: "Filtre vlastných polí" },
     companyId: {
       label: "Firma",
       description: "Firma, do ktorej adresára tento kontakt patrí.",
@@ -243,6 +245,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "Vlastné polia",
+    customFields: "Definície vlastných polí",
+    results: "Výsledok pre každý kontakt",
+    updated: "Zmenené",
+    failed: "Nezmenené",
     subscription: "Predplatné",
     source: "Záznam",
     partnerId: "Záznam kontaktu",
@@ -267,6 +274,9 @@ export const translations: typeof enTranslations = {
     roleCounts: "Kontakty podľa roly",
   },
   errors: {
+    bulkNotContact:
+      "Účet na platforme bez kontaktnej karty: zmeňte ho v Používateľoch.",
+    bulkNoChange: "Vyberte jedno pole, ktoré chcete zmeniť.",
     validation: {
       title: "Skontrolujte údaje kontaktu",
       description: "Niektoré polia chýbajú alebo majú nesprávny formát.",
@@ -355,6 +365,16 @@ export const translations: typeof enTranslations = {
       title: "Kontakt je aktualizovaný",
       description:
         "Nové doklady použijú nové údaje. Vystavené doklady zostávajú bez zmeny.",
+    },
+  },
+  bulkUpdate: {
+    title: "Upraviť vybrané kontakty",
+    titleShort: "Upraviť kontakty",
+    description:
+      "Nastavte jedno pole naraz vo viacerých kontaktoch: zákazník alebo dodávateľ, mena, splatnosť, cenník, krajina alebo jazyk.",
+    success: {
+      title: "Kontakty aktualizované",
+      description: "Pri každom vybranom kontakte vidíte, či sa zmenil.",
     },
   },
   archive: {

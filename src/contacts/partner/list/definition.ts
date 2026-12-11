@@ -6,12 +6,20 @@
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
+  customColumnFilterSchema,
+  customColumnSchema,
+  customColumnValuesSchema,
+} from "next-vibe/core/definition/custom-columns";
+import {
   FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
-import { resourceViewRef } from "next-vibe/core/definition/resource-view";
+import {
+  resourceBulkEdit,
+  resourceViewRef,
+} from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -45,6 +53,7 @@ import {
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import partnerDetail from "../[partnerId]/get/definition";
+import bulkUpdate, { PARTNER_BULK_FIELDS } from "../bulk-update/definition";
 import { partnerErrorTypes } from "../errors";
 import { CONTACTS_PARTNER_LIST_ALIAS } from "./constants";
 
@@ -121,6 +130,13 @@ const fields = customWidgetObject({
         .transform((value) => value === true || value === "true")
         .optional(),
     }),
+    customFilters: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT_ARRAY,
+      label: "fields.customFilters.label" as const,
+      hidden: true,
+      schema: customColumnFilterSchema.optional(),
+    }),
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
@@ -178,6 +194,12 @@ const fields = customWidgetObject({
       type: WidgetType.TEXT,
       hidden: true,
       schema: z.boolean(),
+    }),
+    customFields: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      label: "response.customFields" as const,
+      schema: z.array(customColumnSchema),
     }),
     partners: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
@@ -311,6 +333,12 @@ const fields = customWidgetObject({
             label: "response.createdAt" as const,
             schema: dateSchema,
           }),
+          custom: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            label: "response.custom" as const,
+            schema: customColumnValuesSchema,
+          }),
         },
       }),
     }),
@@ -408,6 +436,16 @@ const { GET } = createEndpoint({
           urlPathParams: { id: { row: "userId" } },
         }),
       ],
+      bulkEdit: resourceBulkEdit(bulkUpdate.PATCH, {
+        ids: "ids",
+        fields: PARTNER_BULK_FIELDS,
+        results: "results",
+      }),
+      custom: {
+        fields: "customFields",
+        values: "custom",
+        filter: "customFilters",
+      },
     },
   },
 
@@ -449,6 +487,15 @@ const { GET } = createEndpoint({
         roleCounts: { customer: 1, user: 0, vendor: 0, all: 1 },
         selectedCompanyId: "00000000-0000-0000-0000-000000000001",
         canCreate: true,
+        customFields: [
+          {
+            key: "region",
+            label: "Region",
+            kind: "choice",
+            options: ["North", "South"],
+            column: true,
+          },
+        ],
         partners: [
           {
             id: "00000000-0000-0000-0000-000000000010",
@@ -474,6 +521,7 @@ const { GET } = createEndpoint({
             customerPaymentTermsDays: 14,
             tags: ["wholesale"],
             createdAt: "2026-12-07T10:00:00.000Z",
+            custom: { region: "North" },
           },
         ],
       },
@@ -485,6 +533,7 @@ const { GET } = createEndpoint({
         roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
         selectedCompanyId: "00000000-0000-0000-0000-000000000001",
         canCreate: true,
+        customFields: [],
         partners: [],
       },
     },

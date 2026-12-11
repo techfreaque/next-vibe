@@ -353,6 +353,9 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    customFilters: "Filtre vlastných polí",
+    custom: "Vlastné polia",
+    customFields: "Definície vlastných polí",
     id: "ID",
     total: "Spolu",
     currentPage: "Strana",

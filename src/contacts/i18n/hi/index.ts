@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    ids: { label: "कॉन्टैक्ट" },
+    customFilters: { label: "अपने फ़ील्ड के फ़िल्टर" },
     companyId: {
       label: "कंपनी",
       description: "वह कंपनी जिसकी एड्रेस बुक में यह संपर्क है।",
@@ -241,6 +243,11 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    custom: "अपने फ़ील्ड",
+    customFields: "अपने फ़ील्ड की परिभाषाएँ",
+    results: "हर कॉन्टैक्ट का नतीजा",
+    updated: "बदले गए",
+    failed: "नहीं बदले",
     subscription: "सब्सक्रिप्शन",
     source: "रिकॉर्ड",
     partnerId: "संपर्क रिकॉर्ड",
@@ -265,6 +272,8 @@ export const translations: typeof enTranslations = {
     roleCounts: "रोल के हिसाब से संपर्क",
   },
   errors: {
+    bulkNotContact: "प्लेटफ़ॉर्म अकाउंट का कोई कॉन्टैक्ट रिकॉर्ड नहीं है: इसे यूज़र्स में बदलें।",
+    bulkNoChange: "बदलने के लिए एक फ़ील्ड चुनें।",
     validation: {
       title: "संपर्क की जानकारी जाँचें",
       description: "कुछ फ़ील्ड खाली हैं या उनका फ़ॉर्मेट गलत है।",
@@ -347,6 +356,16 @@ export const translations: typeof enTranslations = {
       title: "संपर्क अपडेट हो गया",
       description:
         "नए दस्तावेज़ों में नई जानकारी आएगी। जारी हो चुके दस्तावेज़ पुरानी जानकारी रखेंगे।",
+    },
+  },
+  bulkUpdate: {
+    title: "चुने गए कॉन्टैक्ट बदलें",
+    titleShort: "कॉन्टैक्ट बदलें",
+    description:
+      "कई कॉन्टैक्ट में एक साथ एक फ़ील्ड सेट करें: ग्राहक या सप्लायर, करेंसी, भुगतान की शर्तें, प्राइस लिस्ट, देश या भाषा।",
+    success: {
+      title: "कॉन्टैक्ट अपडेट हो गए",
+      description: "हर चुने गए कॉन्टैक्ट के आगे दिखता है कि वह बदला या नहीं।",
     },
   },
   archive: {

@@ -178,6 +178,21 @@ export const category: CategoryDefinition = {
           }),
         },
         {
+          alias: "custom-fields",
+          label: menuLabel({
+            en: "Custom fields",
+            de: "Eigene Felder",
+            pl: "Własne pola",
+            fr: "Champs personnalisés",
+            it: "Campi personalizzati",
+            es: "Campos propios",
+            sk: "Vlastné polia",
+            hi: "अपने फ़ील्ड",
+            pt: "Campos próprios",
+            id: "Kolom khusus",
+          }),
+        },
+        {
           alias: "company-members-list",
           label: menuLabel({
             en: "Team",
