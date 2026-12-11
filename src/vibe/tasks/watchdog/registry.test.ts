@@ -52,6 +52,31 @@ describe("RunningTaskRegistry.activeSince", () => {
     expect(closed[0]?.endedAt).toBeNumber();
   });
 
+  it("keeps a per-item phase only when it ran at least minRecordedMs", () => {
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const fast = RunningTaskRegistry.beginPhase("ai-run:tool-import:fast", 20);
+      expect(
+        RunningTaskRegistry.activeSince(now - 1).some(
+          (run) => run.label === "ai-run:tool-import:fast" && run.endedAt === null,
+        ),
+      ).toBe(true);
+      clock.mockReturnValue(now + 5);
+      fast();
+      const slow = RunningTaskRegistry.beginPhase("ai-run:tool-import:slow", 20);
+      clock.mockReturnValue(now + 130);
+      slow();
+      const labels = RunningTaskRegistry.activeSince(now - 1).map(
+        (run) => run.label,
+      );
+      expect(labels).not.toContain("ai-run:tool-import:fast");
+      expect(labels).toContain("ai-run:tool-import:slow");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("attributes a stall to a finished startup phase before cron starts", () => {
     const now = Date.now();
     const clock = spyOn(Date, "now").mockReturnValue(now);

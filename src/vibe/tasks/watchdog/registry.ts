@@ -153,15 +153,19 @@ export class RunningTaskRegistry {
    * around a task: owner lookup, route import, history write, emits) so lag
    * rows can name it. Phases never count as runs: size(), cancel() and the
    * deploy drain ignore them. Returns the function that ends the phase.
+   * `minRecordedMs`: a phase that ends faster is not kept in the finished
+   * ring, so per-item phases (one per tool import) do not push older evidence
+   * out; while it runs it is listed like any other phase.
    */
-  static beginPhase(label: string): () => void {
+  static beginPhase(label: string, minRecordedMs = 0): () => void {
     globalThis.__vibePhaseSeq = (globalThis.__vibePhaseSeq ?? 0) + 1;
     const id = globalThis.__vibePhaseSeq;
     const startedAt = Date.now();
     phases().set(id, { label, startedAt });
     return (): void => {
-      if (phases().delete(id)) {
-        pushFinished({ label, startedAt, endedAt: Date.now() });
+      const endedAt = Date.now();
+      if (phases().delete(id) && endedAt - startedAt >= minRecordedMs) {
+        pushFinished({ label, startedAt, endedAt });
       }
     };
   }

@@ -92,6 +92,8 @@ type RouteModelArgs = (
 ) => Record<string, WidgetData>;
 
 const LOCAL_CATALOG_SLICE_MS = 8;
+/** Tool imports at least this slow stay in the finished-phase ring. */
+const SLOW_TOOL_IMPORT_MS = 20;
 
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -1070,7 +1072,17 @@ export async function loadTools(params: {
         }
         const name = localToolNames[i];
         activeTool = name;
-        const endpoint = await getEndpoint(name);
+        // A cold definition import evaluates its module graph in one
+        // synchronous block no slice can split; the phase names the tool in
+        // the lag row (prod 3ff64660 12-11 18:00: 123 ms inside one import of
+        // a background run, 1 h 47 min after boot, tool unknown).
+        const endImport = params.toolExecutionContext.cronTaskId
+          ? RunningTaskRegistry.beginPhase(
+              `ai-run:tool-import:${name}`,
+              SLOW_TOOL_IMPORT_MS,
+            )
+          : undefined;
+        const endpoint = await getEndpoint(name).finally(() => endImport?.());
         if (endpoint) {
           loaded.push(endpoint);
         }

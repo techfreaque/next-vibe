@@ -18,6 +18,7 @@ it("loads the mail parser and its charset tables in profiled slices", async () =
       "libmime",
       "@zone-eu/mailsplit",
       "mailparser",
+      "mailparser-esm",
     ].flatMap((step) => [
       `mail-parser-import:${step}`,
       `end:mail-parser-import:${step}`,

@@ -6,6 +6,8 @@
 
 import "server-only";
 
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
+
 import type Imap from "imap";
 
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
@@ -14,6 +16,26 @@ import type { SystemMailboxConfig } from "./config";
 import { mailBodyText } from "./html-text";
 
 export const SNIPPET_LENGTH = 160;
+
+/**
+ * Parse mails one at a time with a macrotask turn between them. mailparser
+ * resolves through microtasks only, so a Promise.all over a fetched batch ran
+ * every parse back to back without letting timers or proxy I/O in (prod
+ * [EventLoop] 4b939968 12-11: 121 ms in parseMailHeaderInfo, mail-sync).
+ */
+export async function parseInTurns<TItem, TResult>(
+  items: readonly TItem[],
+  parse: (item: TItem) => Promise<TResult>,
+): Promise<TResult[]> {
+  const results: TResult[] = [];
+  for (const [index, item] of items.entries()) {
+    if (index > 0) {
+      await yieldToEventLoop();
+    }
+    results.push(await parse(item));
+  }
+  return results;
+}
 
 export interface InboxMessageSummary {
   uid: number;
@@ -470,10 +492,8 @@ export function listInbox(
         "HEADER.FIELDS (FROM TO SUBJECT DATE)",
       );
       phase = "parse";
-      const parsed = await Promise.all(
-        [...previews, ...headers].map((message) =>
-          parseFull(message, box.uidvalidity),
-        ),
+      const parsed = await parseInTurns([...previews, ...headers], (message) =>
+        parseFull(message, box.uidvalidity),
       );
       const messages = parsed
         .toSorted((a, b) => b.uid - a.uid)
@@ -648,8 +668,8 @@ export function takeNewestUnseenMail(
     const box = await openInbox(imap, false);
     const uids = await searchUids(imap, ["UNSEEN"]);
     const fetched = await fetchRaw(imap, uids.slice(-20));
-    const parsed = await Promise.all(
-      fetched.map((message) => parseFull(message, box.uidvalidity)),
+    const parsed = await parseInTurns(fetched, (message) =>
+      parseFull(message, box.uidvalidity),
     );
     const match = parsed
       .filter(
@@ -979,10 +999,8 @@ export function visitMailSince(
         );
         phase = "parse";
         headers.push(
-          ...(await Promise.all(
-            batch.map((item) =>
-              parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
-            ),
+          ...(await parseInTurns(batch, (item) =>
+            parseMailHeaderInfo(item.uid, item.raw, item.receivedAt),
           )),
         );
       }
