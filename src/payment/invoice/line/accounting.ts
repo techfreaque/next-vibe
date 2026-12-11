@@ -175,17 +175,28 @@ export function groupRevenue(
   if (groups.length === 0) {
     return [];
   }
-  let largest = groups[0];
-  let assigned = 0;
-  for (const group of groups) {
-    group.cents = Math.round(group.units / 100);
-    assigned += group.cents;
-    if (largest && group.units > largest.units) {
-      largest = group;
+  if (groups.every((group) => group.units >= 0)) {
+    // Largest remainder: no group can turn negative from rounding alone.
+    const parts = splitProportionally(
+      groups.map((group) => group.units),
+      netCents,
+    );
+    groups.forEach((group, index) => {
+      group.cents = parts[index] ?? 0;
+    });
+  } else {
+    let largest = groups[0];
+    let assigned = 0;
+    for (const group of groups) {
+      group.cents = Math.round(group.units / 100);
+      assigned += group.cents;
+      if (largest && group.units > largest.units) {
+        largest = group;
+      }
     }
-  }
-  if (largest) {
-    largest.cents += netCents - assigned;
+    if (largest) {
+      largest.cents += netCents - assigned;
+    }
   }
   if (groups.some((group) => group.cents < 0)) {
     return null;
@@ -200,8 +211,10 @@ export function groupRevenue(
 }
 
 /**
- * Splits `totalCents` over `weights` proportionally (largest remainder on
- * the largest weight), so the parts sum to exactly `totalCents`.
+ * Splits `totalCents` over non-negative `weights` by the largest remainder
+ * method: every part is floored, the leftover cents go to the parts with the
+ * largest fractional remainder (ties: larger weight, then earlier index).
+ * Parts sum to exactly `totalCents` and never take the opposite sign.
  */
 export function splitProportionally(
   weights: readonly number[],
@@ -211,18 +224,29 @@ export function splitProportionally(
   if (weights.length === 0 || weightSum <= 0) {
     return weights.map(() => 0);
   }
-  const parts = weights.map((weight) =>
-    Math.round((totalCents * weight) / weightSum),
-  );
-  const largestIndex = weights.reduce(
-    (best, weight, index) => (weight > (weights[best] ?? 0) ? index : best),
-    0,
-  );
-  parts[largestIndex] =
-    (parts[largestIndex] ?? 0) +
-    totalCents -
-    parts.reduce((sum, part) => sum + part, 0);
-  return parts;
+  const sign = totalCents < 0 ? -1 : 1;
+  const total = Math.abs(totalCents);
+  const exact = weights.map((weight) => (total * weight) / weightSum);
+  const parts = exact.map((value) => Math.floor(value));
+  let leftover = total - parts.reduce((sum, part) => sum + part, 0);
+  const order = exact
+    .map((value, index) => ({
+      index,
+      remainder: value - Math.floor(value),
+      weight: weights[index] ?? 0,
+    }))
+    .toSorted(
+      (a, b) =>
+        b.remainder - a.remainder || b.weight - a.weight || a.index - b.index,
+    );
+  for (const { index } of order) {
+    if (leftover <= 0) {
+      break;
+    }
+    parts[index] = (parts[index] ?? 0) + 1;
+    leftover -= 1;
+  }
+  return parts.map((part) => (part === 0 ? 0 : sign * part));
 }
 
 export interface DimensionShare {
