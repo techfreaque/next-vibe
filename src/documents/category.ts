@@ -56,6 +56,8 @@ export const category: CategoryDefinition = {
   icon: "folder-open",
   order: 12,
   appHome: ["attachments"],
+  // The Files list's "New" button: upload a file and pick its record by name.
+  createActions: ["attachment-upload"],
   launcher: { group: "operations", order: 5 },
   landing: {
     destinations: [ATTACHMENTS_ALIAS],

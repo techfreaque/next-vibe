@@ -164,6 +164,8 @@ export const translations: typeof enTranslations = {
       description: "Die Datei ist am Datensatz gespeichert.",
     },
     widget: {
+      chooseTypeHint:
+        "Wählen Sie, wozu die Datei gehört, und dann den Datensatz.",
       pick: "Datei auswählen",
       reading: "Datei wird gelesen...",
       submit: "Anhängen",
@@ -183,6 +185,7 @@ export const translations: typeof enTranslations = {
       description: "Die Dateiliste ist aktuell.",
     },
     widget: {
+      upload: "Datei hochladen",
       empty: "Noch keine Dateien.",
       emptyHint:
         "Hier landen alle Dateien, die Sie an Rechnungen, Belege, Aufträge oder Buchungen hängen.",

@@ -158,6 +158,8 @@ export const translations: typeof enTranslations = {
       description: "Plik jest zapisany przy rekordzie.",
     },
     widget: {
+      chooseTypeHint:
+        "Wybierz, czego dotyczy plik, a potem konkretny dokument.",
       pick: "Wybierz plik",
       reading: "Wczytywanie pliku...",
       submit: "Załącz",
@@ -177,6 +179,7 @@ export const translations: typeof enTranslations = {
       description: "Lista plików jest aktualna.",
     },
     widget: {
+      upload: "Prześlij plik",
       empty: "Nie ma jeszcze plików.",
       emptyHint:
         "Tu trafiają pliki dołączone do faktur, rachunków, zamówień i księgowań.",

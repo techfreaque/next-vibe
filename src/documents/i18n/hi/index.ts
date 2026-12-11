@@ -61,8 +61,7 @@ export const translations: typeof enTranslations = {
     badType:
       "ये फ़ॉर्मेट चलते हैं: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT और ODS। फ़ाइल का कंटेंट उसके एक्सटेंशन से मेल खाना चाहिए।",
     invalidContent: "फ़ाइल का कंटेंट पढ़ा नहीं जा सका।",
-    duplicate:
-      "यही फ़ाइल पहले से {{filename}} नाम से अटैच है (फ़ाइल ID {{id}})।",
+    duplicate: "यही फ़ाइल पहले से {{filename}} नाम से अटैच है (फ़ाइल ID {{id}})।",
     evidence:
       "यह फ़ाइल अकाउंटिंग सबूत के तौर पर रखी जाती है, इसलिए डिलीट नहीं हो सकती। इसकी जगह नया वर्ज़न अपलोड करें।",
     recordClosed:
@@ -125,8 +124,7 @@ export const translations: typeof enTranslations = {
     },
     reason: {
       label: "कारण",
-      description:
-        "फ़ाइल क्यों हटाई जा रही है। यह ऑडिट ट्रेल में दर्ज रहता है।",
+      description: "फ़ाइल क्यों हटाई जा रही है। यह ऑडिट ट्रेल में दर्ज रहता है।",
     },
   },
   response: {
@@ -158,6 +156,7 @@ export const translations: typeof enTranslations = {
       description: "फ़ाइल रिकॉर्ड के साथ सेव हो गई है।",
     },
     widget: {
+      chooseTypeHint: "पहले चुनें कि फ़ाइल किससे जुड़ी है, फिर रिकॉर्ड चुनें।",
       pick: "फ़ाइल चुनें",
       reading: "फ़ाइल पढ़ी जा रही है...",
       submit: "अटैच करें",
@@ -177,9 +176,9 @@ export const translations: typeof enTranslations = {
       description: "फ़ाइलों की लिस्ट अप टू डेट है।",
     },
     widget: {
+      upload: "फ़ाइल अपलोड करें",
       empty: "अभी कोई फ़ाइल नहीं है।",
-      emptyHint:
-        "इनवॉइस, बिल, ऑर्डर या एंट्री से जोड़ी गई फ़ाइलें यहाँ दिखती हैं।",
+      emptyHint: "इनवॉइस, बिल, ऑर्डर या एंट्री से जोड़ी गई फ़ाइलें यहाँ दिखती हैं।",
       emptyRecord: "इस रिकॉर्ड पर अभी कोई फ़ाइल नहीं है।",
       count: "{{count}} फ़ाइलें",
       countOne: "1 फ़ाइल",
@@ -220,8 +219,7 @@ export const translations: typeof enTranslations = {
       "फ़ाइल का कंटेंट AI या MCP कॉलर को नहीं भेजा जाता। फ़ाइल डाउनलोड करने या देखने के लिए वेब ऐप में रिकॉर्ड खोलें।",
     widget: {
       download: "डाउनलोड करें",
-      noPreview:
-        "इस फ़ाइल टाइप का प्रीव्यू नहीं है। खोलने के लिए इसे डाउनलोड करें।",
+      noPreview: "इस फ़ाइल टाइप का प्रीव्यू नहीं है। खोलने के लिए इसे डाउनलोड करें।",
       webOnly: "यह फ़ाइल डाउनलोड करने के लिए वेब ऐप खोलें।",
       back: "वापस",
       openPdf: "PDF खोलें",
@@ -234,8 +232,7 @@ export const translations: typeof enTranslations = {
       "रिकॉर्ड से फ़ाइल हटाएँ। पोस्ट हो चुके अकाउंटिंग रिकॉर्ड की फ़ाइलें सबूत के तौर पर बनी रहती हैं।",
     success: {
       title: "फ़ाइल डिलीट हो गई",
-      description:
-        "फ़ाइल रिकॉर्ड से छिपा दी गई है और ऑडिट ट्रेल में बनी रहती है।",
+      description: "फ़ाइल रिकॉर्ड से छिपा दी गई है और ऑडिट ट्रेल में बनी रहती है।",
     },
     widget: {
       confirm: "फ़ाइल डिलीट करें",

@@ -157,6 +157,7 @@ export const translations: typeof enTranslations = {
       description: "Súbor je uložený pri zázname.",
     },
     widget: {
+      chooseTypeHint: "Vyberte, k čomu súbor patrí, a potom konkrétny záznam.",
       pick: "Vybrať súbor",
       reading: "Načítava sa súbor...",
       submit: "Priložiť",
@@ -176,6 +177,7 @@ export const translations: typeof enTranslations = {
       description: "Zoznam súborov je aktuálny.",
     },
     widget: {
+      upload: "Nahrať súbor",
       empty: "Zatiaľ žiadne súbory.",
       emptyHint:
         "Tu nájdete súbory priložené k faktúram, objednávkam a zápisom.",

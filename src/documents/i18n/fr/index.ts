@@ -164,6 +164,8 @@ export const translations: typeof enTranslations = {
       description: "Le fichier est rattaché à l'enregistrement.",
     },
     widget: {
+      chooseTypeHint:
+        "Choisissez à quoi se rapporte le fichier, puis l'élément concerné.",
       pick: "Choisir un fichier",
       reading: "Lecture du fichier...",
       submit: "Joindre",
@@ -183,6 +185,7 @@ export const translations: typeof enTranslations = {
       description: "La liste des fichiers est à jour.",
     },
     widget: {
+      upload: "Importer un fichier",
       empty: "Aucun fichier pour l'instant.",
       emptyHint:
         "Les fichiers joints à vos factures, commandes ou écritures apparaissent ici.",

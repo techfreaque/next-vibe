@@ -159,6 +159,7 @@ export const translations: typeof enTranslations = {
       description: "Il file è salvato sul documento.",
     },
     widget: {
+      chooseTypeHint: "Scegli a cosa si riferisce il file, poi il documento.",
       pick: "Scegli file",
       reading: "Lettura del file...",
       submit: "Allega",
@@ -178,6 +179,7 @@ export const translations: typeof enTranslations = {
       description: "L'elenco dei file è aggiornato.",
     },
     widget: {
+      upload: "Carica file",
       empty: "Ancora nessun file.",
       emptyHint: "Qui trovi i file allegati a fatture, ordini o registrazioni.",
       emptyRecord: "Nessun file allegato a questo documento.",

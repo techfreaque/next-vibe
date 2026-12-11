@@ -8596,6 +8596,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID":
         "Temukan setiap pesanan bertanda tangan, surat jalan, kontrak, dan bukti yang dilampirkan ke catatan Anda.",
     },
+    createActions: ["attachment-upload"],
     appHome: ["attachments"],
     launcher: { group: "operations", order: 5 },
     subcategories: {

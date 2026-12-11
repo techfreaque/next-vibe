@@ -163,6 +163,7 @@ export const translations: typeof enTranslations = {
       description: "El archivo queda guardado en el registro.",
     },
     widget: {
+      chooseTypeHint: "Elige a qué pertenece el archivo y después el registro.",
       pick: "Elegir archivo",
       reading: "Leyendo archivo...",
       submit: "Adjuntar",
@@ -182,6 +183,7 @@ export const translations: typeof enTranslations = {
       description: "La lista de archivos está al día.",
     },
     widget: {
+      upload: "Subir archivo",
       empty: "Todavía no hay archivos.",
       emptyHint:
         "Aquí aparecen los archivos que adjunta a facturas, pedidos o asientos.",

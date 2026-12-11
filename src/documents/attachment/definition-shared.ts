@@ -100,6 +100,103 @@ export const recordIdField = requestField(scopedTranslation, {
   includeInCacheKey: true,
 });
 
+/**
+ * Record pickers for an upload started outside a record (the Documents app):
+ * the owner picks the invoice, order or contact by its number or name from
+ * that record's own list. Bank lines and expense reports have no picker list;
+ * their files are attached on their own page.
+ */
+export const attachmentRecordPickers = {
+  [AttachmentRecordType.INVOICE]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/payment/invoice/list/definition")).default.GET,
+    labelField: "invoiceNumber",
+    label: AttachmentRecordType.INVOICE,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.ESTIMATE]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/payment/estimate/list/definition")).default.GET,
+    labelField: "estimateNumber",
+    label: AttachmentRecordType.ESTIMATE,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.BILL]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/payment/bill/list/definition")).default.GET,
+    labelField: "billNumber",
+    label: AttachmentRecordType.BILL,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.SALES_ORDER]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/sales/order/list/definition")).default.GET,
+    labelField: "orderNumber",
+    label: AttachmentRecordType.SALES_ORDER,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.PURCHASE_ORDER]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/purchasing/order/list/definition")).default.GET,
+    labelField: "poNumber",
+    label: AttachmentRecordType.PURCHASE_ORDER,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.JOURNAL_ENTRY]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/chart-of-accounts/journal/list/definition")).default.GET,
+    labelField: "entryNumber",
+    label: AttachmentRecordType.JOURNAL_ENTRY,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.PRODUCT]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/products/catalog/list/definition")).default.GET,
+    labelField: "name",
+    label: AttachmentRecordType.PRODUCT,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+  [AttachmentRecordType.CONTACT]: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.ENTITY_PICKER,
+    listEndpoint: async (): Promise<CreateApiEndpointAny> =>
+      (await import("@/contacts/partner/list/definition")).default.GET,
+    labelField: "name",
+    label: AttachmentRecordType.CONTACT,
+    description: "fields.recordId.description" as const,
+    schema: z.uuid(),
+  }),
+};
+
+export type PickableRecordType = keyof typeof attachmentRecordPickers;
+
+export function isPickableRecordType(
+  value: string | undefined,
+): value is PickableRecordType {
+  return value !== undefined && Object.hasOwn(attachmentRecordPickers, value);
+}
+
 export const ATTACHMENT_EXAMPLE_IDS = {
   company: "00000000-0000-4000-8000-0000000000d1",
   record: "00000000-0000-4000-8000-0000000000d2",

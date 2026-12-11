@@ -70,13 +70,18 @@ export function AttachmentListWidget(): JSX.Element {
     (!recordMode && recordType) || search?.trim() || tag?.trim(),
   );
 
+  // On a record: attach to that record. In the Documents app: upload and
+  // pick the record in the dialog.
   const attach = (): void => {
-    if (!companyId || !recordType || !recordId) {
+    if (!companyId || (recordMode && !recordType)) {
       return;
     }
     void import("../upload/definition").then(({ default: endpoint }) =>
       navigation.push(endpoint.POST, {
-        data: { companyId, recordType, recordId },
+        data:
+          recordMode && recordType && recordId
+            ? { companyId, recordType, recordId }
+            : { companyId },
         renderInModal: true,
         popNavigationOnSuccess: 1,
       }),
@@ -268,12 +273,12 @@ export function AttachmentListWidget(): JSX.Element {
         }
         actions={
           interactive &&
-          recordMode &&
           data?.canWrite &&
+          companyId &&
           // An empty record shows the button in its empty state instead.
-          files.length > 0 && (
+          (!recordMode || files.length > 0) && (
             <Button type="button" size="sm" onClick={attach}>
-              {t("list.widget.attach")}
+              {recordMode ? t("list.widget.attach") : t("list.widget.upload")}
             </Button>
           )
         }
@@ -342,7 +347,9 @@ export function AttachmentListWidget(): JSX.Element {
                       form?.setValue("tag", undefined, { shouldDirty: true });
                     },
                   }
-                : undefined
+                : interactive && data.canWrite
+                  ? { label: t("list.widget.upload"), onClick: attach }
+                  : undefined
           }
         />
       ) : recordMode ? (

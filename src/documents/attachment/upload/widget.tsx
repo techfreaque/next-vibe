@@ -24,8 +24,13 @@ import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/te
 import { UuidFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/uuid-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useId, useRef, useState } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 
+import { AttachmentRecordTypeOptions } from "../../enum";
+import {
+  attachmentRecordPickers,
+  isPickableRecordType,
+} from "../definition-shared";
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from "../limits";
 import { formatFileSize } from "../list/widget";
 import type definition from "./definition";
@@ -50,6 +55,18 @@ export function AttachmentUploadWidget({
   const [companyId, recordType, recordId, filename] = form
     ? form.watch(["companyId", "recordType", "recordId", "filename"])
     : [undefined, undefined, undefined, undefined];
+  // Opened from a record page, the record is given; opened from the Documents
+  // app, the owner chooses the kind of record and then the record by name.
+  const [companyGiven] = useState(Boolean(companyId));
+  const [recordGiven] = useState(Boolean(recordType && recordId));
+  const chosenType = useRef(recordType);
+  useEffect(() => {
+    if (recordGiven || chosenType.current === recordType) {
+      return;
+    }
+    chosenType.current = recordType;
+    form?.setValue("recordId", "", { shouldDirty: true });
+  }, [form, recordGiven, recordType]);
 
   const pick = (file: File | undefined): void => {
     reader.current?.abort();
@@ -119,19 +136,37 @@ export function AttachmentUploadWidget({
       ) : null}
       {interactive && supportsTextFileDownload && (
         <Div className="flex flex-col gap-3">
-          {!companyId && (
+          {!companyGiven && (
             <EntityPickerFieldWidget
               fieldName="companyId"
               field={field.children.companyId}
             />
           )}
-          {!recordType && (
+          {!recordGiven && (
             <SelectFieldWidget
               fieldName="recordType"
-              field={field.children.recordType}
+              field={{
+                ...field.children.recordType,
+                options: AttachmentRecordTypeOptions.filter((option) =>
+                  isPickableRecordType(option.value),
+                ),
+              }}
             />
           )}
-          {!recordId && (
+          {!recordGiven && isPickableRecordType(recordType) && (
+            <EntityPickerFieldWidget
+              key={recordType}
+              fieldName="recordId"
+              field={attachmentRecordPickers[recordType]}
+              listData={companyId ? { companyId } : undefined}
+            />
+          )}
+          {!recordGiven && !recordType && (
+            <P className="text-sm text-muted-foreground">
+              {t("upload.widget.chooseTypeHint")}
+            </P>
+          )}
+          {!recordGiven && recordType && !isPickableRecordType(recordType) && (
             <UuidFieldWidget
               fieldName="recordId"
               field={field.children.recordId}

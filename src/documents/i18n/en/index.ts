@@ -154,6 +154,7 @@ export const translations = {
       description: "The file is stored on the record.",
     },
     widget: {
+      chooseTypeHint: "Choose what the file belongs to, then pick the record.",
       pick: "Choose file",
       reading: "Reading file...",
       submit: "Attach",
@@ -173,6 +174,7 @@ export const translations = {
       description: "The file list is up to date.",
     },
     widget: {
+      upload: "Upload file",
       empty: "No files yet.",
       emptyHint:
         "Files you attach to invoices, bills, orders or bookings show up here.",

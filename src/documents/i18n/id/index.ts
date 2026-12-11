@@ -160,6 +160,7 @@ export const translations: typeof enTranslations = {
       description: "File sudah tersimpan di data ini.",
     },
     widget: {
+      chooseTypeHint: "Pilih file ini untuk apa, lalu pilih datanya.",
       pick: "Pilih file",
       reading: "Membaca file...",
       submit: "Lampirkan",
@@ -179,6 +180,7 @@ export const translations: typeof enTranslations = {
       description: "Daftar file sudah terbaru.",
     },
     widget: {
+      upload: "Unggah file",
       empty: "Belum ada file.",
       emptyHint:
         "File yang Anda lampirkan ke faktur, tagihan, pesanan, atau jurnal muncul di sini.",
