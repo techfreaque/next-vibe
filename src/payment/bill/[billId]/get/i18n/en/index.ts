@@ -130,6 +130,7 @@ export const translations = {
     reversePayment: "Reverse payment",
     paymentReversed: "reversed",
     applyAdvance: "Apply supplier advance",
+    voidBill: "Void bill",
     approveConfirmTitle: "Approve this bill?",
     approveConfirmDescription:
       "This will advance the bill status. Once approved, a journal entry will be posted. This cannot be undone.",
@@ -141,6 +142,7 @@ export const translations = {
       approved: "Approved",
       paid: "Paid",
       disputed: "Disputed",
+      voided: "Voided",
     },
   },
 };

@@ -47,6 +47,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Aprobada",
       PAID: "Pagada",
       DISPUTED: "En disputa",
+      VOIDED: "Anulada",
     },
   },
   reverseChargeServices:

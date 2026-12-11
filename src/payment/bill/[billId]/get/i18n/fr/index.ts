@@ -151,6 +151,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Extourner le paiement",
     paymentReversed: "extourné",
     applyAdvance: "Imputer l'avance",
+    voidBill: "Annuler la facture",
     approveConfirmTitle: "Approuver cette facture ?",
     approveConfirmDescription:
       "Le statut de la facture va avancer. Une fois approuvée, une écriture comptable sera passée. Cette action est irréversible.",
@@ -162,6 +163,7 @@ export const translations: typeof enTranslations = {
       approved: "Approuvée",
       paid: "Payée",
       disputed: "Contestée",
+      voided: "Annulée",
     },
   },
 };

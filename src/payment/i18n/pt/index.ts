@@ -1254,6 +1254,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Aprovada",
       PAID: "Pago",
       DISPUTED: "Contestada",
+      VOIDED: "Anulada",
     },
     estimateStatus: {
       DRAFT: "Rascunho",

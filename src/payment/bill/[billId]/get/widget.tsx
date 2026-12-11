@@ -191,6 +191,20 @@ export function BillGetWidget({
     })();
   };
 
+  const handleVoidBill = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("@/payment/bill/[billId]/void/definition");
+      navigate(def.default.POST, {
+        urlPathParams: { billId: data.id },
+        renderInModal: true,
+        popNavigationOnSuccess: 1,
+        onSuccessCallback: () => {
+          void refreshBillDocuments(logger, data.id);
+        },
+      });
+    })();
+  };
+
   const handleReversePayment = (paymentEntryId: string): void => {
     void (async (): Promise<void> => {
       const def =
@@ -264,6 +278,8 @@ export function BillGetWidget({
         return t("widget.status.paid");
       case BillStatus.DISPUTED:
         return t("widget.status.disputed");
+      case BillStatus.VOIDED:
+        return t("widget.status.voided");
       default:
         return status;
     }
@@ -685,6 +701,17 @@ export function BillGetWidget({
                     )}
                   </>
                 )}
+
+              {(data.status === BillStatus.DRAFT ||
+                data.status === BillStatus.RECEIVED) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleVoidBill}
+                >
+                  {t("widget.voidBill")}
+                </Button>
+              )}
 
               {data.status === BillStatus.APPROVED && (
                 <Button type="button" onClick={handlePayBill}>

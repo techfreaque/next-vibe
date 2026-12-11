@@ -1232,6 +1232,7 @@ export const translations = {
       APPROVED: "Approved",
       PAID: "Paid",
       DISPUTED: "Disputed",
+      VOIDED: "Voided",
     },
     estimateStatus: {
       DRAFT: "Draft",

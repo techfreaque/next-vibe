@@ -282,6 +282,8 @@ export const {
     APPROVED: "enums.billStatus.APPROVED",
     PAID: "enums.billStatus.PAID",
     DISPUTED: "enums.billStatus.DISPUTED",
+    /** Withdrawn before approval: never reached the ledger, bills nothing. */
+    VOIDED: "enums.billStatus.VOIDED",
   } as const,
   // A received bill is still waiting for approval and payment.
   { RECEIVED: "info" },
@@ -293,6 +295,7 @@ export const BillStatusDB = [
   BillStatus.APPROVED,
   BillStatus.PAID,
   BillStatus.DISPUTED,
+  BillStatus.VOIDED,
 ] as const;
 
 export type BillStatusDBType = (typeof BillStatusDB)[number];

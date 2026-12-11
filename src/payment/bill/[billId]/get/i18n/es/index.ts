@@ -142,6 +142,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Revertir pago",
     paymentReversed: "revertido",
     applyAdvance: "Aplicar anticipo",
+    voidBill: "Anular factura",
     approveConfirmTitle: "¿Aprobar este proyecto de ley?",
     approveConfirmDescription:
       "Esto promoverá el estado de la factura. Una vez aprobado, se publicará una entrada de la revista. Esto no puede ser deshecho.",
@@ -153,6 +154,7 @@ export const translations: typeof enTranslations = {
       approved: "Aprobados",
       paid: "Pagado",
       disputed: "Controversias",
+      voided: "Anulada",
     },
   },
 };

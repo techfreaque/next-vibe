@@ -28,6 +28,7 @@ import { BillStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
 import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
+import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -63,6 +64,7 @@ beforeAll(async () => {
     CREATE TABLE payment_bill_lines (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text, product_id uuid, purchase_order_line_id uuid, expense_account_id uuid, quantity numeric(12,4) DEFAULT 1, unit_price numeric(12,4) DEFAULT 0, tax_rate numeric(12,4) DEFAULT 0, tax_amount numeric(12,4) DEFAULT 0, line_total numeric(12,4) DEFAULT 0, sort_order int DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(), dimension_id uuid);
     ${LEDGER_TEST_TABLES_SQL}
   `);
+  await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   for (const migration of [
     "20261207002501_accounting_originals.sql",
     "20261207112640_bill_duplicate_review_queue.sql",
@@ -631,5 +633,62 @@ describe("purchase three-way match", () => {
     expect((await pg.query(UNBALANCED_ENTRIES_SQL, [company])).rows).toEqual(
       [],
     );
+  });
+
+  it("voids an unapproved PO bill and frees its quantities for the next bill (M16)", async () => {
+    const { BillVoidRepository } =
+      await import("@/payment/bill/[billId]/void/repository");
+    const voidBill = (
+      billId: string,
+    ): ReturnType<typeof BillVoidRepository.voidBill> =>
+      BillVoidRepository.voidBill(
+        billId,
+        { reason: "Entered for the wrong order" },
+        user,
+        logger,
+        defaultLocale,
+      );
+    const item = await newProduct();
+    const { poId, lineIds } = await newOrder([
+      { productId: item, quantity: 3, unitPrice: 7, taxRate: 0 },
+    ]);
+    const poLineId = lineIds[0] ?? "";
+    expect(
+      (await receive(poId, [{ poLineId, quantityReceived: 3 }])).success,
+    ).toBe(true);
+    const wrong = await convert(poId);
+    expect(wrong.success).toBe(true);
+    const wrongId = wrong.success ? wrong.data.result.billId : "";
+    // The draft holds every received unit: nothing left to convert.
+    expect(await convert(poId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+
+    expect(await voidBill(wrongId)).toMatchObject({
+      success: true,
+      data: { status: BillStatus.VOIDED },
+    });
+    const { rows } = await pg.query<{ billed: number; status: string }>(
+      `SELECT l.quantity_billed::float8 AS billed, o.status
+       FROM purchase_order_lines l JOIN purchase_orders o ON o.id = l.po_id WHERE l.id = $1`,
+      [poLineId],
+    );
+    expect(rows).toEqual([{ billed: 0, status: PurchaseOrderStatus.RECEIVED }]);
+    // Voiding twice is refused.
+    expect(await voidBill(wrongId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
+
+    const right = await convert(poId);
+    expect(right.success).toBe(true);
+    const rightId = right.success ? right.data.result.billId : "";
+    expect((await approve(rightId)).success).toBe(true);
+    // An approved bill is corrected with a credit note, not voided.
+    expect(await voidBill(rightId)).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
   });
 });

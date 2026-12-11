@@ -152,6 +152,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Storna pagamento",
     paymentReversed: "stornato",
     applyAdvance: "Compensa anticipo",
+    voidBill: "Annulla fattura",
     approveConfirmTitle: "Approva questo disegno di legge?",
     approveConfirmDescription:
       "Questo avanzerà lo stato di fattura. Una volta approvato, verrà postata una voce di giornale. Questo non può essere annullato.",
@@ -163,6 +164,7 @@ export const translations: typeof enTranslations = {
       approved: "Approvazione",
       paid: "Pagato",
       disputed: "Disputato",
+      voided: "Annullata",
     },
   },
 };

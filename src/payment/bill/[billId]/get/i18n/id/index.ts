@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Batalkan pembayaran",
     paymentReversed: "dibalik",
     applyAdvance: "Terapkan uang muka",
+    voidBill: "Batalkan tagihan",
     approveConfirmTitle: "Setujui tagihan ini?",
     approveConfirmDescription:
       "Status tagihan akan berubah. Setelah disetujui, jurnal akan dibukukan. Tindakan ini tidak dapat dibatalkan.",
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
       approved: "Disetujui",
       paid: "Lunas",
       disputed: "Disengketakan",
+      voided: "Dibatalkan",
     },
   },
 };

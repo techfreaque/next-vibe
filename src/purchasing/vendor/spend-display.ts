@@ -21,6 +21,7 @@ const BILL_STATUS = {
     key: "spend.billStatus.DISPUTED",
     variant: "danger",
   },
+  [BillStatus.VOIDED]: { key: "spend.billStatus.VOIDED", variant: "muted" },
 } as const satisfies Record<
   string,
   { key: `spend.billStatus.${string}`; variant: StatusPillVariant }

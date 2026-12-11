@@ -79,7 +79,8 @@ function sameDocumentReference(): SQL {
 }
 
 function reversed(billId: SQL, companyId: SQL): SQL {
-  // AP has no void status. A reversed AP posting is historical evidence.
+  // A reversed AP posting is historical evidence (VOIDED is only for bills
+  // that never reached the ledger).
   return sql`(
     exists (select 1 from ${journalEntries}
       where ${journalEntries.companyId} = ${companyId}
@@ -121,6 +122,7 @@ export async function hasExactIncomingBill(
       from ${paymentBills}
       where ${paymentBills.companyId} = ${bill.companyId}
         and ${paymentBills.billNumber} is not null
+        and ${paymentBills.status} <> ${BillStatus.VOIDED}
         and not ${reversed(sql`${paymentBills.id}`, sql`${paymentBills.companyId}`)}
     )
     select b.id from b cross join a where ${sameDocumentReference()} limit 1

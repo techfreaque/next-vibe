@@ -141,6 +141,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Zahlung stornieren",
     paymentReversed: "storniert",
     applyAdvance: "Anzahlung verrechnen",
+    voidBill: "Rechnung stornieren",
     approveConfirmTitle: "Rechnung genehmigen?",
     approveConfirmDescription:
       "Der Rechnungsstatus wird vorgerückt. Nach der Genehmigung wird ein Buchungssatz erstellt. Dies kann nicht rückgängig gemacht werden.",
@@ -152,6 +153,7 @@ export const translations: typeof enTranslations = {
       approved: "Genehmigt",
       paid: "Bezahlt",
       disputed: "Strittig",
+      voided: "Storniert",
     },
   },
 };

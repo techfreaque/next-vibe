@@ -133,6 +133,8 @@ function billStatusCode(status: string): string {
       return "PAID";
     case BillStatus.DISPUTED:
       return "DISPUTED";
+    case BillStatus.VOIDED:
+      return "VOIDED";
     default:
       return status;
   }

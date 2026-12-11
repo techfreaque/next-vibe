@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Estornar pagamento",
     paymentReversed: "estornado",
     applyAdvance: "Aplicar adiantamento",
+    voidBill: "Anular fatura",
     approveConfirmTitle: "Aprovar esta conta?",
     approveConfirmDescription:
       "A aprovação atualiza o status da conta e efetiva um lançamento contábil. Essa ação é irreversível.",
@@ -155,6 +156,7 @@ export const translations: typeof enTranslations = {
       approved: "Aprovada",
       paid: "Paga",
       disputed: "Contestada",
+      voided: "Anulada",
     },
   },
 };

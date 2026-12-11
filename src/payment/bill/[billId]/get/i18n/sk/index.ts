@@ -147,6 +147,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Stornovať platbu",
     paymentReversed: "stornovaná",
     applyAdvance: "Zúčtovať preddavok",
+    voidBill: "Stornovať faktúru",
     approveConfirmTitle: "Schváliť túto dodávateľskú faktúru?",
     approveConfirmDescription:
       "Stav faktúry prejde do ďalšej fázy. Po schválení sa vytvorí účtovný zápis. Túto akciu nemožno vrátiť späť.",
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
       approved: "Schválená",
       paid: "Zaplatené",
       disputed: "Sporná",
+      voided: "Stornovaná",
     },
   },
 };

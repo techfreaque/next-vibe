@@ -106,6 +106,8 @@ export async function billedByPoLine(
       and(
         eq(paymentBills.companyId, opts.companyId),
         inArray(paymentBillLines.purchaseOrderLineId, opts.poLineIds),
+        // A voided bill never billed anything.
+        ne(paymentBills.status, BillStatus.VOIDED),
         opts.excludeBillId
           ? ne(paymentBills.id, opts.excludeBillId)
           : undefined,
@@ -528,14 +530,16 @@ export async function revalueStock(
 /**
  * Recompute `quantity_billed` per PO line from the bills linked to it and
  * move the PO to BILLED once every ordered quantity is billed. The PO keeps
- * pointing at the latest bill.
+ * pointing at the latest bill. Without `latestBillId` (a bill was voided) a
+ * BILLED order that is no longer fully billed goes back to its receipt
+ * status and points at its newest live bill.
  */
 export async function refreshPurchaseOrderBilling(
   tx: MatchTransaction,
-  opts: { companyId: string; poId: string; latestBillId: string },
+  opts: { companyId: string; poId: string; latestBillId?: string },
 ): Promise<{ fullyBilled: boolean }> {
   const [order] = await tx
-    .select({ status: purchaseOrders.status })
+    .select({ status: purchaseOrders.status, billId: purchaseOrders.billId })
     .from(purchaseOrders)
     .where(
       and(
@@ -551,6 +555,7 @@ export async function refreshPurchaseOrderBilling(
     .select({
       id: purchaseOrderLines.id,
       quantity: purchaseOrderLines.quantity,
+      quantityReceived: purchaseOrderLines.quantityReceived,
       quantityBilled: purchaseOrderLines.quantityBilled,
     })
     .from(purchaseOrderLines)
@@ -578,13 +583,35 @@ export async function refreshPurchaseOrderBilling(
     fullyBilled &&
     (order.status === PurchaseOrderStatus.PARTIALLY_RECEIVED ||
       order.status === PurchaseOrderStatus.RECEIVED);
+  const receivedAll = lines.every(
+    (line) => toUnits(line.quantityReceived) >= toUnits(line.quantity),
+  );
+  const status = billedStatus
+    ? PurchaseOrderStatus.BILLED
+    : order.status === PurchaseOrderStatus.BILLED && !fullyBilled
+      ? receivedAll
+        ? PurchaseOrderStatus.RECEIVED
+        : PurchaseOrderStatus.PARTIALLY_RECEIVED
+      : order.status;
+  let billId = opts.latestBillId ?? order.billId;
+  if (!opts.latestBillId) {
+    const [latest] = await tx
+      .select({ id: paymentBills.id })
+      .from(paymentBills)
+      .where(
+        and(
+          eq(paymentBills.companyId, opts.companyId),
+          eq(paymentBills.purchaseOrderId, opts.poId),
+          ne(paymentBills.status, BillStatus.VOIDED),
+        ),
+      )
+      .orderBy(sql`${paymentBills.createdAt} desc`)
+      .limit(1);
+    billId = latest?.id ?? null;
+  }
   await tx
     .update(purchaseOrders)
-    .set({
-      billId: opts.latestBillId,
-      status: billedStatus ? PurchaseOrderStatus.BILLED : order.status,
-      updatedAt: new Date(),
-    })
+    .set({ billId, status, updatedAt: new Date() })
     .where(eq(purchaseOrders.id, opts.poId));
   return { fullyBilled: billedStatus };
 }

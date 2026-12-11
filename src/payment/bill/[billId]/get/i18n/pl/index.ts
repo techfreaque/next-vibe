@@ -141,6 +141,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "Cofnij płatność",
     paymentReversed: "cofnięta",
     applyAdvance: "Rozlicz zaliczkę",
+    voidBill: "Anuluj fakturę",
     approveConfirmTitle: "Zatwierdzić fakturę?",
     approveConfirmDescription:
       "Status faktury zostanie zmieniony. Po zatwierdzeniu zostanie utworzony zapis księgowy. Tej operacji nie można cofnąć.",
@@ -152,6 +153,7 @@ export const translations: typeof enTranslations = {
       approved: "Zatwierdzona",
       paid: "Opłacona",
       disputed: "Sporna",
+      voided: "Anulowana",
     },
   },
 };

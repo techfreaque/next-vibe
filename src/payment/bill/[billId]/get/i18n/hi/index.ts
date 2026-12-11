@@ -132,6 +132,7 @@ export const translations: typeof enTranslations = {
     reversePayment: "भुगतान रिवर्स करें",
     paymentReversed: "रिवर्स हुआ",
     applyAdvance: "सप्लायर एडवांस लगाएं",
+    voidBill: "बिल रद्द करें",
     approveConfirmTitle: "यह बिल मंज़ूर करें?",
     approveConfirmDescription:
       "इससे बिल का स्टेटस आगे बढ़ेगा। मंज़ूरी के बाद एक जर्नल एंट्री पोस्ट होगी। इसे पलटा नहीं जा सकता।",
@@ -143,6 +144,7 @@ export const translations: typeof enTranslations = {
       approved: "मंज़ूर",
       paid: "चुकाया",
       disputed: "विवादित",
+      voided: "रद्द",
     },
   },
 };
