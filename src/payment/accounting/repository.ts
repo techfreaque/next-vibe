@@ -95,6 +95,7 @@ import {
   documentDayDate,
   findSaleDocument,
   issueProviderDocument,
+  ProviderDocumentIssuer,
 } from "./sale-document";
 
 type Offer = typeof paymentAccountingOffers.$inferSelect;
@@ -1751,6 +1752,7 @@ export class SalesAccountingRepository {
               ? await findSaleDocument(tx, companyId, original)
               : null,
             locale,
+            issuedBy: ProviderDocumentIssuer.LIVE,
           });
           if (!documentId) {
             return tx.rollback();

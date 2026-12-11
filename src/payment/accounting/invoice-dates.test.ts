@@ -746,7 +746,10 @@ describe("invoice dates, numbers and checkout drafts", () => {
     expect(credit?.metadata).toMatchObject({
       originalInvoiceId: sale?.id,
       paymentRefundId: refundRow?.id,
+      issuedBy: "backfill",
     });
+    // Backfilled: never mailed as a receipt / refund notice.
+    expect(sale?.metadata).toMatchObject({ issuedBy: "backfill" });
     // Stripe records carry Stripe's numbers, outside our range
     const stripe = numbered.filter((row) => readProviderIssued(row.metadata));
     expect(stripe.map((row) => row.invoiceNumber).toSorted()).toEqual(

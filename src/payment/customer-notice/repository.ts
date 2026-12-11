@@ -29,6 +29,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 import type { Subscription } from "@/subscription/db";
@@ -37,7 +38,10 @@ import { scopedTranslation as subscriptionScopedTranslation } from "@/subscripti
 
 import { createTrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { EmailSendingRepository } from "../../messenger/providers/email/smtp-client/email-sending/repository";
-import { accountingDocumentId } from "../accounting/sale-document";
+import {
+  accountingDocumentId,
+  ProviderDocumentIssuer,
+} from "../accounting/sale-document";
 import { paymentInvoiceLines, paymentInvoices } from "../db";
 import { PaymentProvider, type PaymentProviderValue } from "../enum";
 import { buildInvoiceViewUrl } from "../invoice/token";
@@ -58,6 +62,10 @@ const NOTICE_PROVIDERS: Partial<Record<typeof PaymentProviderValue, string>> = {
 export const NOTICE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SENT_KEY = "customerNoticeSentAt";
+
+const issuedLive = z.object({
+  issuedBy: z.literal(ProviderDocumentIssuer.LIVE),
+});
 
 export function sendsCustomerNotices(
   provider: typeof PaymentProviderValue,
@@ -121,6 +129,7 @@ export class CustomerNoticeRepository {
           amount: paymentInvoices.amount,
           currency: paymentInvoices.currency,
           paidAt: paymentInvoices.paidAt,
+          metadata: paymentInvoices.metadata,
         })
         .from(paymentInvoices)
         .where(
@@ -131,6 +140,14 @@ export class CustomerNoticeRepository {
         )
         .limit(1);
       if (!issued?.userId || !issued.paidAt) {
+        return false;
+      }
+      // Only documents the live payment/refund path issued: backfilled
+      // ones (--redate-invoices) belong to payments Whop already mailed.
+      if (!issuedLive.safeParse(issued.metadata).success) {
+        logger.info("Billing notice skipped: document was not issued live", {
+          invoiceId: issued.id,
+        });
         return false;
       }
       if (now.getTime() - issued.paidAt.getTime() > NOTICE_MAX_AGE_MS) {

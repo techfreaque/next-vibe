@@ -93,7 +93,20 @@ export interface ProviderDocumentInput {
   /** Refunds: the sale invoice they credit */
   originalInvoiceId: string | null;
   locale: CountryLanguage;
+  /**
+   * Who issued it: the live payment/refund path, or a backfill (the
+   * --redate-invoices runner). Backfilled documents never send the customer
+   * receipt / refund mail (stored as metadata.issuedBy).
+   */
+  issuedBy: ProviderDocumentIssuer;
 }
+
+export const ProviderDocumentIssuer = {
+  LIVE: "live",
+  BACKFILL: "backfill",
+} as const;
+export type ProviderDocumentIssuer =
+  (typeof ProviderDocumentIssuer)[keyof typeof ProviderDocumentIssuer];
 
 /**
  * Issue the invoice (sale) or credit note (refund) of an already booked
@@ -178,6 +191,7 @@ export async function issueProviderDocument(
         customerName,
         accountingEvidenceId: input.evidenceId,
         sourceDate: input.sourceDate.toISOString(),
+        issuedBy: input.issuedBy,
         ...(legal.snapshot ? { legal: legal.snapshot } : {}),
         ...(sale && input.exemptionNotice
           ? { taxExemptionNotice: input.exemptionNotice }

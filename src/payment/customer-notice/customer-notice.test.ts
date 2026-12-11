@@ -32,7 +32,10 @@ import {
   SubscriptionStatus,
 } from "@/subscription/enum";
 
-import { accountingDocumentId } from "../accounting/sale-document";
+import {
+  accountingDocumentId,
+  ProviderDocumentIssuer,
+} from "../accounting/sale-document";
 import { paymentInvoiceLines, paymentInvoices } from "../db";
 import { InvoiceStatus, PaymentProvider } from "../enum";
 
@@ -72,6 +75,7 @@ async function insertDocument(
   amount: string,
   paidAt: Date,
   description: string,
+  issuedBy: ProviderDocumentIssuer = ProviderDocumentIssuer.LIVE,
 ): Promise<{ evidenceId: string; invoiceId: string }> {
   const evidenceId = crypto.randomUUID();
   const [invoice] = await db
@@ -83,7 +87,7 @@ async function insertDocument(
       currency: "EUR",
       status: InvoiceStatus.PAID,
       paidAt,
-      metadata: { accountingEvidenceId: evidenceId },
+      metadata: { accountingEvidenceId: evidenceId, issuedBy },
     })
     .returning({ id: paymentInvoices.id });
   const invoiceId = invoice?.id ?? "";
@@ -192,6 +196,32 @@ describe("Billing notices (Whop)", () => {
       ),
     ).toBe(false);
     expect(sent).toHaveLength(1);
+  });
+
+  it("backfilled documents (--redate-invoices) never mail, even for a payment today", async () => {
+    sent.length = 0;
+    const sale = await insertDocument(
+      "18.40",
+      new Date(),
+      "Plus",
+      ProviderDocumentIssuer.BACKFILL,
+    );
+    const refund = await insertDocument(
+      "-18.40",
+      new Date(),
+      "Plus",
+      ProviderDocumentIssuer.BACKFILL,
+    );
+    for (const doc of [sale, refund]) {
+      expect(
+        await CustomerNoticeRepository.sendDocumentNotice(
+          doc.evidenceId,
+          PaymentProvider.WHOP,
+          logger,
+        ),
+      ).toBe(false);
+    }
+    expect(sent).toHaveLength(0);
   });
 
   it("failed renewal: grace end in the mail, link to the account", async () => {

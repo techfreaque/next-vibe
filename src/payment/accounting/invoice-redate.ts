@@ -48,6 +48,7 @@ import {
   companyDocumentDay,
   findSaleDocument,
   issueProviderDocument,
+  ProviderDocumentIssuer,
 } from "./sale-document";
 
 type Reader = Pick<typeof db, "select">;
@@ -412,6 +413,7 @@ export async function applyInvoiceRedate(
           })
         : null,
       locale,
+      issuedBy: ProviderDocumentIssuer.BACKFILL,
     });
     if (!id) {
       continue;
