@@ -3,6 +3,7 @@ import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
+import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
@@ -75,7 +76,11 @@ export class StructuredRun {
     const child = spawn(this.ports.bin, this.ports.args, {
       cwd: this.input.cwd,
       // The marker tells tools (e.g. `vibe check`) a coding agent is calling.
-      env: { ...process.env, CLAUDECODE: undefined, ...CODING_AGENT_CHILD_ENV },
+      env: {
+        ...externalProcessEnv(process.env),
+        CLAUDECODE: undefined,
+        ...CODING_AGENT_CHILD_ENV,
+      },
       stdio: ["ignore", "pipe", "ignore"],
       detached: process.platform !== "win32",
     });

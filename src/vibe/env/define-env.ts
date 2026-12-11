@@ -16,6 +16,7 @@ import { join } from "node:path";
 import type { z } from "zod";
 import { z as zod } from "zod";
 
+import { recordDerivedEnvKeys } from "./derived-env";
 import { envValidationLogger } from "./env-logger";
 import { getRawEnv } from "./env-source";
 import { validateEnv } from "./env-util";
@@ -129,13 +130,23 @@ type EnvValue = string | number | boolean | undefined;
  * are serialized to strings; undefined values are skipped.
  */
 function writeEnvToProcess(env: Record<string, EnvValue>): void {
+  const changed: string[] = [];
   for (const [key, value] of Object.entries(env)) {
     if (value === undefined) {
+      if (process.env[key] !== undefined) {
+        changed.push(key);
+      }
       delete process.env[key];
       continue;
     }
-    (process.env as Record<string, string>)[key] = String(value);
+    const next = String(value);
+    if (process.env[key] !== next) {
+      changed.push(key);
+    }
+    (process.env as Record<string, string>)[key] = next;
   }
+  // External programs we spawn (coding agents) drop these again.
+  recordDerivedEnvKeys(process.env, changed);
 }
 
 /** A record of environment variable values keyed by name. */

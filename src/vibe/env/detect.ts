@@ -33,6 +33,25 @@ const _isStartCommand =
 const _isHermesDev = _hasLocalFlag && !_isStartCommand;
 const _isMcpCommand = _args.includes("mcp");
 
+/**
+ * The instance an argv names explicitly, as an IS_PREVIEW_MODE value:
+ * `--hermes`/`--preview` -> true (Hermes), a plain `dev` command -> false
+ * (Atlas), anything else -> undefined (env and defaults decide). An explicit
+ * argv choice must beat an inherited IS_PREVIEW_MODE: a parent vibe process
+ * writes its own value into the env of everything it spawns, and
+ * `vibe --hermes dev` under an Atlas-spawned shell once booted as Atlas and
+ * killed the running Atlas dev (2026-12-07).
+ */
+export function argvPreviewMode(args: readonly string[]): boolean | undefined {
+  if (args.includes("--preview") || args.includes("--hermes")) {
+    return true;
+  }
+  if (["dev", "d"].some((a) => args.includes(a))) {
+    return false;
+  }
+  return undefined;
+}
+
 export const isPreviewMode =
   _hasLocalFlag || (!_isProduction && _isStartCommand);
 

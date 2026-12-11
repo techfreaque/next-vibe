@@ -43,8 +43,8 @@ import {
   ATLAS_PID_FILE,
   cleanupPidFile,
   DEV_VITE_SHUTDOWN_GRACE_MS,
+  devPidFileFor,
   getPidOnPort,
-  HERMES_DEV_PID_FILE,
   killPreviousInstance,
   LOCAL_BASE_PORT,
   writePidFile,
@@ -100,9 +100,7 @@ export class DevRepository {
 
     // vibe --hermes dev uses IS_PREVIEW_MODE=true to signal it targets the preview DB
     const isLocalDev = coreEnv.IS_PREVIEW_MODE;
-    DevRepository.activePidFile = isLocalDev
-      ? HERMES_DEV_PID_FILE
-      : ATLAS_PID_FILE;
+    DevRepository.activePidFile = devPidFileFor(isLocalDev);
 
     // Derive port: explicit --port > LOCAL_BASE_PORT for Hermes dev > NEXT_PUBLIC_APP_URL port > default 3000
     const port =

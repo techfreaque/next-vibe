@@ -8,6 +8,8 @@ const MODULE_LOAD_TIME = Date.now();
 
 import { config } from "dotenv";
 
+import { recordDerivedEnvKeys } from "../../../env/derived-env";
+import { argvPreviewMode } from "../../../env/detect";
 import { Platform } from "../../platforms";
 import { runtimeEnvPlaceholder } from "./runtime-env-placeholders";
 
@@ -159,6 +161,13 @@ export function loadEnvironment(): EnvironmentResult {
     if (callerEnv[key] !== undefined && process.env[key] !== callerEnv[key]) {
       process.env[key] = callerEnv[key];
     }
+  }
+
+  // The instance named on the command line wins over an inherited value.
+  const argvPreview = argvPreviewMode(process.argv.slice(2));
+  if (argvPreview !== undefined) {
+    process.env["IS_PREVIEW_MODE"] = String(argvPreview);
+    recordDerivedEnvKeys(process.env, ["IS_PREVIEW_MODE"]);
   }
 
   // A relative PGlite URL (`file:./data.db`, the .env.example default) belongs

@@ -9,6 +9,7 @@ import {
 import { delimiter, extname, isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 
+import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 
 import { AgentError } from "../../types";
@@ -130,7 +131,7 @@ function findBinary(env: Environment): string | AgentError {
  */
 export function spawnCodexAppServer(
   logFd: number | undefined,
-  env: Environment = process.env,
+  env: Environment = externalProcessEnv(process.env),
   cwd = process.cwd(),
 ): RpcTransport | AgentError {
   const clean = codexEnvironment(env);

@@ -35,6 +35,11 @@ export const ATLAS_PID_FILE = ".tmp/.atlas.pid";
 /** PID file for local-dev server (vibe --hermes dev, port 3002) */
 export const HERMES_DEV_PID_FILE = ".tmp/.hermes-dev.pid";
 
+/** The dev pid file of an instance: Hermes dev (preview) or Atlas dev. */
+export function devPidFileFor(isPreviewMode: boolean): string {
+  return isPreviewMode ? HERMES_DEV_PID_FILE : ATLAS_PID_FILE;
+}
+
 /** Default port for vibe --hermes dev (shares preview DB at 5433 with vibe start) */
 export const LOCAL_BASE_PORT = 3002;
 
