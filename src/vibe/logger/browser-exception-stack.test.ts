@@ -295,6 +295,11 @@ describe("isTranslatedPageHydrationMismatch", () => {
     expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "" })).toBe(false);
     expect(isTranslatedPageHydrationMismatch({ errorMessage: "Minified React error #185; x", translatedClass: true, fontWrapperCount: 3, extensionMarkers: "" })).toBe(false);
   });
+  it("matches in-place page translators without class or font wrappers", () => {
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "msTranslator" })).toBe(true);
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "grammarly,yandexTranslate" })).toBe(true);
+    expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "grammarly,darkReader" })).toBe(false);
+  });
 });
 
 describe("isTranslatorInjectedRejection", () => {

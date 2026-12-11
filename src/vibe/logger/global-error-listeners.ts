@@ -588,17 +588,32 @@ export function isBrowserTranslatorRecursionException(params: {
  * 2026-12-09: 5 of 5 #418 groups from two translated mobile tabs had
  * pageTranslated + wrappers; the 3 untranslated ones stay errors).
  */
+/**
+ * Page translators that rewrite text nodes in place without Chrome's
+ * `translated-ltr` class or `<font>` wrappers. Prod 2026-12-11: 3 #418 groups
+ * from one zh-TW Edge tab on /en-GLOBAL/threads/private/new carried
+ * `msTranslator` (`_msttexthash`); the locate rows showed every chat space
+ * label rewritten from 6-10 English characters to 2.
+ */
+const PAGE_TRANSLATOR_MARKERS: readonly string[] = [
+  "googleTranslateFrame",
+  "msTranslator",
+  "yandexTranslate",
+  "immersiveTranslate",
+];
+
 export function isTranslatedPageHydrationMismatch(params: {
   errorMessage: string;
   translatedClass: boolean;
   fontWrapperCount: number;
   extensionMarkers: string;
 }): boolean {
+  const markers = params.extensionMarkers.split(",");
   return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
     (params.translatedClass ||
       params.fontWrapperCount > 0 ||
-      params.extensionMarkers.includes("googleTranslateFrame"))
+      PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)))
   );
 }
 
@@ -1556,6 +1571,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
         source: "window.onerror",
         fontWrapperCount: dom.fontWrapperCount,
+        extensionMarkers: dom.extensionMarkers,
       });
       return;
     }
@@ -1608,6 +1624,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             translatedClass: dom.translatedClass,
             fontWrapperCount: dom.fontWrapperCount,
             extensionMarkers: dom.extensionMarkers,
+            // Translators rewrite <html lang> to the target language.
+            htmlLang: dom.htmlLang,
             googleSearchApp: /\bGSA\//.test(getUserAgent()),
           }
         : {}),
