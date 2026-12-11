@@ -21,6 +21,11 @@ export const PROVIDER_ATTEMPT_COST_SOURCES = [
   "stream-usage",
   /** Deferred GET /api/v1/generation?id= lookup. */
   "generation-lookup",
+  /**
+   * Catalog price of a request the provider bills without reporting a cost
+   * (a Venice image edit refused for its prompt).
+   */
+  "catalog-price",
 ] as const;
 export type ProviderAttemptCostSource =
   (typeof PROVIDER_ATTEMPT_COST_SOURCES)[number];

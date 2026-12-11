@@ -23,6 +23,7 @@ import {
 } from "../../ai-stream/repository/core/constants";
 import { LocalStreamRuns } from "../../ai-stream/repository/core/local-stream-runs";
 import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
+import * as providerCostRecorder from "../../ai-stream/provider-costs/recorder";
 import * as fetchCache from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import * as availability from "../../env-availability";
@@ -361,6 +362,11 @@ it.each([
             },
           },
         });
+        // Venice bills a refused edit (prod 2026-12-10 drain alert); a
+        // refused creation shows no such charge.
+        expect(
+          result.success ? result.data.providerChargedRefusal : undefined,
+        ).toBe(edit ? true : undefined);
         expect(logged).not.toHaveBeenCalled();
         expect(outcomes).toHaveBeenCalledTimes(1);
         expect(outcomes).toHaveBeenCalledWith(
@@ -451,6 +457,10 @@ it.each(["edit 422", "edit web page link", "black policy frame", "unclassified b
       success({ tCredits: creditsScopedTranslation.scopedT(locale).t, releaseHold }),
     );
     const settle = spyOn(mediaGeneration, "deductMediaCredits");
+    const absorbed = spyOn(
+      providerCostRecorder,
+      "recordAbsorbedProviderCharge",
+    ).mockResolvedValue(undefined);
     const errors = spyOn(logger, "error").mockImplementation(() => undefined);
     const black = await sharp({
       create: { width: 32, height: 32, channels: 3, background: "#000000" },
@@ -516,6 +526,23 @@ it.each(["edit 422", "edit web page link", "black policy frame", "unclassified b
 
     expect(dispatch).toHaveBeenCalledTimes(edit ? 1 : 2);
     expect(settle).not.toHaveBeenCalled();
+    // The user pays nothing, but the refused edit Venice billed lands as
+    // absorbed cost at the catalog price ($0.04 for qwen-edit).
+    if (scenario === "edit 422") {
+      expect(absorbed).toHaveBeenCalledTimes(1);
+      expect(absorbed).toHaveBeenCalledWith(
+        expect.objectContaining({
+          apiProvider: "venice-ai",
+          modelId: ImageGenModelId.QWEN_EDIT,
+          providerModel: "qwen-edit-uncensored",
+          httpStatus: 422,
+          costUsd: expect.closeTo(0.04, 9),
+        }),
+        logger,
+      );
+    } else {
+      expect(absorbed).not.toHaveBeenCalled();
+    }
     expect(releaseHold).toHaveBeenCalledWith(false);
     if (pageLink) {
       expect(response).toMatchObject({

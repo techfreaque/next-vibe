@@ -7,14 +7,17 @@
  */
 
 import { afterAll, describe, expect, it } from "bun:test";
-import { inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { shapeAbsorbedCosts } from "@/finance/absorbed-costs/repository";
 
 import { absorbedCostGroups, absorbedCostUsd } from "./absorbed";
 import { type NewProviderGenerationAttempt, providerGenerationAttempts } from "./db";
+import { recordAbsorbedProviderCharge } from "./recorder";
 
 // A window no other test or real traffic writes to.
 const DAY_1 = new Date(Date.UTC(2001, 0, 1, 10));
@@ -148,5 +151,74 @@ describe("absorbed provider cost", () => {
       ["grok-imagine-video-1.5-lite", 0.3],
       ["kimi-k3", 0.2],
     ]);
+  });
+
+  it("counts a billed Venice refusal at its catalog price for the drain check", async () => {
+    // Prod 2026-12-10 19:00 UTC: 43 charged qwen-edit calls ($1.72) plus 11
+    // prompt-refused ones Venice billed too ($0.44) left a 25% gap.
+    const day = new Date(Date.UTC(2001, 0, 5, 19, 30));
+    const from = new Date(Date.UTC(2001, 0, 5));
+    const to = new Date(Date.UTC(2001, 0, 6));
+    const logger = createEndpointLogger(false, defaultLocale);
+    for (let i = 0; i < 11; i++) {
+      await recordAbsorbedProviderCharge(
+        {
+          apiProvider: ApiProvider.VENICE_AI,
+          modelId: "qwen-edit",
+          providerModel: "qwen-edit-uncensored",
+          providerJobId: null,
+          httpStatus: 422,
+          costUsd: 0.04,
+          startedAt: day,
+        },
+        logger,
+      );
+    }
+    // A zero or invalid price records nothing.
+    await recordAbsorbedProviderCharge(
+      {
+        apiProvider: ApiProvider.VENICE_AI,
+        modelId: "qwen-edit",
+        providerModel: "qwen-edit-uncensored",
+        providerJobId: null,
+        httpStatus: 422,
+        costUsd: Number.NaN,
+        startedAt: day,
+      },
+      logger,
+    );
+    const rows = await db
+      .select({
+        id: providerGenerationAttempts.id,
+        lookupState: providerGenerationAttempts.lookupState,
+        costSource: providerGenerationAttempts.costSource,
+        ledgered: providerGenerationAttempts.ledgered,
+      })
+      .from(providerGenerationAttempts)
+      .where(
+        and(
+          eq(providerGenerationAttempts.apiProvider, ApiProvider.VENICE_AI),
+          gte(providerGenerationAttempts.startedAt, from),
+          lt(providerGenerationAttempts.startedAt, to),
+        ),
+      );
+    rowIds.push(...rows.map((r) => r.id));
+    expect(rows).toHaveLength(11);
+    // Settled and unledgered: the settle task never picks it up again.
+    expect(
+      rows.every(
+        (r) =>
+          r.lookupState === "settled" &&
+          r.costSource === "catalog-price" &&
+          r.ledgered === false,
+      ),
+    ).toBe(true);
+    expect(
+      await absorbedCostUsd({
+        from,
+        to,
+        apiProviders: [ApiProvider.VENICE_AI],
+      }),
+    ).toBeCloseTo(0.44, 9);
   });
 });

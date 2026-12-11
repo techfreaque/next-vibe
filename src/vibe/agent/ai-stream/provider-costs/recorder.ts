@@ -168,6 +168,62 @@ export async function settleRefusedJobSoon(
 }
 
 /**
+ * A request the provider billed that charged no user and reports no cost of
+ * its own: stored settled and unledgered at its catalog price, so the hourly
+ * drain check counts it as absorbed cost. Venice bills an image edit it
+ * refuses for its prompt (HTTP 422) at the full edit price, while the user
+ * pays nothing (prod 2026-12-10 19:00 UTC: 11 refused qwen-edit calls, $0.44,
+ * were the whole gap of a CRITICAL "ledger under-recorded" Venice alert).
+ */
+export async function recordAbsorbedProviderCharge(
+  charge: {
+    apiProvider: ApiProvider;
+    modelId: string;
+    providerModel: string;
+    providerJobId: string | null;
+    httpStatus: number;
+    costUsd: number;
+    startedAt: Date;
+  },
+  logger: EndpointLogger,
+): Promise<void> {
+  if (!Number.isFinite(charge.costUsd) || charge.costUsd <= 0) {
+    return;
+  }
+  const now = new Date();
+  try {
+    await db.insert(providerGenerationAttempts).values({
+      id: crypto.randomUUID(),
+      apiProvider: charge.apiProvider,
+      generationId: charge.providerJobId,
+      modelId: charge.modelId,
+      providerModel: charge.providerModel,
+      httpStatus: charge.httpStatus,
+      endedBy: "http-error",
+      providerCostUsd: charge.costUsd,
+      costSource: "catalog-price",
+      lookupState: "settled",
+      ledgered: false,
+      nextLookupAt: now,
+      startedAt: charge.startedAt,
+      endedAt: now,
+      settledAt: now,
+    });
+  } catch (error) {
+    logger.error(
+      "[ProviderCosts] Failed to record an absorbed provider charge",
+      {
+        apiProvider: charge.apiProvider,
+        modelId: charge.modelId,
+        providerJobId: charge.providerJobId,
+        costUsd: charge.costUsd,
+        error: parseError(error).message,
+      },
+    );
+  }
+}
+
+/**
  * Fetch for one OpenRouter media or embedding operation (image, video job,
  * music, embedding): every billed call through it is recorded like a chat
  * attempt, with its generation id and reported cost. Pass it only to the

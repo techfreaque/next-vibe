@@ -23,9 +23,14 @@ import { withHttpFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
 import { DEFAULT_CHAT_MODEL_ID } from "../ai-stream/constants";
 import { chatModelOptionsIndex } from "../ai-stream/models";
-import { trackOpenRouterFetch } from "../ai-stream/provider-costs/recorder";
+import {
+  recordAbsorbedProviderCharge,
+  trackOpenRouterFetch,
+} from "../ai-stream/provider-costs/recorder";
 import { AiStreamRepository } from "../ai-stream/repository";
 import type { HeadlessAiStreamResult } from "../ai-stream/repository/setup/setup";
 import type { AiStreamPostRequestOutput } from "../ai-stream/stream/definition";
@@ -524,6 +529,7 @@ export class ImageGenerationRepository {
         inputMediaUrl = resolvedReference;
       }
 
+      const dispatchedAt = new Date();
       let generationResult: ResponseType<{
         imageUrl: string;
         /** Final credits to bill for a remote instance's result (UNBOTTLED). */
@@ -536,6 +542,8 @@ export class ImageGenerationRepository {
         submittedSize?: string;
         veniceResponseEvidence?: VeniceImageResponseEvidence;
         refusal?: ImageGenerationPostResponseOutput["refusal"];
+        /** The provider billed the refused request (see VeniceImageResult). */
+        providerChargedRefusal?: boolean;
       }>;
       switch (imageModel.apiProvider) {
         case ApiProvider.MODELSLAB:
@@ -733,6 +741,23 @@ export class ImageGenerationRepository {
 
       const { refusal } = generationResult.data;
       if (refusal) {
+        // The user pays nothing for a refusal, but the provider may still have
+        // billed it: record that as absorbed cost so the hourly Venice drain
+        // check can explain the wallet debit.
+        if (generationResult.data.providerChargedRefusal) {
+          await recordAbsorbedProviderCharge(
+            {
+              apiProvider: imageModel.apiProvider,
+              modelId: imageModel.id,
+              providerModel: imageModel.providerModel,
+              providerJobId: generationResult.data.providerJobId ?? null,
+              httpStatus: 422,
+              costUsd: catalogProviderCredits * CREDIT_VALUE_USD,
+              startedAt: dispatchedAt,
+            },
+            logger,
+          );
+        }
         return success(
           { imageUrl: "", creditCost: 0, refusal },
           { isErrorResponse: true },

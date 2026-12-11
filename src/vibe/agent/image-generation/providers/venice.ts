@@ -80,6 +80,11 @@ interface VeniceImageResult {
   submittedSize?: string;
   veniceResponseEvidence: VeniceImageResponseEvidence;
   refusal?: { kind: "contentPolicy"; message: string };
+  /**
+   * Venice billed this refused request although no image came back: an edit
+   * refused for its prompt (HTTP 422) costs the full edit price.
+   */
+  providerChargedRefusal?: boolean;
 }
 
 const VeniceValidationField = z
@@ -776,10 +781,12 @@ async function editWithVenice(params: {
         });
         return success({
           imageUrl: "",
+          ...(providerJobId ? { providerJobId } : {}),
           refusal: {
             kind: "contentPolicy",
             message: t("post.errors.providerPromptRejected"),
           },
+          providerChargedRefusal: true,
           veniceResponseEvidence: readVeniceResponseEvidence(response),
         });
       }
