@@ -299,6 +299,14 @@ describe("isTranslatedPageHydrationMismatch", () => {
     expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "msTranslator" })).toBe(true);
     expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "grammarly,yandexTranslate" })).toBe(true);
     expect(isTranslatedPageHydrationMismatch({ errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "grammarly,darkReader" })).toBe(false);
+    // Yandex Browser's built-in translator: no marker, only <html lang> rewritten.
+    const plain = { errorMessage: msg, translatedClass: false, fontWrapperCount: 0, extensionMarkers: "" };
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: "ru", pathname: "/en-GLOBAL/threads/private/new" })).toBe(true);
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: "en", pathname: "/en-GLOBAL/threads/private/new" })).toBe(false);
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: "de-DE", pathname: "/de-DE/story" })).toBe(false);
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: "hi-IN", pathname: "/hi-IN" })).toBe(false);
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: "ru", pathname: "/" })).toBe(false);
+    expect(isTranslatedPageHydrationMismatch({ ...plain, htmlLang: null, pathname: "/en-US/story" })).toBe(false);
   });
 });
 

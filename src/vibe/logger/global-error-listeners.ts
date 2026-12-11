@@ -607,13 +607,43 @@ export function isTranslatedPageHydrationMismatch(params: {
   translatedClass: boolean;
   fontWrapperCount: number;
   extensionMarkers: string;
+  /** Current `<html lang>`. */
+  htmlLang?: string | null;
+  /** Current page path; its locale segment names the rendered language. */
+  pathname?: string | null;
 }): boolean {
   const markers = params.extensionMarkers.split(",");
   return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
     (params.translatedClass ||
       params.fontWrapperCount > 0 ||
-      PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)))
+      PAGE_TRANSLATOR_MARKERS.some((marker) => markers.includes(marker)) ||
+      isHtmlLangRewritten(params.htmlLang ?? null, params.pathname ?? null))
+  );
+}
+
+/**
+ * The server renders `<html lang>` from the path's locale (en-GLOBAL -> en,
+ * de-DE -> de-DE), so a different language means a translator rewrote the
+ * page in place. Yandex Browser's built-in translator leaves no class, font
+ * wrapper or attribute marker: prod 2026-12-09..11 (f3c7ed36, 1721d1c0 and 12
+ * more rows, one YaBrowser Android tab) had every chat nav label server-only
+ * while the dom-guard rows of the same tab read html lang "ru" on en-GLOBAL.
+ */
+export function isHtmlLangRewritten(
+  htmlLang: string | null,
+  pathname: string | null,
+): boolean {
+  const pageLanguage = /^\/([a-z]{2,3})-[A-Za-z]+(?:\/|$)/.exec(
+    pathname ?? "",
+  )?.[1];
+  const documentLanguage = /^([a-z]{2,3})(?:-|$)/i
+    .exec(htmlLang?.trim() ?? "")?.[1]
+    ?.toLowerCase();
+  return (
+    pageLanguage !== undefined &&
+    documentLanguage !== undefined &&
+    documentLanguage !== pageLanguage
   );
 }
 
@@ -881,6 +911,32 @@ export function isCrawlerSkippedImageResource(details: {
     details.resourceTimingPhase === "no-request-start" &&
     (details.nearbyAssetResponses ?? 0) > 0 &&
     (details.nearbyAssetHttpErrors ?? 0) === 0
+  );
+}
+
+/**
+ * A same-origin asset answered 429 by a proxy in the visitor's own network,
+ * not by us: everything our edge answers carries the vibe-edge Server-Timing
+ * (node and request id), and the browser exposes it for same-origin loads.
+ * Prod 2026-12-11 11:09 (qZ_oM_o5, awNADNEF and 8 more): an `envoy` proxy
+ * rate-limited every footer badge of one tab; its API calls got the same
+ * empty 429 with `server: envoy`.
+ */
+export function isForeignProxyRateLimitedResource(details: {
+  resourceOrigin: string | null;
+  responseStatus: number | null;
+  resourceTimingPhase: string;
+  edgeTimingNode: string | null;
+  edgeRequestId: string | null;
+  proxyTimingStage: string | null;
+}): boolean {
+  return (
+    details.resourceOrigin === "same-origin" &&
+    details.responseStatus === 429 &&
+    details.resourceTimingPhase === "response" &&
+    details.edgeTimingNode === null &&
+    details.edgeRequestId === null &&
+    details.proxyTimingStage === null
   );
 }
 
@@ -1320,6 +1376,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.info(OperationalOutcome.CRAWLER_IMAGE_SKIPPED);
           return;
         }
+        if (isForeignProxyRateLimitedResource(details)) {
+          logger.info(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED, details);
+          return;
+        }
         // Timing can be published after the element event. Exclude an old
         // load of this URL and any retry started after the failure.
         const failedTransferAtRecheck =
@@ -1566,12 +1626,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         translatedClass: dom.translatedClass,
         fontWrapperCount: dom.fontWrapperCount,
         extensionMarkers: dom.extensionMarkers,
+        htmlLang: dom.htmlLang,
+        pathname: getCurrentPathname(),
       })
     ) {
       logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
         source: "window.onerror",
         fontWrapperCount: dom.fontWrapperCount,
         extensionMarkers: dom.extensionMarkers,
+        htmlLang: dom.htmlLang,
       });
       return;
     }

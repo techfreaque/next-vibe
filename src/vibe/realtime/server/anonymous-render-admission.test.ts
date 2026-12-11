@@ -19,6 +19,7 @@ import {
 } from "../core/proxy-timing";
 import {
   admitAnonymousRender,
+  ANONYMOUS_RENDER_SHED_READINESS,
   ANONYMOUS_RENDERS_MIN_TOTAL,
   ANONYMOUS_RENDERS_PER_NETWORK,
   ANONYMOUS_RENDERS_TOTAL,
@@ -302,6 +303,10 @@ describe("proxy admission", () => {
     const shed = await page("203.0.99.1");
     expect(shed.status).toBe(503);
     expect(shed.headers.get("retry-after")).toBe("5");
+    // The edge 503 reporter skips this marker: the shed is counted here.
+    expect(shed.headers.get("x-ha-readiness")).toBe(
+      ANONYMOUS_RENDER_SHED_READINESS,
+    );
     expect(shed.headers.get("content-type")).toContain("text/html");
     expect(await shed.text()).toContain("<!DOCTYPE html>");
     expect(renders).toBe(ANONYMOUS_RENDERS_PER_NETWORK);

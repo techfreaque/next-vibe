@@ -199,3 +199,35 @@ export function isThirdPartyHtmlPortalResponse(params: {
     (params.via === null || !/\bcaddy\b/i.test(params.via))
   );
 }
+
+/**
+ * A 429 that never passed our edge: every response through Caddy carries
+ * `server: Caddy` and the vibe-edge Server-Timing, every app answer a request
+ * id. Prod 2026-12-11 11:09 (Xfw15zYj, Mfjbich): one tab's API calls and
+ * footer badges all got an empty 429 from `server: envoy`, a rate-limiting
+ * proxy in the visitor's own network, with none of our markers.
+ */
+export function isForeignProxyRateLimitResponse(params: {
+  status: number;
+  server: string | null;
+  hasVibeCors: boolean;
+  haUpstreamObserved: boolean;
+  edgeRequestId: string | null;
+  edgeTimingNode: string | null;
+  proxyTimingStage: string | null;
+  responseRequestId: string | null;
+  via: string | null;
+}): boolean {
+  return (
+    params.status === 429 &&
+    params.server !== null &&
+    !/\bcaddy\b/i.test(params.server) &&
+    !params.hasVibeCors &&
+    !params.haUpstreamObserved &&
+    params.edgeRequestId === null &&
+    params.edgeTimingNode === null &&
+    params.proxyTimingStage === null &&
+    params.responseRequestId === null &&
+    (params.via === null || !/\bcaddy\b/i.test(params.via))
+  );
+}

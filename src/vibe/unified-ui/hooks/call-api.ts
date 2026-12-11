@@ -77,6 +77,7 @@ import { containsFile, objectToFormData } from "./api-utils-shared";
 import {
   callApiReportsFailure,
   isContentBlockedWebVitalsResponse,
+  isForeignProxyRateLimitResponse,
   isHiddenTelemetryUnloadedWithoutReturn,
   isIdempotentReadUnloadedDuringTeardown,
   isThirdPartyHtmlPortalResponse,
@@ -2135,6 +2136,23 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (isNetworkPortalIntercept) {
         logger.info(
           OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
+          nonJsonDetails,
+        );
+      } else if (
+        isForeignProxyRateLimitResponse({
+          status: response.status,
+          server: nonJsonDetails.server,
+          hasVibeCors,
+          haUpstreamObserved,
+          edgeRequestId,
+          edgeTimingNode,
+          proxyTimingStage,
+          responseRequestId,
+          via,
+        })
+      ) {
+        logger.info(
+          OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
           nonJsonDetails,
         );
       } else {

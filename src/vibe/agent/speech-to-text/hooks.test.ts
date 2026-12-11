@@ -151,6 +151,37 @@ describe("STT logging and client fingerprint ignore keys", () => {
       level: "info",
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
     });
+    // Standalone iOS browser (FxiOS, prod Uqg4F87q 2026-12-11) without the
+    // app's iOS microphone permission: rejected in 74 ms, before any prompt.
+    // A rejection slow enough to be a dismissed prompt stays a warning.
+    const iosPlatformRefusal: Parameters<
+      typeof classifyMicrophoneUnavailableLog
+    >[0] = {
+      ...denied,
+      devicePlatform: "ios",
+      errorMessage:
+        "The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+      diagnostics: {
+        ...denied.diagnostics,
+        permissionState: "prompt",
+        microphoneAllowedByPolicy: null,
+      },
+    };
+    expect(
+      classifyMicrophoneUnavailableLog({ ...iosPlatformRefusal, durationMs: 74 }),
+    ).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+    });
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...iosPlatformRefusal,
+        durationMs: PROMPT_DISMISSAL_MIN_DURATION_MS,
+      }).level,
+    ).toBe("warn");
+    expect(classifyMicrophoneUnavailableLog(iosPlatformRefusal).level).toBe(
+      "warn",
+    );
     const { t } = chatScopedTranslation.scopedT("en-US");
     expect(
       getMicrophoneErrorMessage("NotAllowedError", t, {

@@ -45,6 +45,12 @@ export const ANONYMOUS_RENDERS_PER_NETWORK = 8;
 export const ANONYMOUS_RENDERS_TOTAL = 48;
 /** Seconds the shed response asks the client to wait. */
 export const ANONYMOUS_RENDER_RETRY_AFTER_S = 5;
+/**
+ * `X-HA-Readiness` on a shed answer. Both edges log it with every 503, and
+ * the edge 503 reporter (ha/edge-lb/edge-503-report.py) leaves these out:
+ * the shed is counted here as ANONYMOUS_RENDER_SHED, not an edge failure.
+ */
+export const ANONYMOUS_RENDER_SHED_READINESS = "v1-anonymous-render-capacity";
 /** Floor of the adaptive node limit: anonymous pages never stop entirely. */
 export const ANONYMOUS_RENDERS_MIN_TOTAL = 4;
 

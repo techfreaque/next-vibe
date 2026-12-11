@@ -179,6 +179,8 @@ export const OperationalOutcome = {
     "Hidden telemetry request dropped before page unload",
   NETWORK_PORTAL_INTERCEPTED:
     "[network] Third-party HTML portal intercepted API request",
+  FOREIGN_PROXY_RATE_LIMITED:
+    "[network] Proxy outside our edge answered 429 rate limited",
   WEB_VITALS_BLOCKED:
     "[analytics] Web vitals telemetry intercepted by client content blocker",
   MICROPHONE_PERMISSION_HANDLED:
@@ -302,6 +304,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST,
   OperationalOutcome.HTTP_TELEMETRY_DROPPED_ON_HIDDEN_UNLOAD,
   OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
+  OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
   OperationalOutcome.WEB_VITALS_BLOCKED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,

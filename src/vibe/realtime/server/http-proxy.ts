@@ -58,6 +58,7 @@ import {
 import {
   admitAnonymousRender,
   ANONYMOUS_RENDER_RETRY_AFTER_S,
+  ANONYMOUS_RENDER_SHED_READINESS,
   type AnonymousRenderSlot,
   recordAnonymousRenderShed,
   reportAnonymousRenderLeadDelay,
@@ -424,6 +425,7 @@ function anonymousRenderShedResponse(req: Request): Response {
       "retry-after": String(ANONYMOUS_RENDER_RETRY_AFTER_S),
       "cache-control": "no-store",
       "server-timing": proxyTimingHeader("anonymous-render-capacity"),
+      "x-ha-readiness": ANONYMOUS_RENDER_SHED_READINESS,
     },
   });
 }

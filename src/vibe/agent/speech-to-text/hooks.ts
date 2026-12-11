@@ -129,6 +129,7 @@ export function classifyMicrophoneUnavailableLog({
   errorMessage,
   userActivationActive,
   devicePlatform,
+  durationMs,
   diagnostics,
 }: {
   promptDismissed: boolean;
@@ -136,6 +137,8 @@ export function classifyMicrophoneUnavailableLog({
   errorMessage?: string | null;
   userActivationActive: boolean | null;
   devicePlatform?: MicrophoneDevicePlatform;
+  /** Time getUserMedia took to reject. */
+  durationMs?: number;
   diagnostics: Awaited<ReturnType<typeof getMicrophoneDiagnostics>>;
 }): {
   level: "info" | "warn";
@@ -155,15 +158,22 @@ export function classifyMicrophoneUnavailableLog({
   // Huawei Android Chrome 114 WebView, permissionState null) only has the
   // getUserMedia message; Chrome's exact "Permission denied" is the user's or
   // the OS's refusal, and the Android guidance is shown.
+  // A standalone iOS browser (Firefox FxiOS, Chrome CriOS: all WebKit) whose
+  // app has no iOS microphone permission rejects the same way, before any
+  // prompt can show (prod Uqg4F87q 2026-12-11: FxiOS, 74 ms). A rejection
+  // faster than a person can dismiss a prompt is the OS refusing.
+  const webkitPlatformRefusal =
+    /not allowed by the user agent or the platform/i.test(errorMessage ?? "");
   const explicitPermissionDenied =
     diagnostics.permissionState === "denied" ||
     ((diagnostics.permissionState === "prompt" ||
       diagnostics.permissionState === null) &&
       (/^\s*permission denied\.?\s*$/i.test(errorMessage ?? "") ||
-        (devicePlatform === "ios-in-app" &&
-          /not allowed by the user agent or the platform/i.test(
-            errorMessage ?? "",
-          ))));
+        (devicePlatform === "ios-in-app" && webkitPlatformRefusal) ||
+        (devicePlatform === "ios" &&
+          webkitPlatformRefusal &&
+          durationMs !== undefined &&
+          durationMs < PROMPT_DISMISSAL_MIN_DURATION_MS)));
   if (
     (errorName === "NotAllowedError" ||
       errorName === "PermissionDeniedError") &&
@@ -754,6 +764,7 @@ export function useEdenAISpeech({
           errorMessage: micResult.errorMessage,
           userActivationActive: micResult.userActivationActive,
           devicePlatform,
+          durationMs,
           diagnostics,
         });
         const errorMsg = getMicrophoneErrorMessage(errorName, t, {

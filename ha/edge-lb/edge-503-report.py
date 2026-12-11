@@ -44,6 +44,13 @@ FAILURE_LOGGER = "http.log.access.unbottled_failures"
 # admission checks are not user requests.
 NOT_USER_PHASES = {"readiness"}
 NOT_USER_SURFACES = {"ha-admission-health"}
+# 503s the app's own proxy chose and already counts as an operational outcome:
+# the anonymous-render cap answers a burst with its auto-retrying page
+# (`[Proxy] Anonymous page render over the network or node cap answered with
+# retry`). Both edges log the marker header, also when they only relayed the
+# page from the peer. Reporting them again made one shed burst (2026-12-11
+# 09:37-09:52, 329 counted sheds) look like a 304-request edge outage.
+APP_COUNTED_READINESS = {"v1-anonymous-render-capacity"}
 MAX_PENDING = 200
 FIRST_RUN_LOOKBACK = datetime.timedelta(minutes=2)
 SAMPLE_IDS = 5
@@ -107,6 +114,10 @@ def is_user_failure(event: dict) -> bool:
     )
 
 
+def is_app_counted(event: dict) -> bool:
+    return event.get("upstream_readiness") in APP_COUNTED_READINESS
+
+
 def text(value: object) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -156,10 +167,11 @@ def archive(cfg: dict[str, str], lines: list[tuple[float, str]]) -> None:
 
 def collect(
     cfg: dict[str, str], since: str
-) -> tuple[list[dict], float | None, list[tuple[float, str]]]:
+) -> tuple[list[dict], float | None, list[tuple[float, str]], int]:
     """Group the user-facing failures logged since `since`.
 
-    Also returns every failure-log line read (with its timestamp) for archive().
+    Also returns every failure-log line read (with its timestamp) for archive()
+    and the number of app-counted sheds left out of the reports.
     """
     result = subprocess.run(
         ["docker", "logs", "--since", since, cfg["caddy"]],
@@ -173,6 +185,7 @@ def collect(
     samples: dict[tuple[str, ...], list[str]] = {}
     newest: float | None = None
     failure_lines: list[tuple[float, str]] = []
+    app_counted = 0
     for line in (result.stdout + "\n" + result.stderr).splitlines():
         start = line.find("{")
         if start < 0:
@@ -188,6 +201,9 @@ def collect(
         if event.get("logger") == FAILURE_LOGGER:
             failure_lines.append((ts, line[start:]))
         if not is_user_failure(event):
+            continue
+        if is_app_counted(event):
+            app_counted += 1
             continue
         key = group_key(event)
         counts[key] += 1
@@ -209,7 +225,7 @@ def collect(
             "edgeRequestIds": ",".join(samples.get(key, [])),
         })
         reports.append({"level": "error", "message": MESSAGE, "metadata": [record]})
-    return reports, newest, failure_lines
+    return reports, newest, failure_lines, app_counted
 
 
 USER_AGENT = "unbottled-ha-edge-report/1"
@@ -275,11 +291,12 @@ def main() -> None:
             state = {}
     now = datetime.datetime.now(datetime.UTC)
     since = state.get("since") or (now - FIRST_RUN_LOOKBACK).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    reports, newest, failure_lines = collect(cfg, since)
+    reports, newest, failure_lines, app_counted = collect(cfg, since)
     pending = state.get("pending", []) + reports
     if dry_run:
         print(json.dumps(pending, indent=2))
         print(f"{len(failure_lines)} failure-log line(s) would be archived to {cfg['archive']}", file=sys.stderr)
+        print(f"{app_counted} app-counted shed 503(s) left out", file=sys.stderr)
         return
     if failure_lines:
         archive(cfg, failure_lines)
@@ -302,8 +319,11 @@ def main() -> None:
     os.chmod(tmp, 0o600)
     tmp.replace(state_path)
     sent = len(pending) - len(left)
-    if sent or left:
-        print(f"edge 503 report: {sent} group(s) sent, {len(left)} pending")
+    if sent or left or app_counted:
+        print(
+            f"edge 503 report: {sent} group(s) sent, {len(left)} pending, "
+            f"{app_counted} anonymous-render shed(s) counted by the app"
+        )
 
 
 if __name__ == "__main__":

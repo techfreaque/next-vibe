@@ -3,6 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
 
+import { isForeignProxyRateLimitResponse } from "../unified-ui/hooks/call-api-report-policy";
 import {
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
@@ -12,6 +13,7 @@ import {
   isBraveWalletInjectionException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
+  isForeignProxyRateLimitedResource,
   isForeignSourcelessImage,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
@@ -708,5 +710,68 @@ describe("isForeignSourcelessImage", () => {
     expect(isForeignSourcelessImage({ ...injectedThumb, tag: "script" })).toBe(
       false,
     );
+  });
+});
+
+describe("429 from a proxy outside our edge", () => {
+  it("counts a same-origin asset 429 without our edge Server-Timing", () => {
+    const envoyBadge: Parameters<typeof isForeignProxyRateLimitedResource>[0] = {
+      resourceOrigin: "same-origin",
+      responseStatus: 429,
+      resourceTimingPhase: "response",
+      edgeTimingNode: null,
+      edgeRequestId: null,
+      proxyTimingStage: null,
+    };
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED),
+    ).toBe(true);
+    expect(isForeignProxyRateLimitedResource(envoyBadge)).toBe(true);
+    expect(
+      isForeignProxyRateLimitedResource({ ...envoyBadge, edgeTimingNode: "s1" }),
+    ).toBe(false);
+    expect(
+      isForeignProxyRateLimitedResource({
+        ...envoyBadge,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isForeignProxyRateLimitedResource({ ...envoyBadge, responseStatus: 503 }),
+    ).toBe(false);
+    expect(
+      isForeignProxyRateLimitedResource({
+        ...envoyBadge,
+        resourceTimingPhase: "unavailable",
+      }),
+    ).toBe(false);
+  });
+
+  it("counts an API 429 from a foreign server header only", () => {
+    const envoyApi: Parameters<typeof isForeignProxyRateLimitResponse>[0] = {
+      status: 429,
+      server: "envoy",
+      hasVibeCors: false,
+      haUpstreamObserved: false,
+      edgeRequestId: null,
+      edgeTimingNode: null,
+      proxyTimingStage: null,
+      responseRequestId: null,
+      via: null,
+    };
+    expect(isForeignProxyRateLimitResponse(envoyApi)).toBe(true);
+    for (const ours of [
+      { server: "Caddy" },
+      { server: null },
+      { via: "1.1 Caddy" },
+      { edgeTimingNode: "s2" },
+      { responseRequestId: "6926a399-c485-4235-9cfa-81585d62a2cf" },
+      { hasVibeCors: true },
+      { status: 503 },
+    ] satisfies Partial<typeof envoyApi>[]) {
+      expect(isForeignProxyRateLimitResponse({ ...envoyApi, ...ours })).toBe(
+        false,
+      );
+    }
   });
 });
