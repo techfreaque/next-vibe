@@ -43,8 +43,8 @@ import {
   TICKET_MESSAGE_MAX_CHARS,
 } from "../constants";
 import { TicketAuthorType } from "../enum";
-import { isTicketSystemNote } from "../feedback-credits";
 import type { SupportTicketsT } from "../i18n";
+import { isTicketSystemNote } from "../system-notes";
 import type definitions from "./definition";
 import type { SupportTicketMessage } from "./definition";
 import replyDefinitions from "./reply/definition";

@@ -65,21 +65,13 @@ export interface TicketAnswerCall {
   toolExecutionContext: ToolExecutionContext;
 }
 
-/**
- * Internal note body on a feedback ticket without an account. Stored as its
- * translation key and translated when the ticket is shown.
- */
-export const TICKET_NOTE_FEEDBACK_NO_ACCOUNT =
-  "notes.feedbackNoAccount" as const;
+import { TICKET_NOTE_FEEDBACK_NO_ACCOUNT } from "./system-notes";
 
-/** Notes the app writes itself (bodies are translation keys). */
-export const TICKET_SYSTEM_NOTES = [TICKET_NOTE_FEEDBACK_NO_ACCOUNT] as const;
-
-export function isTicketSystemNote(
-  body: string,
-): body is (typeof TICKET_SYSTEM_NOTES)[number] {
-  return TICKET_SYSTEM_NOTES.some((note) => note === body);
-}
+export {
+  isTicketSystemNote,
+  TICKET_NOTE_FEEDBACK_NO_ACCOUNT,
+  TICKET_SYSTEM_NOTES,
+} from "./system-notes";
 
 /**
  * When the automatic grant went live (commit 8d0411eb60). Support answers
