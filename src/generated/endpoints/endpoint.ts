@@ -1698,11 +1698,11 @@ async function importEndpoint(
     case "finance_bank-connections_POST":
       return (await import("@/finance/bank-connections/definition")).default
         .POST;
-    case "finance_bank-connections_enable-banking_connect_POST":
-      return (
     case "finance_bank-connections_balances_GET":
       return (await import("@/finance/bank-connections/balances/definition"))
         .default.GET;
+    case "finance_bank-connections_enable-banking_connect_POST":
+      return (
         await import("@/finance/bank-connections/enable-banking/connect/definition")
       ).default.POST;
     case "finance_bank-connections_maintenance_POST":
