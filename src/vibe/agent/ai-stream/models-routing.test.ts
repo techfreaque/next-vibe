@@ -274,6 +274,131 @@ describe("frontier models off OpenRouter", () => {
   });
 });
 
+// Gab Plus plan credits expire unused every month (scratchpad report
+// freedomgpt-gab-quota-1209): Gab serves the frontier models it carries
+// first while the plan is above the reserve, else it is NanoGPT's failover.
+describe("quota-first plan routes (Gab)", () => {
+  const withGab: AgentEnvAvailability = { ...directOnly, gabAI: true };
+  const quotaOpen = (): boolean => true;
+  const quotaClosed = (): boolean => false;
+  const skipStalled = (option: {
+    apiProvider: string;
+    providerModel: string;
+  }): boolean => isRouteStalled(option);
+  const gabModels = [
+    ChatModelId.CLAUDE_OPUS_5_5,
+    ChatModelId.CLAUDE_SONNET_5_5,
+    ChatModelId.GPT_6_2_ASTRA,
+    ChatModelId.GPT_6_2_SOL,
+    ChatModelId.GPT_6_1_TERRA,
+    ChatModelId.GEMINI_4_ARGON,
+    ChatModelId.GEMINI_4_CARBON,
+  ];
+
+  it("lists every Gab route at its NanoGPT route's price", () => {
+    for (const id of gabModels) {
+      const routes = chatModelDefinitions[id]?.providers ?? [];
+      const gab = routes.find((p) => p.apiProvider === ApiProvider.GAB_AI);
+      const nano = routes.find((p) => p.apiProvider === ApiProvider.NANO_GPT);
+      expect(gab && "quotaFirst" in gab && gab.quotaFirst).toBe(true);
+      expect(gab && getEffectiveRoutePrice(gab)).toBe(
+        nano && getEffectiveRoutePrice(nano),
+      );
+    }
+  });
+
+  it("serves Gab while the plan quota is open", () => {
+    for (const id of gabModels) {
+      expect(
+        getChatModelForUser(id, publicUser, withGab, skipStalled, quotaOpen)
+          .apiProvider,
+      ).toBe(ApiProvider.GAB_AI);
+    }
+  });
+
+  it("serves NanoGPT once the plan is at its reserve, and keeps the listed price on NanoGPT", () => {
+    for (const id of gabModels) {
+      expect(
+        getChatModelForUser(id, publicUser, withGab, skipStalled, quotaClosed)
+          .apiProvider,
+      ).toBe(ApiProvider.NANO_GPT);
+      expect(getChatModelForUser(id, publicUser, withGab).apiProvider).toBe(
+        ApiProvider.NANO_GPT,
+      );
+      expect(chatModelOptionsIndex[id]?.apiProvider).toBe(ApiProvider.NANO_GPT);
+    }
+  });
+
+  it("Gab is NanoGPT's failover below the reserve, ahead of OpenRouter", () => {
+    clearRouteStalls();
+    const id = ChatModelId.GPT_6_2_ASTRA;
+    const nano = getChatModelForUser(id, publicUser, withGab);
+    recordRouteStall(nano.apiProvider, nano.providerModel, {
+      kind: "busy-on-retry",
+    });
+    expect(
+      getChatModelForUser(id, publicUser, withGab, skipStalled, quotaClosed)
+        .apiProvider,
+    ).toBe(ApiProvider.GAB_AI);
+    clearRouteStalls();
+  });
+
+  it("a held Gab route gives the turn back to NanoGPT even with quota left", () => {
+    clearRouteStalls();
+    const id = ChatModelId.CLAUDE_SONNET_5_5;
+    const gab = getChatModelForUser(id, publicUser, withGab, skipStalled, quotaOpen);
+    expect(gab.apiProvider).toBe(ApiProvider.GAB_AI);
+    recordRouteStall(gab.apiProvider, gab.providerModel, {
+      kind: "plan-route-refused",
+    });
+    expect(
+      getChatModelForUser(id, publicUser, withGab, skipStalled, quotaOpen)
+        .apiProvider,
+    ).toBe(ApiProvider.NANO_GPT);
+    clearRouteStalls();
+  });
+
+  it("an open quota leaves models without a plan route (and their preferred route) alone", () => {
+    expect(
+      getChatModelForUser(
+        ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        publicUser,
+        { ...withOpenUncensored, gabAI: true },
+        skipStalled,
+        quotaOpen,
+      ).apiProvider,
+    ).toBe(ApiProvider.OPENUNCENSORED);
+    expect(
+      getChatModelForUser(
+        ChatModelId.GLM_5_3,
+        publicUser,
+        withGab,
+        skipStalled,
+        quotaOpen,
+      ).apiProvider,
+    ).toBe(ApiProvider.OPENROUTER);
+  });
+
+  it("static primary: a quota-first route never leads, even when cheaper", () => {
+    const cheapGab = {
+      ...route(ApiProvider.GAB_AI, 0.1, 0.2),
+      quotaFirst: true as const,
+    };
+    const nano = route(ApiProvider.NANO_GPT, 1.25, 2.25);
+    const preferredOu = {
+      ...route(ApiProvider.OPENUNCENSORED, 2, 4),
+      preferred: true as const,
+    };
+    expect([cheapGab, nano].toSorted(compareStaticPrimaryRoutes)).toEqual([
+      nano,
+      cheapGab,
+    ]);
+    expect(
+      [cheapGab, nano, preferredOu].toSorted(compareStaticPrimaryRoutes),
+    ).toEqual([preferredOu, nano, cheapGab]);
+  });
+});
+
 describe("route comparators", () => {
   const nano = route(ApiProvider.NANO_GPT, 1.25, 2.25);
   const openRouter = route(ApiProvider.OPENROUTER, 1.2, 2.16);

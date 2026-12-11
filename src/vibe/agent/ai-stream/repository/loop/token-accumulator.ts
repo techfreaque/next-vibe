@@ -686,7 +686,11 @@ export class TokenAccumulator {
             ? undefined
             : {
                 upstreamCostUsd: 0,
-                fallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                // Gab plan routes: the flat plan fee is the cost.
+                fallbackCostUsd:
+                  modelConfig.apiProvider === ApiProvider.GAB_AI
+                    ? 0
+                    : ctx.upstreamFallbackCostUsd,
                 upstreamProvider: null,
                 billingBasis: "token_price",
               },
@@ -703,22 +707,33 @@ export class TokenAccumulator {
       tokens.requestStartedAt,
       tokens.promptCountKnown,
     );
+    // Gab plan routes (Gab Plus): the flat monthly plan fee is their cost
+    // (finance fixedMonthlyCostUsd.gab); a call adds none, like Gab AI Arya.
     const fallbackCostUsd =
-      modelConfig.apiProvider === ApiProvider.UNBOTTLED
+      modelConfig.apiProvider === ApiProvider.UNBOTTLED ||
+      modelConfig.apiProvider === ApiProvider.GAB_AI
         ? 0
         : tokenCostUsd(modelConfig, tokens);
     return {
       credits,
       upstreamCost:
-        modelConfig.apiProvider === ApiProvider.UNBOTTLED ||
-        !(fallbackCostUsd > 0)
+        modelConfig.apiProvider === ApiProvider.UNBOTTLED
           ? undefined
-          : {
-              upstreamCostUsd: 0,
-              fallbackCostUsd,
-              upstreamProvider: null,
-              billingBasis: "token_price",
-            },
+          : modelConfig.apiProvider === ApiProvider.GAB_AI
+            ? {
+                upstreamCostUsd: 0,
+                fallbackCostUsd: 0,
+                upstreamProvider: null,
+                billingBasis: "token_price",
+              }
+            : !(fallbackCostUsd > 0)
+              ? undefined
+              : {
+                  upstreamCostUsd: 0,
+                  fallbackCostUsd,
+                  upstreamProvider: null,
+                  billingBasis: "token_price",
+                },
     };
   }
 

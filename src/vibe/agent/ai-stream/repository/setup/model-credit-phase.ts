@@ -4,6 +4,7 @@
  */
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -12,6 +13,7 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -23,6 +25,7 @@ import {
 } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
+import { isQuotaRouteOpen } from "../../providers/quota-routes";
 import { isRouteStalled } from "../../providers/route-stall-breaker";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
@@ -151,18 +154,39 @@ export async function runModelCreditPhase(params: {
   // A route whose upstream stalled recently is passed over for the model's
   // next route (route-stall-breaker.ts). Fixture replay keeps the recorded
   // route so ordinals stay deterministic.
+  // A flat-rate plan route (Gab Plus, catalog `quotaFirst`) leads while its
+  // plan quota is above the reserve (providers/quota-routes.ts; never waits
+  // on the provider).
   const primaryRoute = getChatModelForUser(data.model, user, availability);
+  const fixtureReplay = await hasActiveFixtureReplay(toolExecutionContext);
   const failoverRoute = getChatModelForUser(
     data.model,
     user,
     availability,
     (option) => isRouteStalled(option),
   );
-  const failover =
-    failoverRoute !== primaryRoute &&
-    !(await hasActiveFixtureReplay(toolExecutionContext));
-  const modelConfig = failover ? failoverRoute : primaryRoute;
-  if (failover) {
+  // Tests keep the price order: a live plan balance must not change which
+  // route a recorded fixture or an assertion sees.
+  const servingRoute = fixtureReplay
+    ? primaryRoute
+    : coreEnv.NODE_ENV === Environment.TEST
+      ? failoverRoute
+      : getChatModelForUser(
+          data.model,
+          user,
+          availability,
+          (option) => isRouteStalled(option),
+          (option) => isQuotaRouteOpen(option, logger),
+        );
+  const failover = failoverRoute !== primaryRoute && !fixtureReplay;
+  const modelConfig = servingRoute;
+  if (servingRoute !== failoverRoute) {
+    logger.debug("[Setup] Plan quota route serves the turn", {
+      model: data.model,
+      servingProvider: servingRoute.apiProvider,
+      servingProviderModel: servingRoute.providerModel,
+    });
+  } else if (failover) {
     logger.info("[Setup] Route failover after an upstream stall", {
       model: data.model,
       stalledProvider: primaryRoute.apiProvider,

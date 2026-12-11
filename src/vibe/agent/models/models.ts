@@ -309,6 +309,15 @@ export interface ModelProviderConfigTokenBased {
    * the price the preferred route charges. Price order decides the rest.
    */
   preferred?: true;
+  /**
+   * A flat-rate plan route (Gab Plus: monthly credits that expire unused):
+   * it serves this model first while its provider's plan quota is above the
+   * reserve (providers/quota-routes.ts), and otherwise ranks by price like
+   * any route, which keeps it the failover of the route it is priced as.
+   * Never the listed price: list it at the price of the route it replaces,
+   * so the user price does not change with the plan's balance.
+   */
+  quotaFirst?: true;
   adminOnly?: boolean;
   creditCostPerImage?: never;
   creditCostPerSecond?: never;

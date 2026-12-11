@@ -5841,6 +5841,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.CLAUDE_OPUS_5_5,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "claude-opus-5-5",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        cacheWriteTokenCost: 5,
+        cacheWrite1hTokenCost: 8,
+        maxOutputTokens: 128000, // updated: 2026-12-11 from gab-api
+      },
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_5,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "anthropic/claude-opus-5.5",
         creditCost: calculateCreditCost,
@@ -5910,6 +5925,21 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheWriteTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api
         cacheWrite1hTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_5,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "claude-sonnet-5-5",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        cacheWriteTokenCost: 2.5,
+        cacheWrite1hTokenCost: 4,
+        maxOutputTokens: 128000, // updated: 2026-12-11 from gab-api
       },
       {
         id: ChatModelId.CLAUDE_SONNET_5_5,
@@ -6392,6 +6422,29 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_6_1_TERRA,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "gpt-6-1-terra",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 1,
+        outputTokenCost: 5,
+        pricingTiers: [
+          {
+            minPromptTokens: 272000,
+            inputTokenCost: 2,
+            outputTokenCost: 7.5,
+            cacheReadTokenCost: 0.1,
+            cacheWriteTokenCost: 2.5,
+          },
+        ],
+        cacheReadTokenCost: 0.05,
+        cacheWriteTokenCost: 1.25,
+        maxOutputTokens: 128000, // updated: 2026-12-11 from gab-api
+      },
+      {
+        id: ChatModelId.GPT_6_1_TERRA,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "openai/gpt-6.1-terra",
         creditCost: calculateCreditCost,
@@ -6541,6 +6594,22 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GEMINI_4_ARGON,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "gemini-4-argon",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        cacheWriteTokenCost: 0.375,
+        // Video/audio do not pass the OpenAI-compatible chat adapter.
+        inputs: ["text", "image"],
+        maxOutputTokens: 32768, // updated: 2026-12-11 from gab-api
       },
       {
         id: ChatModelId.GEMINI_4_ARGON,
@@ -7206,6 +7275,22 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GEMINI_4_CARBON,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "gemini-4-carbon",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 4,
+        outputTokenCost: 20,
+        cacheReadTokenCost: 0.2,
+        cacheWriteTokenCost: 0.375,
+        // Video/audio do not pass the OpenAI-compatible chat adapter.
+        inputs: ["text", "image"],
+        maxOutputTokens: 32768, // updated: 2026-12-11 from gab-api
+      },
+      {
+        id: ChatModelId.GEMINI_4_CARBON,
         apiProvider: ApiProvider.OPENROUTER,
         // Google's introductory $2 / $10 ended 2026-11-30; list price is now $4 / $20.
         providerModel: "google/gemini-4-carbon",
@@ -7550,6 +7635,28 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
       {
         id: ChatModelId.GPT_6_2_SOL,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "gpt-6-2-sol",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 2,
+        outputTokenCost: 10,
+        cacheReadTokenCost: 0.1,
+        cacheWriteTokenCost: 2.5,
+        longContextPricing: {
+          minPromptTokens: 272000,
+          inputTokenCost: 4,
+          outputTokenCost: 15,
+          cacheReadTokenCost: 0.2,
+          cacheWriteTokenCost: 5,
+        },
+        maxInputTokenCost: 4,
+        maxOutputTokens: 128000, // updated: 2026-12-11 from gab-api
+      },
+      {
+        id: ChatModelId.GPT_6_2_SOL,
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "openai/gpt-6.2-sol",
         creditCost: calculateCreditCost,
@@ -7627,6 +7734,28 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         },
         maxInputTokenCost: 16, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 128000, // updated: 2026-12-09 from nano-gpt-api
+      },
+      {
+        id: ChatModelId.GPT_6_2_ASTRA,
+        apiProvider: ApiProvider.GAB_AI,
+        providerModel: "gpt-6-2-astra",
+        creditCost: calculateCreditCost,
+        // Gab Plus plan credits (flat monthly fee): listed at the NanoGPT
+        // route's price, so the user price does not change with the route.
+        quotaFirst: true,
+        inputTokenCost: 8,
+        outputTokenCost: 40,
+        cacheReadTokenCost: 0.4,
+        cacheWriteTokenCost: 10,
+        longContextPricing: {
+          minPromptTokens: 272000,
+          inputTokenCost: 16,
+          outputTokenCost: 60,
+          cacheReadTokenCost: 0.8,
+          cacheWriteTokenCost: 20,
+        },
+        maxInputTokenCost: 16,
+        maxOutputTokens: 128000, // updated: 2026-12-11 from gab-api
       },
       {
         id: ChatModelId.GPT_6_2_ASTRA,

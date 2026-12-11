@@ -113,12 +113,22 @@ function isPreferredRoute(p: ChatProviderConfig): boolean {
 }
 
 /**
+ * True for a flat-rate plan route (`quotaFirst`): it leads a turn only while
+ * its provider's plan quota is above the reserve (getChatModelForUser).
+ */
+export function isQuotaFirstRoute(p: ChatProviderConfig): boolean {
+  return "quotaFirst" in p && p.quotaFirst === true;
+}
+
+/**
  * Static primary order: the model's preferred route, then public direct
- * routes, then route-only providers, then admin-only ones; cheapest
- * effective price first within each group (stable, so the definition order
- * breaks price ties). A preferred route-only route is the primary because it
- * is what a configured instance charges; an instance without its key serves
- * a cheaper failover, never a dearer one.
+ * routes, then route-only providers and quota-first plan routes, then
+ * admin-only ones; cheapest effective price first within each group (stable,
+ * so the definition order breaks price ties). A preferred route-only route is
+ * the primary because it is what a configured instance charges; an instance
+ * without its key serves a cheaper failover, never a dearer one. A
+ * quota-first route is never the primary: it serves only while a plan
+ * balance lasts, so the listed price stays the route it is priced as.
  */
 export function compareStaticPrimaryRoutes(
   a: ChatProviderConfig,
@@ -126,7 +136,11 @@ export function compareStaticPrimaryRoutes(
 ): number {
   const group = (p: ChatProviderConfig): number =>
     (p.adminOnly === true ? 4 : 0) +
-    (isPreferredRoute(p) ? 0 : ROUTE_ONLY_PROVIDERS.has(p.apiProvider) ? 2 : 1);
+    (isPreferredRoute(p)
+      ? 0
+      : ROUTE_ONLY_PROVIDERS.has(p.apiProvider) || isQuotaFirstRoute(p)
+        ? 2
+        : 1);
   return group(a) - group(b) || compareEffectivePrices(a, b);
 }
 
@@ -377,6 +391,30 @@ export function getChatModelById(
   );
 }
 
+/** True when the option is a catalog route marked `quotaFirst`. */
+export function isQuotaFirstOption(
+  option: Pick<ChatModelOption, "id" | "apiProvider" | "providerModel">,
+): boolean {
+  return (
+    chatModelDefinitions[option.id]?.providers.some(
+      (p) =>
+        p.apiProvider === option.apiProvider &&
+        p.providerModel === option.providerModel &&
+        isQuotaFirstRoute(p),
+    ) ?? false
+  );
+}
+
+/** hasReducedOutputLimit for a built option (its limit is the route's). */
+function optionHasReducedOutputLimit(option: ChatModelOption): boolean {
+  const modelLimit = chatModelDefinitions[option.id]?.maxOutputTokens;
+  return (
+    option.maxOutputTokens !== undefined &&
+    modelLimit !== undefined &&
+    option.maxOutputTokens < Math.min(modelLimit, FULL_LENGTH_OUTPUT_TOKENS)
+  );
+}
+
 /**
  * The provider option that serves `modelId` for this user on this instance:
  * the cheapest provider the user may use (admin-only providers such as Claude
@@ -387,21 +425,40 @@ export function getChatModelById(
  * `isRouteSkipped` (turn setup: routes with an evidenced upstream stall, see
  * providers/route-stall-breaker.ts) passes over a route while a later one
  * still qualifies; when every route is skipped the first one serves anyway.
+ *
+ * `isQuotaOpen` (turn setup: the provider's plan quota is above its reserve,
+ * providers/quota-routes.ts) moves a `quotaFirst` route ahead of every route
+ * of the same output length, the `preferred` one included: plan credits that
+ * expire unused cost nothing. Without it, or once the quota is at the
+ * reserve, the route keeps its price position (the failover of the route it
+ * is priced as).
  */
 export function getChatModelForUser(
   modelId: ChatModelId,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
   isRouteSkipped?: (option: ChatModelOption) => boolean,
+  isQuotaOpen?: (option: ChatModelOption) => boolean,
 ): ChatModelOption {
   const isAdmin =
     !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-  const usable = chatModelOptionsPool.filter(
+  const pooled = chatModelOptionsPool.filter(
     (option) =>
       option.id === modelId &&
       (option.adminOnly !== true || isAdmin) &&
       isModelProviderAvailable(option, availability),
   );
+  const quotaLeads = (option: ChatModelOption): number =>
+    isQuotaOpen && isQuotaFirstOption(option) && isQuotaOpen(option) ? 1 : 0;
+  // Stable: everything else keeps the pool's order (length, preferred, price).
+  const usable = isQuotaOpen
+    ? pooled.toSorted(
+        (a, b) =>
+          Number(optionHasReducedOutputLimit(a)) -
+            Number(optionHasReducedOutputLimit(b)) ||
+          quotaLeads(b) - quotaLeads(a),
+      )
+    : pooled;
   return (
     (isRouteSkipped
       ? usable.find((option) => !isRouteSkipped(option))

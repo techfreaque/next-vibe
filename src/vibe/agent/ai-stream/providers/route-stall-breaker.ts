@@ -55,7 +55,11 @@ export interface RouteStallEvidence {
     // The router refused the request under its upstream's Terms of Service
     // before any output (OpenRouter 403 for every Anthropic/Google/OpenAI
     // request of our account since 2026-12-08): nothing was served or billed.
-    | "provider-terms-refused";
+    | "provider-terms-refused"
+    // A flat-rate plan route (Gab Plus, `quotaFirst`) answered an error
+    // status other than a bad request: plan credits used up, its daily
+    // request limit, an outage. Its plan cannot serve new turns for now.
+    | "plan-route-refused";
   readonly providerRequestId?: string | null;
   readonly attemptElapsedMs?: number;
   readonly lastEventAgeMs?: number | null;
