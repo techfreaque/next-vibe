@@ -19,6 +19,7 @@ import signupEndpoints from "@/user/public/signup/definition";
 import { db } from "../../../database";
 import { saveAdminReviewScreenshots } from "../../../tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "../../../tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "../../../tooling/testing/testing-suite/resolve-test-user";
 import type { LoggerMetadata } from "../../types";
 import { errorLogs } from "../db";
 import clientLogEndpoints from "./definition";
@@ -34,7 +35,8 @@ async function removeLogs(messagePrefix: string): Promise<void> {
 describe("E2E: client error reporting", () => {
   const e2e = useE2E("vibe/logger/error-monitor/client-log");
 
-  e2e.it("reports an error entered in the form", async ({ open, cleanup, page }) => {
+  e2e.it("reports an error entered in the form", async ({ open, cleanup, page, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const message = `e2e-client-log-${Date.now()}: sample browser warning`;
     cleanup(() => removeLogs(message));
 
@@ -54,7 +56,8 @@ describe("E2E: client error reporting", () => {
     expect(stored?.level).toBe("warn");
   });
 
-  e2e.it("blocks a report without a message", async ({ open }) => {
+  e2e.it("blocks a report without a message", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form.fill({ level: "error" });
     const result = await form.submit();
