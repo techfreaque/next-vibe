@@ -1447,6 +1447,131 @@
     "credits": 0
   },
   {
+    "toolName": "support-ticket-resolve",
+    "title": "सपोर्ट टिकट को हल हुआ मार्क करें",
+    "titleShort": "हल हुआ मार्क करें",
+    "description": "बताएं कि आपका सपोर्ट टिकट हल हो गया है। टिकट हल हुआ मान लिया जाएगा; दोबारा लिखने पर यह फिर से खुल जाएगा।",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "ticketId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टिकट",
+          "description": "टिकट नंबर, जैसे T-42, या टिकट ID।",
+          "placeholder": "T-42",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "success": {
+          "type": "alert",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketRef": {
+          "type": "text",
+          "label": "टिकट",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "ticketStatus": {
+          "type": "badge",
+          "label": "स्टेटस",
+          "enumOptions": [
+            {
+              "value": "status.new",
+              "label": "status.new"
+            },
+            {
+              "value": "status.inProgress",
+              "label": "status.inProgress"
+            },
+            {
+              "value": "status.waitingForUser",
+              "label": "status.waitingForUser"
+            },
+            {
+              "value": "status.resolved",
+              "label": "status.resolved"
+            },
+            {
+              "value": "status.closed",
+              "label": "status.closed"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "NEW": "status.new",
+                "IN_PROGRESS": "status.inProgress",
+                "WAITING_FOR_USER": "status.waitingForUser",
+                "RESOLVED": "status.resolved",
+                "CLOSED": "status.closed"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "NEW": "status.new",
+              "IN_PROGRESS": "status.inProgress",
+              "WAITING_FOR_USER": "status.waitingForUser",
+              "RESOLVED": "status.resolved",
+              "CLOSED": "status.closed"
+            },
+            "options": [
+              "status.new",
+              "status.inProgress",
+              "status.waitingForUser",
+              "status.resolved",
+              "status.closed"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "messenger",
+    "tags": ["सपोर्ट टिकट"],
+    "aliases": ["support-ticket-resolve"],
+    "credits": 0
+  },
+  {
     "toolName": "support-tickets",
     "title": "मेरे सपोर्ट टिकट",
     "titleShort": "सपोर्ट टिकट",
@@ -2273,7 +2398,7 @@
   {
     "toolName": "credits-balance",
     "title": "क्रेडिट बैलेंस देखें",
-    "titleShort": "बैलेंस",
+    "titleShort": "क्रेडिट बैलेंस",
     "description": "मौजूदा यूज़र का क्रेडिट बैलेंस पूरी जानकारी के साथ देखें",
     "fields": {
       "usage": {
@@ -2806,6 +2931,169 @@
                   "enums.transactionType.otherDevices",
                   "enums.transactionType.referralEarning",
                   "enums.transactionType.referralPayout"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "direction": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "दिखाएँ",
+          "options": [
+            {
+              "value": "enums.historyDirection.in",
+              "label": "enums.historyDirection.in"
+            },
+            {
+              "value": "enums.historyDirection.out",
+              "label": "enums.historyDirection.out"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "IN": "enums.historyDirection.in",
+                    "OUT": "enums.historyDirection.out"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "IN": "enums.historyDirection.in",
+                  "OUT": "enums.historyDirection.out"
+                },
+                "options": [
+                  "enums.historyDirection.in",
+                  "enums.historyDirection.out"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "usageKind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "किसमें खर्च",
+          "options": [
+            {
+              "value": "enums.historyUsageKind.message",
+              "label": "enums.historyUsageKind.message"
+            },
+            {
+              "value": "enums.historyUsageKind.image",
+              "label": "enums.historyUsageKind.image"
+            },
+            {
+              "value": "enums.historyUsageKind.video",
+              "label": "enums.historyUsageKind.video"
+            },
+            {
+              "value": "enums.historyUsageKind.audio",
+              "label": "enums.historyUsageKind.audio"
+            },
+            {
+              "value": "enums.historyUsageKind.tools",
+              "label": "enums.historyUsageKind.tools"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "MESSAGE": "enums.historyUsageKind.message",
+                    "IMAGE": "enums.historyUsageKind.image",
+                    "VIDEO": "enums.historyUsageKind.video",
+                    "AUDIO": "enums.historyUsageKind.audio",
+                    "TOOLS": "enums.historyUsageKind.tools"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "MESSAGE": "enums.historyUsageKind.message",
+                  "IMAGE": "enums.historyUsageKind.image",
+                  "VIDEO": "enums.historyUsageKind.video",
+                  "AUDIO": "enums.historyUsageKind.audio",
+                  "TOOLS": "enums.historyUsageKind.tools"
+                },
+                "options": [
+                  "enums.historyUsageKind.message",
+                  "enums.historyUsageKind.image",
+                  "enums.historyUsageKind.video",
+                  "enums.historyUsageKind.audio",
+                  "enums.historyUsageKind.tools"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "स्रोत",
+          "options": [
+            {
+              "value": "enums.historySource.purchase",
+              "label": "enums.historySource.purchase"
+            },
+            {
+              "value": "enums.historySource.grant",
+              "label": "enums.historySource.grant"
+            },
+            {
+              "value": "enums.historySource.referral",
+              "label": "enums.historySource.referral"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PURCHASE": "enums.historySource.purchase",
+                    "GRANT": "enums.historySource.grant",
+                    "REFERRAL": "enums.historySource.referral"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PURCHASE": "enums.historySource.purchase",
+                  "GRANT": "enums.historySource.grant",
+                  "REFERRAL": "enums.historySource.referral"
+                },
+                "options": [
+                  "enums.historySource.purchase",
+                  "enums.historySource.grant",
+                  "enums.historySource.referral"
                 ]
               }
             },
