@@ -35,6 +35,8 @@ import {
   hoursOf,
   money,
   projectFigures,
+  projectInvoiceIds,
+  projectRevenue,
   releaseVoidedEntries,
 } from "../../../shared/billing";
 import type { ProjectGetResponseOutput } from "./definition";
@@ -99,8 +101,11 @@ export class ProjectGetRepository {
           ),
         )
         .groupBy(timesheetEntries.invoiceId);
-      const invoiceIds = billed.flatMap((row) =>
-        row.invoiceId ? [row.invoiceId] : [],
+      // Hours invoices and milestone invoices of the project.
+      const invoiceIds = await projectInvoiceIds(
+        db,
+        project.companyId,
+        project.id,
       );
       const invoiceRows = invoiceIds.length
         ? await db
@@ -114,6 +119,16 @@ export class ProjectGetRepository {
             .where(inArray(paymentInvoices.id, invoiceIds))
             .orderBy(desc(paymentInvoices.createdAt))
         : [];
+      // Revenue and employee cost both in the company currency.
+      const earned = canSeeCost(member.role)
+        ? await projectRevenue(db, project.companyId, project.id)
+        : null;
+      if (earned && earned.unconvertedDocuments > 0) {
+        logger.warn("Project revenue left out documents without a rate", {
+          projectId: project.id,
+          documents: earned.unconvertedDocuments,
+        });
+      }
       const hoursByInvoice = new Map(
         billed.map((row) => [row.invoiceId, hoursOf(Number(row.hours))]),
       );
@@ -154,11 +169,12 @@ export class ProjectGetRepository {
           hours: hoursByInvoice.get(invoice.invoiceId) ?? 0,
           createdAt: invoice.createdAt.toISOString(),
         })),
-        profitability: canSeeCost(member.role)
+        profitability: earned
           ? {
-              revenue: figure.invoicedAmount,
+              revenue: earned.revenue,
               cost: figure.costAmount,
-              margin: money(figure.invoicedAmount - figure.costAmount),
+              margin: money(earned.revenue - figure.costAmount),
+              currency: earned.currency,
               costUnknownHours: figure.costUnknownHours,
             }
           : undefined,

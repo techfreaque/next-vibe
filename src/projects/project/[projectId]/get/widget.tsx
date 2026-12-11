@@ -298,15 +298,27 @@ export function ProjectGetWidget(): JSX.Element {
             <DetailGrid columns={1}>
               <DetailField
                 label={t("response.revenue")}
-                value={money(data.profitability.revenue)}
+                value={formatMoney(
+                  data.profitability.revenue,
+                  data.profitability.currency,
+                  locale,
+                )}
               />
               <DetailField
                 label={t("response.cost")}
-                value={money(data.profitability.cost)}
+                value={formatMoney(
+                  data.profitability.cost,
+                  data.profitability.currency,
+                  locale,
+                )}
               />
               <DetailField
                 label={t("response.margin")}
-                value={money(data.profitability.margin)}
+                value={formatMoney(
+                  data.profitability.margin,
+                  data.profitability.currency,
+                  locale,
+                )}
               />
               {data.profitability.costUnknownHours > 0 ? (
                 <DetailField

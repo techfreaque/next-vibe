@@ -7,9 +7,10 @@
 
 import "server-only";
 
-import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 
+import { companies } from "@/companies/db";
 import { hrEmployees } from "@/hr/db";
 import { paymentInvoiceLines, paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
@@ -167,4 +168,112 @@ export function figuresFor(
   projectId: string,
 ): ProjectFigures {
   return figures.get(projectId) ?? { ...ZERO };
+}
+
+/** Invoice statuses that count as earned project revenue. */
+const EARNED_STATUSES = [InvoiceStatus.OPEN, InvoiceStatus.PAID] as const;
+
+/**
+ * Ids of the invoices that bill a project: invoices linked from its hours
+ * and milestone invoices that carry the project id in their metadata.
+ */
+export async function projectInvoiceIds(
+  reader: Reader,
+  companyId: string,
+  projectId: string,
+): Promise<string[]> {
+  const rows = await reader
+    .select({ id: paymentInvoices.id })
+    .from(paymentInvoices)
+    .where(
+      and(
+        eq(paymentInvoices.companyId, companyId),
+        or(
+          sql`${paymentInvoices.metadata}->>'projectId' = ${projectId}`,
+          sql`exists (select 1 from ${timesheetEntries} where ${timesheetEntries.invoiceId} = ${paymentInvoices.id} and ${timesheetEntries.projectId} = ${projectId})`,
+        ),
+      ),
+    );
+  return rows.map((row) => row.id);
+}
+
+export interface ProjectRevenue {
+  /** Net revenue in the company currency. */
+  revenue: number;
+  /** Company (functional) currency the revenue is stated in. */
+  currency: string;
+  /** Foreign-currency documents without a booked rate (left out). */
+  unconvertedDocuments: number;
+}
+
+/**
+ * Earned net revenue of a project in the company currency: open and paid
+ * invoices of the project minus their posted credit notes. Drafts, void and
+ * uncollectible invoices do not count. Foreign-currency documents are
+ * translated at the rate booked on their journal entry.
+ */
+export async function projectRevenue(
+  reader: Reader,
+  companyId: string,
+  projectId: string,
+): Promise<ProjectRevenue> {
+  const [company] = await reader
+    .select({ currency: companies.currency })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+  const currency = company?.currency ?? "EUR";
+  const invoiceIds = await projectInvoiceIds(reader, companyId, projectId);
+  if (invoiceIds.length === 0) {
+    return { revenue: 0, currency, unconvertedDocuments: 0 };
+  }
+  const earned = await reader
+    .select({ id: paymentInvoices.id })
+    .from(paymentInvoices)
+    .where(
+      and(
+        inArray(paymentInvoices.id, invoiceIds),
+        inArray(paymentInvoices.status, [...EARNED_STATUSES]),
+      ),
+    );
+  const earnedIds = earned.map((row) => row.id);
+  if (earnedIds.length === 0) {
+    return { revenue: 0, currency, unconvertedDocuments: 0 };
+  }
+  const documents = await reader
+    .select({
+      id: paymentInvoices.id,
+      // Columns spelled out: drizzle leaves them unqualified in a
+      // single-table select, which a correlated subquery would capture.
+      net: sql<string>`coalesce((select sum(l.line_total - l.tax_amount) from payment_invoice_lines l where l.invoice_id = payment_invoices.id), 0)`,
+      rate: sql<
+        string | null
+      >`case when payment_invoices.currency = ${currency} then 1 else (select max(j.exchange_rate) from journal_entry_lines j where j.journal_entry_id = payment_invoices.journal_entry_id) end`,
+    })
+    .from(paymentInvoices)
+    .where(
+      and(
+        eq(paymentInvoices.companyId, companyId),
+        or(
+          inArray(paymentInvoices.id, earnedIds),
+          and(
+            sql`${paymentInvoices.metadata}->>'originalInvoiceId' in (${sql.join(
+              earnedIds.map((id) => sql`${id}`),
+              sql`, `,
+            )})`,
+            inArray(paymentInvoices.status, [...EARNED_STATUSES]),
+          ),
+        ),
+      ),
+    );
+  let revenue = 0;
+  let unconvertedDocuments = 0;
+  for (const document of documents) {
+    if (document.rate === null) {
+      unconvertedDocuments += 1;
+      continue;
+    }
+    revenue += Number(document.net) * Number(document.rate);
+  }
+  return { revenue: money(revenue), currency, unconvertedDocuments };
 }

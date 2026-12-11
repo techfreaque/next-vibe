@@ -2,7 +2,8 @@
  * Project Record
  * GET: one project with smart counts (open tasks, hours against budget, to
  * invoice, invoiced), its invoices and, for OWNER, ADMIN and ACCOUNTANT,
- * profitability: invoiced net minus hours times employee cost.
+ * profitability: earned net revenue (open and paid invoices minus credit
+ * notes, in the company currency) minus hours times employee cost.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -283,6 +284,11 @@ const { GET } = createEndpoint({
             label: "response.margin" as const,
             schema: z.number(),
           }),
+          currency: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.currency.label" as const,
+            schema: z.string(),
+          }),
           costUnknownHours: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.costUnknownHours" as const,
@@ -345,6 +351,7 @@ const { GET } = createEndpoint({
           revenue: 2250,
           cost: 1700,
           margin: 550,
+          currency: "EUR",
           costUnknownHours: 0,
         },
       },

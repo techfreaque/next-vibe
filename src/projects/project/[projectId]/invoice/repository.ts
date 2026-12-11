@@ -401,6 +401,14 @@ export class ProjectInvoiceRepository {
       return created;
     }
     const invoiceId = created.data.invoice.id;
+    // A milestone invoice has no hours behind it: the project id in its
+    // metadata links it to the project (invoice list, profitability).
+    await db
+      .update(paymentInvoices)
+      .set({
+        metadata: sql`coalesce(${paymentInvoices.metadata}, '{}'::jsonb) || jsonb_build_object('projectId', ${project.id}::text)`,
+      })
+      .where(eq(paymentInvoices.id, invoiceId));
     const [line] = await db
       .select({
         taxAmount: paymentInvoiceLines.taxAmount,
