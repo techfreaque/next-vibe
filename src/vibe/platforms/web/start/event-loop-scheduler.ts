@@ -219,6 +219,15 @@ export function isHostCpuStealLag(
 interface ThreadSchedulerSample {
   cpuNs: number;
   runQueueNs: number;
+  /** Times the thread gave up the CPU to wait (syscall, futex, sleep). */
+  voluntarySwitches?: number;
+}
+
+/** voluntary_ctxt_switches from /proc/<pid>/task/<tid>/status. */
+export function parseVoluntarySwitches(status: string): number | undefined {
+  const value = /^voluntary_ctxt_switches:\s*(\d+)$/m.exec(status)?.[1];
+  const count = value === undefined ? Number.NaN : Number(value);
+  return Number.isSafeInteger(count) ? count : undefined;
 }
 
 export async function readThreadSchedulerSample(): Promise<
@@ -229,10 +238,13 @@ export async function readThreadSchedulerSample(): Promise<
   }
   try {
     // Pin the read to the main thread regardless of which thread does the I/O.
-    const stat = await readFile(
-      `/proc/self/task/${process.pid}/schedstat`,
-      "utf8",
-    );
+    // Prod lag rows with the thread neither on CPU nor runnable for most of
+    // the stall (Vf_xfDoo, lCRQ0fCh: 65-136 ms) could not tell a blocking
+    // wait from anything else; the voluntary switch count can.
+    const [stat, status] = await Promise.all([
+      readFile(`/proc/self/task/${process.pid}/schedstat`, "utf8"),
+      readFile(`/proc/self/task/${process.pid}/status`, "utf8").catch(() => ""),
+    ]);
     const [cpuNs, runQueueNs, timeslices] = stat
       .trim()
       .split(/\s+/)
@@ -248,7 +260,11 @@ export async function readThreadSchedulerSample(): Promise<
       Number.isSafeInteger(timeslices) &&
       timeslices > 0
     ) {
-      return { cpuNs, runQueueNs };
+      return {
+        cpuNs,
+        runQueueNs,
+        voluntarySwitches: parseVoluntarySwitches(status),
+      };
     }
   } catch {
     // Some hosts hide procfs. The regular lag diagnostics still apply.
@@ -259,10 +275,22 @@ export async function readThreadSchedulerSample(): Promise<
 export function threadSchedulerDelta(
   before: ThreadSchedulerSample | undefined,
   after: ThreadSchedulerSample | undefined,
-): { stallThreadCpuMs: number; stallRunQueueMs?: number } | undefined {
+):
+  | {
+      stallThreadCpuMs: number;
+      stallRunQueueMs?: number;
+      stallVoluntarySwitches?: number;
+    }
+  | undefined {
   if (!before || !after || after.cpuNs < before.cpuNs) {
     return undefined;
   }
+  const voluntary =
+    before.voluntarySwitches !== undefined &&
+    after.voluntarySwitches !== undefined &&
+    after.voluntarySwitches >= before.voluntarySwitches
+      ? after.voluntarySwitches - before.voluntarySwitches
+      : undefined;
   return {
     stallThreadCpuMs: Math.round((after.cpuNs - before.cpuNs) / 1e6),
     // A zero counter can mean scheduler delay accounting is disabled.
@@ -270,6 +298,7 @@ export function threadSchedulerDelta(
       after.runQueueNs > before.runQueueNs
         ? Math.round((after.runQueueNs - before.runQueueNs) / 1e6)
         : undefined,
+    ...(voluntary === undefined ? {} : { stallVoluntarySwitches: voluntary }),
   };
 }
 

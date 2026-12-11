@@ -12,6 +12,7 @@ import {
   isHostCpuStealLag,
   parseCgroupCpuStat,
   parseHostCpuSample,
+  parseVoluntarySwitches,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
@@ -337,6 +338,21 @@ describe("threadSchedulerDelta", () => {
         { cpuNs: 102_000_000, runQueueNs: 0 },
       ),
     ).toEqual({ stallThreadCpuMs: 82 });
+  });
+
+  it("counts the thread's blocking waits between the samples", () => {
+    expect(
+      threadSchedulerDelta(
+        { cpuNs: 20_000_000, runQueueNs: 0, voluntarySwitches: 400 },
+        { cpuNs: 21_000_000, runQueueNs: 0, voluntarySwitches: 403 },
+      ),
+    ).toEqual({ stallThreadCpuMs: 1, stallVoluntarySwitches: 3 });
+    expect(
+      parseVoluntarySwitches(
+        "Name:\tbun\nvoluntary_ctxt_switches:\t1234\nnonvoluntary_ctxt_switches:\t9\n",
+      ),
+    ).toBe(1234);
+    expect(parseVoluntarySwitches("Name:\tbun\n")).toBeUndefined();
   });
 
   it("leaves the measurement absent when a sample is unavailable", () => {
