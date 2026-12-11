@@ -68,6 +68,7 @@ import {
   canPostInThread,
   canViewThread,
 } from "../../../permissions/permissions";
+import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
 import { canReadThread } from "../read-access";
 import type definitions from "./definition";
 import {
@@ -1422,6 +1423,11 @@ export class MessagesRepository {
         }
       }
 
+      const metadata = await withOwnedPostedAttachments(
+        clientPostedMetadata(data.metadata),
+        data.threadId,
+        user,
+      );
       const messageId = data.id ?? crypto.randomUUID();
       // Stamped here, not read back via RETURNING: the id and time are known.
       const createdAt = new Date();
@@ -1440,7 +1446,7 @@ export class MessagesRepository {
           isAI: safeRole === ChatMessageRole.ASSISTANT,
           model: user.isPublic ? null : data.model || null,
           skill: user.isPublic ? null : data.skill || null,
-          metadata: clientPostedMetadata(data.metadata),
+          metadata,
         })
         .returning({ id: chatMessages.id });
 
