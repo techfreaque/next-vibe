@@ -1,18 +1,19 @@
 import { parseStorageFileRef } from "../agent/chat/storage/storage-url";
+import { parseUrl } from "../core/utils/parse-url";
 
 /** Match browser and server attachment reports without logging storage paths. */
 export async function attachmentTargetTag(
   raw: string,
   documentUrl: string,
 ): Promise<string | null> {
-  const base = URL.parse(documentUrl);
-  const url = base ? URL.parse(raw, base) : null;
+  const base = parseUrl(documentUrl);
+  const url = base ? parseUrl(raw, base.href) : null;
   if (!base || !url || url.origin !== base.origin) {
     return null;
   }
   const target =
     url.pathname === "/_next/image" ? url.searchParams.get("url") : url.href;
-  const source = target ? URL.parse(target, base) : null;
+  const source = target ? parseUrl(target, base.href) : null;
   if (!source || source.origin !== base.origin) {
     return null;
   }

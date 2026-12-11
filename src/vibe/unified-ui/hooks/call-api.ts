@@ -40,6 +40,7 @@ import {
   isBrowserNetworkLossMessage,
   parseError,
 } from "../../core/utils/parse-error";
+import { parseUrl } from "../../core/utils/parse-url";
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import { AuthClientRepository } from "../../identity/auth/repository-client";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -337,8 +338,8 @@ function describeResponseUrl(
   if (!responseUrl) {
     return "missing";
   }
-  const requested = URL.parse(requestedUrl);
-  const received = URL.parse(responseUrl);
+  const requested = parseUrl(requestedUrl);
+  const received = parseUrl(responseUrl);
   if (!requested || !received) {
     return "invalid";
   }

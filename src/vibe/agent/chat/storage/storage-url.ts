@@ -17,6 +17,8 @@
 
 import { z } from "zod";
 
+import { parseUrl } from "../../../core/utils/parse-url";
+
 /** Canonical route of the thread-files endpoint (locale-agnostic file serving). */
 export const STORAGE_FILES_ROUTE =
   "/api/en-GLOBAL/vibe/agent/chat/threads/files";
@@ -141,7 +143,7 @@ export const mediaUrlSchema = z
   .refine(
     (value) =>
       isStorageUrl(value) ||
-      URL.canParse(value) ||
+      parseUrl(value) !== null ||
       /^\/uploads\/(?:images|audio|video|documents|other)\/[\w-]+\/[\w-]+\.md$/.test(
         value,
       ),
