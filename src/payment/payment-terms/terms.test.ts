@@ -22,7 +22,11 @@ import { journalEntries } from "@/chart-of-accounts/db";
 import { contactPartners } from "@/contacts/db";
 import partnerUpdate from "@/contacts/partner/[partnerId]/update/definition";
 import billCreate from "@/payment/bill/create/definition";
-import { paymentBills, paymentInvoices } from "@/payment/db";
+import {
+  paymentBills,
+  paymentInvoiceLines,
+  paymentInvoices,
+} from "@/payment/db";
 import invoiceSend from "@/payment/invoice/[invoiceId]/send/definition";
 import invoiceCreate from "@/payment/invoice/create/definition";
 import { purchasingVendors } from "@/purchasing/db";
@@ -35,7 +39,7 @@ import { VatTreatment } from "@/tax/compliance/enum";
 
 import termUpdate from "./[termId]/update/definition";
 import termCreate from "./create/definition";
-import { paymentTerms } from "./db";
+import { paymentTermLines, paymentTerms } from "./db";
 import termList from "./list/definition";
 import { computeSchedule, readStoredSchedule } from "./schedule";
 import { invoiceTermsText } from "./shared";
@@ -408,6 +412,70 @@ describe("payment terms on documents", () => {
         { dueDate: todayPlus(30).toISOString().slice(0, 10), amount: 500.01 },
       ]);
       expect(issued?.dueDate).toEqual(todayPlus(30));
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "keeps terms archived after drafting and drops a stale draft schedule",
+    async () => {
+      const [term] = await db
+        .insert(paymentTerms)
+        .values({ companyId: fixture.companyId, name: "Half now, half in 14" })
+        .returning({ id: paymentTerms.id });
+      const termId = term?.id ?? "";
+      await db.insert(paymentTermLines).values([
+        { termId, sequence: 0, percent: "50", days: 0 },
+        { termId, sequence: 1, percent: "50", days: 14 },
+      ]);
+      const invoice = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: invoiceCreate.POST,
+        data: {
+          companyId: fixture.companyId,
+          partnerId: fixture.partnerId,
+          paymentTermsId: termId,
+          vatTreatment: VatTreatment.DOMESTIC,
+          lineItems: [
+            { description: "Draft line", quantity: 1, unitPrice: 100, taxRate: 0 },
+          ],
+        },
+        user: admin,
+      });
+      expect(invoice.success).toBe(true);
+      if (!invoice.success) {
+        return;
+      }
+      const invoiceId = invoice.data.invoice.id;
+      // The draft grows to 1,000.00 and the term is archived before issue.
+      await db
+        .update(paymentInvoiceLines)
+        .set({ unitPrice: 1000, lineTotal: 1000 })
+        .where(eq(paymentInvoiceLines.invoiceId, invoiceId));
+      await db
+        .update(paymentInvoices)
+        .set({ amount: "1000.00" })
+        .where(eq(paymentInvoices.id, invoiceId));
+      await db
+        .update(paymentTerms)
+        .set({ isActive: false })
+        .where(eq(paymentTerms.id, termId));
+      const sent = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: invoiceSend.POST,
+        urlPathParams: { invoiceId },
+        user: admin,
+      });
+      expect(sent.success ? true : sent.message).toBe(true);
+      const [issued] = await db
+        .select()
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.id, invoiceId));
+      expect(issued?.paymentTermsId).toBe(termId);
+      expect(readStoredSchedule(issued?.metadata ?? null)).toEqual([
+        { dueDate: todayPlus(0).toISOString().slice(0, 10), amount: 500 },
+        { dueDate: todayPlus(14).toISOString().slice(0, 10), amount: 500 },
+      ]);
     },
     TIMEOUT,
   );

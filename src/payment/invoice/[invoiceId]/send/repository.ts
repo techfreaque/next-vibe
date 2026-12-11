@@ -217,6 +217,8 @@ export class InvoiceSendRepository {
                   paymentTermsId,
                   today,
                   grossCents / 100,
+                  // Terms picked on the draft hold even if archived since.
+                  paymentTermsId === invoice.paymentTermsId,
                 )
               : null;
 
@@ -371,27 +373,24 @@ export class InvoiceSendRepository {
                     dueDate: schedule.dueDate,
                   }
                 : {}),
-              ...(taxNotice ||
-              legalNotes.length > 0 ||
-              legalSnapshot ||
-              schedule
-                ? {
-                    notes: [taxNotice, ...legalNotes].reduce(
-                      (notes, notice) => notesWithTaxNotice(notes, notice),
-                      invoice.notes,
-                    ),
-                    metadata: sql`coalesce(${paymentInvoices.metadata}, '{}'::jsonb) || ${JSON.stringify(
-                      {
-                        ...(taxNotice ? { taxExemptionNotice: taxNotice } : {}),
-                        ...(legalSnapshot ? { legal: legalSnapshot } : {}),
-                        ...(schedule
-                          ? { paymentSchedule: schedule.stored }
-                          : {}),
-                      },
-                    )}::jsonb`,
-                  }
-                : {}),
+              notes: [taxNotice, ...legalNotes].reduce(
+                (notes, notice) => notesWithTaxNotice(notes, notice),
+                invoice.notes,
+              ),
+              // Without a schedule now, a draft-time schedule (made
+              // for another total) must not reach the issued invoice.
+              metadata: sql`(coalesce(${paymentInvoices.metadata}, '{}'::jsonb)${schedule ? sql`` : sql` - 'paymentSchedule'`}) || ${JSON.stringify(
+                {
+                  ...(taxNotice ? { taxExemptionNotice: taxNotice } : {}),
+                  ...(legalSnapshot ? { legal: legalSnapshot } : {}),
+                  ...(schedule
+                    ? { paymentSchedule: schedule.stored }
+                    : {}),
+                },
+              )}::jsonb`,
               invoiceNumber,
+              // Issued today: the invoice date is the issue day.
+              invoiceDate: today.toISOString().slice(0, 10),
               journalEntryId,
               updatedAt: today,
             })

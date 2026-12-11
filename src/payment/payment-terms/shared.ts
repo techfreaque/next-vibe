@@ -484,13 +484,20 @@ export async function scheduleForTerm(
   termId: string,
   documentDate: Date,
   total: number,
+  /** A term already on the document still applies after it was archived. */
+  includeArchived = false,
 ): Promise<{
   term: PaymentTerm;
   instalments: PaymentInstalment[];
   stored: StoredInstalment[];
   dueDate: Date;
 } | null> {
-  const loaded = await loadActiveTerm(client, companyId, termId);
+  const [loaded] = await loadTerms(
+    client,
+    companyId,
+    [termId],
+    !includeArchived,
+  );
   if (!loaded || !loaded.lines.length) {
     return null;
   }
