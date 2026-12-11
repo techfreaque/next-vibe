@@ -7,6 +7,8 @@ import { describe, expect, it } from "bun:test";
 
 import grantCreditsDefinitions from "@/credits/admin-add/definition";
 import mailReplyDefinitions from "@/messenger/system-mailbox/reply/definition";
+import mailSendDefinitions from "@/messenger/system-mailbox/send/definition";
+import mailSendMarkdownDefinitions from "@/messenger/system-mailbox/send-markdown/definition";
 import codeBonusDefinitions from "@/referral/admin/code-bonus/definition";
 import codeReassignDefinitions from "@/referral/admin/code-reassign/definition";
 import payoutsDefinitions from "@/referral/admin/payouts/definition";
@@ -35,6 +37,12 @@ const cases = [
   [
     "messenger/system-mailbox/reply POST",
     mailReplyDefinitions.POST.allowedRoles,
+  ],
+  // A model must not mail arbitrary addresses from the system mailbox.
+  ["messenger/system-mailbox/send POST", mailSendDefinitions.POST.allowedRoles],
+  [
+    "messenger/system-mailbox/send-markdown POST",
+    mailSendMarkdownDefinitions.POST.allowedRoles,
   ],
 ] as const;
 

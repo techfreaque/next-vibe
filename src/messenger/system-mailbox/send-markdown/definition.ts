@@ -36,7 +36,9 @@ const { POST } = createEndpoint({
   subCategory: "Providers",
   icon: "send",
   tags: ["tag"],
-  allowedRoles: [UserRole.ADMIN],
+  // Never an AI tool: a prompt-injected model could mail any address from
+  // the system mailbox. People send via web, CLI or MCP.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF],
   fields: customWidgetObject({
     render: SendMarkdownWidget,
     usage: { request: "data", response: true } as const,

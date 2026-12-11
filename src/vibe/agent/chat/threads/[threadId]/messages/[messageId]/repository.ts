@@ -218,6 +218,29 @@ export class MessageRepository {
         });
       }
 
+      // Authorship covers the text only. Relabelling a message (e.g. a user
+      // turn as an assistant reply in a shared thread) needs thread write
+      // permission.
+      if (
+        data.role &&
+        data.role !== existingMessage.role &&
+        !hasWritePermission
+      ) {
+        logger.info(
+          "Message role change refused: author lacks thread write permission",
+          {
+            threadId: urlPathParams.threadId,
+            messageId: urlPathParams.messageId,
+            fromRole: existingMessage.role,
+            toRole: data.role,
+          },
+        );
+        return fail({
+          message: t("patch.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
       // Update message
       const updateData = data.role
         ? {
