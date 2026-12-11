@@ -9,6 +9,10 @@
  *   as the user's message; the ticket opens again.
  *
  * CLI: vibe support-ticket-admin-reply --ticketId=T-42 --body="..."
+ * On a remote instance the reply needs the operator's confirmation
+ * (requiresConfirmation): answer the prompt, or pass --yes when no terminal
+ * can ask, e.g. vibe --thea support-ticket-admin-reply --ticketId=T-42
+ * --body="..." --yes
  */
 
 import { translatedValueSchema } from "next-vibe/core/definition/common.schema";

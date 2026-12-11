@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Ejecución: {{executionSeconds}} s TENIDO: {{overheadSeconds}} s TEN TOTAL: {{totalSeconds}} s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} pide confirmación antes de ejecutarse en {{instanceId}}. ¿Ejecutar ahora? [y/N] ",
+    },
     help: {
       title: "Vibe CLI Ayuda",
       description:
@@ -261,11 +265,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Ejecute en una instancia remota por ID (predeterminado: thea). Busca la conexión desde el DB activo.",
       interactive: "Introducir modo interactivo",
+      yes: "Aprueba las herramientas que piden confirmación. Obligatorio en una instancia remota cuando no se puede preguntar en la terminal",
     },
     errors: {
       routeNotFound: "Herramienta no encontrada: {{toolName}}",
       executionFailed: "La ejecución falló",
       executionFailedDetail: "La ejecución falló: {{error}}",
+      confirmationRequired:
+        "{{toolName}} necesita tu confirmación antes de ejecutarse en {{instanceId}}. No se ha enviado nada. Vuelve a lanzar el comando con --yes para aprobarlo.",
       unknownError: "Error desconocido ocurrido",
       publicPayloadNotSupported: "Carga pública no soportada",
       invalidTokenPayload: "Carga de pago con token inválida",

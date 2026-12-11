@@ -242,6 +242,10 @@ export const translations = {
           "Execution: {{executionSeconds}}s | Overhead: {{overheadSeconds}}s | Total: {{totalSeconds}}s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} asks for confirmation before it runs on {{instanceId}}. Run it now? [y/N] ",
+    },
     help: {
       title: "Vibe CLI Help",
       description: "Vibe CLI - Next-generation API execution tool",
@@ -257,11 +261,14 @@ export const translations = {
       remote:
         "Execute on a remote instance by ID (default: thea). Looks up the connection from the active DB.",
       interactive: "Enter interactive mode",
+      yes: "Approve tools that ask for confirmation. Required for them on a remote instance when no terminal prompt is possible",
     },
     errors: {
       routeNotFound: "Tool not found: {{toolName}}",
       executionFailed: "Execution failed",
       executionFailedDetail: "Execution failed: {{error}}",
+      confirmationRequired:
+        "{{toolName}} needs your confirmation before it runs on {{instanceId}}. Nothing was sent. Run the command again with --yes to approve it.",
       unknownError: "Unknown error occurred",
       publicPayloadNotSupported: "Public payload not supported",
       invalidTokenPayload: "Invalid token payload",

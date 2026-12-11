@@ -60,6 +60,8 @@ interface CliOptions {
   thea?: boolean;
   /** Instance ID to target remotely. Bare --remote defaults to "thea". */
   remote?: string | boolean;
+  /** Consent to confirm-gated endpoints up front (see ./confirmation). */
+  yes?: boolean;
 }
 
 const CLI_VERSION = "3.3.3" as const;
@@ -123,6 +125,7 @@ export function runCli({
     .option("--preview", earlyT("vibe.help.target"), false) // eslint-disable-line i18next/no-literal-string
     .option("--thea", earlyT("vibe.help.thea"), false) // eslint-disable-line i18next/no-literal-string
     .option("--remote [instanceId]", earlyT("vibe.help.remote")) // eslint-disable-line i18next/no-literal-string
+    .option("-y, --yes", earlyT("vibe.help.yes"), false) // eslint-disable-line i18next/no-literal-string
     .option(
       "--platform <platform>", // eslint-disable-line i18next/no-literal-string
       `Override detected platform. Valid values: ${Object.values(Platform).join(", ")}`, // eslint-disable-line i18next/no-literal-string
@@ -262,6 +265,7 @@ export function runCli({
             agentControl: options.agentControl ?? false,
             cliTarget,
             remoteInstanceId: resolvedRemoteInstanceId,
+            yes: options.yes ?? false,
             signal: cliAbortController.signal,
           };
 

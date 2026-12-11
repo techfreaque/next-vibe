@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Exécution : {{executionSeconds}} s | Surcoût : {{overheadSeconds}} s | Total : {{totalSeconds}} s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} demande une confirmation avant de s'exécuter sur {{instanceId}}. Lancer maintenant ? [y/N] ",
+    },
     help: {
       title: "Aide de la CLI Vibe",
       description: "CLI Vibe : l'outil d'exécution d'API nouvelle génération",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Exécuter sur une instance distante par ID (par défaut : thea). La connexion est lue dans la base active.",
       interactive: "Passer en mode interactif",
+      yes: "Approuve les outils qui demandent une confirmation. Obligatoire sur une instance distante quand le terminal ne peut pas poser la question",
     },
     errors: {
       routeNotFound: "Outil introuvable : {{toolName}}",
       executionFailed: "Échec de l'exécution",
       executionFailedDetail: "Échec de l'exécution : {{error}}",
+      confirmationRequired:
+        "{{toolName}} attend votre confirmation avant de s'exécuter sur {{instanceId}}. Rien n'a été envoyé. Relancez la commande avec --yes pour l'approuver.",
       unknownError: "Une erreur inconnue s'est produite",
       publicPayloadNotSupported: "Payload public non pris en charge",
       invalidTokenPayload: "Payload du jeton invalide",

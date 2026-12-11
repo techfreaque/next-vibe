@@ -244,6 +244,10 @@ export const translations: typeof enTranslations = {
           "Vykonanie: {{executionSeconds}} s | Réžia: {{overheadSeconds}} s | Spolu: {{totalSeconds}} s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} žiada potvrdenie, kým sa spustí na {{instanceId}}. Spustiť teraz? [y/N] ",
+    },
     help: {
       title: "Pomocník Vibe CLI",
       description: "Vibe CLI na spúšťanie operácií API",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Spustiť na vzdialenej inštancii podľa ID (predvolené: thea). Pripojenie sa vyhľadá v aktívnej databáze.",
       interactive: "Prejsť do interaktívneho režimu",
+      yes: "Schváli nástroje, ktoré žiadajú potvrdenie. Na vzdialenej inštancii povinné, keď sa terminál nemôže opýtať",
     },
     errors: {
       routeNotFound: "Nástroj sa nenašiel: {{toolName}}",
       executionFailed: "Vykonanie zlyhalo",
       executionFailedDetail: "Vykonanie zlyhalo: {{error}}",
+      confirmationRequired:
+        "{{toolName}} čaká na vaše potvrdenie, kým sa spustí na {{instanceId}}. Nič sa neodoslalo. Spustite príkaz znova s --yes a schváľte ho.",
       unknownError: "Nastala neznáma chyba",
       publicPayloadNotSupported:
         "Obsah tokenu pre neprihláseného používateľa nie je podporovaný",

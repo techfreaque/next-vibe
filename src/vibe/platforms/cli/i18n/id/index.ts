@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Eksekusi: {{executionSeconds}} dtk | Overhead: {{overheadSeconds}} dtk | Total: {{totalSeconds}} dtk",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} meminta konfirmasi sebelum berjalan di {{instanceId}}. Jalankan sekarang? [y/N] ",
+    },
     help: {
       title: "Bantuan Vibe CLI",
       description: "Vibe CLI untuk menjalankan endpoint API",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Jalankan di instans jarak jauh berdasarkan ID (bawaan: thea). Koneksi dicari di basis data yang aktif.",
       interactive: "Masuk ke mode interaktif",
+      yes: "Setujui tool yang meminta konfirmasi. Wajib untuk tool itu di instance remote jika terminal tidak bisa bertanya",
     },
     errors: {
       routeNotFound: "Alat tidak ditemukan: {{toolName}}",
       executionFailed: "Eksekusi gagal",
       executionFailedDetail: "Eksekusi gagal: {{error}}",
+      confirmationRequired:
+        "{{toolName}} butuh konfirmasi Anda sebelum berjalan di {{instanceId}}. Belum ada yang dikirim. Jalankan ulang perintahnya dengan --yes untuk menyetujuinya.",
       unknownError: "Terjadi kesalahan yang tidak diketahui",
       publicPayloadNotSupported: "Payload publik tidak didukung",
       invalidTokenPayload: "Payload token tidak valid",

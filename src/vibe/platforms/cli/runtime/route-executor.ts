@@ -15,7 +15,10 @@ import {
 } from "../../../core/definition/loader";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../../core/i18n/core/scoped-translation";
-import type { ErrorResponseType } from "../../../core/route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { TOOL_HELP_ALIAS } from "../../../help-tool/constants";
@@ -33,6 +36,12 @@ import { CliTarget, type CliTargetValue } from "../types/cli-target";
 // ./cli-auth-local (always the marker-driven bypass admin) and drops
 // ./auth/cli-user + ./auth/session-file with their identity/DB surface.
 import { resolveCliUser } from "./cli-auth";
+import {
+  canPromptForConfirmation,
+  decideCliConfirmation,
+  isWaitingForConfirmation,
+  promptForConfirmation,
+} from "./confirmation";
 import { CliInputParser } from "./parsing";
 
 /**
@@ -229,6 +238,13 @@ interface CliExecutionOptions {
   cliTarget: CliTargetValue;
   /** Instance ID to target when cliTarget === REMOTE (looked up from remote_connections) */
   remoteInstanceId?: string;
+  /**
+   * `--yes`: the operator consents to confirm-gated endpoints
+   * (requiresConfirmation) up front. Needed for those on a remote instance
+   * when no TTY prompt is possible; carried to the peer as the caller's
+   * confirmation.
+   */
+  yes: boolean;
   /** Optional abort signal (e.g. from SIGINT) to cancel long-running commands */
   signal: AbortSignal;
 }
@@ -416,6 +432,41 @@ export class RouteDelegationHandler {
       // sequence simply added those numbers together on the startup path of
       // every command. Both are still resolved before runInProcess, so the tap
       // is registered before the handler can emit its first event.
+      // Confirm-gated endpoint on a remote instance: the operator consents
+      // with --yes or at a TTY prompt (see ./confirmation).
+      const confirmation = decideCliConfirmation({
+        requiresConfirmation: endpoint?.requiresConfirmation === true,
+        isRemote: remoteInstanceId !== undefined,
+        yes: options.yes,
+      });
+      let confirmed = confirmation === "confirmed";
+      if (confirmation === "ask") {
+        const { t } = cliScopedTranslation.scopedT(options.locale);
+        if (
+          canPromptForConfirmation({
+            stdinIsTty: process.stdin.isTTY === true,
+            stderrIsTty: process.stderr.isTTY === true,
+            output: options.output,
+          })
+        ) {
+          confirmed = await promptForConfirmation(
+            t("vibe.confirmation.prompt", {
+              toolName: resolvedCommand,
+              instanceId: remoteInstanceId ?? "",
+            }),
+          );
+        }
+        if (!confirmed) {
+          return RouteDelegationHandler.confirmationRequiredResult({
+            toolName: resolvedCommand,
+            instanceId: remoteInstanceId ?? "",
+            options,
+            startTime,
+            endpointLoadMs,
+          });
+        }
+      }
+
       const [{ runEndpointByName }, liveRender] = await Promise.all([
         import("../../../execute-tool/repository/run-endpoint-by-name"),
         startLiveRenderIfSupported({
@@ -443,16 +494,34 @@ export class RouteDelegationHandler {
           platform: options.platform,
           // Only pass preloadedHandler for local path — remote ignores it.
           preloadedHandler: remoteInstanceId ? undefined : routeHandler,
-          toolExecutionContext: makeHeadlessContext(
-            options.signal,
-            undefined,
-            "UTC",
-          ),
+          toolExecutionContext: {
+            ...makeHeadlessContext(options.signal, undefined, "UTC"),
+            // Operator consent: the requiresConfirmation gate (and the peer's,
+            // via the remote transport) treats the call as approved.
+            ...(confirmed ? { isConfirmedReExecution: true } : {}),
+          },
         });
       } finally {
         // Always tear down: the tap owns a global broadcast registration and the
         // frame owns the cursor. Leaking either would corrupt later commands.
         await liveRender?.finish();
+      }
+
+      // The peer parked the call (a remote-only tool the pre-check could not
+      // see): tell the operator how to approve instead of printing a status.
+      if (
+        rawResult.success &&
+        !confirmed &&
+        remoteInstanceId !== undefined &&
+        isWaitingForConfirmation(rawResult.data)
+      ) {
+        return RouteDelegationHandler.confirmationRequiredResult({
+          toolName: resolvedCommand,
+          instanceId: remoteInstanceId,
+          options,
+          startTime,
+          endpointLoadMs,
+        });
       }
 
       const routeResult: RouteExecutionResult = {
@@ -560,5 +629,37 @@ export class RouteDelegationHandler {
         formattedOutput: "",
       };
     }
+  }
+
+  /** Refusal for a confirm-gated remote call without the operator's consent. */
+  private static confirmationRequiredResult(params: {
+    toolName: string;
+    instanceId: string;
+    options: CliExecutionOptions;
+    startTime: number;
+    endpointLoadMs: number;
+  }): RouteExecutionResult {
+    const { toolName, instanceId, options, startTime, endpointLoadMs } = params;
+    const { t } = cliScopedTranslation.scopedT(options.locale);
+    const result: RouteExecutionResult = {
+      success: false,
+      error: t("vibe.errors.confirmationRequired", { toolName, instanceId }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      metadata: {
+        executionTime: Date.now() - startTime,
+        endpointPath: toolName,
+        method: "",
+        resolvedCommand: toolName,
+      },
+      endpointLoadMs,
+    };
+    return {
+      ...result,
+      formattedOutput: CliErrorFormatter.formatErrorResult(
+        result,
+        options.locale,
+        options.verbose ?? false,
+      ),
+    };
   }
 }

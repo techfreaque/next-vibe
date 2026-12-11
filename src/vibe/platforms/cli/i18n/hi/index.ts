@@ -244,6 +244,10 @@ export const translations: typeof enTranslations = {
           "एक्ज़ीक्यूशन: {{executionSeconds}}s | ओवरहेड: {{overheadSeconds}}s | कुल: {{totalSeconds}}s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} को {{instanceId}} पर चलने से पहले कन्फ़र्मेशन चाहिए। अभी चलाएँ? [y/N] ",
+    },
     help: {
       title: "Vibe CLI हेल्प",
       description: "Vibe CLI, अगली पीढ़ी का API एक्ज़ीक्यूशन टूल",
@@ -258,11 +262,14 @@ export const translations: typeof enTranslations = {
       remote:
         "ID से रिमोट इंस्टेंस पर चलाएँ (डिफ़ॉल्ट: thea)। कनेक्शन एक्टिव DB से लिया जाता है।",
       interactive: "इंटरैक्टिव मोड चालू करें",
+      yes: "जिन टूल्स को कन्फ़र्मेशन चाहिए, उन्हें मंज़ूरी दें। रिमोट इंस्टेंस पर ज़रूरी, जब टर्मिनल में पूछा न जा सके",
     },
     errors: {
       routeNotFound: "टूल नहीं मिला: {{toolName}}",
       executionFailed: "एक्ज़ीक्यूशन फ़ेल हुआ",
       executionFailedDetail: "एक्ज़ीक्यूशन फ़ेल: {{error}}",
+      confirmationRequired:
+        "{{toolName}} आपकी मंज़ूरी के बिना {{instanceId}} पर नहीं चलेगा। कुछ भी नहीं भेजा गया। मंज़ूरी देने के लिए कमांड को --yes के साथ दोबारा चलाएँ।",
       unknownError: "अज्ञात एरर हुआ",
       publicPayloadNotSupported: "पब्लिक पेलोड सपोर्ट नहीं है",
       invalidTokenPayload: "टोकन पेलोड गलत है",

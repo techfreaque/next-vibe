@@ -246,6 +246,10 @@ export const translations: typeof enTranslations = {
           "Esecuzione: {{executionSeconds}} s | Overhead: {{overheadSeconds}} s | Totale: {{totalSeconds}} s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} chiede una conferma prima di girare su {{instanceId}}. Eseguire adesso? [y/N] ",
+    },
     help: {
       title: "Vibe CLI Aiuto",
       description:
@@ -262,11 +266,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Eseguire su un'istanza remota da ID (default: thea). Sembra il collegamento dal attivo DB.",
       interactive: "Inserire la modalità interattiva",
+      yes: "Approva gli strumenti che chiedono una conferma. Obbligatorio su un'istanza remota quando il terminale non può chiedere",
     },
     errors: {
       routeNotFound: "Strumento non trovato: {{toolName}}",
       executionFailed: "Esecuzione fallita",
       executionFailedDetail: "Esecuzione fallita: {{error}}",
+      confirmationRequired:
+        "{{toolName}} aspetta la tua conferma prima di girare su {{instanceId}}. Non è stato inviato nulla. Rilancia il comando con --yes per approvarlo.",
       unknownError: "Errore sconosciuto si è verificato",
       publicPayloadNotSupported: "Carico pubblico non supportato",
       invalidTokenPayload: "Carico di pagamento del gettone non valido",

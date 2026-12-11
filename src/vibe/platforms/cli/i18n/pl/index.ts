@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Wykonanie: {{executionSeconds}}s | Narzut: {{overheadSeconds}}s | Całkowity: {{totalSeconds}}s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} prosi o potwierdzenie przed uruchomieniem na {{instanceId}}. Uruchomić teraz? [y/N] ",
+    },
     help: {
       title: "Pomoc Vibe CLI",
       description: "Vibe CLI - Narzędzie do wykonywania API nowej generacji",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Wykonaj na zdalnej instancji po ID (domyślnie: thea). Połączenie pobierane z aktywnej bazy.",
       interactive: "Włącz tryb interaktywny",
+      yes: "Zatwierdza narzędzia, które proszą o potwierdzenie. Na zdalnej instancji wymagane, gdy terminal nie może zapytać",
     },
     errors: {
       routeNotFound: "Narzędzie nie znalezione: {{toolName}}",
       executionFailed: "Wykonanie nie powiodło się",
       executionFailedDetail: "Wykonanie nie powiodło się: {{error}}",
+      confirmationRequired:
+        "{{toolName}} czeka na Twoje potwierdzenie, zanim ruszy na {{instanceId}}. Nic nie zostało wysłane. Uruchom polecenie ponownie z --yes, żeby je zatwierdzić.",
       unknownError: "Wystąpił nieznany błąd",
       publicPayloadNotSupported: "Publiczny ładunek nie jest obsługiwany",
       invalidTokenPayload: "Nieprawidłowy ładunek tokenu",

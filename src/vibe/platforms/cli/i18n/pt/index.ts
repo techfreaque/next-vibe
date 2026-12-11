@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Execução: {{executionSeconds}}s | Sobrecarga: {{overheadSeconds}}s | Total: {{totalSeconds}}s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} pede confirmação antes de rodar em {{instanceId}}. Executar agora? [y/N] ",
+    },
     help: {
       title: "Ajuda da CLI do Vibe",
       description: "CLI do Vibe para executar chamadas de API",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Execute em uma instância remota pelo ID (padrão: thea). A conexão vem do banco de dados ativo.",
       interactive: "Entre no modo interativo",
+      yes: "Aprova as ferramentas que pedem confirmação. Obrigatório numa instância remota quando o terminal não pode perguntar",
     },
     errors: {
       routeNotFound: "Ferramenta não encontrada: {{toolName}}",
       executionFailed: "Falha na execução",
       executionFailedDetail: "Falha na execução: {{error}}",
+      confirmationRequired:
+        "{{toolName}} precisa da sua confirmação antes de rodar em {{instanceId}}. Nada foi enviado. Rode o comando de novo com --yes para aprovar.",
       unknownError: "Ocorreu um erro desconhecido",
       publicPayloadNotSupported:
         "Dados de autenticação pública não são compatíveis",

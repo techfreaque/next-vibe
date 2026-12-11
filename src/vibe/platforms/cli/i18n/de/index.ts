@@ -245,6 +245,10 @@ export const translations: typeof enTranslations = {
           "Ausführung: {{executionSeconds}}s | Overhead: {{overheadSeconds}}s | Gesamt: {{totalSeconds}}s",
       },
     },
+    confirmation: {
+      prompt:
+        "{{toolName}} verlangt eine Bestätigung, bevor es auf {{instanceId}} läuft. Jetzt ausführen? [y/N] ",
+    },
     help: {
       title: "Vibe CLI Hilfe",
       description: "Vibe CLI - API-Ausführungstool der nächsten Generation",
@@ -260,11 +264,14 @@ export const translations: typeof enTranslations = {
       remote:
         "Auf einer Remote-Instanz ausführen (Standard: thea). Verbindung wird aus der aktiven DB geladen.",
       interactive: "Interaktiven Modus aktivieren",
+      yes: "Tools freigeben, die eine Bestätigung verlangen. Auf einer Remote-Instanz Pflicht, wenn keine Terminal-Abfrage möglich ist",
     },
     errors: {
       routeNotFound: "Tool nicht gefunden: {{toolName}}",
       executionFailed: "Ausführung fehlgeschlagen",
       executionFailedDetail: "Ausführung fehlgeschlagen: {{error}}",
+      confirmationRequired:
+        "{{toolName}} läuft auf {{instanceId}} erst nach Ihrer Bestätigung. Es wurde nichts gesendet. Starten Sie den Befehl mit --yes erneut, um ihn freizugeben.",
       unknownError: "Unbekannter Fehler aufgetreten",
       publicPayloadNotSupported: "Öffentliche Nutzlast nicht unterstützt",
       invalidTokenPayload: "Ungültige Token-Nutzlast",
