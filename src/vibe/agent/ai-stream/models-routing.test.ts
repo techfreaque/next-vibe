@@ -20,6 +20,7 @@ import {
   getProviderFundingFactor,
   getProviderPrice,
   isApiProviderAvailable,
+  isModelProviderAvailable,
   type ModelDefinition,
 } from "../models/models";
 import {
@@ -29,6 +30,7 @@ import {
   compareRoutesByPrice,
   compareRoutesForModel,
   compareStaticPrimaryRoutes,
+  chatModelOptionsPool,
   FULL_LENGTH_OUTPUT_TOKENS,
   hasReducedOutputLimit,
   getChatModelForUser,
@@ -278,7 +280,13 @@ describe("frontier models off OpenRouter", () => {
 // freedomgpt-gab-quota-1209): Gab serves the frontier models it carries
 // first while the plan is above the reserve, else it is NanoGPT's failover.
 describe("quota-first plan routes (Gab)", () => {
-  const withGab: AgentEnvAvailability = { ...directOnly, gabAI: true };
+  const withGab: AgentEnvAvailability = {
+    ...directOnly,
+    gabAI: true,
+    gabPlanRoutes: true,
+  };
+  // GAB_PLAN_ROUTES_ENABLED unset (the default): key configured, routes off.
+  const gabKeyOnly: AgentEnvAvailability = { ...directOnly, gabAI: true };
   const quotaOpen = (): boolean => true;
   const quotaClosed = (): boolean => false;
   const skipStalled = (option: {
@@ -305,6 +313,46 @@ describe("quota-first plan routes (Gab)", () => {
         nano && getEffectiveRoutePrice(nano),
       );
     }
+  });
+
+  it("ignores the Gab plan routes while GAB_PLAN_ROUTES_ENABLED is off, Arya included as before", () => {
+    clearRouteStalls();
+    for (const id of gabModels) {
+      const served = getChatModelForUser(
+        id,
+        publicUser,
+        gabKeyOnly,
+        skipStalled,
+        quotaOpen,
+      );
+      expect(served.apiProvider).toBe(ApiProvider.NANO_GPT);
+      // Not even NanoGPT's failover: the route is absent.
+      const nano = getChatModelForUser(id, publicUser, gabKeyOnly);
+      recordRouteStall(nano.apiProvider, nano.providerModel, {
+        kind: "busy-on-retry",
+      });
+      expect(
+        getChatModelForUser(id, publicUser, gabKeyOnly, skipStalled, quotaOpen)
+          .apiProvider,
+      ).not.toBe(ApiProvider.GAB_AI);
+      clearRouteStalls();
+      // Every pool consumer (pickers, /v1 model list) sees it as absent.
+      const gabOption = chatModelOptionsPool.find(
+        (option) =>
+          option.id === id && option.apiProvider === ApiProvider.GAB_AI,
+      );
+      expect(gabOption?.quotaFirst).toBe(true);
+      expect(gabOption && isModelProviderAvailable(gabOption, gabKeyOnly)).toBe(
+        false,
+      );
+      expect(gabOption && isModelProviderAvailable(gabOption, withGab)).toBe(
+        true,
+      );
+    }
+    expect(
+      getChatModelForUser(ChatModelId.GAB_AI_ARYA, publicUser, gabKeyOnly)
+        .apiProvider,
+    ).toBe(ApiProvider.GAB_AI);
   });
 
   it("serves Gab while the plan quota is open", () => {

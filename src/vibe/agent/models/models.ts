@@ -601,6 +601,11 @@ export interface ModelOptionBase extends CreditCostInput {
   weaknesses?: (typeof ModelUtilityValue)[];
   /** Whether this model variant is only visible to admin users */
   adminOnly?: boolean;
+  /**
+   * A flat-rate plan route (catalog `quotaFirst`): offered only while the
+   * instance enables plan routes (availability.gabPlanRoutes).
+   */
+  quotaFirst?: true;
   /** Native input modalities this model accepts */
   inputs: Modality[];
   /** Native output modalities this model produces */
@@ -1085,6 +1090,10 @@ export function isModelProviderAvailable(
   model: ModelOptionBase,
   availability: AgentEnvAvailability,
 ): boolean {
+  // Plan routes are absent unless enabled (GAB_PLAN_ROUTES_ENABLED).
+  if (model.quotaFirst === true && availability.gabPlanRoutes !== true) {
+    return false;
+  }
   return isApiProviderAvailable(model.apiProvider, availability);
 }
 

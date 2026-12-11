@@ -152,6 +152,17 @@ const baseFields = {
       },
     },
   },
+  GAB_PLAN_ROUTES_ENABLED: {
+    schema: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((value) => value === "true"),
+    example: "false",
+    comment:
+      "Offer Gab Plus plan routes (catalog quotaFirst) for Claude, GPT and Gemini. Off by default: until enabled, chat, failover and /v1 never use them. Gab AI Arya is not affected.",
+    commented: true,
+    fieldType: "boolean" as const,
+  },
   VENICE_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-venice-ai-key",
@@ -590,6 +601,8 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_UNCENSORED_AI: Boolean(resolveUncensoredAiApiKey()),
   NEXT_PUBLIC_AGENT_FREEDOM_GPT: Boolean(agentEnv.FREEDOMGPT_API_KEY),
   NEXT_PUBLIC_AGENT_GAB_AI: Boolean(agentEnv.GAB_AI_API_KEY),
+  NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES:
+    Boolean(agentEnv.GAB_AI_API_KEY) && agentEnv.GAB_PLAN_ROUTES_ENABLED,
   NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(agentEnv.VENICE_AI_API_KEY),
   NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(agentEnv.NANO_GPT_API_KEY),
   NEXT_PUBLIC_AGENT_OPENUNCENSORED: Boolean(agentEnv.OPENUNCENSORED_API_KEY),

@@ -237,6 +237,7 @@ function buildChatOption(
     features: def.features,
     weaknesses: def.weaknesses,
     adminOnly: provider.adminOnly,
+    ...(isQuotaFirstRoute(provider) ? { quotaFirst: true as const } : {}),
     // Per-route override: a text-only route of a vision model must take the
     // gap-fill path and stay out of the vision-bridge pool.
     inputs:

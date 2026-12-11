@@ -29,6 +29,12 @@ export interface AgentEnvAvailability {
   uncensoredAI: boolean;
   freedomGPT: boolean;
   gabAI: boolean;
+  /**
+   * Gab Plus plan routes for other vendors' models (catalog `quotaFirst`,
+   * GAB_PLAN_ROUTES_ENABLED). Optional so hand-built availability objects
+   * (tests, fixtures) default to "off".
+   */
+  gabPlanRoutes?: boolean;
   veniceAI: boolean;
   nanoGPT: boolean;
   /**
@@ -81,6 +87,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     uncensoredAI: agentPublicFlags.NEXT_PUBLIC_AGENT_UNCENSORED_AI,
     freedomGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_FREEDOM_GPT,
     gabAI: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_AI,
+    gabPlanRoutes: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES,
     veniceAI: agentPublicFlags.NEXT_PUBLIC_AGENT_VENICE_AI,
     nanoGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_NANO_GPT,
     openUncensored: agentPublicFlags.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
