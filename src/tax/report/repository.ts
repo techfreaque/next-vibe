@@ -76,6 +76,10 @@ import {
 } from "./expense-vat";
 import {
   invoiceVatTotal,
+  billSettlementPostingJoin,
+  billSettlementScope,
+  billSettlementVatCorrection,
+  billVatTotal,
   settlementPostingJoin,
   settlementScope,
   settlementVatCorrection,
@@ -407,6 +411,28 @@ export class TaxReportRepository {
           ),
         );
 
+      // The same for supplier bills: a discount at payment gives deducted
+      // input VAT back in the payment period, per rate of the bill.
+      const billCorrectedTax = sql`- ${billSettlementVatCorrection} * ${paymentBillLines.taxAmount} / ${billVatTotal}`;
+      const billSettlementRows = db
+        .select({
+          direction: sql<
+            typeof TaxReportDirectionValue
+          >`${TaxReportDirection.PURCHASES}::text`.as("direction"),
+          rate: sql<number | null>`${paymentBillLines.taxRate}`
+            .mapWith(Number)
+            .as("rate"),
+          taxableAmount:
+            sql`round(${billCorrectedTax} / case when ${paymentBillLines.taxRate} > 1 then ${paymentBillLines.taxRate} / 100 else ${paymentBillLines.taxRate} end, 4)`.as(
+              "taxable_amount",
+            ),
+          taxAmount: sql`round(${billCorrectedTax}, 4)`.as("tax_amount"),
+        })
+        .from(paymentBillLines)
+        .innerJoin(paymentBills, eq(paymentBillLines.billId, paymentBills.id))
+        .innerJoin(journalEntries, billSettlementPostingJoin)
+        .where(billSettlementScope(company.id, currency, start, end));
+
       // An issued invoice with saved lines is the document for a shared sale.
       // The exact journal link avoids guessing from dates or amounts.
       const linkedInvoice = db
@@ -500,6 +526,7 @@ export class TaxReportRepository {
         .unionAll(vendorCreditReverseCharge)
         .unionAll(expenseRows)
         .unionAll(settlementRows)
+        .unionAll(billSettlementRows)
         .unionAll(posLines)
         .unionAll(posRefundRows)
         .as("document_lines");

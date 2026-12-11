@@ -58,6 +58,8 @@ import {
   unitsToAmount,
 } from "@/payment/settlement";
 
+import { getCountryProfile } from "@/tax/compliance/profiles";
+
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";
 import type {
@@ -322,7 +324,12 @@ export class BillPayRepository {
         const cashUnits = expectedUnits ?? requestedUnits ?? openUnits;
         let controlUnits = cashUnits;
         let writeOff:
-          | { accountId: string; units: number; description: string }
+          | {
+              accountId: string;
+              units: number;
+              description: string;
+              taxUnits?: number;
+            }
           | undefined;
         let advance:
           | { accountId: string; units: number; description: string }
@@ -380,10 +387,52 @@ export class BillPayRepository {
             });
           }
           controlUnits = openUnits;
+          // A discount or shortfall lowers the purchase price: its share of
+          // the deducted input VAT goes back (e.g. DE § 17 UStG). The share
+          // is the bill's booked VAT receivable over its payable; reverse
+          // charge bills (self-assessed VAT payable) are left as they are.
+          let taxUnits = 0;
+          if (
+            getCountryProfile(companyRow?.country).settlementVatCorrection &&
+            bill.journalEntryId
+          ) {
+            const [vat] = await tx
+              .select({
+                receivable: sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`.mapWith(
+                  Number,
+                ),
+                selfAssessed: sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`.mapWith(
+                  Number,
+                ),
+              })
+              .from(journalEntryLines)
+              .innerJoin(
+                accountNodes,
+                eq(accountNodes.id, journalEntryLines.accountId),
+              )
+              .where(
+                and(
+                  eq(journalEntryLines.journalEntryId, bill.journalEntryId),
+                  eq(journalEntryLines.currency, bill.currency),
+                ),
+              );
+            if (
+              vat &&
+              vat.receivable > 0 &&
+              vat.selfAssessed === 0 &&
+              payableLine.amount > vat.receivable
+            ) {
+              taxUnits =
+                Math.round(
+                  ((residualUnits / 100) * vat.receivable) / payableLine.amount,
+                ) * 100;
+            }
+          }
           writeOff = {
             accountId: writeOffAccountId,
             units: residualUnits,
             description: `Write-off: ${data.writeOffReason}`,
+            taxUnits,
           };
         }
 

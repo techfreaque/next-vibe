@@ -30,6 +30,7 @@ const expenseId = crypto.randomUUID();
 const bankId = crypto.randomUUID();
 const discountId = crypto.randomUUID();
 const supplierAdvanceId = crypto.randomUUID();
+const vatReceivableId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const paidAt = new Date("2026-11-20T10:00:00Z");
 
@@ -86,7 +87,8 @@ beforeAll(async () => {
       ('${payableId}', '${companyId}', '${AccountType.LIABILITY}', '${AccountSubtype.ACCOUNTS_PAYABLE}', '321'),
       ('${bankId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.BANK}', '221'),
       ('${discountId}', '${companyId}', '${AccountType.REVENUE}', '${AccountSubtype.FINANCIAL_INCOME}', '668'),
-      ('${supplierAdvanceId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.SUPPLIER_ADVANCE}', '314');
+      ('${supplierAdvanceId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.SUPPLIER_ADVANCE}', '314'),
+      ('${vatReceivableId}', '${companyId}', '${AccountType.ASSET}', '${AccountSubtype.VAT_RECEIVABLE}', '343');
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
       VALUES ('${companyId}', '2026-01-01', '2026-12-31', '${PeriodStatus.OPEN}');
   `);
@@ -292,6 +294,54 @@ it("writes off a 0.50 residual and refuses a 10.00 one", async () => {
     bank: "-99.50",
     discount: "0.50",
   });
+});
+
+it("gives the input VAT share of a Skonto back (SK profile)", async () => {
+  const { BillPayRepository } = await import("./repository");
+  // 119.00 bill: 100.00 expense + 19.00 deducted input VAT.
+  const id = crypto.randomUUID();
+  const entryId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, status, source_type, source_id, date)
+     VALUES ($1, $2, $3, $4, $5, '2026-11-01')`,
+    [entryId, companyId, JournalEntryStatus.POSTED, JournalSourceType.AP_BILL, id],
+  );
+  await pg.query(
+    `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, functional_amount)
+     VALUES ($1, $2, $3, 100, 'EUR', 100), ($1, $4, $3, 19, 'EUR', 19), ($1, $5, $6, 119, 'EUR', 119)`,
+    [entryId, expenseId, LineType.DEBIT, vatReceivableId, payableId, LineType.CREDIT],
+  );
+  await pg.query(
+    `INSERT INTO payment_bills (id, company_id, supplier_name, bill_date, currency, status, subtotal, tax_amount, total, journal_entry_id)
+     VALUES ($1, $2, 'Supplier', '2026-11-01', 'EUR', $3, 100, 19, 119, $4)`,
+    [id, companyId, BillStatus.APPROVED, entryId],
+  );
+  // 2% Skonto: pay 116.62, 2.38 written off = 2.00 net + 0.38 VAT.
+  const paid = await BillPayRepository.payBill(
+    accountantId,
+    { billId: id },
+    {
+      amount: 116.62,
+      paidAt,
+      writeOffAccountId: discountId,
+      writeOffReason: "2% Skonto",
+    },
+    logger,
+  );
+  expect(paid).toMatchObject({ success: true, data: { writtenOff: 2.38 } });
+  expect(await ledgerState(id)).toMatchObject({
+    status: BillStatus.PAID,
+    unbalanced: 0,
+    payable: "0.00",
+    discount: "2.00",
+  });
+  const { rows } = await pg.query<{ vat: string }>(
+    `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.CREDIT}' THEN l.amount ELSE -l.amount END), 0)::numeric(14,2)::text AS vat
+       FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+      WHERE e.source_id = $1 AND e.source_type = '${JournalSourceType.AP_PAYMENT}' AND l.account_id = '${vatReceivableId}'`,
+    [id],
+  );
+  expect(rows[0]?.vat).toBe("0.38");
 });
 
 it("rejects a write-off without a reason or combined with an advance", async () => {

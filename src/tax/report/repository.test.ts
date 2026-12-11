@@ -624,3 +624,40 @@ test("gives back output VAT of an early payment discount in the payment period",
     },
   });
 });
+
+test("gives back input VAT of a supplier bill discount in the payment period", async () => {
+  await pg.exec(`
+    INSERT INTO account_nodes VALUES ('${id(143)}', '${companyId}', '${AccountSubtype.VAT_RECEIVABLE}');
+    INSERT INTO payment_bills VALUES
+      ('${id(141)}', '${companyId}', '2026-10-12', 'EUR', '${BillStatus.PAID}');
+    INSERT INTO payment_bill_lines VALUES ('${id(141)}', 0.19, 19, 119);
+    INSERT INTO journal_entries VALUES
+      ('${id(142)}', '${companyId}', '2026-11-04', '${JournalEntryStatus.POSTED}', '${JournalSourceType.AP_PAYMENT}', '${id(141)}');
+    INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount) VALUES
+      ('${id(142)}', '${id(143)}', '${LineType.CREDIT}', 0.38);
+  `);
+  const { TaxReportRepository } = await import("./repository");
+  // 2% Skonto on 119.00 in November: 2.00 net, 0.38 input VAT back.
+  const november = await TaxReportRepository.getReport(
+    {
+      companyId,
+      dateFrom: new Date("2026-11-01"),
+      dateTo: new Date("2026-11-30"),
+    },
+    userId,
+    createEndpointLogger(false, defaultLocale),
+    defaultLocale,
+  );
+  expect(november).toMatchObject({
+    success: true,
+    data: {
+      totals: expect.arrayContaining([
+        {
+          direction: TaxReportDirection.PURCHASES,
+          taxableAmount: -2,
+          taxAmount: -0.38,
+        },
+      ]),
+    },
+  });
+});
