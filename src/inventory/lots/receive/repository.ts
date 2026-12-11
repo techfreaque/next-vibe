@@ -236,6 +236,7 @@ export class InventoryLotReceiveRepository {
               remainingQty: data.quantity,
               unitCostCents: data.unitCostCents,
               currency: resolvedCurrency,
+              functionalUnitCost: String(functionalUnitCost),
               sourceReference: data.sourceReference?.trim() || null,
               status: "OPEN",
               createdByUserId: userId,

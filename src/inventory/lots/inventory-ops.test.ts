@@ -166,6 +166,7 @@ beforeAll(async () => {
       remaining_qty numeric(12,4) NOT NULL CHECK (remaining_qty >= 0 AND remaining_qty <= initial_qty),
       unit_cost_cents integer NOT NULL CHECK (unit_cost_cents >= 0),
       currency text NOT NULL,
+      functional_unit_cost numeric(14,4),
       source_reference text,
       status text NOT NULL DEFAULT 'OPEN',
       created_by_user_id uuid NOT NULL REFERENCES users(id) ON DELETE restrict,

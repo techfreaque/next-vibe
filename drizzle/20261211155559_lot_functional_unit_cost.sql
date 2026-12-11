@@ -1,0 +1,1 @@
+ALTER TABLE "inventory_cost_lots" ADD COLUMN "functional_unit_cost" numeric(14, 4);

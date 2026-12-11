@@ -205,6 +205,7 @@ export class InventoryLotConsumeFifoRepository {
               remainingQty: inventoryCostLots.remainingQty,
               unitCostCents: inventoryCostLots.unitCostCents,
               currency: inventoryCostLots.currency,
+              functionalUnitCost: inventoryCostLots.functionalUnitCost,
               status: inventoryCostLots.status,
             })
             .from(inventoryCostLots)
@@ -246,19 +247,40 @@ export class InventoryLotConsumeFifoRepository {
             });
           }
 
-          const functionalValue = await toFunctionalUnitCost(tx, {
-            companyId: warehouse.companyId,
-            unitCost: allocation.totalCostCents / 100,
-            currency: allocation.currency,
-            functionalCurrency: functionalCurrency ?? allocation.currency,
-            date: issuedAt,
-          });
-          if (functionalValue === null) {
+          // Each layer leaves at the functional cost booked when it came
+          // in. Lots from before that cost was stored are translated at
+          // the issue-date rate, as before.
+          const lotCost = new Map(
+            candidateLots.map((lot) => [lot.id, lot.functionalUnitCost]),
+          );
+          let historicalValue = 0;
+          let legacyCents = 0;
+          for (const slice of allocation.slices) {
+            const unitCost = lotCost.get(slice.lotId);
+            if (unitCost === null || unitCost === undefined) {
+              legacyCents += slice.totalCostCents;
+            } else {
+              historicalValue += slice.quantityIssued * Number(unitCost);
+            }
+          }
+          const legacyValue =
+            legacyCents === 0
+              ? 0
+              : await toFunctionalUnitCost(tx, {
+                  companyId: warehouse.companyId,
+                  unitCost: legacyCents / 100,
+                  currency: allocation.currency,
+                  functionalCurrency: functionalCurrency ?? allocation.currency,
+                  date: issuedAt,
+                });
+          if (legacyValue === null) {
             return fail({
               message: t("errors.missingRate"),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
+          const functionalValue =
+            Math.round((historicalValue + legacyValue) * 100) / 100;
 
           // Execute stock level movement first so any negative-stock/product rejection
           // aborts before mutating lots or writing FIFO allocations.
@@ -269,7 +291,10 @@ export class InventoryLotConsumeFifoRepository {
               productId: data.productId,
               type: "ISSUE",
               quantity: -allocation.totalQuantityIssued,
-              unitCost: allocation.weightedUnitCostCents / 100,
+              issueUnitCost:
+                Math.round(
+                  (functionalValue / allocation.totalQuantityIssued) * 10_000,
+                ) / 10_000,
               reference: movementReference,
               sourceType: "FIFO_CONSUME",
               notes: data.notes?.trim() || undefined,

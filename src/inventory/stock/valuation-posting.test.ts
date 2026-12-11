@@ -57,7 +57,7 @@ beforeAll(async () => {
     CREATE TABLE stock_levels (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), warehouse_id uuid NOT NULL, product_id uuid NOT NULL, quantity_on_hand numeric(12,4) NOT NULL DEFAULT 0, quantity_reserved numeric(12,4) NOT NULL DEFAULT 0, quantity_on_order numeric(12,4) NOT NULL DEFAULT 0, reorder_point numeric(12,4), reorder_quantity numeric(12,4), unit_cost numeric(12,4), updated_at timestamp DEFAULT now() NOT NULL, UNIQUE (warehouse_id, product_id));
     CREATE TABLE stock_movements (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), warehouse_id uuid NOT NULL, product_id uuid NOT NULL, type text NOT NULL, quantity numeric(12,4) NOT NULL, unit_cost numeric(12,4), reference text, source_id uuid, source_type text, journal_entry_id uuid, notes text, created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL);
     CREATE TABLE warehouse_bins (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, warehouse_id uuid NOT NULL, code text NOT NULL);
-    CREATE TABLE inventory_cost_lots (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, bin_id uuid, tracking_type text NOT NULL DEFAULT 'BATCH_LOT', lot_number text NOT NULL, serial_number text, received_at timestamp DEFAULT now() NOT NULL, expires_at date, initial_qty numeric(12,4) NOT NULL, remaining_qty numeric(12,4) NOT NULL, unit_cost_cents integer NOT NULL, currency text NOT NULL, source_reference text, status text NOT NULL DEFAULT 'OPEN', created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL, updated_at timestamp DEFAULT now() NOT NULL);
+    CREATE TABLE inventory_cost_lots (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, bin_id uuid, tracking_type text NOT NULL DEFAULT 'BATCH_LOT', lot_number text NOT NULL, serial_number text, received_at timestamp DEFAULT now() NOT NULL, expires_at date, initial_qty numeric(12,4) NOT NULL, remaining_qty numeric(12,4) NOT NULL, unit_cost_cents integer NOT NULL, currency text NOT NULL, functional_unit_cost numeric(14,4), source_reference text, status text NOT NULL DEFAULT 'OPEN', created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL, updated_at timestamp DEFAULT now() NOT NULL);
     CREATE TABLE inventory_fifo_allocations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, lot_id uuid NOT NULL, warehouse_id uuid NOT NULL, product_id uuid NOT NULL, movement_reference text NOT NULL, issued_at timestamp DEFAULT now() NOT NULL, quantity_issued numeric(12,4) NOT NULL, unit_cost_cents integer NOT NULL, total_cost_cents integer NOT NULL, currency text NOT NULL, idempotency_key text NOT NULL, created_by_user_id uuid NOT NULL, created_at timestamp DEFAULT now() NOT NULL);
     ${LEDGER_TEST_TABLES_SQL}
   `);
@@ -523,5 +523,99 @@ describe("stock valuation postings", () => {
       [warehouseWarn, inventoryA],
     );
     expect(value).toEqual([{ gl: 120 }]);
+  });
+  it("issues lots at their historical functional cost and keeps the average of what is left (M17)", async () => {
+    const { InventoryLotReceiveRepository } =
+      await import("../lots/receive/repository");
+    const { InventoryLotConsumeFifoRepository } =
+      await import("../lots/consume-fifo/repository");
+    const warehouseFifo = crypto.randomUUID();
+    const productUsd = crypto.randomUUID();
+    const productEur = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, name, code) VALUES ($1, $2, 'Lots', 'A-FIFO')`,
+      [warehouseFifo, companyA],
+    );
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id) VALUES ($1, $3, $4), ($2, $3, $4)`,
+      [productUsd, productEur, companyA, user],
+    );
+    // USD gets dearer after the receipt: 1 USD = 1.00 EUR from February.
+    await pg.query(
+      `INSERT INTO exchange_rates (base_currency, quote_currency, rate, rate_date) VALUES ('USD', 'EUR', 1, '2026-02-01')`,
+    );
+    const receive = (
+      productId: string,
+      lotNumber: string,
+      unitCostCents: number,
+      currency: string,
+      receivedAt: string,
+    ): ReturnType<typeof InventoryLotReceiveRepository.receiveLot> =>
+      InventoryLotReceiveRepository.receiveLot(
+        {
+          warehouseId: warehouseFifo,
+          productId,
+          trackingType: "BATCH_LOT",
+          lotNumber,
+          quantity: 10,
+          unitCostCents,
+          currency,
+          receivedAt,
+        },
+        user,
+        logger,
+      );
+    const consume = (
+      productId: string,
+      key: string,
+    ): ReturnType<typeof InventoryLotConsumeFifoRepository.consumeFifo> =>
+      InventoryLotConsumeFifoRepository.consumeFifo(
+        {
+          warehouseId: warehouseFifo,
+          productId,
+          quantity: 10,
+          movementReference: key,
+          idempotencyKey: key,
+          includeExpired: false,
+          issuedAt: "2026-02-15T10:00:00Z",
+        },
+        user,
+        logger,
+      );
+
+    // 10 x 100 USD at 0.90 = 900 EUR in; out at the same 900, not 1,000.
+    expect(
+      (await receive(productUsd, "USD-M17", 10_000, "USD", "2026-01-10T10:00:00Z"))
+        .success,
+    ).toBe(true);
+    const usdIssue = await consume(productUsd, "m17-usd");
+    expect(
+      await entryLines(
+        usdIssue.success ? (usdIssue.data.valuation?.journalEntryId ?? null) : null,
+      ),
+    ).toEqual([
+      { code: "5000", type: LineType.DEBIT, amount: 900 },
+      { code: "1140", type: LineType.CREDIT, amount: 900 },
+    ]);
+
+    // Lots 10 @ 10 and 10 @ 20: issuing the first leaves 10 @ 20 on hand.
+    expect(
+      (await receive(productEur, "EUR-1", 1000, "EUR", "2026-01-10T10:00:00Z"))
+        .success,
+    ).toBe(true);
+    expect(
+      (await receive(productEur, "EUR-2", 2000, "EUR", "2026-01-11T10:00:00Z"))
+        .success,
+    ).toBe(true);
+    expect((await consume(productEur, "m17-eur")).success).toBe(true);
+    const { rows } = await pg.query<{ product: string; qty: number; cost: number }>(
+      `SELECT product_id AS product, quantity_on_hand::float8 AS qty, unit_cost::float8 AS cost
+       FROM stock_levels WHERE warehouse_id = $1 ORDER BY quantity_on_hand`,
+      [warehouseFifo],
+    );
+    expect(rows).toEqual([
+      { product: productUsd, qty: 0, cost: 90 },
+      { product: productEur, qty: 10, cost: 20 },
+    ]);
   });
 });

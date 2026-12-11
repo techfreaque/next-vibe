@@ -13,6 +13,7 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -72,6 +73,15 @@ export const inventoryCostLots = pgTable(
     remainingQty: numericNumber("remaining_qty").notNull(),
     unitCostCents: integer("unit_cost_cents").notNull(),
     currency: text("currency").notNull(),
+    /**
+     * Unit cost in the company currency at the receipt-date rate. Issues
+     * leave Inventory at this historical cost (IAS 21), never at today's
+     * rate. Null on lots received before it was stored.
+     */
+    functionalUnitCost: numeric("functional_unit_cost", {
+      precision: 14,
+      scale: 4,
+    }),
     sourceReference: text("source_reference"),
     status: text("status", { enum: LOT_STATUSES }).notNull().default("OPEN"),
     createdByUserId: uuid("created_by_user_id")

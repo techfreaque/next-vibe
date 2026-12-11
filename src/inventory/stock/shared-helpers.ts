@@ -38,6 +38,12 @@ export async function applyStockMovement(
     type: (typeof StockMovementTypeDB)[number];
     quantity: number;
     unitCost?: number;
+    /**
+     * Stock out at a known layer cost (FIFO lots, functional currency): the
+     * movement is valued at it and the average cost of what stays on hand
+     * is recomputed, so stock_levels keeps the value of the lots left.
+     */
+    issueUnitCost?: number;
     reference?: string;
     notes?: string;
     sourceId?: string;
@@ -159,17 +165,30 @@ export async function applyStockMovement(
     }
   }
 
+  const issueUnitCost =
+    quantity < 0 &&
+    opts.issueUnitCost !== undefined &&
+    Number.isFinite(opts.issueUnitCost) &&
+    opts.issueUnitCost >= 0
+      ? Math.round(opts.issueUnitCost * 10_000) / 10_000
+      : undefined;
   const cost =
     quantity > 0 && unitCost !== undefined
       ? sql`case when ${stockLevels.unitCost} is null or ${stockLevels.quantityOnHand} <= 0 then ${unitCost}::numeric
       else (${stockLevels.quantityOnHand} * ${stockLevels.unitCost} + ${quantity}::numeric * ${unitCost}::numeric) / (${stockLevels.quantityOnHand} + ${quantity}::numeric) end`
-      : stockLevels.unitCost;
-  // The cost the movement is valued at: the moving average for stock out
-  // and for stock in without a cost of its own.
+      : issueUnitCost !== undefined
+        ? // Value left = value before minus the layer cost that left.
+          sql`case when ${stockLevels.unitCost} is null or ${stockLevels.quantityOnHand} + ${quantity}::numeric <= 0 then ${stockLevels.unitCost}
+      else greatest(0, round((${stockLevels.quantityOnHand} * ${stockLevels.unitCost} + ${quantity}::numeric * ${issueUnitCost}::numeric) / (${stockLevels.quantityOnHand} + ${quantity}::numeric), 4)) end`
+        : stockLevels.unitCost;
+  // The cost the movement is valued at: the layer cost when known, else
+  // the moving average for stock out and for stock in without a cost.
   const movementUnitCost =
-    quantity < 0 || unitCost === undefined
-      ? (level?.unitCost ?? null)
-      : unitCost;
+    issueUnitCost !== undefined
+      ? issueUnitCost
+      : quantity < 0 || unitCost === undefined
+        ? (level?.unitCost ?? null)
+        : unitCost;
   const shortUnits =
     quantity > 0 && level
       ? Math.min(quantityUnits, Math.max(0, -Math.round(level.onHand * 10_000)))
