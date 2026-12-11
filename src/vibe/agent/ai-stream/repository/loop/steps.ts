@@ -698,6 +698,14 @@ async function refreshCortexContext(
         messageEmbedReady:
           ctx.dbWriter.assistantEmbedPromise ??
           state.p.systemPromptParams.messageEmbedReady,
+        // Stages of this refresh belong to the step preparation, not to the
+        // turn's initial system prompt build.
+        reportPromptStage: (stage, elapsedMs): void =>
+          state.p.timing?.recordStepPreparationStage(
+            stepNumber,
+            stage,
+            elapsedMs,
+          ),
         voiceTranscription: null,
       },
       "trailing",

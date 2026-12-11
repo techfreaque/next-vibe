@@ -83,22 +83,31 @@ it.each([
   [
     "a slow first output",
     { outputTokens: 2_657, firstOutputMs: 30_000, longestOutputGapMs: 2_000 },
+    "provider-first-output",
+    30_000,
   ],
   [
     "a stall inside the stream",
     { outputTokens: 2_657, firstOutputMs: 2_000, longestOutputGapMs: 25_000 },
+    "provider-output-gap",
+    25_000,
   ],
   [
     "a trickle below the steady rate",
     { outputTokens: 400, firstOutputMs: 2_000, longestOutputGapMs: 3_000 },
+    "provider-stream",
+    97_066,
   ],
-] satisfies [string, Completion][])(
-  "keeps warning for %s",
-  (_case, completion) => {
+] satisfies [string, Completion, string, number][])(
+  "keeps warning for %s and names that part",
+  (_case, completion, slowPhase, slowPhaseMs) => {
     const { warn, info } = logProviderStep(97_066, completion);
     expect(warn).toHaveBeenCalledWith(
       "[AI Stream] Slow turn phase",
-      expect.objectContaining({ slowPhase: "provider-stream" }),
+      expect.objectContaining({
+        slowPhase,
+        slowTurnTiming: expect.objectContaining({ slowPhaseMs }),
+      }),
     );
     expect(info).not.toHaveBeenCalledWith(
       OperationalOutcome.AI_STEADY_LONG_GENERATION,
@@ -192,6 +201,8 @@ it("names the stages of a slow system prompt build", () => {
       model: ChatModelId.GLM_5_3_UNCENSORED,
       provider: "openuncensored",
       slowPhase: "systemPrompt",
+      // The embedding API wait groups apart from our own prompt reads.
+      slowCause: "message-embed-wait",
       slowTurnTiming: expect.objectContaining({
         slowPhaseMs: 35_007,
         systemPromptStages: {
@@ -236,6 +247,101 @@ it("names endLoop speech inside a slow step finalization (prod X81Ur0)", () => {
     expect(warn).toHaveBeenCalledWith(
       "[AI Stream] Slow turn phase",
       expect.objectContaining({ slowPhase: "step-finalization-speech" }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("names the embedding wait inside a slow step preparation", () => {
+  // Prod 2026-12-10 (nVhlry): step preparation took 21.7 s, all of it the
+  // cortex refresh waiting on a 24 s OpenRouter embedding call.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    now = 1_000;
+    timing.sdkStepEnded(
+      0,
+      1_000,
+      1_000,
+      {},
+      { toolCalls: [], content: [] },
+    );
+    const prepared = timing.stepPreparation(1, "prepareMs");
+    const refreshed = timing.stepPreparationPhase(1, "cortexRefresh");
+    // Another step's refresh is not this preparation's wait.
+    timing.recordStepPreparationStage(0, "cortex:message-embed-wait", 90_000);
+    timing.recordStepPreparationStage(1, "cortex:memory-context", 40);
+    timing.recordStepPreparationStage(1, "cortex:message-embed-wait", 21_600);
+    now = 22_659;
+    refreshed?.();
+    prepared?.();
+    timing.startStep(1);
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "step-preparation",
+        slowCause: "message-embed-wait",
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("names the slowest attachment bridge call of a slow bridge phase", () => {
+  // Prod 2026-12-10 (kz4O5L): the attachment bridge took 47 s with no call,
+  // model or outcome named.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const end = timing.phase("attachmentBridge");
+    timing.recordAttachmentBridgeCall({
+      source: "attachment",
+      modality: "image",
+      bridgeModel: "image-model",
+      elapsedMs: 3_000,
+      outcome: "described",
+    });
+    timing.recordAttachmentBridgeCall({
+      source: "attachment",
+      modality: "video",
+      bridgeModel: "video-model",
+      elapsedMs: 47_000,
+      outcome: "failed",
+      failReason: "refused",
+    });
+    now = 47_241;
+    end();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "openuncensored",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "attachmentBridge",
+        slowCause: "video",
+        slowTurnTiming: expect.objectContaining({
+          attachmentBridgeCalls: [
+            expect.objectContaining({ modality: "video", elapsedMs: 47_000 }),
+            expect.objectContaining({ modality: "image", elapsedMs: 3_000 }),
+          ],
+        }),
+      }),
     );
   } finally {
     clock.mockRestore();

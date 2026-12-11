@@ -697,8 +697,14 @@ it.each([
         scenario === "stopped" || scenario === "upstream failure" ? 0 : 1,
       laterRequestsCarryingValidation: scenario === "stopped" ? 0 : 1,
     };
-    expect(report).toHaveBeenCalledWith(scenario === "structured" || scenario === "sdk", requests);
-    expect(wrongCall).toHaveBeenCalledWith(false, requests);
-    expect(wrongResult).toHaveBeenCalledWith(false, requests);
+    expect(report).toHaveBeenCalledWith(scenario === "structured" || scenario === "sdk", {
+      ...requests,
+      laterSuccessfulRequestsCarryingReceipt:
+        scenario === "stopped" || scenario === "upstream failure" ? 0 : 1,
+    });
+    // Another call's or another error's receipt rode no request.
+    const notCarried = { ...requests, laterSuccessfulRequestsCarryingReceipt: 0 };
+    expect(wrongCall).toHaveBeenCalledWith(false, notCarried);
+    expect(wrongResult).toHaveBeenCalledWith(false, notCarried);
   },
 );

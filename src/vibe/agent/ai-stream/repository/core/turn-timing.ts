@@ -44,6 +44,20 @@ const SLOW_GENERATION_MS = 60_000;
  */
 const STEADY_OUTPUT_TOKENS_PER_SECOND = 10;
 
+/** Stage name the cortex prompt build reports for the embedding wait. */
+const MESSAGE_EMBED_WAIT_STAGE = "cortex:message-embed-wait";
+
+export type AttachmentBridgeCall = {
+  /** "attachment" = a user upload, "tool-media" = a generated media result. */
+  source: "attachment" | "tool-media";
+  modality: string;
+  /** Bridge model resolved for the modality (a fallback may have answered). */
+  bridgeModel: string | null;
+  elapsedMs: number;
+  outcome: "described" | "failed" | "cancelled" | "unchanged";
+  failReason?: string;
+};
+
 type SteadyGeneration = {
   phase: "provider-stream" | "compaction" | "step-compaction";
   stepIndex?: number;
@@ -180,6 +194,8 @@ export type ToolValidationReport = (
     laterProviderRequests: number;
     laterSuccessfulRequests: number;
     laterRequestsCarryingValidation: number;
+    /** Later 2xx requests that carried THIS validation error to the model. */
+    laterSuccessfulRequestsCarryingReceipt: number;
   },
 ) => void;
 
@@ -208,6 +224,7 @@ export class TurnTiming {
   private initialCompactionProvider?: CompactionProviderTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
+  private readonly attachmentBridgeCalls: AttachmentBridgeCall[] = [];
   private readonly stepCompactionProvider = new Map<
     number,
     CompactionProviderTiming
@@ -603,6 +620,39 @@ export class TurnTiming {
     );
   }
 
+  /**
+   * The message-embedding wait inside a mid-loop cortex refresh. Prod 12-10
+   * (nVhlry): step preparation took 21.7 s with only "cortexRefresh" named;
+   * the OpenRouter embedding call of that minute took 24 s.
+   */
+  recordStepPreparationStage(
+    index: number,
+    stage: string,
+    elapsedMs: number,
+  ): void {
+    const preparation = this.nextStepPreparation;
+    if (stage !== MESSAGE_EMBED_WAIT_STAGE || preparation?.index !== index) {
+      return;
+    }
+    preparation.preparationBreakdown ??= {};
+    preparation.preparationBreakdown.cortexEmbedWait = Math.max(
+      Math.round(elapsedMs),
+      preparation.preparationBreakdown.cortexEmbedWait ?? 0,
+    );
+  }
+
+  /**
+   * One attachment bridge call (vision/audio description for a model that
+   * cannot read the file). Prod 12-10 (kz4O5L): the attachmentBridge phase
+   * took 47 s with nothing naming the call, its model or its outcome.
+   */
+  recordAttachmentBridgeCall(sample: AttachmentBridgeCall): void {
+    if (!this.activePhases.has("attachmentBridge")) {
+      return;
+    }
+    this.attachmentBridgeCalls.push(sample);
+  }
+
   recordCompactionProvider(sample: CompactionProviderTiming): void {
     if (this.activePhases.has("compaction")) {
       this.initialCompactionProvider = sample;
@@ -634,6 +684,44 @@ export class TurnTiming {
     };
   }
 
+  /**
+   * What the slow phase waited on, when the phase alone does not say it: the
+   * message-embedding API inside a prompt build, the tool a slow tool step
+   * ran, the media kind an attachment bridge described. Groups the warning by
+   * cause, so an upstream embedding stall never shares a row with our own
+   * slow query (fingerprint-evidence.ts).
+   */
+  private slowCause(args: {
+    slowPhase: string;
+    slowPhaseMs: number;
+    slowStep: Step | undefined;
+    unsent: TurnTimingMetadata["unsentStepPreparation"];
+    slowestBridgeCall: AttachmentBridgeCall | undefined;
+  }): string | undefined {
+    const { slowPhase, slowPhaseMs, slowStep, unsent } = args;
+    const dominant = (ms: number | undefined): boolean =>
+      ms !== undefined && ms * 2 >= slowPhaseMs;
+    if (slowPhase === "systemPrompt") {
+      return dominant(this.systemPromptStages.get(MESSAGE_EMBED_WAIT_STAGE))
+        ? "message-embed-wait"
+        : undefined;
+    }
+    if (slowPhase === "step-preparation") {
+      const breakdown =
+        slowStep?.preparationBreakdown ?? unsent?.preparationBreakdown;
+      return dominant(breakdown?.cortexEmbedWait)
+        ? "message-embed-wait"
+        : undefined;
+    }
+    if (slowPhase === "tool-execution") {
+      return slowStep?.longestToolTarget ?? slowStep?.longestToolName;
+    }
+    if (slowPhase === "attachmentBridge") {
+      return args.slowestBridgeCall?.modality;
+    }
+    return undefined;
+  }
+
   log(
     logger: EndpointLogger,
     model: ChatModelId,
@@ -658,6 +746,15 @@ export class TurnTiming {
         ).length,
         laterRequestsCarryingValidation: later.filter((attempt) =>
           this.attemptValidationReceipts.has(attempt),
+        ).length,
+        laterSuccessfulRequestsCarryingReceipt: later.filter(
+          (attempt) =>
+            attempt.httpStatus !== undefined &&
+            attempt.httpStatus >= 200 &&
+            attempt.httpStatus < 300 &&
+            (this.attemptValidationReceipts.get(attempt) ?? []).includes(
+              receipt,
+            ),
         ).length,
       });
     }
@@ -832,13 +929,45 @@ export class TurnTiming {
           stepIndex: step.index,
           ...steadyStream,
         });
-      } else if (!hasSlowProviderWait) {
+      } else if (
+        !hasSlowProviderWait &&
+        step.sdkProviderMs !== undefined &&
+        step.sdkProviderMs >= generationThreshold
+      ) {
+        // Name the part of a long call that was slow. Prod 12-10 (w15dH4,
+        // 357 rows): a Kimi answer that took 26 s to its first token and then
+        // wrote 13,808 tokens at 27 tok/s was reported as a 537 s slow stream.
+        // The wait before the first output and a stall inside the stream are
+        // separate upstream behaviours from a slow writing rate.
+        const completion = step.providerCompletion;
+        const steadyWriting =
+          steadyOutput({
+            providerMs: step.sdkProviderMs,
+            outputTokens: completion?.outputTokens,
+            firstOutputMs: completion?.firstOutputMs,
+            finishReason: completion?.finishReason,
+            firstOutputThresholdMs: Number.POSITIVE_INFINITY,
+          }) !== undefined;
+        if (!steadyWriting) {
+          consider(
+            "provider-stream",
+            step.sdkProviderMs,
+            step.index,
+            undefined,
+            generationThreshold,
+          );
+        }
         consider(
-          "provider-stream",
-          step.sdkProviderMs,
+          "provider-first-output",
+          completion?.firstOutputMs,
           step.index,
           undefined,
-          generationThreshold,
+          firstByteThreshold,
+        );
+        consider(
+          "provider-output-gap",
+          completion?.longestOutputGapMs,
+          step.index,
         );
       }
     }
@@ -869,10 +998,24 @@ export class TurnTiming {
           return requestId ? [{ index, requestId }] : [];
         },
       );
+      const slowBridgeCalls =
+        slowPhase === "attachmentBridge"
+          ? this.attachmentBridgeCalls
+              .toSorted((a, b) => b.elapsedMs - a.elapsedMs)
+              .slice(0, 8)
+          : undefined;
+      const slowCause = this.slowCause({
+        slowPhase,
+        slowPhaseMs,
+        slowStep: timing.steps.find((step) => step.index === slowStepIndex),
+        unsent: unsent?.index === slowStepIndex ? unsent : undefined,
+        slowestBridgeCall: slowBridgeCalls?.[0],
+      });
       logger.warn("[AI Stream] Slow turn phase", {
         model,
         provider,
         slowPhase,
+        slowCause,
         slowTurnTiming: {
           runId,
           slowPhaseMs,
@@ -905,6 +1048,9 @@ export class TurnTiming {
                     .slice(0, 8),
                 )
               : undefined,
+          attachmentBridgeCalls: slowBridgeCalls?.length
+            ? slowBridgeCalls
+            : undefined,
           timing,
         },
       });

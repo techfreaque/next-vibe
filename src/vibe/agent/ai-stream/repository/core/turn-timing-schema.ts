@@ -8,6 +8,8 @@ const preparationBreakdown = z
     wakeUpInjection: optionalMs,
     queuedMessage: optionalMs,
     cortexRefresh: optionalMs,
+    /** Part of cortexRefresh spent waiting for the message embedding. */
+    cortexEmbedWait: optionalMs,
   })
   .optional();
 

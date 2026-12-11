@@ -42,7 +42,21 @@ import {
 } from "../context/bridged-attachment";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { BridgeContext } from "../core/modality-resolver";
-import { BridgeCall, getBridgeFailReason, isBridgeFail } from "./bridge-call";
+import { ModalityResolver } from "../core/modality-resolver";
+import type { AttachmentBridgeCall } from "../core/turn-timing";
+import {
+  BridgeCall,
+  type BridgeCallResult,
+  getBridgeFailReason,
+  isBridgeFail,
+  resolveVideoBridgeModel,
+} from "./bridge-call";
+
+/** Times one bridge call for the turn's slow-phase evidence. */
+type BridgeTracker = (
+  modality: Modality,
+  call: () => Promise<BridgeCallResult>,
+) => Promise<BridgeCallResult>;
 
 /**
  * Run gap-fill on all messages in the history that have attachments the
@@ -68,6 +82,8 @@ export class GapFillExecutor {
     locale: CountryLanguage;
     /** Fixture chain of the owning stream — vision-bridge model calls bind it. */
     toolExecutionContext: ToolExecutionContext;
+    /** Receives each bridge call's duration and outcome (turn timing). */
+    recordBridgeCall?: (sample: AttachmentBridgeCall) => void;
   }): Promise<ModelMessage[]> {
     const {
       messages,
@@ -98,6 +114,51 @@ export class GapFillExecutor {
       availability,
       toolExecutionContext: params.toolExecutionContext,
     };
+
+    const recordBridgeCall = params.recordBridgeCall;
+    const trackBridge =
+      (source: AttachmentBridgeCall["source"]): BridgeTracker =>
+      async (modality, call) => {
+        if (!recordBridgeCall) {
+          return call();
+        }
+        const startedAt = performance.now();
+        const result = await call();
+        const bridgeModel =
+          modality === "video"
+            ? resolveVideoBridgeModel(bridge.bridgeContext, user, availability)
+            : modality === "audio"
+              ? ModalityResolver.resolveAudioVisionModel(
+                  bridge.bridgeContext,
+                  user,
+                  availability,
+                )
+              : ModalityResolver.resolveImageVisionModel(
+                  bridge.bridgeContext,
+                  user,
+                  availability,
+                );
+        recordBridgeCall({
+          source,
+          modality,
+          bridgeModel: bridgeModel?.id ?? null,
+          elapsedMs: Math.round(performance.now() - startedAt),
+          outcome:
+            result === null
+              ? "cancelled"
+              : isBridgeFail(result)
+                ? "failed"
+                : result
+                  ? "described"
+                  : "unchanged",
+          ...(result !== null && isBridgeFail(result)
+            ? { failReason: getBridgeFailReason(result).slice(0, 160) }
+            : {}),
+        });
+        return result;
+      };
+    const trackAttachment = trackBridge("attachment");
+    const trackToolMedia = trackBridge("tool-media");
 
     // ── Deterministic fixture ordinals for the parallel fan-out ─────────────
     // Every bridge call below fires inside Promise.all (kept for prod/dev
@@ -234,6 +295,7 @@ export class GapFillExecutor {
                 descriptor: "vision",
                 failDescriptor: "vision bridge",
                 bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
+                track: trackAttachment,
               });
             }
 
@@ -255,6 +317,7 @@ export class GapFillExecutor {
                 descriptor: modality === "video" ? "vision" : "audio",
                 failDescriptor: modality === "video" ? "video vision" : "STT",
                 bridge: pinBridge(`p1:${msgIndex}:${partIndex}`),
+                track: trackAttachment,
               });
             }
 
@@ -400,12 +463,14 @@ export class GapFillExecutor {
               },
             );
 
-            const description = await BridgeCall.bridgeMediaUrl({
-              mediaUrl: fileUrl,
-              modality,
-              chatMessageId,
-              ...pinBridge(`p2:${msgIndex}:${partIndex}`),
-            });
+            const description = await trackToolMedia(modality, () =>
+              BridgeCall.bridgeMediaUrl({
+                mediaUrl: fileUrl,
+                modality,
+                chatMessageId,
+                ...pinBridge(`p2:${msgIndex}:${partIndex}`),
+              }),
+            );
 
             if (!description) {
               return part;
@@ -453,12 +518,24 @@ export class GapFillExecutor {
       Parameters<typeof BridgeCall.bridgeAttachment>[0],
       "part" | "chatMessageId"
     >;
+    track: BridgeTracker;
   }): Promise<TextPart> {
-    const bridgeResult = await BridgeCall.bridgeAttachment({
-      part: args.part,
-      chatMessageId: args.chatMessageId,
-      ...args.bridge,
-    });
+    const part = args.part;
+    const modality: Modality =
+      part.type === "image"
+        ? "image"
+        : "mediaType" in part &&
+            typeof part.mediaType === "string" &&
+            part.mediaType.startsWith("video/")
+          ? "video"
+          : "audio";
+    const bridgeResult = await args.track(modality, () =>
+      BridgeCall.bridgeAttachment({
+        part,
+        chatMessageId: args.chatMessageId,
+        ...args.bridge,
+      }),
+    );
     let fallbackText: string;
     if (bridgeResult === null) {
       // Aborted — stream is cancelled, placeholder is never shown to user

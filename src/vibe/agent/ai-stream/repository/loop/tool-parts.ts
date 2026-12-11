@@ -50,7 +50,7 @@ import {
   boundToolResultForModel,
   toolResultCharLimit,
 } from "../context/tool-result-bound";
-import { isStreamAbort } from "../core/constants";
+import { AbortReason, isStreamAbort } from "../core/constants";
 import type { PendingToolData } from "../core/stream";
 import {
   isSdkToolValidationMessage,
@@ -573,6 +573,23 @@ function reportOnDelivery(
           refusalOutcome: outcome,
           turnEnd,
         },
+      );
+      return;
+    }
+    // A request that carried this exact error was accepted (2xx), then the
+    // user stopped the turn or sent a new message before that step finished.
+    // Prod EIiTX 12-10 18:00 (GLM empty generate_image input): one later 2xx
+    // request carried the correction, abortReason "superseded".
+    const endedByUser =
+      requests.laterSuccessfulRequestsCarryingReceipt > 0 &&
+      turnEnd.aborted &&
+      (turnEnd.abortReason === AbortReason.SUPERSEDED ||
+        turnEnd.abortReason === AbortReason.USER_CANCELLED);
+    if (endedByUser) {
+      logger.info(
+        OperationalOutcome.MODEL_TOOL_VALIDATION_SENT_USER_ENDED,
+        metadata,
+        { refusalOutcome: outcome, turnEnd, requests },
       );
       return;
     }

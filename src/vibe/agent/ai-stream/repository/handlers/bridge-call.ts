@@ -179,7 +179,7 @@ type BridgeModelId =
   | AudioVisionModelId;
 
 /** Successful bridge description, a failure reason string (prefixed with \0), or null (aborted). */
-type BridgeCallResult = string | null;
+export type BridgeCallResult = string | null;
 
 /** Sentinel prefix to distinguish a bridge failure message from real description text. */
 const BRIDGE_FAIL_PREFIX = "\0BRIDGE_FAIL:";
