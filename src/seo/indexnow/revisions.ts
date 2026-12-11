@@ -13,15 +13,22 @@ export function normalizeSitePath(rawPath: string): string {
   return withSlash.length > 1 ? withSlash.replace(/\/+$/, "") : withSlash;
 }
 
-/** Extract the locale-less site path from an absolute sitemap URL. */
+const URL_ORIGIN_REGEX = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
+
+/**
+ * Extract the locale-less site path from an absolute sitemap URL. A string
+ * strip, not `new URL()`: the cron maps every sitemap URL per run and URL
+ * parsing was the hot frame of a profiled event-loop stall (prod c7c5b14a,
+ * 12-11). Sitemap URLs are already encoded, so the pathname is the raw text
+ * between the origin and any query or fragment.
+ */
 export function sitemapPathFromUrl(url: string): string {
-  try {
-    const pathname = new URL(url).pathname;
-    const stripped = pathname.replace(LOCALE_SEGMENT_REGEX, "");
-    return normalizeSitePath(stripped || "/");
-  } catch {
-    return normalizeSitePath(url.replace(LOCALE_SEGMENT_REGEX, ""));
-  }
+  const withoutOrigin = url.replace(URL_ORIGIN_REGEX, "");
+  const queryStart = withoutOrigin.search(/[?#]/);
+  const pathname =
+    queryStart === -1 ? withoutOrigin : withoutOrigin.slice(0, queryStart);
+  const stripped = pathname.replace(LOCALE_SEGMENT_REGEX, "");
+  return normalizeSitePath(stripped || "/");
 }
 
 /**
