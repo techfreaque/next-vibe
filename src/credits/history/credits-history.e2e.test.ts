@@ -22,8 +22,19 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import type { Page } from "playwright";
+import { eq } from "drizzle-orm";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
+import { db } from "next-vibe/database";
 import { describe, expect } from "vitest";
 
+import { creditTransactions, creditWallets } from "../db";
+import {
+  CreditHistoryDirection,
+  CreditHistoryUsageKind,
+  CreditTransactionType,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 import { CreditRepository } from "../repository";
 import creditsHistoryEndpoints from "./definition";
@@ -145,6 +156,103 @@ describe("E2E: credit history", () => {
       expect(body.data.transactions.some((tx) => tx.amount === GRANT)).toBe(
         false,
       );
+    },
+  );
+
+  e2e.it(
+    "filters the customer's own history by direction and usage kind",
+    async ({ goto, page, loginAs, uniqueEmail, cleanup, capture }) => {
+      const created = await createTestUser(uniqueEmail("credits-filters"));
+      expect(created.success, JSON.stringify(created)).toBe(true);
+      if (!created.success) {return;}
+      const { user } = created.data;
+      cleanup(() => deleteTestUser(user.id));
+      const granted = await CreditRepository.addUserCredits(
+        user.id,
+        GRANT,
+        "permanent",
+        createEndpointLogger(false, defaultLocale),
+        t,
+      );
+      expect(granted.success, JSON.stringify(granted)).toBe(true);
+      const [wallet] = await db
+        .select({ id: creditWallets.id })
+        .from(creditWallets)
+        .where(eq(creditWallets.userId, user.id))
+        .limit(1);
+      expect(wallet).toBeDefined();
+      if (!wallet) {return;}
+      await db.insert(creditTransactions).values([
+        {
+          walletId: wallet.id,
+          amount: -1.5,
+          balanceAfter: GRANT - 1.5,
+          type: CreditTransactionType.USAGE,
+          modelId: ChatModelId.GPT_5_MINI,
+          metadata: {},
+        },
+        {
+          walletId: wallet.id,
+          amount: -6,
+          balanceAfter: GRANT - 7.5,
+          type: CreditTransactionType.USAGE,
+          modelId: ImageGenModelId.FLUX_PRO,
+          feature: IMAGE_GEN_ALIAS,
+          metadata: {},
+        },
+      ]);
+      await loginAs(user);
+      await loadCall(page, goto, HISTORY_PAGE);
+
+      const usage = await capture(endpoint, () =>
+        page
+          .getByRole("button", { name: t(CreditHistoryDirection.OUT), exact: true })
+          .click(),
+      );
+      expect(usage.requestBody).toMatchObject({
+        direction: CreditHistoryDirection.OUT,
+      });
+      expect(usage.response.success).toBe(true);
+      if (!usage.response.success) {return;}
+      expect(
+        usage.response.data.transactions.map((tx) => tx.amount).toSorted(),
+      ).toEqual([-1.5, -6].toSorted());
+
+      const images = await capture(endpoint, () =>
+        page
+          .getByRole("button", {
+            name: t(CreditHistoryUsageKind.IMAGE),
+            exact: true,
+          })
+          .click(),
+      );
+      expect(images.requestBody).toMatchObject({
+        direction: CreditHistoryDirection.OUT,
+        usageKind: CreditHistoryUsageKind.IMAGE,
+      });
+      expect(images.response.success).toBe(true);
+      if (!images.response.success) {return;}
+      expect(images.response.data.transactions.map((tx) => tx.amount)).toEqual(
+        [-6],
+      );
+      await page.getByText(t("history.get.filteredBy")).first().waitFor();
+      await page.screenshot({
+        path: ".tmp/hist-verify/filters-images.png",
+        fullPage: true,
+      });
+
+      // Credits in: the grant, never the usage rows
+      const credited = await capture(endpoint, () =>
+        page
+          .getByRole("button", { name: t(CreditHistoryDirection.IN), exact: true })
+          .click(),
+      );
+      expect(credited.requestBody).not.toHaveProperty("usageKind");
+      expect(credited.response.success).toBe(true);
+      if (!credited.response.success) {return;}
+      expect(
+        credited.response.data.transactions.every((tx) => tx.amount > 0),
+      ).toBe(true);
     },
   );
 });
