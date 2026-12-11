@@ -1,0 +1,165 @@
+/// <reference path="../unified-ui/hooks/jsdom.d.ts" />
+
+import { describe, expect, it } from "bun:test";
+import { JSDOM } from "jsdom";
+
+import {
+  hasVisibleExternalImageFallback,
+  recordExternalImageFallback,
+} from "./client-context";
+import { isRetryableUnansweredSameOriginMedia } from "./global-error-listeners";
+
+describe("isRetryableUnansweredSameOriginMedia", () => {
+  const base = {
+    tag: "img",
+    applicationBundle: false,
+    resourceOrigin: "same-origin",
+    resourceSourceKind: "root-relative",
+    responseSource: null,
+    responseStatus: null,
+  };
+
+  it("retries our own images and players that got no HTTP answer", () => {
+    // IgBex9hS: footer badge lost with an API call, no timing at all
+    expect(isRetryableUnansweredSameOriginMedia(base)).toBe(true);
+    // GiHDX-Pz: Studio audio, request never left the browser
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        tag: "audio",
+        responseSource: "never-sent",
+        responseStatus: 0,
+      }),
+    ).toBe(true);
+    expect(
+      isRetryableUnansweredSameOriginMedia({ ...base, tag: "video" }),
+    ).toBe(true);
+  });
+
+  it("never retries answers, foreign files, bundles or sourceless elements", () => {
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        responseSource: "edge",
+        responseStatus: 404,
+      }),
+    ).toBe(false);
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        responseSource: "edge",
+        responseStatus: 200,
+      }),
+    ).toBe(false);
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isRetryableUnansweredSameOriginMedia({ ...base, tag: "script" }),
+    ).toBe(false);
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        applicationBundle: true,
+      }),
+    ).toBe(false);
+    expect(
+      isRetryableUnansweredSameOriginMedia({
+        ...base,
+        resourceSourceKind: "empty",
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("external image fallback keyed by the failed element", () => {
+  it("links the pre-hydration failure to the fallback next/image's replayed error recorded", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const win = dom.window;
+    const globals = {
+      getComputedStyle: win.getComputedStyle.bind(win),
+      HTMLImageElement: win.HTMLImageElement,
+    };
+    const saved = Object.fromEntries(
+      Object.keys(globals).map((key) => [
+        key,
+        Object.getOwnPropertyDescriptor(globalThis, key),
+      ]),
+    );
+    for (const [key, value] of Object.entries(globals)) {
+      Object.defineProperty(globalThis, key, {
+        configurable: true,
+        writable: true,
+        value,
+      });
+    }
+    try {
+      const badgeUrl = "https://badges.example.net/badge.svg?variant=featured";
+      const copyUrl = "https://app.example.com/images/badges/copy.svg";
+      const wrapper = win.document.createElement("span");
+      wrapper.getClientRects = (): DOMRectList => {
+        const rect = {
+          x: 0,
+          y: 0,
+          width: 110,
+          height: 28,
+          top: 0,
+          right: 110,
+          bottom: 28,
+          left: 0,
+          toJSON: (): Record<string, number> => ({}),
+        };
+        return {
+          length: 1,
+          item: (index: number) => (index === 0 ? rect : null),
+          [Symbol.iterator]: function* (): ArrayIterator<DOMRect> {
+            yield rect;
+          },
+        };
+      };
+      const img = win.document.createElement("img");
+      img.setAttribute("src", badgeUrl);
+      wrapper.append(img);
+      win.document.body.append(wrapper);
+
+      // The window listener saw this event before React hydrated.
+      const firstFailure = new win.Event("error");
+      img.dispatchEvent(firstFailure);
+      // next/image re-set src; its handler got a second event and the
+      // component swapped to the copy before recording the fallback.
+      const replayedFailure = new win.Event("error");
+      img.dispatchEvent(replayedFailure);
+      img.setAttribute("src", copyUrl);
+      recordExternalImageFallback(replayedFailure, wrapper, badgeUrl);
+
+      expect(hasVisibleExternalImageFallback(replayedFailure)).toBe(true);
+      expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        true,
+      );
+      // Without the failed URL only the recorded event itself matches.
+      expect(hasVisibleExternalImageFallback(firstFailure)).toBe(false);
+      // The self-hosted copy failing on the same element stays a warning.
+      const copyFailure = new win.Event("error");
+      img.dispatchEvent(copyFailure);
+      expect(hasVisibleExternalImageFallback(copyFailure, copyUrl)).toBe(
+        false,
+      );
+      // A hidden fallback never counts.
+      wrapper.style.visibility = "hidden";
+      expect(hasVisibleExternalImageFallback(firstFailure, badgeUrl)).toBe(
+        false,
+      );
+    } finally {
+      for (const [key, descriptor] of Object.entries(saved)) {
+        if (descriptor) {
+          Object.defineProperty(globalThis, key, descriptor);
+        } else {
+          Reflect.deleteProperty(globalThis, key);
+        }
+      }
+    }
+  });
+});

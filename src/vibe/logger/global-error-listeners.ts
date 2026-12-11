@@ -23,7 +23,9 @@ import {
   getMaxTouchPoints,
   getUserActivation,
   getUserAgent,
+  isOnline,
 } from "next-vibe/ui/lib/media";
+import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 
 import { takeClientEnvPlaceholderLeaks } from "../env/define-env-client";
 import {
@@ -848,6 +850,14 @@ function resourceRecovered(
   src: string | null,
   failedAt: number | null,
 ): boolean {
+  // A reloaded player clears its error once the metadata arrived.
+  if (
+    target instanceof HTMLMediaElement &&
+    target.error === null &&
+    target.readyState >= HTMLMediaElement.HAVE_METADATA
+  ) {
+    return true;
+  }
   if (
     target instanceof HTMLImageElement &&
     src !== null &&
@@ -1080,6 +1090,103 @@ export function isHiddenAbortedEdgeImage(details: {
 }
 
 /**
+ * One of our own images or media files (same origin, not a bundle asset) whose
+ * load got no HTTP answer at all. Browsers never retry a failed `<img>` or
+ * `<audio>`: the page keeps a broken image or a dead player. Prod 12-07..10:
+ * a footer badge lost together with an API call on a visible tab (IgBex9hS,
+ * network drop), three Studio audio players whose requests never left the
+ * browser (GiHDX-Pz). The listener loads such a file once more and reports
+ * the outcome of that retry; HTTP errors are answers and are never retried.
+ */
+export function isRetryableUnansweredSameOriginMedia(details: {
+  tag: string;
+  applicationBundle: boolean;
+  resourceOrigin: string | null;
+  resourceSourceKind: string;
+  responseSource: string | null;
+  responseStatus: number | null;
+}): boolean {
+  return (
+    (details.tag === "img" ||
+      details.tag === "audio" ||
+      details.tag === "video") &&
+    !details.applicationBundle &&
+    details.resourceOrigin === "same-origin" &&
+    details.resourceSourceKind !== "empty" &&
+    details.resourceSourceKind !== "missing" &&
+    (details.responseSource === "never-sent" ||
+      details.responseSource === null) &&
+    (details.responseStatus === 0 || details.responseStatus === null)
+  );
+}
+
+/**
+ * Calls `run` once the tab is visible and online and, after a network loss,
+ * once any request received an HTTP answer again. Returns the cancel.
+ */
+function whenResourceRetryReady(
+  waitForNetwork: boolean,
+  run: () => void,
+): () => void {
+  let networkBack = !waitForNetwork;
+  let done = false;
+  const cleanups: (() => void)[] = [];
+  const stop = (): void => {
+    for (const cleanup of cleanups.splice(0)) {
+      cleanup();
+    }
+  };
+  const check = (): void => {
+    if (
+      done ||
+      !networkBack ||
+      getVisibilityState() !== "visible" ||
+      isOnline() === false
+    ) {
+      return;
+    }
+    done = true;
+    stop();
+    run();
+  };
+  if (waitForNetwork) {
+    cleanups.push(
+      onNextNetworkReachable(() => {
+        networkBack = true;
+        check();
+      }),
+    );
+  }
+  cleanups.push(addDocumentListener("visibilitychange", check));
+  cleanups.push(addWindowListener("online", check));
+  check();
+  return (): void => {
+    done = true;
+    stop();
+  };
+}
+
+/**
+ * Elements the listener loaded once more. Their next failure belongs to the
+ * first failure's report (which reads the retry's outcome), never a new one.
+ */
+const retriedResources = new WeakSet<HTMLElement>();
+
+/** Start a fresh load of a failed image or media element. */
+function reloadFailedResource(target: HTMLElement): void {
+  retriedResources.add(target);
+  if (target instanceof HTMLMediaElement) {
+    target.load();
+    return;
+  }
+  const src = target.getAttribute("src");
+  if (src) {
+    // Setting src (even to the same value) starts a new load.
+    target.setAttribute("src", src);
+  }
+}
+
+/**
  * A same-origin image that received HTTP 200 from our edge, truncated mid-body
  * on a transient HTTP/2 drop (prod `q-kQTvQms1zSwVHO`), and then demonstrably
  * recovered via a retry (`recoveredLater === true`) is an expected transient
@@ -1166,6 +1273,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         track || target instanceof HTMLSourceElement
           ? target.parentElement
           : target;
+      const retriedOwner = retriedResources.has(target)
+        ? target
+        : media instanceof HTMLElement && retriedResources.has(media)
+          ? media
+          : null;
+      if (retriedOwner) {
+        retriedResources.delete(retriedOwner);
+        logger.debug(
+          `Resource failed to load: <${tag}> retry attempt, reported with the first failure`,
+          { resource },
+        );
+        return;
+      }
       const mediaDiagnostics =
         media instanceof HTMLMediaElement
           ? {
@@ -1279,13 +1399,23 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               true,
             )
           : null;
+      const retryableUnanswered = isRetryableUnansweredSameOriginMedia({
+        tag,
+        applicationBundle,
+        resourceOrigin: details.resourceOrigin,
+        resourceSourceKind: details.resourceSourceKind,
+        responseSource: details.responseSource,
+        responseStatus: details.responseStatus,
+      });
+      const retryTarget = media instanceof HTMLMediaElement ? media : target;
       // A transport receipt describes the bytes. The browser's load and CSP
       // events can arrive after the element error, even with HTTP 200.
       const recheck =
         readScriptLifecycle !== null ||
         details.responseSource === "never-sent" ||
         (applicationBundle && (details.responseStatus ?? 0) === 0) ||
-        image !== null;
+        image !== null ||
+        retryableUnanswered;
       const scriptLifecycleMetadata = (): {
         browserTransportDetail?: {
           scriptLoadLifecycle: ReturnType<
@@ -1342,6 +1472,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseStatus: details.responseStatus,
       });
       let retriedWhenVisible = false;
+      // The one retry of an unanswered file: waiting for a usable network, or sent.
+      let retryAfterFailure: "waiting" | "sent" | null = null;
+      let cancelRetryWait: (() => void) | null = null;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1350,7 +1483,46 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         if (reported) {
           return;
         }
+        if (
+          completed &&
+          event.isTrusted &&
+          retryableUnanswered &&
+          retryAfterFailure === null &&
+          !retriedWhenVisible &&
+          retryTarget.isConnected &&
+          !resourceRecovered(retryTarget, src, failedAt)
+        ) {
+          retryAfterFailure = "waiting";
+          if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          removeVisibilityRecheck?.();
+          removeVisibilityRecheck = null;
+          cancelRetryWait = whenResourceRetryReady(
+            nearbyBrowserTransportFailure("http", resourceFailedAt) !==
+              undefined,
+            () => {
+              cancelRetryWait = null;
+              if (reported) {
+                return;
+              }
+              retryAfterFailure = "sent";
+              reloadFailedResource(retryTarget);
+              timer = setTimeout(
+                () => reportRecheck(true),
+                RESOURCE_RECHECK_MS,
+              );
+            },
+          );
+          return;
+        }
         reported = true;
+        cancelRetryWait?.();
+        cancelRetryWait = null;
+        // From here on a failure of this element is a new one.
+        retriedResources.delete(target);
+        retriedResources.delete(retryTarget);
         if (timer !== null) {
           clearTimeout(timer);
           timer = null;
@@ -1391,7 +1563,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           isHandledExternalImagePreviewFallback({
             resource,
             responseStatus: details.responseStatus,
-            hasVisibleFallback: hasVisibleExternalImageFallback(event),
+            hasVisibleFallback: hasVisibleExternalImageFallback(event, src),
           })
         ) {
           logger.info(OperationalOutcome.EXTERNAL_IMAGE_PREVIEW_FALLBACK);
@@ -1428,10 +1600,13 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           ? applicationBundle && script
             ? scriptEvidence.browserTransportDetail?.scriptLoadLifecycle
                 .elementLoad?.element === "failed-element"
-            : resourceRecovered(target, src, failedAt)
+            : resourceRecovered(retryTarget, src, failedAt)
           : false;
         const log =
-          (!completed && isPagehideCancelledResource(details)) ||
+          (completed && retryAfterFailure === "sent" && recoveredLater) ||
+          (!completed &&
+            retryAfterFailure !== "waiting" &&
+            isPagehideCancelledResource(details)) ||
           ((hiddenAbortedEdgeImage || hiddenUnansweredImage) &&
             (!completed || recoveredLater)) ||
           (completed &&
@@ -1477,7 +1652,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
               null,
           },
-          ...(hiddenUnansweredImage ? { retriedWhenVisible } : {}),
+          ...(hiddenUnansweredImage || hiddenAbortedEdgeImage
+            ? { retriedWhenVisible }
+            : {}),
+          ...(retryAfterFailure !== null ? { retryAfterFailure } : {}),
           ...(completed
             ? {
                 recoveredLater,
@@ -1537,15 +1715,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               removeVisibilityRecheck?.();
               removeVisibilityRecheck = null;
               const retrySrc = image?.getAttribute("src");
+              // Mobile browsers also cut answered bodies of hidden tabs
+              // (prod Rce7NTJ4 12-10: a footer badge, 200 after 4.3 s, 0
+              // body bytes): nothing else loads it again either.
               if (
-                hiddenUnansweredImage &&
+                (hiddenUnansweredImage || hiddenAbortedEdgeImage) &&
                 image?.isConnected &&
                 retrySrc &&
                 !resourceRecovered(target, src, failedAt)
               ) {
-                // Setting src (even to the same value) starts a new load.
                 retriedWhenVisible = true;
-                image.setAttribute("src", retrySrc);
+                reloadFailedResource(image);
               }
               timer = setTimeout(
                 () => reportRecheck(true),

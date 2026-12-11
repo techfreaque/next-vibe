@@ -78,6 +78,26 @@ const reportedErrors = new WeakSet<Error>();
 // Link the native failure to the placeholder committed by its React handler.
 const markdownImageFallbacks = new WeakMap<Event, HTMLSpanElement>();
 const externalImageFallbacks = new WeakMap<Event, HTMLElement>();
+/**
+ * The same fallback keyed by the failed `<img>` and its failed URL. next/image
+ * re-sets `src` after hydration to replay an error React missed, so its
+ * handler sees a second event: the window listener's first event is never the
+ * recorded one (prod 3A6zoO 12-09: LaunchNest badge swapped to its copy, the
+ * pre-hydration failure still reported). Only the URL that failed counts, so a
+ * failing self-hosted copy on the same element stays a warning.
+ */
+const externalImageFallbacksByElement = new WeakMap<
+  EventTarget,
+  { fallback: HTMLElement; failedUrls: Set<string> }
+>();
+
+function failedImageUrl(failure: Event): string | null {
+  const target = failure.target;
+  return typeof HTMLImageElement !== "undefined" &&
+    target instanceof HTMLImageElement
+    ? target.currentSrc || target.src || null
+    : null;
+}
 
 function isVisibleFallbackElement(element: HTMLElement | undefined): boolean {
   return Boolean(
@@ -98,15 +118,49 @@ export function hasVisibleMarkdownImageFallback(failure: Event): boolean {
   return isVisibleFallbackElement(markdownImageFallbacks.get(failure));
 }
 
+/**
+ * `failedUrl`: the URL that failed, read when the error fired. Pass it when
+ * the handler swaps `src` before recording (the target already shows the
+ * fallback URL then).
+ */
 export function recordExternalImageFallback(
   failure: Event,
   fallback: HTMLElement,
+  failedUrl: string | null = failedImageUrl(failure),
 ): void {
   externalImageFallbacks.set(failure, fallback);
+  const target = failure.target;
+  if (!target || !failedUrl) {
+    return;
+  }
+  const entry = externalImageFallbacksByElement.get(target);
+  if (entry) {
+    entry.fallback = fallback;
+    entry.failedUrls.add(failedUrl);
+    return;
+  }
+  externalImageFallbacksByElement.set(target, {
+    fallback,
+    failedUrls: new Set([failedUrl]),
+  });
 }
 
-export function hasVisibleExternalImageFallback(failure: Event): boolean {
-  return isVisibleFallbackElement(externalImageFallbacks.get(failure));
+/** `failedUrl`: the URL the window listener saw fail on `failure.target`. */
+export function hasVisibleExternalImageFallback(
+  failure: Event,
+  failedUrl: string | null = null,
+): boolean {
+  if (isVisibleFallbackElement(externalImageFallbacks.get(failure))) {
+    return true;
+  }
+  const target = failure.target;
+  const entry = target ? externalImageFallbacksByElement.get(target) : null;
+  return Boolean(
+    entry &&
+    failedUrl !== null &&
+    entry.failedUrls.has(failedUrl) &&
+    isVisibleFallbackElement(entry.fallback),
+  );
 }
 
 /** A thrown value as engines deliver it, whatever the static type says. */

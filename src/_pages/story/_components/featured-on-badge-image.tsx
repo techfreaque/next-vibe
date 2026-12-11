@@ -37,7 +37,9 @@ export function FeaturedOnBadgeImage({
     light: false,
     dark: false,
   });
-  const pendingFailures = useRef<Event[]>([]);
+  // The failed URL is read when the error fires: the swap re-renders the
+  // element with the copy before the effect records the fallback.
+  const pendingFailures = useRef<{ event: Event; url: string | null }[]>([]);
 
   useEffect(() => {
     // Runs after the swap rendered, so the wrapper shows the copy.
@@ -52,7 +54,7 @@ export function FeaturedOnBadgeImage({
       return;
     }
     for (const failure of pendingFailures.current) {
-      recordExternalImageFallback(failure, wrapper);
+      recordExternalImageFallback(failure.event, wrapper, failure.url);
     }
     pendingFailures.current = [];
   }, [fallenBack, wrapperId]);
@@ -70,7 +72,14 @@ export function FeaturedOnBadgeImage({
       if (fallenBack[variant] || !fallbackFor(variant)) {
         return;
       }
-      pendingFailures.current.push(event);
+      const target = event.target;
+      pendingFailures.current.push({
+        event,
+        url:
+          target instanceof HTMLImageElement
+            ? target.currentSrc || target.src || null
+            : null,
+      });
       setFallenBack((current) => ({ ...current, [variant]: true }));
     };
 
