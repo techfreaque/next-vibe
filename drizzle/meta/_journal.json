@@ -2172,6 +2172,13 @@
       "when": 1797009389002,
       "tag": "20261211171628_contracts",
       "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1797009447465,
+      "tag": "20261211171727_contact_partner_verifications",
+      "breakpoints": true
     }
   ]
 }
