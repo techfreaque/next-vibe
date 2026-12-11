@@ -32,8 +32,8 @@ import executeDefinition, {
 } from "../definition";
 import {
   isAdminUser,
-  threadClaimHolder,
   resolveInboundPlatform,
+  threadClaimHolder,
 } from "./inbound-guards";
 import { RouteExecuteRepository } from "./index";
 
@@ -203,7 +203,10 @@ export async function handleIncomingToolRequest(
     // one per callId, all threadDropped with nothing else narrowed).
     // Another account's thread, a skill or a platform claim stays a warning.
     if (!platformNarrowed && !skillDropped && threadHolder === "absent") {
-      logger.info(OperationalOutcome.REMOTE_PEER_LOCAL_THREAD_DROPPED, narrowing);
+      logger.info(
+        OperationalOutcome.REMOTE_PEER_LOCAL_THREAD_DROPPED,
+        narrowing,
+      );
     } else {
       logger.warn(
         "[RouteExecute] handleIncomingToolRequest: caller context narrowed",
