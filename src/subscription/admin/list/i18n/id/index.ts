@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "Mendatang",
+      label: "Filter cepat",
     },
     plan: {
       label: "Paket",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Berhasil", description: "Langganan berhasil dimuat" },
   },
   widget: {
-    focusLabel: "Mendatang",
+    focusLabel: "Filter cepat",
     mrrScope:
       "Tagihan terbaru yang cocok dengan langganan yang dijadwalkan untuk diperpanjang.",
     estimatedCharge:
@@ -212,6 +212,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "Diperpanjang dalam 7 hari",
       ending: "Segera berakhir",
+      canceledRecently: "Dibatalkan dalam 7 hari terakhir",
     },
     plan: {
       subscription: "Starter",

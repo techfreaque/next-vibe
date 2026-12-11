@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "Nadchádzajúce",
+      label: "Rýchly filter",
     },
     plan: {
       label: "Plán",
@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     },
     title: "Predplatné",
     titleShort: "Predplatné",
-    description: "Vyhľadajte predplatné podľa mena alebo e-mailu zákazníka. Skontrolujte jeho stav a dátum ďalšej platby.",
+    description:
+      "Vyhľadajte predplatné podľa mena alebo e-mailu zákazníka. Skontrolujte jeho stav a dátum ďalšej platby.",
     form: {
       title: "Správa predplatného",
       description: "Filtrujte a prezerajte predplatné",
@@ -140,7 +141,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Úspech", description: "Predplatné načítané" },
   },
   widget: {
-    focusLabel: "Nadchádzajúce",
+    focusLabel: "Rýchly filter",
     mrrScope:
       "Najnovšie priradené platby k predplatným s plánovaným obnovením.",
     estimatedCharge: "Suma platby je odvodená z plánu a fakturačného obdobia",
@@ -199,7 +200,8 @@ export const translations: typeof enTranslations = {
     customerScope: "Vybraný účet",
     clearScope: "Zrušiť obmedzenie rozsahu",
     noSubscriptionsTitle: "Zatiaľ žiadne predplatné",
-    noSubscriptions: "Keď si zákazník kúpi predplatné, tu sa zobrazí jeho program a stav.",
+    noSubscriptions:
+      "Keď si zákazník kúpi predplatné, tu sa zobrazí jeho program a stav.",
     noMatchingSubscriptions: "Žiadne predplatné nezodpovedá filtrom.",
     searchPlaceholder: "Hľadať podľa e-mailu alebo mena…",
     refresh: "Obnoviť",
@@ -209,6 +211,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "Obnovenie do 7 dní",
       ending: "Končí sa",
+      canceledRecently: "Zrušené za posledných 7 dní",
     },
     plan: {
       subscription: "Starter",

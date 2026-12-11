@@ -2281,7 +2281,7 @@
   {
     "toolName": "credits-balance",
     "title": "Voir le solde de crédits",
-    "titleShort": "Solde de crédits",
+    "titleShort": "Solde",
     "description": "Récupérer le solde de crédits de l'utilisateur, avec le détail",
     "fields": {
       "usage": {

@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "À venir",
+      label: "Filtre rapide",
     },
     plan: {
       label: "Formule",
@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     },
     title: "Abonnements",
     titleShort: "Abonnements",
-    description: "Retrouvez un abonnement par le nom ou l’adresse e-mail du client. Vérifiez son statut et la date du prochain paiement.",
+    description:
+      "Retrouvez un abonnement par le nom ou l’adresse e-mail du client. Vérifiez son statut et la date du prochain paiement.",
     form: {
       title: "Gestion des abonnements",
       description: "Filtrer et parcourir les abonnements",
@@ -150,7 +151,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    focusLabel: "À venir",
+    focusLabel: "Filtre rapide",
     mrrScope: "Derniers prélèvements associés aux abonnements renouvelables.",
     estimatedCharge: "Prélèvement estimé à partir de l’offre et de la période",
     search: "Rechercher",
@@ -207,7 +208,8 @@ export const translations: typeof enTranslations = {
     customerScope: "Compte sélectionné",
     clearScope: "Effacer la restriction",
     noSubscriptionsTitle: "Aucun abonnement pour le moment",
-    noSubscriptions: "Lorsqu’un client s’abonne, sa formule et son statut s’affichent ici.",
+    noSubscriptions:
+      "Lorsqu’un client s’abonne, sa formule et son statut s’affichent ici.",
     noMatchingSubscriptions: "Aucun abonnement ne correspond à vos filtres.",
     searchPlaceholder: "Rechercher par e-mail ou nom...",
     refresh: "Actualiser",
@@ -217,6 +219,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "Renouvellements sous 7 jours",
       ending: "Fin prévue",
+      canceledRecently: "Résiliés ces 7 derniers jours",
     },
     plan: {
       subscription: "Starter",

@@ -2281,7 +2281,7 @@
   {
     "toolName": "credits-balance",
     "title": "Consultar saldo de créditos",
-    "titleShort": "Saldo de créditos",
+    "titleShort": "Saldo",
     "description": "Consulta el saldo de créditos del usuario y su desglose",
     "fields": {
       "usage": {

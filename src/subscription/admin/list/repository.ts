@@ -190,7 +190,9 @@ export class SubscriptionAdminListRepository {
           ? sql`${liveSql} and ${endingSql}`
           : searchFilters?.focus === SubscriptionFocus.RENEWING_SOON
             ? sql`${liveSql} and not ${endingSql} and ${subscriptions.currentPeriodEnd} >= now() and ${subscriptions.currentPeriodEnd} <= now() + interval '7 days'`
-            : undefined;
+            : searchFilters?.focus === SubscriptionFocus.CANCELED_RECENTLY
+              ? sql`${subscriptions.canceledAt} >= now() - interval '7 days'`
+              : undefined;
 
       // Status filter (kept apart: the status counts ignore it)
       const statusCondition =
@@ -405,7 +407,9 @@ export class SubscriptionAdminListRepository {
             ? sql`coalesce(${subscriptions.cancelAt}, ${subscriptions.currentPeriodEnd}) asc nulls last`
             : searchFilters?.focus === SubscriptionFocus.RENEWING_SOON
               ? asc(subscriptions.currentPeriodEnd)
-              : orderFn(orderColumn),
+              : searchFilters?.focus === SubscriptionFocus.CANCELED_RECENTLY
+                ? sql`${subscriptions.canceledAt} desc nulls last`
+                : orderFn(orderColumn),
           desc(subscriptions.id),
         )
         .limit(limit)

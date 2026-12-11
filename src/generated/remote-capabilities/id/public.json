@@ -2273,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "Ambil saldo kredit",
-    "titleShort": "Saldo kredit",
+    "titleShort": "Saldo",
     "description": "Ambil saldo kredit pengguna saat ini beserta rinciannya",
     "fields": {
       "usage": {

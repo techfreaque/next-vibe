@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "Nadchodzące",
+      label: "Szybki filtr",
     },
     plan: {
       label: "Plan",
@@ -10,7 +10,8 @@ export const translations: typeof enTranslations = {
     },
     title: "Subskrypcje",
     titleShort: "Subskrypcje",
-    description: "Znajdź subskrypcję po nazwisku lub adresie e-mail klienta. Sprawdź jej stan i termin kolejnej płatności.",
+    description:
+      "Znajdź subskrypcję po nazwisku lub adresie e-mail klienta. Sprawdź jej stan i termin kolejnej płatności.",
     form: {
       title: "Zarządzanie subskrypcjami",
       description: "Filtruj i przeglądaj",
@@ -133,7 +134,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Sukces", description: "Subskrypcje pobrane" },
   },
   widget: {
-    focusLabel: "Nadchodzące",
+    focusLabel: "Szybki filtr",
     mrrScope: "Ostatnie dopasowane płatności za odnawiane abonamenty.",
     estimatedCharge:
       "Płatność dopasowana według planu i okresu rozliczeniowego",
@@ -191,7 +192,8 @@ export const translations: typeof enTranslations = {
     customerScope: "Wybrane konto",
     clearScope: "Usuń ograniczenie",
     noSubscriptionsTitle: "Brak subskrypcji",
-    noSubscriptions: "Gdy klient wykupi subskrypcję, pojawi się tu jej plan i stan.",
+    noSubscriptions:
+      "Gdy klient wykupi subskrypcję, pojawi się tu jej plan i stan.",
     noMatchingSubscriptions: "Żadne subskrypcje nie pasują do filtrów.",
     searchPlaceholder: "Szukaj po emailu lub nazwie...",
     refresh: "Odśwież",
@@ -201,6 +203,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "Odnowienia w 7 dni",
       ending: "Kończące się",
+      canceledRecently: "Anulowane w ostatnich 7 dniach",
     },
     plan: {
       subscription: "Starter",

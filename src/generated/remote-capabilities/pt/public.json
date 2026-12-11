@@ -2273,7 +2273,7 @@
   {
     "toolName": "credits-balance",
     "title": "Consultar saldo de créditos",
-    "titleShort": "Saldo de créditos",
+    "titleShort": "Saldo",
     "description": "Consulte o saldo de créditos do usuário atual por tipo de crédito",
     "fields": {
       "usage": {

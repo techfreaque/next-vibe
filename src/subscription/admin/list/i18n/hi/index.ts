@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "आने वाले",
+      label: "क्विक फ़िल्टर",
     },
     plan: {
       label: "प्लान",
@@ -11,7 +11,8 @@ export const translations: typeof enTranslations = {
     },
     title: "सब्सक्रिप्शन",
     titleShort: "सब्सक्रिप्शन",
-    description: "ग्राहक के नाम या ईमेल से सब्सक्रिप्शन खोजें। उसकी स्थिति और अगले भुगतान की तारीख देखें।",
+    description:
+      "ग्राहक के नाम या ईमेल से सब्सक्रिप्शन खोजें। उसकी स्थिति और अगले भुगतान की तारीख देखें।",
     form: {
       title: "सब्सक्रिप्शन मैनेजमेंट",
       description: "सब्सक्रिप्शन फ़िल्टर करें और देखें",
@@ -140,7 +141,7 @@ export const translations: typeof enTranslations = {
     success: { title: "सफल", description: "सब्सक्रिप्शन मिल गए" },
   },
   widget: {
-    focusLabel: "आने वाले",
+    focusLabel: "क्विक फ़िल्टर",
     mrrScope: "रिन्यू होने वाले सब्सक्रिप्शन के ताज़ा मिलान किए गए चार्ज।",
     estimatedCharge: "प्लान और बिलिंग अवधि से अनुमानित चार्ज",
     search: "खोजें",
@@ -205,6 +206,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "7 दिन में रिन्यू",
       ending: "ख़त्म हो रहे",
+      canceledRecently: "पिछले 7 दिन में कैंसिल",
     },
     plan: {
       subscription: "Starter",

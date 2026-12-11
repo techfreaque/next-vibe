@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   get: {
     focus: {
-      label: "Próximos eventos",
+      label: "Filtro rápido",
     },
     plan: {
       label: "Plano",
@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     success: { title: "Sucesso", description: "Assinaturas carregadas" },
   },
   widget: {
-    focusLabel: "Próximos eventos",
+    focusLabel: "Filtro rápido",
     mrrScope:
       "Última cobrança associada a cada assinatura com renovação prevista.",
     estimatedCharge:
@@ -212,6 +212,7 @@ export const translations: typeof enTranslations = {
     focus: {
       renewingSoon: "Renovam nos próximos 7 dias",
       ending: "Encerramento previsto",
+      canceledRecently: "Canceladas nos últimos 7 dias",
     },
     plan: {
       subscription: "Starter",

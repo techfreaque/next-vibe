@@ -2,7 +2,7 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 
 import { scopedTranslation } from "./i18n";
 
-/** Summary-card drill: which upcoming change to show. */
+/** Summary-card drill: which upcoming change, or recent cancellations, to show. */
 export const {
   enum: SubscriptionFocus,
   options: SubscriptionFocusOptions,
@@ -10,4 +10,5 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   RENEWING_SOON: "enums.focus.renewingSoon",
   ENDING: "enums.focus.ending",
+  CANCELED_RECENTLY: "enums.focus.canceledRecently",
 });

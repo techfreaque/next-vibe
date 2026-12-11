@@ -1,7 +1,7 @@
 export const translations = {
   get: {
     focus: {
-      label: "Upcoming",
+      label: "Quick filter",
     },
     plan: {
       label: "Plan",
@@ -9,7 +9,8 @@ export const translations = {
     },
     title: "Subscriptions",
     titleShort: "Subscriptions",
-    description: "Find a subscription by customer name or email. Check its status and next payment date.",
+    description:
+      "Find a subscription by customer name or email. Check its status and next payment date.",
     form: {
       title: "Subscription management",
       description: "Filter and browse subscriptions",
@@ -138,7 +139,7 @@ export const translations = {
     success: { title: "Success", description: "Subscriptions retrieved" },
   },
   widget: {
-    focusLabel: "Upcoming",
+    focusLabel: "Quick filter",
     mrrScope: "Latest matched charges for subscriptions set to renew.",
     estimatedCharge: "Charge inferred from plan and billing period",
     search: "Search",
@@ -195,7 +196,8 @@ export const translations = {
     customerScope: "Selected account",
     clearScope: "Clear scope",
     noSubscriptionsTitle: "No subscriptions yet",
-    noSubscriptions: "When a customer subscribes, their plan and status will appear here.",
+    noSubscriptions:
+      "When a customer subscribes, their plan and status will appear here.",
     noMatchingSubscriptions: "No subscriptions match your filters.",
     searchPlaceholder: "Search by email or name...",
     refresh: "Refresh",
@@ -205,6 +207,7 @@ export const translations = {
     focus: {
       renewingSoon: "Renewing in 7 days",
       ending: "Ending",
+      canceledRecently: "Canceled in the last 7 days",
     },
     plan: {
       subscription: "Starter",
