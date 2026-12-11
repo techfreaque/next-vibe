@@ -11,7 +11,7 @@ import { join, resolve as resolvePath } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { type PgliteDatabase } from "drizzle-orm/pglite";
 import type { Pool } from "pg";
@@ -157,6 +157,16 @@ function isPgliteCorruptionError(error: Error): boolean {
  * as UTC wall-clock, so a local-zone `DEFAULT now()` would stamp rows (e.g.
  * user messages) with local wall-clock — hours ahead of their UTC replies.
  */
+/**
+ * Load the PGlite engine on first use. Importing the module costs ~180 MB RSS
+ * (WASM Postgres), which every process on a real Postgres URL (servers, CLI,
+ * the low-memory pod) would otherwise pay without ever opening it.
+ */
+async function newPglite(dbPath: string): Promise<PGlite> {
+  const { PGlite: PGliteEngine } = await import("@electric-sql/pglite");
+  return new PGliteEngine(dbPath);
+}
+
 async function pinPgliteUtc(client: PGlite): Promise<PGlite> {
   await client.waitReady;
   await client.exec("SET TIME ZONE 'UTC'");
@@ -165,14 +175,14 @@ async function pinPgliteUtc(client: PGlite): Promise<PGlite> {
 
 async function openPgliteWithSelfHeal(dbPath: string): Promise<PGlite> {
   try {
-    return await pinPgliteUtc(new PGlite(dbPath));
+    return await pinPgliteUtc(await newPglite(dbPath));
   } catch (error) {
     if (!isPgliteCorruptionError(parseError(error))) {
       // eslint-disable-next-line restricted/restricted-syntax -- not a recoverable corruption case, propagate
       throw error;
     }
     wipePgliteHeap(dbPath);
-    return await pinPgliteUtc(new PGlite(dbPath));
+    return await pinPgliteUtc(await newPglite(dbPath));
   }
 }
 
@@ -570,7 +580,7 @@ async function ensurePgliteOwner(
           // Also after a takeover: the previous host may have been stopped
           // mid-statement, which Postgres recovers from its WAL; never wipe.
           // A dropped connection alone is never a reason to discard data.
-          fresh = new PGlite(dbPath);
+          fresh = await newPglite(dbPath);
           await pinPgliteUtc(fresh);
         }
         servePgliteOn(claimed, fresh);
@@ -871,7 +881,7 @@ export async function healPgliteIfCorrupted(): Promise<void> {
     const port = getPglitePort(DATABASE_URL);
     const dbPath = fileURLToPath(resolvedUrl);
     wipePgliteHeap(dbPath);
-    const fresh = await pinPgliteUtc(new PGlite(dbPath));
+    const fresh = await pinPgliteUtc(await newPglite(dbPath));
     pgliteClient = fresh;
     g[PGLITE_GLOBAL_KEY] = fresh;
     const { startPgliteServer } = await import("./pglite-server");

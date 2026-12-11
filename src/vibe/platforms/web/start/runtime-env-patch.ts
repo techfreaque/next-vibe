@@ -6,7 +6,7 @@
 
 import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import type { EndpointLogger } from "../../../logger/types";
 import {
@@ -15,6 +15,15 @@ import {
 } from "../../cli/runtime/runtime-env-placeholders";
 
 const NEXT_BUILD_DIR = ".next-prod";
+/**
+ * Optional list of the bundle files that carry a sentinel, one path per line
+ * relative to the build directory, written by an image build after `next
+ * build` (Dockerfile.pikapods). With it the patch reads only those ~750 files
+ * instead of all ~19,000: a 1 GiB pod otherwise pulls the whole 1 GB build
+ * output through its page cache at every boot and evicts its own code. It
+ * lives inside the build directory, so a rebuild removes a stale list.
+ */
+export const RUNTIME_ENV_FILE_LIST = "runtime-env-files.txt";
 /** Persisted webpack/RSC incremental cache - build intermediates, never served */
 const SKIP_DIRS = new Set(["cache"]);
 /**
@@ -60,6 +69,30 @@ async function walkJsFiles(
       out.push(join(dir, entry.name));
     }
   }
+}
+
+/** Files named by {@link RUNTIME_ENV_FILE_LIST}, or null when the build recorded none. */
+async function readRecordedFiles(buildDir: string): Promise<string[] | null> {
+  let listed: string;
+  try {
+    listed = await readFile(join(buildDir, RUNTIME_ENV_FILE_LIST), "utf8");
+  } catch {
+    return null;
+  }
+  const root = resolve(buildDir);
+  const files: string[] = [];
+  for (const line of listed.split("\n")) {
+    const name = line.trim();
+    if (!name.endsWith(".js")) {
+      continue;
+    }
+    const file = resolve(root, name);
+    // Only files inside the build output, whatever the list says.
+    if (file.startsWith(`${root}${sep}`)) {
+      files.push(file);
+    }
+  }
+  return files;
 }
 
 interface RuntimeEnvSentinel {
@@ -169,8 +202,11 @@ export async function patchRuntimeEnvPlaceholders(
     }
   };
 
-  const files: string[] = [];
-  await walkJsFiles(buildDir, files, yieldIfNeeded);
+  const recorded = await readRecordedFiles(buildDir);
+  const files: string[] = recorded ?? [];
+  if (!recorded) {
+    await walkJsFiles(buildDir, files, yieldIfNeeded);
+  }
 
   let patchedFiles = 0;
   let patchedTokens = 0;
@@ -229,12 +265,12 @@ export async function patchRuntimeEnvPlaceholders(
   if (patchedFiles > 0) {
     logger.info(
       `[RuntimeEnvPatch] Patched ${patchedTokens} runtime env placeholder occurrence(s) across ${patchedFiles} file(s)`,
-      { scannedFiles: files.length, durationMs },
+      { scannedFiles: files.length, fromFileList: recorded !== null, durationMs },
     );
   } else {
     logger.debug(
       "[RuntimeEnvPatch] No runtime env placeholders found in build output - skipped",
-      { scannedFiles: files.length, durationMs },
+      { scannedFiles: files.length, fromFileList: recorded !== null, durationMs },
     );
   }
 }

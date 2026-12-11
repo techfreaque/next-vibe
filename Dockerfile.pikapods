@@ -1,45 +1,92 @@
 # syntax=docker/dockerfile:1.19
 FROM oven/bun:1.3.14-alpine AS build
 WORKDIR /app
-RUN apk upgrade --no-cache && apk add --no-cache nodejs python3 make g++
+RUN apk upgrade --no-cache && apk add --no-cache nodejs python3 make g++ grep
 COPY package.json bun.lock ./
 COPY patches ./patches
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY . .
+# A context extracted under umask 077 arrives as 0600 root files that the bun
+# runtime user cannot read. Normalise modes here, in the build stage, so the
+# runtime COPY layers carry readable files without an extra chmod layer.
+RUN find . -path ./node_modules -prune -o -exec chmod a+rX {} +
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Sync and the connector import these JSON values. Keep the release version
+# and source snapshots intact while removing formatting from the image copy.
+RUN bun --no-env-file -e 'for (const role of ["admin", "customer", "public"]) { \
+      const file = Bun.file("src/generated/remote-capabilities/en/" + role + ".json"); \
+      await Bun.write(file, JSON.stringify(await file.json())); \
+    }'
 # Same memory bounds as the production Dockerfile: V8 old space plus the native
 # Tailwind/SWC (Rayon) and libuv pools, which the heap limit does not cover.
-RUN --mount=type=cache,target=/app/.next-prod/cache,id=next-vibe-pod-next-cache-v1,sharing=locked \
-    RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=12288 VIBE_BUILD_PLACEHOLDER_ENV=true \
+# Like production, bypass the server compiler's webpack file cache (it held
+# past copies of the route table and ran the build out of heap); the client
+# and edge compilers keep the cache mount.
+ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
+RUN --mount=type=cache,target=/app/.next-prod/cache,id=next-vibe-pod-next-cache-v2,sharing=locked \
+    RAYON_NUM_THREADS=2 UV_THREADPOOL_SIZE=2 NODE_OPTIONS=--max-old-space-size=16384 VIBE_BUILD_PLACEHOLDER_ENV=true \
     bun src/vibe/platforms/cli/vibe-runtime.ts build --generate=false --package=false --migrate=false --seed=false --db-setup=false --webpack=true && \
     test -s .next-prod/BUILD_ID
+# Save only the JavaScript that the runtime env patcher can overwrite, and list
+# it (runtime-env-patch.ts RUNTIME_ENV_FILE_LIST) so each boot reads those
+# files instead of the whole 1 GB build output.
+RUN prefix="$(bun --no-env-file -e 'import { RUNTIME_ENV_SENTINEL_PREFIX } from "./src/vibe/platforms/cli/runtime/runtime-env-placeholders"; console.log(RUNTIME_ENV_SENTINEL_PREFIX)')" && \
+    cd .next-prod && grep -rlF --include='*.js' --exclude-dir=cache -- "$prefix" . > runtime-env-files.txt && \
+    test -s runtime-env-files.txt && tar -czf ../.next-runtime-env.tar.gz -T runtime-env-files.txt
+# next start transpiles a TypeScript config with the 93 MB native SWC binary.
+# Ship the config as plain JavaScript so the runtime image can leave SWC out.
+RUN bun build next.config.ts --target=node --format=esm --packages=external --outfile=next.config.mjs
 
 FROM oven/bun:1.3.14-alpine
 WORKDIR /app
 # ffmpeg: image_audio_to_video and concat_video (src/vibe/agent/shared/ffmpeg.ts).
-RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full libxml2-utils ffmpeg
+# No Node.js: the server, renderer and CLI all run on Bun, whose own ICU
+# carries every locale (Node and icu-data-full were 84 MB of the image).
+RUN apk upgrade --no-cache && apk add --no-cache libxml2-utils ffmpeg
 ENV NODE_ENV=production VIBE_POD=true NEXT_PUBLIC_VIBE_MODE=cloud PORT=3000 \
     NEXT_TELEMETRY_DISABLED=1 CHAT_STORAGE_TYPE=filesystem CHAT_STORAGE_PATH=/data/chat \
     WS_PUBSUB_TYPE=local VIBE_DISABLE_PROXY=false
 # Bun's runtime resolves CLI endpoints, widgets and production seeds from source.
 # Keep their JS dependencies. Omit mobile SDKs, glibc native binaries, the bundled
 # Claude Code CLI (the claude-code provider needs a host login a pod never has)
-# and build artifacts.
+# and build-only tools (SWC, bundlers, linters, type checkers, test runners and
+# the browser tool, which needs a Chrome the pod does not ship). smoke.sh drives
+# Chrome with the image's playwright-core, so that one stays. The app imports
+# only the fa and ri react-icons sets (lib is their runtime); the other sets
+# are 78 MB.
 COPY --from=build --exclude=*.map --exclude=**/*.map \
     --exclude=**/*.d.ts --exclude=**/*.d.mts --exclude=**/*.d.cts \
     --exclude=react-native --exclude=react-native-* --exclude=@react-native --exclude=@react-native-async-storage \
     --exclude=hermes-compiler --exclude=expo --exclude=expo-* --exclude=@expo --exclude=metro --exclude=metro-* \
     --exclude=@typescript --exclude=@types --exclude=canvaskit-wasm --exclude=googleapis \
     --exclude=@anthropic-ai/claude-agent-sdk-linux-x64 --exclude=@anthropic-ai/claude-agent-sdk-linux-x64-musl \
-    --exclude=*-linux-x64-gnu --exclude=@*/*-linux-x64-gnu --exclude=@img/sharp-linux-x64 \
+    --exclude=*-linux-x64-gnu --exclude=@*/*-linux-x64-gnu --exclude=@tsrs/linux-x64-gnu --exclude=@img/sharp-linux-x64 \
     --exclude=@img/sharp-libvips-linux-x64 --exclude=lucide-react-native --exclude=dts-buddy --exclude=@pulumi \
+    --exclude=@next/swc-* --exclude=@rolldown --exclude=rolldown --exclude=@oxlint --exclude=oxlint --exclude=@oxfmt \
+    --exclude=oxfmt --exclude=@tsrs --exclude=tsrs --exclude=@noxcturnal --exclude=noxcturnal --exclude=@tailwindcss \
+    --exclude=tailwindcss --exclude=lightningcss --exclude=lightningcss-* --exclude=typescript --exclude=tsx \
+    --exclude=webpack --exclude=esbuild --exclude=@esbuild --exclude=@esbuild-kit --exclude=rollup --exclude=@rollup \
+    --exclude=@vinxi --exclude=nitro --exclude=vite-plugin-inspect --exclude=fb-dotslash --exclude=@electron-internal \
+    --exclude=react-devtools-core \
+    --exclude=eslint --exclude=eslint-* --exclude=@eslint --exclude=playwright \
+    --exclude=chrome-devtools-mcp --exclude=nitropack --exclude=vinxi --exclude=drizzle-kit --exclude=electron \
+    --exclude=vitest --exclude=@vitest --exclude=jsdom --exclude=bun-types --exclude=babel-preset-expo \
+    --exclude=react-icons/ai --exclude=react-icons/bi --exclude=react-icons/bs --exclude=react-icons/cg \
+    --exclude=react-icons/ci --exclude=react-icons/di --exclude=react-icons/fa6 --exclude=react-icons/fc \
+    --exclude=react-icons/fi --exclude=react-icons/gi --exclude=react-icons/go --exclude=react-icons/gr \
+    --exclude=react-icons/hi --exclude=react-icons/hi2 --exclude=react-icons/im --exclude=react-icons/io \
+    --exclude=react-icons/io5 --exclude=react-icons/lia --exclude=react-icons/lu --exclude=react-icons/md \
+    --exclude=react-icons/pi --exclude=react-icons/rx --exclude=react-icons/si --exclude=react-icons/sl \
+    --exclude=react-icons/tb --exclude=react-icons/tfi --exclude=react-icons/ti --exclude=react-icons/vsc \
+    --exclude=react-icons/wi \
     /app/node_modules ./node_modules
 COPY --from=build --chown=bun:bun --exclude=cache --exclude=trace --exclude=trace-build --exclude=types \
     --exclude=diagnostics --exclude=**/*.nft.json /app/.next-prod ./.next-prod
+COPY --from=build /app/.next-runtime-env.tar.gz ./
 COPY --from=build /app/src ./src
 COPY --from=build --exclude=**/*.map /app/public ./public
 COPY --from=build --exclude=meta/*_snapshot.json /app/drizzle ./drizzle
-COPY --from=build /app/package.json /app/tsconfig.json /app/next.config.ts /app/LICENSE ./
+COPY --from=build /app/package.json /app/tsconfig.json /app/next.config.mjs /app/LICENSE ./
 COPY --from=build --chown=bun:bun /app/scripts/pikapods ./scripts/pikapods
 RUN mkdir -p /data/files /data/chat .tmp && ln -s /data/files /app/data && ln -s /data/uploads /app/uploads && ln -s /data/settings.env /app/.env && \
     ln -s /data/chat /app/chat-data && \

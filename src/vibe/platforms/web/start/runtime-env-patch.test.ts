@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { createEndpointLogger } from "../../../logger/server";
@@ -15,6 +15,7 @@ import { runtimeEnvPlaceholder } from "../../cli/runtime/runtime-env-placeholder
 import {
   patchRuntimeEnvPlaceholders,
   replaceRuntimeEnvSentinels,
+  RUNTIME_ENV_FILE_LIST,
 } from "./runtime-env-patch";
 
 function sentinel(
@@ -105,6 +106,52 @@ describe("patchRuntimeEnvPlaceholders", () => {
       expect(readFileSync(plainFile, "utf8")).toBe("export const value = 42;");
       expect(readFileSync(cacheFile, "utf8")).toBe(
         `export const cached="${sentinelToken}";`,
+      );
+    } finally {
+      if (previousValue === undefined) {
+        delete process.env[envKey];
+      } else {
+        Object.assign(process.env, { [envKey]: previousValue });
+      }
+    }
+  });
+  it("reads only the files the build recorded when a file list exists", async () => {
+    const root = mkdtempSync(join(tmpdir(), "vibe-runtime-env-patch-"));
+    tempDirs.push(root);
+    mkdirSync(join(root, "server", "chunks"), { recursive: true });
+
+    const envKey = "NEXT_PUBLIC_PATCH_LIST_URL";
+    const sentinelToken = runtimeEnvPlaceholder(envKey);
+    const previousValue = process.env[envKey];
+    Object.assign(process.env, { [envKey]: "https://listed.example" });
+
+    try {
+      const listedFile = join(root, "server", "chunks", "listed.js");
+      const unlistedFile = join(root, "server", "chunks", "unlisted.js");
+      const outsideDir = mkdtempSync(join(tmpdir(), "vibe-runtime-env-out-"));
+      tempDirs.push(outsideDir);
+      const outside = join(outsideDir, "outside.js");
+      writeFileSync(listedFile, `export const url="${sentinelToken}";`);
+      writeFileSync(unlistedFile, `export const url="${sentinelToken}";`);
+      writeFileSync(outside, `export const url="${sentinelToken}";`);
+      writeFileSync(
+        join(root, RUNTIME_ENV_FILE_LIST),
+        `./server/chunks/listed.js\n${relative(root, outside)}\nmissing.js\n`,
+      );
+
+      const logger = createEndpointLogger(false, defaultLocale);
+      await patchRuntimeEnvPlaceholders(logger, root);
+
+      expect(readFileSync(listedFile, "utf8")).toBe(
+        'export const url="https://listed.example";',
+      );
+      // Not on the list: the build recorded no sentinel there.
+      expect(readFileSync(unlistedFile, "utf8")).toBe(
+        `export const url="${sentinelToken}";`,
+      );
+      // A path that leaves the build directory is ignored.
+      expect(readFileSync(outside, "utf8")).toBe(
+        `export const url="${sentinelToken}";`,
       );
     } finally {
       if (previousValue === undefined) {

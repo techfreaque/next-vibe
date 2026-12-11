@@ -65,7 +65,9 @@ if [[ -z $image ]]; then
   build_dir=${POD_BUILD_DIR:-$HOME/.cache/next-vibe-pod-build}
   mkdir -p "$build_dir"
   ctx=$(mktemp -d "$build_dir/ctx-$sha-XXXXXX")
-  git archive "$sha" | tar -x -C "$ctx"
+  # tar applies the caller's umask: under 077 every file would land 0600 and the
+  # runtime user could not read the app. Extract with ordinary modes.
+  (umask 022 && git archive "$sha" | tar -x -C "$ctx")
   builder=()
   # The dedicated image-push builder is memory-capped; prefer it when present.
   if docker buildx inspect "${POD_BUILDER:-vibe-image-build}" > /dev/null 2>&1; then
