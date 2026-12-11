@@ -471,10 +471,7 @@ function expenseLegs(
  * by the same amount when it was deductible. Both sides in EUR like the
  * bill's reverse-charge legs.
  */
-function supplierCreditLegs(
-  note: SupplierCredit,
-  add: AddFinding,
-): TaxLeg[] {
+function supplierCreditLegs(note: SupplierCredit, add: AddFinding): TaxLeg[] {
   const snapshot = supplierCreditSnapshot.safeParse(note.metadata).data;
   if (snapshot?.inputVatDeductible === undefined) {
     if (note.taxAmount !== 0 || snapshot?.reverseCharge) {

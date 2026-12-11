@@ -1219,7 +1219,11 @@ it("checks supplier credit notes: input VAT taken back and the reverse charge in
   );
   const note = async (
     number: string,
-    legs: { account: string; type: string; amount: number }[],
+    legs: {
+      account: string;
+      type: (typeof LineType)[keyof typeof LineType];
+      amount: number;
+    }[],
     metadata: Record<string, boolean | { eurAmount: number }>,
     taxAmount: number,
   ): Promise<string> => {

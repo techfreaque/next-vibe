@@ -700,7 +700,11 @@ export class OpeningBalanceRepository {
         issue = "itemRate";
       } else if (accountCode && !itemAccountId) {
         issue = "itemAccount";
-      } else if (!accountCode && item.type && controlsWithBalance[item.type] > 1) {
+      } else if (
+        !accountCode &&
+        item.type &&
+        controlsWithBalance[item.type] > 1
+      ) {
         issue = "itemAccountRequired";
       } else if (seen.has(duplicateKey)) {
         issue = "itemDuplicate";
@@ -773,9 +777,7 @@ export class OpeningBalanceRepository {
         accountId: itemAccountId,
       });
     }
-    if (
-      planned.some((item) => item.type === "INVOICE" && !item.accountId)
-    ) {
+    if (planned.some((item) => item.type === "INVOICE" && !item.accountId)) {
       issues.add("noReceivableAccount");
     }
     if (planned.some((item) => item.type === "BILL" && !item.accountId)) {

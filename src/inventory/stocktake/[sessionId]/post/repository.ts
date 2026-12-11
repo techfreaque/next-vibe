@@ -552,7 +552,7 @@ export class InventoryStocktakePostRepository {
             amount: shortfallCostDifference,
             // The validated asset account of the variance entry, else the default.
             inventoryAccountId: glJournalSpec
-              ? resolvedAssetAccountId ?? undefined
+              ? (resolvedAssetAccountId ?? undefined)
               : undefined,
           });
           if (!catchUp.success) {
