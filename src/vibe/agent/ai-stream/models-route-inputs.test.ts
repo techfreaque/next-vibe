@@ -45,6 +45,7 @@ import { BridgeCall } from "./repository/handlers/bridge-call";
 import { GapFillExecutor } from "./repository/handlers/gap-fill-executor";
 import {
   getBestImageVisionModel,
+  getBestVideoVisionModel,
   ImageVisionModelId,
   imageVisionModelOptions,
   videoVisionModelOptions,
@@ -281,5 +282,27 @@ describe("Gab Arya video attachments", () => {
         manualModelId: ChatModelId.GAB_AI_ARYA,
       }),
     ).toEqual(DEFAULT_VIDEO_VISION_MODEL_SELECTION);
+  });
+});
+
+describe("Gemini 3.5 Flash Lite video route", () => {
+  // Prod 2026-12-10: describe_video on the NanoGPT route answered 400 "No
+  // available route for this model supports video input." and only the
+  // fallback model produced the description.
+  it("the default video bridge skips the NanoGPT route that refuses video", () => {
+    const vision = getBestVideoVisionModel(
+      DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+      publicUser,
+      directOnly,
+    );
+    expect(String(vision?.id)).toBe(ChatModelId.GEMINI_3_5_FLASH_LITE);
+    expect(vision?.apiProvider).toBe(ApiProvider.OPENROUTER);
+    expect(
+      videoVisionModelOptions.some(
+        (option) =>
+          String(option.id) === ChatModelId.GEMINI_3_5_FLASH_LITE &&
+          option.apiProvider === ApiProvider.NANO_GPT,
+      ),
+    ).toBe(false);
   });
 });

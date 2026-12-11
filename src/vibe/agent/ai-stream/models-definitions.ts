@@ -5292,10 +5292,11 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         id: ChatModelId.GEMINI_3_5_FLASH_LITE,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "google/gemini-3.5-flash-lite",
-        // NanoGPT refuses audio parts for this model (2026-12-09: "No
-        // available route for this model supports audio input."), so the
-        // audio bridge and describe_audio take another route.
-        inputs: ["text", "image", "video"],
+        // NanoGPT refuses audio and video parts for this model ("No
+        // available route for this model supports audio input.", 2026-12-09;
+        // the same for video input, 2026-12-10), so the audio and video
+        // bridges and describe_audio/describe_video take another route.
+        inputs: ["text", "image"],
         creditCost: calculateCreditCost,
         inputTokenCost: 0.3, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 2.5, // updated: 2026-12-08 from nano-gpt-api

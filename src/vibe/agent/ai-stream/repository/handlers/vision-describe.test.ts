@@ -235,6 +235,74 @@ describe("describeWithVisionFallback", () => {
     );
   });
 
+  for (const abort of [
+    new StreamAbortError(AbortReason.SUPERSEDED, undefined, "replacement"),
+    new StreamAbortError(AbortReason.USER_CANCELLED, undefined, "local-request"),
+  ]) {
+    test(`counts a ${abort.cancelSource ?? ""} stop as the user's, not a failed model`, async () => {
+      if (!primary) {
+        expect.unreachable("expected a vision route");
+      }
+      const caller = new AbortController();
+      const warn = mock<typeof logger.warn>();
+      const info = mock<typeof logger.info>();
+      const outcome = await describeWithVisionFallback({
+        model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
+        mediaSource: "storage-file",
+        resolveFallback: () => null,
+        attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+        run: () => {
+          caller.abort(abort);
+          return Promise.reject(abort);
+        },
+        logger: { ...logger, info, warn },
+        logTag: "[DescribeImage]",
+      });
+      expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled", cancelledByUser: true });
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
+        expect.objectContaining({
+          visionAttempt: expect.objectContaining({
+            abortReason: abort.reason,
+            cancelSource: abort.cancelSource,
+          }),
+        }),
+      );
+    });
+  }
+
+  test("a stop the user did not make keeps the warning and names its reason", async () => {
+    if (!primary) {
+      expect.unreachable("expected a vision route");
+    }
+    const caller = new AbortController();
+    const warn = mock<typeof logger.warn>();
+    const abort = new StreamAbortError(AbortReason.LOOP_STOP);
+    const outcome = await describeWithVisionFallback({
+      model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      run: () => {
+        caller.abort(abort);
+        return Promise.reject(abort);
+      },
+      logger: { ...logger, warn },
+      logTag: "[DescribeImage]",
+    });
+    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled" });
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeImage] Vision model failed",
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          endReason: "caller-cancelled",
+          abortReason: AbortReason.LOOP_STOP,
+        }),
+      }),
+    );
+  });
+
   test("a caller cancellation ends the description without starting fallback", async () => {
     if (!primary) {
       expect.unreachable("expected a vision route");

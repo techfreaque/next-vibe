@@ -60,6 +60,26 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
       cancelledByUser?: true;
     };
 
+/**
+ * The caller's run ended because the user stopped it: Stop in the chat (or
+ * the incognito run's own cancel request), or a new message that replaced
+ * the run. Only Stop via the cancel request counted before, so a
+ * describe_image the user ended 1.7 s in another way was logged as a failed
+ * vision model (prod 12-10 20:25); the Venice image tool had the same gap.
+ */
+function isUserStop(abort: Error | undefined): boolean {
+  if (!(abort instanceof Error) || !isStreamAbort(abort)) {
+    return false;
+  }
+  return (
+    (abort.reason === AbortReason.USER_CANCELLED &&
+      (abort.cancelSource === "cancel-request" ||
+        abort.cancelSource === "local-request")) ||
+    (abort.reason === AbortReason.SUPERSEDED &&
+      abort.cancelSource === "replacement")
+  );
+}
+
 export async function describeWithVisionFallback<
   TOption extends ModelOptionTokenBased,
 >(params: {
@@ -207,16 +227,17 @@ export async function describeWithVisionFallback<
             : undefined,
       };
       const abort = callerSignal?.reason;
+      const callerAbort =
+        cancelled && abort instanceof Error && isStreamAbort(abort)
+          ? { abortReason: abort.reason, cancelSource: abort.cancelSource }
+          : undefined;
       // This route only charges after a successful description. Preserve
       // diagnostics for provider errors, deadlines and attempts with earlier work.
       if (
         cancelled &&
         !isFallback &&
         current.apiProvider === ApiProvider.NANO_GPT &&
-        abort instanceof Error &&
-        isStreamAbort(abort) &&
-        abort.reason === AbortReason.USER_CANCELLED &&
-        abort.cancelSource === "cancel-request" &&
+        isUserStop(abort) &&
         error instanceof Error &&
         error.name === "AbortError"
       ) {
@@ -227,6 +248,7 @@ export async function describeWithVisionFallback<
             ...failedAttempt,
             elapsedMs: Date.now() - startedAt,
             endReason: "caller-cancelled",
+            ...callerAbort,
           },
         });
         return { ok: false, reason, cancelledByUser: true };
@@ -246,6 +268,7 @@ export async function describeWithVisionFallback<
               : timedOut
                 ? "deadline"
                 : undefined,
+            ...callerAbort,
             mediaDownload: readMediaDownload?.(),
           },
           mediaSource,

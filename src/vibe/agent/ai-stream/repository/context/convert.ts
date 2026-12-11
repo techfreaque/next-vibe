@@ -76,6 +76,14 @@ function buildErrorChainMessage(error: ErrorResponseType): string {
 /**
  * Type guard to check if a message is a full ChatMessage (not a simple role/content object)
  */
+function isReasoningOnlyAssistant(message: ModelMessage): boolean {
+  return (
+    message.role === "assistant" &&
+    Array.isArray(message.content) &&
+    message.content.every((part) => part.type === "reasoning")
+  );
+}
+
 function isChatMessage(
   message: ChatMessage | { role: ChatMessageRole; content: string },
 ): message is ChatMessage {
@@ -603,6 +611,18 @@ export async function toAiSdkMessage(
       if (assistantParts.length === 0) {
         return null;
       }
+      // OpenAI-compatible routes cannot carry a file in an assistant message
+      // and drop it; a reply that was only an image would then go out with
+      // no content, which strict upstreams reject.
+      if (
+        assistantParts.some((part) => part.type === "file") &&
+        !assistantParts.some((part) => part.type === "text")
+      ) {
+        assistantParts.push({
+          type: "text",
+          text: "[You generated the attached image in this reply.]",
+        });
+      }
       // Preserve string format for text-only to avoid unnecessary format changes
       // that could affect prompt caching. Use array only when images are present.
       if (assistantParts.length === 1 && assistantParts[0]?.type === "text") {
@@ -877,13 +897,19 @@ export async function toAiSdkMessages(
       // Current-turn images are fetched as base64; history images become URL stubs.
       const isCurrentTurn = j - 1 === messages.length - 1;
 
-      // Check if the last message in result is an ASSISTANT message with text content
-      // If so, we need to merge the tool calls into that message
+      // The step's own ASSISTANT message (text and/or reasoning, no calls yet)
+      // takes the tool calls: one assistant message per step. A separate
+      // calls-only message after a reasoning-only one would leave the first
+      // with neither text nor calls, which OpenAI-compatible routes send as
+      // content null and strict upstreams reject ("The content field is a
+      // required field.").
       const lastResultMsg = result[result.length - 1];
-      const hasTextAssistant =
-        lastResultMsg &&
-        lastResultMsg.role === "assistant" &&
-        typeof lastResultMsg.content === "string";
+      const stepAssistant =
+        lastResultMsg?.role === "assistant" &&
+        (typeof lastResultMsg.content === "string" ||
+          lastResultMsg.content.every((part) => part.type !== "tool-call"))
+          ? lastResultMsg
+          : null;
 
       // Build tool call content array for assistant message
       const toolCallContent: Array<{
@@ -1019,13 +1045,17 @@ export async function toAiSdkMessages(
         continue;
       }
 
-      if (hasTextAssistant) {
-        // Merge tool calls into existing assistant message with text
-        // AI SDK format: assistant message can have both text and tool-calls
-        const textContent = lastResultMsg.content as string;
+      if (stepAssistant) {
+        // Merge tool calls into the step's assistant message
+        // AI SDK format: assistant message can have text, reasoning and tool-calls
         result[result.length - 1] = {
           role: "assistant",
-          content: [{ type: "text", text: textContent }, ...toolCallContent],
+          content: [
+            ...(typeof stepAssistant.content === "string"
+              ? [{ type: "text" as const, text: stepAssistant.content }]
+              : stepAssistant.content),
+            ...toolCallContent,
+          ],
         };
         logger.debug(
           "[MessageConverter] Merged tool calls into text assistant message",
@@ -1074,6 +1104,18 @@ export async function toAiSdkMessages(
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too
       // to avoid orphaned system messages that could confuse the provider.
+      continue;
+    }
+    // Reasoning with no answer and no tool calls (a turn that stopped after
+    // thinking): providers drop unsigned reasoning, so the message would go out
+    // with no content at all and strict upstreams reject the whole request.
+    // Followed by this step's tool calls it stays: the calls merge into it.
+    const nextMsg = messages[i + 1];
+    if (
+      !Array.isArray(converted) &&
+      isReasoningOnlyAssistant(converted) &&
+      nextMsg?.role !== ChatMessageRole.TOOL
+    ) {
       continue;
     }
 

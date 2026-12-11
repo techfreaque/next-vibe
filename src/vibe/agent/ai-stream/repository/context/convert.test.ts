@@ -279,3 +279,91 @@ describe("toAiSdkMessage untrusted attachment URLs", () => {
     expect(JSON.stringify(result)).toContain("hello");
   });
 });
+
+function chatMessage(
+  role: ChatMessageRole,
+  content: string,
+  sequenceId: string | null = null,
+): ChatMessage {
+  const base = toolMessage(call(`unused-${String(seq)}`, {}));
+  return { ...base, role, content, sequenceId, metadata: {} };
+}
+
+/** OpenAI-compatible routes send an assistant message without text or tool
+ * calls as content null; strict upstreams reject the request. */
+function assistantsWithoutContent(
+  messages: Awaited<ReturnType<typeof toAiSdkMessages>>,
+): number {
+  return messages.filter(
+    (m) =>
+      m.role === "assistant" &&
+      Array.isArray(m.content) &&
+      !m.content.some((p) => p.type === "text" || p.type === "tool-call"),
+  ).length;
+}
+
+describe("toAiSdkMessages assistant messages always carry content", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const convert = (messages: ChatMessage[]): ReturnType<typeof toAiSdkMessages> =>
+    toAiSdkMessages(
+      messages,
+      logger,
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      undefined,
+      false,
+      rootlessToolExecutionContext(),
+    );
+
+  it("drops a turn that stopped after reasoning, with its context line", async () => {
+    const result = await convert([
+      chatMessage(ChatMessageRole.USER, "first"),
+      chatMessage(ChatMessageRole.ASSISTANT, "<think>planning</think>", "seq-a"),
+      chatMessage(ChatMessageRole.USER, "second"),
+    ]);
+    expect(assistantsWithoutContent(result)).toBe(0);
+    expect(result.filter((m) => m.role === "assistant")).toHaveLength(0);
+    expect(result.map((m) => m.role)).toEqual(["system", "user", "system", "user"]);
+  });
+
+  it("merges a step's tool calls into its reasoning-only assistant message", async () => {
+    const result = await convert([
+      chatMessage(ChatMessageRole.USER, "look it up"),
+      chatMessage(ChatMessageRole.ASSISTANT, "<think>need a tool</think>", "seq-b"),
+      toolMessage(call("lookup_1", { toolName: "a" })),
+      chatMessage(ChatMessageRole.ASSISTANT, "found it", "seq-b"),
+    ]);
+    expect(assistantsWithoutContent(result)).toBe(0);
+    const assistants = result.filter((m) => m.role === "assistant");
+    expect(assistants[0]).toEqual({
+      role: "assistant",
+      content: [
+        { type: "reasoning", text: "need a tool" },
+        expect.objectContaining({ type: "tool-call", toolCallId: "lookup_1" }),
+      ],
+    });
+    expect(result.map((m) => m.role)).toEqual([
+      "system",
+      "user",
+      "system",
+      "assistant",
+      "tool",
+      "assistant",
+    ]);
+  });
+
+  it("merges tool calls into an assistant message with reasoning and text", async () => {
+    const result = await convert([
+      chatMessage(ChatMessageRole.USER, "look it up"),
+      chatMessage(ChatMessageRole.ASSISTANT, "<think>hm</think>Checking.", "seq-c"),
+      toolMessage(call("lookup_2", { toolName: "a" })),
+    ]);
+    const assistants = result.filter((m) => m.role === "assistant");
+    expect(assistants).toHaveLength(1);
+    expect(assistants[0]?.content).toEqual([
+      { type: "reasoning", text: "hm" },
+      { type: "text", text: "Checking." },
+      expect.objectContaining({ type: "tool-call", toolCallId: "lookup_2" }),
+    ]);
+  });
+});
