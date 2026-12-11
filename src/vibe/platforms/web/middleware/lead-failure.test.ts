@@ -31,6 +31,7 @@ import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
+import { LEAD_CONGESTION_DELAY_MS } from "../../../realtime/core/proxy-timing";
 import { serverSystemEnv } from "../env";
 import { middleware } from "./index";
 import {
@@ -1511,6 +1512,64 @@ it("renders direct model crawl requests without creating guest leads", async () 
     expect(navigation.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(guestId);
   }
   expect(create).toHaveBeenCalledTimes(7);
+  expect(error).not.toHaveBeenCalled();
+});
+
+it("renders public pages without a guest lead while the lead pool is congested", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const error = mock<EndpointLogger["error"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    error,
+  });
+  const guestId = crypto.randomUUID();
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    guestId,
+  );
+  const delay = spyOn(leadDatabase, "guestLeadCheckoutDelayMs").mockReturnValue(
+    LEAD_CONGESTION_DELAY_MS,
+  );
+  const browser = {
+    "user-agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    accept: "text/html",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+  };
+  const congested = await createLeadId(
+    new NextRequest("https://example.test/en-US/story/uncensored-ai", {
+      headers: browser,
+    }),
+    defaultLocale,
+  );
+  expect(congested.status).toBe(200);
+  expect(congested.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+  expect(forwardDegradedPublicDocument(new Headers(), congested)).toBe(true);
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_CONGESTED,
+    expect.objectContaining({ method: "GET" }),
+  );
+  expect(create).not.toHaveBeenCalled();
+
+  // Pages that need an identity, and a drained pool, provision as before.
+  const chat = await createLeadId(
+    new NextRequest("https://example.test/en-US/threads/private/new", {
+      headers: browser,
+    }),
+    defaultLocale,
+  );
+  expect(chat.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(guestId);
+  delay.mockReturnValue(LEAD_CONGESTION_DELAY_MS - 1);
+  const drained = await createLeadId(
+    new NextRequest("https://example.test/en-US/story/uncensored-ai", {
+      headers: browser,
+    }),
+    defaultLocale,
+  );
+  expect(drained.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(guestId);
+  expect(create).toHaveBeenCalledTimes(2);
   expect(error).not.toHaveBeenCalled();
 });
 

@@ -34,7 +34,10 @@ import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../logger/request-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
-import { GUEST_LEAD_DB_BUDGET_MS } from "../core/proxy-timing";
+import {
+  GUEST_LEAD_DB_BUDGET_MS,
+  LEAD_CONGESTION_DELAY_MS,
+} from "../core/proxy-timing";
 
 /** Concurrent anonymous renders one IPv4 /16 or IPv6 /48 may hold. */
 export const ANONYMOUS_RENDERS_PER_NETWORK = 8;
@@ -44,8 +47,6 @@ export const ANONYMOUS_RENDERS_TOTAL = 48;
 export const ANONYMOUS_RENDER_RETRY_AFTER_S = 5;
 /** Floor of the adaptive node limit: anonymous pages never stop entirely. */
 export const ANONYMOUS_RENDERS_MIN_TOTAL = 4;
-/** Guest-lead checkout delay that marks the lead pool as congested. */
-export const LEAD_CONGESTION_DELAY_MS = GUEST_LEAD_DB_BUDGET_MS / 4;
 
 const SHED_REPORT_BATCH_MS = 1000;
 

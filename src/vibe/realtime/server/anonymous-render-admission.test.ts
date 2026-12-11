@@ -15,6 +15,7 @@ import type { LoggerMetadata } from "../../logger/types";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
   LEAD_CHECKOUT_DELAY_HEADER,
+  LEAD_CONGESTION_DELAY_MS,
 } from "../core/proxy-timing";
 import {
   admitAnonymousRender,
@@ -24,7 +25,6 @@ import {
   anonymousRenderLimits,
   anonymousRendersInFlight,
   clientNetworkKey,
-  LEAD_CONGESTION_DELAY_MS,
   reportAnonymousRenderLeadDelay,
   resetAnonymousRenderLimit,
 } from "./anonymous-render-admission";

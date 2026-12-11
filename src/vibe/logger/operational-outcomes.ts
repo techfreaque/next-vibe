@@ -84,6 +84,8 @@ export const OperationalOutcome = {
     "API read from a self-declared crawler page refused",
   PUBLIC_MODEL_CRAWL_WITHOUT_LEAD:
     "Public model crawl served without provisioning a guest lead",
+  PUBLIC_DOCUMENT_WITHOUT_LEAD_CONGESTED:
+    "Public page served without a guest lead while the lead pool is congested",
   UNREGISTERED_PROBE_READ: "API probe target returned not found",
   UNSUPPORTED_METHOD_PROBE: "API probe used a method its route does not serve",
   BROWSER_IMPERSONATING_SCRIPT_REJECTED:

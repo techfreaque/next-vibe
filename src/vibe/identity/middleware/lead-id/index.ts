@@ -55,11 +55,15 @@ import {
 import { shouldSkipPath } from "../../../platforms/web/middleware/utils";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
+  LEAD_CONGESTION_DELAY_MS,
   leadFailureTimingHeader,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
 import { parseAcceptLanguage } from "../../lead/accept-language";
-import { GuestLeadDatabaseDeadlineError } from "../../lead/database-deadline";
+import {
+  guestLeadCheckoutDelayMs,
+  GuestLeadDatabaseDeadlineError,
+} from "../../lead/database-deadline";
 import { leads } from "../../lead/db";
 import {
   createAnonymousLead,
@@ -402,6 +406,23 @@ export async function createLeadId(
       markVerifiedCrawlerDocument(response);
       return response;
     }
+  }
+
+  // A congested guest-lead pool would queue this insert behind the burst
+  // and fail it after the full budget anyway (prod 2026-12-08: 1,278 lead
+  // failures from scraper bursts of new anonymous visitors). Public pages
+  // render without a lead at once; the visitor's first API call provisions
+  // it once the pool has drained.
+  if (
+    canRenderWithoutLead(request) &&
+    guestLeadCheckoutDelayMs() >= LEAD_CONGESTION_DELAY_MS
+  ) {
+    logger.info(OperationalOutcome.PUBLIC_DOCUMENT_WITHOUT_LEAD_CONGESTED, {
+      requestId,
+      method: request.method,
+      path: sanitizeRoutePath(request.nextUrl.pathname),
+    });
+    return leadlessPublicDocument();
   }
 
   let leadId: string;

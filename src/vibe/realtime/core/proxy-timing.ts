@@ -8,6 +8,13 @@ const LEAD_TIMING_METRIC = "vibe-lead";
 export const GUEST_LEAD_DB_BUDGET_MS = 1500;
 
 /**
+ * Guest-lead checkout delay that marks the lead pool as congested. The Bun
+ * proxy shrinks anonymous render admission above it; the lead middleware
+ * serves public pages without provisioning a lead above it.
+ */
+export const LEAD_CONGESTION_DELAY_MS = GUEST_LEAD_DB_BUDGET_MS / 4;
+
+/**
  * Internal response header from the renderer to the Bun proxy: the current
  * guest-lead pool checkout delay in ms (oldest queued checkout, or the
  * longest checkout wait in the last second). The proxy reads it to size its
