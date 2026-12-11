@@ -288,6 +288,20 @@ const { GET } = createEndpoint({
         label: "widget.settlementJournal",
         schema: z.object({ id: z.uuid(), number: z.string() }).optional(),
       }),
+      paymentJournals: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.payments",
+        schema: z
+          .array(
+            z.object({
+              id: z.uuid(),
+              number: z.string(),
+              date: z.coerce.date(),
+              reversed: z.boolean(),
+            }),
+          )
+          .optional(),
+      }),
       paidAt: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.paidAt" as const,

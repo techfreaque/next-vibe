@@ -234,6 +234,32 @@ export class BillGetRepository {
         ({ sourceType }) => sourceType === JournalSourceType.AP_PAYMENT,
       );
       const payment = payments.length === 1 ? payments[0] : undefined;
+      // Every payment posting (cash, write-off, advance use) with its
+      // reversal state, so each one can be undone on its own.
+      const paymentJournals =
+        bill.status === BillStatus.APPROVED || bill.status === BillStatus.PAID
+          ? await db
+              .select({
+                id: journalEntries.id,
+                number: journalEntries.entryNumber,
+                date: journalEntries.date,
+                reversedById: journalEntries.reversedById,
+              })
+              .from(journalEntries)
+              .where(
+                and(
+                  eq(journalEntries.companyId, bill.companyId),
+                  eq(journalEntries.sourceId, bill.id),
+                  eq(journalEntries.sourceType, JournalSourceType.AP_PAYMENT),
+                  isNull(journalEntries.reversalOfId),
+                  inArray(journalEntries.status, [
+                    JournalEntryStatus.POSTED,
+                    JournalEntryStatus.REVERSED,
+                  ]),
+                ),
+              )
+              .orderBy(journalEntries.date, journalEntries.entryNumber)
+          : [];
 
       // Partial payments, write-offs and bank splits all count here.
       const settles =
@@ -420,6 +446,12 @@ export class BillGetRepository {
           id: payment.id,
           number: payment.number,
         },
+        paymentJournals: paymentJournals.map((entry) => ({
+          id: entry.id,
+          number: entry.number,
+          date: entry.date,
+          reversed: entry.reversedById !== null,
+        })),
         paidAt: bill.paidAt,
         amountPaid: (paidUnits - creditedUnits) / 10_000,
         openAmount: settles

@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Zapisy księgowe",
     approvalJournal: "Zaksięgowanie faktury",
     settlementJournal: "Zaksięgowanie płatności",
+    payments: "Płatności",
+    reversePayment: "Cofnij płatność",
+    paymentReversed: "cofnięta",
+    applyAdvance: "Rozlicz zaliczkę",
     approveConfirmTitle: "Zatwierdzić fakturę?",
     approveConfirmDescription:
       "Status faktury zostanie zmieniony. Po zatwierdzeniu zostanie utworzony zapis księgowy. Tej operacji nie można cofnąć.",

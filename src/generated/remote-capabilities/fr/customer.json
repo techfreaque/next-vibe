@@ -147349,6 +147349,482 @@
     "credits": 0
   },
   {
+    "toolName": "bill-advance",
+    "title": "Avance fournisseur",
+    "titleShort": "Avance",
+    "description": "Montant restant de cette facture et avance que le fournisseur détient encore pour vous.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Facture",
+          "description": "Facture à régler avec l'avance versée au fournisseur",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Devise",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "Reste à payer",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "Avance restante chez le fournisseur",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasSupplier": {
+          "type": "text",
+          "label": "Fournisseur lié",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["paiement", "facture fournisseur"],
+    "aliases": ["bill-advance"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-apply-advance",
+    "title": "Imputer l'avance fournisseur",
+    "titleShort": "Imputer l'avance",
+    "description": "Réglez cette facture avec l'argent versé d'avance au fournisseur ou payé en trop sur une facture précédente.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Facture",
+          "description": "Facture à régler avec l'avance versée au fournisseur",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "amount": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Montant à imputer",
+          "description": "Laissez vide pour imputer autant que la facture et l'avance le permettent.",
+          "placeholder": "0,00",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAt": {
+          "type": "form_field",
+          "fieldType": "datetime",
+          "label": "Date",
+          "description": "Date comptable du règlement",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAmount": {
+          "type": "text",
+          "label": "Imputé",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "Reste à payer",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "Avance restante chez le fournisseur",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["paiement", "facture fournisseur"],
+    "aliases": ["bill-apply-advance"],
+    "credits": 0
+  },
+  {
     "toolName": "payment_bill_billId_approve_POST",
     "title": "Vérifier le statut de la facture",
     "titleShort": "Vérifier le statut de la facture",
@@ -149564,6 +150040,100 @@
           },
           "schemaType": "primitive"
         },
+        "paymentJournals": {
+          "type": "text",
+          "label": "Paiements",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "number": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "date": {
+                          "def": {
+                            "type": "date",
+                            "coerce": true
+                          },
+                          "type": "date"
+                        },
+                        "reversed": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "number": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "date": {
+                        "def": {
+                          "type": "date",
+                          "coerce": true
+                        },
+                        "type": "date"
+                      },
+                      "reversed": {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "paidAt": {
           "type": "text",
           "label": "Payée le",
@@ -150464,6 +151034,256 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["paiement", "facture-fournisseur", "comptabilité-fournisseurs"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-reverse-payment",
+    "title": "Annuler un paiement fournisseur",
+    "titleShort": "Annuler un paiement fournisseur",
+    "description": "Indiquez pourquoi ce paiement est corrigé. L'écriture d'origine reste au journal.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Référence de la facture",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "paymentEntryId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Référence comptable du paiement",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Date d'extourne",
+          "placeholder": "Aujourd'hui",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motif de l'extourne",
+          "placeholder": "Par exemple, la banque a rejeté le virement",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalId": {
+          "type": "text",
+          "label": "Écriture d'extourne",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalEntryNumber": {
+          "type": "text",
+          "label": "Écriture d'extourne",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["paiement", "facture fournisseur"],
+    "aliases": ["bill-reverse-payment"],
     "credits": 0
   },
   {

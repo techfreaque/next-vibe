@@ -143,6 +143,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Jurnal akuntansi",
     approvalJournal: "Persetujuan tagihan",
     settlementJournal: "Pembukuan pembayaran",
+    payments: "Pembayaran",
+    reversePayment: "Batalkan pembayaran",
+    paymentReversed: "dibalik",
+    applyAdvance: "Terapkan uang muka",
     approveConfirmTitle: "Setujui tagihan ini?",
     approveConfirmDescription:
       "Status tagihan akan berubah. Setelah disetujui, jurnal akan dibukukan. Tindakan ini tidak dapat dibatalkan.",

@@ -140,6 +140,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Lançamentos contábeis",
     approvalJournal: "Aprovação da conta",
     settlementJournal: "Lançamento do pagamento",
+    payments: "Pagamentos",
+    reversePayment: "Estornar pagamento",
+    paymentReversed: "estornado",
+    applyAdvance: "Aplicar adiantamento",
     approveConfirmTitle: "Aprovar esta conta?",
     approveConfirmDescription:
       "A aprovação atualiza o status da conta e efetiva um lançamento contábil. Essa ação é irreversível.",

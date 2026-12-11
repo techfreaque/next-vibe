@@ -128,6 +128,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "अकाउंटिंग एंट्री",
     approvalJournal: "बिल मंज़ूरी",
     settlementJournal: "पेमेंट पोस्टिंग",
+    payments: "भुगतान",
+    reversePayment: "भुगतान रिवर्स करें",
+    paymentReversed: "रिवर्स हुआ",
+    applyAdvance: "सप्लायर एडवांस लगाएं",
     approveConfirmTitle: "यह बिल मंज़ूर करें?",
     approveConfirmDescription:
       "इससे बिल का स्टेटस आगे बढ़ेगा। मंज़ूरी के बाद एक जर्नल एंट्री पोस्ट होगी। इसे पलटा नहीं जा सकता।",

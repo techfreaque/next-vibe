@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Buchungen",
     approvalJournal: "Rechnungsbuchung",
     settlementJournal: "Zahlungsbuchung",
+    payments: "Zahlungen",
+    reversePayment: "Zahlung stornieren",
+    paymentReversed: "storniert",
+    applyAdvance: "Anzahlung verrechnen",
     approveConfirmTitle: "Rechnung genehmigen?",
     approveConfirmDescription:
       "Der Rechnungsstatus wird vorgerückt. Nach der Genehmigung wird ein Buchungssatz erstellt. Dies kann nicht rückgängig gemacht werden.",

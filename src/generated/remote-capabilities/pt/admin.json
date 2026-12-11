@@ -379991,6 +379991,482 @@
     "credits": 0
   },
   {
+    "toolName": "bill-advance",
+    "title": "Adiantamento a fornecedor",
+    "titleShort": "Adiantamento",
+    "description": "Valor em aberto desta fatura e o adiantamento que o fornecedor ainda tem a seu favor.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fatura",
+          "description": "Fatura a liquidar com o adiantamento ao fornecedor",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "Moeda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "Em aberto",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "Adiantamento restante com o fornecedor",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasSupplier": {
+          "type": "text",
+          "label": "Fornecedor vinculado",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pagamento", "fatura de fornecedor"],
+    "aliases": ["bill-advance"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-apply-advance",
+    "title": "Aplicar adiantamento a fornecedor",
+    "titleShort": "Aplicar adiantamento",
+    "description": "Liquide esta fatura com dinheiro pago ao fornecedor antecipadamente ou a mais numa fatura anterior.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Fatura",
+          "description": "Fatura a liquidar com o adiantamento ao fornecedor",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "amount": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Valor a aplicar",
+          "description": "Deixe em branco para aplicar o máximo que a fatura e o adiantamento permitem.",
+          "placeholder": "0,00",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAt": {
+          "type": "form_field",
+          "fieldType": "datetime",
+          "label": "Data",
+          "description": "Data contábil da liquidação",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAmount": {
+          "type": "text",
+          "label": "Aplicado",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "Em aberto",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "Adiantamento restante com o fornecedor",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pagamento", "fatura de fornecedor"],
+    "aliases": ["bill-apply-advance"],
+    "credits": 0
+  },
+  {
     "toolName": "payment_bill_billId_approve_POST",
     "title": "Revisar status da conta",
     "titleShort": "Revisar status da conta",
@@ -382206,6 +382682,100 @@
           },
           "schemaType": "primitive"
         },
+        "paymentJournals": {
+          "type": "text",
+          "label": "Pagamentos",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "number": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "date": {
+                          "def": {
+                            "type": "date",
+                            "coerce": true
+                          },
+                          "type": "date"
+                        },
+                        "reversed": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "number": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "date": {
+                        "def": {
+                          "type": "date",
+                          "coerce": true
+                        },
+                        "type": "date"
+                      },
+                      "reversed": {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "paidAt": {
           "type": "text",
           "label": "Data do pagamento",
@@ -383106,6 +383676,256 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["pagamento", "Conta a pagar", "Contas a pagar"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-reverse-payment",
+    "title": "Estornar pagamento a fornecedor",
+    "titleShort": "Estornar pagamento a fornecedor",
+    "description": "Registre por que este pagamento está sendo corrigido. O lançamento original fica no diário.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Referência da fatura",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "paymentEntryId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Referência contábil do pagamento",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "Data do estorno",
+          "placeholder": "Hoje",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Motivo do estorno",
+          "placeholder": "Por exemplo, o banco devolveu a transferência",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalId": {
+          "type": "text",
+          "label": "Lançamento de estorno",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalEntryNumber": {
+          "type": "text",
+          "label": "Lançamento de estorno",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["pagamento", "fatura de fornecedor"],
+    "aliases": ["bill-reverse-payment"],
     "credits": 0
   },
   {

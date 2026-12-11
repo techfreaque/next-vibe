@@ -147341,6 +147341,482 @@
     "credits": 0
   },
   {
+    "toolName": "bill-advance",
+    "title": "सप्लायर एडवांस",
+    "titleShort": "एडवांस",
+    "description": "इस बिल की बाकी राशि और वह एडवांस जो सप्लायर के पास अभी भी आपका है।",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "बिल",
+          "description": "वह बिल जिसे सप्लायर के पास जमा एडवांस से चुकाया जाएगा",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "text",
+          "label": "मुद्रा",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "बाकी",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "सप्लायर के पास बचा एडवांस",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasSupplier": {
+          "type": "text",
+          "label": "सप्लायर जुड़ा है",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["भुगतान", "सप्लायर बिल"],
+    "aliases": ["bill-advance"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-apply-advance",
+    "title": "सप्लायर एडवांस लगाएं",
+    "titleShort": "एडवांस लगाएं",
+    "description": "यह बिल उस पैसे से चुकाएं जो आपने सप्लायर को पहले दिया या किसी पिछले बिल पर ज़्यादा भेजा।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "बिल",
+          "description": "वह बिल जिसे सप्लायर के पास जमा एडवांस से चुकाया जाएगा",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "amount": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "लगाई जाने वाली राशि",
+          "description": "खाली छोड़ें तो बिल और एडवांस जितना अनुमति दें उतना लगेगा।",
+          "placeholder": "0.00",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "coerce": true,
+                  "checks": [{}]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAt": {
+          "type": "form_field",
+          "fieldType": "datetime",
+          "label": "तारीख",
+          "description": "सेटलमेंट की पोस्टिंग तारीख",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedAmount": {
+          "type": "text",
+          "label": "लगाया गया",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "openAmount": {
+          "type": "text",
+          "label": "बाकी",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "availableAdvance": {
+          "type": "text",
+          "label": "सप्लायर के पास बचा एडवांस",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "badge",
+          "enumOptions": [
+            {
+              "value": "enums.billStatus.DRAFT",
+              "label": "enums.billStatus.DRAFT"
+            },
+            {
+              "value": "enums.billStatus.RECEIVED",
+              "label": "enums.billStatus.RECEIVED",
+              "tone": "info"
+            },
+            {
+              "value": "enums.billStatus.APPROVED",
+              "label": "enums.billStatus.APPROVED"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "enums.billStatus.PAID"
+            },
+            {
+              "value": "enums.billStatus.DISPUTED",
+              "label": "enums.billStatus.DISPUTED"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID",
+                "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED": "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED": "enums.billStatus.DISPUTED"
+            },
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.APPROVED",
+              "enums.billStatus.PAID",
+              "enums.billStatus.DISPUTED"
+            ]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["भुगतान", "सप्लायर बिल"],
+    "aliases": ["bill-apply-advance"],
+    "credits": 0
+  },
+  {
     "toolName": "payment_bill_billId_approve_POST",
     "title": "बिल की स्थिति की समीक्षा करें",
     "titleShort": "बिल की स्थिति की समीक्षा करें",
@@ -149556,6 +150032,100 @@
           },
           "schemaType": "primitive"
         },
+        "paymentJournals": {
+          "type": "text",
+          "label": "भुगतान",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "id": {
+                          "def": {
+                            "type": "string",
+                            "format": "uuid",
+                            "check": "string_format",
+                            "abort": false,
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        },
+                        "number": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        "date": {
+                          "def": {
+                            "type": "date",
+                            "coerce": true
+                          },
+                          "type": "date"
+                        },
+                        "reversed": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "id": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "number": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "date": {
+                        "def": {
+                          "type": "date",
+                          "coerce": true
+                        },
+                        "type": "date"
+                      },
+                      "reversed": {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "paidAt": {
           "type": "text",
           "label": "चुकाने का समय",
@@ -150456,6 +151026,256 @@
     "instanceId": "local",
     "category": "payments",
     "tags": ["पेमेंट", "बिल", "देय खाता"],
+    "credits": 0
+  },
+  {
+    "toolName": "bill-reverse-payment",
+    "title": "सप्लायर भुगतान रिवर्स करें",
+    "titleShort": "सप्लायर भुगतान रिवर्स करें",
+    "description": "लिखें कि यह भुगतान क्यों सुधारा जा रहा है। मूल एंट्री जर्नल में बनी रहेगी।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "billId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "बिल संदर्भ",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "paymentEntryId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भुगतान पोस्टिंग संदर्भ",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalDate": {
+          "type": "form_field",
+          "fieldType": "date",
+          "label": "रिवर्सल तारीख",
+          "placeholder": "आज",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reason": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "रिवर्सल का कारण",
+          "placeholder": "जैसे, बैंक ने ट्रांसफ़र लौटा दिया",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "reversalId": {
+          "type": "text",
+          "label": "रिवर्सल एंट्री",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "reversalEntryNumber": {
+          "type": "text",
+          "label": "रिवर्सल एंट्री",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["भुगतान", "सप्लायर बिल"],
+    "aliases": ["bill-reverse-payment"],
     "credits": 0
   },
   {

@@ -126,6 +126,10 @@ export const translations = {
     accountingEvidence: "Accounting entries",
     approvalJournal: "Bill approval",
     settlementJournal: "Payment posting",
+    payments: "Payments",
+    reversePayment: "Reverse payment",
+    paymentReversed: "reversed",
+    applyAdvance: "Apply supplier advance",
     approveConfirmTitle: "Approve this bill?",
     approveConfirmDescription:
       "This will advance the bill status. Once approved, a journal entry will be posted. This cannot be undone.",

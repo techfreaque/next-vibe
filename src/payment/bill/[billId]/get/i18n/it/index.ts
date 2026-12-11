@@ -148,6 +148,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Registrazioni contabili",
     approvalJournal: "Registrazione della fattura",
     settlementJournal: "Registrazione del pagamento",
+    payments: "Pagamenti",
+    reversePayment: "Storna pagamento",
+    paymentReversed: "stornato",
+    applyAdvance: "Compensa anticipo",
     approveConfirmTitle: "Approva questo disegno di legge?",
     approveConfirmDescription:
       "Questo avanzerà lo stato di fattura. Una volta approvato, verrà postata una voce di giornale. Questo non può essere annullato.",

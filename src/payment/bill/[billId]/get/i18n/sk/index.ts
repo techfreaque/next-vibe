@@ -143,6 +143,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Účtovné zápisy",
     approvalJournal: "Zaúčtovanie faktúry",
     settlementJournal: "Zaúčtovanie úhrady",
+    payments: "Platby",
+    reversePayment: "Stornovať platbu",
+    paymentReversed: "stornovaná",
+    applyAdvance: "Zúčtovať preddavok",
     approveConfirmTitle: "Schváliť túto dodávateľskú faktúru?",
     approveConfirmDescription:
       "Stav faktúry prejde do ďalšej fázy. Po schválení sa vytvorí účtovný zápis. Túto akciu nemožno vrátiť späť.",

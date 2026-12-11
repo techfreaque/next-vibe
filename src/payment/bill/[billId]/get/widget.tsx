@@ -11,6 +11,7 @@ import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
+  formatDocDate,
   formatMoney,
   formatPercent,
 } from "next-vibe/unified-ui/_shared/format-money";
@@ -175,6 +176,28 @@ export function BillGetWidget({
       navigate(def.default.POST, {
         urlPathParams: { billId: data.id },
         popNavigationOnSuccess: 1,
+      });
+    })();
+  };
+
+  const handleApplyAdvance = (): void => {
+    void (async (): Promise<void> => {
+      const def =
+        await import("@/payment/bill/[billId]/apply-advance/definition");
+      navigate(def.default.POST, {
+        urlPathParams: { billId: data.id },
+        popNavigationOnSuccess: 1,
+      });
+    })();
+  };
+
+  const handleReversePayment = (paymentEntryId: string): void => {
+    void (async (): Promise<void> => {
+      const def =
+        await import("@/payment/bill/[billId]/reverse-payment/definition");
+      navigate(def.default.POST, {
+        urlPathParams: { billId: data.id },
+        data: { paymentEntryId },
       });
     })();
   };
@@ -457,6 +480,54 @@ export function BillGetWidget({
             </Div>
           </Div>
         )}
+        {!!data.paymentJournals?.length && (
+          <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
+            <P className="text-sm font-semibold">{t("widget.payments")}</P>
+            <Div className="flex min-w-0 flex-col divide-y">
+              {data.paymentJournals.map((entry) => (
+                <Div
+                  key={entry.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                >
+                  <Div className="flex min-w-0 flex-col gap-0.5">
+                    {isInteractive ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto max-w-full gap-1.5 p-0 text-left tabular-nums"
+                        onClick={() => handleViewJournalEntry(entry.id)}
+                      >
+                        {entry.number}
+                        <ExternalLink
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    ) : (
+                      <Span className="text-sm tabular-nums">
+                        {entry.number}
+                      </Span>
+                    )}
+                    <Span className="text-xs text-muted-foreground">
+                      {formatDocDate(entry.date, locale)}
+                      {entry.reversed ? ` · ${t("widget.paymentReversed")}` : ""}
+                    </Span>
+                  </Div>
+                  {isInteractive && data.canManage && !entry.reversed && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleReversePayment(entry.id)}
+                    >
+                      {t("widget.reversePayment")}
+                    </Button>
+                  )}
+                </Div>
+              ))}
+            </Div>
+          </Div>
+        )}
         {(data.creditNotes.length > 0 ||
           (isInteractive &&
             data.canManage &&
@@ -616,6 +687,16 @@ export function BillGetWidget({
               {data.status === BillStatus.APPROVED && (
                 <Button type="button" onClick={handlePayBill}>
                   {t("widget.payBill")}
+                </Button>
+              )}
+
+              {data.status === BillStatus.APPROVED && data.canManage && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleApplyAdvance}
+                >
+                  {t("widget.applyAdvance")}
                 </Button>
               )}
 

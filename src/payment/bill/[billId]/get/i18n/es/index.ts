@@ -138,6 +138,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Asientos contables",
     approvalJournal: "Contabilización de la factura",
     settlementJournal: "Contabilización del pago",
+    payments: "Pagos",
+    reversePayment: "Revertir pago",
+    paymentReversed: "revertido",
+    applyAdvance: "Aplicar anticipo",
     approveConfirmTitle: "¿Aprobar este proyecto de ley?",
     approveConfirmDescription:
       "Esto promoverá el estado de la factura. Una vez aprobado, se publicará una entrada de la revista. Esto no puede ser deshecho.",

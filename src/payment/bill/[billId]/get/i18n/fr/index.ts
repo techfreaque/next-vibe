@@ -147,6 +147,10 @@ export const translations: typeof enTranslations = {
     accountingEvidence: "Écritures comptables",
     approvalJournal: "Comptabilisation de la facture",
     settlementJournal: "Comptabilisation du paiement",
+    payments: "Paiements",
+    reversePayment: "Extourner le paiement",
+    paymentReversed: "extourné",
+    applyAdvance: "Imputer l'avance",
     approveConfirmTitle: "Approuver cette facture ?",
     approveConfirmDescription:
       "Le statut de la facture va avancer. Une fois approuvée, une écriture comptable sera passée. Cette action est irréversible.",
