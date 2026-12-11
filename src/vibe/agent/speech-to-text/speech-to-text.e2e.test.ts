@@ -13,6 +13,7 @@
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
 
 import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
@@ -83,7 +84,8 @@ describe("E2E: speech to text", () => {
     );
   });
 
-  e2e.it("rejects a file that is not audio before uploading it", async ({ open }) => {
+  e2e.it("rejects a file that is not audio before uploading it", async ({ open, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
     const form = await open(endpoint);
     await form
       .field(FILE_FIELD)
