@@ -206,6 +206,7 @@ const OUTCOME_HOURLY_FLOORS = new Map<string, number>([
   [OperationalOutcome.CHUNK_RELOAD, 20],
   [OperationalOutcome.FETCH_REQUEST, 20],
   [OperationalOutcome.FETCH_BROWSER, 20],
+  [OperationalOutcome.FETCH_STATUSLESS_PAGE, 20],
   [OperationalOutcome.WS_REPLAY_RESTORED, 50],
 ]);
 const BASELINE_HOURS = 24;
