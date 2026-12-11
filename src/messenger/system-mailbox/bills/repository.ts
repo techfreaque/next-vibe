@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -62,6 +62,7 @@ import {
   type SupplierReceipt,
 } from "./parser";
 import type syncDefinition from "./sync/definition";
+import type { RecordedBillUids } from "./uid-order";
 import { supplierChargesNoTax } from "./zero-tax";
 
 type ErrorType = ErrorResponseTypesElements[keyof ErrorResponseTypesElements];
@@ -128,10 +129,10 @@ interface RunConfiguredInput {
   open: (
     bindings: readonly MailboxBinding[],
     dryRun: boolean,
-    excludeUids: (
+    recordedUids: (
       namespace: string,
       uidValidity: string,
-    ) => Promise<ReadonlySet<number>>,
+    ) => Promise<RecordedBillUids>,
   ) => Promise<BillMailbox | BillMailboxFailure>;
 }
 
@@ -260,7 +261,7 @@ export class BillMailboxRepository {
         configuredActorId: actor,
         actorId: userId,
         bindings,
-        open: (usable, readOnly, excludeUids) =>
+        open: (usable, readOnly, recordedUids) =>
           openBillMailbox(
             config.imap,
             billMailboxEnv.THEA_MAIL_BILLS_FOLDER,
@@ -268,7 +269,7 @@ export class BillMailboxRepository {
             limit,
             readOnly,
             Boolean(costs?.receivedRange),
-            costs?.receivedRange ? undefined : excludeUids,
+            costs?.receivedRange ? undefined : recordedUids,
             costs?.receivedRange,
           ),
       },
@@ -380,18 +381,27 @@ export class BillMailboxRepository {
       const mailbox = await input.open(
         bindings,
         dryRun,
-        async (namespace, uidValidity): Promise<ReadonlySet<number>> => {
-          const pending = await db
-            .select({ uid: billMailboxReview.uid })
+        async (namespace, uidValidity): Promise<RecordedBillUids> => {
+          const rows = await db
+            .select({
+              uid: billMailboxReview.uid,
+              billId: billMailboxReview.billId,
+            })
             .from(billMailboxReview)
             .where(
               and(
                 eq(billMailboxReview.namespace, namespace),
                 eq(billMailboxReview.uidValidity, uidValidity),
-                isNull(billMailboxReview.billId),
               ),
             );
-          return new Set(pending.map(({ uid }) => Number(uid)));
+          return {
+            pending: new Set(
+              rows.flatMap(({ uid, billId }) => (billId ? [] : [Number(uid)])),
+            ),
+            billed: new Set(
+              rows.flatMap(({ uid, billId }) => (billId ? [Number(uid)] : [])),
+            ),
+          };
         },
       );
       if ("failure" in mailbox) {

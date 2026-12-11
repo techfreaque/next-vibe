@@ -8,6 +8,7 @@ import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
 import type { SystemMailboxConfig } from "../config";
 import { maxMessageBytes } from "./attachments";
+import { pickBillMailboxUids, type RecordedBillUids } from "./uid-order";
 
 const processedFlag = "$VibeBillProcessed";
 
@@ -141,10 +142,10 @@ export async function openBillMailbox(
   limit: number,
   dryRun: boolean,
   includeProcessed = false,
-  excludeUids?: (
+  recordedUids?: (
     namespace: string,
     uidValidity: string,
-  ) => Promise<ReadonlySet<number>>,
+  ) => Promise<RecordedBillUids>,
   receivedRange?: { since: Date; before: Date },
 ): Promise<BillMailbox | BillMailboxFailure> {
   const imap = await connect(config);
@@ -182,19 +183,18 @@ export async function openBillMailbox(
     )
     .digest("hex");
   const uidValidity = String(box.uidvalidity);
-  const excluded = await excludeUids?.(namespace, uidValidity).catch(
+  const recorded = await recordedUids?.(namespace, uidValidity).catch(
     () => null,
   );
-  if (excluded === null) {
+  if (recorded === null) {
     imap.end();
     return { failure: "search" };
   }
-  const uids = [...new Set(matches.flatMap((set) => set ?? []))]
-    .filter(
-      (uid) => Number.isSafeInteger(uid) && uid > 0 && !excluded?.has(uid),
-    )
-    .toSorted((left, right) => left - right)
-    .slice(0, limit);
+  const uids = pickBillMailboxUids(
+    matches.map((set) => set ?? []),
+    recorded,
+    limit,
+  );
   return {
     namespace,
     uidValidity,
