@@ -136,7 +136,9 @@ export const whopRefundSchema = z.object({
     .nullable()
     .optional(),
   amount: whopMoneySchema.nullable().optional(),
+  currency: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
+  metadata: metadataSchema,
 });
 
 export const whopDisputeSchema = z.object({

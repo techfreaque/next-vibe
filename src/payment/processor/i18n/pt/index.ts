@@ -25,6 +25,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "Ref. da fatura",
     refundBlocked: "Reembolso indisponível aqui: {{reason}}",
+    refundedOn: "{{amount}} reembolsados em {{date}}",
     netLine: "Reembolsado {{refunded}} · Líquido {{net}}",
     refundRule:
       "Cobranças pagas no Stripe com referência de pagamento abrem a análise de reembolso. Outras linhas pagas mostram o botão desativado e o motivo.",
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "Reembolso bloqueado",
     refundedAmount: "Valor reembolsado",
+    refundedAt: "Data do reembolso",
     gross: "Bruto",
     kind: "Pago por",
     totals: "Totais por moeda",

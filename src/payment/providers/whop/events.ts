@@ -318,6 +318,19 @@ function mapMembership(envelope: WhopEnvelope): WhopMapResult {
   };
 }
 
+/** The refund's own amount, currency, date and note (stored per refund). */
+export function whopRefundDetails(
+  refund: z.infer<typeof whopRefundSchema>,
+): NonNullable<WebhookData["refund"]> {
+  const reason = refund.metadata?.reason;
+  return {
+    amountMinor: whopMoneyToMinor(refund.amount) ?? undefined,
+    currency: refund.currency ?? undefined,
+    created: isoToSeconds(refund.created_at),
+    reason: typeof reason === "string" && reason ? reason : undefined,
+  };
+}
+
 function mapRefund(
   envelope: WhopEnvelope,
   related: WhopRelated,
@@ -356,6 +369,7 @@ function mapRefund(
           refund.payment?.dispute_alerted_at ??
           related.payment?.dispute_alerted_at,
         ),
+        refund: whopRefundDetails(refund),
       },
     },
   };

@@ -833,6 +833,35 @@ export class PaymentRepository {
     if (!result.success) {
       return result;
     }
+    // Keep the money record: the payments list, revenue reports and the
+    // customer view read refunds from payment_refunds.
+    if (eventType === "charge.refunded") {
+      const { recordProviderRefund } = await import("./refund/record");
+      await recordProviderRefund(
+        {
+          payment: {
+            transactionId: result.data.transactionId,
+            paymentIntentId: base.paymentIntentId,
+            providerSessionId: base.providerSessionId,
+          },
+          providerRefundId: data.id,
+          amountMinor: data.refund
+            ? (data.refund.amountMinor ?? null)
+            : isNowPayments
+              ? null
+              : (data.amount_refunded ?? null),
+          reversedFraction,
+          currency: data.refund?.currency ?? data.currency ?? null,
+          refundedAt: data.refund?.created
+            ? new Date(data.refund.created * 1000)
+            : null,
+          reason: data.refund?.reason ?? null,
+          issuerAlert: data.disputeAlerted === true,
+          source: "webhook",
+        },
+        logger,
+      );
+    }
     // The issuer disputed or flagged the payment: end the plan now and tell
     // the customer. Credits are revoked only on the first reversal of a
     // payment, so redeliveries and follow-up dispute events stay silent.

@@ -25,6 +25,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "Nr faktury",
     refundBlocked: "Zwrot niedostępny tutaj: {{reason}}",
+    refundedOn: "Zwrócono {{amount}} dnia {{date}}",
     netLine: "Zwrócono {{refunded}} · Netto {{net}}",
     refundRule:
       "Opłacone płatności Stripe z identyfikatorem otwierają sprawdzenie zwrotu. Inne opłacone wiersze pokazują wyłączony przycisk z powodem.",
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "Zwrot zablokowany",
     refundedAmount: "Zwrócona kwota",
+    refundedAt: "Data zwrotu",
     gross: "Brutto",
     kind: "Za co",
     totals: "Sumy według waluty",

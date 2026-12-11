@@ -27,8 +27,13 @@ import {
   SubscriptionStatus,
 } from "../../../subscription/enum";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
-import { paymentTransactions } from "../../db";
-import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+import { paymentRefunds, paymentTransactions } from "../../db";
+import {
+  CheckoutMode,
+  PaymentProvider,
+  PaymentStatus,
+  RefundStatus,
+} from "../../enum";
 import { PaymentRepository } from "../../repository";
 import { getWhopCredentials } from "./config";
 import { encodeWhopSignatureHeaders, signWhopPayload } from "./signature";
@@ -461,6 +466,20 @@ it.skipIf(!secret)(
       expect(refundFirst.success, JSON.stringify(refundFirst)).toBe(true);
       expect(await remainingFor(firstKey)).toEqual([0]);
       expect(await remainingFor(renewalKey)).toEqual([800]);
+      // The money record: the payments list and revenue reports read it.
+      const refundRows = await db
+        .select()
+        .from(paymentRefunds)
+        .where(
+          eq(paymentRefunds.providerRefundId, `rf_first_${membershipId}`),
+        );
+      expect(refundRows).toHaveLength(1);
+      expect(refundRows[0]).toMatchObject({
+        userId,
+        amount: "8.00",
+        currency: "USD",
+        status: RefundStatus.SUCCEEDED,
+      });
 
       stubRefundedPayment(renewalId, new Date(end.getTime() + 1000));
       const refundRenewal = await deliver("refund.created", {
@@ -471,6 +490,27 @@ it.skipIf(!secret)(
       });
       expect(refundRenewal.success, JSON.stringify(refundRenewal)).toBe(true);
       expect(await remainingFor(renewalKey)).toEqual([0]);
+      // A redelivered refund is stored once, on the payment it refunded.
+      stubRefundedPayment(renewalId, new Date(end.getTime() + 1000));
+      const again = await deliver("refund.updated", {
+        id: `rf_cycle_${membershipId}`,
+        status: "succeeded",
+        payment_id: renewalId,
+        amount: money("8.00"),
+      });
+      expect(again.success, JSON.stringify(again)).toBe(true);
+      const cycleRefunds = await db
+        .select({
+          amount: paymentRefunds.amount,
+          transactionId: paymentRefunds.transactionId,
+        })
+        .from(paymentRefunds)
+        .where(
+          eq(paymentRefunds.providerRefundId, `rf_cycle_${membershipId}`),
+        );
+      expect(cycleRefunds).toEqual([
+        { amount: "8.00", transactionId: renewalTx?.id ?? "" },
+      ]);
 
       const ended = await deliver("membership.updated", {
         id: membershipId,

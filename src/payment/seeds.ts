@@ -1,7 +1,8 @@
 /**
  * Payment Seeds
  * Production: replays referral commissions of renewals paid before renewals
- * were recorded (renewal/backfill.ts). Idempotent, a no-op once done.
+ * were recorded (renewal/backfill.ts) and refunds logged before refunds were
+ * stored (refund/backfill.ts). Idempotent, a no-op once done.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -33,6 +34,19 @@ export async function prod(
     }
   } catch (error) {
     logger.error("Payment production seeds failed", parseError(error));
+  }
+  try {
+    const { backfillRefundsFromWebhooks } = await import("./refund/backfill");
+    const refunds = await backfillRefundsFromWebhooks(logger, locale);
+    if (
+      refunds.recorded > 0 ||
+      refunds.updated > 0 ||
+      refunds.recoveredPayments > 0
+    ) {
+      logger.info("Payment seeds: logged refunds recorded", { ...refunds });
+    }
+  } catch (error) {
+    logger.error("Payment refund backfill failed", parseError(error));
   }
 }
 

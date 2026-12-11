@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "Faktúra ref",
     refundBlocked: "Náhrada nie je k dispozícii tu: {{reason}}",
+    refundedOn: "Vrátené {{amount}} dňa {{date}}",
     netLine: "Vrátené: {{refunded}} · Čistá suma: {{net}}",
     refundRule:
       "Platené poplatky Stripe s platobnou referenciou otvorené preskúmanie vrátenia peňazí. Ostatné platené riadky zobrazujú vypnuté tlačidlo a dôvod.",
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "Zablokované náhrady",
     refundedAmount: "Vrátená suma",
+    refundedAt: "Dátum vrátenia",
     gross: "Hrubé",
     kind: "Platené",
     totals: "Spolu podľa meny",

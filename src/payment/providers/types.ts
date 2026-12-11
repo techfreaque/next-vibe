@@ -140,6 +140,19 @@ export interface WebhookData {
    * before it was refunded, e.g. a Whop auto-refund on an Ethoca alert.
    */
   disputeAlerted?: boolean;
+  /**
+   * Refund: the provider's refund object itself (Whop sends one per refund),
+   * stored as a payment_refunds row. Stripe charges carry only the
+   * cumulative amount_refunded and leave this unset.
+   */
+  refund?: {
+    /** Refunded amount of this refund, smallest currency unit */
+    amountMinor?: number;
+    currency?: string;
+    /** Unix seconds when the refund was made */
+    created?: number;
+    reason?: string;
+  };
 }
 
 /**

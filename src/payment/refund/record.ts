@@ -1,0 +1,159 @@
+/**
+ * Provider refunds -> payment_refunds rows.
+ *
+ * Every refund the provider confirms (Whop refund, Stripe charge refund,
+ * NOWPayments refunded invoice) is stored as one row next to the payment, so
+ * the payments list, the revenue reports, the customer view and the API
+ * unlock see the money that went back. The clawback (./clawback.ts) handles
+ * credits and commissions; this file only keeps the money record.
+ *
+ * Idempotent: one row per (payment, provider refund id). Stripe reports the
+ * cumulative refunded amount per charge, so its row is keyed by the charge
+ * and updated when a further partial refund arrives.
+ */
+
+import "server-only";
+
+import { and, eq } from "drizzle-orm";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { paymentRefunds, paymentTransactions } from "../db";
+import { RefundStatus } from "../enum";
+import { decimalToMinor, minorToDecimal } from "../money";
+
+type Currency = typeof paymentTransactions.$inferSelect.currency;
+
+export interface ProviderRefundInput {
+  /** The refunded payment: our row id, else its provider references */
+  payment: {
+    transactionId: string | null;
+    paymentIntentId: string | null;
+    providerSessionId: string | null;
+  };
+  /** Whop refund id, Stripe charge id, NOWPayments invoice id */
+  providerRefundId: string;
+  /** Refunded amount in minor units; null = the reversed share of the payment */
+  amountMinor: number | null;
+  /** Share of the payment that went back (used when amountMinor is null) */
+  reversedFraction: number;
+  /** Currency the provider refunded in; falls back to the payment's */
+  currency: string | null;
+  /** When the provider made the refund */
+  refundedAt: Date | null;
+  reason: string | null;
+  /** Refund the issuer forced (fraud or dispute alert) */
+  issuerAlert: boolean;
+  source: "webhook" | "backfill";
+}
+
+export type ProviderRefundOutcome =
+  | "recorded"
+  | "updated"
+  | "unchanged"
+  | "missingPayment";
+
+function currencyOf(value: string | null, fallback: Currency): Currency | null {
+  if (!value) {
+    return fallback;
+  }
+  const upper = value.toUpperCase();
+  return upper === fallback ? fallback : null;
+}
+
+export async function recordProviderRefund(
+  input: ProviderRefundInput,
+  logger: EndpointLogger,
+): Promise<ProviderRefundOutcome> {
+  const { transactionId, paymentIntentId, providerSessionId } = input.payment;
+  const match = transactionId
+    ? eq(paymentTransactions.id, transactionId)
+    : paymentIntentId
+      ? eq(paymentTransactions.providerPaymentIntentId, paymentIntentId)
+      : providerSessionId
+        ? eq(paymentTransactions.providerSessionId, providerSessionId)
+        : undefined;
+  const [payment] = match
+    ? await db
+        .select({
+          id: paymentTransactions.id,
+          userId: paymentTransactions.userId,
+          amount: paymentTransactions.amount,
+          currency: paymentTransactions.currency,
+        })
+        .from(paymentTransactions)
+        .where(match)
+        .limit(1)
+    : [];
+  if (!payment) {
+    logger.warn("Refund could not be matched to a payment", {
+      providerRefundId: input.providerRefundId,
+      paymentIntentId,
+      providerSessionId,
+    });
+    return "missingPayment";
+  }
+
+  const paymentMinor = decimalToMinor(payment.amount) ?? 0;
+  // A refund in another currency than the payment (never seen so far) is
+  // stored as the reversed share of the payment, in the payment's currency.
+  const currency = currencyOf(input.currency, payment.currency);
+  const fraction = Math.min(1, Math.max(0, input.reversedFraction));
+  const amountMinor =
+    currency !== null && input.amountMinor !== null && input.amountMinor > 0
+      ? input.amountMinor
+      : Math.round(paymentMinor * fraction);
+  const amount = minorToDecimal(amountMinor);
+  const createdAt = input.refundedAt ?? new Date();
+  const metadata = {
+    source: input.source,
+    ...(input.issuerAlert ? { issuerAlert: true } : {}),
+  };
+
+  const [existing] = await db
+    .select({ id: paymentRefunds.id, amount: paymentRefunds.amount })
+    .from(paymentRefunds)
+    .where(
+      and(
+        eq(paymentRefunds.transactionId, payment.id),
+        eq(paymentRefunds.providerRefundId, input.providerRefundId),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    if (decimalToMinor(existing.amount) === amountMinor) {
+      return "unchanged";
+    }
+    await db
+      .update(paymentRefunds)
+      .set({ amount, status: RefundStatus.SUCCEEDED, updatedAt: new Date() })
+      .where(eq(paymentRefunds.id, existing.id));
+    logger.info("Payment refund amount updated", {
+      transactionId: payment.id,
+      providerRefundId: input.providerRefundId,
+      amount,
+    });
+    return "updated";
+  }
+
+  await db.insert(paymentRefunds).values({
+    userId: payment.userId,
+    transactionId: payment.id,
+    providerRefundId: input.providerRefundId,
+    amount,
+    currency: payment.currency,
+    status: RefundStatus.SUCCEEDED,
+    reason: input.reason?.slice(0, 500) ?? null,
+    metadata,
+    createdAt,
+    updatedAt: new Date(),
+  });
+  logger.info("Payment refund recorded", {
+    transactionId: payment.id,
+    providerRefundId: input.providerRefundId,
+    amount,
+    currency: payment.currency,
+    source: input.source,
+  });
+  return "recorded";
+}

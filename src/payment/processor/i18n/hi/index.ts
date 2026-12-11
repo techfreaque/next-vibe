@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "इनवॉइस रेफ़रेंस",
     refundBlocked: "यहाँ रिफ़ंड उपलब्ध नहीं: {{reason}}",
+    refundedOn: "{{date}} को {{amount}} वापस किए गए",
     netLine: "रिफ़ंड {{refunded}} · नेट {{net}}",
     refundRule:
       "पेमेंट रेफ़रेंस वाले चुकाए Stripe चार्ज रिफ़ंड समीक्षा खोलते हैं। बाक़ी चुकाई पंक्तियों में बंद बटन और उसकी वजह दिखती है।",
@@ -140,6 +141,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "रिफ़ंड रुका",
     refundedAmount: "रिफ़ंड की रकम",
+    refundedAt: "रिफ़ंड की तारीख",
     gross: "कुल",
     kind: "किसके लिए चुकाया",
     totals: "करेंसी के हिसाब से कुल",

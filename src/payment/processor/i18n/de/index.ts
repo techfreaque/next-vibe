@@ -24,6 +24,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "Rechnungsref.",
     refundBlocked: "Erstattung hier nicht möglich: {{reason}}",
+    refundedOn: "{{amount}} am {{date}} erstattet",
     netLine: "Erstattet {{refunded}} · Netto {{net}}",
     refundRule:
       "Bezahlte Stripe-Zahlungen mit Zahlungsreferenz öffnen die Erstattungsprüfung. Andere bezahlte Zeilen zeigen einen gesperrten Button mit Grund.",
@@ -143,6 +144,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "Erstattung gesperrt",
     refundedAmount: "Erstatteter Betrag",
+    refundedAt: "Erstattet am",
     gross: "Brutto",
     kind: "Bezahlt für",
     totals: "Summen je Währung",

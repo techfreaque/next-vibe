@@ -1,6 +1,17 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, ilike, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -30,7 +41,10 @@ import {
   paymentCollectionRow,
   paymentCollectionScope,
 } from "./collection-model";
-import type { PaymentProcessorRequest, PaymentProcessorResponse } from "./definition";
+import type {
+  PaymentProcessorRequest,
+  PaymentProcessorResponse,
+} from "./definition";
 import {
   ProcessorKind,
   type ProcessorKindValue,
@@ -53,13 +67,19 @@ function kindCondition(kind: typeof ProcessorKindValue): SQL | undefined {
     case ProcessorKind.RENEWAL:
       return sql`${isRenewal}`;
     case ProcessorKind.NEW_SUBSCRIPTION:
-      return and(eq(paymentTransactions.mode, CheckoutMode.SUBSCRIPTION), sql`not ${isRenewal}`);
+      return and(
+        eq(paymentTransactions.mode, CheckoutMode.SUBSCRIPTION),
+        sql`not ${isRenewal}`,
+      );
     default:
       return undefined;
   }
 }
 
-function rowKind(mode: string, renewal: boolean): typeof ProcessorKindValue | null {
+function rowKind(
+  mode: string,
+  renewal: boolean,
+): typeof ProcessorKindValue | null {
   if (renewal) {
     return ProcessorKind.RENEWAL;
   }
@@ -94,6 +114,30 @@ function refundBlockFor(row: {
     return RefundBlock.ZERO_AMOUNT;
   }
   return RefundBlock.NO_REFERENCE;
+}
+
+/**
+ * What went back to the customer: the recorded refunds, or the full amount
+ * when the payment is marked refunded but no refund row exists (same rule as
+ * the totals).
+ */
+function refundedOf(row: {
+  status: string;
+  amount: string;
+  refundedAmount: string | null;
+  refundedAt: string | null;
+  updatedAt: Date;
+}): { refundedAmount: number | null; refundedAt: Date | null } {
+  if (row.refundedAmount !== null) {
+    return {
+      refundedAmount: Number(row.refundedAmount),
+      refundedAt: row.refundedAt ? new Date(row.refundedAt) : null,
+    };
+  }
+  if (row.status === PaymentStatus.REFUNDED) {
+    return { refundedAmount: Number(row.amount), refundedAt: row.updatedAt };
+  }
+  return { refundedAmount: null, refundedAt: null };
 }
 
 export class PaymentProcessorRepository {
@@ -153,7 +197,9 @@ export class PaymentProcessorRepository {
       kind ? kindCondition(kind) : undefined,
       currency ? eq(paymentTransactions.currency, currency) : undefined,
       from ? sql`${paymentTransactions.createdAt} >= ${from}::date` : undefined,
-      to ? sql`${paymentTransactions.createdAt} < (${to}::date + interval '1 day')` : undefined,
+      to
+        ? sql`${paymentTransactions.createdAt} < (${to}::date + interval '1 day')`
+        : undefined,
       query
         ? or(
             ilike(users.email, match),
@@ -164,10 +210,20 @@ export class PaymentProcessorRepository {
           )
         : undefined,
     );
-    const where = and(scope, status ? eq(paymentTransactions.status, status) : undefined);
+    const where = and(
+      scope,
+      status ? eq(paymentTransactions.status, status) : undefined,
+    );
     const charged = sql`${paymentTransactions.status} in (${PaymentStatus.SUCCEEDED}, ${PaymentStatus.REFUNDED})`;
     const refundAmount = sql`(
       select sum(${paymentRefunds.amount}) from ${paymentRefunds}
+      where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
+        and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
+    )`;
+    // Timestamps are stored in UTC without a zone: hand out ISO with "Z".
+    const refundedAt = sql<string | null>`(
+      select to_char(max(${paymentRefunds.createdAt}), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      from ${paymentRefunds}
       where ${paymentRefunds.transactionId} = ${paymentTransactions.id}
         and ${paymentRefunds.status} = ${RefundStatus.SUCCEEDED}
     )`;
@@ -204,6 +260,8 @@ export class PaymentProcessorRepository {
           providerInvoiceId: paymentTransactions.providerInvoiceId,
           providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
           providerSessionId: paymentTransactions.providerSessionId,
+          refundedAmount: sql<string | null>`${refundAmount}`,
+          refundedAt,
           createdAt: paymentTransactions.createdAt,
           updatedAt: paymentTransactions.updatedAt,
         })
@@ -246,7 +304,9 @@ export class PaymentProcessorRepository {
       transactionRows()
         .limit(limit)
         .offset((page - 1) * limit),
-      collection?.export ? transactionRows().limit(COLLECTION_EXPORT_LIMIT + 1) : undefined,
+      collection?.export
+        ? transactionRows().limit(COLLECTION_EXPORT_LIMIT + 1)
+        : undefined,
     ]);
     const total = counts[0]?.total ?? 0;
 
@@ -260,7 +320,9 @@ export class PaymentProcessorRepository {
       collectionExport:
         exportRows && collection
           ? collectionExport(
-              exportRows.map(paymentCollectionRow),
+              exportRows.map((row) =>
+                paymentCollectionRow({ ...row, ...refundedOf(row) }),
+              ),
               paymentCollectionColumns,
               collection,
               {
@@ -286,6 +348,7 @@ export class PaymentProcessorRepository {
         providerInvoiceId: row.providerInvoiceId,
         refundEligible: canStartStripeRefund(row),
         refundBlock: refundBlockFor(row),
+        ...refundedOf(row),
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       })),
@@ -323,11 +386,17 @@ export class PaymentProcessorRepository {
     const match = `%${(query ?? "").replaceAll(/[\\%_]/g, (char) => `\\${char}`)}%`;
     const where = and(
       processing
-        ? eq(paymentWebhooks.processed, processing === WebhookProcessing.PROCESSED)
+        ? eq(
+            paymentWebhooks.processed,
+            processing === WebhookProcessing.PROCESSED,
+          )
         : undefined,
       provider ? eq(recordedProvider, provider) : undefined,
       query
-        ? or(ilike(paymentWebhooks.eventType, match), ilike(paymentWebhooks.providerEventId, match))
+        ? or(
+            ilike(paymentWebhooks.eventType, match),
+            ilike(paymentWebhooks.providerEventId, match),
+          )
         : undefined,
     );
     const [counts, webhooks] = await Promise.all([

@@ -537,6 +537,11 @@ export function PaymentProcessorWidget({
     const columns = [
       { id: "customer", label: t("response.userEmail") },
       { id: "amount", label: t("response.amount"), numeric: true },
+      {
+        id: "refunded",
+        label: t("response.refundedAmount"),
+        numeric: true,
+      },
       { id: "currency", label: t("response.currency"), defaultHidden: true },
       { id: "status", label: t("response.status"), nowrap: true },
       { id: "provider", label: t("response.provider"), nowrap: true },
@@ -583,6 +588,25 @@ export function PaymentProcessorWidget({
           const time = formatUtc(row.createdAt, locale, "PPpp");
           const statusLabel = t(row.status);
           const providerLabel = t(row.provider);
+          const refunded =
+            row.refundedAmount === null
+              ? null
+              : formatCollectionAmount(
+                  {
+                    amount: row.refundedAmount.toFixed(2),
+                    currency: row.currency,
+                  },
+                  locale,
+                );
+          const refundedLine =
+            refunded === null
+              ? null
+              : row.refundedAt
+                ? t("widget.refundedOn", {
+                    amount: refunded,
+                    date: formatUtc(row.refundedAt, locale, "PP"),
+                  })
+                : `${t("response.refundedAmount")} ${refunded}`;
           const actions = (
             <>
               <Button
@@ -606,13 +630,18 @@ export function PaymentProcessorWidget({
           return {
             record: { recordOf: "payment", id: row.id },
             title: row.userEmail,
-            detail: `${formatCollectionAmount(amount, locale)} · ${statusLabel}`,
+            detail: [
+              formatCollectionAmount(amount, locale),
+              statusLabel,
+              ...(refundedLine ? [refundedLine] : []),
+            ].join(" · "),
             amount,
             table: {
               ...table,
               cells: {
                 ...table.cells,
                 amount: formatCollectionAmount(amount, locale),
+                refunded: refunded ?? "",
                 status: statusLabel,
                 provider: providerLabel,
                 created: time,
@@ -623,6 +652,19 @@ export function PaymentProcessorWidget({
               { label: t("response.userId"), value: row.userId },
               { label: t("response.provider"), value: providerLabel },
               { label: t("response.createdAt"), value: time },
+              ...(refunded !== null
+                ? [
+                    { label: t("response.refundedAmount"), value: refunded },
+                    ...(row.refundedAt
+                      ? [
+                          {
+                            label: t("response.refundedAt"),
+                            value: formatUtc(row.refundedAt, locale, "PPpp"),
+                          },
+                        ]
+                      : []),
+                  ]
+                : []),
               ...(row.refundBlock
                 ? [
                     {
@@ -893,6 +935,21 @@ export function PaymentProcessorWidget({
               formatUtc(transaction.createdAt, locale),
               `#${shortId(transaction.id)}`,
             ];
+            if (transaction.refundedAmount !== null) {
+              const refunded = formatCurrency(
+                transaction.refundedAmount,
+                transaction.currency,
+                locale,
+              );
+              meta.push(
+                transaction.refundedAt
+                  ? t("widget.refundedOn", {
+                      amount: refunded,
+                      date: formatUtc(transaction.refundedAt, locale, "PP"),
+                    })
+                  : `${t("response.refundedAmount")} ${refunded}`,
+              );
+            }
             if (transaction.providerInvoiceId) {
               meta.push(
                 `${t("widget.invoiceRef")} ${transaction.providerInvoiceId}`,
@@ -1010,6 +1067,26 @@ export function PaymentProcessorWidget({
                       label={t("response.updatedAt")}
                       value={formatUtc(transaction.updatedAt, locale, "PPpp")}
                     />
+                    {transaction.refundedAmount !== null && (
+                      <DetailField
+                        label={t("response.refundedAmount")}
+                        value={formatCurrency(
+                          transaction.refundedAmount,
+                          transaction.currency,
+                          locale,
+                        )}
+                      />
+                    )}
+                    {transaction.refundedAt && (
+                      <DetailField
+                        label={t("response.refundedAt")}
+                        value={formatUtc(
+                          transaction.refundedAt,
+                          locale,
+                          "PPpp",
+                        )}
+                      />
+                    )}
                     <DetailField
                       label={t("response.refundEligible")}
                       value={

@@ -25,6 +25,7 @@ export const translations: typeof enTranslations = {
   widget: {
     invoiceRef: "Ref. faktur",
     refundBlocked: "Pengembalian dana tidak tersedia di sini: {{reason}}",
+    refundedOn: "{{amount}} dikembalikan pada {{date}}",
     netLine: "Dikembalikan {{refunded}} · Bersih {{net}}",
     refundRule:
       "Tagihan Stripe yang sudah dibayar dan punya referensi pembayaran dapat ditinjau untuk pengembalian dana. Baris dibayar lainnya menampilkan tombol nonaktif beserta alasannya.",
@@ -143,6 +144,7 @@ export const translations: typeof enTranslations = {
   response: {
     refundBlock: "Pengembalian dana diblokir",
     refundedAmount: "Jumlah dikembalikan",
+    refundedAt: "Tanggal pengembalian",
     gross: "Bruto",
     kind: "Dibayar untuk",
     totals: "Total per mata uang",

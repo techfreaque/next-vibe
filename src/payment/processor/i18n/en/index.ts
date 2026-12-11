@@ -23,6 +23,7 @@ export const translations = {
   widget: {
     invoiceRef: "Invoice ref",
     refundBlocked: "Refund not available here: {{reason}}",
+    refundedOn: "{{amount}} refunded on {{date}}",
     netLine: "Refunded {{refunded}} · Net {{net}}",
     refundRule:
       "Paid Stripe charges with a payment reference open refund review. Other paid rows show a disabled button and the reason.",
@@ -141,6 +142,7 @@ export const translations = {
   response: {
     refundBlock: "Refund blocked",
     refundedAmount: "Refunded amount",
+    refundedAt: "Refunded on",
     gross: "Gross",
     kind: "Paid for",
     totals: "Totals by currency",
