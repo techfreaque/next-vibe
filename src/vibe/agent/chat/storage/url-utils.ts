@@ -105,6 +105,29 @@ export function isStorageFileOwner(
   return !!meta.leadId && meta.leadId === user.leadId;
 }
 
+/**
+ * May `user` read this stored file? Admins read any file; everyone else only
+ * files they own (`isStorageFileOwner`).
+ */
+export async function checkStorageFileAccess(
+  parsed: { threadId: string; fileId: string },
+  user: JwtPayloadType,
+): Promise<"allowed" | "storage-metadata-missing" | "storage-access-denied"> {
+  if (!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)) {
+    return "allowed";
+  }
+  // Lazy import: adapters <- index <- url-utils is a module cycle.
+  const { getStorageAdapter } = await import("./index");
+  const meta = await getStorageAdapter().getFileMetadata(
+    parsed.fileId,
+    parsed.threadId,
+  );
+  if (!meta) {
+    return "storage-metadata-missing";
+  }
+  return isStorageFileOwner(meta, user) ? "allowed" : "storage-access-denied";
+}
+
 export type StorageFileReadFailure =
   | { kind: "public-url-refused" }
   | { kind: "upstream-http"; status: number }
@@ -163,21 +186,10 @@ export async function fetchStorageFileAsBase64(
 
   // Verify ownership when a user is provided
   if (user) {
-    const isAdmin =
-      !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-    if (!isAdmin) {
-      const meta = await storage.getFileMetadata(
-        parsed.fileId,
-        parsed.threadId,
-      );
-      if (!meta) {
-        onFailure?.({ kind: "storage-metadata-missing" });
-        return null;
-      }
-      if (!isStorageFileOwner(meta, user)) {
-        onFailure?.({ kind: "storage-access-denied" });
-        return null;
-      }
+    const access = await checkStorageFileAccess(parsed, user);
+    if (access !== "allowed") {
+      onFailure?.({ kind: access });
+      return null;
     }
   }
 

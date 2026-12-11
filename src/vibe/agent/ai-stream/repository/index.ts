@@ -138,6 +138,7 @@ import {
   type HeadlessPreCall,
   runHeadlessIntakePhase,
 } from "./setup/headless-intake-phase";
+import { restrictIncognitoHistoryStorage } from "./setup/incognito-storage-refs";
 import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
 
 /**
@@ -1227,6 +1228,19 @@ export class AiStreamRepository {
     const resolvedRelayContext: ResolvedRelayContext | undefined = userId
       ? await RemoteEventBridgeRepository.resolveRemoteEventContext(userId)
       : undefined;
+
+    // Incognito history is client-supplied: drop storage files it names that
+    // this caller may not read before setup or compaction reads them.
+    if (data.rootFolderId === "incognito" && data.messageHistory?.length) {
+      data = {
+        ...data,
+        messageHistory: await restrictIncognitoHistoryStorage(
+          data.messageHistory,
+          user,
+          logger,
+        ),
+      };
+    }
 
     let creditRefusal: SetupCreditRefusal | undefined;
     endAccess();

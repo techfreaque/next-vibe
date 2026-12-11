@@ -1,0 +1,146 @@
+/**
+ * 2026-12-11 hardening: client-supplied incognito history must not make the
+ * server read storage files the caller does not own.
+ */
+import { describe, expect, it } from "bun:test";
+import type { ChatMessage } from "next-vibe/agent/chat/db";
+import { ChatMessageRole } from "next-vibe/agent/chat/enum";
+import { buildStorageFilePath } from "next-vibe/agent/chat/storage/storage-url";
+import { chatMessageTolerantSchema } from "next-vibe/agent/chat/message-schema";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { restrictIncognitoHistoryStorage } from "./incognito-storage-refs";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const user: JwtPayloadType = {
+  isPublic: true,
+  leadId: crypto.randomUUID(),
+  roles: [UserPermissionRole.PUBLIC],
+};
+
+const ownThread = crypto.randomUUID();
+const foreignThread = crypto.randomUUID();
+const ownFile = crypto.randomUUID();
+const foreignFile = crypto.randomUUID();
+const ownUrl = buildStorageFilePath(ownThread, `${ownFile}.png`);
+const foreignUrl = buildStorageFilePath(foreignThread, `${foreignFile}.png`);
+const canRead = (ref: { threadId: string; fileId: string }): Promise<boolean> =>
+  Promise.resolve(ref.fileId === ownFile);
+
+function message(
+  metadata: NonNullable<ChatMessage["metadata"]>,
+  role: ChatMessage["role"] = ChatMessageRole.USER,
+): ChatMessage {
+  // The same tolerant parse the stream endpoint applies to client history.
+  return chatMessageTolerantSchema.parse({
+    id: crypto.randomUUID(),
+    threadId: ownThread,
+    role,
+    content: "turn",
+    isAI: role !== ChatMessageRole.USER,
+    metadata,
+  });
+}
+
+describe("restrictIncognitoHistoryStorage", () => {
+  it("drops attachments that point at another user's storage file", async () => {
+    const attachment = (id: string, url: string) => ({
+      id,
+      url,
+      filename: "x.png",
+      mimeType: "image/png",
+      size: 1,
+    });
+    const [result] = await restrictIncognitoHistoryStorage(
+      [
+        message({
+          attachments: [
+            attachment("own", ownUrl),
+            attachment("foreign", foreignUrl),
+            attachment("external", "https://example.com/x.png"),
+          ],
+        }),
+      ],
+      user,
+      logger,
+      canRead,
+    );
+    expect(result?.metadata?.attachments?.map((a) => a.id)).toEqual([
+      "own",
+      "external",
+    ]);
+  });
+
+  it("drops foreign generated media and clears tool results that carry it", async () => {
+    const result = await restrictIncognitoHistoryStorage(
+      [
+        message(
+          {
+            generatedMedia: {
+              type: "image",
+              url: foreignUrl,
+              prompt: "p",
+              modelId: "m",
+              creditCost: 0,
+            },
+          },
+          ChatMessageRole.ASSISTANT,
+        ),
+        message(
+          {
+            toolCall: {
+              toolCallId: "t1",
+              toolName: "generate_image",
+              args: {},
+              result: { nested: [{ imageUrl: foreignUrl }] },
+            },
+          },
+          ChatMessageRole.TOOL,
+        ),
+        message(
+          {
+            toolCall: {
+              toolCallId: "t2",
+              toolName: "generate_image",
+              args: {},
+              result: { imageUrl: ownUrl },
+            },
+          },
+          ChatMessageRole.TOOL,
+        ),
+      ],
+      user,
+      logger,
+      canRead,
+    );
+    expect(result[0]?.metadata?.generatedMedia).toBeUndefined();
+    expect(result[1]?.metadata?.toolCall?.result).toBeUndefined();
+    expect(result[2]?.metadata?.toolCall?.result).toEqual({ imageUrl: ownUrl });
+  });
+
+  it("keeps a history with only owned files unchanged", async () => {
+    const history = [
+      message({
+        attachments: [
+          {
+            id: "own",
+            url: ownUrl,
+            filename: "x.png",
+            mimeType: "image/png",
+            size: 1,
+          },
+        ],
+      }),
+    ];
+    const result = await restrictIncognitoHistoryStorage(
+      history,
+      user,
+      logger,
+      canRead,
+    );
+    expect(result[0]).toBe(history[0]);
+  });
+});
