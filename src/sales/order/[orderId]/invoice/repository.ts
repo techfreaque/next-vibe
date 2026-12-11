@@ -419,6 +419,9 @@ export class SalesOrderInvoiceRepository {
             userId,
             companyId,
             partnerId: order.partnerId,
+            // The order's terms give the invoice its instalment schedule
+            // (and due date) when it is issued.
+            paymentTermsId: order.paymentTermsId,
             providerInvoiceId: `AR-${companyId.slice(0, 8)}-${String(nextSeq).padStart(6, "0")}`,
             invoiceSequenceNumber: nextSeq,
             currency,
