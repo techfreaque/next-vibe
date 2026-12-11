@@ -29,12 +29,12 @@ import { projectsDateSchema } from "../shared/definition-shared";
 export const taskEditableFields = {
   description: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.TEXTAREA,
+    fieldType: FieldDataType.MARKDOWN_TEXTAREA,
     label: "fields.taskDescription.label" as const,
     description: "fields.taskDescription.description" as const,
     placeholder: "fields.taskDescription.placeholder" as const,
     columns: 12,
-    schema: z.string().max(8000).optional(),
+    schema: z.string().max(20_000).optional(),
   }),
   parentId: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -57,6 +57,33 @@ export const taskEditableFields = {
     listEndpoint: async (): Promise<CreateApiEndpointAny> =>
       (await import("@/hr/employee/list/definition")).default.GET,
     labelField: "name",
+  }),
+  assigneeLabel: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT,
+    label: "fields.assigneeLabel.label" as const,
+    description: "fields.assigneeLabel.description" as const,
+    placeholder: "fields.assigneeLabel.placeholder" as const,
+    columns: 6,
+    schema: z.string().max(120).nullable().optional(),
+  }),
+  tags: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TAGS,
+    label: "fields.tags.label" as const,
+    description: "fields.tags.description" as const,
+    placeholder: "fields.tags.placeholder" as const,
+    columns: 12,
+    schema: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  }),
+  links: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT_ARRAY,
+    label: "fields.links.label" as const,
+    description: "fields.links.description" as const,
+    placeholder: "fields.links.placeholder" as const,
+    columns: 12,
+    schema: z.array(z.string().trim().max(2200)).max(40).optional(),
   }),
   priority: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
@@ -85,6 +112,17 @@ export const taskEditableFields = {
     schema: z.coerce.number().min(0).max(100_000).optional(),
   }),
 };
+
+/** Name of the agent making the change; empty when a person acts. */
+export const taskAgentField = requestField(scopedTranslation, {
+  type: WidgetType.FORM_FIELD,
+  fieldType: FieldDataType.TEXT,
+  label: "fields.agent.label" as const,
+  description: "fields.agent.description" as const,
+  placeholder: "fields.agent.placeholder" as const,
+  columns: 6,
+  schema: z.string().trim().max(120).optional(),
+});
 
 export const taskStatusField = requestField(scopedTranslation, {
   type: WidgetType.FORM_FIELD,

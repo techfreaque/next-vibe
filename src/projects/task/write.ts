@@ -13,7 +13,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 
-import { projectTasks } from "../db";
+import { type ProjectTask, type ProjectTaskLink, projectTasks } from "../db";
 import {
   priorityToNumber,
   ProjectTaskStatus,
@@ -29,16 +29,20 @@ import {
   type ProjectsReader,
 } from "../shared/access";
 import { isoDay } from "../shared/definition-shared";
+import { cleanTags, parseTaskLinks } from "./links";
 
 export interface TaskInput {
   title?: string;
   description?: string;
   parentId?: string | null;
   assigneeEmployeeId?: string | null;
+  assigneeLabel?: string | null;
   priority?: (typeof TaskPriorityDB)[number];
   deadline?: Date | null;
   plannedHours?: number | null;
   status?: (typeof ProjectTaskStatusDB)[number];
+  tags?: string[];
+  links?: string[];
 }
 
 export interface TaskValues {
@@ -46,11 +50,40 @@ export interface TaskValues {
   description?: string | null;
   parentId?: string | null;
   assigneeEmployeeId?: string | null;
+  assigneeLabel?: string | null;
   priority?: number;
   deadline?: string | null;
   plannedHours?: string | null;
   status?: (typeof ProjectTaskStatusDB)[number];
   completedAt?: Date | null;
+  tags?: string[];
+  links?: ProjectTaskLink[];
+}
+
+const TRACKED_FIELDS = [
+  "title",
+  "description",
+  "parentId",
+  "assigneeEmployeeId",
+  "assigneeLabel",
+  "priority",
+  "deadline",
+  "plannedHours",
+  "tags",
+  "links",
+] as const satisfies readonly (keyof TaskValues & keyof ProjectTask)[];
+
+/** Fields of `values` that differ from the stored task (for the activity log). */
+export function changedTaskFields(
+  current: ProjectTask,
+  values: TaskValues,
+): string[] {
+  return TRACKED_FIELDS.filter(
+    (key) =>
+      values[key] !== undefined &&
+      JSON.stringify(current[key] ?? null) !==
+        JSON.stringify(values[key] ?? null),
+  );
 }
 
 /** completedAt for a status change: set on DONE, cleared when leaving it. */
@@ -86,6 +119,9 @@ export async function prepareTaskValues(
     description: cleanOptional(input.description),
     parentId: input.parentId,
     assigneeEmployeeId: input.assigneeEmployeeId,
+    assigneeLabel: cleanOptional(input.assigneeLabel),
+    tags: input.tags === undefined ? undefined : cleanTags(input.tags),
+    links: input.links === undefined ? undefined : parseTaskLinks(input.links),
     priority:
       input.priority === undefined
         ? undefined

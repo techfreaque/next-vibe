@@ -19,15 +19,18 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { MarkdownTextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/markdown-textarea-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
+import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { pickerDay, ProjectsBackButton } from "../../../shared/widget-parts";
+import { formatTaskLink } from "../../links";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -70,6 +73,9 @@ export function TaskUpdateWidget({
     form.setValue("deadline", pickerDay(saved.deadline), opts);
     form.setValue("plannedHours", saved.plannedHours ?? undefined, opts);
     form.setValue("description", saved.description ?? undefined, opts);
+    form.setValue("assigneeLabel", saved.assigneeLabel, opts);
+    form.setValue("tags", saved.tags, opts);
+    form.setValue("links", saved.links.map(formatTaskLink), opts);
   }, [saved, form]);
 
   const openTask = (): void => {
@@ -137,11 +143,21 @@ export function TaskUpdateWidget({
           fieldName="plannedHours"
           field={withValue(c.plannedHours, undefined, null)}
         />
+        <TextFieldWidget
+          fieldName="assigneeLabel"
+          field={withValue(c.assigneeLabel, undefined, null)}
+        />
         <Div className="@lg:col-span-2">
-          <TextareaFieldWidget
+          <TagsFieldWidget fieldName="tags" field={c.tags} />
+        </Div>
+        <Div className="@lg:col-span-2">
+          <MarkdownTextareaFieldWidget
             fieldName="description"
             field={withValue(c.description, undefined, null)}
           />
+        </Div>
+        <Div className="@lg:col-span-2">
+          <TextArrayFieldWidget fieldName="links" field={c.links} />
         </Div>
       </AdminFormSection>
     </AdminForm>

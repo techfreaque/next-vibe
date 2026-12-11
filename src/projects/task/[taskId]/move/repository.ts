@@ -14,14 +14,17 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { projectTasks } from "../../../db";
+import { TaskActivityKind } from "../../../enum";
 import {
   canWriteProjects,
   loadTask,
   projectsForbidden,
   projectsServerError,
 } from "../../../shared/access";
+import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
 import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
 import type {
   TaskMoveRequestOutput,
@@ -33,12 +36,14 @@ export class TaskMoveRepository {
     taskId: string,
     data: TaskMoveRequestOutput,
     userId: string,
+    platform: Platform,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<TaskMoveResponseOutput>> {
+    const actor = taskActor(userId, data.agent, platform);
     try {
       return await db.transaction(async (tx) => {
-        const access = await loadTask(taskId, userId, logger, locale, tx);
+        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
         if (!access.success) {
           return access;
         }
@@ -73,18 +78,31 @@ export class TaskMoveRepository {
           task.status,
           task.completedAt,
         );
+        const now = new Date();
         const [updated] = await tx
           .update(projectTasks)
           .set({
             status: data.status,
             sortOrder,
             ...(completedAt === undefined ? {} : { completedAt }),
-            updatedAt: new Date(),
+            ...actorStamps(actor, now),
+            updatedAt: now,
           })
           .where(eq(projectTasks.id, task.id))
           .returning(taskSummaryColumns);
         if (!updated) {
           return projectsServerError(locale);
+        }
+        if (data.status !== task.status) {
+          await recordTaskActivity(tx, {
+            companyId: task.companyId,
+            taskId: task.id,
+            kind: TaskActivityKind.STATUS,
+            actor,
+            fromStatus: task.status,
+            toStatus: data.status,
+            at: now,
+          });
         }
         logger.info("Task moved", { taskId, status: data.status });
         return success({ task: taskSummary(updated) });

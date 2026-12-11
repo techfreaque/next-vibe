@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "तय कीमत",
     },
     taskStatus: {
+      backlog: "बैकलॉग",
       todo: "करना है",
       inProgress: "चल रहा है",
       review: "जांच में",
+      waitingDeploy: "डिप्लॉय का इंतज़ार",
+      waitingDecision: "फ़ैसले का इंतज़ार",
       done: "पूरा",
       cancelled: "रद्द",
+    },
+    activityKind: {
+      created: "बनाया गया",
+      comment: "कमेंट",
+      status: "स्टेज बदला",
+      updated: "बदलाव",
+    },
+    inbox: {
+      all: "सभी टास्क",
+      newFromPeople: "लोगों से नया",
+      open: "खुले टास्क",
     },
     taskPriority: {
       normal: "सामान्य",
@@ -202,6 +216,47 @@ export const translations: typeof enTranslations = {
       label: "स्टेज",
       description: "टास्क किस कानबन कॉलम में है।",
     },
+    assigneeLabel: {
+      label: "किसे सौंपा (नाम)",
+      description: "कर्मचारी रिकॉर्ड के बिना कोई व्यक्ति, या कोई एजेंट जैसे AI असिस्टेंट।",
+      placeholder: "जैसे Release bot",
+    },
+    tags: {
+      label: "टैग",
+      description: "अलग-अलग प्रोजेक्ट के टास्क एक साथ रखें: ERP, SEO, सपोर्ट।",
+      placeholder: "टैग जोड़ें",
+    },
+    links: {
+      label: "लिंक",
+      description:
+        'हर लाइन में एक: URL, कमिट या टिकट नंबर। नाम देने के लिए "नाम | लिंक" लिखें।',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "एजेंट",
+      description:
+        "बदलाव करने वाले AI एजेंट या स्क्रिप्ट का नाम। कोई व्यक्ति बदलाव करे तो खाली छोड़ें: सिर्फ़ लोगों के बदलाव 'लोगों से नया' में दिखते हैं।",
+      placeholder: "जैसे Release bot",
+    },
+    comment: {
+      label: "कमेंट",
+      description: "Markdown चलता है। टास्क से जुड़े सभी लोग इसे हिस्ट्री में देखते हैं।",
+      placeholder: "कमेंट लिखें",
+    },
+    inbox: {
+      label: "दिखाएँ",
+      description:
+        "खुले टास्क, या वे टास्क जिन्हें एजेंट के आख़िरी जवाब के बाद किसी व्यक्ति ने बनाया, बदला या जिन पर कमेंट किया।",
+    },
+    tagFilter: {
+      label: "टैग",
+      description: "सिर्फ़ इस टैग वाले टास्क।",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "कब से बदले",
+      description: "सिर्फ़ वे टास्क जो इस समय के बाद बने, बदले या जिन पर कमेंट हुआ।",
+    },
     taskStatusFilter: {
       description: "सिर्फ़ इस स्टेज के टास्क दिखाएं।",
     },
@@ -334,6 +389,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "टैक्स",
     totalHours: "कुल घंटे",
     periodStart: "अवधि की शुरुआत",
+    activityId: "कमेंट",
+    statusCounts: "हर स्टेज में टास्क",
+    newFromPeople: "लोगों से नया",
+    lastActivityAt: "आख़िरी बदलाव",
+    linkTarget: "लिंक",
+    linkLabel: "नाम",
+    createdBy: "किसने बनाया",
+    updatedAt: "बदला गया",
+    activityKind: "प्रकार",
+    fromStatus: "से",
+    toStatus: "तक",
+    changedFields: "बदले गए फ़ील्ड",
+    author: "लेखक",
     deletedId: "हटाया गया",
   },
   errors: {
@@ -478,6 +546,16 @@ export const translations: typeof enTranslations = {
         "माइलस्टोन की एक लाइन वाला ड्राफ़्ट इनवॉइस बनाता है। दर्ज घंटे जैसे हैं वैसे ही रहते हैं।",
     },
   },
+  taskComment: {
+    title: "टास्क पर कमेंट करें",
+    titleShort: "कमेंट",
+    description:
+      "टास्क की हिस्ट्री में कमेंट जोड़ें। स्टेज चुनें तो टास्क उसी कदम में आगे बढ़ जाता है।",
+    success: {
+      title: "कमेंट जुड़ गया",
+      description: "कमेंट टास्क की हिस्ट्री में है।",
+    },
+  },
   taskCreate: {
     title: "नया टास्क",
     titleShort: "नया टास्क",
@@ -614,6 +692,23 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "इनवॉइस",
     sectionTask: "टास्क",
     sectionTime: "समय",
+    postComment: "कमेंट भेजें",
+    quickAdd: "टास्क जोड़ें",
+    quickAddPlaceholder: "नया टास्क: टाइटल लिखें, Enter दबाएँ",
+    quickAddHint:
+      "# वाले शब्द टैग बन जाते हैं। टास्क फ़िल्टर किए गए प्रोजेक्ट और स्टेज में जाता है, वरना 'करना है' में।",
+    addSubtask: "सब-टास्क जोड़ें",
+    agentAuthor: "{{name}} (एजेंट)",
+    someone: "कोई",
+    activityComment: "{{author}} ने कमेंट किया",
+    activityStatus: "{{author}} ने इसे {{from}} से {{to}} में भेजा",
+    activityUpdated: "{{author}} ने बदला: {{fields}}",
+    activityCreated: "{{author}} ने टास्क बनाया",
+    activityLog: "हिस्ट्री",
+    noActivity: "अभी कुछ नहीं हुआ।",
+    commentPlaceholder: "कमेंट लिखें। Markdown चलता है, Ctrl+Enter से भेजें।",
+    sectionHistory: "हिस्ट्री",
+    noValue: "तय नहीं",
     emptyProjects: "अभी कोई प्रोजेक्ट नहीं",
     emptyProjectsHint:
       "टास्क प्लान करने और घंटे दर्ज करने के लिए किसी ग्राहक का प्रोजेक्ट बनाएं।",

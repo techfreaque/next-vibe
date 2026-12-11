@@ -14,6 +14,7 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "../../_shared/use-widget-context";
+import { buildKey } from "../../hooks/query-key-builder";
 import { useApiQuery } from "../../hooks/use-api-query";
 import { navigationField } from "../../hooks/use-url-nav-stack";
 import { scopedTranslation } from "../control-panel/i18n";
@@ -140,7 +141,9 @@ export function KanbanColumnRows({
     endpoint,
     requestData,
     options: {
-      queryKey: `resource-kanban:${endpoint.method}:${endpoint.path.join("/")}:${JSON.stringify(requestData)}`,
+      // Under the endpoint's own key, so a mutation that refetches the
+      // endpoint's variants (row actions, kanban moves) reloads every column.
+      queryKey: `${buildKey("query", endpoint, undefined, logger, undefined)}-kanban:${JSON.stringify(requestData)}`,
       enabled: enabled && total > 0,
       // Failures show an inline Retry instead of hammering the server.
       retry: 0,

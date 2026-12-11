@@ -14,15 +14,19 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { projectTasks } from "../../../db";
+import { TaskActivityKind } from "../../../enum";
 import {
   canWriteProjects,
   loadTask,
   projectsForbidden,
   projectsServerError,
 } from "../../../shared/access";
+import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
 import {
+  changedTaskFields,
   prepareTaskValues,
   taskSummary,
   taskSummaryColumns,
@@ -37,12 +41,14 @@ export class TaskUpdateRepository {
     taskId: string,
     data: TaskUpdateRequestOutput,
     userId: string,
+    platform: Platform,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<TaskUpdateResponseOutput>> {
+    const actor = taskActor(userId, data.agent, platform);
     try {
       return await db.transaction(async (tx) => {
-        const access = await loadTask(taskId, userId, logger, locale, tx);
+        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
         if (!access.success) {
           return access;
         }
@@ -61,13 +67,36 @@ export class TaskUpdateRepository {
         if (!prepared.success) {
           return prepared;
         }
+        const now = new Date();
         const [updated] = await tx
           .update(projectTasks)
-          .set({ ...prepared.data, updatedAt: new Date() })
+          .set({ ...prepared.data, ...actorStamps(actor, now), updatedAt: now })
           .where(eq(projectTasks.id, task.id))
           .returning(taskSummaryColumns);
         if (!updated) {
           return projectsServerError(locale);
+        }
+        const changed = changedTaskFields(task, prepared.data);
+        if (updated.status !== task.status) {
+          await recordTaskActivity(tx, {
+            companyId: task.companyId,
+            taskId: task.id,
+            kind: TaskActivityKind.STATUS,
+            actor,
+            fromStatus: task.status,
+            toStatus: updated.status,
+            at: now,
+          });
+        }
+        if (changed.length > 0) {
+          await recordTaskActivity(tx, {
+            companyId: task.companyId,
+            taskId: task.id,
+            kind: TaskActivityKind.UPDATED,
+            actor,
+            changedFields: changed,
+            at: now,
+          });
         }
         logger.info("Task updated", { taskId });
         return success({ task: taskSummary(updated) });

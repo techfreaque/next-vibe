@@ -459,6 +459,9 @@ function referenceEntries(view: ResourceView): [string, ResourceActionRef][] {
   if (view.activity) {
     entries.push(["activity", view.activity]);
   }
+  if (view.group?.move) {
+    entries.push(["group.move", view.group.move]);
+  }
   view.related?.forEach((ref, index) =>
     entries.push([`related.${index}`, ref]),
   );

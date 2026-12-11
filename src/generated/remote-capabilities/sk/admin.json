@@ -470647,6 +470647,361 @@
     "credits": 0
   },
   {
+    "toolName": "projects-task-comment",
+    "title": "Okomentovať úlohu",
+    "titleShort": "Komentár",
+    "description": "Pridá komentár do histórie úlohy. Keď zvolíte fázu, úlohu rovno presunie.",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "taskId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Úloha",
+          "description": "Úloha.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "title",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "markdown_textarea",
+          "label": "Komentár",
+          "description": "Funguje Markdown. Každý pri úlohe ho uvidí v histórii.",
+          "placeholder": "Napíšte komentár",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Fáza",
+          "description": "Stĺpec úlohy na kanban tabuli.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
+              "value": "enums.taskStatus.todo",
+              "label": "enums.taskStatus.todo"
+            },
+            {
+              "value": "enums.taskStatus.inProgress",
+              "label": "enums.taskStatus.inProgress"
+            },
+            {
+              "value": "enums.taskStatus.review",
+              "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
+            },
+            {
+              "value": "enums.taskStatus.done",
+              "label": "enums.taskStatus.done"
+            },
+            {
+              "value": "enums.taskStatus.cancelled",
+              "label": "enums.taskStatus.cancelled"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                    "enums.taskStatus.todo": "enums.taskStatus.todo",
+                    "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                    "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                    "enums.taskStatus.done": "enums.taskStatus.done",
+                    "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo": "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done": "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                },
+                "options": [
+                  "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Agent",
+          "description": "Meno AI agenta alebo skriptu, ktorý robí zmenu. Nechajte prázdne, keď koná človek: len zmeny od ľudí sa ukážu v Nové od ľudí.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "activityId": {
+          "type": "text",
+          "label": "Komentár",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "task": {
+          "type": "container",
+          "title": "Úloha",
+          "layoutType": "grid",
+          "columns": 12,
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "projectId": {
+              "type": "text",
+              "label": "Projekt",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "title": {
+              "type": "text",
+              "label": "Úloha",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "status": {
+              "type": "badge",
+              "text": "fields.taskStatus.label",
+              "options": [
+                {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
+                  "value": "enums.taskStatus.todo",
+                  "label": "enums.taskStatus.todo"
+                },
+                {
+                  "value": "enums.taskStatus.inProgress",
+                  "label": "enums.taskStatus.inProgress"
+                },
+                {
+                  "value": "enums.taskStatus.review",
+                  "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
+                },
+                {
+                  "value": "enums.taskStatus.done",
+                  "label": "enums.taskStatus.done"
+                },
+                {
+                  "value": "enums.taskStatus.cancelled",
+                  "label": "enums.taskStatus.cancelled"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                    "enums.taskStatus.todo": "enums.taskStatus.todo",
+                    "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                    "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                    "enums.taskStatus.done": "enums.taskStatus.done",
+                    "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo": "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done": "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                },
+                "options": [
+                  "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "completedAt": {
+              "type": "text",
+              "label": "Dokončené",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "projects",
+    "tags": ["Projekty", "Úlohy"],
+    "aliases": ["projects-task-comment", "project-task-comment"],
+    "credits": 0
+  },
+  {
     "toolName": "projects-task",
     "title": "Úloha",
     "titleShort": "Úloha",
@@ -470833,6 +471188,10 @@
           "text": "fields.taskStatus.label",
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -470843,6 +471202,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -470857,25 +471224,34 @@
             "def": {
               "type": "enum",
               "entries": {
+                "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                 "enums.taskStatus.todo": "enums.taskStatus.todo",
                 "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                 "enums.taskStatus.review": "enums.taskStatus.review",
+                "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                 "enums.taskStatus.done": "enums.taskStatus.done",
                 "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
               }
             },
             "type": "enum",
             "enum": {
+              "enums.taskStatus.backlog": "enums.taskStatus.backlog",
               "enums.taskStatus.todo": "enums.taskStatus.todo",
               "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
               "enums.taskStatus.review": "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done": "enums.taskStatus.done",
               "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
             },
             "options": [
+              "enums.taskStatus.backlog",
               "enums.taskStatus.todo",
               "enums.taskStatus.inProgress",
               "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done",
               "enums.taskStatus.cancelled"
             ]
@@ -470973,6 +471349,105 @@
           },
           "schemaType": "primitive"
         },
+        "assigneeLabel": {
+          "type": "text",
+          "label": "Pridelené (meno)",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "text",
+          "label": "Štítky",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "target": {
+                "type": "text",
+                "label": "Odkaz",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "label": {
+                "type": "text",
+                "label": "Názov",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
         "deadline": {
           "type": "text",
           "label": "Termín",
@@ -471009,6 +471484,69 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "createdByName": {
+          "type": "text",
+          "label": "Vytvoril(a)",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "createdAt": {
+          "type": "text",
+          "label": "Vytvorené",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "Zmenené",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newFromPeople": {
+          "type": "text",
+          "label": "Nové od ľudí",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
           },
           "usage": {
             "response": true
@@ -471066,6 +471604,293 @@
           },
           "schemaType": "primitive"
         },
+        "activities": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "badge",
+                "text": "response.activityKind",
+                "options": [
+                  {
+                    "value": "enums.activityKind.created",
+                    "label": "enums.activityKind.created"
+                  },
+                  {
+                    "value": "enums.activityKind.comment",
+                    "label": "enums.activityKind.comment"
+                  },
+                  {
+                    "value": "enums.activityKind.status",
+                    "label": "enums.activityKind.status"
+                  },
+                  {
+                    "value": "enums.activityKind.updated",
+                    "label": "enums.activityKind.updated"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.activityKind.created": "enums.activityKind.created",
+                      "enums.activityKind.comment": "enums.activityKind.comment",
+                      "enums.activityKind.status": "enums.activityKind.status",
+                      "enums.activityKind.updated": "enums.activityKind.updated"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.activityKind.created": "enums.activityKind.created",
+                    "enums.activityKind.comment": "enums.activityKind.comment",
+                    "enums.activityKind.status": "enums.activityKind.status",
+                    "enums.activityKind.updated": "enums.activityKind.updated"
+                  },
+                  "options": [
+                    "enums.activityKind.created",
+                    "enums.activityKind.comment",
+                    "enums.activityKind.status",
+                    "enums.activityKind.updated"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "body": {
+                "type": "text",
+                "label": "Komentár",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fromStatus": {
+                "type": "text",
+                "label": "Z",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                          "enums.taskStatus.todo": "enums.taskStatus.todo",
+                          "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                          "enums.taskStatus.review": "enums.taskStatus.review",
+                          "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                          "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                          "enums.taskStatus.done": "enums.taskStatus.done",
+                          "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo": "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review": "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done": "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                      },
+                      "options": [
+                        "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "toStatus": {
+                "type": "text",
+                "label": "Do",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                          "enums.taskStatus.todo": "enums.taskStatus.todo",
+                          "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                          "enums.taskStatus.review": "enums.taskStatus.review",
+                          "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                          "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                          "enums.taskStatus.done": "enums.taskStatus.done",
+                          "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo": "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review": "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done": "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                      },
+                      "options": [
+                        "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "changedFields": {
+                "type": "text",
+                "label": "Zmenené polia",
+                "schema": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorName": {
+                "type": "text",
+                "label": "Autor",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorAgent": {
+                "type": "text",
+                "label": "Agent",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "Vytvorené",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
         "subtasks": {
           "type": "container",
           "child": {
@@ -471114,6 +471939,10 @@
                 "text": "fields.taskStatus.label",
                 "options": [
                   {
+                    "value": "enums.taskStatus.backlog",
+                    "label": "enums.taskStatus.backlog"
+                  },
+                  {
                     "value": "enums.taskStatus.todo",
                     "label": "enums.taskStatus.todo"
                   },
@@ -471124,6 +471953,14 @@
                   {
                     "value": "enums.taskStatus.review",
                     "label": "enums.taskStatus.review"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDeploy",
+                    "label": "enums.taskStatus.waitingDeploy"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDecision",
+                    "label": "enums.taskStatus.waitingDecision"
                   },
                   {
                     "value": "enums.taskStatus.done",
@@ -471138,25 +471975,34 @@
                   "def": {
                     "type": "enum",
                     "entries": {
+                      "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                       "enums.taskStatus.todo": "enums.taskStatus.todo",
                       "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                       "enums.taskStatus.review": "enums.taskStatus.review",
+                      "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                      "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                       "enums.taskStatus.done": "enums.taskStatus.done",
                       "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                     }
                   },
                   "type": "enum",
                   "enum": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   },
                   "options": [
+                    "enums.taskStatus.backlog",
                     "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress",
                     "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done",
                     "enums.taskStatus.cancelled"
                   ]
@@ -471183,7 +472029,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["Projekty", "Úlohy"],
-    "aliases": ["projects-task"],
+    "aliases": ["projects-task", "project-task-get"],
     "credits": 0
   },
   {
@@ -471227,6 +472073,10 @@
           "columns": 6,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -471237,6 +472087,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -471251,25 +472109,34 @@
             "def": {
               "type": "enum",
               "entries": {
+                "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                 "enums.taskStatus.todo": "enums.taskStatus.todo",
                 "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                 "enums.taskStatus.review": "enums.taskStatus.review",
+                "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                 "enums.taskStatus.done": "enums.taskStatus.done",
                 "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
               }
             },
             "type": "enum",
             "enum": {
+              "enums.taskStatus.backlog": "enums.taskStatus.backlog",
               "enums.taskStatus.todo": "enums.taskStatus.todo",
               "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
               "enums.taskStatus.review": "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done": "enums.taskStatus.done",
               "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
             },
             "options": [
+              "enums.taskStatus.backlog",
               "enums.taskStatus.todo",
               "enums.taskStatus.inProgress",
               "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done",
               "enums.taskStatus.cancelled"
             ]
@@ -471309,6 +472176,31 @@
                 },
                 "type": "number",
                 "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Agent",
+          "description": "Meno AI agenta alebo skriptu, ktorý robí zmenu. Nechajte prázdne, keď koná človek: len zmeny od ľudí sa ukážu v Nové od ľudí.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -471382,6 +472274,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -471392,6 +472288,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -471406,25 +472310,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -471466,7 +472379,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["Projekty", "Úlohy"],
-    "aliases": ["projects-task-move"],
+    "aliases": ["projects-task-move", "project-task-move"],
     "credits": 0
   },
   {
@@ -471535,6 +472448,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -471545,6 +472462,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -471562,25 +472487,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -471595,7 +472529,7 @@
         },
         "description": {
           "type": "form_field",
-          "fieldType": "textarea",
+          "fieldType": "markdown_textarea",
           "label": "Podrobnosti",
           "description": "Všetko, čo riešiteľ potrebuje vedieť.",
           "placeholder": "Akceptačné kritériá, odkazy, poznámky",
@@ -471681,6 +472615,115 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assigneeLabel": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pridelené (meno)",
+          "description": "Osoba bez karty zamestnanca alebo agent, napríklad AI asistent.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "form_field",
+          "fieldType": "tags",
+          "label": "Štítky",
+          "description": "Spájajú úlohy naprieč projektmi: ERP, SEO, podpora.",
+          "placeholder": "Pridať štítok",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Odkazy",
+          "description": "Jeden na riadok: URL, commit alebo číslo tiketu. Názov pridáte ako \"Názov | odkaz\".",
+          "placeholder": "https://",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -471904,6 +472947,31 @@
           },
           "schemaType": "primitive"
         },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Agent",
+          "description": "Meno AI agenta alebo skriptu, ktorý robí zmenu. Nechajte prázdne, keď koná človek: len zmeny od ľudí sa ukážu v Nové od ľudí.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "task": {
           "type": "container",
           "title": "Úloha",
@@ -471968,6 +473036,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -471978,6 +473050,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -471992,25 +473072,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -472052,7 +473141,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["Projekty", "Úlohy"],
-    "aliases": ["projects-task-update"],
+    "aliases": ["projects-task-update", "project-task-update"],
     "credits": 0
   },
   {
@@ -472115,6 +473204,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -472125,6 +473218,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -472142,25 +473243,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -472175,7 +473285,7 @@
         },
         "description": {
           "type": "form_field",
-          "fieldType": "textarea",
+          "fieldType": "markdown_textarea",
           "label": "Podrobnosti",
           "description": "Všetko, čo riešiteľ potrebuje vedieť.",
           "placeholder": "Akceptačné kritériá, odkazy, poznámky",
@@ -472261,6 +473371,115 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assigneeLabel": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Pridelené (meno)",
+          "description": "Osoba bez karty zamestnanca alebo agent, napríklad AI asistent.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "form_field",
+          "fieldType": "tags",
+          "label": "Štítky",
+          "description": "Spájajú úlohy naprieč projektmi: ERP, SEO, podpora.",
+          "placeholder": "Pridať štítok",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Odkazy",
+          "description": "Jeden na riadok: URL, commit alebo číslo tiketu. Názov pridáte ako \"Názov | odkaz\".",
+          "placeholder": "https://",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -472484,6 +473703,31 @@
           },
           "schemaType": "primitive"
         },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Agent",
+          "description": "Meno AI agenta alebo skriptu, ktorý robí zmenu. Nechajte prázdne, keď koná človek: len zmeny od ľudí sa ukážu v Nové od ľudí.",
+          "placeholder": "napr. Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "task": {
           "type": "container",
           "title": "Úloha",
@@ -472548,6 +473792,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -472558,6 +473806,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -472572,25 +473828,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -472632,7 +473897,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["Projekty", "Úlohy"],
-    "aliases": ["projects-task-create"],
+    "aliases": ["projects-task-create", "project-task-create"],
     "credits": 0
   },
   {
@@ -472803,6 +474068,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -472813,6 +474082,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -472830,28 +474107,138 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "inbox": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Zobraziť",
+          "description": "Otvorené úlohy alebo tie, ktoré človek vytvoril, zmenil či okomentoval od poslednej odpovede agenta.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "enums.inbox.all",
+              "label": "enums.inbox.all"
+            },
+            {
+              "value": "enums.inbox.newFromPeople",
+              "label": "enums.inbox.newFromPeople"
+            },
+            {
+              "value": "enums.inbox.open",
+              "label": "enums.inbox.open"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.inbox.all": "enums.inbox.all",
+                    "enums.inbox.newFromPeople": "enums.inbox.newFromPeople",
+                    "enums.inbox.open": "enums.inbox.open"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.inbox.all": "enums.inbox.all",
+                  "enums.inbox.newFromPeople": "enums.inbox.newFromPeople",
+                  "enums.inbox.open": "enums.inbox.open"
+                },
+                "options": [
+                  "enums.inbox.all",
+                  "enums.inbox.newFromPeople",
+                  "enums.inbox.open"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tag": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Štítok",
+          "description": "Len úlohy s týmto štítkom.",
+          "placeholder": "ERP",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "activitySince": {
+          "type": "form_field",
+          "fieldType": "datetime",
+          "label": "Zmenené od",
+          "description": "Len úlohy vytvorené, zmenené alebo okomentované po tomto čase.",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
               }
             },
             "type": "optional"
@@ -473041,6 +474428,49 @@
           },
           "schemaType": "primitive"
         },
+        "statusCounts": {
+          "type": "text",
+          "label": "Úlohy podľa fázy",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "record",
+              "keyType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "valueType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "record",
+            "keyType": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            },
+            "valueType": {
+              "def": {
+                "type": "number",
+                "checks": []
+              },
+              "type": "number",
+              "isFinite": true
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "tasks": {
           "type": "container",
           "columns": 12,
@@ -473148,6 +474578,10 @@
                 "text": "fields.taskStatus.label",
                 "options": [
                   {
+                    "value": "enums.taskStatus.backlog",
+                    "label": "enums.taskStatus.backlog"
+                  },
+                  {
                     "value": "enums.taskStatus.todo",
                     "label": "enums.taskStatus.todo"
                   },
@@ -473158,6 +474592,14 @@
                   {
                     "value": "enums.taskStatus.review",
                     "label": "enums.taskStatus.review"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDeploy",
+                    "label": "enums.taskStatus.waitingDeploy"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDecision",
+                    "label": "enums.taskStatus.waitingDecision"
                   },
                   {
                     "value": "enums.taskStatus.done",
@@ -473172,25 +474614,34 @@
                   "def": {
                     "type": "enum",
                     "entries": {
+                      "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                       "enums.taskStatus.todo": "enums.taskStatus.todo",
                       "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                       "enums.taskStatus.review": "enums.taskStatus.review",
+                      "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                      "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                       "enums.taskStatus.done": "enums.taskStatus.done",
                       "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                     }
                   },
                   "type": "enum",
                   "enum": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   },
                   "options": [
+                    "enums.taskStatus.backlog",
                     "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress",
                     "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done",
                     "enums.taskStatus.cancelled"
                   ]
@@ -473282,6 +474733,82 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "tags": {
+                "type": "text",
+                "label": "Štítky",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "tagLine": {
+                "type": "text",
+                "label": "Štítky",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "newFromPeople": {
+                "type": "text",
+                "label": "Nové od ľudí",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lastActivityAt": {
+                "type": "text",
+                "label": "Posledná zmena",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -473383,7 +474910,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["Projekty", "Úlohy"],
-    "aliases": ["projects-tasks"],
+    "aliases": ["projects-tasks", "project-task-list"],
     "credits": 0
   },
   {

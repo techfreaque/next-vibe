@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Cena ryczałtowa",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "Do zrobienia",
       inProgress: "W toku",
       review: "Do sprawdzenia",
+      waitingDeploy: "Czeka na wdrożenie",
+      waitingDecision: "Czeka na decyzję",
       done: "Gotowe",
       cancelled: "Anulowane",
+    },
+    activityKind: {
+      created: "Utworzenie",
+      comment: "Komentarz",
+      status: "Zmiana etapu",
+      updated: "Edycja",
+    },
+    inbox: {
+      all: "Wszystkie zadania",
+      newFromPeople: "Nowe od ludzi",
+      open: "Otwarte zadania",
     },
     taskPriority: {
       normal: "Normalny",
@@ -204,6 +218,49 @@ export const translations: typeof enTranslations = {
       label: "Etap",
       description: "Kolumna zadania na tablicy kanban.",
     },
+    assigneeLabel: {
+      label: "Przypisane do (nazwa)",
+      description:
+        "Osoba bez karty pracownika albo agent, na przykład asystent AI.",
+      placeholder: "np. Release bot",
+    },
+    tags: {
+      label: "Tagi",
+      description: "Łączą zadania z różnych projektów: ERP, SEO, wsparcie.",
+      placeholder: "Dodaj tag",
+    },
+    links: {
+      label: "Linki",
+      description:
+        'Jeden w wierszu: adres URL, commit albo numer zgłoszenia. Etykietę dodasz jako "Etykieta | link".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agent",
+      description:
+        "Nazwa agenta AI lub skryptu, który wprowadza zmianę. Zostaw puste, gdy działa człowiek: tylko zmiany ludzi trafiają do Nowe od ludzi.",
+      placeholder: "np. Release bot",
+    },
+    comment: {
+      label: "Komentarz",
+      description: "Działa Markdown. Każdy przy zadaniu zobaczy go w historii.",
+      placeholder: "Napisz komentarz",
+    },
+    inbox: {
+      label: "Pokaż",
+      description:
+        "Otwarte zadania albo te, które człowiek utworzył, zmienił lub skomentował od ostatniej odpowiedzi agenta.",
+    },
+    tagFilter: {
+      label: "Tag",
+      description: "Tylko zadania z tym tagiem.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Zmienione od",
+      description:
+        "Tylko zadania utworzone, zmienione lub skomentowane po tym czasie.",
+    },
     taskStatusFilter: {
       description: "Pokaż tylko zadania na tym etapie.",
     },
@@ -338,6 +395,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "VAT",
     totalHours: "Godziny razem",
     periodStart: "Początek okresu",
+    activityId: "Komentarz",
+    statusCounts: "Zadania na etap",
+    newFromPeople: "Nowe od ludzi",
+    lastActivityAt: "Ostatnia zmiana",
+    linkTarget: "Link",
+    linkLabel: "Etykieta",
+    createdBy: "Utworzył(a)",
+    updatedAt: "Zmieniono",
+    activityKind: "Rodzaj",
+    fromStatus: "Z",
+    toStatus: "Do",
+    changedFields: "Zmienione pola",
+    author: "Autor",
     deletedId: "Usunięto",
   },
   errors: {
@@ -485,6 +555,16 @@ export const translations: typeof enTranslations = {
         "Tworzy szkic faktury z jedną pozycją za etap. Zarejestrowane godziny pozostają bez zmian.",
     },
   },
+  taskComment: {
+    title: "Skomentuj zadanie",
+    titleShort: "Komentarz",
+    description:
+      "Dodaje komentarz do historii zadania. Wybierz etap, żeby od razu przesunąć zadanie.",
+    success: {
+      title: "Komentarz dodany",
+      description: "Komentarz jest w historii zadania.",
+    },
+  },
   taskCreate: {
     title: "Nowe zadanie",
     titleShort: "Nowe zadanie",
@@ -624,6 +704,23 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Faktura",
     sectionTask: "Zadanie",
     sectionTime: "Czas",
+    postComment: "Wyślij komentarz",
+    quickAdd: "Dodaj zadanie",
+    quickAddPlaceholder: "Nowe zadanie: wpisz tytuł, naciśnij Enter",
+    quickAddHint:
+      "Słowa z # stają się tagami. Zadanie trafia do filtrowanego projektu i etapu, inaczej do Do zrobienia.",
+    addSubtask: "Dodaj podzadanie",
+    agentAuthor: "{{name}} (agent)",
+    someone: "Ktoś",
+    activityComment: "{{author}} skomentował(a)",
+    activityStatus: "{{author}} przesunął(-ęła) z {{from}} do {{to}}",
+    activityUpdated: "{{author}} zmienił(a): {{fields}}",
+    activityCreated: "{{author}} utworzył(a) zadanie",
+    activityLog: "Historia",
+    noActivity: "Jeszcze nic się nie wydarzyło.",
+    commentPlaceholder: "Napisz komentarz. Działa Markdown, Ctrl+Enter wysyła.",
+    sectionHistory: "Historia",
+    noValue: "Brak",
     emptyProjects: "Brak projektów",
     emptyProjectsHint:
       "Załóż projekt dla klienta, aby planować zadania i rejestrować godziny.",

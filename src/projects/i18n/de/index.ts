@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Festpreis",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "Offen",
       inProgress: "In Arbeit",
       review: "In Prüfung",
+      waitingDeploy: "Wartet auf Deployment",
+      waitingDecision: "Wartet auf Entscheidung",
       done: "Erledigt",
       cancelled: "Abgebrochen",
+    },
+    activityKind: {
+      created: "Angelegt",
+      comment: "Kommentar",
+      status: "Phasenwechsel",
+      updated: "Änderung",
+    },
+    inbox: {
+      all: "Alle Aufgaben",
+      newFromPeople: "Neu von Menschen",
+      open: "Offene Aufgaben",
     },
     taskPriority: {
       normal: "Normal",
@@ -204,6 +218,50 @@ export const translations: typeof enTranslations = {
       label: "Phase",
       description: "Spalte der Aufgabe im Kanban-Board.",
     },
+    assigneeLabel: {
+      label: "Zuständig (Name)",
+      description:
+        "Eine Person ohne Mitarbeiterdatensatz oder ein Agent, etwa ein KI-Assistent.",
+      placeholder: "z. B. Release-Bot",
+    },
+    tags: {
+      label: "Schlagwörter",
+      description: "Bündelt Aufgaben über Projekte hinweg: ERP, SEO, Support.",
+      placeholder: "Schlagwort hinzufügen",
+    },
+    links: {
+      label: "Links",
+      description:
+        'Einer pro Zeile: URL, Commit oder Ticketnummer. Mit "Bezeichnung | Link" vergeben Sie eine Bezeichnung.',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agent",
+      description:
+        "Name des KI-Agenten oder Skripts, der die Änderung macht. Leer lassen, wenn ein Mensch handelt: Nur Änderungen von Menschen erscheinen unter Neu von Menschen.",
+      placeholder: "z. B. Release-Bot",
+    },
+    comment: {
+      label: "Kommentar",
+      description:
+        "Markdown funktioniert. Alle an der Aufgabe sehen ihn im Verlauf.",
+      placeholder: "Kommentar schreiben",
+    },
+    inbox: {
+      label: "Anzeigen",
+      description:
+        "Offene Aufgaben oder Aufgaben, die ein Mensch seit der letzten Agenten-Antwort angelegt, geändert oder kommentiert hat.",
+    },
+    tagFilter: {
+      label: "Schlagwort",
+      description: "Nur Aufgaben mit diesem Schlagwort.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Geändert seit",
+      description:
+        "Nur Aufgaben, die nach diesem Zeitpunkt angelegt, geändert oder kommentiert wurden.",
+    },
     taskStatusFilter: {
       description: "Nur Aufgaben in dieser Phase anzeigen.",
     },
@@ -340,6 +398,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "USt",
     totalHours: "Stunden gesamt",
     periodStart: "Beginn des Zeitraums",
+    activityId: "Kommentar",
+    statusCounts: "Aufgaben je Phase",
+    newFromPeople: "Neu von Menschen",
+    lastActivityAt: "Letzte Änderung",
+    linkTarget: "Link",
+    linkLabel: "Bezeichnung",
+    createdBy: "Angelegt von",
+    updatedAt: "Geändert",
+    activityKind: "Art",
+    fromStatus: "Von",
+    toStatus: "Nach",
+    changedFields: "Geänderte Felder",
+    author: "Verfasser",
     deletedId: "Gelöscht",
   },
   errors: {
@@ -495,6 +566,16 @@ export const translations: typeof enTranslations = {
         "Erstellt einen Rechnungsentwurf mit einer Position für den Meilenstein. Die erfassten Stunden bleiben unverändert.",
     },
   },
+  taskComment: {
+    title: "Aufgabe kommentieren",
+    titleShort: "Kommentar",
+    description:
+      "Schreibt einen Kommentar in den Verlauf der Aufgabe. Mit einer Phase verschieben Sie die Aufgabe im selben Schritt.",
+    success: {
+      title: "Kommentar gespeichert",
+      description: "Der Kommentar steht im Verlauf der Aufgabe.",
+    },
+  },
   taskCreate: {
     title: "Neue Aufgabe",
     titleShort: "Neue Aufgabe",
@@ -635,6 +716,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Rechnung",
     sectionTask: "Aufgabe",
     sectionTime: "Zeit",
+    postComment: "Kommentar senden",
+    quickAdd: "Aufgabe anlegen",
+    quickAddPlaceholder: "Neue Aufgabe: Titel tippen, Enter drücken",
+    quickAddHint:
+      "Wörter mit # werden Schlagwörter. Die Aufgabe landet im gefilterten Projekt und in der gefilterten Phase, sonst unter Offen.",
+    addSubtask: "Teilaufgabe anlegen",
+    agentAuthor: "{{name}} (Agent)",
+    someone: "Jemand",
+    activityComment: "{{author}} hat kommentiert",
+    activityStatus: "{{author}} hat sie von {{from}} nach {{to}} verschoben",
+    activityUpdated: "{{author}} hat {{fields}} geändert",
+    activityCreated: "{{author}} hat die Aufgabe angelegt",
+    activityLog: "Verlauf",
+    noActivity: "Noch keine Einträge.",
+    commentPlaceholder:
+      "Kommentar schreiben. Markdown funktioniert, Strg+Enter sendet.",
+    sectionHistory: "Verlauf",
+    noValue: "Nicht gesetzt",
     emptyProjects: "Noch keine Projekte",
     emptyProjectsHint:
       "Legen Sie ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",

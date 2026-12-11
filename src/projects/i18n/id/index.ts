@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Harga tetap",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "Akan dikerjakan",
       inProgress: "Sedang dikerjakan",
       review: "Ditinjau",
+      waitingDeploy: "Menunggu deploy",
+      waitingDecision: "Menunggu keputusan",
       done: "Selesai",
       cancelled: "Dibatalkan",
+    },
+    activityKind: {
+      created: "Dibuat",
+      comment: "Komentar",
+      status: "Pindah tahap",
+      updated: "Perubahan",
+    },
+    inbox: {
+      all: "Semua tugas",
+      newFromPeople: "Baru dari orang",
+      open: "Tugas terbuka",
     },
     taskPriority: {
       normal: "Biasa",
@@ -206,6 +220,49 @@ export const translations: typeof enTranslations = {
       label: "Tahap",
       description: "Kolom kanban tempat tugas berada.",
     },
+    assigneeLabel: {
+      label: "Ditugaskan ke (nama)",
+      description: "Orang tanpa data karyawan, atau agen seperti asisten AI.",
+      placeholder: "mis. Release bot",
+    },
+    tags: {
+      label: "Tag",
+      description: "Mengelompokkan tugas lintas proyek: ERP, SEO, dukungan.",
+      placeholder: "Tambah tag",
+    },
+    links: {
+      label: "Tautan",
+      description:
+        'Satu per baris: URL, commit, atau nomor tiket. Beri nama dengan "Nama | tautan".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agen",
+      description:
+        "Nama agen AI atau skrip yang membuat perubahan. Kosongkan bila orang yang bertindak: hanya perubahan dari orang yang muncul di Baru dari orang.",
+      placeholder: "mis. Release bot",
+    },
+    comment: {
+      label: "Komentar",
+      description:
+        "Markdown bisa dipakai. Semua orang di tugas ini melihatnya di riwayat.",
+      placeholder: "Tulis komentar",
+    },
+    inbox: {
+      label: "Tampilkan",
+      description:
+        "Tugas terbuka, atau tugas yang dibuat, diubah, atau dikomentari orang sejak balasan terakhir agen.",
+    },
+    tagFilter: {
+      label: "Tag",
+      description: "Hanya tugas dengan tag ini.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Diubah sejak",
+      description:
+        "Hanya tugas yang dibuat, diubah, atau dikomentari setelah waktu ini.",
+    },
     taskStatusFilter: {
       description: "Tampilkan hanya tugas di tahap ini.",
     },
@@ -339,6 +396,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "PPN",
     totalHours: "Total jam",
     periodStart: "Awal periode",
+    activityId: "Komentar",
+    statusCounts: "Tugas per tahap",
+    newFromPeople: "Baru dari orang",
+    lastActivityAt: "Perubahan terakhir",
+    linkTarget: "Tautan",
+    linkLabel: "Nama",
+    createdBy: "Dibuat oleh",
+    updatedAt: "Diubah",
+    activityKind: "Jenis",
+    fromStatus: "Dari",
+    toStatus: "Ke",
+    changedFields: "Kolom yang diubah",
+    author: "Penulis",
     deletedId: "Dihapus",
   },
   errors: {
@@ -484,6 +554,16 @@ export const translations: typeof enTranslations = {
         "Membuat draf faktur dengan satu baris untuk termin. Jam yang dicatat tetap seperti semula.",
     },
   },
+  taskComment: {
+    title: "Komentari tugas",
+    titleShort: "Komentar",
+    description:
+      "Menambahkan komentar ke riwayat tugas. Pilih tahap untuk memindahkan tugas sekaligus.",
+    success: {
+      title: "Komentar terkirim",
+      description: "Komentar ada di riwayat tugas.",
+    },
+  },
   taskCreate: {
     title: "Tugas baru",
     titleShort: "Tugas baru",
@@ -624,6 +704,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Faktur",
     sectionTask: "Tugas",
     sectionTime: "Waktu",
+    postComment: "Kirim komentar",
+    quickAdd: "Tambah tugas",
+    quickAddPlaceholder: "Tugas baru: ketik judul, tekan Enter",
+    quickAddHint:
+      "Kata dengan # menjadi tag. Tugas masuk ke proyek dan tahap yang difilter, kalau tidak ke Akan dikerjakan.",
+    addSubtask: "Tambah subtugas",
+    agentAuthor: "{{name}} (agen)",
+    someone: "Seseorang",
+    activityComment: "{{author}} berkomentar",
+    activityStatus: "{{author}} memindahkannya dari {{from}} ke {{to}}",
+    activityUpdated: "{{author}} mengubah: {{fields}}",
+    activityCreated: "{{author}} membuat tugas ini",
+    activityLog: "Riwayat",
+    noActivity: "Belum ada aktivitas.",
+    commentPlaceholder:
+      "Tulis komentar. Markdown bisa dipakai, Ctrl+Enter mengirim.",
+    sectionHistory: "Riwayat",
+    noValue: "Belum diisi",
     emptyProjects: "Belum ada proyek",
     emptyProjectsHint:
       "Buat proyek untuk pelanggan agar bisa merencanakan tugas dan mencatat jam.",

@@ -13,11 +13,12 @@ import { TaskMoveRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, urlPathParams, user, logger, locale }) =>
+    handler: ({ data, urlPathParams, user, logger, locale, platform }) =>
       TaskMoveRepository.moveTask(
         urlPathParams.taskId,
         data,
         user.id,
+        platform,
         logger,
         locale,
       ),

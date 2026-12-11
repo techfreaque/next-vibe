@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Au forfait",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "À faire",
       inProgress: "En cours",
       review: "À valider",
+      waitingDeploy: "En attente de mise en production",
+      waitingDecision: "En attente de décision",
       done: "Terminée",
       cancelled: "Annulée",
+    },
+    activityKind: {
+      created: "Création",
+      comment: "Commentaire",
+      status: "Changement d'étape",
+      updated: "Modification",
+    },
+    inbox: {
+      all: "Toutes les tâches",
+      newFromPeople: "Nouveau de la part des équipes",
+      open: "Tâches ouvertes",
     },
     taskPriority: {
       normal: "Normale",
@@ -203,6 +217,51 @@ export const translations: typeof enTranslations = {
       label: "Étape",
       description: "Colonne du tableau kanban où se trouve la tâche.",
     },
+    assigneeLabel: {
+      label: "Attribuée à (nom)",
+      description:
+        "Une personne sans fiche employé, ou un agent comme un assistant IA.",
+      placeholder: "ex. Release bot",
+    },
+    tags: {
+      label: "Étiquettes",
+      description:
+        "Regroupent des tâches de plusieurs projets : ERP, SEO, support.",
+      placeholder: "Ajouter une étiquette",
+    },
+    links: {
+      label: "Liens",
+      description:
+        'Un par ligne : une URL, un commit ou un numéro de ticket. Ajoutez un libellé avec "Libellé | lien".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agent",
+      description:
+        "Nom de l'agent IA ou du script qui fait la modification. Laissez vide quand une personne agit : seules ses modifications apparaissent sous Nouveau de la part des équipes.",
+      placeholder: "ex. Release bot",
+    },
+    comment: {
+      label: "Commentaire",
+      description:
+        "Le Markdown fonctionne. Toutes les personnes sur la tâche le voient dans l'historique.",
+      placeholder: "Écrire un commentaire",
+    },
+    inbox: {
+      label: "Afficher",
+      description:
+        "Les tâches ouvertes, ou celles qu'une personne a créées, modifiées ou commentées depuis la dernière réponse d'un agent.",
+    },
+    tagFilter: {
+      label: "Étiquette",
+      description: "Uniquement les tâches avec cette étiquette.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Modifiées depuis",
+      description:
+        "Uniquement les tâches créées, modifiées ou commentées après ce moment.",
+    },
     taskStatusFilter: {
       description: "Afficher uniquement les tâches à cette étape.",
     },
@@ -338,6 +397,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "TVA",
     totalHours: "Total des heures",
     periodStart: "Début de période",
+    activityId: "Commentaire",
+    statusCounts: "Tâches par étape",
+    newFromPeople: "Nouveau de la part des équipes",
+    lastActivityAt: "Dernière modification",
+    linkTarget: "Lien",
+    linkLabel: "Libellé",
+    createdBy: "Créée par",
+    updatedAt: "Modifiée",
+    activityKind: "Type",
+    fromStatus: "De",
+    toStatus: "Vers",
+    changedFields: "Champs modifiés",
+    author: "Auteur",
     deletedId: "Supprimé",
   },
   errors: {
@@ -488,6 +560,16 @@ export const translations: typeof enTranslations = {
         "Crée un brouillon de facture avec une seule ligne pour l'échéance. Les heures saisies restent inchangées.",
     },
   },
+  taskComment: {
+    title: "Commenter la tâche",
+    titleShort: "Commenter",
+    description:
+      "Ajoute un commentaire à l'historique de la tâche. Choisissez une étape pour la déplacer dans la foulée.",
+    success: {
+      title: "Commentaire publié",
+      description: "Le commentaire figure dans l'historique de la tâche.",
+    },
+  },
   taskCreate: {
     title: "Nouvelle tâche",
     titleShort: "Nouvelle tâche",
@@ -629,6 +711,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Facture",
     sectionTask: "Tâche",
     sectionTime: "Temps",
+    postComment: "Publier",
+    quickAdd: "Ajouter la tâche",
+    quickAddPlaceholder: "Nouvelle tâche : saisissez un titre, puis Entrée",
+    quickAddHint:
+      "Les mots précédés de # deviennent des étiquettes. La tâche va dans le projet et l'étape filtrés, sinon dans À faire.",
+    addSubtask: "Ajouter une sous-tâche",
+    agentAuthor: "{{name}} (agent)",
+    someone: "Quelqu'un",
+    activityComment: "{{author}} a commenté",
+    activityStatus: "{{author}} l'a déplacée de {{from}} à {{to}}",
+    activityUpdated: "{{author}} a modifié : {{fields}}",
+    activityCreated: "{{author}} a créé la tâche",
+    activityLog: "Historique",
+    noActivity: "Rien pour l'instant.",
+    commentPlaceholder:
+      "Écrire un commentaire. Le Markdown fonctionne, Ctrl+Entrée publie.",
+    sectionHistory: "Historique",
+    noValue: "Non renseigné",
     emptyProjects: "Aucun projet pour l'instant",
     emptyProjectsHint:
       "Créez un projet pour un client afin de planifier les tâches et saisir les heures.",

@@ -26,6 +26,7 @@ import {
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
 import {
+  taskAgentField,
   taskEditableFields,
   taskStatusField,
   taskSummaryResponse,
@@ -39,7 +40,7 @@ const { PATCH } = createEndpoint({
   scopedTranslation,
   method: Methods.PATCH,
   path: ["projects", "task", "[taskId]", "update"],
-  aliases: ["projects-task-update"],
+  aliases: ["projects-task-update", "project-task-update"],
   title: "taskUpdate.title" as const,
   titleShort: "taskUpdate.titleShort" as const,
   description: "taskUpdate.description" as const,
@@ -76,6 +77,7 @@ const { PATCH } = createEndpoint({
       }),
       status: taskStatusField,
       ...taskEditableFields,
+      agent: taskAgentField,
 
       task: taskSummaryResponse,
     },

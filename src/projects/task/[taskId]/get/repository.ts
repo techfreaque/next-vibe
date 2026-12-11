@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -13,11 +13,17 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { hrEmployees } from "@/hr/db";
 
-import { projects, projectTasks, timesheetEntries } from "../../../db";
+import {
+  projects,
+  projectTaskActivities,
+  projectTasks,
+  timesheetEntries,
+} from "../../../db";
 import { priorityFromNumber } from "../../../enum";
 import {
   canWriteProjects,
@@ -75,6 +81,30 @@ export class TaskGetRepository {
         .from(projectTasks)
         .where(eq(projectTasks.parentId, task.id))
         .orderBy(asc(projectTasks.sortOrder), asc(projectTasks.createdAt));
+      const activities = await db
+        .select({
+          id: projectTaskActivities.id,
+          kind: projectTaskActivities.kind,
+          body: projectTaskActivities.body,
+          fromStatus: projectTaskActivities.fromStatus,
+          toStatus: projectTaskActivities.toStatus,
+          changedFields: projectTaskActivities.changedFields,
+          authorName: users.publicName,
+          authorAgent: projectTaskActivities.authorAgent,
+          createdAt: projectTaskActivities.createdAt,
+        })
+        .from(projectTaskActivities)
+        .leftJoin(users, eq(users.id, projectTaskActivities.authorUserId))
+        .where(eq(projectTaskActivities.taskId, task.id))
+        .orderBy(desc(projectTaskActivities.createdAt))
+        .limit(200);
+      const [creator] = task.createdByUserId
+        ? await db
+            .select({ name: users.publicName })
+            .from(users)
+            .where(eq(users.id, task.createdByUserId))
+            .limit(1)
+        : [];
 
       return success({
         id: task.id,
@@ -88,12 +118,26 @@ export class TaskGetRepository {
         status: task.status,
         priority: priorityFromNumber(task.priority),
         assigneeEmployeeId: task.assigneeEmployeeId,
-        assigneeName: assignee?.name ?? null,
+        assigneeName: assignee?.name ?? task.assigneeLabel,
+        assigneeLabel: task.assigneeLabel,
+        tags: task.tags,
+        links: task.links,
         deadline: task.deadline,
         plannedHours: numberOrNull(task.plannedHours),
+        createdByName: task.createdByAgent ?? creator?.name ?? null,
+        createdAt: task.createdAt.toISOString(),
+        updatedAt: task.updatedAt.toISOString(),
+        newFromPeople:
+          task.lastPersonActivityAt !== null &&
+          (task.lastAgentActivityAt === null ||
+            task.lastPersonActivityAt > task.lastAgentActivityAt),
         loggedHours: hoursOf(Number(logged?.hours ?? 0)),
         completedAt: task.completedAt?.toISOString() ?? null,
         canWrite: canWriteProjects(member.role),
+        activities: activities.map((activity) => ({
+          ...activity,
+          createdAt: activity.createdAt.toISOString(),
+        })),
         subtasks,
       });
     } catch (error) {

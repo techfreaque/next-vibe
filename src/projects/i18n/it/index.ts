@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "A corpo",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "Da fare",
       inProgress: "In corso",
       review: "In revisione",
+      waitingDeploy: "In attesa di rilascio",
+      waitingDecision: "In attesa di decisione",
       done: "Fatto",
       cancelled: "Annullato",
+    },
+    activityKind: {
+      created: "Creazione",
+      comment: "Commento",
+      status: "Cambio fase",
+      updated: "Modifica",
+    },
+    inbox: {
+      all: "Tutte le attività",
+      newFromPeople: "Novità dalle persone",
+      open: "Attività aperte",
     },
     taskPriority: {
       normal: "Normale",
@@ -204,6 +218,50 @@ export const translations: typeof enTranslations = {
       label: "Fase",
       description: "Colonna kanban dell'attività.",
     },
+    assigneeLabel: {
+      label: "Assegnata a (nome)",
+      description:
+        "Una persona senza scheda dipendente, oppure un agente come un assistente IA.",
+      placeholder: "es. Release bot",
+    },
+    tags: {
+      label: "Tag",
+      description: "Raggruppano attività di più progetti: ERP, SEO, supporto.",
+      placeholder: "Aggiungi un tag",
+    },
+    links: {
+      label: "Link",
+      description:
+        'Uno per riga: un URL, un commit o un numero di ticket. Aggiunga un\'etichetta con "Etichetta | link".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agente",
+      description:
+        "Nome dell'agente IA o dello script che fa la modifica. Lasci vuoto quando agisce una persona: solo le modifiche delle persone compaiono in Novità dalle persone.",
+      placeholder: "es. Release bot",
+    },
+    comment: {
+      label: "Commento",
+      description:
+        "Il Markdown funziona. Chi segue l'attività lo vede nella cronologia.",
+      placeholder: "Scriva un commento",
+    },
+    inbox: {
+      label: "Mostra",
+      description:
+        "Attività aperte, oppure quelle che una persona ha creato, modificato o commentato dopo l'ultima risposta di un agente.",
+    },
+    tagFilter: {
+      label: "Tag",
+      description: "Solo le attività con questo tag.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Modificate dal",
+      description:
+        "Solo le attività create, modificate o commentate dopo questo momento.",
+    },
     taskStatusFilter: {
       description: "Mostra solo le attività in questa fase.",
     },
@@ -338,6 +396,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "IVA",
     totalHours: "Ore totali",
     periodStart: "Inizio periodo",
+    activityId: "Commento",
+    statusCounts: "Attività per fase",
+    newFromPeople: "Novità dalle persone",
+    lastActivityAt: "Ultima modifica",
+    linkTarget: "Link",
+    linkLabel: "Etichetta",
+    createdBy: "Creata da",
+    updatedAt: "Modificata",
+    activityKind: "Tipo",
+    fromStatus: "Da",
+    toStatus: "A",
+    changedFields: "Campi modificati",
+    author: "Autore",
     deletedId: "Eliminato",
   },
   errors: {
@@ -487,6 +558,16 @@ export const translations: typeof enTranslations = {
         "Crea una bozza di fattura con una sola riga per lo stato di avanzamento. Le ore registrate restano invariate.",
     },
   },
+  taskComment: {
+    title: "Commenta l'attività",
+    titleShort: "Commenta",
+    description:
+      "Aggiunge un commento alla cronologia dell'attività. Scegliendo una fase la sposta nello stesso passaggio.",
+    success: {
+      title: "Commento pubblicato",
+      description: "Il commento è nella cronologia dell'attività.",
+    },
+  },
   taskCreate: {
     title: "Nuova attività",
     titleShort: "Nuova attività",
@@ -626,6 +707,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Fattura",
     sectionTask: "Attività",
     sectionTime: "Ore",
+    postComment: "Pubblica commento",
+    quickAdd: "Aggiungi attività",
+    quickAddPlaceholder: "Nuova attività: scriva un titolo e prema Invio",
+    quickAddHint:
+      "Le parole con # diventano tag. L'attività finisce nel progetto e nella fase filtrati, altrimenti in Da fare.",
+    addSubtask: "Aggiungi sottoattività",
+    agentAuthor: "{{name}} (agente)",
+    someone: "Qualcuno",
+    activityComment: "{{author}} ha commentato",
+    activityStatus: "{{author}} l'ha spostata da {{from}} a {{to}}",
+    activityUpdated: "{{author}} ha modificato: {{fields}}",
+    activityCreated: "{{author}} ha creato l'attività",
+    activityLog: "Cronologia",
+    noActivity: "Ancora nessuna voce.",
+    commentPlaceholder:
+      "Scriva un commento. Il Markdown funziona, Ctrl+Invio pubblica.",
+    sectionHistory: "Cronologia",
+    noValue: "Non impostato",
     emptyProjects: "Ancora nessun progetto",
     emptyProjectsHint:
       "Crei un progetto per un cliente per pianificare le attività e registrare le ore.",

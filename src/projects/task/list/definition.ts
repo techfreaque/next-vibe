@@ -28,6 +28,9 @@ import {
   ProjectTaskStatus,
   ProjectTaskStatusDB,
   ProjectTaskStatusOptions,
+  TaskInbox,
+  TaskInboxDB,
+  TaskInboxOptions,
   TaskPriority,
   TaskPriorityDB,
   TaskPriorityOptions,
@@ -49,11 +52,16 @@ import {
   projectsScopeField,
   projectsSearchField,
 } from "../../shared/list-fields";
+import taskComment from "../[taskId]/comment/definition";
 import taskDetail from "../[taskId]/get/definition";
+import taskMove from "../[taskId]/move/definition";
 import { PROJECTS_TASKS_ALIAS } from "./constants";
 
 const TaskListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskListWidget })),
+);
+const TaskCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.TaskCollectionControls })),
 );
 
 const fields = customWidgetObject({
@@ -74,9 +82,41 @@ const fields = customWidgetObject({
       options: ProjectTaskStatusOptions,
       schema: z.enum(ProjectTaskStatusDB).optional(),
     }),
+    inbox: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.SELECT,
+      label: "fields.inbox.label" as const,
+      description: "fields.inbox.description" as const,
+      columns: 4,
+      options: TaskInboxOptions,
+      schema: z.enum(TaskInboxDB).optional(),
+    }),
+    tag: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "fields.tagFilter.label" as const,
+      description: "fields.tagFilter.description" as const,
+      placeholder: "fields.tagFilter.placeholder" as const,
+      columns: 4,
+      schema: z.string().trim().max(60).optional(),
+    }),
+    activitySince: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.DATETIME,
+      label: "fields.activitySince.label" as const,
+      description: "fields.activitySince.description" as const,
+      columns: 4,
+      schema: z.coerce.date().optional(),
+    }),
     ...projectsPagingFields,
 
     ...projectsListResponseFields,
+    statusCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.statusCounts" as const,
+      hidden: true,
+      schema: z.record(z.string(), z.number()),
+    }),
     tasks: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       columns: 12,
@@ -137,6 +177,28 @@ const fields = customWidgetObject({
             label: "fields.assigneeEmployeeId.label" as const,
             schema: z.string().nullable(),
           }),
+          tags: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.tags.label" as const,
+            hidden: true,
+            schema: z.array(z.string()),
+          }),
+          tagLine: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "fields.tags.label" as const,
+            schema: z.string().nullable(),
+          }),
+          newFromPeople: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.newFromPeople" as const,
+            hidden: true,
+            schema: z.boolean(),
+          }),
+          lastActivityAt: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "response.lastActivityAt" as const,
+            schema: z.string(),
+          }),
           deadline: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.deadline.label" as const,
@@ -167,7 +229,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["projects", "task", "list"],
-  aliases: [PROJECTS_TASKS_ALIAS] as const,
+  aliases: [PROJECTS_TASKS_ALIAS, "project-task-list"] as const,
   title: "taskList.title" as const,
   titleShort: "taskList.titleShort" as const,
   description: "taskList.description" as const,
@@ -192,23 +254,61 @@ const { GET } = createEndpoint({
         "projectName",
         "assigneeName",
         "priority",
+        "tagLine",
         "deadline",
-        "plannedHours",
-        "loggedHours",
+        "lastActivityAt",
         "status",
       ],
-      filters: ["search", "scope", "projectId", "assigneeEmployeeId", "status"],
+      filters: [
+        "search",
+        "scope",
+        "inbox",
+        "projectId",
+        "assigneeEmployeeId",
+        "status",
+        "tag",
+      ],
       paging: PROJECTS_PAGING,
       company: PROJECTS_COMPANY_BINDING,
-      group: { field: "status", filter: "status" },
+      defaultLayout: "group",
+      group: {
+        field: "status",
+        filter: "status",
+        counts: "statusCounts",
+        move: resourceViewRef(fields, "tasks", taskMove.POST, {
+          urlPathParams: { taskId: "id" },
+          data: { status: "status" },
+        }),
+      },
       calendar: { field: "deadline", basis: "date" },
-      savable: ["scope", "projectId", "status"],
+      controls: TaskCollectionControls,
+      savable: ["scope", "inbox", "projectId", "status"],
       empty: { title: "widget.emptyTasks", hint: "widget.emptyTasksHint" },
       presets: [
         {
+          id: "open",
+          title: "enums.inbox.open",
+          request: { inbox: TaskInbox.OPEN },
+        },
+        {
           id: "mine",
           title: "widget.myTasks",
-          request: { scope: ProjectsScope.MINE },
+          request: { scope: ProjectsScope.MINE, inbox: TaskInbox.OPEN },
+        },
+        {
+          id: "new-from-people",
+          title: "enums.inbox.newFromPeople",
+          request: { inbox: TaskInbox.NEW_FROM_PEOPLE },
+        },
+        {
+          id: "waiting-decision",
+          title: "enums.taskStatus.waitingDecision",
+          request: { status: ProjectTaskStatus.WAITING_DECISION },
+        },
+        {
+          id: "waiting-deploy",
+          title: "enums.taskStatus.waitingDeploy",
+          request: { status: ProjectTaskStatus.WAITING_DEPLOY },
         },
         {
           id: "in-review",
@@ -219,6 +319,15 @@ const { GET } = createEndpoint({
       open: resourceViewRef(fields, "tasks", taskDetail.GET, {
         urlPathParams: { taskId: "id" },
       }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "tasks",
+          taskComment.POST,
+          { urlPathParams: { taskId: "id" } },
+          { ask: ["body"] },
+        ),
+      ],
     },
   },
 
@@ -251,6 +360,7 @@ const { GET } = createEndpoint({
         pageCount: 1,
         selectedCompanyId: PROJECTS_EXAMPLE_IDS.company,
         canWrite: true,
+        statusCounts: { [ProjectTaskStatus.IN_PROGRESS]: 1 },
         tasks: [
           {
             id: PROJECTS_EXAMPLE_IDS.task,
@@ -262,6 +372,10 @@ const { GET } = createEndpoint({
             priority: TaskPriority.HIGH,
             assigneeEmployeeId: PROJECTS_EXAMPLE_IDS.employee,
             assigneeName: "Anna Weber",
+            tags: ["website"],
+            tagLine: "#website",
+            newFromPeople: false,
+            lastActivityAt: "2026-12-11T09:30:00.000Z",
             deadline: "2026-12-18",
             plannedHours: 12,
             loggedHours: 7.5,

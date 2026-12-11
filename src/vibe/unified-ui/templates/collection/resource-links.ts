@@ -63,6 +63,7 @@ export function useResourceLinks(
       [
         view.open,
         view.activity,
+        view.group?.move,
         ...(view.related ?? []),
         ...(view.actions ?? []),
       ]

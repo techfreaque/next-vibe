@@ -21,6 +21,8 @@ export interface RecordChatterEvent {
   tone?: "default" | "success" | "warning" | "danger";
   /** Identical consecutive events folded into one line. */
   count?: number;
+  /** Rich body below the line, e.g. a rendered comment. Never folded. */
+  content?: ReactNode;
 }
 
 export interface RecordChatterPlanned {
@@ -59,6 +61,8 @@ export function chatterDays(
     if (
       day &&
       last &&
+      !last.content &&
+      !event.content &&
       last.label === event.label &&
       last.detail === event.detail &&
       last.tone === event.tone
@@ -190,6 +194,11 @@ export function RecordChatter({
                         <Span className="text-xs break-all text-muted-foreground">
                           {event.detail}
                         </Span>
+                      )}
+                      {event.content && (
+                        <Div className="mt-1 min-w-0 rounded-md bg-muted/40 px-3 py-2 text-sm">
+                          {event.content}
+                        </Div>
                       )}
                     </Div>
                   </Li>

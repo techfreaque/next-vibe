@@ -20,11 +20,25 @@ export const translations = {
       fixedPrice: "Fixed price",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "To do",
       inProgress: "In progress",
       review: "In review",
+      waitingDeploy: "Waiting for deploy",
+      waitingDecision: "Waiting for decision",
       done: "Done",
       cancelled: "Cancelled",
+    },
+    activityKind: {
+      created: "Created",
+      comment: "Comment",
+      status: "Stage change",
+      updated: "Edit",
+    },
+    inbox: {
+      all: "All tasks",
+      newFromPeople: "New from people",
+      open: "Open tasks",
     },
     taskPriority: {
       normal: "Normal",
@@ -201,6 +215,50 @@ export const translations = {
       label: "Stage",
       description: "Kanban column of the task.",
     },
+    assigneeLabel: {
+      label: "Assigned to (name)",
+      description:
+        "A person without an employee record, or an agent such as an AI assistant.",
+      placeholder: "e.g. Release bot",
+    },
+    tags: {
+      label: "Tags",
+      description: "Group tasks across projects: ERP, SEO, support.",
+      placeholder: "Add a tag",
+    },
+    links: {
+      label: "Links",
+      description:
+        'One per line: a URL, a commit or a ticket number. Add a label with "Label | link".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agent",
+      description:
+        "Name of the AI agent or script making this change. Leave it empty when a person acts: only changes by people show up under New from people.",
+      placeholder: "e.g. Release bot",
+    },
+    comment: {
+      label: "Comment",
+      description:
+        "Markdown works. Everyone on the task sees it in the activity log.",
+      placeholder: "Write a comment",
+    },
+    inbox: {
+      label: "Show",
+      description:
+        "Open tasks, or tasks a person created, changed or commented on since the last agent reply.",
+    },
+    tagFilter: {
+      label: "Tag",
+      description: "Show only tasks with this tag.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Changed since",
+      description:
+        "Only tasks created, changed or commented on after this time.",
+    },
     taskStatusFilter: {
       description: "Show only tasks in this stage.",
     },
@@ -332,6 +390,19 @@ export const translations = {
     taxAmount: "VAT",
     totalHours: "Total hours",
     periodStart: "Period start",
+    activityId: "Comment",
+    statusCounts: "Tasks per stage",
+    newFromPeople: "New from people",
+    lastActivityAt: "Last change",
+    linkTarget: "Link",
+    linkLabel: "Label",
+    createdBy: "Created by",
+    updatedAt: "Changed",
+    activityKind: "Type",
+    fromStatus: "From",
+    toStatus: "To",
+    changedFields: "Changed fields",
+    author: "Author",
     deletedId: "Deleted",
   },
   errors: {
@@ -476,6 +547,16 @@ export const translations = {
         "Creates a draft invoice with one line for the milestone. Logged hours stay as they are.",
     },
   },
+  taskComment: {
+    title: "Comment on task",
+    titleShort: "Comment",
+    description:
+      "Add a comment to a task's activity log. Set a stage to move the task in the same step.",
+    success: {
+      title: "Comment posted",
+      description: "The comment is in the task's activity log.",
+    },
+  },
   taskCreate: {
     title: "New task",
     titleShort: "New task",
@@ -613,6 +694,23 @@ export const translations = {
     sectionInvoice: "Invoice",
     sectionTask: "Task",
     sectionTime: "Time",
+    postComment: "Post comment",
+    quickAdd: "Add task",
+    quickAddPlaceholder: "New task: type a title, press Enter",
+    quickAddHint:
+      "Words with # become tags. The task goes into the filtered project and stage, else To do.",
+    addSubtask: "Add sub-task",
+    agentAuthor: "{{name}} (agent)",
+    someone: "Someone",
+    activityComment: "{{author}} commented",
+    activityStatus: "{{author}} moved it from {{from}} to {{to}}",
+    activityUpdated: "{{author}} changed {{fields}}",
+    activityCreated: "{{author}} created the task",
+    activityLog: "Activity",
+    noActivity: "No activity yet.",
+    commentPlaceholder: "Write a comment. Markdown works, Ctrl+Enter posts it.",
+    sectionHistory: "History",
+    noValue: "Not set",
     emptyProjects: "No projects yet",
     emptyProjectsHint:
       "Create a project for a customer to plan tasks and log hours.",

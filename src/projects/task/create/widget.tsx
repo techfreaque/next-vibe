@@ -15,10 +15,12 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { MarkdownTextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/markdown-textarea-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
+import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -99,11 +101,21 @@ export function TaskCreateWidget({
           fieldName="plannedHours"
           field={withValue(c.plannedHours, undefined, null)}
         />
+        <TextFieldWidget
+          fieldName="assigneeLabel"
+          field={withValue(c.assigneeLabel, undefined, null)}
+        />
         <Div className="@lg:col-span-2">
-          <TextareaFieldWidget
+          <TagsFieldWidget fieldName="tags" field={c.tags} />
+        </Div>
+        <Div className="@lg:col-span-2">
+          <MarkdownTextareaFieldWidget
             fieldName="description"
             field={withValue(c.description, undefined, null)}
           />
+        </Div>
+        <Div className="@lg:col-span-2">
+          <TextArrayFieldWidget fieldName="links" field={c.links} />
         </Div>
       </AdminFormSection>
     </AdminForm>

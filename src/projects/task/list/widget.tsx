@@ -1,17 +1,41 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
+import { Div } from "next-vibe/ui/components/div";
+import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { Input } from "next-vibe/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 
-import { ProjectsScope, ProjectsScopeDB, ProjectTaskStatus } from "../../enum";
+import {
+  ProjectsScope,
+  ProjectsScopeDB,
+  ProjectStatus,
+  ProjectTaskStatus,
+} from "../../enum";
+import projectList from "../../project/list/definition";
 import {
   ProjectsFilterChips,
   ProjectsListShell,
@@ -123,5 +147,169 @@ export function TaskListWidget(): JSX.Element {
       emptyTitle={t("widget.emptyTasks")}
       emptyHint={t("widget.emptyTasksHint")}
     />
+  );
+}
+
+/** "Fix login #ERP #urgent" -> title "Fix login", tags ["ERP", "urgent"]. */
+export function parseQuickTask(line: string): {
+  title: string;
+  tags: string[];
+} {
+  const tags: string[] = [];
+  const words = line.split(/\s+/u).filter((word) => {
+    if (/^#[\p{L}\p{N}_/-]+$/u.test(word)) {
+      tags.push(word.slice(1));
+      return false;
+    }
+    return true;
+  });
+  return { title: words.join(" ").trim(), tags };
+}
+
+/**
+ * Quick add above the board: type one line, press Enter. "#tag" words become
+ * tags; the task lands in the filtered project and status (else To do).
+ */
+function TaskQuickAdd(): JSX.Element | null {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const locale = useWidgetLocale();
+  const companyId = form?.watch("companyId");
+  const filterProject = form?.watch("projectId");
+  const filterStatus = form?.watch("status");
+  const filterTag = form?.watch("tag");
+  const [line, setLine] = useState("");
+  const [chosenProject, setChosenProject] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const projectOptions = useMemo(
+    () => ({
+      read: {
+        initialState: {
+          companyId,
+          status: ProjectStatus.ACTIVE,
+          scope: ProjectsScope.ALL,
+          page: 1,
+          pageSize: 200,
+        },
+      },
+    }),
+    [companyId],
+  );
+  const projects =
+    useEndpoint(projectList, projectOptions, logger, user).read?.data
+      ?.projects ?? [];
+  const projectId = filterProject ?? chosenProject ?? projects[0]?.id;
+  if (projects.length === 0 && !filterProject) {
+    return null;
+  }
+  const submit = async (): Promise<void> => {
+    const parsed = parseQuickTask(line);
+    if (!parsed.title || !projectId || saving) {
+      return;
+    }
+    setSaving(true);
+    setError(undefined);
+    const create = await import("../create/definition");
+    const response = await apiClient.mutate(
+      create.default.POST,
+      logger,
+      user,
+      {
+        projectId,
+        title: parsed.title,
+        status: filterStatus ?? ProjectTaskStatus.TODO,
+        tags: [...parsed.tags, ...(filterTag ? [filterTag] : [])],
+      },
+      undefined,
+      locale,
+    );
+    setSaving(false);
+    if (!response.success) {
+      setError(response.message);
+      return;
+    }
+    setLine("");
+    const list = await import("./definition");
+    await apiClient.refetchEndpointVariants(list.default.GET, logger);
+  };
+  const selected = projects.find((project) => project.id === projectId);
+  return (
+    <Div className="flex min-w-0 flex-col gap-1 px-3 pt-1 pb-3 @3xl/rw:px-4">
+      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
+        <Div className="min-w-[min(100%,16rem)] flex-1">
+          <Input
+            value={line}
+            onChangeText={setLine}
+            placeholder={t("widget.quickAddPlaceholder")}
+            aria-label={t("widget.quickAddPlaceholder")}
+            disabled={saving}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void submit();
+              }
+            }}
+          />
+        </Div>
+        {!filterProject && projects.length > 1 && (
+          <Select
+            value={projectId}
+            onValueChange={(value: string) => setChosenProject(value)}
+          >
+            <SelectTrigger className="h-9 w-48 max-w-full">
+              <SelectValue placeholder={t("fields.projectId.label")}>
+                {selected?.name}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {projects.map((project) => (
+                <SelectItem
+                  key={project.id}
+                  value={project.id}
+                  label={project.name}
+                >
+                  {project.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          disabled={saving || !parseQuickTask(line).title}
+          onClick={() => void submit()}
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          {t("widget.quickAdd")}
+        </Button>
+      </Div>
+      {error ? (
+        <Span role="alert" className="text-sm text-destructive">
+          {error}
+        </Span>
+      ) : (
+        <Span className="text-xs text-muted-foreground">
+          {t("widget.quickAddHint")}
+        </Span>
+      )}
+    </Div>
+  );
+}
+
+/** Board extras on the shared collection canvas: the quick-add line. */
+export function TaskCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const interactive = useWidgetIsInteractive();
+  return (
+    <CollectionSlots header={interactive ? <TaskQuickAdd /> : undefined}>
+      {children}
+    </CollectionSlots>
   );
 }

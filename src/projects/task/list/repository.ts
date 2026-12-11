@@ -6,7 +6,21 @@
 
 import "server-only";
 
-import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   type ResponseType,
@@ -20,7 +34,12 @@ import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
 import { projects, projectTasks, timesheetEntries } from "../../db";
-import { priorityFromNumber, ProjectsScope } from "../../enum";
+import {
+  priorityFromNumber,
+  ProjectsScope,
+  ProjectTaskOpenStatuses,
+  TaskInbox,
+} from "../../enum";
 import {
   canWriteProjects,
   linkedEmployeeId,
@@ -58,6 +77,7 @@ export class TaskListRepository {
           ...documentPage(0, data.page, data.pageSize),
           selectedCompanyId: null,
           canWrite: false,
+          statusCounts: {},
           tasks: [],
         });
       }
@@ -69,7 +89,25 @@ export class TaskListRepository {
       const pattern = data.search
         ? documentSearchPattern(data.search)
         : undefined;
-      const where = and(
+      // Person activity newer than the latest agent reply.
+      const newFromPeople = sql<boolean>`(${projectTasks.lastPersonActivityAt} is not null and (${projectTasks.lastAgentActivityAt} is null or ${projectTasks.lastPersonActivityAt} > ${projectTasks.lastAgentActivityAt}))`;
+      const inbox: SQL | undefined =
+        data.inbox === TaskInbox.NEW_FROM_PEOPLE
+          ? and(
+              isNotNull(projectTasks.lastPersonActivityAt),
+              or(
+                isNull(projectTasks.lastAgentActivityAt),
+                gt(
+                  projectTasks.lastPersonActivityAt,
+                  projectTasks.lastAgentActivityAt,
+                ),
+              ),
+            )
+          : data.inbox === TaskInbox.OPEN
+            ? inArray(projectTasks.status, [...ProjectTaskOpenStatuses])
+            : undefined;
+      // Everything but the status: the kanban shows every column's total.
+      const filters = and(
         eq(projectTasks.companyId, companyId),
         data.scope === ProjectsScope.MINE
           ? mine
@@ -80,20 +118,47 @@ export class TaskListRepository {
         data.assigneeEmployeeId
           ? eq(projectTasks.assigneeEmployeeId, data.assigneeEmployeeId)
           : undefined,
-        data.status ? eq(projectTasks.status, data.status) : undefined,
+        inbox,
+        data.tag
+          ? sql`exists (select 1 from jsonb_array_elements_text(${projectTasks.tags}) as tag where lower(tag) = lower(${data.tag.replace(/^#/u, "")}))`
+          : undefined,
+        data.activitySince
+          ? or(
+              gt(projectTasks.lastPersonActivityAt, data.activitySince),
+              gt(projectTasks.lastAgentActivityAt, data.activitySince),
+              gt(projectTasks.updatedAt, data.activitySince),
+            )
+          : undefined,
         pattern
           ? or(
               ilike(projectTasks.title, pattern),
               ilike(projects.name, pattern),
+              ilike(projectTasks.assigneeLabel, pattern),
+              ilike(hrEmployees.name, pattern),
+              sql`${projectTasks.tags}::text ilike ${pattern}`,
             )
           : undefined,
       );
-      const [totalRow] = await db
-        .select({ value: count() })
+      const where = and(
+        filters,
+        data.status ? eq(projectTasks.status, data.status) : undefined,
+      );
+      const countRows = await db
+        .select({ status: projectTasks.status, value: count() })
         .from(projectTasks)
         .innerJoin(projects, eq(projects.id, projectTasks.projectId))
-        .where(where);
-      const total = totalRow?.value ?? 0;
+        .leftJoin(
+          hrEmployees,
+          eq(hrEmployees.id, projectTasks.assigneeEmployeeId),
+        )
+        .where(filters)
+        .groupBy(projectTasks.status);
+      const statusCounts = Object.fromEntries(
+        countRows.map((row) => [row.status, row.value]),
+      );
+      const total = countRows
+        .filter((row) => !data.status || row.status === data.status)
+        .reduce((sum, row) => sum + row.value, 0);
       const pagination = documentPage(total, data.page, data.pageSize);
       const rows = await db
         .select({
@@ -105,7 +170,11 @@ export class TaskListRepository {
           status: projectTasks.status,
           priority: projectTasks.priority,
           assigneeEmployeeId: projectTasks.assigneeEmployeeId,
-          assigneeName: hrEmployees.name,
+          employeeName: hrEmployees.name,
+          assigneeLabel: projectTasks.assigneeLabel,
+          tags: projectTasks.tags,
+          newFromPeople,
+          lastActivityAt: projectTasks.updatedAt,
           deadline: projectTasks.deadline,
           plannedHours: projectTasks.plannedHours,
           completedAt: projectTasks.completedAt,
@@ -118,7 +187,7 @@ export class TaskListRepository {
         )
         .where(where)
         .orderBy(
-          asc(sql`lower(${projects.name})`),
+          desc(projectTasks.priority),
           asc(projectTasks.sortOrder),
           asc(projectTasks.createdAt),
           asc(projectTasks.id),
@@ -149,8 +218,15 @@ export class TaskListRepository {
         ...pagination,
         selectedCompanyId: companyId,
         canWrite: canWriteProjects(member.role),
-        tasks: rows.map((row) => ({
+        statusCounts,
+        tasks: rows.map(({ employeeName, assigneeLabel, ...row }) => ({
           ...row,
+          assigneeName: employeeName ?? assigneeLabel,
+          tagLine: row.tags.length
+            ? row.tags.map((tag) => `#${tag}`).join(" ")
+            : null,
+          newFromPeople: row.newFromPeople === true,
+          lastActivityAt: row.lastActivityAt.toISOString(),
           priority: priorityFromNumber(row.priority),
           plannedHours: numberOrNull(row.plannedHours),
           loggedHours: loggedByTask.get(row.id) ?? 0,

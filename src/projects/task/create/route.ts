@@ -13,7 +13,7 @@ import { TaskCreateRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, user, logger, locale }) =>
-      TaskCreateRepository.createTask(data, user.id, logger, locale),
+    handler: ({ data, user, logger, locale, platform }) =>
+      TaskCreateRepository.createTask(data, user.id, platform, logger, locale),
   },
 });

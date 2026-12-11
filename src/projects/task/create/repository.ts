@@ -14,15 +14,17 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 
 import { projectTasks } from "../../db";
-import { ProjectTaskStatus } from "../../enum";
+import { ProjectTaskStatus, TaskActivityKind } from "../../enum";
 import {
   canWriteProjects,
   loadProject,
   projectsForbidden,
   projectsServerError,
 } from "../../shared/access";
+import { actorStamps, recordTaskActivity, taskActor } from "../activity";
 import { prepareTaskValues, taskSummary, taskSummaryColumns } from "../write";
 import type {
   TaskCreateRequestOutput,
@@ -33,14 +35,16 @@ export class TaskCreateRepository {
   static async createTask(
     data: TaskCreateRequestOutput,
     userId: string,
+    platform: Platform,
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<TaskCreateResponseOutput>> {
+    const actor = taskActor(userId, data.agent, platform);
     try {
       return await db.transaction(async (tx) => {
         const access = await loadProject(
           data.projectId,
-          userId,
+          actor.userId,
           logger,
           locale,
           tx,
@@ -78,6 +82,7 @@ export class TaskCreateRepository {
               eq(projectTasks.status, status),
             ),
           );
+        const now = new Date();
         const [created] = await tx
           .insert(projectTasks)
           .values({
@@ -87,12 +92,24 @@ export class TaskCreateRepository {
             title: data.title.trim(),
             status,
             sortOrder: (last?.value ?? -1) + 1,
-            createdByUserId: userId,
+            createdByUserId: actor.userId,
+            createdByAgent: actor.agent,
+            ...actorStamps(actor, now),
+            createdAt: now,
+            updatedAt: now,
           })
           .returning(taskSummaryColumns);
         if (!created) {
           return projectsServerError(locale);
         }
+        await recordTaskActivity(tx, {
+          companyId: project.companyId,
+          taskId: created.id,
+          kind: TaskActivityKind.CREATED,
+          actor,
+          toStatus: status,
+          at: now,
+        });
         logger.info("Task created", {
           taskId: created.id,
           projectId: project.id,

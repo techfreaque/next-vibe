@@ -1167,6 +1167,32 @@ export function DefinitionWorkspace({
       }
     : undefined;
 
+  // Kanban drag and drop (view.group.move): the move binds a row made of
+  // the card's identity and the target column's group value.
+  const move = view.group?.move;
+  const onMove =
+    move && group
+      ? (rowKey: string, groupKey: string): void => {
+          const label = groupLabel(groupValues.get(groupKey));
+          const link = resolveLink(
+            move,
+            {
+              [view.identity]: rowKey,
+              [group.field]: groupValues.get(groupKey) ?? null,
+            },
+            boundRequest,
+          );
+          if (!link) {
+            toast({
+              variant: "destructive",
+              title: t("actionFailed", { action: label }),
+            });
+            return;
+          }
+          void runAction(link, label, link.args.data);
+        }
+      : undefined;
+
   // Alternative bodies.
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
   const recordsByKey = new Map(records.map(({ id, row }) => [id, row]));
@@ -1437,6 +1463,8 @@ export function DefinitionWorkspace({
       groupedList={configuration.grouped === true && mode === "list"}
       body={body}
       columnBody={columnBody}
+      onMove={onMove}
+      header={slots.header}
       totals={totalsNode}
       footer={
         footer || slots.footer ? (

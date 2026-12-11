@@ -1,49 +1,84 @@
 "use client";
 
-import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { ExternalLink } from "next-vibe/ui/components/link";
+import { Markdown } from "next-vibe/ui/components/markdown";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Textarea } from "next-vibe/ui/components/textarea";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetEndpointMutations,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import {
+  RecordChatter,
+  type RecordChatterEvent,
+} from "next-vibe/unified-ui/templates/record/chatter";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordFormView,
+  RecordSheet,
+  RecordSheetTitle,
+} from "next-vibe/unified-ui/templates/record/form-view";
+import { useRecordPage } from "next-vibe/unified-ui/templates/record/page-context";
+import { RecordStatusbar } from "next-vibe/unified-ui/templates/record/statusbar";
+import { type JSX, type ReactNode, useState } from "react";
 
-import { ProjectTaskStatus, type ProjectTaskStatusValue } from "../../../enum";
+import {
+  ProjectTaskStatus,
+  ProjectTaskStatusDB,
+  TaskActivityKind,
+} from "../../../enum";
 import {
   ProjectsBackButton,
+  TASK_VARIANT,
   TaskStatusPill,
   useHoursLabel,
 } from "../../../shared/widget-parts";
+import { formatTaskLink } from "../../links";
 import type definition from "./definition";
+import type { TaskGetResponseOutput } from "./definition";
 
-const NEXT_STATUS: Partial<
-  Record<typeof ProjectTaskStatusValue, typeof ProjectTaskStatusValue>
-> = {
-  [ProjectTaskStatus.TODO]: ProjectTaskStatus.IN_PROGRESS,
-  [ProjectTaskStatus.IN_PROGRESS]: ProjectTaskStatus.REVIEW,
-  [ProjectTaskStatus.REVIEW]: ProjectTaskStatus.DONE,
-};
+type Task = TaskGetResponseOutput;
 
-const STATUS_VARIANT = {
-  [ProjectTaskStatus.TODO]: "muted",
-  [ProjectTaskStatus.IN_PROGRESS]: "info",
-  [ProjectTaskStatus.REVIEW]: "warning",
-  [ProjectTaskStatus.DONE]: "success",
-  [ProjectTaskStatus.CANCELLED]: "muted",
+/** Label key of each field an edit can change, for the activity log. */
+const FIELD_LABEL = {
+  title: "fields.title.label",
+  description: "fields.taskDescription.label",
+  parentId: "fields.parentId.label",
+  assigneeEmployeeId: "fields.assigneeEmployeeId.label",
+  assigneeLabel: "fields.assigneeLabel.label",
+  priority: "fields.priority.label",
+  deadline: "fields.deadline.label",
+  plannedHours: "fields.plannedHours.label",
+  tags: "fields.tags.label",
+  links: "fields.links.label",
 } as const;
+
+function isFieldKey(key: string): key is keyof typeof FIELD_LABEL {
+  return Object.hasOwn(FIELD_LABEL, key);
+}
+
+function isUrl(target: string): boolean {
+  return /^https?:\/\//iu.test(target);
+}
 
 export function TaskGetWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
-  const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
-  const locale = useWidgetLocale();
-  const hours = useHoursLabel();
 
   if (!data) {
     return (
@@ -54,20 +89,98 @@ export function TaskGetWidget(): JSX.Element {
       />
     );
   }
+  return <TaskRecord data={data} key={data.id} />;
+}
 
+function TaskRecord({ data }: { data: Task }): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const navigation = useWidgetNavigation();
+  const read = useWidgetEndpointMutations()?.read;
+  const isInteractive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const recordPage = useRecordPage();
+  const hours = useHoursLabel();
+  const interactive = isInteractive && !responseOnly;
+  const canWrite = interactive && data.canWrite;
+  const [pendingStatus, setPendingStatus] = useState<string>();
+  const [moveError, setMoveError] = useState<string>();
+  const [comment, setComment] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [commentError, setCommentError] = useState<string>();
   const taskId = data.id;
-  const next = NEXT_STATUS[data.status];
-  const move = (status: typeof ProjectTaskStatusValue): void => {
-    void import("../move/definition").then((def) =>
-      navigation.push(def.default.POST, {
-        urlPathParams: { taskId },
-        data: { status },
-      }),
+
+  const refresh = async (): Promise<void> => {
+    await read?.refetch?.();
+    const list = await import("../../list/definition");
+    await apiClient.refetchEndpointVariants(list.default.GET, logger);
+  };
+  const move = (status: string): void => {
+    const next = ProjectTaskStatusDB.find((value) => value === status);
+    if (!next) {
+      return;
+    }
+    setMoveError(undefined);
+    setPendingStatus(next);
+    void import("../move/definition")
+      .then((def) =>
+        apiClient.mutate(
+          def.default.POST,
+          logger,
+          user,
+          { status: next },
+          { taskId },
+          locale,
+        ),
+      )
+      .then(async (result) => {
+        if (!result.success) {
+          setMoveError(result.message);
+        }
+        await refresh();
+        setPendingStatus(undefined);
+        return undefined;
+      });
+  };
+  const postComment = async (): Promise<void> => {
+    const body = comment.trim();
+    if (!body || posting) {
+      return;
+    }
+    setPosting(true);
+    setCommentError(undefined);
+    const def = await import("../comment/definition");
+    const result = await apiClient.mutate(
+      def.default.POST,
+      logger,
+      user,
+      { body },
+      { taskId },
+      locale,
     );
+    setPosting(false);
+    if (!result.success) {
+      setCommentError(result.message);
+      return;
+    }
+    setComment("");
+    await refresh();
   };
   const edit = (): void => {
     void import("../update/definition").then((def) =>
-      navigation.push(def.default.PATCH, { urlPathParams: { taskId } }),
+      navigation.push(def.default.PATCH, {
+        urlPathParams: { taskId },
+        popNavigationOnSuccess: 1,
+      }),
+    );
+  };
+  const addSubtask = (): void => {
+    void import("../../create/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        data: { projectId: data.projectId, parentId: taskId },
+      }),
     );
   };
   const logTime = (): void => {
@@ -90,135 +203,375 @@ export function TaskGetWidget(): JSX.Element {
     );
   };
 
-  return (
-    <AdminRecordDetail
+  // Every stage but Cancelled on the main path; Cancelled shows while the
+  // task is in it.
+  const stages = ProjectTaskStatusDB.filter(
+    (status) =>
+      status !== ProjectTaskStatus.CANCELLED || data.status === status,
+  );
+  const statusbar = (
+    <RecordStatusbar
       locale={locale}
-      title={data.title}
-      subtitle={data.projectName}
-      status={{
-        status: data.status,
-        variant: STATUS_VARIANT[data.status],
-        label: t(data.status),
-      }}
-      backButton={<ProjectsBackButton />}
-      primaryAction={
-        data.canWrite && next
-          ? {
-              key: "move",
-              label: t("widget.moveTo", { status: t(next) }),
-              onClick: () => move(next),
-            }
-          : { key: "log", label: t("widget.logTime"), onClick: logTime }
-      }
-      secondaryActions={[
-        ...(data.canWrite && next
-          ? [{ key: "log", label: t("widget.logTime"), onClick: logTime }]
-          : []),
-        {
-          key: "project",
-          label: t("widget.openProject"),
-          onClick: openProject,
-        },
-      ]}
-      moreActions={
-        data.canWrite
-          ? [
-              { key: "edit", label: t("widget.edit"), onClick: edit },
-              ...(data.status === ProjectTaskStatus.CANCELLED ||
-              data.status === ProjectTaskStatus.DONE
-                ? [
-                    {
-                      key: "reopen",
-                      label: t("widget.reopen"),
-                      onClick: () => move(ProjectTaskStatus.TODO),
-                    },
-                  ]
-                : [
-                    {
-                      key: "cancel",
-                      label: t("widget.cancelTask"),
-                      onClick: () => move(ProjectTaskStatus.CANCELLED),
-                      destructive: true,
-                    },
-                  ]),
-            ]
-          : undefined
-      }
-      facts={[
-        {
-          key: "hours",
-          label: t("response.loggedHours"),
-          value:
-            data.plannedHours === null
-              ? hours(data.loggedHours)
-              : t("widget.hoursOfBudget", {
-                  logged: hours(data.loggedHours),
-                  budget: hours(data.plannedHours),
-                }),
-        },
-        {
-          key: "deadline",
-          label: t("fields.deadline.label"),
-          value: data.deadline
-            ? formatDocDate(data.deadline, locale)
-            : undefined,
-        },
-        {
-          key: "assignee",
-          label: t("fields.assigneeEmployeeId.label"),
-          value: data.assigneeName ?? undefined,
-        },
-      ]}
-    >
-      <Div className="flex min-w-0 flex-col gap-4">
-        <SectionGroup title={t("widget.sectionTask")}>
-          <DetailGrid columns={2}>
-            <DetailField
-              label={t("fields.priority.label")}
-              value={t(data.priority)}
-            />
-            <DetailField
-              label={t("fields.parentId.label")}
-              value={data.parentTitle}
-            />
-            <DetailField
-              label={t("response.completedAt")}
-              value={
-                data.completedAt
-                  ? formatDocDate(data.completedAt, locale)
-                  : null
-              }
-            />
-          </DetailGrid>
-          {data.description ? (
-            <Span className="text-sm whitespace-pre-line">
-              {data.description}
-            </Span>
-          ) : null}
-        </SectionGroup>
-        {data.subtasks.length > 0 ? (
-          <SectionGroup title={t("widget.subtasks")}>
-            <Div className="flex flex-col divide-y">
-              {data.subtasks.map((subtask) => (
-                <Div
-                  key={subtask.id}
-                  tabIndex={0}
-                  onClick={() => openTask(subtask.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      openTask(subtask.id);
-                    }
-                  }}
-                  className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm hover:bg-muted/40"
-                >
-                  <Span>{subtask.title}</Span>
-                  <TaskStatusPill status={subtask.status} />
-                </Div>
-              ))}
-            </Div>
-          </SectionGroup>
-        ) : null}
+      options={stages.map((status) => ({ value: status, label: t(status) }))}
+      value={data.status}
+      onSelect={canWrite ? move : undefined}
+      pendingValue={pendingStatus}
+      error={moveError !== undefined}
+      errorMessage={moveError}
+    />
+  );
+
+  const closed =
+    data.status === ProjectTaskStatus.DONE ||
+    data.status === ProjectTaskStatus.CANCELLED;
+  const buttons: ReactNode = canWrite ? (
+    <>
+      <Button type="button" size="sm" variant="outline" onClick={edit}>
+        {t("widget.edit")}
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={addSubtask}>
+        {t("widget.addSubtask")}
+      </Button>
+      <Button type="button" size="sm" variant="ghost" onClick={logTime}>
+        {t("widget.logTime")}
+      </Button>
+      {closed ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => move(ProjectTaskStatus.TODO)}
+        >
+          {t("widget.reopen")}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => move(ProjectTaskStatus.CANCELLED)}
+        >
+          {t("widget.cancelTask")}
+        </Button>
+      )}
+    </>
+  ) : null;
+
+  const author = (activity: Task["activities"][number]): string =>
+    activity.authorAgent
+      ? t("widget.agentAuthor", { name: activity.authorAgent })
+      : (activity.authorName ?? t("widget.someone"));
+  const events = data.activities.map((activity): RecordChatterEvent => {
+    const date = new Date(activity.createdAt);
+    const who = author(activity);
+    switch (activity.kind) {
+      case TaskActivityKind.COMMENT:
+        return {
+          id: activity.id,
+          date,
+          label: t("widget.activityComment", { author: who }),
+          tone: activity.authorAgent ? "default" : "warning",
+          content: activity.body ? <Markdown content={activity.body} /> : null,
+        };
+      case TaskActivityKind.STATUS:
+        return {
+          id: activity.id,
+          date,
+          label: t("widget.activityStatus", {
+            author: who,
+            from: activity.fromStatus ? t(activity.fromStatus) : "",
+            to: activity.toStatus ? t(activity.toStatus) : "",
+          }),
+          tone:
+            activity.toStatus === ProjectTaskStatus.DONE
+              ? "success"
+              : activity.toStatus === ProjectTaskStatus.CANCELLED
+                ? "danger"
+                : "default",
+        };
+      case TaskActivityKind.UPDATED:
+        return {
+          id: activity.id,
+          date,
+          label: t("widget.activityUpdated", {
+            author: who,
+            fields: activity.changedFields
+              .map((field) =>
+                isFieldKey(field) ? t(FIELD_LABEL[field]) : field,
+              )
+              .join(", "),
+          }),
+        };
+      case TaskActivityKind.CREATED:
+      default:
+        return {
+          id: activity.id,
+          date,
+          label: t("widget.activityCreated", { author: who }),
+          tone: "success",
+        };
+    }
+  });
+
+  const composer = canWrite ? (
+    <Div className="flex min-w-0 flex-col gap-2">
+      <Textarea
+        value={comment}
+        onChangeText={setComment}
+        placeholder={t("widget.commentPlaceholder")}
+        minRows={2}
+        maxRows={12}
+        disabled={posting}
+        aria-describedby={commentError ? "task-comment-error" : undefined}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            void postComment();
+          }
+        }}
+      />
+      <Div className="flex min-w-0 flex-row flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          disabled={posting || comment.trim() === ""}
+          onClick={() => void postComment()}
+        >
+          {t("widget.postComment")}
+        </Button>
+        {commentError && (
+          <Span
+            id="task-comment-error"
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {commentError}
+          </Span>
+        )}
       </Div>
-    </AdminRecordDetail>
+    </Div>
+  ) : null;
+
+  const chatter = (
+    <Div className="flex min-w-0 flex-col gap-3">
+      {composer}
+      <RecordChatter
+        locale={locale}
+        title={t("widget.activityLog")}
+        events={events}
+        empty={
+          <Span className="text-sm text-muted-foreground">
+            {t("widget.noActivity")}
+          </Span>
+        }
+      />
+    </Div>
+  );
+
+  const sheet = (
+    <RecordSheet>
+      <RecordSheetTitle
+        title={data.title}
+        subtitle={
+          interactive ? (
+            <Button
+              type="button"
+              variant="link"
+              size="unset"
+              className="h-auto p-0 text-sm text-muted-foreground"
+              onClick={openProject}
+            >
+              {data.projectName}
+            </Button>
+          ) : (
+            data.projectName
+          )
+        }
+        badges={
+          <Div className="flex flex-row flex-wrap items-center gap-1.5">
+            <StatusPill
+              status={data.status}
+              variant={TASK_VARIANT[data.status]}
+              label={t(data.status)}
+            />
+            {data.newFromPeople && (
+              <StatusPill
+                status="new"
+                variant="warning"
+                label={t("enums.inbox.newFromPeople")}
+              />
+            )}
+            {data.tags.map((tag) => (
+              <Span
+                key={tag}
+                className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+              >
+                #{tag}
+              </Span>
+            ))}
+          </Div>
+        }
+      />
+      <RecordFieldGroups>
+        <RecordFieldGroup
+          title={t("widget.sectionTask")}
+          empty={t("widget.noValue")}
+          fields={[
+            {
+              id: "assignee",
+              label: t("fields.assigneeEmployeeId.label"),
+              value: data.assigneeName,
+            },
+            {
+              id: "priority",
+              label: t("fields.priority.label"),
+              value: t(data.priority),
+            },
+            {
+              id: "deadline",
+              label: t("fields.deadline.label"),
+              value: data.deadline
+                ? formatDocDate(data.deadline, locale)
+                : null,
+            },
+            {
+              id: "parent",
+              label: t("fields.parentId.label"),
+              value:
+                data.parentId && data.parentTitle ? (
+                  interactive ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="unset"
+                      className="h-auto p-0 text-start"
+                      onClick={() => data.parentId && openTask(data.parentId)}
+                    >
+                      {data.parentTitle}
+                    </Button>
+                  ) : (
+                    data.parentTitle
+                  )
+                ) : null,
+            },
+          ]}
+        />
+        <RecordFieldGroup
+          title={t("widget.sectionHistory")}
+          empty={t("widget.noValue")}
+          fields={[
+            {
+              id: "createdBy",
+              label: t("response.createdBy"),
+              value: data.createdByName,
+            },
+            {
+              id: "createdAt",
+              label: t("response.createdAt"),
+              value: formatDocDate(data.createdAt, locale),
+            },
+            {
+              id: "hours",
+              label: t("response.loggedHours"),
+              value:
+                data.plannedHours === null
+                  ? data.loggedHours > 0
+                    ? hours(data.loggedHours)
+                    : null
+                  : t("widget.hoursOfBudget", {
+                      logged: hours(data.loggedHours),
+                      budget: hours(data.plannedHours),
+                    }),
+            },
+            {
+              id: "completedAt",
+              label: t("response.completedAt"),
+              value: data.completedAt
+                ? formatDocDate(data.completedAt, locale)
+                : null,
+            },
+          ]}
+        />
+      </RecordFieldGroups>
+      {data.description ? (
+        <Div className="min-w-0 border-t pt-3 text-sm">
+          <Markdown content={data.description} />
+        </Div>
+      ) : null}
+      {data.links.length > 0 && (
+        <Div className="flex min-w-0 flex-col gap-1.5 border-t pt-3">
+          <Span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t("fields.links.label")}
+          </Span>
+          {data.links.map((link) =>
+            isUrl(link.target) ? (
+              <ExternalLink
+                key={link.target}
+                href={link.target}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-primary underline-offset-4 [overflow-wrap:anywhere] hover:underline"
+              >
+                {link.label ?? link.target}
+              </ExternalLink>
+            ) : (
+              <Span
+                key={link.target}
+                className="font-mono text-sm [overflow-wrap:anywhere]"
+              >
+                {formatTaskLink(link)}
+              </Span>
+            ),
+          )}
+        </Div>
+      )}
+      {data.subtasks.length > 0 && (
+        <Div className="flex min-w-0 flex-col gap-1 border-t pt-3">
+          <Span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t("widget.subtasks")}
+          </Span>
+          <Div className="flex flex-col divide-y">
+            {data.subtasks.map((subtask) => (
+              <Button
+                key={subtask.id}
+                type="button"
+                variant="ghost"
+                onClick={() => openTask(subtask.id)}
+                className="h-auto justify-between gap-3 rounded-none px-1 py-2 text-left text-sm font-normal"
+              >
+                <Span className="min-w-0 truncate">{subtask.title}</Span>
+                <TaskStatusPill status={subtask.status} />
+              </Button>
+            ))}
+          </Div>
+        </Div>
+      )}
+    </RecordSheet>
+  );
+
+  if (recordPage) {
+    return (
+      <RecordFormView
+        locale={locale}
+        title={data.title}
+        buttons={buttons}
+        statusbar={statusbar}
+        chatter={chatter}
+      >
+        {sheet}
+      </RecordFormView>
+    );
+  }
+
+  return (
+    <WidgetShell layout="page" className="gap-3">
+      <ProjectsBackButton />
+      <Div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
+        {buttons && <Div className="flex flex-wrap gap-1.5">{buttons}</Div>}
+        {statusbar}
+      </Div>
+      {sheet}
+      {chatter}
+    </WidgetShell>
   );
 }

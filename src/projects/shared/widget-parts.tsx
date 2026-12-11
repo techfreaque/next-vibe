@@ -62,10 +62,13 @@ export function ProjectStatusPill({
   );
 }
 
-const TASK_VARIANT = {
+export const TASK_VARIANT = {
+  [ProjectTaskStatus.BACKLOG]: "muted",
   [ProjectTaskStatus.TODO]: "muted",
   [ProjectTaskStatus.IN_PROGRESS]: "info",
   [ProjectTaskStatus.REVIEW]: "warning",
+  [ProjectTaskStatus.WAITING_DEPLOY]: "info",
+  [ProjectTaskStatus.WAITING_DECISION]: "warning",
   [ProjectTaskStatus.DONE]: "success",
   [ProjectTaskStatus.CANCELLED]: "muted",
 } as const;

@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Precio cerrado",
     },
     taskStatus: {
+      backlog: "Backlog",
       todo: "Pendiente",
       inProgress: "En curso",
       review: "En revisión",
+      waitingDeploy: "Esperando despliegue",
+      waitingDecision: "Esperando decisión",
       done: "Hecha",
       cancelled: "Cancelada",
+    },
+    activityKind: {
+      created: "Creación",
+      comment: "Comentario",
+      status: "Cambio de etapa",
+      updated: "Edición",
+    },
+    inbox: {
+      all: "Todas las tareas",
+      newFromPeople: "Novedades de personas",
+      open: "Tareas abiertas",
     },
     taskPriority: {
       normal: "Normal",
@@ -203,6 +217,50 @@ export const translations: typeof enTranslations = {
       label: "Fase",
       description: "Columna del tablero kanban de la tarea.",
     },
+    assigneeLabel: {
+      label: "Asignada a (nombre)",
+      description:
+        "Una persona sin ficha de empleado, o un agente como un asistente de IA.",
+      placeholder: "p. ej. Release bot",
+    },
+    tags: {
+      label: "Etiquetas",
+      description: "Agrupan tareas de varios proyectos: ERP, SEO, soporte.",
+      placeholder: "Añadir etiqueta",
+    },
+    links: {
+      label: "Enlaces",
+      description:
+        'Uno por línea: una URL, un commit o un número de ticket. Añada un nombre con "Nombre | enlace".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agente",
+      description:
+        "Nombre del agente de IA o script que hace el cambio. Déjelo vacío cuando actúa una persona: solo los cambios de personas aparecen en Novedades de personas.",
+      placeholder: "p. ej. Release bot",
+    },
+    comment: {
+      label: "Comentario",
+      description:
+        "Admite Markdown. Quien siga la tarea lo verá en el historial.",
+      placeholder: "Escriba un comentario",
+    },
+    inbox: {
+      label: "Mostrar",
+      description:
+        "Tareas abiertas, o las que una persona creó, cambió o comentó desde la última respuesta de un agente.",
+    },
+    tagFilter: {
+      label: "Etiqueta",
+      description: "Solo tareas con esta etiqueta.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Cambiadas desde",
+      description:
+        "Solo tareas creadas, cambiadas o comentadas después de este momento.",
+    },
     taskStatusFilter: {
       description: "Mostrar solo las tareas en esta fase.",
     },
@@ -337,6 +395,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "IVA",
     totalHours: "Total de horas",
     periodStart: "Inicio del periodo",
+    activityId: "Comentario",
+    statusCounts: "Tareas por etapa",
+    newFromPeople: "Novedades de personas",
+    lastActivityAt: "Último cambio",
+    linkTarget: "Enlace",
+    linkLabel: "Nombre",
+    createdBy: "Creada por",
+    updatedAt: "Cambiada",
+    activityKind: "Tipo",
+    fromStatus: "De",
+    toStatus: "A",
+    changedFields: "Campos cambiados",
+    author: "Autor",
     deletedId: "Eliminado",
   },
   errors: {
@@ -485,6 +556,16 @@ export const translations: typeof enTranslations = {
         "Crea un borrador de factura con una sola línea para el hito. Las horas registradas no cambian.",
     },
   },
+  taskComment: {
+    title: "Comentar tarea",
+    titleShort: "Comentar",
+    description:
+      "Añade un comentario al historial de la tarea. Si elige una etapa, la mueve en el mismo paso.",
+    success: {
+      title: "Comentario publicado",
+      description: "El comentario está en el historial de la tarea.",
+    },
+  },
   taskCreate: {
     title: "Nueva tarea",
     titleShort: "Nueva tarea",
@@ -625,6 +706,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Factura",
     sectionTask: "Tarea",
     sectionTime: "Horas",
+    postComment: "Publicar comentario",
+    quickAdd: "Añadir tarea",
+    quickAddPlaceholder: "Nueva tarea: escriba un título y pulse Intro",
+    quickAddHint:
+      "Las palabras con # se convierten en etiquetas. La tarea va al proyecto y la etapa filtrados, si no a Pendiente.",
+    addSubtask: "Añadir subtarea",
+    agentAuthor: "{{name}} (agente)",
+    someone: "Alguien",
+    activityComment: "{{author}} comentó",
+    activityStatus: "{{author}} la movió de {{from}} a {{to}}",
+    activityUpdated: "{{author}} cambió: {{fields}}",
+    activityCreated: "{{author}} creó la tarea",
+    activityLog: "Historial",
+    noActivity: "Todavía no hay movimientos.",
+    commentPlaceholder:
+      "Escriba un comentario. Admite Markdown, Ctrl+Intro lo publica.",
+    sectionHistory: "Historial",
+    noValue: "Sin definir",
     emptyProjects: "Todavía no hay proyectos",
     emptyProjectsHint:
       "Cree un proyecto para un cliente para planificar tareas y registrar horas.",

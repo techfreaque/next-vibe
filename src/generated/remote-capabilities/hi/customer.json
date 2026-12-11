@@ -223610,6 +223610,361 @@
     "credits": 0
   },
   {
+    "toolName": "projects-task-comment",
+    "title": "टास्क पर कमेंट करें",
+    "titleShort": "कमेंट",
+    "description": "टास्क की हिस्ट्री में कमेंट जोड़ें। स्टेज चुनें तो टास्क उसी कदम में आगे बढ़ जाता है।",
+    "fields": {
+      "usage": {
+        "request": "data&urlPathParams",
+        "response": true
+      },
+      "children": {
+        "taskId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "टास्क",
+          "description": "टास्क।",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "labelField": "title",
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "body": {
+          "type": "form_field",
+          "fieldType": "markdown_textarea",
+          "label": "कमेंट",
+          "description": "Markdown चलता है। टास्क से जुड़े सभी लोग इसे हिस्ट्री में देखते हैं।",
+          "placeholder": "कमेंट लिखें",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "स्टेज",
+          "description": "टास्क किस कानबन कॉलम में है।",
+          "columns": 4,
+          "options": [
+            {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
+              "value": "enums.taskStatus.todo",
+              "label": "enums.taskStatus.todo"
+            },
+            {
+              "value": "enums.taskStatus.inProgress",
+              "label": "enums.taskStatus.inProgress"
+            },
+            {
+              "value": "enums.taskStatus.review",
+              "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
+            },
+            {
+              "value": "enums.taskStatus.done",
+              "label": "enums.taskStatus.done"
+            },
+            {
+              "value": "enums.taskStatus.cancelled",
+              "label": "enums.taskStatus.cancelled"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                    "enums.taskStatus.todo": "enums.taskStatus.todo",
+                    "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                    "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                    "enums.taskStatus.done": "enums.taskStatus.done",
+                    "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo": "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done": "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                },
+                "options": [
+                  "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "एजेंट",
+          "description": "बदलाव करने वाले AI एजेंट या स्क्रिप्ट का नाम। कोई व्यक्ति बदलाव करे तो खाली छोड़ें: सिर्फ़ लोगों के बदलाव 'लोगों से नया' में दिखते हैं।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "activityId": {
+          "type": "text",
+          "label": "कमेंट",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "task": {
+          "type": "container",
+          "title": "टास्क",
+          "layoutType": "grid",
+          "columns": 12,
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "projectId": {
+              "type": "text",
+              "label": "प्रोजेक्ट",
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "title": {
+              "type": "text",
+              "label": "टास्क",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "status": {
+              "type": "badge",
+              "text": "fields.taskStatus.label",
+              "options": [
+                {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
+                  "value": "enums.taskStatus.todo",
+                  "label": "enums.taskStatus.todo"
+                },
+                {
+                  "value": "enums.taskStatus.inProgress",
+                  "label": "enums.taskStatus.inProgress"
+                },
+                {
+                  "value": "enums.taskStatus.review",
+                  "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
+                },
+                {
+                  "value": "enums.taskStatus.done",
+                  "label": "enums.taskStatus.done"
+                },
+                {
+                  "value": "enums.taskStatus.cancelled",
+                  "label": "enums.taskStatus.cancelled"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                    "enums.taskStatus.todo": "enums.taskStatus.todo",
+                    "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                    "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                    "enums.taskStatus.done": "enums.taskStatus.done",
+                    "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo": "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done": "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                },
+                "options": [
+                  "enums.taskStatus.backlog",
+                  "enums.taskStatus.todo",
+                  "enums.taskStatus.inProgress",
+                  "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
+                  "enums.taskStatus.done",
+                  "enums.taskStatus.cancelled"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "completedAt": {
+              "type": "text",
+              "label": "पूरा हुआ",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "projects",
+    "tags": ["प्रोजेक्ट", "टास्क"],
+    "aliases": ["projects-task-comment", "project-task-comment"],
+    "credits": 0
+  },
+  {
     "toolName": "projects-task",
     "title": "टास्क",
     "titleShort": "टास्क",
@@ -223796,6 +224151,10 @@
           "text": "fields.taskStatus.label",
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -223806,6 +224165,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -223820,25 +224187,34 @@
             "def": {
               "type": "enum",
               "entries": {
+                "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                 "enums.taskStatus.todo": "enums.taskStatus.todo",
                 "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                 "enums.taskStatus.review": "enums.taskStatus.review",
+                "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                 "enums.taskStatus.done": "enums.taskStatus.done",
                 "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
               }
             },
             "type": "enum",
             "enum": {
+              "enums.taskStatus.backlog": "enums.taskStatus.backlog",
               "enums.taskStatus.todo": "enums.taskStatus.todo",
               "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
               "enums.taskStatus.review": "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done": "enums.taskStatus.done",
               "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
             },
             "options": [
+              "enums.taskStatus.backlog",
               "enums.taskStatus.todo",
               "enums.taskStatus.inProgress",
               "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done",
               "enums.taskStatus.cancelled"
             ]
@@ -223936,6 +224312,105 @@
           },
           "schemaType": "primitive"
         },
+        "assigneeLabel": {
+          "type": "text",
+          "label": "किसे सौंपा (नाम)",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "text",
+          "label": "टैग",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "target": {
+                "type": "text",
+                "label": "लिंक",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "label": {
+                "type": "text",
+                "label": "नाम",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
         "deadline": {
           "type": "text",
           "label": "डेडलाइन",
@@ -223972,6 +224447,69 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "createdByName": {
+          "type": "text",
+          "label": "किसने बनाया",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "createdAt": {
+          "type": "text",
+          "label": "बनाया गया",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "updatedAt": {
+          "type": "text",
+          "label": "बदला गया",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "newFromPeople": {
+          "type": "text",
+          "label": "लोगों से नया",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
           },
           "usage": {
             "response": true
@@ -224029,6 +224567,293 @@
           },
           "schemaType": "primitive"
         },
+        "activities": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "ID",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "badge",
+                "text": "response.activityKind",
+                "options": [
+                  {
+                    "value": "enums.activityKind.created",
+                    "label": "enums.activityKind.created"
+                  },
+                  {
+                    "value": "enums.activityKind.comment",
+                    "label": "enums.activityKind.comment"
+                  },
+                  {
+                    "value": "enums.activityKind.status",
+                    "label": "enums.activityKind.status"
+                  },
+                  {
+                    "value": "enums.activityKind.updated",
+                    "label": "enums.activityKind.updated"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.activityKind.created": "enums.activityKind.created",
+                      "enums.activityKind.comment": "enums.activityKind.comment",
+                      "enums.activityKind.status": "enums.activityKind.status",
+                      "enums.activityKind.updated": "enums.activityKind.updated"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.activityKind.created": "enums.activityKind.created",
+                    "enums.activityKind.comment": "enums.activityKind.comment",
+                    "enums.activityKind.status": "enums.activityKind.status",
+                    "enums.activityKind.updated": "enums.activityKind.updated"
+                  },
+                  "options": [
+                    "enums.activityKind.created",
+                    "enums.activityKind.comment",
+                    "enums.activityKind.status",
+                    "enums.activityKind.updated"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "body": {
+                "type": "text",
+                "label": "कमेंट",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fromStatus": {
+                "type": "text",
+                "label": "से",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                          "enums.taskStatus.todo": "enums.taskStatus.todo",
+                          "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                          "enums.taskStatus.review": "enums.taskStatus.review",
+                          "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                          "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                          "enums.taskStatus.done": "enums.taskStatus.done",
+                          "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo": "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review": "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done": "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                      },
+                      "options": [
+                        "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "toStatus": {
+                "type": "text",
+                "label": "तक",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                          "enums.taskStatus.todo": "enums.taskStatus.todo",
+                          "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                          "enums.taskStatus.review": "enums.taskStatus.review",
+                          "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                          "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                          "enums.taskStatus.done": "enums.taskStatus.done",
+                          "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.taskStatus.backlog": "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo": "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review": "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done": "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
+                      },
+                      "options": [
+                        "enums.taskStatus.backlog",
+                        "enums.taskStatus.todo",
+                        "enums.taskStatus.inProgress",
+                        "enums.taskStatus.review",
+                        "enums.taskStatus.waitingDeploy",
+                        "enums.taskStatus.waitingDecision",
+                        "enums.taskStatus.done",
+                        "enums.taskStatus.cancelled"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "changedFields": {
+                "type": "text",
+                "label": "बदले गए फ़ील्ड",
+                "schema": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorName": {
+                "type": "text",
+                "label": "लेखक",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "authorAgent": {
+                "type": "text",
+                "label": "एजेंट",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "createdAt": {
+                "type": "text",
+                "label": "बनाया गया",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
         "subtasks": {
           "type": "container",
           "child": {
@@ -224077,6 +224902,10 @@
                 "text": "fields.taskStatus.label",
                 "options": [
                   {
+                    "value": "enums.taskStatus.backlog",
+                    "label": "enums.taskStatus.backlog"
+                  },
+                  {
                     "value": "enums.taskStatus.todo",
                     "label": "enums.taskStatus.todo"
                   },
@@ -224087,6 +224916,14 @@
                   {
                     "value": "enums.taskStatus.review",
                     "label": "enums.taskStatus.review"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDeploy",
+                    "label": "enums.taskStatus.waitingDeploy"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDecision",
+                    "label": "enums.taskStatus.waitingDecision"
                   },
                   {
                     "value": "enums.taskStatus.done",
@@ -224101,25 +224938,34 @@
                   "def": {
                     "type": "enum",
                     "entries": {
+                      "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                       "enums.taskStatus.todo": "enums.taskStatus.todo",
                       "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                       "enums.taskStatus.review": "enums.taskStatus.review",
+                      "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                      "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                       "enums.taskStatus.done": "enums.taskStatus.done",
                       "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                     }
                   },
                   "type": "enum",
                   "enum": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   },
                   "options": [
+                    "enums.taskStatus.backlog",
                     "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress",
                     "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done",
                     "enums.taskStatus.cancelled"
                   ]
@@ -224146,7 +224992,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["प्रोजेक्ट", "टास्क"],
-    "aliases": ["projects-task"],
+    "aliases": ["projects-task", "project-task-get"],
     "credits": 0
   },
   {
@@ -224190,6 +225036,10 @@
           "columns": 6,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -224200,6 +225050,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -224214,25 +225072,34 @@
             "def": {
               "type": "enum",
               "entries": {
+                "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                 "enums.taskStatus.todo": "enums.taskStatus.todo",
                 "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                 "enums.taskStatus.review": "enums.taskStatus.review",
+                "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                 "enums.taskStatus.done": "enums.taskStatus.done",
                 "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
               }
             },
             "type": "enum",
             "enum": {
+              "enums.taskStatus.backlog": "enums.taskStatus.backlog",
               "enums.taskStatus.todo": "enums.taskStatus.todo",
               "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
               "enums.taskStatus.review": "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done": "enums.taskStatus.done",
               "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
             },
             "options": [
+              "enums.taskStatus.backlog",
               "enums.taskStatus.todo",
               "enums.taskStatus.inProgress",
               "enums.taskStatus.review",
+              "enums.taskStatus.waitingDeploy",
+              "enums.taskStatus.waitingDecision",
               "enums.taskStatus.done",
               "enums.taskStatus.cancelled"
             ]
@@ -224272,6 +225139,31 @@
                 },
                 "type": "number",
                 "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "एजेंट",
+          "description": "बदलाव करने वाले AI एजेंट या स्क्रिप्ट का नाम। कोई व्यक्ति बदलाव करे तो खाली छोड़ें: सिर्फ़ लोगों के बदलाव 'लोगों से नया' में दिखते हैं।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -224345,6 +225237,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -224355,6 +225251,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -224369,25 +225273,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -224429,7 +225342,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["प्रोजेक्ट", "टास्क"],
-    "aliases": ["projects-task-move"],
+    "aliases": ["projects-task-move", "project-task-move"],
     "credits": 0
   },
   {
@@ -224498,6 +225411,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -224508,6 +225425,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -224525,25 +225450,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -224558,7 +225492,7 @@
         },
         "description": {
           "type": "form_field",
-          "fieldType": "textarea",
+          "fieldType": "markdown_textarea",
           "label": "डिटेल",
           "description": "काम करने वाले को जो कुछ भी जानना ज़रूरी है।",
           "placeholder": "स्वीकृति की शर्तें, लिंक, नोट्स",
@@ -224644,6 +225578,115 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assigneeLabel": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "किसे सौंपा (नाम)",
+          "description": "कर्मचारी रिकॉर्ड के बिना कोई व्यक्ति, या कोई एजेंट जैसे AI असिस्टेंट।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "form_field",
+          "fieldType": "tags",
+          "label": "टैग",
+          "description": "अलग-अलग प्रोजेक्ट के टास्क एक साथ रखें: ERP, SEO, सपोर्ट।",
+          "placeholder": "टैग जोड़ें",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "लिंक",
+          "description": "हर लाइन में एक: URL, कमिट या टिकट नंबर। नाम देने के लिए \"नाम | लिंक\" लिखें।",
+          "placeholder": "https://",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -224867,6 +225910,31 @@
           },
           "schemaType": "primitive"
         },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "एजेंट",
+          "description": "बदलाव करने वाले AI एजेंट या स्क्रिप्ट का नाम। कोई व्यक्ति बदलाव करे तो खाली छोड़ें: सिर्फ़ लोगों के बदलाव 'लोगों से नया' में दिखते हैं।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "task": {
           "type": "container",
           "title": "टास्क",
@@ -224931,6 +225999,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -224941,6 +226013,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -224955,25 +226035,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -225015,7 +226104,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["प्रोजेक्ट", "टास्क"],
-    "aliases": ["projects-task-update"],
+    "aliases": ["projects-task-update", "project-task-update"],
     "credits": 0
   },
   {
@@ -225078,6 +226167,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -225088,6 +226181,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -225105,25 +226206,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -225138,7 +226248,7 @@
         },
         "description": {
           "type": "form_field",
-          "fieldType": "textarea",
+          "fieldType": "markdown_textarea",
           "label": "डिटेल",
           "description": "काम करने वाले को जो कुछ भी जानना ज़रूरी है।",
           "placeholder": "स्वीकृति की शर्तें, लिंक, नोट्स",
@@ -225224,6 +226334,115 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "assigneeLabel": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "किसे सौंपा (नाम)",
+          "description": "कर्मचारी रिकॉर्ड के बिना कोई व्यक्ति, या कोई एजेंट जैसे AI असिस्टेंट।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tags": {
+          "type": "form_field",
+          "fieldType": "tags",
+          "label": "टैग",
+          "description": "अलग-अलग प्रोजेक्ट के टास्क एक साथ रखें: ERP, SEO, सपोर्ट।",
+          "placeholder": "टैग जोड़ें",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "links": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "लिंक",
+          "description": "हर लाइन में एक: URL, कमिट या टिकट नंबर। नाम देने के लिए \"नाम | लिंक\" लिखें।",
+          "placeholder": "https://",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -225447,6 +226666,31 @@
           },
           "schemaType": "primitive"
         },
+        "agent": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "एजेंट",
+          "description": "बदलाव करने वाले AI एजेंट या स्क्रिप्ट का नाम। कोई व्यक्ति बदलाव करे तो खाली छोड़ें: सिर्फ़ लोगों के बदलाव 'लोगों से नया' में दिखते हैं।",
+          "placeholder": "जैसे Release bot",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "task": {
           "type": "container",
           "title": "टास्क",
@@ -225511,6 +226755,10 @@
               "text": "fields.taskStatus.label",
               "options": [
                 {
+                  "value": "enums.taskStatus.backlog",
+                  "label": "enums.taskStatus.backlog"
+                },
+                {
                   "value": "enums.taskStatus.todo",
                   "label": "enums.taskStatus.todo"
                 },
@@ -225521,6 +226769,14 @@
                 {
                   "value": "enums.taskStatus.review",
                   "label": "enums.taskStatus.review"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDeploy",
+                  "label": "enums.taskStatus.waitingDeploy"
+                },
+                {
+                  "value": "enums.taskStatus.waitingDecision",
+                  "label": "enums.taskStatus.waitingDecision"
                 },
                 {
                   "value": "enums.taskStatus.done",
@@ -225535,25 +226791,34 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
@@ -225595,7 +226860,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["प्रोजेक्ट", "टास्क"],
-    "aliases": ["projects-task-create"],
+    "aliases": ["projects-task-create", "project-task-create"],
     "credits": 0
   },
   {
@@ -225766,6 +227031,10 @@
           "columns": 4,
           "options": [
             {
+              "value": "enums.taskStatus.backlog",
+              "label": "enums.taskStatus.backlog"
+            },
+            {
               "value": "enums.taskStatus.todo",
               "label": "enums.taskStatus.todo"
             },
@@ -225776,6 +227045,14 @@
             {
               "value": "enums.taskStatus.review",
               "label": "enums.taskStatus.review"
+            },
+            {
+              "value": "enums.taskStatus.waitingDeploy",
+              "label": "enums.taskStatus.waitingDeploy"
+            },
+            {
+              "value": "enums.taskStatus.waitingDecision",
+              "label": "enums.taskStatus.waitingDecision"
             },
             {
               "value": "enums.taskStatus.done",
@@ -225793,28 +227070,138 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   }
                 },
                 "type": "enum",
                 "enum": {
+                  "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                   "enums.taskStatus.todo": "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                   "enums.taskStatus.review": "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done": "enums.taskStatus.done",
                   "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                 },
                 "options": [
+                  "enums.taskStatus.backlog",
                   "enums.taskStatus.todo",
                   "enums.taskStatus.inProgress",
                   "enums.taskStatus.review",
+                  "enums.taskStatus.waitingDeploy",
+                  "enums.taskStatus.waitingDecision",
                   "enums.taskStatus.done",
                   "enums.taskStatus.cancelled"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "inbox": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "दिखाएँ",
+          "description": "खुले टास्क, या वे टास्क जिन्हें एजेंट के आख़िरी जवाब के बाद किसी व्यक्ति ने बनाया, बदला या जिन पर कमेंट किया।",
+          "columns": 4,
+          "options": [
+            {
+              "value": "enums.inbox.all",
+              "label": "enums.inbox.all"
+            },
+            {
+              "value": "enums.inbox.newFromPeople",
+              "label": "enums.inbox.newFromPeople"
+            },
+            {
+              "value": "enums.inbox.open",
+              "label": "enums.inbox.open"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.inbox.all": "enums.inbox.all",
+                    "enums.inbox.newFromPeople": "enums.inbox.newFromPeople",
+                    "enums.inbox.open": "enums.inbox.open"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.inbox.all": "enums.inbox.all",
+                  "enums.inbox.newFromPeople": "enums.inbox.newFromPeople",
+                  "enums.inbox.open": "enums.inbox.open"
+                },
+                "options": [
+                  "enums.inbox.all",
+                  "enums.inbox.newFromPeople",
+                  "enums.inbox.open"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "tag": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "टैग",
+          "description": "सिर्फ़ इस टैग वाले टास्क।",
+          "placeholder": "ERP",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "activitySince": {
+          "type": "form_field",
+          "fieldType": "datetime",
+          "label": "कब से बदले",
+          "description": "सिर्फ़ वे टास्क जो इस समय के बाद बने, बदले या जिन पर कमेंट हुआ।",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "date",
+                  "coerce": true
+                },
+                "type": "date"
               }
             },
             "type": "optional"
@@ -226004,6 +227391,49 @@
           },
           "schemaType": "primitive"
         },
+        "statusCounts": {
+          "type": "text",
+          "label": "हर स्टेज में टास्क",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "record",
+              "keyType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "valueType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "record",
+            "keyType": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            },
+            "valueType": {
+              "def": {
+                "type": "number",
+                "checks": []
+              },
+              "type": "number",
+              "isFinite": true
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "tasks": {
           "type": "container",
           "columns": 12,
@@ -226111,6 +227541,10 @@
                 "text": "fields.taskStatus.label",
                 "options": [
                   {
+                    "value": "enums.taskStatus.backlog",
+                    "label": "enums.taskStatus.backlog"
+                  },
+                  {
                     "value": "enums.taskStatus.todo",
                     "label": "enums.taskStatus.todo"
                   },
@@ -226121,6 +227555,14 @@
                   {
                     "value": "enums.taskStatus.review",
                     "label": "enums.taskStatus.review"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDeploy",
+                    "label": "enums.taskStatus.waitingDeploy"
+                  },
+                  {
+                    "value": "enums.taskStatus.waitingDecision",
+                    "label": "enums.taskStatus.waitingDecision"
                   },
                   {
                     "value": "enums.taskStatus.done",
@@ -226135,25 +227577,34 @@
                   "def": {
                     "type": "enum",
                     "entries": {
+                      "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                       "enums.taskStatus.todo": "enums.taskStatus.todo",
                       "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                       "enums.taskStatus.review": "enums.taskStatus.review",
+                      "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                      "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                       "enums.taskStatus.done": "enums.taskStatus.done",
                       "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                     }
                   },
                   "type": "enum",
                   "enum": {
+                    "enums.taskStatus.backlog": "enums.taskStatus.backlog",
                     "enums.taskStatus.todo": "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress": "enums.taskStatus.inProgress",
                     "enums.taskStatus.review": "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy": "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision": "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done": "enums.taskStatus.done",
                     "enums.taskStatus.cancelled": "enums.taskStatus.cancelled"
                   },
                   "options": [
+                    "enums.taskStatus.backlog",
                     "enums.taskStatus.todo",
                     "enums.taskStatus.inProgress",
                     "enums.taskStatus.review",
+                    "enums.taskStatus.waitingDeploy",
+                    "enums.taskStatus.waitingDecision",
                     "enums.taskStatus.done",
                     "enums.taskStatus.cancelled"
                   ]
@@ -226245,6 +227696,82 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "tags": {
+                "type": "text",
+                "label": "टैग",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "array",
+                    "element": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "tagLine": {
+                "type": "text",
+                "label": "टैग",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "newFromPeople": {
+                "type": "text",
+                "label": "लोगों से नया",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "lastActivityAt": {
+                "type": "text",
+                "label": "आख़िरी बदलाव",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
                 },
                 "usage": {
                   "response": true
@@ -226346,7 +227873,7 @@
     "instanceId": "local",
     "category": "projects",
     "tags": ["प्रोजेक्ट", "टास्क"],
-    "aliases": ["projects-tasks"],
+    "aliases": ["projects-tasks", "project-task-list"],
     "credits": 0
   },
   {

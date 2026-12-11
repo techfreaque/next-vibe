@@ -34,9 +34,12 @@ export const {
   options: ProjectTaskStatusOptions,
   Value: ProjectTaskStatusValue,
 } = createEnumOptions(scopedTranslation, {
+  BACKLOG: "enums.taskStatus.backlog",
   TODO: "enums.taskStatus.todo",
   IN_PROGRESS: "enums.taskStatus.inProgress",
   REVIEW: "enums.taskStatus.review",
+  WAITING_DEPLOY: "enums.taskStatus.waitingDeploy",
+  WAITING_DECISION: "enums.taskStatus.waitingDecision",
   DONE: "enums.taskStatus.done",
   CANCELLED: "enums.taskStatus.cancelled",
 });
@@ -54,11 +57,62 @@ export const ProjectBillingModeDB = [
   ProjectBillingMode.FIXED_PRICE,
 ] as const;
 export const ProjectTaskStatusDB = [
+  ProjectTaskStatus.BACKLOG,
   ProjectTaskStatus.TODO,
   ProjectTaskStatus.IN_PROGRESS,
   ProjectTaskStatus.REVIEW,
+  ProjectTaskStatus.WAITING_DEPLOY,
+  ProjectTaskStatus.WAITING_DECISION,
   ProjectTaskStatus.DONE,
   ProjectTaskStatus.CANCELLED,
+] as const;
+
+/** Statuses that still need work or an answer (everything but done and cancelled). */
+export const ProjectTaskOpenStatuses = [
+  ProjectTaskStatus.BACKLOG,
+  ProjectTaskStatus.TODO,
+  ProjectTaskStatus.IN_PROGRESS,
+  ProjectTaskStatus.REVIEW,
+  ProjectTaskStatus.WAITING_DEPLOY,
+  ProjectTaskStatus.WAITING_DECISION,
+] as const;
+
+/** What a line in a task's activity log records. */
+export const {
+  enum: TaskActivityKind,
+  options: TaskActivityKindOptions,
+  Value: TaskActivityKindValue,
+} = createEnumOptions(scopedTranslation, {
+  CREATED: "enums.activityKind.created",
+  COMMENT: "enums.activityKind.comment",
+  STATUS: "enums.activityKind.status",
+  UPDATED: "enums.activityKind.updated",
+});
+export const TaskActivityKindDB = [
+  TaskActivityKind.CREATED,
+  TaskActivityKind.COMMENT,
+  TaskActivityKind.STATUS,
+  TaskActivityKind.UPDATED,
+] as const;
+
+/**
+ * Task inbox: NEW_FROM_PEOPLE keeps tasks whose latest person activity
+ * (created, edited or commented in the app, not by an agent) is newer than
+ * the latest agent reply, so agents see what people asked for.
+ */
+export const {
+  enum: TaskInbox,
+  options: TaskInboxOptions,
+  Value: TaskInboxValue,
+} = createEnumOptions(scopedTranslation, {
+  ALL: "enums.inbox.all",
+  NEW_FROM_PEOPLE: "enums.inbox.newFromPeople",
+  OPEN: "enums.inbox.open",
+});
+export const TaskInboxDB = [
+  TaskInbox.ALL,
+  TaskInbox.NEW_FROM_PEOPLE,
+  TaskInbox.OPEN,
 ] as const;
 
 /** Task priority; stored as 0 normal, 1 high, 2 urgent. */

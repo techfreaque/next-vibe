@@ -24,6 +24,7 @@ import {
   projectsErrorTypes,
 } from "../../shared/definition-shared";
 import {
+  taskAgentField,
   taskEditableFields,
   taskStatusField,
   taskSummaryResponse,
@@ -37,7 +38,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["projects", "task", "create"],
-  aliases: ["projects-task-create"],
+  aliases: ["projects-task-create", "project-task-create"],
   title: "taskCreate.title" as const,
   titleShort: "taskCreate.titleShort" as const,
   description: "taskCreate.description" as const,
@@ -74,6 +75,7 @@ const { POST } = createEndpoint({
       }),
       status: taskStatusField,
       ...taskEditableFields,
+      agent: taskAgentField,
 
       task: taskSummaryResponse,
     },
@@ -95,6 +97,7 @@ const { POST } = createEndpoint({
         priority: TaskPriority.HIGH,
         deadline: "2026-12-18",
         plannedHours: 12,
+        tags: ["website"],
       },
     },
     responses: {

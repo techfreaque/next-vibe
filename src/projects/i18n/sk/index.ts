@@ -22,11 +22,25 @@ export const translations: typeof enTranslations = {
       fixedPrice: "Pevná cena",
     },
     taskStatus: {
+      backlog: "Zásobník",
       todo: "Na spracovanie",
       inProgress: "Rozpracované",
       review: "Na kontrolu",
+      waitingDeploy: "Čaká na nasadenie",
+      waitingDecision: "Čaká na rozhodnutie",
       done: "Hotové",
       cancelled: "Zrušené",
+    },
+    activityKind: {
+      created: "Vytvorenie",
+      comment: "Komentár",
+      status: "Zmena fázy",
+      updated: "Úprava",
+    },
+    inbox: {
+      all: "Všetky úlohy",
+      newFromPeople: "Nové od ľudí",
+      open: "Otvorené úlohy",
     },
     taskPriority: {
       normal: "Bežná",
@@ -203,6 +217,49 @@ export const translations: typeof enTranslations = {
       label: "Fáza",
       description: "Stĺpec úlohy na kanban tabuli.",
     },
+    assigneeLabel: {
+      label: "Pridelené (meno)",
+      description:
+        "Osoba bez karty zamestnanca alebo agent, napríklad AI asistent.",
+      placeholder: "napr. Release bot",
+    },
+    tags: {
+      label: "Štítky",
+      description: "Spájajú úlohy naprieč projektmi: ERP, SEO, podpora.",
+      placeholder: "Pridať štítok",
+    },
+    links: {
+      label: "Odkazy",
+      description:
+        'Jeden na riadok: URL, commit alebo číslo tiketu. Názov pridáte ako "Názov | odkaz".',
+      placeholder: "https://",
+    },
+    agent: {
+      label: "Agent",
+      description:
+        "Meno AI agenta alebo skriptu, ktorý robí zmenu. Nechajte prázdne, keď koná človek: len zmeny od ľudí sa ukážu v Nové od ľudí.",
+      placeholder: "napr. Release bot",
+    },
+    comment: {
+      label: "Komentár",
+      description: "Funguje Markdown. Každý pri úlohe ho uvidí v histórii.",
+      placeholder: "Napíšte komentár",
+    },
+    inbox: {
+      label: "Zobraziť",
+      description:
+        "Otvorené úlohy alebo tie, ktoré človek vytvoril, zmenil či okomentoval od poslednej odpovede agenta.",
+    },
+    tagFilter: {
+      label: "Štítok",
+      description: "Len úlohy s týmto štítkom.",
+      placeholder: "ERP",
+    },
+    activitySince: {
+      label: "Zmenené od",
+      description:
+        "Len úlohy vytvorené, zmenené alebo okomentované po tomto čase.",
+    },
     taskStatusFilter: {
       description: "Zobraziť len úlohy v tejto fáze.",
     },
@@ -336,6 +393,19 @@ export const translations: typeof enTranslations = {
     taxAmount: "DPH",
     totalHours: "Hodiny spolu",
     periodStart: "Začiatok obdobia",
+    activityId: "Komentár",
+    statusCounts: "Úlohy podľa fázy",
+    newFromPeople: "Nové od ľudí",
+    lastActivityAt: "Posledná zmena",
+    linkTarget: "Odkaz",
+    linkLabel: "Názov",
+    createdBy: "Vytvoril(a)",
+    updatedAt: "Zmenené",
+    activityKind: "Druh",
+    fromStatus: "Z",
+    toStatus: "Do",
+    changedFields: "Zmenené polia",
+    author: "Autor",
     deletedId: "Vymazané",
   },
   errors: {
@@ -484,6 +554,16 @@ export const translations: typeof enTranslations = {
         "Vytvorí koncept faktúry s jednou položkou za míľnik. Vykázané hodiny zostanú bez zmeny.",
     },
   },
+  taskComment: {
+    title: "Okomentovať úlohu",
+    titleShort: "Komentár",
+    description:
+      "Pridá komentár do histórie úlohy. Keď zvolíte fázu, úlohu rovno presunie.",
+    success: {
+      title: "Komentár pridaný",
+      description: "Komentár je v histórii úlohy.",
+    },
+  },
   taskCreate: {
     title: "Nová úloha",
     titleShort: "Nová úloha",
@@ -622,6 +702,24 @@ export const translations: typeof enTranslations = {
     sectionInvoice: "Faktúra",
     sectionTask: "Úloha",
     sectionTime: "Čas",
+    postComment: "Odoslať komentár",
+    quickAdd: "Pridať úlohu",
+    quickAddPlaceholder: "Nová úloha: napíšte názov a stlačte Enter",
+    quickAddHint:
+      "Slová s # sa stanú štítkami. Úloha pôjde do filtrovaného projektu a fázy, inak do Na spracovanie.",
+    addSubtask: "Pridať podúlohu",
+    agentAuthor: "{{name}} (agent)",
+    someone: "Niekto",
+    activityComment: "{{author}} pridal(a) komentár",
+    activityStatus: "{{author}} presunul(a) z {{from}} do {{to}}",
+    activityUpdated: "{{author}} zmenil(a): {{fields}}",
+    activityCreated: "{{author}} vytvoril(a) úlohu",
+    activityLog: "História",
+    noActivity: "Zatiaľ žiadne záznamy.",
+    commentPlaceholder:
+      "Napíšte komentár. Funguje Markdown, Ctrl+Enter odošle.",
+    sectionHistory: "História",
+    noValue: "Nenastavené",
     emptyProjects: "Zatiaľ žiadne projekty",
     emptyProjectsHint:
       "Založte projekt pre zákazníka, aby ste mohli plánovať úlohy a vykazovať hodiny.",

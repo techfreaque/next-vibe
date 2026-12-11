@@ -25,10 +25,18 @@ import {
   TableRow,
 } from "next-vibe/ui/components/table";
 import { P } from "next-vibe/ui/components/typography";
-import { Fragment, type JSX, type ReactNode, useState } from "react";
+import {
+  createContext,
+  Fragment,
+  type JSX,
+  type ReactNode,
+  useContext,
+  useState,
+} from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { toIntlLocale } from "../../../core/i18n/core/language-utils";
+import type { WidgetData } from "../../../core/utils/json";
 import { cn } from "../../_shared/cn";
 import {
   ControlPanel,
@@ -140,6 +148,13 @@ export interface ResourceWorkspaceProps {
    * column's cards; the page rows are then ignored for that column.
    */
   columnBody?: (group: ResourceGroupView) => ReactNode;
+  /**
+   * Kanban drag and drop (view.group.move): a card with this row key was
+   * dropped on the column with this group key.
+   */
+  onMove?: (rowKey: string, groupKey: string) => void;
+  /** Above the records, below the control panel: e.g. a quick-add line. */
+  header?: ReactNode;
   totals?: ReactNode;
   footer?: ReactNode;
   loading?: boolean;
@@ -280,14 +295,28 @@ export function ResourceRecordCard({
   );
   const tags = shown.filter(({ tag }) => tag).slice(0, 4);
   const facts = shown.filter(({ tag }) => !tag).slice(0, 3);
+  const draggable = useContext(KanbanDragContext);
   return (
     <Div
       className={cn(
         "flex min-w-0 flex-row items-start gap-2 rounded-md border bg-card p-3 shadow-xs transition-colors",
         row.open && "cursor-pointer hover:border-primary/40",
+        draggable && "active:cursor-grabbing",
         selected && "border-primary/50 bg-primary/5",
       )}
       data-resource-card=""
+      draggable={draggable || undefined}
+      onDragStart={
+        draggable
+          ? (event): void => {
+              event.dataTransfer.setData(
+                KANBAN_DRAG_TYPE,
+                JSON.stringify({ key: row.key, group: row.groupKey ?? "" }),
+              );
+              event.dataTransfer.effectAllowed = "move";
+            }
+          : undefined
+      }
       // The whole card opens the record; the title button keeps keyboard
       // access and the checkbox stops the click.
       onClick={row.open}
@@ -350,6 +379,32 @@ export function ResourceRecordCard({
   );
 }
 
+/** Cards on a board that can move them are draggable. */
+const KanbanDragContext = createContext(false);
+const KANBAN_DRAG_TYPE = "application/x-vibe-resource-row";
+
+/** The dragged card's row key and group key, or undefined for foreign drags. */
+function readKanbanDrag(
+  raw: string,
+): { key: string; group: string } | undefined {
+  try {
+    const parsed: WidgetData = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      !(parsed instanceof Date) &&
+      typeof parsed.key === "string" &&
+      typeof parsed.group === "string"
+    ) {
+      return { key: parsed.key, group: parsed.group };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 function Kanban({
   locale,
   groups,
@@ -358,6 +413,7 @@ function Kanban({
   titleColumn,
   groupColumn,
   columnBody,
+  onMove,
 }: {
   locale: CountryLanguage;
   groups: readonly ResourceGroupView[];
@@ -366,8 +422,48 @@ function Kanban({
   titleColumn?: string;
   groupColumn?: string;
   columnBody?: (group: ResourceGroupView) => ReactNode;
+  onMove?: ResourceWorkspaceProps["onMove"];
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const [over, setOver] = useState<string>();
+  // Drop targets: every column, folded ones included, when cards can move.
+  const dropTarget = (
+    key: string,
+  ): {
+    onDragOver?: (event: {
+      preventDefault: () => void;
+      dataTransfer: { types: readonly string[]; dropEffect: string };
+    }) => void;
+    onDragLeave?: () => void;
+    onDrop?: (event: {
+      preventDefault: () => void;
+      dataTransfer: { getData: (format: string) => string };
+    }) => void;
+  } =>
+    onMove
+      ? {
+          onDragOver: (event): void => {
+            if (!event.dataTransfer.types.includes(KANBAN_DRAG_TYPE)) {
+              return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setOver(key);
+          },
+          onDragLeave: (): void =>
+            setOver((current) => (current === key ? undefined : current)),
+          onDrop: (event): void => {
+            event.preventDefault();
+            setOver(undefined);
+            const drag = readKanbanDrag(
+              event.dataTransfer.getData(KANBAN_DRAG_TYPE),
+            );
+            if (drag && drag.group !== key) {
+              onMove(drag.key, key);
+            }
+          },
+        }
+      : {};
   const number = new Intl.NumberFormat(toIntlLocale(locale));
   const byGroup = Map.groupBy(rows, (row) => row.groupKey ?? "");
   // With real totals every stage shows, in enum order; without them only the
@@ -383,85 +479,98 @@ function Kanban({
           .map((key): ResourceGroupView => ({ key, label: key })),
       ];
   return (
-    <Div
-      className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pb-2"
-      data-resource-kanban=""
-    >
-      {ordered.map((group) => {
-        const items = byGroup.get(group.key) ?? [];
-        const total = group.count ?? items.length;
-        if (total === 0 && items.length === 0) {
+    <KanbanDragContext.Provider value={onMove !== undefined}>
+      <Div
+        className="flex min-h-0 min-w-0 flex-1 flex-row gap-3 overflow-x-auto pb-2"
+        data-resource-kanban=""
+      >
+        {ordered.map((group) => {
+          const items = byGroup.get(group.key) ?? [];
+          const total = group.count ?? items.length;
+          if (total === 0 && items.length === 0) {
+            return (
+              <Div
+                key={group.key}
+                className={cn(
+                  "flex w-10 shrink-0 flex-col items-center gap-2 rounded-md bg-muted/40 py-3 text-muted-foreground",
+                  over === group.key && "bg-primary/10 ring-2 ring-primary/40",
+                )}
+                data-kanban-column=""
+                data-kanban-folded=""
+                {...dropTarget(group.key)}
+                ariaLabel={`${group.label} (${number.format(0)})`}
+              >
+                <Span className="text-xs tabular-nums">{number.format(0)}</Span>
+                <Span className="text-sm font-medium whitespace-nowrap [writing-mode:vertical-rl]">
+                  {group.label}
+                </Span>
+              </Div>
+            );
+          }
+          // Own-loading columns compare stage sizes; page columns show how much
+          // of the stage this page holds.
+          const largest = Math.max(
+            1,
+            ...ordered.map(({ count }) => count ?? 0),
+          );
+          const share = columnBody
+            ? total / largest
+            : total > 0
+              ? Math.min(1, items.length / total)
+              : 0;
           return (
             <Div
               key={group.key}
-              className="flex w-10 shrink-0 flex-col items-center gap-2 rounded-md bg-muted/40 py-3 text-muted-foreground"
+              className={cn(
+                "flex w-72 shrink-0 flex-col gap-2 rounded-md @max-2xl/rw:w-[85%]",
+                over === group.key && "bg-primary/5 ring-2 ring-primary/40",
+              )}
               data-kanban-column=""
-              data-kanban-folded=""
-              ariaLabel={`${group.label} (${number.format(0)})`}
+              {...dropTarget(group.key)}
             >
-              <Span className="text-xs tabular-nums">{number.format(0)}</Span>
-              <Span className="text-sm font-medium whitespace-nowrap [writing-mode:vertical-rl]">
-                {group.label}
-              </Span>
+              <Div className="flex flex-row items-baseline justify-between gap-2 px-1">
+                <P className="min-w-0 truncate text-base font-semibold">
+                  {group.label}
+                </P>
+                <Span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                  {number.format(total)}
+                </Span>
+              </Div>
+              <Div className="h-1 overflow-hidden rounded-full bg-primary/15">
+                <Div
+                  style={{
+                    width: `${Math.max(share * 100, items.length || columnBody ? 4 : 0)}%`,
+                    height: "100%",
+                  }}
+                >
+                  <Div className="h-full rounded-full bg-primary/60" />
+                </Div>
+              </Div>
+              {columnBody ? (
+                columnBody(group)
+              ) : items.length === 0 ? (
+                <P className="rounded-md border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+                  {t("notOnPage")}
+                </P>
+              ) : (
+                <Div className="flex min-w-0 flex-col gap-2">
+                  {items.map((row) => (
+                    <ResourceRecordCard
+                      key={row.key}
+                      row={{ ...row, badge: undefined }}
+                      columns={columns}
+                      titleColumn={titleColumn}
+                      groupColumn={groupColumn}
+                      locale={locale}
+                    />
+                  ))}
+                </Div>
+              )}
             </Div>
           );
-        }
-        // Own-loading columns compare stage sizes; page columns show how much
-        // of the stage this page holds.
-        const largest = Math.max(1, ...ordered.map(({ count }) => count ?? 0));
-        const share = columnBody
-          ? total / largest
-          : total > 0
-            ? Math.min(1, items.length / total)
-            : 0;
-        return (
-          <Div
-            key={group.key}
-            className="flex w-72 shrink-0 flex-col gap-2 @max-2xl/rw:w-[85%]"
-            data-kanban-column=""
-          >
-            <Div className="flex flex-row items-baseline justify-between gap-2 px-1">
-              <P className="min-w-0 truncate text-base font-semibold">
-                {group.label}
-              </P>
-              <Span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                {number.format(total)}
-              </Span>
-            </Div>
-            <Div className="h-1 overflow-hidden rounded-full bg-primary/15">
-              <Div
-                style={{
-                  width: `${Math.max(share * 100, items.length || columnBody ? 4 : 0)}%`,
-                  height: "100%",
-                }}
-              >
-                <Div className="h-full rounded-full bg-primary/60" />
-              </Div>
-            </Div>
-            {columnBody ? (
-              columnBody(group)
-            ) : items.length === 0 ? (
-              <P className="rounded-md border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
-                {t("notOnPage")}
-              </P>
-            ) : (
-              <Div className="flex min-w-0 flex-col gap-2">
-                {items.map((row) => (
-                  <ResourceRecordCard
-                    key={row.key}
-                    row={{ ...row, badge: undefined }}
-                    columns={columns}
-                    titleColumn={titleColumn}
-                    groupColumn={groupColumn}
-                    locale={locale}
-                  />
-                ))}
-              </Div>
-            )}
-          </Div>
-        );
-      })}
-    </Div>
+        })}
+      </Div>
+    </KanbanDragContext.Provider>
   );
 }
 
@@ -561,6 +670,8 @@ export function ResourceWorkspace({
   groupedList,
   body,
   columnBody,
+  onMove,
+  header,
   totals,
   footer,
   loading,
@@ -993,6 +1104,7 @@ export function ResourceWorkspace({
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}
+      onMove={onMove}
     />
   ) : loading && rows.length === 0 ? (
     <LoadingRows />
@@ -1007,6 +1119,7 @@ export function ResourceWorkspace({
       titleColumn={titleColumn}
       groupColumn={groupColumn}
       columnBody={columnBody}
+      onMove={onMove}
     />
   ) : mode === "cards" ? (
     <Div className="grid min-w-0 grid-cols-1 gap-2 @2xl/rw:grid-cols-2 @5xl/rw:grid-cols-3 @7xl/rw:grid-cols-4">
@@ -1052,6 +1165,7 @@ export function ResourceWorkspace({
         )}
         {...{ "aria-busy": loading === true }}
       >
+        {header}
         {content}
       </Div>
       {footer}

@@ -12,6 +12,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -32,7 +33,17 @@ import {
   ProjectStatusDB,
   ProjectTaskStatus,
   ProjectTaskStatusDB,
+  TaskActivityKindDB,
 } from "./enum";
+
+/**
+ * A link on a task: a URL, or a plain reference such as a commit hash or a
+ * ticket number, with an optional label.
+ */
+export interface ProjectTaskLink {
+  target: string;
+  label: string | null;
+}
 
 export const projects = pgTable(
   "projects",
@@ -105,13 +116,27 @@ export const projectTasks = pgTable(
       () => hrEmployees.id,
       { onDelete: "set null" },
     ),
+    /** Assignee without an employee record: an agent or an outside person. */
+    assigneeLabel: text("assignee_label"),
     deadline: date("deadline", { mode: "string" }),
     plannedHours: numeric("planned_hours", { precision: 8, scale: 2 }),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    links: jsonb("links").$type<ProjectTaskLink[]>().notNull().default([]),
     sortOrder: integer("sort_order").notNull().default(0),
     completedAt: timestamp("completed_at"),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /** Agent that created the task (CLI, MCP, AI); null = a person. */
+    createdByAgent: text("created_by_agent"),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedByAgent: text("updated_by_agent"),
+    /** Latest create, edit or comment by a person (not an agent). */
+    lastPersonActivityAt: timestamp("last_person_activity_at"),
+    /** Latest create, edit or comment by an agent. */
+    lastAgentActivityAt: timestamp("last_agent_activity_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -121,6 +146,45 @@ export const projectTasks = pgTable(
       row.companyId,
       row.assigneeEmployeeId,
     ),
+    index("project_tasks_activity_idx").on(
+      row.companyId,
+      row.lastPersonActivityAt,
+    ),
+  ],
+);
+
+/**
+ * A task's activity log: comments, status changes and edits, each with its
+ * author (a user, an agent, or both when an agent acts for a login).
+ */
+export const projectTaskActivities = pgTable(
+  "project_task_activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => projectTasks.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: TaskActivityKindDB }).notNull(),
+    /** Comment text (markdown) or a short note on the change. */
+    body: text("body"),
+    fromStatus: text("from_status", { enum: ProjectTaskStatusDB }),
+    toStatus: text("to_status", { enum: ProjectTaskStatusDB }),
+    /** Names of the fields an edit changed. */
+    changedFields: jsonb("changed_fields")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    authorUserId: uuid("author_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    authorAgent: text("author_agent"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (row) => [
+    index("project_task_activities_task_idx").on(row.taskId, row.createdAt),
   ],
 );
 
@@ -177,12 +241,26 @@ export const projectsRelations = relations(projects, ({ many }) => ({
   timesheets: many(timesheetEntries),
 }));
 
-export const projectTasksRelations = relations(projectTasks, ({ one }) => ({
-  project: one(projects, {
-    fields: [projectTasks.projectId],
-    references: [projects.id],
+export const projectTasksRelations = relations(
+  projectTasks,
+  ({ one, many }) => ({
+    project: one(projects, {
+      fields: [projectTasks.projectId],
+      references: [projects.id],
+    }),
+    activities: many(projectTaskActivities),
   }),
-}));
+);
+
+export const projectTaskActivitiesRelations = relations(
+  projectTaskActivities,
+  ({ one }) => ({
+    task: one(projectTasks, {
+      fields: [projectTaskActivities.taskId],
+      references: [projectTasks.id],
+    }),
+  }),
+);
 
 export const timesheetEntriesRelations = relations(
   timesheetEntries,
@@ -196,4 +274,5 @@ export const timesheetEntriesRelations = relations(
 
 export type Project = typeof projects.$inferSelect;
 export type ProjectTask = typeof projectTasks.$inferSelect;
+export type ProjectTaskActivity = typeof projectTaskActivities.$inferSelect;
 export type TimesheetEntry = typeof timesheetEntries.$inferSelect;

@@ -1,0 +1,104 @@
+/**
+ * Task Comment Repository
+ * MEMBER and up comment; a status in the same request moves the task and
+ * logs the move before the comment.
+ */
+
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+
+import { projectTasks } from "../../../db";
+import { TaskActivityKind } from "../../../enum";
+import {
+  canWriteProjects,
+  loadTask,
+  projectsForbidden,
+  projectsServerError,
+} from "../../../shared/access";
+import { actorStamps, recordTaskActivity, taskActor } from "../../activity";
+import { completedAtFor, taskSummary, taskSummaryColumns } from "../../write";
+import type {
+  TaskCommentRequestOutput,
+  TaskCommentResponseOutput,
+} from "./definition";
+
+export class TaskCommentRepository {
+  static async commentTask(
+    taskId: string,
+    data: TaskCommentRequestOutput,
+    userId: string,
+    platform: Platform,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<TaskCommentResponseOutput>> {
+    const actor = taskActor(userId, data.agent, platform);
+    try {
+      return await db.transaction(async (tx) => {
+        const access = await loadTask(taskId, actor.userId, logger, locale, tx);
+        if (!access.success) {
+          return access;
+        }
+        const { row: task, member } = access.data;
+        if (!canWriteProjects(member.role)) {
+          return projectsForbidden(locale);
+        }
+        const now = new Date();
+        const moving = data.status !== undefined && data.status !== task.status;
+        const completedAt = moving
+          ? completedAtFor(data.status, task.status, task.completedAt)
+          : undefined;
+        const [updated] = await tx
+          .update(projectTasks)
+          .set({
+            ...(moving ? { status: data.status } : {}),
+            ...(completedAt === undefined ? {} : { completedAt }),
+            ...actorStamps(actor, now),
+            updatedAt: now,
+          })
+          .where(eq(projectTasks.id, task.id))
+          .returning(taskSummaryColumns);
+        if (!updated) {
+          return projectsServerError(locale);
+        }
+        if (moving) {
+          await recordTaskActivity(tx, {
+            companyId: task.companyId,
+            taskId: task.id,
+            kind: TaskActivityKind.STATUS,
+            actor,
+            fromStatus: task.status,
+            toStatus: updated.status,
+            at: now,
+          });
+        }
+        const activityId = await recordTaskActivity(tx, {
+          companyId: task.companyId,
+          taskId: task.id,
+          kind: TaskActivityKind.COMMENT,
+          actor,
+          body: data.body,
+          // One millisecond later so the comment sorts after the move.
+          at: new Date(now.getTime() + 1),
+        });
+        if (!activityId) {
+          return projectsServerError(locale);
+        }
+        logger.info("Task commented", { taskId, moved: moving });
+        return success({ activityId, task: taskSummary(updated) });
+      });
+    } catch (error) {
+      logger.error("Failed to comment on task", parseError(error));
+      return projectsServerError(locale);
+    }
+  }
+}

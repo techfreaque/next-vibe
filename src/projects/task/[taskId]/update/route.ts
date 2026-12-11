@@ -13,11 +13,12 @@ import { TaskUpdateRepository } from "./repository";
 export const { PATCH, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.PATCH]: {
-    handler: ({ data, urlPathParams, user, logger, locale }) =>
+    handler: ({ data, urlPathParams, user, logger, locale, platform }) =>
       TaskUpdateRepository.updateTask(
         urlPathParams.taskId,
         data,
         user.id,
+        platform,
         logger,
         locale,
       ),

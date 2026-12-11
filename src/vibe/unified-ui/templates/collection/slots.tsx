@@ -6,6 +6,8 @@ import type { WidgetData } from "../../../core/utils/json";
 
 export interface CollectionSlotsProps {
   buttons?: ReactNode;
+  /** Above the records, below the control panel (a quick-add line). */
+  header?: ReactNode;
   footer?: ReactNode;
   toolbarLeading?: ReactNode;
   scope?: readonly string[];

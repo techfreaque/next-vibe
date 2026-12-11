@@ -152,6 +152,12 @@ export const resourceViewSchema = z.strictObject({
       field: fieldKey,
       counts: fieldPath.optional(),
       filter: fieldPath.optional(),
+      /**
+       * Kanban drag and drop: the mutation that moves a card to another
+       * column. Its bindings read the row with the target column's value in
+       * place of the group field (like a record statusbar's `update`).
+       */
+      move: resourceViewRefSchema.optional(),
     })
     .optional(),
   calendar: z
@@ -436,6 +442,12 @@ type AuthoredView<
      * value wrapped in an array.
      */
     filter?: StringPath<TRequest>;
+    /**
+     * Kanban drag and drop: the mutation that moves a card to the column it
+     * is dropped on. Bindings read the row with the target column's value in
+     * place of the group field.
+     */
+    move?: TAction;
   };
   calendar?:
     | {

@@ -30,7 +30,7 @@ import {
   projectsAllowedRoles,
   projectsErrorTypes,
 } from "../../../shared/definition-shared";
-import { taskSummaryResponse } from "../../fields";
+import { taskAgentField, taskSummaryResponse } from "../../fields";
 
 const TaskMoveWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TaskMoveWidget })),
@@ -40,7 +40,7 @@ const { POST } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["projects", "task", "[taskId]", "move"],
-  aliases: ["projects-task-move"],
+  aliases: ["projects-task-move", "project-task-move"],
   title: "taskMove.title" as const,
   titleShort: "taskMove.titleShort" as const,
   description: "taskMove.description" as const,
@@ -83,6 +83,7 @@ const { POST } = createEndpoint({
         columns: 6,
         schema: z.coerce.number().int().min(0).max(100_000).optional(),
       }),
+      agent: taskAgentField,
 
       task: taskSummaryResponse,
     },
