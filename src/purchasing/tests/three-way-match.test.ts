@@ -26,6 +26,7 @@ import {
 } from "@/inventory/stock/ledger-test-schema";
 import { BillStatus } from "@/payment/enum";
 import { ProductType } from "@/products/enum";
+import { PurchaseOrderStatus } from "@/purchasing/enum";
 import { CONTACT_PARTNERS_TEST_DDL } from "@/contacts/tests/contact-partners-ddl";
 
 const pg = new PGlite();
@@ -513,5 +514,122 @@ describe("purchase three-way match", () => {
       logger,
     );
     expect(foreign.success).toBe(false);
+  });
+
+  /** Bill the order's received, unbilled units at `unitPrice` (optionally fewer). */
+  async function billAt(
+    poId: string,
+    unitPrice: number,
+    quantity?: number,
+  ): Promise<string> {
+    const bill = await convert(poId);
+    expect(bill.success).toBe(true);
+    const billId = bill.success ? bill.data.result.billId : "";
+    await pg.query(
+      `UPDATE payment_bill_lines SET unit_price = $2, quantity = coalesce($3, quantity),
+         line_total = $2 * coalesce($3, quantity) WHERE bill_id = $1`,
+      [billId, unitPrice, quantity ?? null],
+    );
+    await pg.query(
+      `UPDATE payment_bills SET subtotal = s.t, total = s.t
+       FROM (SELECT sum(line_total) AS t FROM payment_bill_lines WHERE bill_id = $1) s
+       WHERE id = $1`,
+      [billId],
+    );
+    if (quantity !== undefined) {
+      // A partial bill leaves the order open for the next one.
+      await pg.query(
+        `UPDATE purchase_orders SET status = $2 WHERE id = $1`,
+        [poId, PurchaseOrderStatus.RECEIVED],
+      );
+    }
+    return billId;
+  }
+
+  async function newProduct(): Promise<string> {
+    const id = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO catalog_products (id, company_id, owner_user_id, type) VALUES ($1, $2, $3, $4)`,
+      [id, company, user, ProductType.PHYSICAL],
+    );
+    return id;
+  }
+
+  it("revalues stock moved to another warehouse instead of expensing it (M15)", async () => {
+    const moved = await newProduct();
+    const otherWarehouse = crypto.randomUUID();
+    await pg.query(
+      `INSERT INTO warehouses (id, company_id, code) VALUES ($1, $2, 'WH-B')`,
+      [otherWarehouse, company],
+    );
+    const { poId, lineIds } = await newOrder([
+      { productId: moved, quantity: 10, unitPrice: 10, taxRate: 0 },
+    ]);
+    expect(
+      (await receive(poId, [{ poLineId: lineIds[0] ?? "", quantityReceived: 10 }]))
+        .success,
+    ).toBe(true);
+    // All 10 units now sit in the second warehouse.
+    await pg.query(
+      `UPDATE stock_levels SET warehouse_id = $1 WHERE product_id = $2`,
+      [otherWarehouse, moved],
+    );
+    const approved = await approve(await billAt(poId, 11), true);
+    expect(approved.success).toBe(true);
+    // Difference 10.00, all units on hand -> Inventory, nothing to COGS.
+    expect(
+      await entryLines(approved.success ? approved.data.journalEntryId : null),
+    ).toEqual([
+      { code: "132", type: LineType.DEBIT, amount: 10 },
+      { code: "321", type: LineType.CREDIT, amount: 110 },
+      { code: "326", type: LineType.DEBIT, amount: 100 },
+    ]);
+    const { rows } = await pg.query<{ cost: number }>(
+      `SELECT unit_cost::float8 AS cost FROM stock_levels WHERE product_id = $1`,
+      [moved],
+    );
+    expect(rows).toEqual([{ cost: 11 }]);
+  });
+
+  it("revalues the remaining units only once across sequential bills (M15)", async () => {
+    const sold = await newProduct();
+    const { poId, lineIds } = await newOrder([
+      { productId: sold, quantity: 10, unitPrice: 100, taxRate: 0 },
+    ]);
+    expect(
+      (await receive(poId, [{ poLineId: lineIds[0] ?? "", quantityReceived: 10 }]))
+        .success,
+    ).toBe(true);
+    const { InventoryStockIssueRepository } =
+      await import("@/inventory/stock/issue/repository");
+    expect(
+      (
+        await InventoryStockIssueRepository.issueStock(
+          { warehouseId: warehouse, productId: sold, quantity: 5 },
+          user,
+          logger,
+        )
+      ).success,
+    ).toBe(true);
+    const first = await approve(await billAt(poId, 120, 5), true);
+    expect(first.success).toBe(true);
+    const second = await approve(await billAt(poId, 120), true);
+    expect(second.success).toBe(true);
+    // 10 units x 20.00 = 200.00: the 5 on hand take 100.00, the 5 sold 100.00.
+    expect(
+      await entryLines(second.success ? second.data.journalEntryId : null),
+    ).toEqual([
+      { code: "321", type: LineType.CREDIT, amount: 600 },
+      { code: "326", type: LineType.DEBIT, amount: 500 },
+      { code: "504", type: LineType.DEBIT, amount: 100 },
+    ]);
+    const { rows } = await pg.query<{ onHand: number; cost: number }>(
+      `SELECT quantity_on_hand::float8 AS "onHand", unit_cost::float8 AS cost FROM stock_levels WHERE product_id = $1`,
+      [sold],
+    );
+    expect(rows).toEqual([{ onHand: 5, cost: 120 }]);
+    expect((await pg.query(UNBALANCED_ENTRIES_SQL, [company])).rows).toEqual(
+      [],
+    );
   });
 });

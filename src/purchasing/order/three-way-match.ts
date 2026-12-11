@@ -21,7 +21,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { db } from "next-vibe/database";
 import { z } from "zod";
 
-import { stockLevels } from "@/inventory/db";
+import { stockLevels, warehouses } from "@/inventory/db";
 import { roundMoney } from "@/inventory/stock/valuation-posting";
 import { paymentBillLines, paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
@@ -51,6 +51,11 @@ const grniClearedSchema = z.array(
     poLineId: z.uuid(),
     quantity: z.number(),
     amount: z.number(),
+    /**
+     * Billed units whose price difference went to Inventory. Later bills of
+     * the same PO line revalue only the on-hand units not counted here.
+     */
+    inventoryQuantity: z.number().optional(),
   }),
 );
 
@@ -125,7 +130,6 @@ export async function billedByPoLine(
 interface ReceiptValuation {
   quantity: number;
   value: number;
-  warehouseQty: Map<string, number>;
 }
 
 /** Valued (booked) receipt quantity and value per PO line. */
@@ -142,7 +146,6 @@ async function valuedReceiptsByPoLine(
       poLineId: purchaseReceiptLines.poLineId,
       quantity: purchaseReceiptLines.quantityReceived,
       unitCost: purchaseReceiptLines.unitCost,
-      warehouseId: purchaseReceipts.warehouseId,
     })
     .from(purchaseReceiptLines)
     .innerJoin(
@@ -160,26 +163,20 @@ async function valuedReceiptsByPoLine(
     if (row.unitCost === null) {
       continue;
     }
-    const entry = result.get(row.poLineId) ?? {
-      quantity: 0,
-      value: 0,
-      warehouseQty: new Map<string, number>(),
-    };
+    const entry = result.get(row.poLineId) ?? { quantity: 0, value: 0 };
     entry.quantity = (toUnits(entry.quantity) + toUnits(row.quantity)) / QTY;
     entry.value = roundMoney(
       entry.value + roundMoney(row.quantity * row.unitCost),
     );
-    if (row.warehouseId) {
-      entry.warehouseQty.set(
-        row.warehouseId,
-        (toUnits(entry.warehouseQty.get(row.warehouseId) ?? 0) +
-          toUnits(row.quantity)) /
-          QTY,
-      );
-    }
     result.set(row.poLineId, entry);
   }
   return result;
+}
+
+interface ClearedTotals {
+  quantity: number;
+  amount: number;
+  inventoryQuantity: number;
 }
 
 /** GRNI quantity and value already cleared per PO line by approved bills. */
@@ -188,8 +185,8 @@ async function clearedByPoLine(
   companyId: string,
   poIds: string[],
   excludeBillId: string,
-): Promise<Map<string, { quantity: number; amount: number }>> {
-  const result = new Map<string, { quantity: number; amount: number }>();
+): Promise<Map<string, ClearedTotals>> {
+  const result = new Map<string, ClearedTotals>();
   if (poIds.length === 0) {
     return result;
   }
@@ -206,10 +203,18 @@ async function clearedByPoLine(
     );
   for (const bill of bills) {
     for (const entry of readGrniCleared(bill.metadata)) {
-      const prior = result.get(entry.poLineId) ?? { quantity: 0, amount: 0 };
+      const prior = result.get(entry.poLineId) ?? {
+        quantity: 0,
+        amount: 0,
+        inventoryQuantity: 0,
+      };
       result.set(entry.poLineId, {
         quantity: (toUnits(prior.quantity) + toUnits(entry.quantity)) / QTY,
         amount: roundMoney(prior.amount + entry.amount),
+        inventoryQuantity:
+          (toUnits(prior.inventoryQuantity) +
+            toUnits(entry.inventoryQuantity ?? 0)) /
+          QTY,
       });
     }
   }
@@ -235,6 +240,8 @@ export interface MatchedLine {
   grniAmount: number;
   /** Fraction of the price difference that goes to Inventory, 0..1. */
   inventoryShare: number;
+  /** Billed units whose price difference goes to Inventory. */
+  inventoryQuantity: number;
   /** Stock levels whose average cost absorbs the inventory share. */
   stock: Array<{ warehouseId: string; productId: string; onHand: number }>;
 }
@@ -342,15 +349,23 @@ export async function matchBillLines(
 
   const matched: MatchedLine[] = [];
   // Running GRNI consumption per PO line inside this bill.
-  const consumed = new Map<string, { quantity: number; amount: number }>();
+  const consumed = new Map<string, ClearedTotals>();
   for (const line of linked) {
     const poLine = poLineById.get(line.purchaseOrderLineId);
     const receipts = poLine ? valued.get(poLine.id) : undefined;
     if (!poLine || !poLine.productId || !receipts || receipts.quantity <= 0) {
       continue;
     }
-    const before = cleared.get(poLine.id) ?? { quantity: 0, amount: 0 };
-    const running = consumed.get(poLine.id) ?? { quantity: 0, amount: 0 };
+    const before = cleared.get(poLine.id) ?? {
+      quantity: 0,
+      amount: 0,
+      inventoryQuantity: 0,
+    };
+    const running = consumed.get(poLine.id) ?? {
+      quantity: 0,
+      amount: 0,
+      inventoryQuantity: 0,
+    };
     const clearedUnits = toUnits(before.quantity) + toUnits(running.quantity);
     const openUnits = Math.max(0, toUnits(receipts.quantity) - clearedUnits);
     const grniUnits = Math.min(toUnits(line.quantity), openUnits);
@@ -362,28 +377,25 @@ export async function matchBillLines(
       clearedUnits + grniUnits === toUnits(receipts.quantity)
         ? roundMoney(receipts.value - clearedAmount)
         : roundMoney(((grniUnits / QTY) * receipts.value) / receipts.quantity);
-    consumed.set(poLine.id, {
-      quantity: (toUnits(running.quantity) + grniUnits) / QTY,
-      amount: roundMoney(running.amount + grniAmount),
-    });
 
-    const warehouseIds = [...receipts.warehouseQty.keys()].toSorted();
-    const levels = warehouseIds.length
-      ? await tx
-          .select({
-            warehouseId: stockLevels.warehouseId,
-            onHand: stockLevels.quantityOnHand,
-          })
-          .from(stockLevels)
-          .where(
-            and(
-              eq(stockLevels.productId, poLine.productId),
-              inArray(stockLevels.warehouseId, warehouseIds),
-            ),
-          )
-          .orderBy(stockLevels.warehouseId)
-          .for("update")
-      : [];
+    // Stock of the product in every active warehouse of the company: units
+    // moved to another warehouse after receipt are still on hand.
+    const levels = await tx
+      .select({
+        warehouseId: stockLevels.warehouseId,
+        onHand: stockLevels.quantityOnHand,
+      })
+      .from(stockLevels)
+      .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
+      .where(
+        and(
+          eq(stockLevels.productId, poLine.productId),
+          eq(warehouses.companyId, opts.companyId),
+          eq(warehouses.isActive, true),
+        ),
+      )
+      .orderBy(stockLevels.warehouseId)
+      .for("update", { of: stockLevels });
     const stock = levels
       .filter((level) => level.onHand > 0)
       .map((level) => ({
@@ -395,13 +407,28 @@ export async function matchBillLines(
       (sum, level) => sum + toUnits(level.onHand),
       0,
     );
+    // On-hand units already revalued by earlier bills (and lines) of this
+    // PO line take no second price difference.
+    const revaluedUnits =
+      toUnits(before.inventoryQuantity) + toUnits(running.inventoryQuantity);
+    const inventoryUnits = Math.min(
+      Math.max(0, onHandUnits - revaluedUnits),
+      grniUnits,
+    );
+    consumed.set(poLine.id, {
+      quantity: (toUnits(running.quantity) + grniUnits) / QTY,
+      amount: roundMoney(running.amount + grniAmount),
+      inventoryQuantity:
+        (toUnits(running.inventoryQuantity) + inventoryUnits) / QTY,
+    });
     matched.push({
       billLineId: line.id,
       poLineId: poLine.id,
       grniQuantity: grniUnits / QTY,
       grniShare: line.quantity > 0 ? grniUnits / toUnits(line.quantity) : 0,
       grniAmount,
-      inventoryShare: Math.min(onHandUnits, grniUnits) / grniUnits,
+      inventoryShare: inventoryUnits / grniUnits,
+      inventoryQuantity: inventoryUnits / QTY,
       stock,
     });
   }

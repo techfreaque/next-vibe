@@ -621,6 +621,7 @@ export class BillApproveRepository {
               poLineId: matched.poLineId,
               quantity: matched.grniQuantity,
               amount: matched.grniAmount,
+              inventoryQuantity: matched.inventoryQuantity,
             });
           }
           if (deductible && bill.taxAmount > 0) {
