@@ -1438,12 +1438,19 @@ const failureCode = z.string().regex(/^[a-z][a-z0-9_.-]{0,63}$/i);
  * shupm-3yesiojRtK): HTTP 429 "Too many requests with unrecognised API keys
  * right now. Retry shortly." while the same key billed six other turns that
  * minute. The AI SDK retries a 429 (default maxRetries 2, so 3 attempts per
- * request); when all of them hit this throttle the turn fails with
- * errors.providerBusy and the route is held so the NEXT turn of the model
- * starts on its next route (no mid-turn switch).
+ * request); when all of them hit this throttle the route is held so the NEXT
+ * turn of the model starts on its next route, and a chat turn's request goes
+ * once to that route (createFetch, retryableFailures).
  */
 const KEYCHECK_THROTTLE_MESSAGE = /unrecogni[sz]ed api keys/i;
 export const OU_KEYCHECK_THROTTLE_ATTEMPTS = 3;
+/** Attempts the AI SDK makes per request (default maxRetries 2). */
+const OU_SDK_ATTEMPTS = 3;
+
+/** Statuses the AI SDK retries (APICallError.isRetryable). */
+function isSdkRetryableStatus(status: number): boolean {
+  return status === 408 || status === 409 || status === 429 || status >= 500;
+}
 
 /**
  * Failures that, when every SDK attempt of one request hits them, mean the
@@ -1512,6 +1519,11 @@ export function createOpenUncensored(
     let blockingFailures = 0;
     let blockingKind: "keycheck-throttled" | "front-proxy-unavailable" | null =
       null;
+    // Retryable failures (the AI SDK's set: 408, 409, 429, 5xx) in a row on
+    // this model instance, counted like blockingFailures.
+    let retryableFailures = 0;
+    // Responses the next route served after every OU attempt failed.
+    const failoverResponses = new WeakSet<Response>();
     return async (
       input: RequestInfo | URL,
       init?: RequestInit,
@@ -1548,6 +1560,7 @@ export function createOpenUncensored(
         if (response.ok) {
           blockingFailures = 0;
           blockingKind = null;
+          retryableFailures = 0;
           return response;
         }
         const upstreamError = summarizeUpstreamError(
@@ -1647,11 +1660,76 @@ export function createOpenUncensored(
           blockingFailures = 0;
           blockingKind = null;
         }
+        if (kind === "sdk-request") {
+          retryableFailures = isSdkRetryableStatus(response.status)
+            ? retryableFailures + 1
+            : 0;
+        }
+        if (
+          failover &&
+          kind === "sdk-request" &&
+          retryableFailures === OU_SDK_ATTEMPTS &&
+          !init?.signal?.aborted
+        ) {
+          // Prod 2026-12-09 23:24 (fcEQJtMenMDBTMTI + MTeZE8_TS3Pwzig_): three
+          // empty-body 503s in a row ended the turn with "No output
+          // generated" although the model has a NanoGPT route. The SDK has
+          // no attempt left: this request goes ONCE to the next route.
+          retryableFailures = 0;
+          const failoverResponse = await failover
+            .start(init?.body, init?.signal)
+            .catch((error: Error) => error);
+          if (
+            failoverResponse instanceof Response &&
+            failoverResponse.ok &&
+            failoverResponse.body
+          ) {
+            // Recovered: the turn continues on the next route.
+            logger.info(
+              "[OpenUncensored] Every attempt failed before a response: failing over to the next route",
+              {
+                model: modelId,
+                failoverRoute: failover.label,
+                failedAttempts: OU_SDK_ATTEMPTS,
+                lastStatus: response.status,
+                lastAttemptElapsedMs: Math.round(performance.now() - startedAt),
+              },
+            );
+            failoverResponses.add(failoverResponse);
+            return failoverResponse;
+          }
+          logger.warn("[OpenUncensored] Route failover could not start", {
+            model: modelId,
+            failoverRoute: failover.label,
+            failedAttempts: OU_SDK_ATTEMPTS,
+            lastStatus: response.status,
+            failoverStatus:
+              failoverResponse instanceof Response
+                ? failoverResponse.status
+                : null,
+            error:
+              failoverResponse instanceof Response
+                ? null
+                : failoverResponse.message,
+          });
+          if (failoverResponse instanceof Response) {
+            void failoverResponse.body?.cancel().catch(() => undefined);
+          }
+        }
         return upstreamErrorResponse(response, upstreamError);
       };
       const response = await request("sdk-request");
       if (!response.ok) {
         return response;
+      }
+      if (failover && failoverResponses.has(response)) {
+        // The next route's body: no OU resend, no second failover.
+        return withBufferedToolCalls(response, {
+          provider: "OpenUncensored",
+          requiresTerminalEvent: true,
+          responseHost: failover.label,
+          logger,
+        });
       }
       return withBufferedToolCalls(response, {
         provider: "OpenUncensored",

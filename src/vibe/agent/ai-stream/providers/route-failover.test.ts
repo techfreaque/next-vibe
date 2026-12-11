@@ -96,7 +96,11 @@ interface Harness {
   model: ReturnType<ReturnType<typeof createOpenUncensored>["chat"]>;
 }
 
-function setup(drop: OuDrop, chunks: ReadonlyArray<object>): Harness {
+function setup(
+  drop: OuDrop,
+  chunks: ReadonlyArray<object>,
+  ouErrorStatus?: number,
+): Harness {
   if (!OU_ROUTE || !NANO_ROUTE) {
     expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored and a NanoGPT route");
   }
@@ -118,6 +122,11 @@ function setup(drop: OuDrop, chunks: ReadonlyArray<object>): Harness {
     }
     if (url === `${OPENUNCENSORED_BASE_URL}/chat/completions`) {
       ouChatRequests++;
+      if (ouErrorStatus) {
+        return Promise.resolve(
+          new Response("", { status: ouErrorStatus, headers: { via: "1.1 edge" } }),
+        );
+      }
       return Promise.resolve(
         new Response(droppedOuBody(drop, chunks), {
           headers: {
@@ -293,4 +302,35 @@ describe("OpenUncensored mid-stream route failover", () => {
     expect(harness.nanoBodies()).toHaveLength(0);
     expect(harness.infoMessages()).not.toContain(DROP_LOG);
   });
+
+  it("a request every SDK attempt of which failed goes once to NanoGPT", async () => {
+    const harness = setup("interrupted", [], 503);
+    const result = await drain(streamText({ model: harness.model, prompt: "fixture" }));
+
+    expect(result.text).toBe("Full answer");
+    expect(result.errors).toBe(0);
+    // Three OU attempts (the SDK's default), then exactly one failover.
+    expect(harness.ouChatRequests()).toBe(3);
+    expect(harness.nanoBodies()).toHaveLength(1);
+    expect(
+      harness.infoCall(
+        "[OpenUncensored] Every attempt failed before a response: failing over to the next route",
+      ),
+    ).toMatchObject({
+      failoverRoute: `${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`,
+      failedAttempts: 3,
+      lastStatus: 503,
+    });
+    const charge = await takeOpenUncensoredCharge(harness.model, "chat-turn");
+    expect(charge?.failoverCharges).toHaveLength(1);
+    expect(charge?.failoverCharges?.[0]?.upstreamCost.upstreamCostUsd).toBe(NANO_COST_USD);
+  }, 20_000);
+
+  it("a failed attempt the SDK still retries stays on OpenUncensored", async () => {
+    const harness = setup("interrupted", [], 500);
+    await drain(streamText({ model: harness.model, prompt: "fixture", maxRetries: 1 }));
+
+    expect(harness.ouChatRequests()).toBe(2);
+    expect(harness.nanoBodies()).toHaveLength(0);
+  }, 20_000);
 });
