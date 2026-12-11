@@ -290,6 +290,43 @@ function subtotalIsTotal(
   );
 }
 
+/**
+ * Stripe receipt layout: a "Summary" block that lists the charged items as
+ * "- <item> : <amount>" and then "- Amount paid : <amount>". One item equal
+ * to the amount paid, with no tax line, means the price had no tax on it.
+ */
+function singleSummaryItemIsTotal(
+  lines: readonly string[],
+  receipt: SupplierReceipt,
+): boolean {
+  const start = lines.findIndex((line) => /^summary$/i.test(line));
+  if (start < 0) {
+    return false;
+  }
+  const items: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    const item = /^-\s*(.+?)\s*:\s*(\S.*)$/.exec(line);
+    if (!item) {
+      if (/^-\s*-?\s*$/.test(line)) {
+        continue;
+      }
+      break;
+    }
+    if (/^amount paid$/i.test(item[1] ?? "")) {
+      break;
+    }
+    items.push(item[2] ?? "");
+  }
+  const [only] = items;
+  const amount =
+    items.length === 1 && only ? money(only, receipt.currency) : undefined;
+  return Boolean(
+    amount &&
+    amount.currency === receipt.currency &&
+    amount.amount === receipt.grossAmount,
+  );
+}
+
 function toUnits(amount: string): bigint {
   return BigInt(amount.replace(".", ""));
 }
@@ -366,7 +403,11 @@ export function extractSupplierDocument(
       provider === "openRouter"
         ? openRouterReceipt(lines, nativeCurrency)
         : undefined;
-    const invoice = openRouter ?? invoiceReceipt(lines, nativeCurrency);
+    // Other suppliers that bill through Stripe send the same receipt layout.
+    const invoice =
+      openRouter ??
+      invoiceReceipt(lines, nativeCurrency) ??
+      openRouterReceipt(lines, nativeCurrency);
     const notice = invoice
       ? undefined
       : chargeNotice(lines, nativeCurrency, mailDate);
@@ -382,7 +423,9 @@ export function extractSupplierDocument(
       receipts.push(receipt);
       noTaxShown ||=
         !textDisclosesTax &&
-        (Boolean(notice) || subtotalIsTotal(lines, receipt));
+        (Boolean(notice) ||
+          subtotalIsTotal(lines, receipt) ||
+          singleSummaryItemIsTotal(lines, receipt));
     }
     const extracted = receipt && documentWithTax(lines, receipt);
     return extracted ? [extracted] : [];

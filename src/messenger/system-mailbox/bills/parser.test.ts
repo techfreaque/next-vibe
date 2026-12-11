@@ -365,6 +365,32 @@ test("flags a Stripe-style invoice whose subtotal equals the total and shows no 
   expect(vatIncluded.document === null && vatIncluded.noTaxShown).toBeFalsy();
 });
 
+const stripeReceipt = [
+  "Receipt from Demo Credits Receipt #1581-9548",
+  "Amount paid",
+  "$10.00",
+  "",
+  "Date paid",
+  "November 29, 2026 at 3:12:12 PM EST",
+  "",
+  "Summary",
+  "",
+  "-   - Demo credits (auto-pay) : $10.00",
+  "",
+  "- Amount paid : $10.00",
+].join("\n");
+
+test("flags a Stripe receipt whose single summary item is the amount paid and shows no tax", () => {
+  const extraction = extractSupplierDocument([stripeReceipt], "USD");
+  expect(extraction.document).toBeNull();
+  expect(extraction.document === null && extraction.noTaxShown).toBe(true);
+  const twoItems = extractSupplierDocument(
+    [stripeReceipt.replace("- Amount paid : $10.00", "-   - Fee : $1.00\n- Amount paid : $10.00")],
+    "USD",
+  );
+  expect(twoItems.document === null && twoItems.noTaxShown).toBeFalsy();
+});
+
 const renewal = [
   "SUBSCRIPTION RENEWED",
   "$10.00 was successfully charged and your credits have been reset for the new billing cycle. Your access continues through November 16, 2026.",
