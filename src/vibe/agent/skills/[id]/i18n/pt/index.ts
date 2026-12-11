@@ -362,6 +362,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Definir como padrão",
       remove: "Remover",
       defaultBadge: "Padrão",
+      unnamed: "Variante {{number}}",
       namePlaceholder: "Nome da variante (opcional)",
       skillDefaults: "Padrões da habilidade",
       skillDefaultsHint:

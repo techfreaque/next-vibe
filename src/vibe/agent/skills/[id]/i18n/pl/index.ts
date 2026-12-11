@@ -354,6 +354,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Ustaw jako domyślny",
       remove: "Usuń",
       defaultBadge: "Domyślny",
+      unnamed: "Wariant {{number}}",
       namePlaceholder: "Nazwa wariantu (opcjonalna)",
       skillDefaults: "Domyślne ustawienia skillu",
       skillDefaultsHint: "Fallback gdy wariant nie konfiguruje modalności",

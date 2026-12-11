@@ -1072,7 +1072,13 @@ export function SkillViewContainer({
                         <TooltipContent>
                           <Span>
                             {variantsToRender
-                              .map((v) => v.displayName ?? v.id)
+                              .map(
+                                (v, index) =>
+                                  v.displayName ??
+                                  t("patch.variants.unnamed", {
+                                    number: index + 1,
+                                  }),
+                              )
                               .join(", ")}
                           </Span>
                         </TooltipContent>
@@ -1169,10 +1175,11 @@ export function SkillViewContainer({
                 </Div>
               </Div>
 
-              {variantsToRender.map((v) => (
+              {variantsToRender.map((v, variantIndex) => (
                 <VariantCard
                   key={v.id}
                   variant={v}
+                  variantIndex={variantIndex}
                   skillId={skillId ?? ""}
                   skillData={skillData}
                   isDefault={v.isDefault ?? false}
@@ -1242,6 +1249,7 @@ export function SkillViewContainer({
  */
 function VariantCard({
   variant,
+  variantIndex,
   skillId,
   skillData,
   isDefault,
@@ -1257,6 +1265,8 @@ function VariantCard({
   availability,
 }: {
   variant: SkillVariantData;
+  /** Position in the list, names a variant that has no name yet. */
+  variantIndex: number;
   skillId: string;
   skillData: SkillGetResponseOutput | null | undefined;
   isDefault: boolean;
@@ -1395,7 +1405,9 @@ function VariantCard({
   }, [locale]);
 
   // displayName is pre-resolved server-side (system skills) or set by the user (custom skills)
-  const variantDisplayName = variant.displayName ?? variant.id;
+  const variantDisplayName =
+    variant.displayName ??
+    t("patch.variants.unnamed", { number: variantIndex + 1 });
 
   return (
     <Div
@@ -2941,7 +2953,8 @@ export function VariantList({
                   )}
                 />
                 <Span className="text-sm font-medium truncate">
-                  {variant.displayName ?? variant.id}
+                  {variant.displayName ??
+                    t("patch.variants.unnamed", { number: variantIndex + 1 })}
                 </Span>
               </Div>
 

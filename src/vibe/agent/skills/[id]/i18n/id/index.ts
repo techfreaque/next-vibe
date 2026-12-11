@@ -362,6 +362,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Jadikan default",
       remove: "Hapus",
       defaultBadge: "Default",
+      unnamed: "Varian {{number}}",
       namePlaceholder: "Nama varian (opsional)",
       skillDefaults: "Setelan default skill",
       skillDefaultsHint:

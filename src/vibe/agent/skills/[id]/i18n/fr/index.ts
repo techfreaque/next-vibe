@@ -365,6 +365,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Définir par défaut",
       remove: "Retirer",
       defaultBadge: "Par défaut",
+      unnamed: "Variante {{number}}",
       namePlaceholder: "Nom de la variante (facultatif)",
       skillDefaults: "Valeurs par défaut de la compétence",
       skillDefaultsHint:

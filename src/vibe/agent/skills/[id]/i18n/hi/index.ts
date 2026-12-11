@@ -359,6 +359,7 @@ export const translations: typeof enTranslations = {
       setDefault: "डिफ़ॉल्ट बनाएँ",
       remove: "हटाएँ",
       defaultBadge: "डिफ़ॉल्ट",
+      unnamed: "वैरिएंट {{number}}",
       namePlaceholder: "वैरिएंट का नाम (वैकल्पिक)",
       skillDefaults: "स्किल-स्तर के डिफ़ॉल्ट",
       skillDefaultsHint: "जब कोई वैरिएंट किसी मोडैलिटी को सेट न करे तब यही चलेगा",

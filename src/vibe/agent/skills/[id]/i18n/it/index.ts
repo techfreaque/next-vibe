@@ -365,6 +365,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Impostare come predefinito",
       remove: "Rimuovi",
       defaultBadge: "Predefinito",
+      unnamed: "Variante {{number}}",
       namePlaceholder: "Nome Variante (opzionale)",
       skillDefaults: "Predefinizioni di livello di abilità",
       skillDefaultsHint:

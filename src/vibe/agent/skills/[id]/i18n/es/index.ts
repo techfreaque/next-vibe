@@ -363,6 +363,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Establecer como Default",
       remove: "Retirar",
       defaultBadge: "Predeterminado",
+      unnamed: "Variante {{number}}",
       namePlaceholder: "Nombre variable (opcional)",
       skillDefaults: "Incumplimiento de nivel de habilidad",
       skillDefaultsHint:

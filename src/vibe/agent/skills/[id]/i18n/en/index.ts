@@ -359,6 +359,7 @@ export const translations = {
       setDefault: "Set as Default",
       remove: "Remove",
       defaultBadge: "Default",
+      unnamed: "Variant {{number}}",
       namePlaceholder: "Variant name (optional)",
       skillDefaults: "Skill-level defaults",
       skillDefaultsHint: "Fallback when a variant doesn't configure a modality",

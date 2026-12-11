@@ -358,6 +358,7 @@ export const translations: typeof enTranslations = {
       setDefault: "Nastaviť ako predvolený",
       remove: "Odobrať",
       defaultBadge: "Predvolené",
+      unnamed: "Variant {{number}}",
       namePlaceholder: "Názov variantu (nepovinné)",
       skillDefaults: "Predvolené nastavenia zručnosti",
       skillDefaultsHint:
