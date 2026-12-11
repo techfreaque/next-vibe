@@ -291,6 +291,11 @@ export function AuditControlsListWidget(): JSX.Element {
     add("previousIban", t("evidence.previousIban"), ev.previousIban);
     add("newIban", t("evidence.newIban"), ev.newIban);
     add(
+      "verifiedOn",
+      t("evidence.verifiedOn"),
+      ev.verifiedOn ? formatDocDate(ev.verifiedOn, locale) : null,
+    );
+    add(
       "combinedAmount",
       t("evidence.combinedAmount"),
       money(ev.combinedAmount),

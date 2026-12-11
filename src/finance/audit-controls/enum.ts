@@ -11,6 +11,7 @@ import { z } from "zod";
 export const AUDIT_CONTROL_RULES = [
   "UNUSUAL_JOURNAL_ENTRY",
   "SUPPLIER_IBAN_CHANGE",
+  "UNPUBLISHED_SUPPLIER_IBAN",
   "SUSPICIOUS_SUPPLIER_PAYMENT",
   "UNRECORDED_LIABILITY",
   "MARGIN_DETERIORATION",
@@ -49,6 +50,7 @@ export const AUDIT_FINDING_SUB_KINDS = [
   "STATISTICAL_OUTLIER",
   "UNUSUAL_ACCOUNT_SIDE",
   "IBAN_CHANGED",
+  "IBAN_NOT_PUBLISHED",
   "SPLIT_BELOW_THRESHOLD",
   "RAPID_DUPLICATE_AMOUNT",
   "POST_CUTOFF_BILL",
@@ -103,6 +105,7 @@ export type AuditMetric = (typeof AUDIT_METRICS)[number];
 export const AUDIT_FINDING_TITLE_KEYS = [
   "findings.UNUSUAL_JOURNAL_ENTRY.title",
   "findings.SUPPLIER_IBAN_CHANGE.title",
+  "findings.UNPUBLISHED_SUPPLIER_IBAN.title",
   "findings.SUSPICIOUS_SUPPLIER_PAYMENT.title",
   "findings.UNRECORDED_LIABILITY.title",
   "findings.MARGIN_DETERIORATION.title",
@@ -115,6 +118,7 @@ export type AuditFindingTitleKey = (typeof AUDIT_FINDING_TITLE_KEYS)[number];
 export const AUDIT_FINDING_SUMMARY_KEYS = [
   "findings.UNUSUAL_JOURNAL_ENTRY.summary",
   "findings.SUPPLIER_IBAN_CHANGE.summary",
+  "findings.UNPUBLISHED_SUPPLIER_IBAN.summary",
   "findings.SUSPICIOUS_SUPPLIER_PAYMENT.summarySplit",
   "findings.SUSPICIOUS_SUPPLIER_PAYMENT.summaryDuplicate",
   "findings.UNRECORDED_LIABILITY.summaryBill",
@@ -179,6 +183,9 @@ export const auditFindingEvidenceSchema = z.object({
   billNumbers: z.array(z.string()).optional(),
   previousIban: z.string().nullable().optional(),
   newIban: z.string().nullable().optional(),
+  /** Day the supplier's published accounts were last read from the register. */
+  verifiedOn: z.string().nullable().optional(),
+  publishedIbanCount: z.number().int().nonnegative().nullable().optional(),
   previousBillId: z.string().nullable().optional(),
   previousBillNumber: z.string().nullable().optional(),
   windowDays: z.number().int().nonnegative().nullable().optional(),
@@ -247,6 +254,10 @@ export const auditRuleOptions = [
   {
     value: "SUPPLIER_IBAN_CHANGE",
     label: "rules.SUPPLIER_IBAN_CHANGE" as const,
+  },
+  {
+    value: "UNPUBLISHED_SUPPLIER_IBAN",
+    label: "rules.UNPUBLISHED_SUPPLIER_IBAN" as const,
   },
   {
     value: "SUSPICIOUS_SUPPLIER_PAYMENT",

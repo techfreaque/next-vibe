@@ -23,6 +23,7 @@ import {
   detectMarginAndRatioAnomalies,
   detectSupplierIbanChanges,
   detectSuspiciousSupplierPayments,
+  detectUnpublishedSupplierIbans,
   detectUnrecordedLiabilities,
   detectUnusualJournalEntries,
   sortCandidates,
@@ -32,6 +33,7 @@ import {
   loadBankLineFacts,
   loadBillFacts,
   loadJournalFacts,
+  loadPublishedAccountFacts,
   loadRatioFacts,
 } from "../facts";
 import { scopedTranslation } from "../i18n";
@@ -159,6 +161,7 @@ export class AuditControlsScanRepository {
         data.periodTo,
       );
       const bills = await loadBillFacts(data.companyId, data.periodTo);
+      const publishedAccounts = await loadPublishedAccountFacts(data.companyId);
       const bankLines = await loadBankLineFacts(
         data.companyId,
         data.periodTo,
@@ -177,6 +180,11 @@ export class AuditControlsScanRepository {
           history: journal.history,
         }),
         ...detectSupplierIbanChanges({ ...context, bills }),
+        ...detectUnpublishedSupplierIbans({
+          ...context,
+          bills,
+          publishedAccounts,
+        }),
         ...detectSuspiciousSupplierPayments({
           ...context,
           bills,

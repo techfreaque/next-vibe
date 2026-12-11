@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Scrittura insolita",
     SUPPLIER_IBAN_CHANGE: "Cambio di conto bancario del fornitore",
+    UNPUBLISHED_SUPPLIER_IBAN: "Conto del fornitore non pubblicato",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pagamento sospetto a fornitore",
     UNRECORDED_LIABILITY: "Possibile debito non registrato",
     MARGIN_DETERIORATION: "Calo del margine",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Molto sopra l'importo abituale",
     UNUSUAL_ACCOUNT_SIDE: "Sezione dare o avere insolita",
     IBAN_CHANGED: "Nuovo conto bancario",
+    IBAN_NOT_PUBLISHED: "Conto non nell'elenco pubblicato",
     SPLIT_BELOW_THRESHOLD: "Frazionato sotto la soglia di approvazione",
     RAPID_DUPLICATE_AMOUNT: "Stesso importo due volte",
     POST_CUTOFF_BILL: "Fattura registrata dopo la chiusura",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Il fornitore ha cambiato conto bancario",
       summary:
         "La fattura {{billNumber}} di {{supplierName}} indica il conto {{newIban}}, le fatture precedenti {{previousIban}}. Confermi il cambio al telefono con il fornitore prima di pagare.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "La fattura indica un conto non pubblicato",
+      summary:
+        "La fattura {{billNumber}} di {{supplierName}} indica il conto {{newIban}}, che non compare nell'elenco pubblicato dei conti del fornitore (verifica del {{verifiedOn}}). Paga solo su un conto pubblicato, altrimenti potresti rispondere della sua IVA.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Pagamento sospetto a fornitore",
@@ -133,6 +140,7 @@ export const translations: typeof enTranslations = {
     median: "Mediana",
     metric: "Indicatore",
     newIban: "Nuovo conto bancario",
+    verifiedOn: "Registro verificato il",
     previousBill: "Fattura precedente",
     previousIban: "Conto bancario precedente",
     prior: "Precedente",

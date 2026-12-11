@@ -11,6 +11,7 @@ import {
   detectMarginAndRatioAnomalies,
   detectSupplierIbanChanges,
   detectSuspiciousSupplierPayments,
+  detectUnpublishedSupplierIbans,
   detectUnrecordedLiabilities,
   detectUnusualJournalEntries,
   type JournalEntryFact,
@@ -211,6 +212,59 @@ describe("supplier bills", () => {
     });
     expect(found).toHaveLength(1);
     expect(found[0]?.ruleCode).toBe("UNRECORDED_LIABILITY");
+  });
+});
+
+describe("unpublished supplier bank accounts", () => {
+  const published = new Map([
+    [
+      "v1",
+      {
+        ibans: ["XX000000000000000001"],
+        checkedOn: "2026-01-02",
+        partnerIban: null,
+      },
+    ],
+    [
+      "v2",
+      {
+        ibans: ["XX0000000000000000000002"],
+        checkedOn: "2026-01-02",
+        partnerIban: "XX00 0000 0000 0000 0000 0777",
+      },
+    ],
+  ]);
+
+  it("flags a bill paying an account outside the published list", () => {
+    const found = detectUnpublishedSupplierIbans({
+      ...ctx(),
+      publishedAccounts: published,
+      bills: [
+        bill({ id: "p1", vendorId: "v1" }),
+        bill({ id: "p2", vendorId: "v1", iban: "XX00 0000 0000 0000 0000 0999" }),
+        bill({ id: "p3", vendorId: "v2", iban: null }),
+        bill({ id: "p4", vendorId: "v3", iban: "XX00 0000 0000 0000 0000 0999" }),
+        bill({
+          id: "p5",
+          vendorId: "v1",
+          status: "DRAFT",
+          iban: "XX00 0000 0000 0000 0000 0999",
+        }),
+        bill({
+          id: "p6",
+          vendorId: "v1",
+          issueDate: "2025-12-20",
+          iban: "XX00 0000 0000 0000 0000 0999",
+        }),
+      ],
+    });
+    expect(found.map((finding) => finding.entityId)).toEqual(["p2", "p3"]);
+    expect(found[0]?.ruleCode).toBe("UNPUBLISHED_SUPPLIER_IBAN");
+    expect(found[0]?.severity).toBe("HIGH");
+    expect(found[0]?.evidence.newIban).toBe("XX0000000000000000000999");
+    expect(found[0]?.evidence.verifiedOn).toBe("2026-01-02");
+    // The contact's own account is used when the bill names none.
+    expect(found[1]?.evidence.newIban).toBe("XX0000000000000000000777");
   });
 });
 

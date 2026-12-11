@@ -7,6 +7,7 @@ export const translations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Unusual journal entry",
     SUPPLIER_IBAN_CHANGE: "Supplier bank account change",
+    UNPUBLISHED_SUPPLIER_IBAN: "Unpublished supplier bank account",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Suspicious supplier payment",
     UNRECORDED_LIABILITY: "Possible unrecorded liability",
     MARGIN_DETERIORATION: "Margin drop",
@@ -30,6 +31,7 @@ export const translations = {
     STATISTICAL_OUTLIER: "Far above the usual amount",
     UNUSUAL_ACCOUNT_SIDE: "Unusual debit or credit side",
     IBAN_CHANGED: "New bank account",
+    IBAN_NOT_PUBLISHED: "Account not on the published list",
     SPLIT_BELOW_THRESHOLD: "Split below the approval limit",
     RAPID_DUPLICATE_AMOUNT: "Same amount twice",
     POST_CUTOFF_BILL: "Bill recorded after period end",
@@ -77,6 +79,11 @@ export const translations = {
       title: "Supplier bank account changed",
       summary:
         "Bill {{billNumber}} from {{supplierName}} names account {{newIban}}; earlier bills used {{previousIban}}. Confirm the change with the supplier by phone before paying.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "Bill pays an unpublished bank account",
+      summary:
+        "Bill {{billNumber}} from {{supplierName}} names account {{newIban}}, which is not on the supplier's published account list (checked {{verifiedOn}}). Pay only to a published account, or you may owe the supplier's VAT yourself.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Suspicious supplier payment",
@@ -130,6 +137,7 @@ export const translations = {
     median: "Median",
     metric: "Metric",
     newIban: "New bank account",
+    verifiedOn: "Register checked on",
     previousBill: "Earlier bill",
     previousIban: "Earlier bank account",
     prior: "Previous",

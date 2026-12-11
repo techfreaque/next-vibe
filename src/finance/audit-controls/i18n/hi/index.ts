@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "असामान्य जर्नल एंट्री",
     SUPPLIER_IBAN_CHANGE: "सप्लायर का बैंक अकाउंट बदला",
+    UNPUBLISHED_SUPPLIER_IBAN: "सप्लायर का अप्रकाशित बैंक अकाउंट",
     SUSPICIOUS_SUPPLIER_PAYMENT: "संदिग्ध सप्लायर भुगतान",
     UNRECORDED_LIABILITY: "संभावित अदर्ज देनदारी",
     MARGIN_DETERIORATION: "मार्जिन में गिरावट",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "आम रकम से बहुत ज़्यादा",
     UNUSUAL_ACCOUNT_SIDE: "असामान्य डेबिट या क्रेडिट पक्ष",
     IBAN_CHANGED: "नया बैंक अकाउंट",
+    IBAN_NOT_PUBLISHED: "अकाउंट प्रकाशित सूची में नहीं",
     SPLIT_BELOW_THRESHOLD: "मंज़ूरी सीमा से नीचे टुकड़ों में",
     RAPID_DUPLICATE_AMOUNT: "एक ही रकम दो बार",
     POST_CUTOFF_BILL: "अवधि खत्म होने के बाद दर्ज बिल",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "सप्लायर ने बैंक अकाउंट बदला",
       summary:
         "{{supplierName}} के बिल {{billNumber}} में अकाउंट {{newIban}} है, जबकि पिछले बिलों में {{previousIban}} था। भुगतान से पहले सप्लायर से फ़ोन पर बदलाव की पुष्टि करें।",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "बिल में अप्रकाशित बैंक अकाउंट",
+      summary:
+        "{{supplierName}} का बिल {{billNumber}} अकाउंट {{newIban}} बताता है, जो सप्लायर की प्रकाशित अकाउंट सूची में नहीं है (जांच {{verifiedOn}})। सिर्फ प्रकाशित अकाउंट में पेमेंट करें, वरना सप्लायर का VAT आपको भरना पड़ सकता है।",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "संदिग्ध सप्लायर भुगतान",
@@ -132,6 +139,7 @@ export const translations: typeof enTranslations = {
     median: "माध्यिका",
     metric: "पैमाना",
     newIban: "नया बैंक अकाउंट",
+    verifiedOn: "रजिस्टर जांच की तारीख",
     previousBill: "पिछला बिल",
     previousIban: "पिछला बैंक अकाउंट",
     prior: "पहले",

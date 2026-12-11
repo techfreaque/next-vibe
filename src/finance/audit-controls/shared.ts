@@ -104,6 +104,7 @@ function summaryParams(
     billCount: evidence.billIds?.length ?? 0,
     previousIban: evidence.previousIban ?? "-",
     newIban: evidence.newIban ?? "-",
+    verifiedOn: evidence.verifiedOn ?? "-",
     windowDays: evidence.windowDays ?? 0,
     issueDate: evidence.issueDate ?? "-",
     recordedDate: evidence.recordedDate ?? "-",

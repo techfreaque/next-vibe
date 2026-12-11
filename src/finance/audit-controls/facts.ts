@@ -10,6 +10,7 @@ import "server-only";
 import {
   and,
   asc,
+  desc,
   eq,
   gt,
   gte,
@@ -50,6 +51,13 @@ import {
   excludeAnnualClosingJournals,
   excludeAnnualOpeningBridgeLines,
 } from "@/chart-of-accounts/year-end/report-ledger";
+import { contactPartners } from "@/contacts/db";
+import { contactPartnerVerifications } from "@/contacts/verification/db";
+import {
+  VerificationCheckKind,
+  VerificationStatus,
+} from "@/contacts/verification/enum";
+import { parseVerificationDetails } from "@/contacts/verification/repository";
 import { bankStatementLines } from "@/finance/bank/db";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
 import { paymentBills } from "@/payment/db";
@@ -63,6 +71,8 @@ import {
   type IncomeStatementGroup,
   type JournalEntryFact,
   type JournalLineFact,
+  normalizeIban,
+  type PublishedAccountFact,
   type RatioSnapshot,
   type SupplierBillFact,
 } from "./detectors";
@@ -311,6 +321,7 @@ export async function loadBillFacts(
       currency: paymentBills.currency,
       total: paymentBills.total,
       metadata: paymentBills.metadata,
+      vendorId: paymentBills.vendorId,
       postedDate: journalEntries.date,
     })
     .from(paymentBills)
@@ -343,8 +354,62 @@ export async function loadBillFacts(
       currency: row.currency,
       total: row.total,
       iban: readBillIban(metadata.success ? metadata.data : null),
+      vendorId: row.vendorId,
     };
   });
+}
+
+/**
+ * Latest published-bank-account register check per supplier contact, only
+ * where the register answered with the account list (contact verification).
+ */
+export async function loadPublishedAccountFacts(
+  companyId: string,
+): Promise<Map<string, PublishedAccountFact>> {
+  const rows = await db
+    .selectDistinctOn([contactPartnerVerifications.partnerId], {
+      partnerId: contactPartnerVerifications.partnerId,
+      status: contactPartnerVerifications.status,
+      details: contactPartnerVerifications.details,
+      checkedAt: contactPartnerVerifications.checkedAt,
+      partnerIban: contactPartners.iban,
+    })
+    .from(contactPartnerVerifications)
+    .innerJoin(
+      contactPartners,
+      eq(contactPartners.id, contactPartnerVerifications.partnerId),
+    )
+    .where(
+      and(
+        eq(contactPartnerVerifications.companyId, companyId),
+        eq(
+          contactPartnerVerifications.checkKind,
+          VerificationCheckKind.BANK_ACCOUNT,
+        ),
+        inArray(contactPartnerVerifications.status, [
+          VerificationStatus.VERIFIED,
+          VerificationStatus.WARNING,
+          VerificationStatus.MISSING_IDENTIFIER,
+        ]),
+      ),
+    )
+    .orderBy(
+      asc(contactPartnerVerifications.partnerId),
+      desc(contactPartnerVerifications.checkedAt),
+    );
+
+  const facts = new Map<string, PublishedAccountFact>();
+  for (const row of rows) {
+    const ibans = (parseVerificationDetails(row.details).publishedIbans ?? [])
+      .map((iban) => normalizeIban(iban))
+      .filter((iban): iban is string => iban !== null);
+    facts.set(row.partnerId, {
+      ibans,
+      checkedOn: isoDay(row.checkedAt),
+      partnerIban: row.partnerIban,
+    });
+  }
+  return facts;
 }
 
 /** Outflows the bank booked after the period end inside the look-ahead. */

@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Jurnal tidak biasa",
     SUPPLIER_IBAN_CHANGE: "Rekening bank pemasok berubah",
+    UNPUBLISHED_SUPPLIER_IBAN: "Rekening pemasok tidak terdaftar",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pembayaran pemasok mencurigakan",
     UNRECORDED_LIABILITY: "Kemungkinan utang belum tercatat",
     MARGIN_DETERIORATION: "Margin turun",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Jauh di atas jumlah biasanya",
     UNUSUAL_ACCOUNT_SIDE: "Sisi debit atau kredit tidak biasa",
     IBAN_CHANGED: "Rekening bank baru",
+    IBAN_NOT_PUBLISHED: "Rekening tidak ada di daftar resmi",
     SPLIT_BELOW_THRESHOLD: "Dipecah di bawah batas persetujuan",
     RAPID_DUPLICATE_AMOUNT: "Jumlah sama dua kali",
     POST_CUTOFF_BILL: "Tagihan dicatat setelah tutup periode",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Pemasok mengganti rekening bank",
       summary:
         "Tagihan {{billNumber}} dari {{supplierName}} mencantumkan rekening {{newIban}}, tagihan sebelumnya {{previousIban}}. Konfirmasi perubahan lewat telepon ke pemasok sebelum membayar.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "Tagihan menyebut rekening yang tidak terdaftar",
+      summary:
+        "Tagihan {{billNumber}} dari {{supplierName}} menyebut rekening {{newIban}}, yang tidak ada di daftar rekening resmi pemasok (dicek {{verifiedOn}}). Bayar hanya ke rekening yang terdaftar, atau Anda bisa ikut menanggung PPN pemasok.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Pembayaran pemasok mencurigakan",
@@ -132,6 +139,7 @@ export const translations: typeof enTranslations = {
     median: "Median",
     metric: "Indikator",
     newIban: "Rekening bank baru",
+    verifiedOn: "Register dicek pada",
     previousBill: "Tagihan sebelumnya",
     previousIban: "Rekening bank sebelumnya",
     prior: "Sebelumnya",

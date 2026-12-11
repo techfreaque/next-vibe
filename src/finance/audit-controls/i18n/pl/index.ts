@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Nietypowy zapis księgowy",
     SUPPLIER_IBAN_CHANGE: "Zmiana konta bankowego dostawcy",
+    UNPUBLISHED_SUPPLIER_IBAN: "Nieopublikowane konto dostawcy",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Podejrzana płatność dla dostawcy",
     UNRECORDED_LIABILITY: "Możliwe niezaksięgowane zobowiązanie",
     MARGIN_DETERIORATION: "Spadek marży",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Dużo powyżej zwykłej kwoty",
     UNUSUAL_ACCOUNT_SIDE: "Nietypowa strona Wn lub Ma",
     IBAN_CHANGED: "Nowe konto bankowe",
+    IBAN_NOT_PUBLISHED: "Konto spoza opublikowanej listy",
     SPLIT_BELOW_THRESHOLD: "Podzielone poniżej limitu akceptacji",
     RAPID_DUPLICATE_AMOUNT: "Ta sama kwota dwa razy",
     POST_CUTOFF_BILL: "Faktura wprowadzona po końcu okresu",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Dostawca zmienił konto bankowe",
       summary:
         "Faktura {{billNumber}} od {{supplierName}} podaje konto {{newIban}}, a wcześniejsze faktury {{previousIban}}. Zanim zapłacisz, potwierdź zmianę telefonicznie u dostawcy.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "Faktura wskazuje nieopublikowane konto",
+      summary:
+        "Faktura {{billNumber}} od {{supplierName}} wskazuje konto {{newIban}}, którego nie ma na opublikowanej liście kont dostawcy (sprawdzono {{verifiedOn}}). Płać tylko na opublikowane konto, inaczej możesz odpowiadać za VAT dostawcy.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Podejrzana płatność dla dostawcy",
@@ -133,6 +140,7 @@ export const translations: typeof enTranslations = {
     median: "Mediana",
     metric: "Wskaźnik",
     newIban: "Nowe konto bankowe",
+    verifiedOn: "Rejestr sprawdzony",
     previousBill: "Wcześniejsza faktura",
     previousIban: "Wcześniejsze konto bankowe",
     prior: "Wcześniej",

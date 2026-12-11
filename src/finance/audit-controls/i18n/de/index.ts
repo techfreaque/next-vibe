@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Auffällige Buchung",
     SUPPLIER_IBAN_CHANGE: "Geänderte Lieferanten-IBAN",
+    UNPUBLISHED_SUPPLIER_IBAN: "Nicht veröffentlichte Lieferanten-IBAN",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Auffällige Lieferantenzahlung",
     UNRECORDED_LIABILITY: "Mögliche nicht erfasste Verbindlichkeit",
     MARGIN_DETERIORATION: "Margenrückgang",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Weit über dem üblichen Betrag",
     UNUSUAL_ACCOUNT_SIDE: "Ungewöhnliche Soll- oder Habenseite",
     IBAN_CHANGED: "Neue Bankverbindung",
+    IBAN_NOT_PUBLISHED: "Konto nicht veröffentlicht",
     SPLIT_BELOW_THRESHOLD: "Unter der Freigabegrenze gestückelt",
     RAPID_DUPLICATE_AMOUNT: "Gleicher Betrag doppelt",
     POST_CUTOFF_BILL: "Rechnung nach Periodenende erfasst",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Bankverbindung des Lieferanten geändert",
       summary:
         "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}, frühere Rechnungen nannten {{previousIban}}. Bestätigen Sie den Wechsel telefonisch beim Lieferanten, bevor Sie zahlen.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "Rechnung zahlt auf ein nicht veröffentlichtes Konto",
+      summary:
+        "Rechnung {{billNumber}} von {{supplierName}} nennt das Konto {{newIban}}. Es steht nicht auf der veröffentlichten Kontenliste des Lieferanten (Stand {{verifiedOn}}). Zahlen Sie nur auf ein veröffentlichtes Konto, sonst haften Sie unter Umständen für seine Umsatzsteuer.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Auffällige Lieferantenzahlung",
@@ -133,6 +140,7 @@ export const translations: typeof enTranslations = {
     median: "Median",
     metric: "Kennzahl",
     newIban: "Neue Bankverbindung",
+    verifiedOn: "Register geprüft am",
     previousBill: "Frühere Rechnung",
     previousIban: "Frühere Bankverbindung",
     prior: "Vorher",

@@ -241,6 +241,8 @@ export interface SupplierBillFact {
   currency: string;
   total: number;
   iban: string | null;
+  /** Contact partner of the supplier, when the bill is linked to one. */
+  vendorId?: string | null;
 }
 
 export function normalizeIban(value: string | null | undefined): string | null {
@@ -496,6 +498,75 @@ export function detectUnusualJournalEntries(
     );
   }
 
+  return results;
+}
+
+// ---------------------------------------------------------------------------
+// Bills paying an account the tax register does not publish (r639)
+// ---------------------------------------------------------------------------
+
+/** Latest published-account register check of one supplier contact. */
+export interface PublishedAccountFact {
+  /** IBANs the register publishes for the supplier (normalized). */
+  ibans: readonly string[];
+  /** ISO day of the check. */
+  checkedOn: string;
+  /** Bank account stored on the contact, used when the bill names none. */
+  partnerIban: string | null;
+}
+
+export interface UnpublishedIbanDetectorInput extends DetectorContext {
+  bills: readonly SupplierBillFact[];
+  /** By contact partner id; suppliers without a register check are absent. */
+  publishedAccounts: ReadonlyMap<string, PublishedAccountFact>;
+}
+
+export function detectUnpublishedSupplierIbans(
+  input: UnpublishedIbanDetectorInput,
+): AuditFindingCandidate[] {
+  const results: AuditFindingCandidate[] = [];
+  for (const bill of input.bills.toSorted(compareBills)) {
+    if (bill.status === "DRAFT" || !bill.vendorId) {
+      continue;
+    }
+    if (!inPeriod(bill.issueDate, input)) {
+      continue;
+    }
+    const published = input.publishedAccounts.get(bill.vendorId);
+    if (!published || published.ibans.length === 0) {
+      continue;
+    }
+    const iban =
+      normalizeIban(bill.iban) ?? normalizeIban(published.partnerIban);
+    if (iban === null || published.ibans.includes(iban)) {
+      continue;
+    }
+    results.push(
+      candidate(input, {
+        ruleCode: "UNPUBLISHED_SUPPLIER_IBAN",
+        severity: "HIGH",
+        periodKey: ENTITY_PERIOD_KEY,
+        entityType: "SUPPLIER_BILL",
+        entityId: bill.id,
+        title: "findings.UNPUBLISHED_SUPPLIER_IBAN.title",
+        summary: "findings.UNPUBLISHED_SUPPLIER_IBAN.summary",
+        evidence: {
+          subKinds: ["IBAN_NOT_PUBLISHED"],
+          supplierName: bill.supplierName,
+          supplierTaxId: bill.supplierTaxId,
+          billNumber: bill.billNumber,
+          billIds: [bill.id],
+          newIban: iban,
+          verifiedOn: published.checkedOn,
+          publishedIbanCount: published.ibans.length,
+          amount: round2(bill.total),
+          currency: bill.currency,
+          issueDate: bill.issueDate,
+          recordedDate: bill.recordedAt.slice(0, 10),
+        },
+      }),
+    );
+  }
   return results;
 }
 

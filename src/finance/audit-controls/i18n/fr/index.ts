@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Écriture inhabituelle",
     SUPPLIER_IBAN_CHANGE: "Changement de compte bancaire fournisseur",
+    UNPUBLISHED_SUPPLIER_IBAN: "Compte fournisseur non publié",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Paiement fournisseur suspect",
     UNRECORDED_LIABILITY: "Dette possiblement non comptabilisée",
     MARGIN_DETERIORATION: "Baisse de marge",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Bien au-dessus du montant habituel",
     UNUSUAL_ACCOUNT_SIDE: "Sens débit ou crédit inhabituel",
     IBAN_CHANGED: "Nouveau compte bancaire",
+    IBAN_NOT_PUBLISHED: "Compte absent de la liste publiée",
     SPLIT_BELOW_THRESHOLD: "Fractionné sous le seuil d'approbation",
     RAPID_DUPLICATE_AMOUNT: "Même montant deux fois",
     POST_CUTOFF_BILL: "Facture saisie après la clôture",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Le fournisseur a changé de compte bancaire",
       summary:
         "La facture {{billNumber}} de {{supplierName}} indique le compte {{newIban}}, les factures précédentes indiquaient {{previousIban}}. Confirmez le changement par téléphone avec le fournisseur avant de payer.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "La facture paie un compte non publié",
+      summary:
+        "La facture {{billNumber}} de {{supplierName}} indique le compte {{newIban}}, absent de la liste publiée des comptes du fournisseur (vérifiée le {{verifiedOn}}). Payez uniquement sur un compte publié, sinon vous risquez de devoir sa TVA.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Paiement fournisseur suspect",
@@ -133,6 +140,7 @@ export const translations: typeof enTranslations = {
     median: "Médiane",
     metric: "Indicateur",
     newIban: "Nouveau compte bancaire",
+    verifiedOn: "Registre vérifié le",
     previousBill: "Facture précédente",
     previousIban: "Ancien compte bancaire",
     prior: "Précédent",

@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Nezvyčajný účtovný zápis",
     SUPPLIER_IBAN_CHANGE: "Zmena bankového účtu dodávateľa",
+    UNPUBLISHED_SUPPLIER_IBAN: "Nezverejnený účet dodávateľa",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Podozrivá platba dodávateľovi",
     UNRECORDED_LIABILITY: "Možný nezaúčtovaný záväzok",
     MARGIN_DETERIORATION: "Pokles marže",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Ďaleko nad bežnou sumou",
     UNUSUAL_ACCOUNT_SIDE: "Nezvyčajná strana MD alebo D",
     IBAN_CHANGED: "Nový bankový účet",
+    IBAN_NOT_PUBLISHED: "Účet nie je v zverejnenom zozname",
     SPLIT_BELOW_THRESHOLD: "Rozdelené pod limit schválenia",
     RAPID_DUPLICATE_AMOUNT: "Rovnaká suma dvakrát",
     POST_CUTOFF_BILL: "Faktúra zaevidovaná po konci obdobia",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "Dodávateľ zmenil bankový účet",
       summary:
         "Faktúra {{billNumber}} od {{supplierName}} uvádza účet {{newIban}}, skoršie faktúry uvádzali {{previousIban}}. Pred platbou si zmenu overte u dodávateľa telefonicky.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "Faktúra uvádza nezverejnený účet",
+      summary:
+        "Faktúra {{billNumber}} od {{supplierName}} uvádza účet {{newIban}}, ktorý nie je v zverejnenom zozname účtov dodávateľa (overené {{verifiedOn}}). Plaťte len na zverejnený účet, inak môžete ručiť za jeho DPH.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Podozrivá platba dodávateľovi",
@@ -132,6 +139,7 @@ export const translations: typeof enTranslations = {
     median: "Medián",
     metric: "Ukazovateľ",
     newIban: "Nový bankový účet",
+    verifiedOn: "Register overený",
     previousBill: "Skoršia faktúra",
     previousIban: "Skorší bankový účet",
     prior: "Predtým",

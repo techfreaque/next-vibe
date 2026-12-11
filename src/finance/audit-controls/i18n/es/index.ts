@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
   rules: {
     UNUSUAL_JOURNAL_ENTRY: "Asiento inusual",
     SUPPLIER_IBAN_CHANGE: "Cambio de cuenta bancaria del proveedor",
+    UNPUBLISHED_SUPPLIER_IBAN: "Cuenta del proveedor no publicada",
     SUSPICIOUS_SUPPLIER_PAYMENT: "Pago sospechoso a proveedor",
     UNRECORDED_LIABILITY: "Posible deuda sin registrar",
     MARGIN_DETERIORATION: "Caída del margen",
@@ -32,6 +33,7 @@ export const translations: typeof enTranslations = {
     STATISTICAL_OUTLIER: "Muy por encima del importe habitual",
     UNUSUAL_ACCOUNT_SIDE: "Lado debe o haber inusual",
     IBAN_CHANGED: "Cuenta bancaria nueva",
+    IBAN_NOT_PUBLISHED: "Cuenta fuera de la lista publicada",
     SPLIT_BELOW_THRESHOLD: "Fraccionado bajo el límite de aprobación",
     RAPID_DUPLICATE_AMOUNT: "Mismo importe dos veces",
     POST_CUTOFF_BILL: "Factura registrada tras el cierre",
@@ -79,6 +81,11 @@ export const translations: typeof enTranslations = {
       title: "El proveedor cambió de cuenta bancaria",
       summary:
         "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}; las facturas anteriores, {{previousIban}}. Confirme el cambio por teléfono con el proveedor antes de pagar.",
+    },
+    UNPUBLISHED_SUPPLIER_IBAN: {
+      title: "La factura indica una cuenta no publicada",
+      summary:
+        "La factura {{billNumber}} de {{supplierName}} indica la cuenta {{newIban}}, que no figura en la lista publicada de cuentas del proveedor (consulta del {{verifiedOn}}). Paga solo a una cuenta publicada o podrías responder de su IVA.",
     },
     SUSPICIOUS_SUPPLIER_PAYMENT: {
       title: "Pago sospechoso a proveedor",
@@ -133,6 +140,7 @@ export const translations: typeof enTranslations = {
     median: "Mediana",
     metric: "Indicador",
     newIban: "Cuenta bancaria nueva",
+    verifiedOn: "Registro consultado el",
     previousBill: "Factura anterior",
     previousIban: "Cuenta bancaria anterior",
     prior: "Anterior",
