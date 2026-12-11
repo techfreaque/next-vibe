@@ -3,9 +3,11 @@ import { test } from "node:test";
 
 import { recommendProvider } from "../usage/repository";
 import {
+  applyAgyRefusals,
   codexAccountSchema,
   FIVE_HOUR_MINUTES,
   normalizeWindow,
+  parseAgyQuotaRefusal,
   parseAgyUsage,
   parseCodexAccount,
   parseCodexRolloutLine,
@@ -193,4 +195,53 @@ test("recommendation ranks remaining weekly quota independently of the pace targ
     "antigravity-claude",
   );
   assert.equal(recommendProvider([], now), null);
+});
+
+test("Antigravity quota refusals override a meter that still shows quota left", () => {
+  // 2026-12-07: /usage said 3p-weekly 50% while agy refused every turn.
+  const meter = parseSnapshot(
+    JSON.stringify({
+      captured_at: now,
+      windows: {
+        "gemini-weekly": { used_percentage: 52, resets_at: now + 40 * 3600, window_minutes: WEEKLY_MINUTES },
+        "3p-weekly": { used_percentage: 50, resets_at: now + 148 * 3600, window_minutes: WEEKLY_MINUTES },
+      },
+    }),
+  );
+  const refusal = parseAgyQuotaRefusal(
+    "Third-party quota reached, resets in 148h",
+    "claude-opus-5-5-high",
+    now,
+  );
+  assert.deepEqual(refusal?.windows?.["3p-weekly"], {
+    used_percentage: 100,
+    resets_at: now + 148 * 3600,
+    window_minutes: WEEKLY_MINUTES,
+  });
+  const merged = applyAgyRefusals(meter, refusal, now);
+  assert.equal(merged?.windows?.["3p-weekly"]?.used_percentage, 100);
+  assert.equal(merged?.windows?.["gemini-weekly"]?.used_percentage, 52);
+
+  // A short refusal is the five-hour window; Gemini models map to gemini-*.
+  assert.deepEqual(
+    Object.keys(parseAgyQuotaRefusal("Quota reached, resets in ~3.5 h", "gemini-4-neon-high", now)?.windows ?? {}),
+    ["gemini-5h"],
+  );
+  assert.equal(parseAgyQuotaRefusal("Antigravity ACP exited with 1", undefined, now), undefined);
+
+  // After the reset, or once the meter shows the next window, the refusal no longer applies.
+  assert.equal(
+    applyAgyRefusals(meter, refusal, now + 149 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
+    50,
+  );
+  const nextWindow = parseSnapshot(
+    JSON.stringify({
+      captured_at: now + 150 * 3600,
+      windows: { "3p-weekly": { used_percentage: 1, resets_at: now + 320 * 3600 } },
+    }),
+  );
+  assert.equal(
+    applyAgyRefusals(nextWindow, refusal, now + 100 * 3600)?.windows?.["3p-weekly"]?.used_percentage,
+    1,
+  );
 });

@@ -9,8 +9,13 @@ import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent
 import { z } from "zod";
 
 import { AgentEventType, type AgentProgress } from "../../follow/schema";
-import { agentDir } from "../../runtime/paths";
+import { saveQuotaSnapshot } from "../../runtime/journal";
+import { agentDir, stateDir } from "../../runtime/paths";
 import { AgentError, type RunResult } from "../../types";
+import {
+  AGY_REFUSAL_QUOTA_KEY,
+  parseAgyQuotaRefusal,
+} from "../../usage/snapshots";
 import { oneLine } from "../codex/events";
 import { type Json, type JsonObject, jsonSchema } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
@@ -109,6 +114,30 @@ function isExecutableFile(path: string): boolean {
     return statSync(path).isFile();
   } catch {
     return false;
+  }
+}
+
+/**
+ * Antigravity refused the turn for quota: record the window as used up until
+ * the stated reset, so routing and the quota check see the enforced state.
+ */
+function recordAgyQuotaRefusal(error: string, model: string): void {
+  const now = Date.now() / 1000;
+  const refusal = parseAgyQuotaRefusal(error, model, now);
+  if (!refusal) {
+    return;
+  }
+  try {
+    saveQuotaSnapshot(
+      stateDir(),
+      AGY_REFUSAL_QUOTA_KEY,
+      now,
+      JSON.stringify(refusal),
+    );
+  } catch (saveError) {
+    process.stderr.write(
+      `Could not record the Antigravity quota refusal: ${saveError instanceof Error ? saveError.message : String(saveError)}\n`,
+    );
   }
 }
 
@@ -763,6 +792,9 @@ export class AntigravityRun {
       return;
     }
     this.ended = true;
+    if (status === "failed" && error) {
+      recordAgyQuotaRefusal(error, this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL);
+    }
     this.activePrompt = undefined;
     this.finished.resolve({
       name: this.input.name,

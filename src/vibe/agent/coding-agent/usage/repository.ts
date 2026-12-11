@@ -20,6 +20,8 @@ import { AgentError } from "../types";
 import type { UsageRequest, UsageResponse } from "./definition";
 import { QuotaProvider } from "./schema";
 import {
+  AGY_REFUSAL_QUOTA_KEY,
+  applyAgyRefusals,
   asIso,
   codexAccountSchema,
   FIVE_HOUR_MINUTES,
@@ -191,18 +193,21 @@ async function agyUsage(
     process.env.AGY_USAGE_LIMITS_FILE ||
     join(homedir(), ".claude", "agy-usage-limits.json");
   const cached = newest(cachedQuota("antigravity"), await readFile(file));
+  // A window agy refused a turn for stays used up until its stated reset.
+  const refusal = cachedQuota(AGY_REFUSAL_QUOTA_KEY);
+  const now = Date.now() / 1000;
   if (!refresh && cached?.windows && Object.keys(cached.windows).length) {
-    return cached;
+    return applyAgyRefusals(cached, refusal, now);
   }
   const binary = resolveAgyBinary();
   if (typeof binary !== "string") {
-    return cached;
+    return applyAgyRefusals(cached, refusal, now);
   }
   const live = await liveAgyQuota(binary, signal).catch(() => undefined);
   if (live) {
     cacheQuota("antigravity", live);
   }
-  return live ?? cached;
+  return applyAgyRefusals(live ?? cached, refusal, now);
 }
 
 export function recommendProvider(

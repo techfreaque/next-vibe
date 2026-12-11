@@ -302,3 +302,84 @@ export function parseAgyUsage(
     return undefined;
   }
 }
+
+/**
+ * Journal key of the quota windows Antigravity itself refused a turn for.
+ * 2026-12-07: `/usage` reported the Claude/GPT weekly window at 50% while agy
+ * refused every turn with "Third-party quota reached, resets in 148h". The
+ * refusal is the provider's enforced state; the meter is only a report.
+ */
+export const AGY_REFUSAL_QUOTA_KEY = "antigravity-refusal";
+
+const AGY_REFUSAL_PATTERN =
+  /quota (?:reached|exhausted|exceeded)[^\n]*?resets?(?: in)?\s*~?\s*(?:(\d+(?:\.\d+)?)\s*d(?:ays?)?)?\s*(?:(\d+(?:\.\d+)?)\s*h(?:ours?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in(?:utes?)?)?)?/i;
+
+/**
+ * The quota window an Antigravity refusal names, as a 100%-used snapshot
+ * until the stated reset. Claude and GPT models share the third-party
+ * (`3p-*`) windows, Gemini models the `gemini-*` ones; a reset more than five
+ * hours out can only be the weekly window.
+ */
+export function parseAgyQuotaRefusal(
+  message: string,
+  model: string | undefined,
+  now: number,
+): Snapshot | undefined {
+  const match = AGY_REFUSAL_PATTERN.exec(message);
+  if (!match) {
+    return undefined;
+  }
+  const [days, hours, minutes] = [match[1], match[2], match[3]].map((part) =>
+    part === undefined ? 0 : Number(part),
+  );
+  const seconds = ((days ?? 0) * 24 + (hours ?? 0)) * 3600 + (minutes ?? 0) * 60;
+  if (!(seconds > 0)) {
+    return undefined;
+  }
+  const thirdParty =
+    /third-party/i.test(message) || /^(claude|gpt)/i.test(model ?? "");
+  const weekly = seconds > FIVE_HOUR_MINUTES * 60;
+  const id = `${thirdParty ? "3p" : "gemini"}-${weekly ? "weekly" : "5h"}`;
+  return {
+    captured_at: now,
+    windows: {
+      [id]: {
+        used_percentage: 100,
+        resets_at: now + seconds,
+        window_minutes: weekly ? WEEKLY_MINUTES : FIVE_HOUR_MINUTES,
+      },
+    },
+  };
+}
+
+/**
+ * Apply refusals to the meter: a refused window counts as fully used until
+ * its reset, unless the meter already reports a later window (it reset).
+ */
+export function applyAgyRefusals(
+  meter: Snapshot | undefined,
+  refusal: Snapshot | undefined,
+  now: number,
+): Snapshot | undefined {
+  if (!refusal?.windows) {
+    return meter;
+  }
+  const windows = { ...meter?.windows };
+  let changed = false;
+  for (const [id, refused] of Object.entries(refusal.windows)) {
+    const refusedReset = seconds(refused.resets_at);
+    if (refusedReset === undefined || refusedReset <= now) {
+      continue;
+    }
+    const meterReset = seconds(windows[id]?.resets_at);
+    // Same window when the meter's reset is within an hour of the refusal's.
+    if (meterReset !== undefined && meterReset > refusedReset + 3600) {
+      continue;
+    }
+    windows[id] = refused;
+    changed = true;
+  }
+  return changed
+    ? { ...meter, captured_at: meter?.captured_at ?? refusal.captured_at, windows }
+    : meter;
+}
