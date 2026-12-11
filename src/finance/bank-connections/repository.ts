@@ -13,6 +13,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
+import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
 
 import { BankReconciliationRepository } from "../bank/repository";
 import type { StatementSourceRow } from "../bank/statement-format";
@@ -536,6 +537,15 @@ export async function syncBankFeed(
     business,
     supplierAttribution,
   );
+  if (!input.dryRun && windowsRead > 0) {
+    // Supplier receipts already on file become the evidence of the payments
+    // this sync booked (unique match only; nothing is posted).
+    await linkEvidenceBillsToBankBookings({
+      companyId: input.companyId,
+      actorId,
+      logger,
+    });
+  }
   return success({
     result: {
       preview: input.dryRun,

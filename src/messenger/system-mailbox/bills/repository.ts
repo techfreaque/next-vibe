@@ -33,6 +33,7 @@ import {
   mailboxTaxPending,
   parkMailboxTaxPending,
 } from "@/finance/supplier-evidence/tax-pending";
+import { linkEvidenceBillsToBankBookings } from "@/payment/bill/existing-booking-link";
 import { paymentBills } from "@/payment/db";
 import { purchasingVendors } from "@/purchasing/db";
 
@@ -252,12 +253,14 @@ export class BillMailboxRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       };
     }
-    return BillMailboxRepository.runConfiguredScan(
+    const requestedPreview = dryRun || Boolean(costs?.receivedRange);
+    const allowScheduledDrafts =
+      billMailboxEnv.THEA_MAIL_BILLS_UNATTENDED_APPLY === "true";
+    const scan = await BillMailboxRepository.runConfiguredScan(
       {
-        requestedPreview: dryRun || Boolean(costs?.receivedRange),
+        requestedPreview,
         scheduled,
-        allowScheduledDrafts:
-          billMailboxEnv.THEA_MAIL_BILLS_UNATTENDED_APPLY === "true",
+        allowScheduledDrafts,
         configuredActorId: actor,
         actorId: userId,
         bindings,
@@ -276,6 +279,23 @@ export class BillMailboxRepository {
       locale,
       logger,
     );
+    if (
+      scan.ok &&
+      !requestedPreview &&
+      !(scheduled && !allowScheduledDrafts) &&
+      actor === userId
+    ) {
+      // Receipts whose bank payment is already booked become its evidence
+      // right away (only a unique match; nothing is posted).
+      for (const companyId of new Set(bindings.map((b) => b.companyId))) {
+        await linkEvidenceBillsToBankBookings({
+          companyId,
+          actorId: userId,
+          logger,
+        });
+      }
+    }
+    return scan;
   }
 
   private static toResponse(
