@@ -10,6 +10,7 @@ import {
   hostCpuStealPercent,
   hostCpuWindow,
   isHostCpuStealLag,
+  isLagBeforeTraffic,
   parseCgroupCpuStat,
   parseHostCpuSample,
   parseVoluntarySwitches,
@@ -468,5 +469,34 @@ describe("describeHostCpuContention", () => {
     expect(
       describeHostCpuContention(saturated, 899, 5007, "main-thread-cpu"),
     ).toBeUndefined();
+  });
+});
+
+describe("isLagBeforeTraffic", () => {
+  it("counts a stall before the proxy bound, with nothing in flight, as boot lag", () => {
+    // prod 21226b10 12-11 16:24: 2.1 s cron warm-up stall at uptime 13 s
+    expect(
+      isLagBeforeTraffic({
+        webProxyBound: false,
+        inFlightRequestsAtRecovery: "none",
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps lag rows once traffic can wait", () => {
+    expect(
+      isLagBeforeTraffic({
+        webProxyBound: true,
+        inFlightRequestsAtRecovery: "none",
+      }),
+    ).toBe(false);
+    expect(
+      isLagBeforeTraffic({
+        webProxyBound: false,
+        inFlightRequestsAtRecovery: "GET /api x1",
+      }),
+    ).toBe(false);
+    expect(isLagBeforeTraffic(null)).toBe(false);
+    expect(isLagBeforeTraffic(undefined)).toBe(false);
   });
 });

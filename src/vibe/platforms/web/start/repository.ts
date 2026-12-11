@@ -112,6 +112,7 @@ import {
   hostCpuStealPercent,
   hostCpuWindow,
   isHostCpuStealLag,
+  isLagBeforeTraffic,
   readCgroupCpuSample,
   readCpuPressureSample,
   readHostCpuSample,
@@ -1353,6 +1354,30 @@ export class ServerStartRepository {
                 ...lagMeasurements,
                 inFlightRequestsAtRecovery: stall?.inFlightRequestsAtRecovery,
               };
+          // Before the web proxy binds its port no request can be waiting: the
+          // edge keeps this node's traffic on the peer until warm-up is done.
+          // A stall there is the boot warm-up doing its designed job (paying
+          // first-run module/cron cost before traffic), at any size (prod
+          // FVmh3i 12-08: 153 ms at uptime 13 s; prod 21226b10 12-11 16:24:
+          // 2.1 s main-thread CPU in cron-warmup:task-index at uptime 13 s,
+          // 0% steal, host 51% idle, proxy unbound, nothing in flight). It is
+          // counted as boot lag with its tier; lag after the proxy binds keeps
+          // its warn/error rows.
+          if (observedLagMs >= EL_LAG_WARN_MS && isLagBeforeTraffic(stall)) {
+            logger.info(
+              `[EventLoop] Boot lag before the proxy took traffic${lagSuffix}`,
+              {
+                ...lagLogMetadata,
+                bootLagTier:
+                  observedLagMs >= EL_LAG_CRITICAL_MS
+                    ? "critical"
+                    : observedLagMs >= EL_LAG_ERROR_MS
+                      ? "high"
+                      : "elevated",
+              },
+            );
+            return;
+          }
           // Dynamic values go in metadata, not the message text - see the
           // [Memory] logging above for why (fingerprint groups on message).
           if (observedLagMs >= EL_LAG_CRITICAL_MS && lastLagLevel < 3) {
@@ -1369,19 +1394,7 @@ export class ServerStartRepository {
             );
           } else if (observedLagMs >= EL_LAG_WARN_MS && lastLagLevel < 1) {
             lastLagLevel = 1;
-            // Before the web proxy binds its port no request can be waiting
-            // (prod FVmh3i 12-08 11:00: 153 ms at uptime 13 s while the Redis
-            // client warmed up, proxy unbound, nothing in flight). That is
-            // boot time, not user-facing lag. Higher tiers stay errors.
-            const beforeTraffic =
-              stall?.webProxyBound === false &&
-              stall.inFlightRequestsAtRecovery === "none";
-            (beforeTraffic ? logger.info : logger.warn).bind(logger)(
-              beforeTraffic
-                ? `[EventLoop] Boot lag before the proxy took traffic${lagSuffix}`
-                : `[EventLoop] Elevated lag${lagSuffix}`,
-              lagLogMetadata,
-            );
+            logger.warn(`[EventLoop] Elevated lag${lagSuffix}`, lagLogMetadata);
           } else if (maxMs < EL_LAG_WARN_MS / 2) {
             lastLagLevel = 0;
           }

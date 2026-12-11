@@ -581,3 +581,20 @@ export function cpuThrottleWindow(
     ? undefined
     : { throttledPeriods: after.periods - before.periods, throttledMs };
 }
+
+/**
+ * A stall that ended before the web proxy bound its port, with no request in
+ * flight, could not delay anyone: the edge keeps a booting node's traffic on
+ * the peer until its warm-up finishes. That is boot cost, not user-facing lag.
+ */
+export function isLagBeforeTraffic(
+  stall:
+    | { webProxyBound: boolean; inFlightRequestsAtRecovery: string }
+    | null
+    | undefined,
+): boolean {
+  return (
+    stall?.webProxyBound === false &&
+    stall.inFlightRequestsAtRecovery === "none"
+  );
+}

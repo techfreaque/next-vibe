@@ -53,6 +53,7 @@ import {
   toolsDocumentHtml,
 } from "../../../platforms/web/middleware/tools-document";
 import { shouldSkipPath } from "../../../platforms/web/middleware/utils";
+import { rendererStallsBetween } from "../../../platforms/web/renderer-stalls";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
   LEAD_CONGESTION_DELAY_MS,
@@ -279,6 +280,20 @@ export function leadFailureResponse(
       // Guest lookups have their own pool: show what holds the request pool.
       oldestAppPoolCheckouts:
         databaseDeadline && pool ? describePgPoolCheckouts(pool) : undefined,
+      // A frozen renderer starves the deadline timer and cannot send the
+      // next query, so Postgres ends the open transaction and the row reads
+      // as a connection error (prod 3f5a76b1 12-11 16:14: deadline 9.7 s
+      // late, idle-in-transaction kill, renderer stalled while the first AI
+      // stream POST after go-live ran). Stalls overlapping this request:
+      rendererStalls:
+        rendererStallsBetween(
+          Date.now() - (budgetOverrunMs + GUEST_LEAD_DB_BUDGET_MS),
+        )
+          .map(
+            (stall) =>
+              `${String(stall.stallMs)}ms at ${new Date(stall.startedAt).toISOString()} in-flight: ${stall.inFlight}`,
+          )
+          .join(" | ") || undefined,
       method: request.method,
       path: sanitizeRoutePath(request.nextUrl.pathname),
       status,

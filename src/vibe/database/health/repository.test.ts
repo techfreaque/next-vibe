@@ -3,7 +3,7 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import { scopedTranslation } from "../../tasks/i18n";
-import { DbHealthRepository } from "./repository";
+import { DbHealthRepository, warningKinds } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -73,4 +73,17 @@ describe("DbHealthRepository.check DB latency", () => {
       }
     },
   );
+});
+
+describe("warningKinds", () => {
+  it("keeps measured values out of the log message", () => {
+    // prod 12-11: one 80% disk condition became two rows
+    expect(warningKinds(["Disk high: 80%"])).toBe("Disk high");
+    expect(warningKinds(["Disk high: 81%", "DB response slow: 812ms"])).toBe(
+      "Disk high; DB response slow",
+    );
+    expect(
+      warningKinds(["Process memory unavailable: Failed to get memory usage"]),
+    ).toBe("Process memory unavailable: Failed to get memory usage");
+  });
 });

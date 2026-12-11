@@ -74,6 +74,13 @@ async function readDiskUsedPct(): Promise<number | null> {
   }
 }
 
+/** "Disk high: 80%; DB response slow: 812ms" -> "Disk high; DB response slow". */
+export function warningKinds(warnings: readonly string[]): string {
+  return warnings
+    .map((warning) => warning.replace(/:\s*\d+(?:\.\d+)?\s*(?:%|ms)$/, ""))
+    .join("; ");
+}
+
 export class DbHealthRepository {
   static async check(
     t: TasksT,
@@ -216,7 +223,10 @@ export class DbHealthRepository {
     }
 
     if (warnings.length > 0) {
-      logger.warn(`[DbHealth] ${status}: ${warnings.join("; ")}`, {
+      // One row per condition: the measured values live in the metadata, not
+      // the message (prod 12-11 15:59/16:05: one 80% disk condition on one
+      // node became two rows because the message and metrics differed).
+      logger.warn(`[DbHealth] ${status}: ${warningKinds(warnings)}`, {
         dbResponseMs,
         memoryUsedPct,
         processMemoryAvailable: nodeMem !== null,

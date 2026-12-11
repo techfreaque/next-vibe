@@ -94,6 +94,15 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "cpuUserMs",
   "cpuSystemMs",
   "loadAvg1m",
+  // "[DbHealth]" warnings: per-check measurements (prod 12-11 15:59/16:05:
+  // one 80% disk condition on one node split into two rows by these).
+  "dbResponseMs",
+  "memoryUsedPct",
+  "diskUsedPct",
+  "uptimeHours",
+  // "[Renderer] Event loop stalled while taking traffic": per-stall values.
+  "inFlightAtRecovery",
+  "rendererUptimeMs",
   // Per-request usage figures ("[AI Stream] Upstream cost missing for cut-off
   // step"): one row per model + abort reason, not one per stopped message.
   "messageId",

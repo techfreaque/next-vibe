@@ -163,3 +163,19 @@ export function trackStreamingResponse(
   });
   return new Response(stream, response);
 }
+
+/** The oldest in-flight API requests as "METHOD endpoint age=Ns", for stall rows. */
+export function describeInFlightRequests(limit = 3): string {
+  const now = performance.now();
+  const entries = [...state().values()]
+    .toSorted((a, b) => a.startedAt - b.startedAt)
+    .slice(0, limit)
+    .map(
+      ({ method, endpoint, phase, startedAt }) =>
+        `${method} ${endpoint} ${phase} age=${String(Math.round((now - startedAt) / 1000))}s`,
+    );
+  const extra = state().size - entries.length;
+  return entries.length === 0
+    ? "none"
+    : `${entries.join("; ")}${extra > 0 ? `; +${String(extra)} more` : ""}`;
+}

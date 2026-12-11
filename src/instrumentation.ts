@@ -254,6 +254,32 @@ export async function register(): Promise<void> {
         },
       });
     });
+    // Renderer event-loop stalls: the proxy's lag watchdog sees only its own
+    // process. Once the renderer listens, a stall that held requests is an
+    // error row naming the work in flight (./renderer-stalls.ts).
+    const [{ startRendererStallMonitor, RENDERER_STALL_ERROR_MS }, inFlight] =
+      await Promise.all([
+        import("@/vibe/platforms/web/renderer-stalls"),
+        import("@/vibe/platforms/web/in-flight-requests"),
+      ]);
+    startRendererStallMonitor(
+      () => inFlight.describeInFlightRequests(),
+      (stall) => {
+        const listening = [...(globalThis.__vibeRendererListeners ?? [])].some(
+          (server) => server.listening,
+        );
+        if (!listening || draining || stall.stallMs < RENDERER_STALL_ERROR_MS) {
+          return;
+        }
+        logger.error("[Renderer] Event loop stalled while taking traffic", {
+          stallMs: stall.stallMs,
+          stallStartedAt: new Date(stall.startedAt).toISOString(),
+          stallEndedAt: new Date(stall.endedAt).toISOString(),
+          inFlightAtRecovery: stall.inFlight,
+          rendererUptimeMs: Math.round(process.uptime() * 1000),
+        });
+      },
+    );
     void import("@/leads/geo/lookup")
       .then(({ geoTableNow }) => geoTableNow(logger))
       .catch((error: Error) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  describeInFlightRequests,
   inFlightRequestCount,
   oldestInFlightRequest,
   stalestInFlightRequest,
@@ -138,5 +139,21 @@ describe("HTTP drain", () => {
     stalledCancel.resolve();
     await cancelPromise;
     expect(inFlightRequestCount()).toBe(0);
+  });
+
+  it("describes the oldest in-flight requests for stall rows", () => {
+    expect(describeInFlightRequests()).toBe("none");
+    const finishFirst = trackInFlightRequest({
+      endpoint: "vibe/agent/ai-stream/stream",
+      method: "POST",
+      requestId: null,
+    });
+    const finishSecond = trackInFlightRequest(request);
+    expect(describeInFlightRequests(1)).toBe(
+      "POST vibe/agent/ai-stream/stream handler age=0s; +1 more",
+    );
+    finishFirst();
+    finishSecond();
+    expect(describeInFlightRequests()).toBe("none");
   });
 });
