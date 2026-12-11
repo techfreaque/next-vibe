@@ -53,12 +53,19 @@ export function normalizeCounterpartyName(value: string): string {
   return value.normalize("NFKC").toLowerCase().replaceAll(/\s+/gu, " ").trim();
 }
 
-/** Vendors whose bank counterparty names occur in the counterparty. */
+/**
+ * Vendors whose bank counterparty names occur in the counterparty or the
+ * booking text. Payments through an intermediary such as PayPal carry the
+ * intermediary as counterparty and name the real supplier only in the text.
+ */
 export function matchReverseChargeVendors(
   vendors: readonly ReverseChargeVendor[],
   counterparty: string,
+  description?: string | null,
 ): ReverseChargeVendor[] {
-  const text = normalizeCounterpartyName(counterparty);
+  const text = normalizeCounterpartyName(
+    `${counterparty} ${description ?? ""}`,
+  );
   return vendors.filter((vendor) =>
     vendor.names.some((name) => {
       const needle = normalizeCounterpartyName(name);
@@ -157,6 +164,7 @@ export async function loadBankReverseCharge(input: {
       bankLineId: bankStatementLines.id,
       bookedDate: bankStatementLines.bookedDate,
       counterparty: bankStatementLines.counterparty,
+      description: bankStatementLines.description,
       currency: bankStatementLines.currency,
       amount: bankStatementLineSplits.amount,
     })
@@ -201,10 +209,15 @@ export async function loadBankReverseCharge(input: {
   const lines: BankReverseChargeLine[] = [];
   const rateCache = new Map<string, number | null>();
   for (const row of booked) {
-    if (!row.counterparty) {
+    if (!row.counterparty && !row.description) {
       continue;
     }
-    const matches = matchReverseChargeVendors(vendors, row.counterparty);
+    const counterparty = row.counterparty ?? "";
+    const matches = matchReverseChargeVendors(
+      vendors,
+      counterparty,
+      row.description,
+    );
     if (matches.length === 0) {
       continue;
     }
@@ -250,7 +263,7 @@ export async function loadBankReverseCharge(input: {
     lines.push({
       bankLineId: row.bankLineId,
       bookedDate: row.bookedDate,
-      counterparty: row.counterparty,
+      counterparty,
       vendorId: vendor?.id ?? null,
       vendorName: vendor?.name ?? null,
       scope:

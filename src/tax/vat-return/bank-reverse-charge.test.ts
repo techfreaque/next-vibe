@@ -36,6 +36,7 @@ async function bankCost(input: {
   date: string;
   amount: number;
   counterparty: string;
+  description?: string;
   accountId?: string;
   currency?: string;
   status?: string;
@@ -57,13 +58,15 @@ async function bankCost(input: {
   );
   await pg.query(
     `INSERT INTO bank_statement_lines
-       (id, company_id, booked_date, counterparty, currency, supplier_bill_id)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+       (id, company_id, booked_date, counterparty, description, currency,
+        supplier_bill_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
     [
       lineId,
       companyId,
       input.date,
       input.counterparty,
+      input.description ?? null,
       input.currency ?? "EUR",
       input.bill ? crypto.randomUUID() : null,
     ],
@@ -118,6 +121,7 @@ beforeAll(async () => {
       company_id uuid NOT NULL,
       booked_date date NOT NULL,
       counterparty text,
+      description text,
       currency text NOT NULL,
       supplier_bill_id uuid
     );
@@ -170,6 +174,13 @@ beforeAll(async () => {
   await bankCost({ date: "2026-03-06", amount: 2, counterparty: "OpenRouter, Inc" });
   await bankCost({ date: "2026-03-07", amount: -119, counterparty: "HostCo Ltd" });
   await bankCost({ date: "2026-03-08", amount: -23, counterparty: "openrouter", currency: "USD" });
+  // Paid through PayPal: the supplier is named only in the booking text.
+  await bankCost({
+    date: "2026-03-10",
+    amount: -11.9,
+    counterparty: "PayPal Europe S.a.r.l. et Cie S.C.A",
+    description: "1047300018330/. HostCo Ltd, Ihr Einkauf bei HostCo Ltd",
+  });
   // Excluded: domestic vendor, unflagged vendor, private booking,
   // reversed entry, draft entry, bill-settled line, other month.
   await bankCost({ date: "2026-03-09", amount: -50, counterparty: "Local GmbH" });
@@ -189,6 +200,11 @@ describe("bank reverse charge", () => {
     ];
     expect(matchReverseChargeVendors(vendors, "OPENROUTER, INC").map((v) => v.id)).toEqual(["a"]);
     expect(matchReverseChargeVendors(vendors, "AB")).toEqual([]);
+    expect(
+      matchReverseChargeVendors(vendors, "PayPal Europe", "Ihr Einkauf bei OpenRouter").map(
+        (v) => v.id,
+      ),
+    ).toEqual(["a"]);
   });
 
   it("removes supplier VAT before applying the rate", () => {
@@ -222,6 +238,7 @@ describe("bank reverse charge", () => {
       { counterparty: "HostCo Ltd", scope: "eu", base: 100, tax: 19, exchangeRate: 1 },
       // USD at the March monthly average (1.15 USD per EUR).
       { counterparty: "openrouter", scope: "thirdCountry", base: 20, tax: 3.8, exchangeRate: 0.86956522 },
+      { counterparty: "PayPal Europe S.a.r.l. et Cie S.C.A", scope: "eu", base: 10, tax: 1.9, exchangeRate: 1 },
     ]);
     expect(result.rows.every((row) => row.reverseChargeDeductible === false)).toBe(true);
 
@@ -246,7 +263,7 @@ describe("bank reverse charge", () => {
       const found = ustva.lines.find((row) => row.line === id);
       return found ? { base: found.base, amount: found.amount } : undefined;
     };
-    expect(line("Kz 46/47")).toEqual({ base: 100, amount: 19 });
+    expect(line("Kz 46/47")).toEqual({ base: 110, amount: 20.9 });
     expect(line("Kz 84/85")).toEqual({ base: 28, amount: 5.32 });
     expect(line("Kz 67")?.amount).toBe(0);
   });
