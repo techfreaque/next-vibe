@@ -65,6 +65,14 @@ export const translations: typeof enTranslations = {
     fields: "Lengkapi isian dokumen yang masih kosong.",
     conflict:
       "Kuitansi sudah berubah atau bertentangan dengan tagihan pemasok.",
+    conflictReasons: {
+      billDeleted: "Tagihan yang dibuat dari bukti ini sudah dihapus.",
+      taxMismatch:
+        "Pajak yang dikonfirmasi berbeda dari pajak pada tagihan yang dicatat.",
+      noBillYet:
+        "Bukti ini belum punya tagihan. Setujui dulu, lalu konfirmasi pajaknya.",
+      needsReview: "Bukti ini perlu ditinjau sebelum menjadi tagihan.",
+    },
   },
   success: {
     title: "Permintaan kotak surat selesai",

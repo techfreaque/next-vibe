@@ -39,6 +39,7 @@ import { paymentBills } from "@/payment/db";
 
 import { resolveSystemMailboxConfig } from "../config";
 import { systemMailboxEnv } from "../env";
+import { billApproveConflict } from "./approve-refusal";
 import type attachmentDefinition from "./attachment/definition";
 import {
   decryptEvidence,
@@ -1092,10 +1093,7 @@ export class BillMailboxRepository {
               ),
             );
           if (!bill) {
-            return fail({
-              message: t("errors.conflict"),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
+            return billApproveConflict(t, "billDeleted", logger);
           }
           const pending = mailboxTaxPending(bill.metadata);
           if (!pending) {
@@ -1105,10 +1103,7 @@ export class BillMailboxRepository {
                 parseEvidenceAmount(taxAmount) !==
                   Math.round(bill.taxAmount * 10_000))
             ) {
-              return fail({
-                message: t("errors.conflict"),
-                errorType: ErrorResponseTypes.CONFLICT,
-              });
+              return billApproveConflict(t, "taxMismatch", logger);
             }
             return success({ billId: record.billId });
           }
@@ -1143,10 +1138,7 @@ export class BillMailboxRepository {
           );
         }
         if (confirmTax) {
-          return fail({
-            message: t("errors.conflict"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
+          return billApproveConflict(t, "noBillYet", logger);
         }
         const evidence =
           record.status === "ready" &&
@@ -1345,10 +1337,7 @@ export class BillMailboxRepository {
     }
     const { billId } = response.data.result;
     if (!billId) {
-      return fail({
-        message: t("errors.conflict"),
-        errorType: ErrorResponseTypes.CONFLICT,
-      });
+      return billApproveConflict(t, "needsReview", logger);
     }
     await tx
       .update(billMailboxReview)

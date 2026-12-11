@@ -59,6 +59,13 @@ export const translations = {
     forbidden: "You do not have access to this company’s evidence.",
     fields: "Enter the missing document fields.",
     conflict: "The receipt was changed or conflicts with a supplier bill.",
+    conflictReasons: {
+      billDeleted: "The bill created from this receipt was deleted.",
+      taxMismatch: "The confirmed tax differs from the tax on the booked bill.",
+      noBillYet:
+        "This receipt has no bill yet. Approve it first, then confirm the tax.",
+      needsReview: "This receipt needs review before it can become a bill.",
+    },
   },
   success: {
     title: "Mailbox request completed",

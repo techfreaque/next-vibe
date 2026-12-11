@@ -122,8 +122,31 @@ export const translations: typeof enTranslations = {
       "Choisissez une entreprise pour consulter les justificatifs fournisseurs.",
     run: "Afficher les justificatifs fournisseurs",
     previewEvidence: "Prévisualiser le justificatif",
-    invalid:
-      "Vérifiez la référence, les montants confirmés, la devise de la société, les comptes et la période ouverte.",
+    invalidReasons: {
+      referralPayout: "Cette demande de versement n'existe pas.",
+      vendor: "Choisissez un fournisseur.",
+      payoutRecipient:
+        "L'e-mail du fournisseur doit correspondre à l'e-mail vérifié du bénéficiaire.",
+      binding: "Choisissez un fournisseur actif et un service à associer.",
+      reference: "Saisissez la référence du justificatif.",
+      providerNotBound:
+        "Ce service n'est pas associé au fournisseur dans cette société.",
+      servicePeriod:
+        "Saisissez le début et la fin de la période de service, le début d'abord.",
+      fields: "Saisissez date, devise, montant, libellé et comptes.",
+      vendorInactive: "Ce fournisseur est inactif.",
+      currency: "Une écriture directe se fait dans la devise de la société.",
+      period: "Aucune période comptable ouverte ne couvre cette date.",
+      accounts:
+        "Ces comptes ne conviennent pas : débit en charge ou charge constatée d'avance, crédit en banque, caisse ou charge constatée d'avance.",
+      prepaidBalance:
+        "Le compte de charges constatées d'avance ne couvre pas ce montant à cette date.",
+      billLine: "Montant et taxe ne forment pas une ligne de facture valide.",
+      bankDraft:
+        "Un brouillon bancaire exige une ligne de facture et une référence de facture.",
+      posting:
+        "L'écriture n'a pas pu être passée. Vérifiez les comptes et la période.",
+    },
     conflict: "Cette référence est déjà associée à un autre justificatif.",
     taxHint: "Saisissez 0 si le justificatif confirme l’absence de taxe.",
     referralHint:

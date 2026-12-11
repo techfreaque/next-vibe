@@ -123,8 +123,31 @@ export const translations: typeof enTranslations = {
       "Elige una empresa para ver los justificantes de proveedores.",
     run: "Mostrar justificantes de proveedores",
     previewEvidence: "Previsualizar el justificante",
-    invalid:
-      "Revisa la referencia, los importes confirmados, la divisa de la empresa, las cuentas y el período abierto.",
+    invalidReasons: {
+      referralPayout: "Esta solicitud de pago no existe.",
+      vendor: "Elige un proveedor.",
+      payoutRecipient:
+        "El correo del proveedor debe coincidir con el correo verificado del beneficiario.",
+      binding: "Elige un proveedor activo y un servicio para vincular.",
+      reference: "Introduce la referencia del justificante.",
+      providerNotBound:
+        "Este servicio no está vinculado al proveedor en esta empresa.",
+      servicePeriod:
+        "Indica inicio y fin del periodo de servicio, el inicio primero.",
+      fields: "Indica fecha, divisa, importe, descripción y cuentas.",
+      vendorInactive: "Este proveedor está inactivo.",
+      currency: "Un asiento directo va en la divisa de la empresa.",
+      period: "Ningún período contable abierto cubre esta fecha.",
+      accounts:
+        "Estas cuentas no encajan: debe en gasto o anticipo, haber en banco, caja o anticipo.",
+      prepaidBalance:
+        "La cuenta de anticipos no cubre este importe en esa fecha.",
+      billLine: "Importe e impuesto no forman una línea de factura válida.",
+      bankDraft:
+        "Un borrador bancario necesita una línea de factura y una referencia de factura.",
+      posting:
+        "No se pudo registrar el asiento. Revisa las cuentas y el período.",
+    },
     conflict: "Esta referencia ya está asignada a otro justificante.",
     taxHint: "Introduce 0 si el justificante confirma que no hay impuestos.",
     referralHint:

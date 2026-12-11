@@ -75,6 +75,10 @@ import {
   processorFeeOwners,
 } from "./processor-fee-ownership";
 import {
+  type SupplierEvidenceInvalidReason,
+  supplierEvidenceRefusal,
+} from "./refusal";
+import {
   evidenceAmounts,
   evidenceBillLine,
   evidenceCurrencies,
@@ -307,7 +311,7 @@ export class SupplierEvidenceRepository {
       : [];
     if (operation === "referral") {
       if (!payout) {
-        return SupplierEvidenceRepository.invalid(t);
+        return SupplierEvidenceRepository.invalid(t, "referralPayout", logger);
       }
       if (
         !canDocumentReferralPayout(payout) ||
@@ -325,7 +329,7 @@ export class SupplierEvidenceRepository {
     }
 
     if (!vendorId) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "vendor", logger);
     }
     const mayInferProvider =
       operation === "fund" ||
@@ -357,19 +361,21 @@ export class SupplierEvidenceRepository {
         ),
       )
       .for("share");
+    if (!vendor) {
+      return SupplierEvidenceRepository.invalid(t, "vendor", logger);
+    }
     if (
-      !vendor ||
-      (payout &&
-        (!payout.emailVerified ||
-          vendor.email?.trim().toLowerCase() !==
-            payout.recipient.trim().toLowerCase()))
+      payout &&
+      (!payout.emailVerified ||
+        vendor.email?.trim().toLowerCase() !==
+          payout.recipient.trim().toLowerCase())
     ) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "payoutRecipient", logger);
     }
 
     if (operation === "bind") {
       if (!provider || !vendor.isActive) {
-        return SupplierEvidenceRepository.invalid(t);
+        return SupplierEvidenceRepository.invalid(t, "binding", logger);
       }
       await SupplierEvidenceRepository.lockIdentity(tx, `provider:${provider}`);
       const [existing] = await tx
@@ -395,7 +401,7 @@ export class SupplierEvidenceRepository {
     }
 
     if (!externalReference) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "reference", logger);
     }
 
     if (provider) {
@@ -410,7 +416,11 @@ export class SupplierEvidenceRepository {
           ),
         );
       if (!binding) {
-        return SupplierEvidenceRepository.invalid(t);
+        return SupplierEvidenceRepository.invalid(
+          t,
+          "providerNotBound",
+          logger,
+        );
       }
     }
 
@@ -506,7 +516,7 @@ export class SupplierEvidenceRepository {
         !servicePeriodEnd ||
         servicePeriodStart > servicePeriodEnd)
     ) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "servicePeriod", logger);
     }
     if (sourceBacked && (!invoiceReference || data.taxAmount === undefined)) {
       return SupplierEvidenceRepository.result("review", {
@@ -528,7 +538,7 @@ export class SupplierEvidenceRepository {
       !debitAccountId ||
       (!isBill && !creditAccountId)
     ) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "fields", logger);
     }
 
     const currency = parsedCurrency.data;
@@ -575,13 +585,14 @@ export class SupplierEvidenceRepository {
         : SupplierEvidenceRepository.conflict(t);
     }
 
-    if (
-      !vendor.isActive ||
-      (!isBill &&
-        (currency !== company.currency ||
-          !(await findOpenPeriod(tx, companyId, date))))
-    ) {
-      return SupplierEvidenceRepository.invalid(t);
+    if (!vendor.isActive) {
+      return SupplierEvidenceRepository.invalid(t, "vendorInactive", logger);
+    }
+    if (!isBill && currency !== company.currency) {
+      return SupplierEvidenceRepository.invalid(t, "currency", logger);
+    }
+    if (!isBill && !(await findOpenPeriod(tx, companyId, date))) {
+      return SupplierEvidenceRepository.invalid(t, "period", logger);
     }
 
     const accountIds = [
@@ -618,7 +629,7 @@ export class SupplierEvidenceRepository {
             : credit.subtype !== AccountSubtype.BANK &&
               credit.subtype !== AccountSubtype.CASH)))
     ) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "accounts", logger);
     }
 
     if (
@@ -633,12 +644,12 @@ export class SupplierEvidenceRepository {
         amount.gross,
       ))
     ) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "prepaidBalance", logger);
     }
 
     const settled = isBill ? evidenceBillLine(amount, currency) : null;
     if (isBill && !settled) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "billLine", logger);
     }
     const line = settled?.line ?? null;
     const lineSettlement = settled?.lineSettlement;
@@ -837,7 +848,7 @@ export class SupplierEvidenceRepository {
     }
 
     if (data.bankDraftBillId && (!line || !invoiceReference)) {
-      return SupplierEvidenceRepository.invalid(t);
+      return SupplierEvidenceRepository.invalid(t, "bankDraft", logger);
     }
     const [bankBill] = data.bankDraftBillId
       ? await tx
@@ -1014,7 +1025,7 @@ export class SupplierEvidenceRepository {
         tx,
       );
       if (!journalEntryId) {
-        return SupplierEvidenceRepository.invalid(t);
+        return SupplierEvidenceRepository.invalid(t, "posting", logger);
       }
     }
 
@@ -1217,11 +1228,12 @@ export class SupplierEvidenceRepository {
     });
   }
 
-  private static invalid(t: FinanceT): ErrorResponseType {
-    return fail({
-      message: t("suppliers.invalid"),
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
+  private static invalid(
+    t: FinanceT,
+    reason: SupplierEvidenceInvalidReason,
+    logger: EndpointLogger,
+  ): ErrorResponseType {
+    return supplierEvidenceRefusal(t, reason, logger);
   }
 
   private static server(t: FinanceT): ErrorResponseType {

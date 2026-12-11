@@ -121,8 +121,31 @@ export const translations: typeof enTranslations = {
       "Escolha uma empresa para ver os comprovantes de fornecedores.",
     run: "Exibir comprovantes de fornecedores",
     previewEvidence: "Conferir comprovante",
-    invalid:
-      "Confira a referência de origem, os valores verificados, a moeda da empresa, as contas e o período em aberto.",
+    invalidReasons: {
+      referralPayout: "Este pedido de pagamento não existe.",
+      vendor: "Escolha um fornecedor.",
+      payoutRecipient:
+        "O e-mail do fornecedor tem de coincidir com o e-mail verificado do beneficiário.",
+      binding: "Escolha um fornecedor ativo e um serviço para associar.",
+      reference: "Indique a referência do comprovativo.",
+      providerNotBound:
+        "Este serviço não está associado ao fornecedor nesta empresa.",
+      servicePeriod:
+        "Indique início e fim do período de serviço, o início primeiro.",
+      fields: "Indique data, moeda, valor, descrição e contas.",
+      vendorInactive: "Este fornecedor está inativo.",
+      currency: "Um lançamento direto usa a moeda da empresa.",
+      period: "Nenhum período contabilístico aberto cobre esta data.",
+      accounts:
+        "Estas contas não servem: débito em gasto ou diferimento, crédito em banco, caixa ou diferimento.",
+      prepaidBalance:
+        "A conta de diferimentos não cobre este valor nesta data.",
+      billLine: "Valor e imposto não formam uma linha de fatura válida.",
+      bankDraft:
+        "Um rascunho bancário precisa de uma linha de fatura e de uma referência de fatura.",
+      posting:
+        "Não foi possível registar o lançamento. Verifique as contas e o período.",
+    },
     conflict:
       "Esta referência de origem já está vinculada a outro comprovante.",
     taxHint: "Digite 0 se o documento de origem confirmar que não há tributo.",

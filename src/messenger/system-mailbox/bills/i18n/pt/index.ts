@@ -63,6 +63,15 @@ export const translations: typeof enTranslations = {
     forbidden: "Você não tem acesso aos comprovantes desta empresa.",
     fields: "Preencha os campos que faltam no documento.",
     conflict: "O recibo mudou ou conflita com uma conta de fornecedor.",
+    conflictReasons: {
+      billDeleted: "A fatura criada a partir deste recibo foi eliminada.",
+      taxMismatch:
+        "O imposto confirmado difere do imposto da fatura registada.",
+      noBillYet:
+        "Este recibo ainda não tem fatura. Aprove-o primeiro e depois confirme o imposto.",
+      needsReview:
+        "Este recibo precisa de revisão antes de se tornar uma fatura.",
+    },
   },
   success: {
     title: "Solicitação à caixa de e-mail concluída",

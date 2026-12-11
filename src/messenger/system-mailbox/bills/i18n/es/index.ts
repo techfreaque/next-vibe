@@ -64,6 +64,15 @@ export const translations: typeof enTranslations = {
     fields: "Introduce los datos que faltan.",
     conflict:
       "El justificante cambió o no coincide con una factura de proveedor.",
+    conflictReasons: {
+      billDeleted: "La factura creada a partir de este recibo se eliminó.",
+      taxMismatch:
+        "El impuesto confirmado no coincide con el de la factura registrada.",
+      noBillYet:
+        "Este recibo aún no tiene factura. Apruébalo primero y luego confirma el impuesto.",
+      needsReview:
+        "Este recibo necesita revisión antes de convertirse en factura.",
+    },
   },
   success: {
     title: "Solicitud al buzón completada",

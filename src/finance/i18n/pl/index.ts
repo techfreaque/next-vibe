@@ -118,8 +118,29 @@ export const translations: typeof enTranslations = {
     selectCompany: "Wybierz firmę, aby zobaczyć dokumenty dostawców.",
     run: "Pokaż dokumenty dostawców",
     previewEvidence: "Sprawdź dokument",
-    invalid:
-      "Sprawdź identyfikator, potwierdzone kwoty, walutę firmy, konta i otwarty okres.",
+    invalidReasons: {
+      referralPayout: "Takie zlecenie wypłaty nie istnieje.",
+      vendor: "Wybierz dostawcę.",
+      payoutRecipient:
+        "E-mail dostawcy musi zgadzać się z potwierdzonym e-mailem odbiorcy wypłaty.",
+      binding: "Wybierz aktywnego dostawcę i usługodawcę do powiązania.",
+      reference: "Podaj identyfikator dokumentu.",
+      providerNotBound:
+        "Ten usługodawca nie jest powiązany z dostawcą w tej firmie.",
+      servicePeriod:
+        "Podaj początek i koniec okresu usługi, początek pierwszy.",
+      fields: "Podaj datę, walutę, kwotę, opis i konta.",
+      vendorInactive: "Ten dostawca jest nieaktywny.",
+      currency: "Bezpośrednie księgowanie wymaga waluty firmy.",
+      period: "Żaden otwarty okres nie obejmuje tej daty.",
+      accounts:
+        "Te konta nie pasują do księgowania: Wn koszty lub rozliczenia międzyokresowe, Ma bank, kasa lub rozliczenia międzyokresowe.",
+      prepaidBalance:
+        "Na koncie rozliczeń międzyokresowych brakuje tej kwoty na ten dzień.",
+      billLine: "Kwota i podatek nie tworzą poprawnej pozycji rachunku.",
+      bankDraft: "Szkic bankowy wymaga pozycji rachunku i numeru faktury.",
+      posting: "Nie udało się zaksięgować. Sprawdź konta i okres.",
+    },
     conflict: "Ten identyfikator przypisano już do innego dokumentu.",
     taxHint: "Wpisz 0, jeśli źródło potwierdza brak podatku.",
     referralHint:

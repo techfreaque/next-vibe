@@ -63,6 +63,15 @@ export const translations: typeof enTranslations = {
     fields: "Gib die fehlenden Belegdaten ein.",
     conflict:
       "Der Beleg wurde geändert oder widerspricht einer Lieferantenrechnung.",
+    conflictReasons: {
+      billDeleted: "Die Rechnung zu diesem Beleg wurde gelöscht.",
+      taxMismatch:
+        "Die bestätigte Steuer weicht von der Steuer der gebuchten Rechnung ab.",
+      noBillYet:
+        "Zu diesem Beleg gibt es noch keine Rechnung. Erst freigeben, dann die Steuer bestätigen.",
+      needsReview:
+        "Dieser Beleg muss geprüft werden, bevor daraus eine Rechnung wird.",
+    },
   },
   success: {
     title: "Postfachanfrage abgeschlossen",

@@ -121,8 +121,29 @@ export const translations: typeof enTranslations = {
     selectCompany: "Pilih perusahaan untuk melihat bukti dari pemasok.",
     run: "Tampilkan bukti dari pemasok",
     previewEvidence: "Pratinjau bukti",
-    invalid:
-      "Periksa referensi sumber, jumlah terverifikasi, mata uang perusahaan, akun, dan periode yang masih terbuka.",
+    invalidReasons: {
+      referralPayout: "Permintaan pembayaran ini tidak ada.",
+      vendor: "Pilih pemasok.",
+      payoutRecipient:
+        "Email pemasok harus sama dengan email terverifikasi penerima pembayaran.",
+      binding: "Pilih pemasok aktif dan layanan yang akan ditautkan.",
+      reference: "Masukkan referensi sumber.",
+      providerNotBound:
+        "Layanan ini belum ditautkan ke pemasok di perusahaan ini.",
+      servicePeriod:
+        "Isi tanggal mulai dan selesai periode layanan, mulai lebih dulu.",
+      fields: "Isi tanggal, mata uang, jumlah, deskripsi, dan akun.",
+      vendorInactive: "Pemasok ini tidak aktif.",
+      currency: "Pencatatan langsung memakai mata uang perusahaan.",
+      period: "Tidak ada periode akuntansi terbuka untuk tanggal ini.",
+      accounts:
+        "Akun ini tidak cocok: debit beban atau biaya dibayar di muka, kredit bank, kas, atau biaya dibayar di muka.",
+      prepaidBalance:
+        "Akun biaya dibayar di muka tidak mencukupi jumlah ini pada tanggal tersebut.",
+      billLine: "Jumlah dan pajak tidak membentuk baris tagihan yang valid.",
+      bankDraft: "Draf bank membutuhkan baris tagihan dan referensi faktur.",
+      posting: "Jurnal tidak bisa dicatat. Periksa akun dan periodenya.",
+    },
     conflict: "Referensi sumber ini sudah digunakan untuk bukti lain.",
     taxHint: "Masukkan 0 jika sumber memastikan tidak ada pajak.",
     referralHint:

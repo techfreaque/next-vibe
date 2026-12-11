@@ -170,6 +170,14 @@ export const OperationalOutcome = {
     "Signup confirmation resend refused by its hourly limit",
   REFERRAL_LINK_CODE_REFUSED:
     "Referral link form refused a code that is not one of the caller's",
+  // Supplier evidence refused with the one check that failed (reason in the
+  // local log); the caller corrects that field (prod 4e015e7f).
+  SUPPLIER_EVIDENCE_REFUSED:
+    "Supplier evidence refused with the failed check named",
+  // Mailbox receipt approval met a bill state it cannot change (reason in
+  // the local log); the answer names that state (prod b756d1d4).
+  MAIL_BILL_APPROVE_CONFLICT:
+    "Mailbox receipt approval refused with the conflicting bill state named",
   CHAT_IMPORT_NOTHING_FOUND:
     "Chat import found no ChatGPT or Claude conversations in the upload",
   CHAT_RUN_PARENT_DELETED:

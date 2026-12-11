@@ -124,8 +124,31 @@ export const translations: typeof enTranslations = {
       "Scegli un’azienda per consultare i giustificativi fornitori.",
     run: "Mostra i giustificativi fornitori",
     previewEvidence: "Visualizza anteprima del giustificativo",
-    invalid:
-      "Controlla riferimento, importi confermati, valuta della società, conti e periodo aperto.",
+    invalidReasons: {
+      referralPayout: "Questa richiesta di pagamento non esiste.",
+      vendor: "Scegli un fornitore.",
+      payoutRecipient:
+        "L'e-mail del fornitore deve coincidere con l'e-mail verificata del beneficiario.",
+      binding: "Scegli un fornitore attivo e un servizio da collegare.",
+      reference: "Inserisci il riferimento del documento.",
+      providerNotBound:
+        "Questo servizio non è collegato al fornitore in questa società.",
+      servicePeriod:
+        "Inserisci inizio e fine del periodo di servizio, prima l'inizio.",
+      fields: "Inserisci data, valuta, importo, descrizione e conti.",
+      vendorInactive: "Questo fornitore è inattivo.",
+      currency: "Una registrazione diretta usa la valuta della società.",
+      period: "Nessun periodo contabile aperto copre questa data.",
+      accounts:
+        "Questi conti non vanno bene: dare su costo o risconto attivo, avere su banca, cassa o risconto attivo.",
+      prepaidBalance:
+        "Il conto risconti non copre questo importo a questa data.",
+      billLine: "Importo e imposta non formano una riga di fattura valida.",
+      bankDraft:
+        "Una bozza bancaria richiede una riga di fattura e un riferimento fattura.",
+      posting:
+        "Impossibile registrare la scrittura. Controlla conti e periodo.",
+    },
     conflict: "Questo riferimento è già associato a un altro giustificativo.",
     taxHint: "Inserisci 0 se il giustificativo conferma l’assenza di imposte.",
     referralHint:

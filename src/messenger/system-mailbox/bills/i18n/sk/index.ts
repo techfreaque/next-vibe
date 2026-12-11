@@ -61,6 +61,14 @@ export const translations: typeof enTranslations = {
     forbidden: "Nemáte prístup k dokladom tejto firmy.",
     fields: "Zadajte chýbajúce údaje dokladu.",
     conflict: "Doklad sa zmenil alebo nezodpovedá dodávateľskej faktúre.",
+    conflictReasons: {
+      billDeleted: "Faktúra vytvorená z tohto dokladu bola zmazaná.",
+      taxMismatch: "Potvrdená daň sa líši od dane na zaúčtovanej faktúre.",
+      noBillYet:
+        "Tento doklad ešte nemá faktúru. Najprv ho schváľte, potom potvrďte daň.",
+      needsReview:
+        "Tento doklad treba skontrolovať, kým sa z neho stane faktúra.",
+    },
   },
   success: {
     title: "Požiadavka na poštovú schránku je dokončená",

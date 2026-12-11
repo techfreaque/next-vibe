@@ -63,6 +63,16 @@ export const translations: typeof enTranslations = {
     forbidden: "Vous n’avez pas accès aux justificatifs de cette entreprise.",
     fields: "Saisissez les informations manquantes.",
     conflict: "Le justificatif a changé ou contredit une facture fournisseur.",
+    conflictReasons: {
+      billDeleted:
+        "La facture créée à partir de ce justificatif a été supprimée.",
+      taxMismatch:
+        "La taxe confirmée diffère de celle de la facture comptabilisée.",
+      noBillYet:
+        "Ce justificatif n'a pas encore de facture. Validez-le d'abord, puis confirmez la taxe.",
+      needsReview:
+        "Ce justificatif doit être vérifié avant de devenir une facture.",
+    },
   },
   success: {
     title: "Demande de boîte aux lettres terminée",

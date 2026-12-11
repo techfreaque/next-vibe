@@ -121,8 +121,32 @@ export const translations: typeof enTranslations = {
     selectCompany: "Wählen Sie ein Unternehmen für Lieferantenbelege.",
     run: "Lieferantenbelege anzeigen",
     previewEvidence: "Beleg prüfen",
-    invalid:
-      "Prüfen Sie Belegreferenz, bestätigte Beträge, Unternehmenswährung, Konten und offene Periode.",
+    invalidReasons: {
+      referralPayout: "Diese Auszahlungsanfrage gibt es nicht.",
+      vendor: "Wählen Sie einen Lieferanten.",
+      payoutRecipient:
+        "Die E-Mail des Lieferanten muss zur bestätigten E-Mail des Auszahlungsempfängers passen.",
+      binding:
+        "Wählen Sie einen aktiven Lieferanten und einen Anbieter zum Verknüpfen.",
+      reference: "Geben Sie die Belegreferenz ein.",
+      providerNotBound:
+        "Dieser Anbieter ist in diesem Unternehmen nicht mit dem Lieferanten verknüpft.",
+      servicePeriod:
+        "Geben Sie Beginn und Ende des Leistungszeitraums an, Beginn zuerst.",
+      fields: "Geben Sie Datum, Währung, Betrag, Beschreibung und Konten an.",
+      vendorInactive: "Dieser Lieferant ist inaktiv.",
+      currency: "Direktbuchungen laufen in der Unternehmenswährung.",
+      period: "Für dieses Datum gibt es keine offene Buchungsperiode.",
+      accounts:
+        "Diese Konten passen nicht zur Buchung: Soll auf Aufwand oder Rechnungsabgrenzung, Haben auf Bank, Kasse oder Rechnungsabgrenzung.",
+      prepaidBalance:
+        "Das Abgrenzungskonto deckt diesen Betrag zu diesem Datum nicht.",
+      billLine: "Betrag und Steuer ergeben keine gültige Rechnungsposition.",
+      bankDraft:
+        "Ein Bankentwurf braucht eine Rechnungsposition und eine Rechnungsreferenz.",
+      posting:
+        "Die Buchung ließ sich nicht erfassen. Prüfen Sie Konten und Periode.",
+    },
     conflict: "Diese Belegreferenz ist bereits einem anderen Beleg zugeordnet.",
     taxHint:
       "Geben Sie 0 ein, wenn der Beleg bestätigt, dass keine Steuer anfällt.",

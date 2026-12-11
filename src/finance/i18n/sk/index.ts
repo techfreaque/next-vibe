@@ -122,8 +122,29 @@ export const translations: typeof enTranslations = {
     selectCompany: "Vyberte firmu pre zobrazenie dokladov od dodávateľov.",
     run: "Zobraziť doklady od dodávateľov",
     previewEvidence: "Zobraziť náhľad dokladu",
-    invalid:
-      "Skontrolujte referenciu, potvrdené sumy, menu spoločnosti, účty a otvorené účtovné obdobie.",
+    invalidReasons: {
+      referralPayout: "Táto žiadosť o výplatu neexistuje.",
+      vendor: "Vyberte dodávateľa.",
+      payoutRecipient:
+        "E-mail dodávateľa sa musí zhodovať s overeným e-mailom príjemcu výplaty.",
+      binding: "Vyberte aktívneho dodávateľa a službu na prepojenie.",
+      reference: "Zadajte referenciu dokladu.",
+      providerNotBound:
+        "Táto služba nie je v tejto spoločnosti prepojená s dodávateľom.",
+      servicePeriod: "Zadajte začiatok a koniec obdobia služby, začiatok skôr.",
+      fields: "Zadajte dátum, menu, sumu, popis a účty.",
+      vendorInactive: "Tento dodávateľ je neaktívny.",
+      currency: "Priame zaúčtovanie musí byť v mene spoločnosti.",
+      period: "Tento dátum nepokrýva žiadne otvorené účtovné obdobie.",
+      accounts:
+        "Tieto účty k zaúčtovaniu nesedia: MD náklad alebo náklad budúcich období, D banka, pokladnica alebo náklad budúcich období.",
+      prepaidBalance:
+        "Účet nákladov budúcich období k tomuto dátumu túto sumu nepokrýva.",
+      billLine: "Suma a daň netvoria platnú položku faktúry.",
+      bankDraft:
+        "Bankový návrh potrebuje položku faktúry a referenciu faktúry.",
+      posting: "Zaúčtovanie sa nepodarilo. Skontrolujte účty a obdobie.",
+    },
     conflict: "Táto referencia je už priradená k inému dokladu.",
     taxHint: "Zadajte 0, ak pôvodný doklad potvrdzuje, že sa daň neuplatňuje.",
     referralHint:

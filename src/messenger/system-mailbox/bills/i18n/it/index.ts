@@ -63,6 +63,15 @@ export const translations: typeof enTranslations = {
     fields: "Inserisci i dati mancanti.",
     conflict:
       "Il documento è cambiato o è in conflitto con una fattura fornitore.",
+    conflictReasons: {
+      billDeleted: "La fattura creata da questa ricevuta è stata eliminata.",
+      taxMismatch:
+        "L'imposta confermata non coincide con quella della fattura registrata.",
+      noBillYet:
+        "Questa ricevuta non ha ancora una fattura. Approvala prima, poi conferma l'imposta.",
+      needsReview:
+        "Questa ricevuta va verificata prima di diventare una fattura.",
+    },
   },
   success: {
     title: "Richiesta alla casella completata",

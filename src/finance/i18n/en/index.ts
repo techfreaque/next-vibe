@@ -115,8 +115,29 @@ export const translations = {
     selectCompany: "Choose a company to view supplier evidence.",
     run: "Show supplier evidence",
     previewEvidence: "Preview evidence",
-    invalid:
-      "Check the source reference, verified amounts, company currency, accounts and open period.",
+    invalidReasons: {
+      referralPayout: "This referral payout request does not exist.",
+      vendor: "Choose a supplier.",
+      payoutRecipient:
+        "The supplier's email must match the payout recipient's verified email.",
+      binding: "Choose an active supplier and a provider to link.",
+      reference: "Enter the source reference.",
+      providerNotBound:
+        "This provider is not linked to the supplier in this company.",
+      servicePeriod: "Enter both service period dates, start before end.",
+      fields: "Enter date, currency, amount, description and accounts.",
+      vendorInactive: "This supplier is inactive.",
+      currency: "Use the company currency for a direct booking.",
+      period: "No open accounting period covers this date.",
+      accounts:
+        "These accounts do not fit this booking: debit an expense or prepaid account, credit bank, cash or prepaid.",
+      prepaidBalance:
+        "The prepaid account does not hold this amount on this date.",
+      billLine: "Amount and tax do not form a valid bill line.",
+      bankDraft: "A bank draft needs a bill line and an invoice reference.",
+      posting:
+        "The journal entry could not be posted. Check the accounts and the period.",
+    },
     conflict:
       "This source reference is already assigned to different evidence.",
     taxHint: "Enter 0 when the source confirms there is no tax.",

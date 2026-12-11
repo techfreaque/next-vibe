@@ -62,6 +62,14 @@ export const translations: typeof enTranslations = {
     forbidden: "Nie masz dostępu do dokumentów tej firmy.",
     fields: "Wpisz brakujące dane dokumentu.",
     conflict: "Dokument uległ zmianie lub jest niezgodny z fakturą dostawcy.",
+    conflictReasons: {
+      billDeleted: "Rachunek utworzony z tego dowodu został usunięty.",
+      taxMismatch:
+        "Potwierdzony podatek różni się od podatku na zaksięgowanym rachunku.",
+      noBillYet:
+        "Ten dowód nie ma jeszcze rachunku. Najpierw go zatwierdź, potem potwierdź podatek.",
+      needsReview: "Ten dowód trzeba sprawdzić, zanim stanie się rachunkiem.",
+    },
   },
   success: {
     title: "Operacja na skrzynce zakończona",
