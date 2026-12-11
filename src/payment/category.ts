@@ -7,6 +7,7 @@ import type {
   CategoryDefinition,
   RecordSearchDestination,
 } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import type { PlatformSummaryInput } from "@/analytics/business/summary/definition";
@@ -189,22 +190,20 @@ export const category: CategoryDefinition = {
     },
   },
   key: "payments",
-  mergeInto: "subscriptions",
   job: "get-paid",
   space: "payments",
-  label: {
-    "en-US": "Payments",
-    "en-GLOBAL": "Payments",
-    "de-DE": "Zahlungen",
-    "pl-PL": "Płatności",
-    "fr-FR": "Paiements",
-    "it-IT": "Pagamenti",
-    "es-ES": "Pagos",
-    "sk-SK": "Platby",
-    "hi-IN": "पेमेंट",
-    "pt-BR": "Pagamentos",
-    "id-ID": "Pembayaran",
-  },
+  label: menuLabel({
+    en: "Revenue",
+    de: "Umsatz",
+    pl: "Przychody",
+    fr: "Chiffre d'affaires",
+    it: "Ricavi",
+    es: "Ingresos",
+    sk: "Tržby",
+    hi: "रेवेन्यू",
+    pt: "Receita",
+    id: "Pendapatan",
+  }),
   description: {
     "en-US": "Track payments, refunds and processor settlement.",
     "de-DE":
@@ -224,8 +223,10 @@ export const category: CategoryDefinition = {
     "en-GLOBAL": "Track payments, refunds and processor settlement.",
   },
   group: "billing",
-  icon: "credit-card",
+  icon: "dollar-sign",
   order: 10,
+  launcher: { group: "money", order: 7 },
+  appHome: ["revenue-report"],
   adminPaths: ["referral/admin/payouts"],
   landing: {
     summary: {
@@ -342,6 +343,101 @@ export const category: CategoryDefinition = {
     field: "search",
   } satisfies RecordSearchDestination<typeof invoiceList.GET>,
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: [
+        {
+          alias: "revenue-report",
+          label: menuLabel({
+            en: "Revenue",
+            de: "Umsatz",
+            pl: "Przychody",
+            fr: "Chiffre d'affaires",
+            it: "Ricavi",
+            es: "Ingresos",
+            sk: "Tržby",
+            hi: "राजस्व",
+            pt: "Receita",
+            id: "Pendapatan",
+          }),
+        },
+      ],
+    },
+    appMenuProfit: {
+      icon: "trending-up",
+      order: 1,
+      label: menuLabel({
+        en: "Profit",
+        de: "Gewinn",
+        pl: "Zysk",
+        fr: "Bénéfice",
+        it: "Utile",
+        es: "Beneficio",
+        sk: "Zisk",
+        hi: "मुनाफ़ा",
+        pt: "Lucro",
+        id: "Laba",
+      }),
+      items: [
+        "finance-status",
+        "finance-monthly-profit",
+        "finance-absorbed-costs",
+        "finance-credit-liabilities",
+      ],
+    },
+    appMenuProviders: {
+      icon: "credit-card",
+      order: 2,
+      label: menuLabel({
+        en: "Payment providers",
+        de: "Zahlungsanbieter",
+        pl: "Operatorzy płatności",
+        fr: "Prestataires de paiement",
+        it: "Fornitori di pagamento",
+        es: "Proveedores de pago",
+        sk: "Platobné brány",
+        hi: "पेमेंट प्रोवाइडर",
+        pt: "Provedores de pagamento",
+        id: "Penyedia pembayaran",
+      }),
+      items: [
+        {
+          alias: "payment-processor",
+          label: menuLabel({
+            en: "Card and crypto payments",
+            de: "Karten- und Kryptozahlungen",
+            pl: "Płatności kartą i krypto",
+            fr: "Paiements carte et crypto",
+            it: "Pagamenti con carta e crypto",
+            es: "Pagos con tarjeta y cripto",
+            sk: "Platby kartou a kryptom",
+            hi: "कार्ड और क्रिप्टो पेमेंट",
+            pt: "Pagamentos com cartão e cripto",
+            id: "Pembayaran kartu dan kripto",
+          }),
+        },
+        "processor-accounting",
+      ],
+    },
+    appMenuEvidence: {
+      icon: "file-text",
+      order: 3,
+      label: menuLabel({
+        en: "Evidence",
+        de: "Nachweise",
+        pl: "Dowody",
+        fr: "Justificatifs",
+        it: "Documentazione",
+        es: "Justificantes",
+        sk: "Doklady",
+        hi: "सबूत",
+        pt: "Comprovantes",
+        id: "Bukti",
+      }),
+      items: ["supplier-evidence"],
+    },
     Transactions: {
       icon: "receipt",
       order: 0,

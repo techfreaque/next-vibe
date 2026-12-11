@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { CAMPAIGN_STATS_ALIAS } from "@/leads/campaigns/stats/constants";
@@ -202,22 +203,20 @@ export const category: CategoryDefinition = {
     },
   },
   key: "newsletter",
-  mergeInto: "leads",
   job: "grow",
   space: "newsletter",
-  label: {
-    "en-US": "Newsletter",
-    "en-GLOBAL": "Newsletter",
-    "de-DE": "Newsletter",
-    "pl-PL": "Newsletter",
-    "fr-FR": "Newsletter",
-    "it-IT": "Newsletter",
-    "es-ES": "Boletín",
-    "sk-SK": "Newsletter",
-    "hi-IN": "न्यूज़लेटर",
-    "pt-BR": "Newsletter",
-    "id-ID": "Buletin",
-  },
+  label: menuLabel({
+    en: "Email campaigns",
+    de: "E-Mail-Kampagnen",
+    pl: "Kampanie e-mail",
+    fr: "Campagnes e-mail",
+    it: "Campagne email",
+    es: "Campañas de email",
+    sk: "E-mailové kampane",
+    hi: "ईमेल कैंपेन",
+    pt: "Campanhas de e-mail",
+    id: "Kampanye email",
+  }),
   description: {
     "en-US": "Review subscribers, scheduled campaigns and delivery results.",
     "en-GLOBAL":
@@ -240,6 +239,8 @@ export const category: CategoryDefinition = {
   group: "analytics",
   icon: "send",
   order: -1,
+  launcher: { group: "marketing", order: 2 },
+  appHome: ["campaign-stats"],
   landing: {
     destinations: [
       "campaign-stats",
@@ -321,6 +322,96 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["campaign-stats"],
+    },
+    appMenuCampaigns: {
+      icon: "send",
+      order: 1,
+      label: menuLabel({
+        en: "Campaigns",
+        de: "Kampagnen",
+        pl: "Kampanie",
+        fr: "Campagnes",
+        it: "Campagne",
+        es: "Campañas",
+        sk: "Kampane",
+        hi: "कैंपेन",
+        pt: "Campanhas",
+        id: "Kampanye",
+      }),
+      items: [
+        "leads_campaigns_email-campaigns_GET",
+        {
+          alias: "leads_campaigns_campaign-starter_GET",
+          label: menuLabel({
+            en: "Campaign starter",
+            de: "Kampagnenstart",
+            pl: "Start kampanii",
+            fr: "Lancement des campagnes",
+            it: "Avvio campagne",
+            es: "Inicio de campañas",
+            sk: "Spúšťanie kampaní",
+            hi: "कैंपेन स्टार्टर",
+            pt: "Início de campanhas",
+            id: "Pemicu kampanye",
+          }),
+        },
+        "campaign-queue",
+        {
+          alias: "leads_campaigns_bounce-processor_GET",
+          label: menuLabel({
+            en: "Bounce handling",
+            de: "Bounce-Verarbeitung",
+            pl: "Obsługa odbić",
+            fr: "Gestion des rebonds",
+            it: "Gestione dei rimbalzi",
+            es: "Gestión de rebotes",
+            sk: "Spracovanie odrazov",
+            hi: "बाउंस हैंडलिंग",
+            pt: "Tratamento de devoluções",
+            id: "Penanganan bounce",
+          }),
+        },
+      ],
+    },
+    appMenuJourneys: {
+      icon: "git-branch",
+      order: 2,
+      label: menuLabel({
+        en: "Journeys",
+        de: "Strecken",
+        pl: "Ścieżki",
+        fr: "Parcours",
+        it: "Percorsi",
+        es: "Recorridos",
+        sk: "Cesty",
+        hi: "जर्नी",
+        pt: "Jornadas",
+        id: "Alur",
+      }),
+      items: ["lifecycle", "campaign-journey-variants"],
+    },
+    appMenuNewsletter: {
+      icon: "mail",
+      order: 3,
+      label: menuLabel({
+        en: "Newsletter",
+        de: "Newsletter",
+        pl: "Newsletter",
+        fr: "Newsletter",
+        it: "Newsletter",
+        es: "Newsletter",
+        sk: "Newsletter",
+        hi: "न्यूज़लेटर",
+        pt: "Newsletter",
+        id: "Buletin",
+      }),
+      items: ["newsletter-status", "newsletter-credit-bonus"],
+    },
     emailCampaignsStats: {
       icon: "bar-chart-2",
       order: 0,

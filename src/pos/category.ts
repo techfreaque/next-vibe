@@ -46,6 +46,7 @@ export const category: CategoryDefinition = {
   icon: "shopping-cart",
   order: 5,
   appHome: ["pos-dashboard"],
+  launcher: { group: "customers", order: 4 },
   createActions: ["pos_terminal_create_POST"],
   landing: {
     overview: { alias: "pos-dashboard", scope: "company" },
@@ -121,29 +122,6 @@ export const category: CategoryDefinition = {
         id: "Penjualan dan struk",
       }),
       items: ["pos-order-list"],
-    },
-    appMenuProducts: {
-      icon: "package",
-      order: 2,
-      label: appMenuWords.products,
-      items: [
-        "products-catalog-list",
-        {
-          alias: "products-category-list",
-          label: menuLabel({
-            en: "Product categories",
-            de: "Produktkategorien",
-            pl: "Kategorie produktów",
-            fr: "Catégories de produits",
-            it: "Categorie di prodotti",
-            es: "Categorías de productos",
-            sk: "Kategórie produktov",
-            hi: "प्रोडक्ट कैटेगरी",
-            pt: "Categorias de produtos",
-            id: "Kategori produk",
-          }),
-        },
-      ],
     },
     appMenuSettings: {
       icon: "settings",

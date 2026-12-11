@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { REFERRAL_OVERVIEW_ALIAS } from "@/referral/admin/overview/constants";
@@ -242,22 +243,20 @@ export const category: CategoryDefinition = {
     },
   },
   key: "referral",
-  mergeInto: "subscriptions",
   job: "grow",
   space: "referrals",
-  label: {
-    "en-US": "Referral",
-    "en-GLOBAL": "Referral",
-    "de-DE": "Empfehlungen",
-    "pl-PL": "Polecenia",
-    "fr-FR": "Parrainage",
-    "it-IT": "Inviti",
-    "es-ES": "Referidos",
-    "sk-SK": "Odporúčania",
-    "hi-IN": "रेफ़रल",
-    "pt-BR": "Indicações",
-    "id-ID": "Referral",
-  },
+  label: menuLabel({
+    en: "Referrals",
+    de: "Empfehlungen",
+    pl: "Polecenia",
+    fr: "Parrainage",
+    it: "Referral",
+    es: "Referidos",
+    sk: "Odporúčania",
+    hi: "रेफ़रल",
+    pt: "Indicações",
+    id: "Referal",
+  }),
   description: {
     "en-US": "Review referral earnings and outstanding payouts.",
     "en-GLOBAL": "Review referral earnings and outstanding payouts.",
@@ -276,6 +275,8 @@ export const category: CategoryDefinition = {
   group: "billing",
   icon: "share-2",
   order: 60,
+  launcher: { group: "customers", order: 8 },
+  appHome: ["referral-overview"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -334,6 +335,95 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuOverview: {
+      icon: "home",
+      order: 0,
+      label: appMenuWords.overview,
+      items: ["referral-overview"],
+    },
+    appMenuEarnings: {
+      icon: "coins",
+      order: 1,
+      label: menuLabel({
+        en: "Earnings",
+        de: "Provisionen",
+        pl: "Prowizje",
+        fr: "Commissions",
+        it: "Provvigioni",
+        es: "Comisiones",
+        sk: "Provízie",
+        hi: "कमाई",
+        pt: "Comissões",
+        id: "Komisi",
+      }),
+      items: [
+        {
+          alias: "referral_earnings_list_GET",
+          label: menuLabel({
+            en: "Earnings",
+            de: "Provisionen",
+            pl: "Prowizje",
+            fr: "Commissions",
+            it: "Commissioni",
+            es: "Comisiones",
+            sk: "Provízie",
+            hi: "कमाई",
+            pt: "Comissões",
+            id: "Komisi",
+          }),
+        },
+        {
+          alias: "referral_codes_list_GET",
+          label: menuLabel({
+            en: "Referral codes",
+            de: "Empfehlungscodes",
+            pl: "Kody polecające",
+            fr: "Codes de parrainage",
+            it: "Codici referral",
+            es: "Códigos de referido",
+            sk: "Odporúčacie kódy",
+            hi: "रेफ़रल कोड",
+            pt: "Códigos de indicação",
+            id: "Kode referral",
+          }),
+        },
+        "referral-code-report",
+        "subscription-admin-referrals",
+      ],
+    },
+    appMenuPayouts: {
+      icon: "wallet",
+      order: 2,
+      label: menuLabel({
+        en: "Payouts",
+        de: "Auszahlungen",
+        pl: "Wypłaty",
+        fr: "Versements",
+        it: "Pagamenti",
+        es: "Pagos",
+        sk: "Výplaty",
+        hi: "पेआउट",
+        pt: "Saques",
+        id: "Pencairan",
+      }),
+      items: [
+        {
+          alias: "referral_admin_payouts_GET",
+          label: menuLabel({
+            en: "Payouts",
+            de: "Auszahlungen",
+            pl: "Wypłaty",
+            fr: "Versements",
+            it: "Pagamenti",
+            es: "Pagos",
+            sk: "Výplaty",
+            hi: "पेआउट",
+            pt: "Pagamentos",
+            id: "Pembayaran",
+          }),
+        },
+      ],
+    },
     Program: {
       icon: "share-2",
       order: 0,

@@ -56,6 +56,7 @@ export const category: CategoryDefinition = {
   icon: "folder-open",
   order: 12,
   appHome: ["attachments"],
+  launcher: { group: "operations", order: 5 },
   landing: {
     destinations: [ATTACHMENTS_ALIAS],
     destinationDescriptions: {
@@ -96,54 +97,6 @@ export const category: CategoryDefinition = {
         id: "File",
       }),
       items: ["attachments"],
-    },
-    appMenuInbox: {
-      icon: "inbox",
-      order: 1,
-      label: menuLabel({
-        en: "To review",
-        de: "Zu prüfen",
-        pl: "Do sprawdzenia",
-        fr: "À vérifier",
-        it: "Da controllare",
-        es: "Por revisar",
-        sk: "Na kontrolu",
-        hi: "जाँच के लिए",
-        pt: "Para revisar",
-        id: "Perlu ditinjau",
-      }),
-      items: [
-        {
-          alias: "supplier-document-review-inbox",
-          label: menuLabel({
-            en: "Uploaded receipts",
-            de: "Hochgeladene Belege",
-            pl: "Przesłane dokumenty",
-            fr: "Justificatifs envoyés",
-            it: "Documenti caricati",
-            es: "Justificantes subidos",
-            sk: "Nahrané doklady",
-            hi: "अपलोड की गई रसीदें",
-            pt: "Comprovantes enviados",
-            id: "Bukti yang diunggah",
-          }),
-        },
-        {
-          alias: "mail-bill-reviews",
-          label: menuLabel({
-            en: "Bills from email",
-            de: "Rechnungen aus E-Mails",
-            pl: "Faktury z e-maili",
-            fr: "Factures reçues par e-mail",
-            it: "Fatture via e-mail",
-            es: "Facturas por correo",
-            sk: "Faktúry z e-mailov",
-            hi: "ईमेल से आए बिल",
-            pt: "Contas recebidas por e-mail",
-            id: "Tagihan dari email",
-          }),
-        },
-      ],
     },
     appMenuArchive: {
       icon: "archive",

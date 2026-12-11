@@ -7,8 +7,6 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
-import { PartnerRoleFilter } from "@/contacts/enum";
-import { CONTACTS_PARTNER_LIST_ALIAS } from "@/contacts/partner/list/constants";
 import { PURCHASING_DASHBOARD_ALIAS } from "@/purchasing/dashboard/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
@@ -46,6 +44,7 @@ export const category: CategoryDefinition = {
   icon: "shopping-bag",
   order: 7,
   appHome: ["purchasing-dashboard"],
+  launcher: { group: "operations", order: 1 },
   createActions: [
     "purchasing_order_create_POST",
     "purchasing_vendor_create_POST",
@@ -111,48 +110,24 @@ export const category: CategoryDefinition = {
         pt: "Pedidos de compra",
         id: "Pesanan pembelian",
       }),
-      items: [
-        "purchasing-orders",
-        {
-          alias: "payment-bill-list",
-          label: menuLabel({
-            en: "Supplier bills",
-            de: "Lieferantenrechnungen",
-            pl: "Faktury od dostawców",
-            fr: "Factures fournisseurs",
-            it: "Fatture fornitori",
-            es: "Facturas de proveedores",
-            sk: "Faktúry od dodávateľov",
-            hi: "सप्लायर बिल",
-            pt: "Contas de fornecedores",
-            id: "Tagihan pemasok",
-          }),
-        },
-      ],
+      items: ["purchasing-orders"],
     },
     appMenuSuppliers: {
-      icon: "package",
+      icon: "tag",
       order: 2,
-      label: appMenuWords.suppliers,
+      label: menuLabel({
+        en: "Supplier prices",
+        de: "Einkaufspreise",
+        pl: "Ceny dostawców",
+        fr: "Prix fournisseurs",
+        it: "Prezzi fornitori",
+        es: "Precios de proveedores",
+        sk: "Ceny dodávateľov",
+        hi: "सप्लायर कीमतें",
+        pt: "Preços de fornecedores",
+        id: "Harga pemasok",
+      }),
       items: [
-        {
-          // The address book is the one supplier list (same as Contacts >
-          // Suppliers); purchasing settings open from each supplier.
-          alias: CONTACTS_PARTNER_LIST_ALIAS,
-          args: { role: PartnerRoleFilter.VENDOR },
-          label: menuLabel({
-            en: "Suppliers",
-            de: "Lieferanten",
-            pl: "Dostawcy",
-            fr: "Fournisseurs",
-            it: "Fornitori",
-            es: "Proveedores",
-            sk: "Dodávatelia",
-            hi: "सप्लायर",
-            pt: "Fornecedores",
-            id: "Pemasok",
-          }),
-        },
         {
           alias: "purchasing-vendor-prices",
           label: menuLabel({
@@ -169,12 +144,6 @@ export const category: CategoryDefinition = {
           }),
         },
       ],
-    },
-    appMenuProducts: {
-      icon: "package",
-      order: 3,
-      label: appMenuWords.products,
-      items: ["products-catalog-list"],
     },
     "Purchasing: Orders": {
       icon: "file-plus",

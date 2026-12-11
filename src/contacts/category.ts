@@ -53,6 +53,7 @@ export const category: CategoryDefinition = {
   icon: "users",
   order: 6,
   appHome: ["contacts-partners"],
+  launcher: { group: "customers", order: 3 },
   createActions: ["contacts_partner_create_POST"],
   landing: {
     destinations: [CONTACTS_PARTNER_LIST_ALIAS],

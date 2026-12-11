@@ -2,6 +2,7 @@ import type {
   CategoryDefinition,
   RecordSearchDestination,
 } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -141,12 +142,13 @@ export const category: CategoryDefinition = {
     },
   },
   key: "usersDirectory",
-  mergeInto: "subscriptions",
   job: "help-customer",
   space: "directory",
   group: "people",
-  icon: "users",
+  icon: "user",
   order: 5,
+  launcher: { group: "customers", order: 5 },
+  appHome: ["users-list"],
   adminPathPrefixes: ["users"],
   label: {
     "en-US": "Users",
@@ -228,5 +230,62 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
-  subcategories: {},
+  subcategories: {
+    appMenuUsers: {
+      icon: "users",
+      order: 0,
+      label: menuLabel({
+        en: "Users",
+        de: "Benutzer",
+        pl: "Użytkownicy",
+        fr: "Utilisateurs",
+        it: "Utenti",
+        es: "Usuarios",
+        sk: "Používatelia",
+        hi: "यूज़र्स",
+        pt: "Usuários",
+        id: "Pengguna",
+      }),
+      items: ["users-list"],
+    },
+    appMenuReports: {
+      icon: "bar-chart-2",
+      order: 1,
+      label: appMenuWords.reports,
+      items: ["users-admin-summary", "users-stats"],
+    },
+    appMenuApiAccess: {
+      icon: "key",
+      order: 2,
+      label: menuLabel({
+        en: "API access",
+        de: "API-Zugang",
+        pl: "Dostęp do API",
+        fr: "Accès API",
+        it: "Accesso API",
+        es: "Acceso a la API",
+        sk: "Prístup k API",
+        hi: "API एक्सेस",
+        pt: "Acesso à API",
+        id: "Akses API",
+      }),
+      items: [
+        {
+          alias: "api-unlock-review",
+          label: menuLabel({
+            en: "ID checks",
+            de: "Ausweisprüfungen",
+            pl: "Weryfikacje tożsamości",
+            fr: "Vérifications d'identité",
+            it: "Verifiche d'identità",
+            es: "Verificaciones de identidad",
+            sk: "Overenia totožnosti",
+            hi: "ID जाँच",
+            pt: "Verificações de identidade",
+            id: "Pemeriksaan ID",
+          }),
+        },
+      ],
+    },
+  },
 };

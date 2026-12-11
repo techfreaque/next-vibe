@@ -56,6 +56,7 @@ export const category: CategoryDefinition = {
   icon: "filter",
   order: 4,
   appHome: ["crm-pipeline"],
+  launcher: { group: "customers", order: 2 },
   createActions: ["crm-opportunity-create"],
   landing: {
     destinations: [

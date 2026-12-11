@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { CREDIT_USAGE_REPORT_ALIAS } from "./analytics/usage/constants";
@@ -128,7 +129,6 @@ export const category: CategoryDefinition = {
     },
   },
   key: "credits",
-  mergeInto: "subscriptions",
   job: "help-customer",
   space: "credits",
   label: {
@@ -160,6 +160,8 @@ export const category: CategoryDefinition = {
   group: "billing",
   icon: "coins",
   order: 8,
+  launcher: { group: "customers", order: 7 },
+  appHome: ["credit-usage-report"],
   landing: {
     summary: {
       alias: "platform-summary",
@@ -264,6 +266,107 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: CREDITS_ALIAS,
   },
   subcategories: {
+    appMenuUsage: {
+      icon: "bar-chart-2",
+      order: 0,
+      label: menuLabel({
+        en: "Usage",
+        de: "Verbrauch",
+        pl: "Zużycie",
+        fr: "Consommation",
+        it: "Consumo",
+        es: "Consumo",
+        sk: "Spotreba",
+        hi: "इस्तेमाल",
+        pt: "Consumo",
+        id: "Pemakaian",
+      }),
+      items: [
+        {
+          alias: "credit-usage-report",
+          label: menuLabel({
+            en: "Credit usage",
+            de: "Credit-Verbrauch",
+            pl: "Zużycie kredytów",
+            fr: "Consommation de crédits",
+            it: "Consumo crediti",
+            es: "Consumo de créditos",
+            sk: "Spotreba kreditov",
+            hi: "क्रेडिट उपयोग",
+            pt: "Uso de créditos",
+            id: "Pemakaian kredit",
+          }),
+        },
+      ],
+    },
+    appMenuGrant: {
+      icon: "gift",
+      order: 1,
+      label: menuLabel({
+        en: "Give credits",
+        de: "Gutschreiben",
+        pl: "Przyznaj kredyty",
+        fr: "Attribuer des crédits",
+        it: "Assegna crediti",
+        es: "Asignar créditos",
+        sk: "Pripísať kredity",
+        hi: "क्रेडिट दें",
+        pt: "Conceder créditos",
+        id: "Berikan kredit",
+      }),
+      items: [
+        "grant-credits",
+        {
+          alias: "verify-credit-grant",
+          label: menuLabel({
+            en: "Check a grant",
+            de: "Gutschrift prüfen",
+            pl: "Sprawdź przyznanie",
+            fr: "Vérifier un crédit",
+            it: "Verifica un accredito",
+            es: "Comprobar una concesión",
+            sk: "Overiť pridelenie",
+            hi: "ग्रांट जाँचें",
+            pt: "Verificar concessão",
+            id: "Periksa pemberian",
+          }),
+        },
+      ],
+    },
+    appMenuLimits: {
+      icon: "shield",
+      order: 2,
+      label: menuLabel({
+        en: "Limits",
+        de: "Limits",
+        pl: "Limity",
+        fr: "Limites",
+        it: "Limiti",
+        es: "Límites",
+        sk: "Limity",
+        hi: "लिमिट",
+        pt: "Limites",
+        id: "Batas",
+      }),
+      items: [
+        "credits-public-cap",
+        {
+          alias: "anti-farming-report",
+          label: menuLabel({
+            en: "Free-credit abuse",
+            de: "Missbrauch von Gratis-Credits",
+            pl: "Nadużycia darmowych kredytów",
+            fr: "Abus de crédits gratuits",
+            it: "Abusi dei crediti gratuiti",
+            es: "Abuso de créditos gratis",
+            sk: "Zneužívanie kreditov zdarma",
+            hi: "फ़्री क्रेडिट का दुरुपयोग",
+            pt: "Abuso de créditos grátis",
+            id: "Penyalahgunaan kredit gratis",
+          }),
+        },
+      ],
+    },
     Credits: {
       icon: "coins",
       order: 0,

@@ -54,6 +54,7 @@ export const category: CategoryDefinition = {
   icon: "banknote",
   order: 9,
   appHome: ["expense-reports"],
+  launcher: { group: "money", order: 6 },
   createActions: ["expenses_report_create_POST"],
   landing: {
     destinations: [EXPENSE_REPORTS_ALIAS],

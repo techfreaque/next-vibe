@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { PRODUCTS_CATALOG_LIST_ALIAS } from "@/products/catalog/list/constants";
@@ -11,7 +12,6 @@ import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
 export const category: CategoryDefinition = {
   key: "products",
-  mergeInto: "sales",
   job: "pay-bills",
   space: "products",
   label: {
@@ -43,6 +43,8 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "package",
   order: 40,
+  launcher: { group: "operations", order: 3 },
+  appHome: ["products-catalog-list"],
   createActions: ["products_catalog_create_POST"],
   landing: {
     destinations: ["products-catalog-list", "products-category-list"],
@@ -82,6 +84,78 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
   },
   subcategories: {
+    appMenuProducts: {
+      icon: "package",
+      order: 0,
+      label: appMenuWords.products,
+      items: ["products-catalog-list"],
+    },
+    appMenuCategories: {
+      icon: "tag",
+      order: 1,
+      label: menuLabel({
+        en: "Product categories",
+        de: "Produktkategorien",
+        pl: "Kategorie produktów",
+        fr: "Catégories de produits",
+        it: "Categorie di prodotti",
+        es: "Categorías de productos",
+        sk: "Kategórie produktov",
+        hi: "प्रोडक्ट कैटेगरी",
+        pt: "Categorias de produtos",
+        id: "Kategori produk",
+      }),
+      items: [
+        {
+          alias: "products-category-list",
+          label: menuLabel({
+            en: "Product categories",
+            de: "Produktkategorien",
+            pl: "Kategorie produktów",
+            fr: "Catégories de produits",
+            it: "Categorie di prodotti",
+            es: "Categorías de productos",
+            sk: "Kategórie produktov",
+            hi: "प्रोडक्ट कैटेगरी",
+            pt: "Categorias de produtos",
+            id: "Kategori produk",
+          }),
+        },
+      ],
+    },
+    appMenuPriceLists: {
+      icon: "receipt",
+      order: 2,
+      label: menuLabel({
+        en: "Price lists",
+        de: "Preislisten",
+        pl: "Cenniki",
+        fr: "Listes de prix",
+        it: "Listini prezzi",
+        es: "Tarifas",
+        sk: "Cenníky",
+        hi: "प्राइस लिस्ट",
+        pt: "Listas de preços",
+        id: "Daftar harga",
+      }),
+      items: [
+        {
+          alias: "sales-pricelists",
+          label: menuLabel({
+            en: "Price lists",
+            de: "Preislisten",
+            pl: "Cenniki",
+            fr: "Listes de prix",
+            it: "Listini prezzi",
+            es: "Tarifas",
+            sk: "Cenníky",
+            hi: "प्राइस लिस्ट",
+            pt: "Listas de preços",
+            id: "Daftar harga",
+          }),
+        },
+      ],
+    },
     "Catalog Management": {
       icon: "package",
       order: 0,

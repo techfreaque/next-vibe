@@ -55,7 +55,8 @@ function catalogFor(
     Platform.NEXT_PAGE,
     actor,
   );
-  const classified = actor.roles.includes(UserPermissionRole.ADMIN)
+  const classified =
+    !actor.isPublic && actor.roles.includes(UserPermissionRole.ADMIN)
     ? classifyAdminCatalog(permitted, CATEGORY_REGISTRY)
     : permitted;
   const visibleTools = classified.filter(
@@ -227,6 +228,27 @@ test("the 17 English and German task queries show the expected first result and 
   expect(results(german, "de-DE", "Whop-Zahlungen")[0]?.route).toBe(
     "payment-processor",
   );
+});
+
+test("plain words and German terms find the task in an English workspace", () => {
+  const english = catalogFor(en, "en-US", admin, company);
+  const first = (query: string): string | undefined =>
+    results(english, "en-US", query)[0]?.route;
+  expect({
+    vat: first("Umsatzsteuervoranmeldung"),
+    bank: first("Kontoumsätze"),
+    bookBank: first("book bank line"),
+    cancelled: first("who cancelled"),
+    kuendigung: first("Kündigungen"),
+    modelPrice: first("model price"),
+  }).toEqual({
+    vat: "tax-vat-return",
+    bank: "bank-statement-lines",
+    bookBank: "bank-statement-lines",
+    cancelled: "subscription-admin-list",
+    kuendigung: "subscription-admin-list",
+    modelPrice: "models",
+  });
 });
 
 test("the readable web label separates admin actions, verification and personal views", () => {

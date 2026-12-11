@@ -51,6 +51,7 @@ export const category: CategoryDefinition = {
   icon: "folder-tree",
   order: 10,
   appHome: ["projects"],
+  launcher: { group: "operations", order: 4 },
   createActions: [
     "projects_project_create_POST",
     "projects_task_create_POST",

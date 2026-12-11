@@ -1,4 +1,5 @@
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -164,6 +165,8 @@ export const category: CategoryDefinition = {
         "model catalogue",
         "available models",
         "ai model list",
+        "model price",
+        "model prices",
       ],
       de: [
         "modellkatalog",
@@ -171,6 +174,8 @@ export const category: CategoryDefinition = {
         "ki modelle",
         "modellliste",
         "verfügbare modelle",
+        "modellpreise",
+        "modellpreis ändern",
       ],
       pl: ["katalog modeli", "modele ai", "dostępne modele"],
       es: ["catálogo de modelos", "modelos de ia", "modelos disponibles"],
@@ -188,7 +193,6 @@ export const category: CategoryDefinition = {
     },
   },
   key: "modelCatalog",
-  mergeInto: "ai",
   job: "ai-media",
   space: "models",
   label: {
@@ -225,6 +229,8 @@ export const category: CategoryDefinition = {
   group: "ai",
   icon: "cpu",
   order: 2,
+  launcher: { group: "ai", order: 3 },
+  appHome: ["models"],
   adminPathPrefixes: ["vibe/agent/models"],
   landing: {
     destinations: ["models", "model-catalog-scan", "refusal-index-leaderboard"],
@@ -283,5 +289,95 @@ export const category: CategoryDefinition = {
     [UserPermissionRole.ADMIN]: "models",
     [UserPermissionRole.CUSTOMER]: USER_ME_ALIAS,
     [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    appMenuModels: {
+      icon: "cpu",
+      order: 0,
+      label: menuLabel({
+        en: "Models",
+        de: "Modelle",
+        pl: "Modele",
+        fr: "Modèles",
+        it: "Modelli",
+        es: "Modelos",
+        sk: "Modely",
+        hi: "मॉडल",
+        pt: "Modelos",
+        id: "Model",
+      }),
+      items: ["models"],
+    },
+    appMenuCatalogScan: {
+      icon: "refresh-cw",
+      order: 2,
+      label: menuLabel({
+        en: "New models",
+        de: "Neue Modelle",
+        pl: "Nowe modele",
+        fr: "Nouveaux modèles",
+        it: "Nuovi modelli",
+        es: "Modelos nuevos",
+        sk: "Nové modely",
+        hi: "नए मॉडल",
+        pt: "Novos modelos",
+        id: "Model baru",
+      }),
+      items: ["model-catalog-scan"],
+    },
+    appMenuRefusalIndex: {
+      icon: "bar-chart-2",
+      order: 3,
+      label: menuLabel({
+        en: "Refusal index",
+        de: "Verweigerungsindex",
+        pl: "Indeks odmów",
+        fr: "Indice de refus",
+        it: "Indice di rifiuto",
+        es: "Índice de rechazo",
+        sk: "Index odmietnutí",
+        hi: "रिफ़्यूज़ल इंडेक्स",
+        pt: "Índice de recusa",
+        id: "Indeks penolakan",
+      }),
+      items: [
+        {
+          alias: "refusal-index-questions",
+          label: menuLabel({
+            en: "Refusal Index questions",
+            de: "Refusal-Index-Fragen",
+            pl: "Pytania Refusal Index",
+            fr: "Questions du Refusal Index",
+            it: "Domande del Refusal Index",
+            es: "Preguntas del Refusal Index",
+            sk: "Otázky Refusal Index",
+            hi: "Refusal Index प्रश्न",
+            pt: "Perguntas do Refusal Index",
+            id: "Pertanyaan Refusal Index",
+          }),
+        },
+        {
+          alias: "refusal-index-runs",
+          label: menuLabel({
+            en: "Refusal Index runs",
+            de: "Refusal-Index-Läufe",
+            pl: "Przebiegi Refusal Index",
+            fr: "Exécutions du Refusal Index",
+            it: "Esecuzioni del Refusal Index",
+            es: "Ejecuciones del Refusal Index",
+            sk: "Behy Refusal Index",
+            hi: "Refusal Index रन",
+            pt: "Execuções do Refusal Index",
+            id: "Proses Refusal Index",
+          }),
+        },
+      ],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 4,
+      label: appMenuWords.settings,
+      items: ["uncensored-consent"],
+    },
   },
 };

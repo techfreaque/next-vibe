@@ -60,7 +60,7 @@ import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
-import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
+import { SubscriptionFocus } from "@/subscription/admin/list/enum";
 import { subscriptions } from "@/subscription/db";
 import { computeTaxCalendar, MIN_HORIZON_DAYS } from "@/tax/calendar/model";
 import { filingHistoryColumns, statutoryFilings } from "@/tax/filings/db";
@@ -404,7 +404,7 @@ async function platformCandidates(now: Date): Promise<Candidate[]> {
       count: Number(canceled?.count ?? 0),
       alias: "subscription-admin-list",
       args: {
-        searchFilters: { status: [SubscriptionStatusAdminFilter.CANCELED] },
+        searchFilters: { focus: SubscriptionFocus.CANCELED_RECENTLY },
       },
     },
   ];

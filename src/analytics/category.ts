@@ -138,6 +138,7 @@ export const category: CategoryDefinition = {
   icon: "bar-chart-2",
   order: 0,
   appHome: ["business-overview"],
+  launcher: { group: "system", order: 1 },
   landing: {
     summary: {
       alias: "platform-summary",

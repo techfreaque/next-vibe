@@ -48,6 +48,7 @@ export const category: CategoryDefinition = {
   icon: "layers",
   order: 8,
   appHome: ["inventory-dashboard"],
+  launcher: { group: "operations", order: 2 },
   createActions: [
     "inventory_transfer_create_POST",
     "inventory_warehouse_create_POST",
@@ -155,29 +156,6 @@ export const category: CategoryDefinition = {
           }),
         },
         "inventory-lots-list",
-      ],
-    },
-    appMenuProducts: {
-      icon: "package",
-      order: 2,
-      label: appMenuWords.products,
-      items: [
-        "products-catalog-list",
-        {
-          alias: "products-category-list",
-          label: menuLabel({
-            en: "Product categories",
-            de: "Produktkategorien",
-            pl: "Kategorie produktów",
-            fr: "Catégories de produits",
-            it: "Categorie di prodotti",
-            es: "Categorías de productos",
-            sk: "Kategórie produktov",
-            hi: "प्रोडक्ट कैटेगरी",
-            pt: "Categorias de produtos",
-            id: "Kategori produk",
-          }),
-        },
       ],
     },
     appMenuReports: {

@@ -12,6 +12,7 @@ export const category: CategoryDefinition = {
   icon: "settings",
   order: 99,
   appHome: ["user-me"],
+  launcher: { group: "system", order: 3 },
   label: menuLabel({
     en: "Settings",
     de: "Einstellungen",

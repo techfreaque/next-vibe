@@ -47,6 +47,7 @@ export const category: CategoryDefinition = {
   icon: "user-check",
   order: 11,
   appHome: ["hr-employees"],
+  launcher: { group: "team", order: 1 },
   createActions: [
     "hr_employee_create_POST",
     "hr_time-off_request_create_POST",

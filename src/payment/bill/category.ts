@@ -1,0 +1,172 @@
+/**
+ * The Bills app in /tools: supplier bills from upload or email to payment.
+ * It owns these tools through its menus; their definitions stay in the
+ * payment and documents modules.
+ */
+
+import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { menuLabel } from "next-vibe/help-tool/menu-label";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+
+import { USER_ME_ALIAS } from "@/user/private/me/constants";
+
+export const category: CategoryDefinition = {
+  key: "bills",
+  job: "pay-bills",
+  space: "bills",
+  label: menuLabel({
+    en: "Bills",
+    de: "Eingangsrechnungen",
+    pl: "Faktury zakupu",
+    fr: "Factures fournisseurs",
+    it: "Fatture passive",
+    es: "Facturas de proveedores",
+    sk: "Prijaté faktúry",
+    hi: "सप्लायर बिल",
+    pt: "Contas a pagar",
+    id: "Tagihan pemasok",
+  }),
+  group: "business",
+  icon: "receipt",
+  order: 2,
+  launcher: { group: "money", order: 2 },
+  appHome: ["payment-bill-list"],
+  defaultEntry: {
+    [UserPermissionRole.ADMIN]: "payment-bill-list",
+    [UserPermissionRole.CUSTOMER]: "payment-bill-list",
+    [UserPermissionRole.PUBLIC]: USER_ME_ALIAS,
+  },
+  subcategories: {
+    appMenuBills: {
+      icon: "receipt",
+      order: 0,
+      label: menuLabel({
+        en: "Bills",
+        de: "Rechnungen",
+        pl: "Faktury",
+        fr: "Factures",
+        it: "Fatture",
+        es: "Facturas",
+        sk: "Faktúry",
+        hi: "बिल",
+        pt: "Contas",
+        id: "Tagihan",
+      }),
+      items: ["payment-bill-list"],
+    },
+    appMenuInbox: {
+      icon: "inbox",
+      order: 1,
+      label: menuLabel({
+        en: "To review",
+        de: "Zu prüfen",
+        pl: "Do sprawdzenia",
+        fr: "À vérifier",
+        it: "Da controllare",
+        es: "Por revisar",
+        sk: "Na kontrolu",
+        hi: "जाँच के लिए",
+        pt: "Para revisar",
+        id: "Perlu ditinjau",
+      }),
+      items: [
+        {
+          alias: "supplier-document-review-inbox",
+          label: menuLabel({
+            en: "Uploaded receipts",
+            de: "Hochgeladene Belege",
+            pl: "Przesłane dokumenty",
+            fr: "Justificatifs envoyés",
+            it: "Documenti caricati",
+            es: "Justificantes subidos",
+            sk: "Nahrané doklady",
+            hi: "अपलोड की गई रसीदें",
+            pt: "Comprovantes enviados",
+            id: "Bukti yang diunggah",
+          }),
+        },
+        {
+          alias: "mail-bill-reviews",
+          label: menuLabel({
+            en: "Bills from email",
+            de: "Rechnungen aus E-Mails",
+            pl: "Faktury z e-maili",
+            fr: "Factures reçues par e-mail",
+            it: "Fatture via e-mail",
+            es: "Facturas por correo",
+            sk: "Faktúry z e-mailov",
+            hi: "ईमेल से आए बिल",
+            pt: "Contas recebidas por e-mail",
+            id: "Tagihan dari email",
+          }),
+        },
+      ],
+    },
+    appMenuCreditNotes: {
+      icon: "file-text",
+      order: 2,
+      label: menuLabel({
+        en: "Credit notes",
+        de: "Gutschriften",
+        pl: "Korekty",
+        fr: "Avoirs",
+        it: "Note di credito",
+        es: "Abonos",
+        sk: "Dobropisy",
+        hi: "क्रेडिट नोट",
+        pt: "Notas de crédito",
+        id: "Nota kredit",
+      }),
+      items: [
+        {
+          alias: "vendor-credit-notes",
+          label: menuLabel({
+            en: "Supplier credit notes",
+            de: "Gutschriften von Lieferanten",
+            pl: "Korekty od dostawców",
+            fr: "Avoirs fournisseurs",
+            it: "Note di credito fornitori",
+            es: "Abonos de proveedores",
+            sk: "Dobropisy od dodávateľov",
+            hi: "सप्लायर क्रेडिट नोट",
+            pt: "Notas de crédito de fornecedores",
+            id: "Nota kredit pemasok",
+          }),
+        },
+      ],
+    },
+    appMenuPaymentRuns: {
+      icon: "send",
+      order: 3,
+      label: menuLabel({
+        en: "Payment runs",
+        de: "Zahlläufe",
+        pl: "Przelewy zbiorcze",
+        fr: "Lots de paiement",
+        it: "Pagamenti in blocco",
+        es: "Remesas de pago",
+        sk: "Hromadné platby",
+        hi: "पेमेंट रन",
+        pt: "Lotes de pagamento",
+        id: "Pembayaran massal",
+      }),
+      items: [
+        {
+          alias: "payment-batch-list",
+          label: menuLabel({
+            en: "Payment runs",
+            de: "Zahlungsläufe",
+            pl: "Paczki przelewów",
+            fr: "Lots de paiements",
+            it: "Distinte di pagamento",
+            es: "Remesas de pago",
+            sk: "Hromadné platby",
+            hi: "पेमेंट बैच",
+            pt: "Lotes de pagamento",
+            id: "Batch pembayaran",
+          }),
+        },
+      ],
+    },
+  },
+};

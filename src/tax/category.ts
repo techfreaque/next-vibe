@@ -4,6 +4,7 @@
  */
 
 import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
+import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -90,7 +91,6 @@ export const category: CategoryDefinition = {
     },
   },
   key: "tax",
-  mergeInto: "accounting",
   job: "close-month",
   space: "tax",
   label: {
@@ -124,6 +124,8 @@ export const category: CategoryDefinition = {
   group: "business",
   icon: "scale",
   order: 65,
+  launcher: { group: "money", order: 5 },
+  appHome: ["tax-vat-return"],
   createActions: ["tax_rate_create_POST"],
   landing: {
     destinations: [
@@ -288,6 +290,164 @@ export const category: CategoryDefinition = {
         "pt-BR": "Relatórios",
         "id-ID": "Laporan",
       },
+    },
+    appMenuVatReturn: {
+      icon: "receipt",
+      order: 0,
+      label: menuLabel({
+        en: "VAT",
+        de: "Umsatzsteuer",
+        pl: "VAT",
+        fr: "TVA",
+        it: "IVA",
+        es: "IVA",
+        sk: "DPH",
+        hi: "वैट",
+        pt: "IVA",
+        id: "PPN",
+      }),
+      items: ["tax-vat-return", "tax-ec-sales"],
+    },
+    appMenuDeadlines: {
+      icon: "calendar",
+      order: 1,
+      label: menuLabel({
+        en: "Deadlines",
+        de: "Fristen",
+        pl: "Terminy",
+        fr: "Échéances",
+        it: "Scadenze",
+        es: "Plazos",
+        sk: "Termíny",
+        hi: "डेडलाइन",
+        pt: "Prazos",
+        id: "Tenggat",
+      }),
+      items: [
+        {
+          alias: "tax-calendar",
+          label: menuLabel({
+            en: "Tax deadlines",
+            de: "Steuertermine",
+            pl: "Terminy podatkowe",
+            fr: "Échéances fiscales",
+            it: "Scadenze fiscali",
+            es: "Plazos fiscales",
+            sk: "Daňové termíny",
+            hi: "टैक्स की तारीखें",
+            pt: "Prazos fiscais",
+            id: "Tenggat pajak",
+          }),
+        },
+        {
+          alias: "tax-filings",
+          label: menuLabel({
+            en: "Filed returns",
+            de: "Abgegebene Erklärungen",
+            pl: "Złożone deklaracje",
+            fr: "Déclarations déposées",
+            it: "Dichiarazioni inviate",
+            es: "Declaraciones presentadas",
+            sk: "Podané priznania",
+            hi: "दाखिल रिटर्न",
+            pt: "Declarações enviadas",
+            id: "SPT yang dilaporkan",
+          }),
+        },
+      ],
+    },
+    appMenuIncomeTax: {
+      icon: "scale",
+      order: 2,
+      label: menuLabel({
+        en: "Income tax",
+        de: "Ertragsteuern",
+        pl: "Podatek dochodowy",
+        fr: "Impôt sur le revenu",
+        it: "Imposte sui redditi",
+        es: "Impuesto sobre la renta",
+        sk: "Daň z príjmov",
+        hi: "इनकम टैक्स",
+        pt: "Imposto de renda",
+        id: "Pajak penghasilan",
+      }),
+      items: ["tax-income-return"],
+    },
+    appMenuReports: {
+      icon: "bar-chart-2",
+      order: 3,
+      label: appMenuWords.reports,
+      items: [
+        {
+          alias: "tax_report_GET",
+          label: menuLabel({
+            en: "Tax by rate",
+            de: "Steuern je Steuersatz",
+            pl: "Podatek według stawek",
+            fr: "Taxes par taux",
+            it: "Imposte per aliquota",
+            es: "Impuestos por tipo",
+            sk: "Dane podľa sadzby",
+            hi: "दर के हिसाब से टैक्स",
+            pt: "Impostos por alíquota",
+            id: "Pajak per tarif",
+          }),
+        },
+        {
+          alias: "coa-tax-report",
+          label: menuLabel({
+            en: "Tax by account",
+            de: "Steuern je Konto",
+            pl: "Podatek według kont",
+            fr: "Taxes par compte",
+            it: "Imposte per conto",
+            es: "Impuestos por cuenta",
+            sk: "Dane podľa účtov",
+            hi: "खाते के हिसाब से टैक्स",
+            pt: "Impostos por conta",
+            id: "Pajak per akun",
+          }),
+        },
+        {
+          alias: "tax-compliance",
+          label: menuLabel({
+            en: "Tax check",
+            de: "Steuer-Check",
+            pl: "Kontrola podatkowa",
+            fr: "Contrôle fiscal",
+            it: "Controllo fiscale",
+            es: "Revisión fiscal",
+            sk: "Daňová kontrola",
+            hi: "टैक्स जाँच",
+            pt: "Verificação fiscal",
+            id: "Pemeriksaan pajak",
+          }),
+        },
+        "tax-records",
+      ],
+    },
+    appMenuSettings: {
+      icon: "settings",
+      order: 4,
+      label: appMenuWords.settings,
+      items: [
+        "tax-rate-list",
+        {
+          alias: "company-tax-regime-view",
+          label: menuLabel({
+            en: "VAT settings",
+            de: "Umsatzsteuer-Einstellungen",
+            pl: "Ustawienia VAT",
+            fr: "Paramètres de TVA",
+            it: "Impostazioni IVA",
+            es: "Ajustes de IVA",
+            sk: "Nastavenia DPH",
+            hi: "GST/VAT सेटिंग्स",
+            pt: "Configurações de IVA",
+            id: "Pengaturan PPN",
+          }),
+        },
+      ],
     },
   },
 };

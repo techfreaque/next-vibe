@@ -180,6 +180,7 @@ export const category: CategoryDefinition = {
   icon: "book-open",
   order: 2,
   appHome: ["accounting-dashboard"],
+  launcher: { group: "money", order: 4 },
   createActions: ["coa-journal-create", "coa-period-create"],
   landing: {
     actions: ["coa-setup", "coa-period-create", "coa-journal-create"],
@@ -418,56 +419,6 @@ export const category: CategoryDefinition = {
       label: appMenuWords.overview,
       items: ["accounting-dashboard"],
     },
-    appMenuBank: {
-      icon: "wallet",
-      order: 1,
-      label: menuLabel({
-        en: "Bank",
-        de: "Bank",
-        pl: "Bank",
-        fr: "Banque",
-        it: "Banca",
-        es: "Banco",
-        sk: "Banka",
-        hi: "बैंक",
-        pt: "Banco",
-        id: "Bank",
-      }),
-      items: [
-        "bank-statement-lines",
-        {
-          alias: "bank-connections",
-          label: menuLabel({
-            en: "Bank accounts",
-            de: "Bankkonten",
-            pl: "Konta bankowe",
-            fr: "Comptes bancaires",
-            it: "Conti bancari",
-            es: "Cuentas bancarias",
-            sk: "Bankové účty",
-            hi: "बैंक खाते",
-            pt: "Contas bancárias",
-            id: "Rekening bank",
-          }),
-        },
-        "cash-book",
-        {
-          alias: "payment-offsetting-list",
-          label: menuLabel({
-            en: "Offset customer and supplier balances",
-            de: "Forderungen und Verbindlichkeiten verrechnen",
-            pl: "Kompensata należności i zobowiązań",
-            fr: "Compensation clients et fournisseurs",
-            it: "Compensazione clienti e fornitori",
-            es: "Compensación de clientes y proveedores",
-            sk: "Zápočet pohľadávok a záväzkov",
-            hi: "ग्राहक और सप्लायर बैलेंस का समायोजन",
-            pt: "Compensação de clientes e fornecedores",
-            id: "Kompensasi piutang dan utang",
-          }),
-        },
-      ],
-    },
     appMenuBookkeeping: {
       icon: "book-open",
       order: 2,
@@ -599,7 +550,7 @@ export const category: CategoryDefinition = {
       order: 3,
       label: appMenuWords.reports,
       items: [
-{
+        {
           heading: menuLabel({
             en: "Financial statements",
             de: "Abschluss",
@@ -704,7 +655,7 @@ export const category: CategoryDefinition = {
             id: "Catatan atas laporan",
           }),
         },
-{
+        {
           heading: menuLabel({
             en: "Open balances",
             de: "Offene Posten",
@@ -748,7 +699,7 @@ export const category: CategoryDefinition = {
             id: "Tagihan pemasok belum dibayar",
           }),
         },
-{
+        {
           heading: menuLabel({
             en: "Ledgers and checks",
             de: "Bücher und Prüfung",
@@ -808,7 +759,7 @@ export const category: CategoryDefinition = {
             id: "Ekspor untuk konsultan pajak",
           }),
         },
-{
+        {
           heading: menuLabel({
             en: "Planning and analysis",
             de: "Planung und Analyse",
@@ -884,103 +835,6 @@ export const category: CategoryDefinition = {
         },
       ],
     },
-    appMenuTax: {
-      icon: "scale",
-      order: 4,
-      label: menuLabel({
-        en: "Tax",
-        de: "Steuern",
-        pl: "Podatki",
-        fr: "Taxes",
-        it: "Imposte",
-        es: "Impuestos",
-        sk: "Dane",
-        hi: "टैक्स",
-        pt: "Impostos",
-        id: "Pajak",
-      }),
-      items: [
-        "tax-vat-return",
-        "tax-ec-sales",
-        {
-          alias: "tax-calendar",
-          label: menuLabel({
-            en: "Tax deadlines",
-            de: "Steuertermine",
-            pl: "Terminy podatkowe",
-            fr: "Échéances fiscales",
-            it: "Scadenze fiscali",
-            es: "Plazos fiscales",
-            sk: "Daňové termíny",
-            hi: "टैक्स की तारीखें",
-            pt: "Prazos fiscais",
-            id: "Tenggat pajak",
-          }),
-        },
-        {
-          alias: "tax-filings",
-          label: menuLabel({
-            en: "Filed returns",
-            de: "Abgegebene Erklärungen",
-            pl: "Złożone deklaracje",
-            fr: "Déclarations déposées",
-            it: "Dichiarazioni inviate",
-            es: "Declaraciones presentadas",
-            sk: "Podané priznania",
-            hi: "दाखिल रिटर्न",
-            pt: "Declarações enviadas",
-            id: "SPT yang dilaporkan",
-          }),
-        },
-        "tax-income-return",
-        {
-          alias: "tax_report_GET",
-          label: menuLabel({
-            en: "Tax by rate",
-            de: "Steuern je Steuersatz",
-            pl: "Podatek według stawek",
-            fr: "Taxes par taux",
-            it: "Imposte per aliquota",
-            es: "Impuestos por tipo",
-            sk: "Dane podľa sadzby",
-            hi: "दर के हिसाब से टैक्स",
-            pt: "Impostos por alíquota",
-            id: "Pajak per tarif",
-          }),
-        },
-        {
-          alias: "coa-tax-report",
-          label: menuLabel({
-            en: "Tax by account",
-            de: "Steuern je Konto",
-            pl: "Podatek według kont",
-            fr: "Taxes par compte",
-            it: "Imposte per conto",
-            es: "Impuestos por cuenta",
-            sk: "Dane podľa účtov",
-            hi: "खाते के हिसाब से टैक्स",
-            pt: "Impostos por conta",
-            id: "Pajak per akun",
-          }),
-        },
-        {
-          alias: "tax-compliance",
-          label: menuLabel({
-            en: "Tax check",
-            de: "Steuer-Check",
-            pl: "Kontrola podatkowa",
-            fr: "Contrôle fiscal",
-            it: "Controllo fiscale",
-            es: "Revisión fiscal",
-            sk: "Daňová kontrola",
-            hi: "टैक्स जाँच",
-            pt: "Verificação fiscal",
-            id: "Pemeriksaan pajak",
-          }),
-        },
-        "tax-records",
-      ],
-    },
     appMenuSettings: {
       icon: "settings",
       order: 5,
@@ -1048,36 +902,6 @@ export const category: CategoryDefinition = {
         },
         {
           heading: menuLabel({
-            en: "Tax",
-            de: "Steuern",
-            pl: "Podatki",
-            fr: "Taxes",
-            it: "Imposte",
-            es: "Impuestos",
-            sk: "Dane",
-            hi: "टैक्स",
-            pt: "Impostos",
-            id: "Pajak",
-          }),
-        },
-        "tax-rate-list",
-        {
-          alias: "company-tax-regime-view",
-          label: menuLabel({
-            en: "VAT settings",
-            de: "Umsatzsteuer-Einstellungen",
-            pl: "Ustawienia VAT",
-            fr: "Paramètres de TVA",
-            it: "Impostazioni IVA",
-            es: "Ajustes de IVA",
-            sk: "Nastavenia DPH",
-            hi: "GST/VAT सेटिंग्स",
-            pt: "Configurações de IVA",
-            id: "Pengaturan PPN",
-          }),
-        },
-        {
-          heading: menuLabel({
             en: "Fixed assets",
             de: "Anlagevermögen",
             pl: "Środki trwałe",
@@ -1134,35 +958,6 @@ export const category: CategoryDefinition = {
             hi: "बुकिंग इम्पोर्ट करें",
             pt: "Importar lançamentos",
             id: "Impor pembukuan",
-          }),
-        },
-        {
-          heading: menuLabel({
-            en: "Bank",
-            de: "Bank",
-            pl: "Bank",
-            fr: "Banque",
-            it: "Banca",
-            es: "Banco",
-            sk: "Banka",
-            hi: "बैंक",
-            pt: "Banco",
-            id: "Bank",
-          }),
-        },
-        {
-          alias: "bank-privacy",
-          label: menuLabel({
-            en: "Bank data privacy",
-            de: "Datenschutz für Bankdaten",
-            pl: "Prywatność danych bankowych",
-            fr: "Confidentialité bancaire",
-            it: "Privacy dei dati bancari",
-            es: "Privacidad bancaria",
-            sk: "Ochrana bankových údajov",
-            hi: "बैंक डेटा प्राइवेसी",
-            pt: "Privacidade bancária",
-            id: "Privasi data bank",
           }),
         },
       ],
