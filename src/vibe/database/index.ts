@@ -15,10 +15,12 @@ import {
 import { pgDiagnosticQueryLogger } from "./pg-result-diagnostics";
 import {
   describePgPoolCheckouts,
+  GUEST_LEAD_POOL_KEY,
   LONG_RUNNING_POOL_KEY,
   processSharedPool,
   takeProcessSharedPool,
 } from "./pool";
+import { runOnPgPoolLane } from "./query-context";
 
 export {
   getLivePgliteClient,
@@ -93,31 +95,68 @@ export function getLongRunningDb(): NodePgDatabase<Record<string, never>> {
     return db;
   }
   if (!longRunningDb) {
-    longRunningPool = processSharedPool(
-      LONG_RUNNING_POOL_KEY,
-      createLongRunningPool,
-    );
-    longRunningDb = drizzle(longRunningPool, {
+    longRunningDb = drizzle(getLongRunningPool(), {
       logger: pgDiagnosticQueryLogger,
     });
   }
   return longRunningDb;
 }
 
-async function closeLongRunningPool(logger: EndpointLogger): Promise<void> {
+function getLongRunningPool(): Pool {
+  if (!longRunningPool || longRunningPool.ending || longRunningPool.ended) {
+    longRunningPool = processSharedPool(
+      LONG_RUNNING_POOL_KEY,
+      createLongRunningPool,
+    );
+    longRunningDb = null;
+  }
+  return longRunningPool;
+}
+
+/**
+ * Run a heavy read (admin dashboards, reports, analytics) on the long-running
+ * pool: every request-pool checkout inside `fn`, including the ones made by
+ * repositories that import `db`, is served by the long-running pool instead.
+ * A slow admin load then queues on its own small pool and never holds the
+ * connections user requests need (prod 2026-12-08: business overview loads
+ * made anonymous lead creation and a chat send fail). PGlite: runs `fn` as is.
+ */
+export function runOnLongRunningPool<T>(fn: () => Promise<T>): Promise<T> {
+  if (isPglite || !pool) {
+    return fn();
+  }
+  // Await inside the lane: a Drizzle query is a lazy thenable that would
+  // otherwise start (and check out) after the lane context is gone.
+  return runOnPgPoolLane(
+    { from: pool, to: getLongRunningPool() },
+    async () => await fn(),
+  );
+}
+
+async function closeSharedPool(
+  key: string,
+  own: Pool | null,
+  label: string,
+  logger: EndpointLogger,
+): Promise<void> {
   // Another bundled copy of this module may have created the shared pool.
-  const shared = takeProcessSharedPool(LONG_RUNNING_POOL_KEY);
-  const p = longRunningPool ?? shared;
-  longRunningPool = null;
-  longRunningDb = null;
+  const shared = takeProcessSharedPool(key);
+  const p = own ?? shared;
   if (!p || p.ending || p.ended) {
     return;
   }
   try {
     await p.end();
   } catch (error) {
-    logger.error("Long-running database pool close failed", parseError(error));
+    logger.error(`${label} database pool close failed`, parseError(error));
   }
+}
+
+async function closeLongRunningPool(logger: EndpointLogger): Promise<void> {
+  const own = longRunningPool;
+  longRunningPool = null;
+  longRunningDb = null;
+  await closeSharedPool(LONG_RUNNING_POOL_KEY, own, "Long-running", logger);
 }
 
 let databaseClosed = false;
@@ -163,6 +202,10 @@ export async function closeDatabase(logger: EndpointLogger): Promise<void> {
     ]);
   }
   await closeLongRunningPool(logger);
+  if (!isPglite) {
+    // PGlite's guest-lead loopback pool follows the host lifecycle instead.
+    await closeSharedPool(GUEST_LEAD_POOL_KEY, null, "Guest lead", logger);
+  }
   if (rawPool.ending || rawPool.ended) {
     databaseClosed = true;
     return;

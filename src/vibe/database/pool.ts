@@ -8,6 +8,7 @@ import {
   getActivePgQuery,
   observePgResultDecoding,
 } from "./pg-result-diagnostics";
+import { currentPgQueryContext } from "./query-context";
 
 /**
  * Real-Postgres pool factory (never PGlite). Side-effect free, so tests can
@@ -38,8 +39,23 @@ import {
 /** Margin the client read timeout keeps above the server statement timeout. */
 export const QUERY_TIMEOUT_MARGIN_MS = 5_000;
 
-/** Small on purpose: long jobs must never starve the request pool. */
-export const LONG_RUNNING_POOL_MAX = 3;
+/**
+ * Separate from the request pool, so long jobs and heavy admin reads never
+ * starve it. Sized for one admin dashboard section's parallel aggregates.
+ */
+export const LONG_RUNNING_POOL_MAX = 5;
+
+/**
+ * Heavy admin reads queue here instead of failing when every slot is busy:
+ * a dashboard waits, user requests never do (they are on another pool).
+ */
+export const LONG_RUNNING_POOL_CHECKOUT_TIMEOUT_MS = 60_000;
+
+/**
+ * Guest-lead lookups and inserts in the middleware: short, bounded statements
+ * that must never queue behind the request pool.
+ */
+export const GUEST_LEAD_POOL_MAX = 4;
 
 /** Env var selecting the process-level Postgres application_name (e.g. vibe-app, vibe-tasks). */
 export const PG_APP_NAME_ENV = "VIBE_PG_APP_NAME";
@@ -296,6 +312,15 @@ export class ResilientPool extends Pool {
   override connect(): Promise<PoolClient>;
   override connect(callback: PoolConnectCallback): void;
   override connect(callback?: PoolConnectCallback): Promise<PoolClient> | void {
+    // Read the caller's context before any hop detaches from it.
+    const context = currentPgQueryContext();
+    const lane = context?.lane;
+    if (lane && lane.from === this && !lane.to.ending && !lane.to.ended) {
+      // pool.query() checks out through here too, so plain queries and
+      // transactions both move. Each client releases to its own pool.
+      return callback ? lane.to.connect(callback) : lane.to.connect();
+    }
+    const caller = context?.caller;
     const connected = retryTransientConnect(async () => {
       const client = await (globalThis.__vibeRootAsyncSnapshot ||
       this.idleCount === 0
@@ -313,6 +338,7 @@ export class ResilientPool extends Pool {
         // pg-pool installs a fresh `client.release` per acquire; wrap it so
         // its 30s idle timer and `_pulseQueue()` -> `newClient()` never bind
         // to the releasing request's AsyncLocalStorage context.
+        recordPgClientCaller(client, caller);
         const originalRelease = client.release.bind(client);
         client.release = (releaseErr?: Error | boolean): void => {
           runSyncDetached(() => {
@@ -424,6 +450,19 @@ function guardStandardPool(p: Pool): Pool {
   return p;
 }
 
+/** Remember which endpoint checked `client` out (cleared when none did). */
+function recordPgClientCaller(
+  client: PoolClient,
+  caller: string | undefined,
+): void {
+  globalThis.__vibePgClientCallers ??= new WeakMap();
+  if (caller) {
+    globalThis.__vibePgClientCallers.set(client, caller);
+  } else {
+    globalThis.__vibePgClientCallers.delete(client);
+  }
+}
+
 /** Track owners of pooled sockets for checkout-timeout diagnostics. */
 export function observePgPoolCheckouts(
   p: Pool,
@@ -452,20 +491,27 @@ export function observePgPoolCheckouts(
 export function describePgPoolCheckouts(
   p: Pool,
 ):
-  | ({ heldMs: number } & ReturnType<typeof describeActivePgQuery>)[]
+  | ({ heldMs: number; caller?: string } & ReturnType<
+      typeof describeActivePgQuery
+    >)[]
   | undefined {
   const checkouts = globalThis.__vibePgCheckouts?.get(p);
   if (!checkouts) {
     return undefined;
   }
   const now = performance.now();
+  const callers = globalThis.__vibePgClientCallers;
   return [...checkouts.entries()]
     .toSorted(([, a], [, b]) => a - b)
     .slice(0, 4)
-    .map(([client, acquiredAt]) => ({
-      heldMs: Math.round(now - acquiredAt),
-      ...describeActivePgQuery(client),
-    }));
+    .map(([client, acquiredAt]) => {
+      const caller = callers?.get(client);
+      return {
+        heldMs: Math.round(now - acquiredAt),
+        ...describeActivePgQuery(client),
+        ...(caller ? { caller } : {}),
+      };
+    });
 }
 
 // ─── Process-wide pool registry ──────────────────────────────────────────────
@@ -478,6 +524,8 @@ declare global {
    */
   var __vibePgPools: Map<string, Pool> | undefined;
   var __vibePgCheckouts: WeakMap<Pool, Map<PoolClient, number>> | undefined;
+  /** Endpoint that checked each pooled client out (see query-context.ts). */
+  var __vibePgClientCallers: WeakMap<PoolClient, string> | undefined;
   var __vibeRootAsyncSnapshot:
     | (<TResult>(fn: () => TResult) => TResult)
     | undefined;
@@ -485,6 +533,7 @@ declare global {
 
 export const APP_POOL_KEY = "app";
 export const LONG_RUNNING_POOL_KEY = "long-running";
+export const GUEST_LEAD_POOL_KEY = "guest-lead";
 
 function poolRegistry(): Map<string, Pool> {
   globalThis.__vibePgPools ??= new Map();

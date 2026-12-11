@@ -12,6 +12,8 @@ import type { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import { runOnLongRunningPool } from "../../database";
+import { runWithPgCaller } from "../../database/query-context";
 import { parseTrustedJwtPayload } from "../../identity/auth/trusted-payload";
 import type { UserRoleValue } from "../../identity/roles/enum";
 import {
@@ -169,6 +171,12 @@ export type RequestDefaultsFn<TEndpoint extends CreateApiEndpointAny> = (
 export type MethodHandlerConfig<TEndpoint extends CreateApiEndpointAny> = {
   handler: ApiHandlerFunction<TEndpoint>;
   /**
+   * "long-running": a heavy read (admin dashboard, report, analytics). Its
+   * queries run on the long-running pool, so a slow load queues there and
+   * never holds the request pool's connections (see runOnLongRunningPool).
+   */
+  dbPool?: "long-running";
+  /**
    * Pre-parse defaults. Runs BEFORE Zod validation. The returned patch is
    * merged over the raw request so missing required fields can be filled in
    * (validation catches anything still absent). The patch always wins — use
@@ -190,6 +198,12 @@ export interface ApiHandlerOptions<
 > extends MessagingHandlerOptions<TEndpoint> {
   endpoint: TEndpoint;
   handler: ApiHandlerFunction<TEndpoint>;
+  /**
+   * "long-running": a heavy read (admin dashboard, report, analytics). Its
+   * queries run on the long-running pool, so a slow load queues there and
+   * never holds the request pool's connections (see runOnLongRunningPool).
+   */
+  dbPool?: "long-running";
   /**
    * Pre-parse defaults. Runs BEFORE Zod validation. The returned patch is
    * merged over the raw request so missing required fields can be filled in
@@ -286,7 +300,7 @@ async function noopReleaseHold(): Promise<void> {
 export function createGenericHandler<T extends CreateApiEndpointAny>(
   options: ApiHandlerOptions<T>,
 ): GenericHandlerReturnType<T> {
-  const { endpoint, handler, requestDefaults, fieldDefaults } = options;
+  const { endpoint, handler, requestDefaults, fieldDefaults, dbPool } = options;
 
   const genericHandler: GenericHandlerReturnType<T> = async (
     params,
@@ -736,9 +750,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
     try {
       const handlerStartedAt = performance.now();
-      const handlerPromise: Promise<
-        HandlerResponse<T["types"]["ResponseOutput"]>
-      > = Promise.resolve().then(() =>
+      const runHandler = (): ReturnType<typeof handler> =>
         handler({
           data: validationResult.data
             .requestData as T["types"]["RequestOutput"],
@@ -752,7 +764,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           platform,
           cronTaskId,
           toolExecutionContext,
-        }),
+        });
+      const handlerPromise: Promise<
+        HandlerResponse<T["types"]["ResponseOutput"]>
+      > = Promise.resolve().then(() =>
+        // Pool checkout diagnostics name this endpoint as the connection holder.
+        runWithPgCaller(`${endpoint.path.join("/")}/${endpoint.method}`, () =>
+          dbPool === "long-running"
+            ? runOnLongRunningPool(async () => await runHandler())
+            : runHandler(),
+        ),
       );
 
       const raced =

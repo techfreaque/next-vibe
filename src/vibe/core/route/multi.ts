@@ -132,6 +132,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         ...messagingHandlerOptions(methodConfig),
         requestDefaults: methodConfig.requestDefaults,
         fieldDefaults: methodConfig.fieldDefaults,
+        dbPool: methodConfig.dbPool,
       });
       result[Methods.GET] = handler[Methods.GET];
       if (headFromGet) {
@@ -173,6 +174,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         ...messagingHandlerOptions(methodConfig),
         requestDefaults: methodConfig.requestDefaults,
         fieldDefaults: methodConfig.fieldDefaults,
+        dbPool: methodConfig.dbPool,
       });
       result[Methods.POST] = handler[Methods.POST];
       result.tools[Methods.POST] = handler.tools[Methods.POST];
@@ -199,6 +201,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         ...messagingHandlerOptions(methodConfig),
         requestDefaults: methodConfig.requestDefaults,
         fieldDefaults: methodConfig.fieldDefaults,
+        dbPool: methodConfig.dbPool,
       });
       result[Methods.PUT] = handler[Methods.PUT];
       result.tools[Methods.PUT] = handler.tools[Methods.PUT];
@@ -225,6 +228,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         ...messagingHandlerOptions(methodConfig),
         requestDefaults: methodConfig.requestDefaults,
         fieldDefaults: methodConfig.fieldDefaults,
+        dbPool: methodConfig.dbPool,
       });
       result[Methods.PATCH] = handler[Methods.PATCH];
       result.tools[Methods.PATCH] = handler.tools[Methods.PATCH];
@@ -252,6 +256,7 @@ export function endpointsHandler<const T extends EndpointDefinitionsConstraint>(
         ...messagingHandlerOptions(methodConfig),
         requestDefaults: methodConfig.requestDefaults,
         fieldDefaults: methodConfig.fieldDefaults,
+        dbPool: methodConfig.dbPool,
       });
       result[Methods.DELETE] = handler[Methods.DELETE];
       result.tools[Methods.DELETE] = handler.tools[Methods.DELETE];

@@ -32,7 +32,7 @@ import { scopedTranslation as sharedTranslation } from "../../../core/i18n/share
 import { ErrorResponseTypes, fail } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
-import { isPglite, pool } from "../../../database/client";
+import { pool } from "../../../database/client";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../../database/pool";
 import { Environment } from "../../../env/env-util";
@@ -272,10 +272,9 @@ export function leadFailureResponse(
       poolWaiting: databaseDeadline?.poolWaiting,
       leadCheckoutWaiting: databaseDeadline?.leadCheckoutWaiting,
       oldestPoolCheckouts: databaseDeadline?.oldestPoolCheckouts,
+      // Guest lookups have their own pool: show what holds the request pool.
       oldestAppPoolCheckouts:
-        databaseDeadline && isPglite && pool
-          ? describePgPoolCheckouts(pool)
-          : undefined,
+        databaseDeadline && pool ? describePgPoolCheckouts(pool) : undefined,
       method: request.method,
       path: sanitizeRoutePath(request.nextUrl.pathname),
       status,

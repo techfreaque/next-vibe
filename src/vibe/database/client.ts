@@ -32,15 +32,18 @@ import {
   reclaimFromNonPreferredHost,
   startHostHeartbeat,
 } from "./pglite-host";
-import type { ClaimedPgliteServer } from "./pglite-server";
 import {
   observePgliteQueryFailures,
   PglitePoolClient,
 } from "./pglite-pool-client";
+import type { ClaimedPgliteServer } from "./pglite-server";
 import {
   APP_POOL_KEY,
   createStandardPool,
+  GUEST_LEAD_POOL_KEY,
+  GUEST_LEAD_POOL_MAX,
   isTransientConnectError,
+  LONG_RUNNING_POOL_CHECKOUT_TIMEOUT_MS,
   LONG_RUNNING_POOL_MAX,
   observePgPoolCheckouts,
   PG_APP_NAME_ENV,
@@ -208,7 +211,18 @@ export function createLongRunningPool(): Pool {
     connectionString: DATABASE_URL,
     max: LONG_RUNNING_POOL_MAX,
     statementTimeoutMs: databaseEnv.DATABASE_LONG_STATEMENT_TIMEOUT_MS,
+    connectionTimeoutMs: LONG_RUNNING_POOL_CHECKOUT_TIMEOUT_MS,
     applicationName: resolvePgApplicationName("vibe-app", undefined, "-long"),
+  });
+}
+
+/** Small pool for the middleware's bounded guest-lead lookups (real Postgres). */
+export function createGuestLeadPool(): Pool {
+  return createStandardPool({
+    connectionString: DATABASE_URL,
+    max: GUEST_LEAD_POOL_MAX,
+    statementTimeoutMs: databaseEnv.DATABASE_STATEMENT_TIMEOUT_MS,
+    applicationName: resolvePgApplicationName("vibe-app", undefined, "-guest"),
   });
 }
 
@@ -608,12 +622,13 @@ export function retainPgliteIdleConnection(): void {
   }
 }
 
-/** PGlite runs statements serially, but unrelated requests can also exhaust
- * the app pool before a guest lookup reaches the wire server. Reserve a
- * small pool of loopback clients for the bounded middleware operations. */
+/** Unrelated requests can exhaust the app pool before a guest lookup gets a
+ * connection (prod 2026-12-09: four slow reads held the request pool, guest
+ * lookups failed with 503). Reserve a small pool for the bounded middleware
+ * operations: its own Postgres connections, or PGlite loopback clients. */
 export function getGuestLeadPool(): Pool | null {
   if (!isPglite) {
-    return pool;
+    return processSharedPool(GUEST_LEAD_POOL_KEY, createGuestLeadPool);
   }
   const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
   return processSharedPool(`pglite:guest-lead:${resolvedUrl}`, () =>
