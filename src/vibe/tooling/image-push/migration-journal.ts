@@ -69,22 +69,22 @@ export function findMigrationJournalProblems(
   return problems;
 }
 
+function describeProblem(problem: MigrationJournalProblem): string {
+  switch (problem.kind) {
+    case "unreadableJournal":
+      return `${MIGRATION_JOURNAL_REL} unreadable: ${problem.detail}`;
+    case "missingSql":
+      return `journal lists ${problem.tag} but ${MIGRATIONS_DIR}/${problem.tag}.sql is missing`;
+    case "unjournaledSql":
+      return `${MIGRATIONS_DIR}/${problem.tag}.sql has no journal entry`;
+    case "duplicateTag":
+      return `journal lists ${problem.tag} twice`;
+  }
+}
+
 /** One line per problem, for the gate's refusal message. */
 export function describeMigrationJournalProblems(
   problems: MigrationJournalProblem[],
 ): string {
-  return problems
-    .map((problem) => {
-      switch (problem.kind) {
-        case "unreadableJournal":
-          return `${MIGRATION_JOURNAL_REL} unreadable: ${problem.detail}`;
-        case "missingSql":
-          return `journal lists ${problem.tag} but ${MIGRATIONS_DIR}/${problem.tag}.sql is missing`;
-        case "unjournaledSql":
-          return `${MIGRATIONS_DIR}/${problem.tag}.sql has no journal entry`;
-        case "duplicateTag":
-          return `journal lists ${problem.tag} twice`;
-      }
-    })
-    .join("; ");
+  return problems.map(describeProblem).join("; ");
 }
