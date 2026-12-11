@@ -62,7 +62,9 @@ test("entries owned by another module's subledger are never reversed from the ge
     JournalSourceType.STOCK_MOVEMENT,
     JournalSourceType.POS_CASH_DIFFERENCE,
   ];
-  await db.transaction(async (tx) => {
+  // The module's own (mocked) client, typed as the app database.
+  const { db: appDb } = await import("next-vibe/database");
+  await appDb.transaction(async (tx) => {
     for (const sourceType of owned) {
       expect(
         await hasManagedJournalDocument(tx, entry(sourceType, crypto.randomUUID())),

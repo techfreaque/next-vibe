@@ -45,6 +45,7 @@ import {
 } from "./fixture";
 
 const TIMEOUT = 90_000;
+const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 const fixtureLogger = createEndpointLogger(false, defaultLocale);
 const today = new Date().toISOString().slice(0, 10);
 
@@ -477,8 +478,8 @@ describe("order to cash", () => {
         data: {
           companyId: fixture.companyId,
           currency: "EUR",
-          from: today,
-          to: today,
+          from: day(today),
+          to: day(today),
         },
         user: admin,
       });

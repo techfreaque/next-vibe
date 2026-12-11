@@ -45,6 +45,7 @@ import stageList from "../stage/list/definition";
 import { createCrmCompany, deleteCrmCompany } from "./fixture";
 
 const TIMEOUT = 60_000;
+const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 
 function dayOffset(days: number): string {
   const date = new Date();
@@ -340,7 +341,7 @@ describe("CRM pipeline", () => {
           opportunityId: ids.a ?? "",
           kind: CrmActivityKind.CALL,
           summary: "Call about the offer",
-          dueDate: dayOffset(-2),
+          dueDate: day(dayOffset(-2)),
         },
         user: admin,
       });

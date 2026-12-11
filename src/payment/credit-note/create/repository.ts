@@ -548,6 +548,13 @@ export class CreditNoteCreateRepository {
   }
 }
 
+/** Net of a line in 1/10,000 units, unsigned. */
+function netUnits(line: { lineTotal: number; taxAmount: number }): number {
+  return Math.abs(
+    Math.round(line.lineTotal * 10_000) - Math.round(line.taxAmount * 10_000),
+  );
+}
+
 /**
  * Revenue debit per original revenue posting line. A partial credit note
  * names its tax rates: each rate's net goes back only to the revenue groups
@@ -604,10 +611,6 @@ function creditRevenueParts(params: {
       (group) =>
         group.accountId === line.revenueAccountId &&
         group.dimensionId === line.dimensionId,
-    );
-  const netUnits = (line: { lineTotal: number; taxAmount: number }): number =>
-    Math.abs(
-      Math.round(line.lineTotal * 10_000) - Math.round(line.taxAmount * 10_000),
     );
   const rates = [...new Set(params.creditLines.map((line) => line.taxRate))];
   const rateCents = splitProportionally(

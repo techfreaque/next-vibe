@@ -37,6 +37,7 @@ import typeList from "../time-off/type/list/definition";
 import { createHrCompany, deleteHrCompany } from "./fixture";
 
 const TIMEOUT = 60_000;
+const day = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 // 2027-03-01 is a Monday: a Mon-Fri week is 5 working days.
 const YEAR = 2027;
 
@@ -385,8 +386,8 @@ describe("hr", () => {
         data: {
           employeeId: managerEmployeeId,
           typeId: paidTypeId,
-          startDate: `${YEAR}-03-01`,
-          endDate: `${YEAR}-03-05`,
+          startDate: day(`${YEAR}-03-01`),
+          endDate: day(`${YEAR}-03-05`),
         },
         user: worker,
       });
@@ -400,8 +401,8 @@ describe("hr", () => {
         data: {
           employeeId: workerEmployeeId,
           typeId: paidTypeId,
-          startDate: `${YEAR}-03-01`,
-          endDate: `${YEAR}-03-05`,
+          startDate: day(`${YEAR}-03-01`),
+          endDate: day(`${YEAR}-03-05`),
           reason: "Spring break",
         },
         user: worker,
@@ -485,8 +486,8 @@ describe("hr", () => {
         data: {
           employeeId: workerEmployeeId,
           typeId: sickTypeId,
-          startDate: `${YEAR}-03-04`,
-          endDate: `${YEAR}-03-08`,
+          startDate: day(`${YEAR}-03-04`),
+          endDate: day(`${YEAR}-03-08`),
         },
         user: worker,
       });
@@ -500,8 +501,8 @@ describe("hr", () => {
         data: {
           employeeId: workerEmployeeId,
           typeId: paidTypeId,
-          startDate: `${YEAR}-04-05`,
-          endDate: `${YEAR}-05-14`,
+          startDate: day(`${YEAR}-04-05`),
+          endDate: day(`${YEAR}-05-14`),
         },
         user: worker,
       });
@@ -530,8 +531,8 @@ describe("hr", () => {
         data: {
           employeeId: workerEmployeeId,
           typeId: sickTypeId,
-          startDate: `${YEAR}-06-07`,
-          endDate: `${YEAR}-06-13`,
+          startDate: day(`${YEAR}-06-07`),
+          endDate: day(`${YEAR}-06-13`),
         },
         user: worker,
       });
@@ -648,8 +649,8 @@ describe("hr", () => {
         data: {
           employeeId: workerEmployeeId,
           typeId: paidTypeId,
-          startDate: `${YEAR}-09-07`,
-          endDate: `${YEAR}-09-11`,
+          startDate: day(`${YEAR}-09-07`),
+          endDate: day(`${YEAR}-09-11`),
         },
         user: worker,
       });
@@ -706,7 +707,7 @@ describe("hr", () => {
         toolExecutionContext: undefined,
         endpoint: employeeArchive.POST,
         urlPathParams: { employeeId: workerEmployeeId },
-        data: { endDate: `${YEAR}-12-31` },
+        data: { endDate: day(`${YEAR}-12-31`) },
         user: owner,
       });
       expect(worker2.success && worker2.data.employee.isActive).toBe(false);

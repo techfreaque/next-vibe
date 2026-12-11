@@ -630,7 +630,7 @@ const salesInvoiceMetadataSchema = z.object({
  */
 export async function releaseVoidedSalesInvoice(
   tx: SalesTransaction,
-  metadata: unknown,
+  metadata: (typeof paymentInvoices.$inferSelect)["metadata"],
 ): Promise<void> {
   const parsed = salesInvoiceMetadataSchema.safeParse(metadata);
   if (!parsed.success) {
