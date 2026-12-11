@@ -50,6 +50,8 @@ export type MutationVariables<TRequest, TUrlVariables> = MutationData<
   onTransportFailureReported?: (requestId: string) => void;
   /** Proves a write that lost its response was stored (see callApi). */
   confirmLostWrite?: (requestId: string) => Promise<boolean>;
+  /** This payload only reads or the server applies it once (see callApi). */
+  retryIdempotentTransport?: boolean;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 };
@@ -183,6 +185,7 @@ export function useApiMutation<TEndpoint extends CreateApiEndpointAny>(
         options: {
           onTransportFailureReported: variables.onTransportFailureReported,
           confirmLostWrite: variables.confirmLostWrite,
+          retryIdempotentTransport: variables.retryIdempotentTransport,
           signal: variables.signal,
           onSuccess: options.onSuccess
             ? (

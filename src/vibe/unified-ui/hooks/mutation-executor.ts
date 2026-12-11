@@ -19,8 +19,8 @@ import type { callApi as CallApiFn } from "./call-api";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 
 interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
-  /** Permit one transport retry when this particular payload only reads. */
-  retryReadOnlyTransport?: boolean;
+  /** This payload only reads or the server applies it once: resend after a transport loss (see callApi). */
+  retryIdempotentTransport?: boolean;
   /** Permit recovery when ResourceTiming proves fetch failed before requestStart. */
   retryPreRequestTransport?: boolean;
   /** Identifies an attempt whose canonical error row was already logged by callApi. */
@@ -192,7 +192,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
         onRequestId?.(id);
       },
       {
-        retryReadOnlyTransport: options.retryReadOnlyTransport,
+        retryIdempotentTransport: options.retryIdempotentTransport,
         retryPreRequestTransport: options.retryPreRequestTransport,
         onTransportFailureReported: options.onTransportFailureReported,
         confirmLostWrite: options.confirmLostWrite,

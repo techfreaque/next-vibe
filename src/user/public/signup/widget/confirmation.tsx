@@ -127,7 +127,7 @@ export function SignupConfirmationStep({
           signupStatusPoll: true,
           signupLostConfirmProof: true,
         }),
-        options: { retryReadOnlyTransport: true },
+        options: { retryIdempotentTransport: true },
       });
       return check.success && check.data.alreadyConfirmed === true;
     },
@@ -168,7 +168,7 @@ export function SignupConfirmationStep({
             signupStatusKnown: hasStatus.current,
           }),
           options: {
-            retryReadOnlyTransport: statusPoll,
+            retryIdempotentTransport: statusPoll,
             retryPreRequestTransport: Boolean(data.token),
             // A code the server accepted while the browser lost the answer
             // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was

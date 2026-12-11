@@ -60,6 +60,7 @@ import { getAudioQueue } from "./audio-queue";
 import {
   confirmSendAdmitted,
   followAdmittedSend,
+  isResendableApproval,
 } from "./confirm-admitted-send";
 import { useAIStreamStore } from "./store";
 import {
@@ -675,6 +676,8 @@ export function useAIStream(): UseAIStreamReturn {
         Boolean(requestData.audioInput?.file);
       const post = streamMutation.mutateAsync({
         requestData,
+        // An approval lost while the page was hidden is sent again on return.
+        retryIdempotentTransport: isResendableApproval(requestData),
         signal: abortController.signal,
         onRequestId: (id) => {
           attempt.requestId = id;

@@ -1218,14 +1218,21 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   onRequestId?: (requestId: string) => void,
   {
-    retryReadOnlyTransport = false,
+    retryIdempotentTransport = false,
     retryPreRequestTransport = false,
     onTransportFailureReported,
     confirmLostWrite,
     refetchesOnReconnect = false,
     signal,
   }: {
-    retryReadOnlyTransport?: boolean;
+    /**
+     * Resending this write cannot change anything twice: it only reads (the
+     * signup status poll PATCH) or the server applies it at most once (a chat
+     * tool approval claims its pending call atomically). Treated like a GET:
+     * a loss while hidden is resent once the page is visible again, a visible
+     * loss is resent once.
+     */
+    retryIdempotentTransport?: boolean;
     retryPreRequestTransport?: boolean;
     onTransportFailureReported?: (requestId: string) => void;
     /**
@@ -1376,10 +1383,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // or autosave flush sent from a hidden tab): Android Chrome still cut
     // them ("Failed to fetch" 17 ms to 60 s after hide, 2026-11-27). They
     // are small fire-and-forget writes, so resending once on return is safe.
-    // A caller-marked read-only write (the signup status poll PATCH) too:
+    // A caller-marked idempotent write too. The signup status poll PATCH:
     // people switch to their mail app right after it starts, and the hidden
     // page lost it 309 ms in (2026-11-30); its visible retry only ran while
-    // the page stayed visible.
+    // the page stayed visible. A chat tool approval: Android cut the stream
+    // POST 8.3 s in when the page went hidden (2026-12-08), so the approved
+    // call kept waiting until a reload showed it unapproved.
     const endpointPath = endpoint.path.join("/");
     const isWebVitalsPost =
       endpoint.method === Methods.POST &&
@@ -1388,7 +1397,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       endpoint.method === Methods.POST && endpointPath === "leads/tracking";
     const isTelemetryBeacon = isWebVitalsPost || isTrackingPost;
     const isIdempotentRead =
-      endpoint.method === Methods.GET || retryReadOnlyTransport;
+      endpoint.method === Methods.GET || retryIdempotentTransport;
     const interruptedResponse =
       (diag.phase === "fetch" || diag.phase === "response-body") &&
       diag.thrown !== undefined &&
@@ -1569,7 +1578,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     const retryableReadFailure =
       endpoint.method === Methods.GET
         ? interruptedResponse || abortedReadBody || diag.unexpectedHttpError
-        : retryReadOnlyTransport && interruptedResponse;
+        : retryIdempotentTransport && interruptedResponse;
     const retryableTelemetryFailure =
       diag.phase === "fetch" &&
       interruptedResponse &&

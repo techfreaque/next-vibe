@@ -1683,7 +1683,7 @@ describe("request id propagation", () => {
         roles: [],
       };
       const ids: string[] = [];
-      const options = { retryReadOnlyTransport: true };
+      const options = { retryIdempotentTransport: true };
       const run = (
         requestData: typeof signupDefinition.PATCH.types.RequestOutput,
         settings?: typeof options,
@@ -2441,7 +2441,7 @@ describe("request id propagation", () => {
         { pendingId: "00000000-0000-4000-8000-000000000005" },
         undefined,
         undefined,
-        { retryReadOnlyTransport: true },
+        { retryIdempotentTransport: true },
       );
       await waiting.promise;
       doc.visibilityState = "visible";
@@ -2472,6 +2472,125 @@ describe("request id propagation", () => {
       );
     } finally {
       fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
+    }
+  });
+
+  it("resends a tool approval Android cut while the page went hidden once it is visible", async () => {
+    // Load before the fake document exists (module setup reads `window`).
+    const { callApi } = await import("./call-api");
+    const { default: streamDefinitions } =
+      await import("../../agent/ai-stream/stream/definition");
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    const events = new EventTarget();
+    let waiting = Promise.withResolvers<void>();
+    // Prod 2026-12-08: Confirm tapped on a visible page, the page went hidden
+    // and Android Chrome failed the stream POST 8.3 s in ("Failed to fetch").
+    const doc = {
+      visibilityState: "visible",
+      addEventListener(type: string, fn: EventListener): void {
+        events.addEventListener(type, fn);
+        if (type === "visibilitychange") {
+          waiting.resolve();
+        }
+      },
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    try {
+      const approval = {
+        ...streamDefinitions.POST.requestSchema.parse(
+          streamDefinitions.POST.examples.requests?.default,
+        ),
+        content: "",
+        userMessageId: null,
+        toolConfirmations: [
+          {
+            messageId: "00000000-0000-4000-8000-0000000000a1",
+            confirmed: true,
+          },
+        ],
+      };
+      const user = {
+        isPublic: false as const,
+        id: "00000000-0000-4000-8000-000000000003",
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      };
+      const cutWhileHidden = (): Promise<Response> => {
+        const cut = Promise.withResolvers<Response>();
+        queuedResponses.push(cut.promise);
+        return Promise.resolve().then(() => {
+          doc.visibilityState = "hidden";
+          cut.reject(new TypeError("Failed to fetch"));
+          return cut.promise;
+        });
+      };
+      const send = async (
+        retryIdempotentTransport: boolean,
+      ): Promise<{ success: boolean; requests: number }> => {
+        doc.visibilityState = "visible";
+        waiting = Promise.withResolvers<void>();
+        const before = sentHeaders.length;
+        void cutWhileHidden().catch(() => undefined);
+        queuedResponses.push(
+          Response.json({
+            success: true,
+            data: {
+              success: true,
+              messageId: "00000000-0000-4000-8000-0000000000b1",
+              responseThreadId: approval.threadId,
+            },
+          }),
+        );
+        const pending = callApi<CreateApiEndpointAny>(
+          streamDefinitions.POST,
+          recordingLogger([]),
+          user,
+          "en-GLOBAL",
+          approval,
+          undefined,
+          undefined,
+          { retryIdempotentTransport },
+        );
+        if (retryIdempotentTransport) {
+          await waiting.promise;
+          doc.visibilityState = "visible";
+          events.dispatchEvent(new Event("visibilitychange"));
+        }
+        const result = await pending;
+        queuedResponses.length = 0;
+        return {
+          success: result.success,
+          requests: sentHeaders.length - before,
+        };
+      };
+      // Without the flag the approval is simply lost (what Flow saw).
+      expect(await send(false)).toEqual({ success: false, requests: 1 });
+      // Marked resendable: it waits for the page and goes out again.
+      expect(await send(true)).toEqual({ success: true, requests: 2 });
+    } finally {
       queuedResponses.length = 0;
       Object.defineProperty(
         globalThis,
@@ -2645,7 +2764,7 @@ describe("request id propagation", () => {
         { token: "fixture-token" },
         undefined,
         undefined,
-        { retryReadOnlyTransport: true },
+        { retryIdempotentTransport: true },
       );
       await waiting.promise;
       page.dispatchEvent(

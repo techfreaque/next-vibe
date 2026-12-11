@@ -40,6 +40,28 @@ export function canProveSendAdmission(
   );
 }
 
+/**
+ * A send that only answers pending tool approvals of a stored thread can be
+ * sent again safely: the server claims each waiting call atomically and a
+ * repeat finds it decided and starts nothing. Android cuts the stream POST
+ * when the page goes hidden right after Confirm (2026-12-08: "Failed to
+ * fetch" 8.3 s in, the call stayed waiting until a reload showed it so).
+ * callApi resends such a send once the page is visible again. Incognito
+ * approvals are decided from the sent history, not claimed, so a repeat
+ * would run the tool twice: never resent.
+ */
+export function isResendableApproval(data: AiStreamPostRequestOutput): boolean {
+  return (
+    data.operation === "send" &&
+    !!data.threadId &&
+    !!data.toolConfirmations &&
+    data.toolConfirmations.length > 0 &&
+    data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+    !data.attachments?.length &&
+    !data.audioInput?.file
+  );
+}
+
 export async function confirmSendAdmitted({
   data,
   logger,
