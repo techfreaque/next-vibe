@@ -69,7 +69,9 @@ describe("checkout health", () => {
       const [inserted] = await db
         .insert(paymentTransactions)
         .values({
-        userId,
+        // Open checkouts come from six different guests: the stall rule
+        // counts buyers, so one user retrying six times would stay quiet.
+        userId: row.key.startsWith("open") ? null : userId,
         providerSessionId: `ch_health_${row.key}_${crypto.randomUUID()}`,
         amount: "8.00",
         currency: "USD",

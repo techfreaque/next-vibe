@@ -20,6 +20,8 @@ describe("detectCheckoutStall", () => {
     const alert = detectCheckoutStall({
       now,
       checkoutsStarted: 7,
+      buyersStarted: 7,
+      bankDeclineCodes: [],
       checkoutsPaid: 0,
       lastPaidAt: hoursAgo(14.5),
     });
@@ -29,8 +31,48 @@ describe("detectCheckoutStall", () => {
       dedupKey: CHECKOUT_STALL_DEDUP_KEY,
       metadata: { rule: "started-none-paid", checkoutsStarted: 7 },
     });
-    expect(alert?.message).toContain("7 checkouts started");
+    expect(alert?.message).toContain("7 checkouts from 7 buyers started");
     expect(alert?.message).toContain("14.5 h ago");
+  });
+
+  it("counts buyers, not attempts: one buyer retrying stays quiet", () => {
+    expect(
+      detectCheckoutStall({
+        now,
+        checkoutsStarted: 7,
+        buyersStarted: 2,
+        checkoutsPaid: 0,
+        bankDeclineCodes: [],
+        lastPaidAt: hoursAgo(13),
+      }),
+    ).toBeNull();
+  });
+
+  it("only warns when the banks answered: declines prove the checkout works", () => {
+    // 2026-12-06 09:43-21:43 UTC: 10 checkouts, 6 buyers, 3 bank declines.
+    const alert = detectCheckoutStall({
+      now,
+      checkoutsStarted: 10,
+      buyersStarted: 6,
+      checkoutsPaid: 0,
+      bankDeclineCodes: [
+        "suspected_fraud",
+        "three_d_secure_timeout",
+        "restricted_card",
+      ],
+      lastPaidAt: hoursAgo(12.3),
+    });
+    expect(alert).toMatchObject({
+      severity: AlertSeverity.WARNING,
+      metadata: {
+        rule: "started-none-paid-bank-declines",
+        bankDeclines: 3,
+        buyersStarted: 6,
+      },
+    });
+    expect(alert?.message).toContain(
+      "restricted_card, suspected_fraud, three_d_secure_timeout",
+    );
   });
 
   it("stays quiet below 5 unpaid checkouts while a payment is recent", () => {
@@ -38,6 +80,8 @@ describe("detectCheckoutStall", () => {
       detectCheckoutStall({
         now,
         checkoutsStarted: 4,
+        buyersStarted: 4,
+        bankDeclineCodes: [],
         checkoutsPaid: 0,
         lastPaidAt: hoursAgo(13),
       }),
@@ -49,6 +93,8 @@ describe("detectCheckoutStall", () => {
       detectCheckoutStall({
         now,
         checkoutsStarted: 30,
+        buyersStarted: 30,
+        bankDeclineCodes: [],
         checkoutsPaid: 1,
         lastPaidAt: hoursAgo(2),
       }),
@@ -59,6 +105,8 @@ describe("detectCheckoutStall", () => {
     const alert = detectCheckoutStall({
       now,
       checkoutsStarted: 1,
+      buyersStarted: 1,
+      bankDeclineCodes: [],
       checkoutsPaid: 0,
       lastPaidAt: hoursAgo(24),
     });
@@ -74,6 +122,8 @@ describe("detectCheckoutStall", () => {
       detectCheckoutStall({
         now,
         checkoutsStarted: 0,
+        buyersStarted: 0,
+        bankDeclineCodes: [],
         checkoutsPaid: 0,
         lastPaidAt: null,
       }),

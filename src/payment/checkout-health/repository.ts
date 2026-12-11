@@ -48,7 +48,14 @@ export class PaymentCheckoutHealthRepository {
     );
     try {
       const [started] = await db
-        .select({ value: sql<number>`count(*)::int` })
+        .select({
+          value: sql<number>`count(*)::int`,
+          // A guest checkout has no user: it counts as its own buyer.
+          buyers: sql<number>`count(distinct coalesce(${paymentTransactions.userId}::text, ${paymentTransactions.id}::text))::int`,
+          declineCodes: sql<
+            string[]
+          >`coalesce(array_agg(${paymentTransactions.failureCode}) filter (where ${paymentTransactions.status} = ${PaymentStatus.FAILED} and ${paymentTransactions.failureCode} is not null), '{}')`,
+        })
         .from(paymentTransactions)
         .where(
           and(
@@ -95,7 +102,9 @@ export class PaymentCheckoutHealthRepository {
       const snapshot = {
         now,
         checkoutsStarted: Number(started?.value ?? 0),
+        buyersStarted: Number(started?.buyers ?? 0),
         checkoutsPaid: Number(paid?.inWindow ?? 0),
+        bankDeclineCodes: started?.declineCodes ?? [],
         lastPaidAt: paid?.lastPaidAt ?? null,
       };
       const candidate = detectCheckoutStall(snapshot);
