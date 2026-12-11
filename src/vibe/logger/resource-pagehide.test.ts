@@ -237,19 +237,20 @@ describe("isIosBraveOpaqueScriptError", () => {
 
   it("counts a muted error on any browser when the page runs no cross-origin script", () => {
     // Prod 9719fca2: VivoBrowser 31 / Android 16, only our bundle loaded.
-    const vivo = {
+    const vivoDiag: typeof baseOpaqueDiag = {
+      ...baseOpaqueDiag,
+      opaqueErrorHint: "extension-or-content-script",
+    };
+    const vivo: typeof iosBraveOpaqueSample = {
       ...iosBraveOpaqueSample,
-      opaqueDiag: {
-        ...baseOpaqueDiag,
-        opaqueErrorHint: "extension-or-content-script",
-      },
+      opaqueDiag: vivoDiag,
     };
     expect(isHostInjectedOpaqueScriptError(vivo)).toBe(true);
     expect(isIosBraveOpaqueScriptError(vivo)).toBe(false);
     expect(
       isHostInjectedOpaqueScriptError({
         ...vivo,
-        opaqueDiag: { ...vivo.opaqueDiag, crossOriginIframes: "https://x.example" },
+        opaqueDiag: { ...vivoDiag, crossOriginIframes: "https://x.example" },
       }),
     ).toBe(false);
     expect(

@@ -313,7 +313,7 @@ describe("STT logging and client fingerprint ignore keys", () => {
       errorName: "NotReadableError",
       errorMessage: "Could not start audio source",
       devicePlatform: "android" as const,
-      diagnostics: { ...denied.diagnostics, permissionState: "prompt" },
+      diagnostics: { ...denied.diagnostics, permissionState: "prompt" as const },
     };
     expect(
       classifyMicrophoneUnavailableLog({ ...notReadable, androidWebView: true }),

@@ -5,9 +5,12 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import type { getClientRouteHandler as generatedGetClientRouteHandler } from "@/generated/routes/client";
 import messages from "@/vibe/agent/chat/threads/[threadId]/messages/definition";
 
-const getClientRouteHandler = mock(() => Promise.resolve(null));
+const getClientRouteHandler = mock<typeof generatedGetClientRouteHandler>(
+  () => Promise.resolve(null),
+);
 void mock.module("@/generated/routes/client", () => ({ getClientRouteHandler }));
 
 it("keeps a local-only message list off the wire when its client handler is missing", async () => {
