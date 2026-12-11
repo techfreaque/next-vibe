@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       other: "अन्य पता",
     },
     partnerRoleFilter: {
-      all: "ग्राहक और वेंडर",
+      all: "सभी संपर्क",
       customer: "ग्राहक",
       vendor: "वेंडर",
       user: "यूज़र (कभी भुगतान नहीं)",
@@ -262,6 +262,7 @@ export const translations: typeof enTranslations = {
     currentPage: "पेज",
     pageSizeApplied: "प्रति पेज",
     pageCount: "पेज",
+    roleCounts: "रोल के हिसाब से संपर्क",
   },
   errors: {
     validation: {

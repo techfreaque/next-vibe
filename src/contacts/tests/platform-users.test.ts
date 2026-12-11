@@ -17,10 +17,12 @@ import { SubscriptionStatus } from "@/subscription/enum";
 
 import {
   PartnerKind,
+  PartnerRole,
   PartnerRoleFilter,
   PartnerStatusFilter,
   PartnerSubscription,
 } from "../enum";
+import type { PartnerListResponseOutput } from "../partner/list/definition";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -79,7 +81,21 @@ const list = async (
   platformAdmin = true,
   companyId: string = seller,
   subscription?: (typeof PartnerSubscription)[keyof typeof PartnerSubscription],
-): Promise<{ name: string; partner: boolean; sub: string | null }[]> => {
+): Promise<{ name: string; partner: boolean; sub: string | null }[]> =>
+  (await listResult(role, platformAdmin, companyId, subscription)).partners.map(
+    (row) => ({
+      name: row.name,
+      partner: row.partnerId !== null,
+      sub: row.subscription,
+    }),
+  );
+
+const listResult = async (
+  role: (typeof PartnerRoleFilter)[keyof typeof PartnerRoleFilter],
+  platformAdmin = true,
+  companyId: string = seller,
+  subscription?: (typeof PartnerSubscription)[keyof typeof PartnerSubscription],
+): Promise<PartnerListResponseOutput> => {
   const { PartnerListRepository } = await import("../partner/list/repository");
   const result = await PartnerListRepository.listPartners(
     {
@@ -102,22 +118,31 @@ const list = async (
   if (!result.success) {
     throw new Error(result.message);
   }
-  return result.data.partners.map((row) => ({
-    name: row.name,
-    partner: row.partnerId !== null,
-    sub: row.subscription,
-  }));
+  return result.data;
 };
 
-test("everyone: contact records plus active user accounts, each once", async () => {
+test("everyone: customers first, then users, then suppliers, each once", async () => {
   expect(await list(PartnerRoleFilter.ALL)).toEqual([
-    { name: "Admin", partner: false, sub: PartnerSubscription.NONE },
     { name: "churned", partner: false, sub: PartnerSubscription.CANCELED },
-    { name: "Fred Free", partner: false, sub: PartnerSubscription.NONE },
-    { name: "Hosting AG", partner: true, sub: null },
     { name: "Lina Linked", partner: true, sub: PartnerSubscription.ACTIVE },
     { name: "Paula Payer", partner: false, sub: PartnerSubscription.ACTIVE },
+    { name: "Admin", partner: false, sub: PartnerSubscription.NONE },
+    { name: "Fred Free", partner: false, sub: PartnerSubscription.NONE },
+    { name: "Hosting AG", partner: true, sub: null },
   ]);
+});
+
+test("role counts ignore the role filter and match each role's list", async () => {
+  const result = await listResult(PartnerRoleFilter.CUSTOMER);
+  expect(result.roleCounts).toEqual({ customer: 3, user: 2, vendor: 1, all: 6 });
+  expect(result.partners.map((row) => row.role)).toEqual([
+    PartnerRole.CUSTOMER,
+    PartnerRole.CUSTOMER,
+    PartnerRole.CUSTOMER,
+  ]);
+  expect((await listResult(PartnerRoleFilter.VENDOR)).partners[0]?.role).toBe(
+    PartnerRole.VENDOR,
+  );
 });
 
 test("customers paid at least once, users never paid, suppliers stay vendors", async () => {
@@ -147,8 +172,8 @@ test("customers paid at least once, users never paid, suppliers stay vendors", a
 
 test("only platform admins see accounts, and only in the selling company", async () => {
   expect(await list(PartnerRoleFilter.ALL, false)).toEqual([
-    { name: "Hosting AG", partner: true, sub: null },
     { name: "Lina Linked", partner: true, sub: PartnerSubscription.ACTIVE },
+    { name: "Hosting AG", partner: true, sub: null },
   ]);
   expect(await list(PartnerRoleFilter.ALL, true, shop)).toEqual([]);
 });

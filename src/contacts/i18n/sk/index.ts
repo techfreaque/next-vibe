@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       other: "Iná adresa",
     },
     partnerRoleFilter: {
-      all: "Odberatelia a dodávatelia",
+      all: "Všetky kontakty",
       customer: "Odberatelia",
       vendor: "Dodávatelia",
       user: "Používatelia (nikdy neplatili)",
@@ -264,6 +264,7 @@ export const translations: typeof enTranslations = {
     currentPage: "Strana",
     pageSizeApplied: "Na stranu",
     pageCount: "Strán",
+    roleCounts: "Kontakty podľa roly",
   },
   errors: {
     validation: {

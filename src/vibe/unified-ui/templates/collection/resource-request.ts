@@ -132,7 +132,8 @@ export function isDefaultRequestValue(
  * A list link may name one of the view's presets: `?preset=<id>` lands with
  * that preset's filters applied, as if the user picked it. Request fields
  * still win (`?preset=late&arg.vendorId=...`). Only used when the endpoint
- * has no request field of that name.
+ * has no request field of that name. Without `?preset`, the view's default
+ * preset fills the fields the link does not set.
  */
 export const RESOURCE_PRESET_PARAM = "preset";
 
@@ -143,11 +144,29 @@ export function expandResourcePreset(
   const id = Object.hasOwn(args, RESOURCE_PRESET_PARAM)
     ? args[RESOURCE_PRESET_PARAM]
     : undefined;
-  if (
-    id === undefined ||
-    navigationField(endpoint.requestSchema, RESOURCE_PRESET_PARAM)
-  ) {
+  if (navigationField(endpoint.requestSchema, RESOURCE_PRESET_PARAM)) {
     return args;
+  }
+  if (id === undefined) {
+    // The default preset fills only the fields the link leaves open, so a
+    // menu entry or a saved link with its own filter keeps it.
+    const fallback = endpoint.ui?.view?.presets?.find(
+      (candidate) => candidate.default,
+    );
+    if (!fallback) {
+      return args;
+    }
+    const given = new Set(
+      Object.keys(args).map((key) => key.replace(/(\[\]|:bool)$/u, "")),
+    );
+    return {
+      ...Object.fromEntries(
+        Object.entries(serializeNavigationData(fallback.request)).filter(
+          ([key]) => !given.has(key.replace(/(\[\]|:bool)$/u, "")),
+        ),
+      ),
+      ...args,
+    };
   }
   const rest = Object.fromEntries(
     Object.entries(args).filter(([key]) => key !== RESOURCE_PRESET_PARAM),

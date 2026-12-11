@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       other: "Altro indirizzo",
     },
     partnerRoleFilter: {
-      all: "Clienti e fornitori",
+      all: "Tutti i contatti",
       customer: "Clienti",
       vendor: "Fornitori",
       user: "Utenti (mai pagato)",
@@ -268,6 +268,7 @@ export const translations: typeof enTranslations = {
     currentPage: "Pagina",
     pageSizeApplied: "Per pagina",
     pageCount: "Pagine",
+    roleCounts: "Contatti per ruolo",
   },
   errors: {
     validation: {

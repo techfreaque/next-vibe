@@ -31,9 +31,12 @@ import {
   PartnerKind,
   PartnerKindDB,
   PartnerKindOptions,
+  PartnerRole,
+  PartnerRoleDB,
   PartnerRoleFilter,
   PartnerRoleFilterDB,
   PartnerRoleFilterOptions,
+  PartnerRoleOptions,
   PartnerStatusFilter,
   PartnerStatusFilterDB,
   PartnerStatusFilterOptions,
@@ -155,6 +158,17 @@ const fields = customWidgetObject({
       label: "response.pageCount" as const,
       schema: z.number(),
     }),
+    roleCounts: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      label: "response.roleCounts" as const,
+      schema: z.object({
+        customer: z.number(),
+        user: z.number(),
+        vendor: z.number(),
+        all: z.number(),
+      }),
+    }),
     selectedCompanyId: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "response.selectedCompanyId" as const,
@@ -177,7 +191,9 @@ const fields = customWidgetObject({
           id: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.id" as const,
-            schema: z.uuid(),
+            // A row is a contact record or a user account: any Postgres
+            // uuid, seeded ids included (not only RFC-versioned ones).
+            schema: z.guid(),
           }),
           companyId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
@@ -194,7 +210,7 @@ const fields = customWidgetObject({
             type: WidgetType.TEXT,
             label: "response.userId" as const,
             hidden: true,
-            schema: z.uuid().nullable(),
+            schema: z.guid().nullable(),
           }),
           subscription: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
@@ -222,6 +238,12 @@ const fields = customWidgetObject({
             text: "fields.kind.label" as const,
             options: PartnerKindOptions,
             schema: z.enum(PartnerKindDB),
+          }),
+          role: responseField(scopedTranslation, {
+            type: WidgetType.BADGE,
+            text: "fields.role.label" as const,
+            options: PartnerRoleOptions,
+            schema: z.enum(PartnerRoleDB),
           }),
           addressType: responseField(scopedTranslation, {
             type: WidgetType.BADGE,
@@ -344,13 +366,21 @@ const { GET } = createEndpoint({
         appliedPageSize: "pageSizeApplied",
       },
       company: { request: "companyId", response: "selectedCompanyId" },
-      group: { field: "kind" },
+      // Customers, users and suppliers apart from the first visit: role
+      // tabs with counts over the list, role columns on the kanban.
+      group: {
+        field: "role",
+        filter: "role",
+        counts: "roleCounts",
+        tabs: true,
+      },
       savable: ["role", "status", "subscription", "kind"],
       presets: [
         {
           id: "customers",
           title: "enums.partnerRoleFilter.customer",
           request: { role: PartnerRoleFilter.CUSTOMER },
+          default: true,
         },
         {
           id: "vendors",
@@ -416,6 +446,7 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 50,
         pageCount: 1,
+        roleCounts: { customer: 1, user: 0, vendor: 0, all: 1 },
         selectedCompanyId: "00000000-0000-0000-0000-000000000001",
         canCreate: true,
         partners: [
@@ -429,6 +460,7 @@ const { GET } = createEndpoint({
             parentId: null,
             parentName: null,
             kind: PartnerKind.COMPANY,
+            role: PartnerRole.CUSTOMER,
             addressType: "enums.partnerAddressType.contact",
             code: "C-1001",
             email: "billing@example.com",
@@ -450,6 +482,7 @@ const { GET } = createEndpoint({
         currentPage: 1,
         pageSizeApplied: 50,
         pageCount: 1,
+        roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
         selectedCompanyId: "00000000-0000-0000-0000-000000000001",
         canCreate: true,
         partners: [],

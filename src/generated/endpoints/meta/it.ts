@@ -7594,7 +7594,12 @@ const chunk0: EndpointMeta[] = [
           appliedPage: "currentPage",
           appliedPageSize: "pageSizeApplied",
         },
-        group: { field: "kind" },
+        group: {
+          field: "role",
+          counts: "roleCounts",
+          filter: "role",
+          tabs: true,
+        },
         company: { request: "companyId", response: "selectedCompanyId" },
         savable: ["role", "status", "subscription", "kind"],
         presets: [
@@ -7602,6 +7607,7 @@ const chunk0: EndpointMeta[] = [
             id: "customers",
             title: "enums.partnerRoleFilter.customer",
             request: { role: "enums.partnerRoleFilter.customer" },
+            default: true,
           },
           {
             id: "vendors",
@@ -7669,6 +7675,7 @@ const chunk0: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 50,
           pageCount: 1,
+          roleCounts: { customer: 1, user: 0, vendor: 0, all: 1 },
           selectedCompanyId: "00000000-0000-0000-0000-000000000001",
           canCreate: true,
           partners: [
@@ -7682,6 +7689,7 @@ const chunk0: EndpointMeta[] = [
               parentId: null,
               parentName: null,
               kind: "enums.partnerKind.company",
+              role: "enums.partnerRoleFilter.customer",
               addressType: "enums.partnerAddressType.contact",
               code: "C-1001",
               email: "billing@example.com",
@@ -7703,6 +7711,7 @@ const chunk0: EndpointMeta[] = [
           currentPage: 1,
           pageSizeApplied: 50,
           pageCount: 1,
+          roleCounts: { customer: 0, user: 0, vendor: 0, all: 0 },
           selectedCompanyId: "00000000-0000-0000-0000-000000000001",
           canCreate: true,
           partners: [],

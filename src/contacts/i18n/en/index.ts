@@ -18,7 +18,7 @@ export const translations = {
       other: "Other address",
     },
     partnerRoleFilter: {
-      all: "Customers and suppliers",
+      all: "All contacts",
       customer: "Customers",
       vendor: "Suppliers",
       user: "Users (never paid)",
@@ -260,6 +260,7 @@ export const translations = {
     currentPage: "Page",
     pageSizeApplied: "Per page",
     pageCount: "Pages",
+    roleCounts: "Contacts per role",
   },
   errors: {
     validation: {

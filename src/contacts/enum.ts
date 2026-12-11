@@ -44,12 +44,27 @@ export const {
   options: PartnerRoleFilterOptions,
   Value: PartnerRoleFilterValue,
 } = createEnumOptions(scopedTranslation, {
-  ALL: "enums.partnerRoleFilter.all",
   CUSTOMER: "enums.partnerRoleFilter.customer",
-  VENDOR: "enums.partnerRoleFilter.vendor",
-  /** Registered platform users who never paid (no partner row). */
+  /**
+   * Registered platform users who never paid, and contacts that neither buy
+   * nor sell.
+   */
   USER: "enums.partnerRoleFilter.user",
+  VENDOR: "enums.partnerRoleFilter.vendor",
+  ALL: "enums.partnerRoleFilter.all",
 });
+
+/**
+ * The side of the business a listed contact is on (one per row; a contact
+ * that buys and sells counts as a customer). Values match the role filter,
+ * so a role tab or kanban column maps to its filter option.
+ */
+export const { enum: PartnerRole, options: PartnerRoleOptions } =
+  createEnumOptions(scopedTranslation, {
+    CUSTOMER: "enums.partnerRoleFilter.customer",
+    USER: "enums.partnerRoleFilter.user",
+    VENDOR: "enums.partnerRoleFilter.vendor",
+  });
 
 /** Current subscription of the user account behind a contact. */
 export const {
@@ -74,10 +89,15 @@ export const {
 });
 
 export const PartnerRoleFilterDB = [
-  PartnerRoleFilter.ALL,
   PartnerRoleFilter.CUSTOMER,
-  PartnerRoleFilter.VENDOR,
   PartnerRoleFilter.USER,
+  PartnerRoleFilter.VENDOR,
+  PartnerRoleFilter.ALL,
+] as const;
+export const PartnerRoleDB = [
+  PartnerRole.CUSTOMER,
+  PartnerRole.USER,
+  PartnerRole.VENDOR,
 ] as const;
 export const PartnerSubscriptionDB = [
   PartnerSubscription.ACTIVE,

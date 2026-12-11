@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       other: "Alamat lain",
     },
     partnerRoleFilter: {
-      all: "Pelanggan dan pemasok",
+      all: "Semua kontak",
       customer: "Pelanggan",
       vendor: "Pemasok",
       user: "Pengguna (belum pernah bayar)",
@@ -267,6 +267,7 @@ export const translations: typeof enTranslations = {
     currentPage: "Halaman",
     pageSizeApplied: "Per halaman",
     pageCount: "Jumlah halaman",
+    roleCounts: "Kontak per peran",
   },
   errors: {
     validation: {

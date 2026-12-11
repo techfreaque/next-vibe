@@ -97,6 +97,8 @@ const presetSchema = z.strictObject({
     .regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u)
     .max(240),
   request: z.record(fieldPath, z.union([presetValue, z.array(presetValue)])),
+  /** A visit without request arguments opens with this preset applied. */
+  default: z.literal(true).optional(),
 });
 
 const pagingSchema = z.discriminatedUnion("kind", [
@@ -158,6 +160,11 @@ export const resourceViewSchema = z.strictObject({
        * place of the group field (like a record statusbar's `update`).
        */
       move: resourceViewRefSchema.optional(),
+      /**
+       * List and cards show the group filter's options as tabs with their
+       * counts (needs `filter` and `counts`).
+       */
+      tabs: z.literal(true).optional(),
     })
     .optional(),
   calendar: z
@@ -448,6 +455,8 @@ type AuthoredView<
      * place of the group field.
      */
     move?: TAction;
+    /** Tabs per group filter option with counts, above list and cards. */
+    tabs?: true;
   };
   calendar?:
     | {
@@ -491,6 +500,8 @@ type AuthoredView<
     request: {
       [P in MatchingPath<TRequest, PresetInput>]?: PathValue<TRequest, P>;
     };
+    /** A visit without request arguments opens with this preset applied. */
+    default?: true;
   }[];
   /** Empty state before the first record exists: "No invoices yet". */
   empty?: { title: TKey; hint?: TKey };

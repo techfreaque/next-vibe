@@ -631,6 +631,13 @@ export function resolveResourceView(
         "Expected a response record of numbers",
       );
     }
+    if (view.group.tabs) {
+      check(
+        Boolean(view.group.filter && view.group.counts),
+        "group.tabs",
+        "Tabs need the group's filter and counts",
+      );
+    }
     if (view.group.filter) {
       check(
         schemaAt(request, view.group.filter) !== undefined &&
@@ -713,6 +720,11 @@ export function resolveResourceView(
   );
   const presetIds = view.presets?.map(({ id }) => id) ?? [];
   check(exactKeys(presetIds), "presets", "Preset identifiers must be unique");
+  check(
+    (view.presets ?? []).filter((preset) => preset.default).length <= 1,
+    "presets",
+    "At most one preset is the default",
+  );
   view.presets?.forEach((preset, index) => {
     check(
       Object.entries(preset.request).every(

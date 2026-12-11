@@ -31,6 +31,7 @@ import { toIntlLocale } from "../../../core/i18n/core/language-utils";
 import type { WidgetData } from "../../../core/utils/json";
 import { senseTableCsv } from "../../../dataflow/views/table/csv";
 import { Platform } from "../../../platforms/platforms";
+import { cn } from "../../_shared/cn";
 import {
   extractAllFields,
   type ExtractedField,
@@ -1048,6 +1049,48 @@ export function DefinitionWorkspace({
           }),
       ]
     : undefined;
+  // Tabs per group filter option with real counts (view.group.tabs), in
+  // list and cards: the kanban already shows every group as a column.
+  const tabsFilter = group?.tabs && mode !== "group" ? group.filter : undefined;
+  const tabValue = tabsFilter
+    ? JSON.stringify(readResourceField(read.request, tabsFilter))
+    : undefined;
+  const tabs = tabsFilter ? (
+    <Div
+      role="tablist"
+      className="flex gap-1 overflow-x-auto border-b px-3 @3xl:px-4"
+    >
+      {readOptions(fieldAt(tabsFilter)).map((option) => {
+        const active = JSON.stringify(option.value) === tabValue;
+        const count = groupCount(option.value);
+        return (
+          <Button
+            key={String(option.value)}
+            type="button"
+            role="tab"
+            variant="ghost"
+            size="unset"
+            aria-selected={active}
+            disabled={loading}
+            className={cn(
+              "-mb-px h-10 shrink-0 gap-1.5 rounded-none border-b-2 px-3 text-sm",
+              active
+                ? "border-primary font-semibold text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => apply({ [tabsFilter]: option.value })}
+          >
+            {ownerT(option.label)}
+            {count === undefined ? null : (
+              <Span className="tabular-nums text-muted-foreground">
+                {number.format(count)}
+              </Span>
+            )}
+          </Button>
+        );
+      })}
+    </Div>
+  ) : undefined;
   // Kanban columns that load their own rows (view.group.filter), like Odoo.
   const groupFilter = columnMode ? group?.filter : undefined;
   const groupValues = new Map<string, WidgetData>([
@@ -1087,10 +1130,13 @@ export function DefinitionWorkspace({
       active.some((item) => JSON.stringify(item) === JSON.stringify(entry)),
     );
   };
-  const columnGroups =
+  // A filter value that names no group (an "all" option) keeps every column.
+  const filteredGroups =
     groupFilter && groups
       ? groups.filter((entry) => selectedByFilter(entry.key))
       : groups;
+  const columnGroups =
+    filteredGroups && filteredGroups.length === 0 ? groups : filteredGroups;
   // At most two columns load at once, in enum order: a column starts once
   // the column two places before it has settled. Nothing starts while the
   // page query itself is still running (single-connection databases).
@@ -1464,7 +1510,16 @@ export function DefinitionWorkspace({
       body={body}
       columnBody={columnBody}
       onMove={onMove}
-      header={slots.header}
+      header={
+        tabs && slots.header ? (
+          <>
+            {tabs}
+            {slots.header}
+          </>
+        ) : (
+          (tabs ?? slots.header)
+        )
+      }
       totals={totalsNode}
       footer={
         footer || slots.footer ? (
