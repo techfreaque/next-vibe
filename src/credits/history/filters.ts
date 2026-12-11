@@ -8,7 +8,6 @@
 import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
-import { FETCH_URL_ALIAS } from "next-vibe/agent/fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
