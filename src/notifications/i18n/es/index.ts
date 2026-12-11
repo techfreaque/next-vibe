@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Resultado de Dreamer",
       creditLow: "Créditos bajos",
       system: "Sistema",
+      contractNotice: "Plazo de preaviso",
+      contractEnding: "Contrato por vencer",
     },
   },
 
@@ -47,6 +49,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: se acerca el plazo de preaviso",
+      body: "Le quedan {{amount}} días para rescindir, renegociar o dejar que se renueve.",
+    },
+    contractEnding: {
+      title: "{{name}} vence pronto",
+      body: "El plazo de preaviso ya pasó. El contrato vence en {{amount}} días.",
     },
     fallbackTaskName: "Tareas de antecedentes",
   },

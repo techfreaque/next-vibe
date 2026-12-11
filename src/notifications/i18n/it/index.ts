@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Risultato Dreamer",
       creditLow: "Crediti bassi",
       system: "Sistema",
+      contractNotice: "Scadenza disdetta",
+      contractEnding: "Contratto in scadenza",
     },
   },
 
@@ -47,6 +49,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: termine di disdetta vicino",
+      body: "Restano {{amount}} giorni per dare disdetta, rinegoziare o lasciare che si rinnovi.",
+    },
+    contractEnding: {
+      title: "{{name}} scade a breve",
+      body: "Il termine di disdetta è passato. Il contratto scade tra {{amount}} giorni.",
     },
     fallbackTaskName: "Attività di sfondo",
   },

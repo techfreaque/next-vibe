@@ -21,6 +21,8 @@ export const {
   DREAMER_RESULT: "enums.type.dreamerResult",
   CREDIT_LOW: "enums.type.creditLow",
   SYSTEM: "enums.type.system",
+  CONTRACT_NOTICE: "enums.type.contractNotice",
+  CONTRACT_ENDING: "enums.type.contractEnding",
 });
 
 export const NotificationTypeDB = [
@@ -30,4 +32,6 @@ export const NotificationTypeDB = [
   NotificationType.DREAMER_RESULT,
   NotificationType.CREDIT_LOW,
   NotificationType.SYSTEM,
+  NotificationType.CONTRACT_NOTICE,
+  NotificationType.CONTRACT_ENDING,
 ] as const;

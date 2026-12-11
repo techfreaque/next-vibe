@@ -16,6 +16,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Dreamer का नतीजा",
       creditLow: "क्रेडिट कम",
       system: "सिस्टम",
+      contractNotice: "नोटिस की आखिरी तारीख",
+      contractEnding: "कॉन्ट्रैक्ट खत्म हो रहा है",
     },
   },
   templates: {
@@ -42,6 +44,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: नोटिस की आखिरी तारीख करीब",
+      body: "नोटिस देने, दोबारा बात करने या रिन्यू होने देने के लिए {{amount}} दिन बचे हैं।",
+    },
+    contractEnding: {
+      title: "{{name}} जल्द खत्म हो रहा है",
+      body: "नोटिस की तारीख निकल चुकी है। कॉन्ट्रैक्ट {{amount}} दिन में खत्म होगा।",
     },
     fallbackTaskName: "बैकग्राउंड टास्क",
   },

@@ -16,6 +16,8 @@ export const translations = {
       dreamerResult: "Dreamer result",
       creditLow: "Credits low",
       system: "System",
+      contractNotice: "Contract notice due",
+      contractEnding: "Contract ending",
     },
   },
 
@@ -45,6 +47,14 @@ export const translations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: notice deadline ahead",
+      body: "You have {{amount}} days left to give notice, renegotiate or let it renew.",
+    },
+    contractEnding: {
+      title: "{{name}} ends soon",
+      body: "The notice deadline has passed. The contract ends in {{amount}} days.",
     },
     fallbackTaskName: "Background task",
   },

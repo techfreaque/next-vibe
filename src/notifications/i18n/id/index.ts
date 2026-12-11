@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Hasil Dreamer",
       creditLow: "Kredit menipis",
       system: "Sistem",
+      contractNotice: "Batas pemberitahuan",
+      contractEnding: "Kontrak segera berakhir",
     },
   },
 
@@ -47,6 +49,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: batas pemberitahuan mendekat",
+      body: "Tersisa {{amount}} hari untuk memutus, menegosiasi ulang, atau membiarkannya diperpanjang.",
+    },
+    contractEnding: {
+      title: "{{name}} segera berakhir",
+      body: "Batas pemberitahuan sudah lewat. Kontrak berakhir dalam {{amount}} hari.",
     },
     fallbackTaskName: "Tugas latar belakang",
   },

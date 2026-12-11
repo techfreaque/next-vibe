@@ -24,7 +24,7 @@ import type { NotificationsUnreadCountGetResponseOutput } from "./unread-count/d
 export interface NotifyParams {
   userId: string;
   type: typeof NotificationTypeValue;
-  /** Template params: `name` (subject), `amount` (credits) */
+  /** Template params: `name` (subject), `amount` (credits or days) */
   params: { name?: string; amount?: number };
   /** In-app href without locale prefix */
   link: string | null;
@@ -70,6 +70,16 @@ function resolveCopy(
       };
     case NotificationType.SYSTEM:
       return { title: t("templates.system.title", vars), body: null };
+    case NotificationType.CONTRACT_NOTICE:
+      return {
+        title: t("templates.contractNotice.title", vars),
+        body: t("templates.contractNotice.body", vars),
+      };
+    case NotificationType.CONTRACT_ENDING:
+      return {
+        title: t("templates.contractEnding.title", vars),
+        body: t("templates.contractEnding.body", vars),
+      };
   }
 }
 

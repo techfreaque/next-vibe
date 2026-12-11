@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Výsledok úlohy Dreamer",
       creditLow: "Nízky zostatok kreditov",
       system: "Systém",
+      contractNotice: "Lehota na výpoveď",
+      contractEnding: "Zmluva končí",
     },
   },
 
@@ -47,6 +49,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: blíži sa lehota na výpoveď",
+      body: "Zostáva {{amount}} dní na výpoveď, nové rokovanie alebo predĺženie.",
+    },
+    contractEnding: {
+      title: "{{name}} čoskoro končí",
+      body: "Lehota na výpoveď uplynula. Zmluva končí o {{amount}} dní.",
     },
     fallbackTaskName: "Úloha na pozadí",
   },

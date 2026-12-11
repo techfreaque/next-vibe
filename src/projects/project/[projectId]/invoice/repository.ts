@@ -84,7 +84,7 @@ async function activeProjectDimension(
 }
 
 /** The company's standard VAT rate today; 0 under an exempt regime. */
-async function defaultTaxRate(companyId: string): Promise<number> {
+export async function defaultTaxRate(companyId: string): Promise<number> {
   const today = new Date();
   const regime = await getCompanyTaxRegime(db, companyId, today);
   if (regime.exempt) {

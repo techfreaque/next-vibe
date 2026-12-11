@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Dreamer-Ergebnis",
       creditLow: "Guthaben knapp",
       system: "System",
+      contractNotice: "Kündigungsfrist läuft",
+      contractEnding: "Vertrag endet",
     },
   },
 
@@ -45,6 +47,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: Kündigungsfrist läuft ab",
+      body: "Noch {{amount}} Tage, um zu kündigen, nachzuverhandeln oder die Verlängerung laufen zu lassen.",
+    },
+    contractEnding: {
+      title: "{{name}} endet bald",
+      body: "Die Kündigungsfrist ist vorbei. Der Vertrag endet in {{amount}} Tagen.",
     },
     fallbackTaskName: "Hintergrundaufgabe",
   },

@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Résultat Dreamer",
       creditLow: "Crédits bas",
       system: "Système",
+      contractNotice: "Préavis à donner",
+      contractEnding: "Contrat bientôt terminé",
     },
   },
 
@@ -45,6 +47,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}} : date limite de préavis",
+      body: "Il vous reste {{amount}} jours pour résilier, renégocier ou laisser le contrat se renouveler.",
+    },
+    contractEnding: {
+      title: "{{name}} se termine bientôt",
+      body: "La date limite de préavis est passée. Le contrat se termine dans {{amount}} jours.",
     },
     fallbackTaskName: "Tâche en arrière-plan",
   },

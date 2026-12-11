@@ -1,0 +1,93 @@
+"use client";
+
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  useWidgetForm,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  AdminForm,
+  AdminFormSection,
+} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import type { JSX } from "react";
+
+import { type EditablePrice, PricesEditor } from "../../editors";
+import type definition from "./definition";
+
+export function ContractTermsWidget({
+  field,
+}: {
+  field: (typeof definition.POST)["fields"];
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.POST>();
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const prices: EditablePrice[] = form?.watch("prices") ?? [];
+  const c = field.children;
+  return (
+    <AdminForm
+      width="wide"
+      title={t("terms.title")}
+      description={t("terms.description")}
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "terms.submit" }}
+        />
+      }
+      result={
+        data ? (
+          <ResultBanner
+            variant="success"
+            title={`${data.contractNumber}: ${t("terms.success")}`}
+            message={`${t("fields.version")} ${data.version}`}
+          />
+        ) : undefined
+      }
+    >
+      <FormAlertWidget field={{}} />
+      <AdminFormSection title={t("create.term")} columns={2}>
+        <TextFieldWidget fieldName="title" field={c.title} />
+        <TextFieldWidget fieldName="endDate" field={c.endDate} />
+        <BooleanFieldWidget fieldName="openEnded" field={c.openEnded} />
+        <NumberFieldWidget fieldName="noticeDays" field={c.noticeDays} />
+        <NumberFieldWidget fieldName="reminderDays" field={c.reminderDays} />
+        <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
+        <NumberFieldWidget fieldName="renewalMonths" field={c.renewalMonths} />
+      </AdminFormSection>
+      <AdminFormSection title={t("create.money")} columns={2}>
+        <NumberFieldWidget fieldName="totalValue" field={c.totalValue} />
+        <NumberFieldWidget
+          fieldName="priceTolerancePercent"
+          field={c.priceTolerancePercent}
+        />
+        <TextareaFieldWidget fieldName="terms" field={c.terms} />
+      </AdminFormSection>
+      <AdminFormSection title={t("fields.prices")}>
+        <ResultBanner variant="info" title={t("terms.pricesHint")} />
+        <PricesEditor
+          prices={prices}
+          onChange={(next): void => {
+            form?.setValue("prices", next, { shouldDirty: true });
+          }}
+          labels={{
+            item: t("fields.item"),
+            unit: t("fields.unit"),
+            price: t("fields.unitPrice"),
+            add: t("create.addPrice"),
+            remove: t("create.remove"),
+          }}
+        />
+      </AdminFormSection>
+      <AdminFormSection title={t("fields.note")}>
+        <TextareaFieldWidget fieldName="note" field={c.note} />
+      </AdminFormSection>
+    </AdminForm>
+  );
+}

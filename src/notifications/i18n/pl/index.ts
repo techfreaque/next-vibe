@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Wynik Dreamera",
       creditLow: "Mało środków",
       system: "System",
+      contractNotice: "Termin wypowiedzenia",
+      contractEnding: "Umowa wygasa",
     },
   },
 
@@ -45,6 +47,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: zbliża się termin wypowiedzenia",
+      body: "Zostało {{amount}} dni, aby wypowiedzieć, renegocjować albo pozwolić umowie się przedłużyć.",
+    },
+    contractEnding: {
+      title: "{{name}} wkrótce wygasa",
+      body: "Termin wypowiedzenia minął. Umowa wygasa za {{amount}} dni.",
     },
     fallbackTaskName: "Zadanie w tle",
   },

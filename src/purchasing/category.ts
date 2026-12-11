@@ -7,6 +7,7 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { ContractKind } from "@/contracts/enum";
 import { PURCHASING_DASHBOARD_ALIAS } from "@/purchasing/dashboard/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
 
@@ -173,6 +174,56 @@ export const category: CategoryDefinition = {
             pt: "Avaliação de fornecedores",
             id: "Penilaian pemasok",
           }),
+        },
+      ],
+    },
+    appMenuContracts: {
+      icon: "handshake",
+      order: 4,
+      label: menuLabel({
+        en: "Contracts",
+        de: "Verträge",
+        pl: "Umowy",
+        fr: "Contrats",
+        it: "Contratti",
+        es: "Contratos",
+        sk: "Zmluvy",
+        hi: "कॉन्ट्रैक्ट",
+        pt: "Contratos",
+        id: "Kontrak",
+      }),
+      items: [
+        {
+          alias: "contracts",
+          label: menuLabel({
+            en: "Supplier contracts",
+            de: "Lieferantenverträge",
+            pl: "Umowy z dostawcami",
+            fr: "Contrats fournisseurs",
+            it: "Contratti fornitori",
+            es: "Contratos de proveedores",
+            sk: "Zmluvy s dodávateľmi",
+            hi: "सप्लायर कॉन्ट्रैक्ट",
+            pt: "Contratos de fornecedores",
+            id: "Kontrak pemasok",
+          }),
+          args: { kind: ContractKind.VENDOR },
+        },
+        {
+          alias: "contracts-price-check",
+          label: menuLabel({
+            en: "Contract price check",
+            de: "Preisabgleich mit Vertrag",
+            pl: "Kontrola cen z umową",
+            fr: "Contrôle des prix contractuels",
+            it: "Verifica prezzi da contratto",
+            es: "Control de precios del contrato",
+            sk: "Kontrola cien podľa zmluvy",
+            hi: "कॉन्ट्रैक्ट प्राइस जांच",
+            pt: "Conferência de preços do contrato",
+            id: "Cek harga kontrak",
+          }),
+          args: { kind: ContractKind.VENDOR },
         },
       ],
     },

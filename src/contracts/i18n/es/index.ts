@@ -1,0 +1,388 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  enums: {
+    kind: {
+      customer: "Contrato con cliente",
+      vendor: "Contrato con proveedor",
+    },
+    status: {
+      draft: "Borrador",
+      active: "En vigor",
+      expired: "Vencido",
+      terminated: "Rescindido",
+    },
+    action: {
+      activate: "Firmar y activar",
+      renew: "Renovar",
+      terminate: "Rescindir",
+    },
+    milestoneStatus: {
+      open: "Abierto",
+      done: "Cumplido",
+      invoiced: "Facturado",
+      cancelled: "Cancelado",
+    },
+    milestoneAction: {
+      complete: "Marcar como cumplido",
+      invoice: "Crear factura",
+      cancel: "Cancelar",
+      reopen: "Reabrir",
+    },
+    documentType: {
+      invoice: "Factura",
+      bill: "Factura de proveedor",
+    },
+    documentState: {
+      draft: "Borrador",
+      open: "Pendiente",
+      paid: "Pagada",
+      disputed: "En disputa",
+      cancelled: "Anulada",
+    },
+    expiry: {
+      openEnded: "Indefinido",
+      running: "Vigente",
+      actNow: "Decide ya",
+      noticePassed: "Plazo de preaviso vencido",
+      ended: "Finalizado",
+    },
+    deviation: {
+      above: "Por encima del precio pactado",
+      below: "Por debajo del precio pactado",
+      notInContract: "No figura en el contrato",
+    },
+  },
+  tags: {
+    contracts: "contratos",
+  },
+  revisions: {
+    created: "Borrador de contrato creado",
+    activated: "Firmado y activado",
+    termsChanged: "Condiciones o precios modificados",
+    renewed: "Renovado",
+    autoRenewed: "Prorrogado automáticamente",
+    expired: "Vencido",
+    terminated: "Rescindido",
+  },
+  fields: {
+    companyId: "Empresa",
+    kind: "Tipo",
+    status: "Estado",
+    needsAction: "Solo contratos pendientes de decisión",
+    needsActionHint:
+      "El plazo de preaviso cae dentro del periodo de aviso o ya ha vencido.",
+    contracts: "Contratos",
+    contractNumber: "Número",
+    title: "Nombre",
+    titlePlaceholder: "p. ej. Hosting y soporte 2027",
+    partner: "Cliente o proveedor",
+    partnerHint: "El contacto con quien se firma este contrato.",
+    project: "Proyecto",
+    projectHint:
+      "Opcional. Sus horas, costes y facturas se imputan a este contrato.",
+    startDate: "Fecha de inicio",
+    endDate: "Fecha de fin",
+    endDateHint: "Déjalo vacío si el contrato es indefinido.",
+    openEnded: "Indefinido",
+    datePlaceholder: "YYYY-MM-DD",
+    noticeDays: "Preaviso (días)",
+    noticeDaysHint:
+      "Con cuántos días de antelación al fin hay que comunicar la rescisión.",
+    noticeDeadline: "Fin del plazo de preaviso",
+    reminderDays: "Avisarme (días antes del plazo)",
+    reminderDaysHint:
+      "Propietarios y administradores reciben un aviso tantos días antes de que venza el plazo de preaviso.",
+    autoRenew: "Prórroga automática",
+    autoRenewHint:
+      "Si nadie lo rescinde a tiempo, el contrato se prorroga otro periodo.",
+    renewalMonths: "Duración de la prórroga (meses)",
+    currency: "Moneda",
+    currencyHint: "Tres letras, p. ej. EUR. Vacío = moneda de la empresa.",
+    totalValue: "Importe del contrato",
+    totalValueHint: "Total pactado para toda la vigencia, si lo hay.",
+    tolerance: "Margen de tolerancia de precio (%)",
+    toleranceHint:
+      "Los precios facturados que se desvían del pactado dentro de este margen no se marcan.",
+    terms: "Condiciones",
+    termsHint:
+      "Cláusulas clave: alcance, niveles de servicio, condiciones de pago.",
+    prices: "Precios pactados",
+    item: "Concepto",
+    unit: "Unidad",
+    unitPrice: "Precio unitario",
+    product: "Producto",
+    milestones: "Hitos",
+    milestoneTitle: "Hito",
+    dueDate: "Fecha prevista",
+    amount: "Importe",
+    amountHint: "Importe neto que se factura al alcanzar el hito.",
+    documents: "Facturas emitidas y recibidas",
+    revisions: "Historial",
+    expiry: "Plazo",
+    version: "Versión",
+    owner: "Responsable",
+    action: "Acción",
+    newEndDate: "Nueva fecha de fin",
+    newEndDateHint:
+      "Vacío = fecha de fin actual más la duración de la prórroga.",
+    effectiveDate: "Finaliza el",
+    effectiveDateHint: "Vacío = hoy.",
+    note: "Nota",
+    noteHint: "El motivo. Obligatorio al rescindir.",
+    taxRate: "Tipo de IVA (%)",
+    taxRateHint: "Vacío = tipo general de tu país.",
+    invoice: "Factura",
+    bill: "Factura de proveedor",
+    from: "Desde",
+    to: "Hasta",
+  },
+  list: {
+    title: "Contratos",
+    titleShort: "Contratos",
+    description:
+      "Todos los contratos con clientes y proveedores, con su fecha de fin, plazo de preaviso e importe.",
+    success: "Contratos cargados",
+    show: "Mostrar",
+    new: "Nuevo contrato",
+    open: "Abrir",
+    empty: "Aún no hay contratos",
+    emptyMessage:
+      "Añade tu primer contrato y te avisaremos antes de que venza el preaviso.",
+    active: "Contratos en vigor",
+    actNow: "Pendientes de decisión",
+    openEnded: "Indefinido",
+    daysLeft: "{{days}} días",
+  },
+  create: {
+    title: "Nuevo contrato",
+    titleShort: "Nuevo contrato",
+    description:
+      "Registra con quién es, cuánto dura y qué se ha pactado. Queda como borrador hasta que un propietario o administrador lo firme.",
+    success: "Borrador de contrato creado",
+    submit: "Guardar borrador",
+    next: "Ábrelo para firmarlo y activarlo.",
+    who: "Con quién y qué",
+    term: "Vigencia y preaviso",
+    money: "Importe y condiciones",
+    addPrice: "Añadir precio",
+    addMilestone: "Añadir hito",
+    remove: "Quitar",
+  },
+  detail: {
+    title: "Contrato",
+    titleShort: "Contrato",
+    description:
+      "Condiciones, precios pactados, hitos, facturas vinculadas y lo que ha dejado el contrato.",
+    success: "Contrato cargado",
+    signed: "Firmado",
+    renewsEvery: "Cada {{months}} meses",
+    noRenewal: "No",
+    autoRenewWarning:
+      "Si no lo rescindes antes de esa fecha, se prorroga otro periodo.",
+    endWarning: "Decide antes del vencimiento si lo renuevas.",
+    noPrices: "Sin precios pactados",
+    noPricesHint:
+      "Añade precios en Cambiar condiciones para que las facturas se comparen con ellos.",
+    noMilestones: "Sin hitos",
+    noMilestonesHint: "Añade entregables o pagos parciales para seguirlos.",
+    noDocuments: "Sin facturas vinculadas",
+    noDocumentsHint:
+      "Vincula las facturas emitidas y recibidas de este contrato para ver su beneficio.",
+    overdue: "vencido",
+    linkBill: "Vincular factura de proveedor",
+    total: "Total",
+    event: "Qué pasó",
+    by: "Por",
+  },
+  status: {
+    title: "Firmar, renovar o rescindir",
+    titleShort: "Estado del contrato",
+    description:
+      "Al firmar, el contrato entra en vigor. Al renovar, se amplía la fecha de fin. Al rescindir, termina con un motivo.",
+    success: "Contrato actualizado",
+    submit: "Aplicar",
+  },
+  terms: {
+    title: "Cambiar condiciones",
+    titleShort: "Cambiar condiciones",
+    description:
+      "Cambia fechas, preaviso, importe o precios. En un contrato firmado se crea una versión nueva y la anterior queda en el historial.",
+    success: "Condiciones guardadas",
+    submit: "Guardar condiciones",
+    pricesHint:
+      "La lista sustituye todos los precios pactados. Quita una fila para eliminar ese precio.",
+    noteHint: "Qué ha cambiado y por qué, p. ej. actualización según IPC.",
+  },
+  milestoneAdd: {
+    title: "Añadir hito",
+    titleShort: "Añadir hito",
+    description: "Un entregable o un pago parcial, con importe opcional.",
+    success: "Hito añadido",
+    submit: "Añadir hito",
+  },
+  milestone: {
+    title: "Actualizar hito",
+    titleShort: "Hito",
+    description:
+      "Márcalo como cumplido, factúralo, cancélalo o reábrelo. Al facturarlo se crea un borrador de factura para el cliente.",
+    actionHint:
+      "Crear factura funciona en contratos con cliente que tengan importe. En contratos con proveedor, vincula su factura.",
+    success: "Hito actualizado",
+    submit: "Aplicar",
+    invoiceNumber: "Borrador de factura",
+    invoiceNext: "Revísalo en Facturación y envíalo.",
+  },
+  documents: {
+    title: "Vincular factura",
+    titleShort: "Vincular factura",
+    description:
+      "Los documentos vinculados suman a los ingresos y costes del contrato y se comparan con sus precios.",
+    success: "Vínculos actualizados",
+    submit: "Guardar",
+    invoiceHint: "Una factura emitida al cliente de este contrato.",
+    billHint:
+      "Una factura de proveedor. En un contrato con cliente cuenta como coste directo.",
+    milestoneHint: "Opcional: el hito que factura este documento.",
+    unlink: "Quitar vínculo",
+    linkedCount: "Documentos vinculados",
+  },
+  profitability: {
+    title: "Rentabilidad de contratos",
+    titleShort: "Rentabilidad",
+    description:
+      "Ingresos, costes y margen por contrato en la moneda de tu empresa. Los ingresos son las facturas pendientes y pagadas menos las rectificativas; los costes, las facturas de proveedor vinculadas más las horas registradas en el proyecto vinculado.",
+    success: "Rentabilidad calculada",
+    revenue: "Ingresos",
+    cost: "Costes",
+    billCost: "Facturas de proveedor",
+    labourCost: "Horas",
+    margin: "Margen",
+    marginRate: "Margen %",
+    remaining: "Pendiente de facturar",
+    emptyMessage: "Ningún contrato coincide con el filtro.",
+    incomplete: "Faltan algunos datos",
+    incompleteDetail:
+      "{{documents}} documentos en moneda extranjera no tienen tipo de cambio contabilizado y {{hours}} horas no tienen coste por hora. Quedan fuera del cálculo.",
+  },
+  priceCheck: {
+    title: "Control de precios pactados",
+    titleShort: "Control de precios",
+    description:
+      "Líneas de factura cuyo precio no coincide con el contrato. Revisa los documentos vinculados y el resto de documentos del interlocutor dentro de la vigencia.",
+    success: "Precios revisados",
+    overpaid: "Proveedores por encima del contrato",
+    underbilled: "Clientes por debajo del contrato",
+    differences: "Diferencias de precio",
+    empty: "Sin diferencias de precio",
+    emptyMessage: "Todas las líneas revisadas coinciden con el precio pactado.",
+    auditHint:
+      "La revisión de Contabilidad también las muestra, para que cada una se revise y se cierre con una nota.",
+    document: "Documento",
+    date: "Fecha",
+    deviation: "Diferencia",
+    agreed: "Pactado",
+    billed: "Facturado",
+    ratio: "Desviación",
+    impact: "Efecto",
+    notLinked: "sin vincular",
+  },
+  expiry: {
+    title: "Plazos de contratos",
+    titleShort: "Plazos",
+    description:
+      "Avisa a los responsables antes de que venza el preaviso, prorroga los contratos con prórroga automática y cierra los vencidos. Se ejecuta cada mañana.",
+    taskDescription:
+      "A diario: avisar antes del fin del preaviso y renovar o dar por vencidos los contratos.",
+    success: "Revisión de plazos terminada",
+    submit: "Ejecutar ahora",
+    companyHint: "Vacío = todas las empresas.",
+    asOf: "Fecha de referencia",
+    asOfHint: "Vacío = hoy.",
+    dryRun: "Simulación",
+    dryRunHint: "Muestra qué pasaría sin cambiar nada.",
+    checked: "Contratos revisados",
+    reminded: "Avisos",
+    renewed: "Renovados",
+    expired: "Vencidos",
+    notifications: "Notificaciones enviadas",
+    steps: "Resultado",
+    nothing: "Nada pendiente",
+    nothingHint:
+      "Ningún contrato ha llegado a una fecha de aviso, prórroga o fin.",
+    outcome: {
+      remind: "Aviso enviado",
+      renew: "Renovado",
+      expire: "Vencido",
+    },
+  },
+  errors: {
+    validation: {
+      title: "Revisa los datos",
+      description: "Faltan algunos valores o no son válidos.",
+    },
+    network: {
+      title: "Error de red",
+      description: "No se pudo conectar con el servidor. Inténtalo de nuevo.",
+    },
+    unauthorized: {
+      title: "Inicia sesión",
+      description: "Inicia sesión para trabajar con contratos.",
+    },
+    forbidden: {
+      title: "Sin acceso",
+      description: "Tu rol en esta empresa no lo permite.",
+    },
+    notFound: {
+      title: "No encontrado",
+      description: "Este contrato no existe o pertenece a otra empresa.",
+    },
+    server: {
+      title: "Error del servidor",
+      description: "Algo ha fallado por nuestra parte. Inténtalo de nuevo.",
+    },
+    unknown: {
+      title: "Error inesperado",
+      description: "Ha ocurrido algo inesperado. Inténtalo de nuevo.",
+    },
+    unsavedChanges: {
+      title: "Cambios sin guardar",
+      description: "Primero guarda o descarta los cambios.",
+    },
+    conflict: {
+      title: "Ahora no es posible",
+      description:
+        "Alguien ha cambiado el contrato mientras tanto. Recarga e inténtalo de nuevo.",
+    },
+    endBeforeStart: "La fecha de fin es anterior a la de inicio.",
+    renewalNeedsEnd:
+      "La prórroga automática necesita una fecha de fin y una duración de prórroga en meses.",
+    partnerNotFound: "Este contacto no pertenece a la empresa.",
+    projectNotFound: "Este proyecto no pertenece a la empresa.",
+    signRole:
+      "Solo propietarios y administradores pueden firmar, renovar, rescindir o cambiar condiciones ya firmadas.",
+    onlyDraftActivates: "Solo se puede firmar un borrador.",
+    endPassed: "La fecha de fin ya ha pasado. Cambia primero las condiciones.",
+    onlyRunningRenews: "Solo se pueden renovar contratos en vigor o vencidos.",
+    openEndedRenew: "Un contrato indefinido no necesita renovación.",
+    newEndTooEarly:
+      "La nueva fecha de fin debe ser posterior a la actual y no puede estar en el pasado.",
+    alreadyEnded: "Este contrato ya ha finalizado.",
+    reasonRequired: "Indica por qué termina el contrato.",
+    vendorMilestoneBill:
+      "Los hitos del proveedor los factura el proveedor. Vincula su factura en su lugar.",
+    invoiceNeedsActive: "Firma el contrato antes de facturar hitos.",
+    milestoneNeedsAmount: "Ponle un importe al hito antes de facturarlo.",
+    currencyNotInvoiceable: "No se pueden emitir facturas en esta moneda.",
+    milestoneNotOpen: "Este hito ya está facturado o cancelado.",
+    milestoneInvoiced:
+      "Este hito está facturado. Quita primero el vínculo con la factura.",
+    pickOneDocument:
+      "Elige una factura emitida o una factura de proveedor, no ambas.",
+    invoiceOnVendorContract:
+      "Las facturas emitidas van en contratos con clientes. Aquí vincula una factura de proveedor.",
+    documentNotFound: "Este documento no pertenece a la empresa.",
+    otherPartner: "Este documento es de otro cliente o proveedor.",
+    linkedElsewhere: "Este documento ya está vinculado a otro contrato.",
+  },
+};

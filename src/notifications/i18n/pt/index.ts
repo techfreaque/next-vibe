@@ -18,6 +18,8 @@ export const translations: typeof enTranslations = {
       dreamerResult: "Resultado do Dreamer",
       creditLow: "Poucos créditos",
       system: "Sistema",
+      contractNotice: "Prazo de aviso prévio",
+      contractEnding: "Contrato terminando",
     },
   },
 
@@ -47,6 +49,14 @@ export const translations: typeof enTranslations = {
     system: {
       title: "{{name}}",
       body: "",
+    },
+    contractNotice: {
+      title: "{{name}}: prazo de aviso prévio chegando",
+      body: "Restam {{amount}} dias para rescindir, renegociar ou deixar renovar.",
+    },
+    contractEnding: {
+      title: "{{name}} termina em breve",
+      body: "O prazo de aviso prévio passou. O contrato termina em {{amount}} dias.",
     },
     fallbackTaskName: "Tarefa em segundo plano",
   },

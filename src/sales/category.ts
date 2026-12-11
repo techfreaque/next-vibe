@@ -7,6 +7,7 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { ContractKind } from "@/contracts/enum";
 import { SALES_ORDERS_ALIAS } from "@/sales/order/list/constants";
 import { SALES_REGISTER_ALIAS } from "@/sales/sale/list/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -172,6 +173,71 @@ export const category: CategoryDefinition = {
             pt: "Pedidos de venda",
             id: "Pesanan penjualan",
           }),
+        },
+      ],
+    },
+    appMenuContracts: {
+      icon: "handshake",
+      order: 1,
+      label: menuLabel({
+        en: "Contracts",
+        de: "Verträge",
+        pl: "Umowy",
+        fr: "Contrats",
+        it: "Contratti",
+        es: "Contratos",
+        sk: "Zmluvy",
+        hi: "कॉन्ट्रैक्ट",
+        pt: "Contratos",
+        id: "Kontrak",
+      }),
+      items: [
+        {
+          alias: "contracts",
+          label: menuLabel({
+            en: "Customer contracts",
+            de: "Kundenverträge",
+            pl: "Umowy z klientami",
+            fr: "Contrats clients",
+            it: "Contratti clienti",
+            es: "Contratos de clientes",
+            sk: "Zmluvy so zákazníkmi",
+            hi: "ग्राहक कॉन्ट्रैक्ट",
+            pt: "Contratos de clientes",
+            id: "Kontrak pelanggan",
+          }),
+          args: { kind: ContractKind.CUSTOMER },
+        },
+        {
+          alias: "contracts-profitability",
+          label: menuLabel({
+            en: "Contract profitability",
+            de: "Vertragsrentabilität",
+            pl: "Rentowność umów",
+            fr: "Rentabilité des contrats",
+            it: "Redditività dei contratti",
+            es: "Rentabilidad de contratos",
+            sk: "Ziskovosť zmlúv",
+            hi: "कॉन्ट्रैक्ट मुनाफ़ा",
+            pt: "Rentabilidade dos contratos",
+            id: "Profitabilitas kontrak",
+          }),
+        },
+        {
+          alias: "contracts-price-check",
+          label: menuLabel({
+            en: "Contract price check",
+            de: "Preisabgleich mit Vertrag",
+            pl: "Kontrola cen z umową",
+            fr: "Contrôle des prix contractuels",
+            it: "Verifica prezzi da contratto",
+            es: "Control de precios del contrato",
+            sk: "Kontrola cien podľa zmluvy",
+            hi: "कॉन्ट्रैक्ट प्राइस जांच",
+            pt: "Conferência de preços do contrato",
+            id: "Cek harga kontrak",
+          }),
+          args: { kind: ContractKind.CUSTOMER },
         },
       ],
     },

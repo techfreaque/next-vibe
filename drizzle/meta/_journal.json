@@ -2165,6 +2165,13 @@
       "when": 1797007061453,
       "tag": "20261211163741_commission_plans_nonprofit_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1797009389002,
+      "tag": "20261211171628_contracts",
+      "breakpoints": true
     }
   ]
 }

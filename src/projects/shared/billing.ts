@@ -226,6 +226,20 @@ export async function projectRevenue(
     .limit(1);
   const currency = company?.currency ?? "EUR";
   const invoiceIds = await projectInvoiceIds(reader, companyId, projectId);
+  return await earnedInvoiceRevenue(reader, companyId, currency, invoiceIds);
+}
+
+/**
+ * Earned net revenue of a set of invoices in the company currency: the open
+ * and paid ones minus their posted credit notes, each translated at the rate
+ * booked on its journal entry. Shared by project and contract profitability.
+ */
+export async function earnedInvoiceRevenue(
+  reader: Reader,
+  companyId: string,
+  currency: string,
+  invoiceIds: readonly string[],
+): Promise<ProjectRevenue> {
   if (invoiceIds.length === 0) {
     return { revenue: 0, currency, unconvertedDocuments: 0 };
   }
@@ -234,7 +248,7 @@ export async function projectRevenue(
     .from(paymentInvoices)
     .where(
       and(
-        inArray(paymentInvoices.id, invoiceIds),
+        inArray(paymentInvoices.id, [...invoiceIds]),
         inArray(paymentInvoices.status, [...EARNED_STATUSES]),
       ),
     );

@@ -1,0 +1,158 @@
+"use client";
+
+import { Button } from "next-vibe/ui/components/button";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import {
+  useWidgetForm,
+  useWidgetNavigation,
+  useWidgetTranslation,
+  useWidgetValue,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  AdminForm,
+  AdminFormSection,
+} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
+import type { JSX } from "react";
+
+import { PartnerRoleFilter } from "@/contacts/enum";
+
+import {
+  type EditableMilestone,
+  type EditablePrice,
+  MilestonesEditor,
+  PricesEditor,
+} from "../editors";
+import { ContractKind } from "../enum";
+import type definition from "./definition";
+
+export function ContractCreateWidget({
+  field,
+}: {
+  field: (typeof definition.POST)["fields"];
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.POST>();
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
+  const { push } = useWidgetNavigation();
+  const c = field.children;
+  const companyId = form?.watch("companyId");
+  const kind = form?.watch("kind") ?? ContractKind.CUSTOMER;
+  const prices: EditablePrice[] = form?.watch("prices") ?? [];
+  const milestones: EditableMilestone[] = form?.watch("milestones") ?? [];
+
+  const openOne = (contractId: string): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../[contractId]/definition");
+      push(def.default.GET, { urlPathParams: { contractId } });
+    })();
+  };
+
+  return (
+    <AdminForm
+      width="wide"
+      title={t("create.title")}
+      description={t("create.description")}
+      primaryAction={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{ text: "create.submit" }}
+        />
+      }
+      result={
+        data ? (
+          <ResultBanner
+            variant="success"
+            title={`${t("create.success")}: ${data.contractNumber}`}
+            message={t("create.next")}
+          >
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={(): void => openOne(data.contractId)}
+            >
+              {t("list.open")}
+            </Button>
+          </ResultBanner>
+        ) : undefined
+      }
+    >
+      <FormAlertWidget field={{}} />
+      <AdminFormSection title={t("create.who")} columns={2}>
+        <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        <SelectFieldWidget fieldName="kind" field={c.kind} />
+        <EntityPickerFieldWidget
+          fieldName="partnerId"
+          field={c.partnerId}
+          listData={{
+            companyId,
+            role:
+              kind === ContractKind.VENDOR
+                ? PartnerRoleFilter.VENDOR
+                : PartnerRoleFilter.CUSTOMER,
+          }}
+        />
+        <TextFieldWidget fieldName="title" field={c.title} />
+        <EntityPickerFieldWidget
+          fieldName="projectId"
+          field={c.projectId}
+          listData={{ companyId }}
+        />
+      </AdminFormSection>
+      <AdminFormSection title={t("create.term")} columns={2}>
+        <TextFieldWidget fieldName="startDate" field={c.startDate} />
+        <TextFieldWidget fieldName="endDate" field={c.endDate} />
+        <NumberFieldWidget fieldName="noticeDays" field={c.noticeDays} />
+        <NumberFieldWidget fieldName="reminderDays" field={c.reminderDays} />
+        <BooleanFieldWidget fieldName="autoRenew" field={c.autoRenew} />
+        <NumberFieldWidget fieldName="renewalMonths" field={c.renewalMonths} />
+      </AdminFormSection>
+      <AdminFormSection title={t("create.money")} columns={2}>
+        <TextFieldWidget fieldName="currency" field={c.currency} />
+        <NumberFieldWidget fieldName="totalValue" field={c.totalValue} />
+        <NumberFieldWidget
+          fieldName="priceTolerancePercent"
+          field={c.priceTolerancePercent}
+        />
+        <TextareaFieldWidget fieldName="terms" field={c.terms} />
+      </AdminFormSection>
+      <AdminFormSection title={t("fields.prices")}>
+        <PricesEditor
+          prices={prices}
+          onChange={(next): void => {
+            form?.setValue("prices", next, { shouldDirty: true });
+          }}
+          labels={{
+            item: t("fields.item"),
+            unit: t("fields.unit"),
+            price: t("fields.unitPrice"),
+            add: t("create.addPrice"),
+            remove: t("create.remove"),
+          }}
+        />
+      </AdminFormSection>
+      <AdminFormSection title={t("fields.milestones")}>
+        <MilestonesEditor
+          milestones={milestones}
+          onChange={(next): void => {
+            form?.setValue("milestones", next, { shouldDirty: true });
+          }}
+          labels={{
+            title: t("fields.milestoneTitle"),
+            dueDate: t("fields.dueDate"),
+            datePlaceholder: t("fields.datePlaceholder"),
+            amount: t("fields.amount"),
+            add: t("create.addMilestone"),
+            remove: t("create.remove"),
+          }}
+        />
+      </AdminFormSection>
+    </AdminForm>
+  );
+}
