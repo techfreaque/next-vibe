@@ -213,6 +213,20 @@ export function composeCancellationAlert(
 }
 
 /**
+ * The customer's own cancellation mail, sent with the kept alert claim so it
+ * goes out once per cancellation (providers whose own mails are off).
+ */
+async function sendCustomerCancellationNotice(
+  subscription: Subscription,
+  logger: EndpointLogger,
+  now: Date,
+): Promise<void> {
+  const { CustomerNoticeRepository } =
+    await import("../payment/customer-notice/repository");
+  await CustomerNoticeRepository.sendCancellation(subscription, logger, now);
+}
+
+/**
  * Claim + send. On total send failure the claim is released, so the next
  * webhook for this subscription retries.
  * @returns true when the alert went out now
@@ -246,6 +260,7 @@ export async function sendCancellationAlertOnce(
         subscriptionId,
         subject: alert.subject,
       });
+      await sendCustomerCancellationNotice(claimed, logger, now);
       return true;
     }
 
@@ -293,6 +308,7 @@ export async function sendCancellationAlertOnce(
       reason: claimed.cancellationReason,
       trigger: claimed.cancellationTrigger,
     });
+    await sendCustomerCancellationNotice(claimed, logger, now);
     return true;
   } catch (error) {
     logger.error("Cancellation alert failed", {

@@ -1,0 +1,89 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Aviso de facturación",
+    description:
+      "Correos de pago que enviamos nosotros: recibo con factura, reembolso con factura rectificativa, renovación fallida, cancelación, plan terminado",
+    category: "Pagos",
+    preview: {
+      kind: {
+        label: "Tipo",
+        description: "De qué evento de pago trata el correo",
+        receipt: "Recibo",
+        refund: "Reembolso",
+        paymentFailed: "Pago de renovación fallido",
+        cancelScheduled: "Plan cancelado, activo hasta fin de periodo",
+        planEnded: "Plan terminado",
+      },
+      privateName: {
+        label: "Nombre",
+        description: "Nombre de pila del cliente",
+      },
+      itemName: {
+        label: "Plan o paquete",
+        description: "Lo que pagó el cliente",
+      },
+      amount: {
+        label: "Importe",
+        description: "Importe con formato (recibo y reembolso)",
+      },
+      date: {
+        label: "Fecha",
+        description:
+          "Día del pago, día del reembolso, fin del plazo de gracia o fin del acceso",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Hola, {{privateName}}:",
+    greetingNoName: "Hola:",
+    processor:
+      "{{processorName}} procesa nuestros pagos con tarjeta, así que en tu extracto verás el cargo a nombre de {{processorName}}.",
+    help: "¿Dudas? Responde a este correo.",
+    signoff: "El equipo de {{appName}}",
+    receipt: {
+      subject: "Tu recibo de {{appName}}",
+      previewText: "Hemos recibido {{amount}} por {{itemName}}.",
+      headline: "Pago recibido",
+      body: "El {{date}} recibimos {{amount}} por {{itemName}}. ¡Gracias!",
+      next: "Tu factura ya está lista. Tu plan y tus créditos te esperan en tu cuenta.",
+      documentCta: "Ver factura",
+      cta: "Ir a mi cuenta",
+    },
+    refund: {
+      subject: "Tu reembolso de {{appName}}",
+      previewText: "Te hemos devuelto {{amount}} por {{itemName}}.",
+      headline: "Reembolso emitido",
+      body: "El {{date}} te devolvimos {{amount}} por {{itemName}}.",
+      next: "El dinero vuelve a la tarjeta con la que pagaste. Tu banco puede tardar de 5 a 10 días hábiles en mostrarlo.",
+      documentCta: "Ver factura rectificativa",
+      cta: "Ir a mi cuenta",
+    },
+    paymentFailed: {
+      subject: "No pudimos cobrar la renovación de {{appName}}",
+      previewText: "Actualiza tu tarjeta para no perder {{itemName}}.",
+      headline: "El pago de la renovación no se completó",
+      body: "No pudimos cobrar {{itemName}} en tu tarjeta. Tu plan sigue activo hasta el {{date}}.",
+      next: "Actualiza tu método de pago en tu cuenta antes de esa fecha para conservar tu plan y tus créditos mensuales.",
+      cta: "Actualizar método de pago",
+    },
+    cancelScheduled: {
+      subject: "Tu plan de {{appName}} no se renovará",
+      previewText: "{{itemName}} sigue activo hasta el {{date}}.",
+      headline: "Tu plan está cancelado",
+      body: "{{itemName}} no se renovará y no te cobraremos nada más. Tu plan y tus créditos siguen activos hasta el {{date}}.",
+      next: "Puedes volver a elegir un plan cuando quieras con la misma cuenta.",
+      cta: "Ir a mi cuenta",
+    },
+    planEnded: {
+      subject: "Tu plan de {{appName}} ha terminado",
+      previewText: "{{itemName}} ha terminado.",
+      headline: "Tu plan ha terminado",
+      body: "{{itemName}} terminó el {{date}} y no te lo volveremos a cobrar.",
+      next: "Puedes volver a elegir un plan cuando quieras con la misma cuenta.",
+      cta: "Ver planes",
+    },
+  },
+};

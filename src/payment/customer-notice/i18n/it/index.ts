@@ -1,0 +1,89 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Avviso di fatturazione",
+    description:
+      "Email di pagamento che inviamo noi: ricevuta con fattura, rimborso con nota di credito, rinnovo non riuscito, disdetta, piano terminato",
+    category: "Pagamenti",
+    preview: {
+      kind: {
+        label: "Tipo",
+        description: "L'evento di pagamento di cui parla l'email",
+        receipt: "Ricevuta",
+        refund: "Rimborso",
+        paymentFailed: "Pagamento del rinnovo non riuscito",
+        cancelScheduled: "Piano disdetto, attivo fino a fine periodo",
+        planEnded: "Piano terminato",
+      },
+      privateName: {
+        label: "Nome",
+        description: "Nome del cliente",
+      },
+      itemName: {
+        label: "Piano o pacchetto",
+        description: "Cosa ha pagato il cliente",
+      },
+      amount: {
+        label: "Importo",
+        description: "Importo formattato (ricevuta e rimborso)",
+      },
+      date: {
+        label: "Data",
+        description:
+          "Giorno del pagamento, del rimborso, fine del periodo di tolleranza o fine dell'accesso",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Ciao {{privateName}},",
+    greetingNoName: "Ciao,",
+    processor:
+      "I nostri pagamenti con carta passano da {{processorName}}, quindi sull'estratto conto vedrai l'addebito a nome di {{processorName}}.",
+    help: "Domande? Rispondi a questa email.",
+    signoff: "Il team di {{appName}}",
+    receipt: {
+      subject: "La tua ricevuta {{appName}}",
+      previewText: "Abbiamo ricevuto {{amount}} per {{itemName}}.",
+      headline: "Pagamento ricevuto",
+      body: "Il {{date}} abbiamo ricevuto {{amount}} per {{itemName}}. Grazie!",
+      next: "La tua fattura è pronta. Piano e crediti ti aspettano nel tuo account.",
+      documentCta: "Vedi la fattura",
+      cta: "Apri il tuo account",
+    },
+    refund: {
+      subject: "Il tuo rimborso {{appName}}",
+      previewText: "Ti abbiamo rimborsato {{amount}} per {{itemName}}.",
+      headline: "Rimborso effettuato",
+      body: "Il {{date}} ti abbiamo rimborsato {{amount}} per {{itemName}}.",
+      next: "I soldi tornano sulla carta con cui hai pagato. La tua banca può impiegare da 5 a 10 giorni lavorativi per mostrarli.",
+      documentCta: "Vedi la nota di credito",
+      cta: "Apri il tuo account",
+    },
+    paymentFailed: {
+      subject: "Il rinnovo di {{appName}} non è andato a buon fine",
+      previewText: "Aggiorna la carta per non perdere {{itemName}}.",
+      headline: "Il pagamento del rinnovo non è passato",
+      body: "Non siamo riusciti ad addebitare {{itemName}} sulla tua carta. Il piano resta attivo fino al {{date}}.",
+      next: "Aggiorna il metodo di pagamento nel tuo account entro quella data per tenere il piano e i crediti mensili.",
+      cta: "Aggiorna il metodo di pagamento",
+    },
+    cancelScheduled: {
+      subject: "Il tuo piano {{appName}} non si rinnoverà",
+      previewText: "{{itemName}} resta attivo fino al {{date}}.",
+      headline: "Il tuo piano è disdetto",
+      body: "{{itemName}} non si rinnoverà e non ti addebiteremo più nulla. Piano e crediti restano attivi fino al {{date}}.",
+      next: "Puoi scegliere di nuovo un piano quando vuoi con lo stesso account.",
+      cta: "Apri il tuo account",
+    },
+    planEnded: {
+      subject: "Il tuo piano {{appName}} è terminato",
+      previewText: "{{itemName}} è terminato.",
+      headline: "Il tuo piano è terminato",
+      body: "{{itemName}} è terminato il {{date}} e non ti verrà più addebitato.",
+      next: "Puoi scegliere di nuovo un piano quando vuoi con lo stesso account.",
+      cta: "Vedi i piani",
+    },
+  },
+};

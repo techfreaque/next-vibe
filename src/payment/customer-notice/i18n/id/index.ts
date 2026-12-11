@@ -1,0 +1,89 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Pemberitahuan tagihan",
+    description:
+      "Email pembayaran yang kami kirim sendiri: bukti bayar dengan faktur, pengembalian dana dengan nota kredit, perpanjangan gagal, pembatalan, paket berakhir",
+    category: "Pembayaran",
+    preview: {
+      kind: {
+        label: "Jenis",
+        description: "Peristiwa pembayaran yang dibahas email ini",
+        receipt: "Bukti pembayaran",
+        refund: "Pengembalian dana",
+        paymentFailed: "Pembayaran perpanjangan gagal",
+        cancelScheduled: "Paket dibatalkan, aktif sampai akhir periode",
+        planEnded: "Paket berakhir",
+      },
+      privateName: {
+        label: "Nama",
+        description: "Nama depan pelanggan",
+      },
+      itemName: {
+        label: "Paket langganan atau paket kredit",
+        description: "Yang dibayar pelanggan",
+      },
+      amount: {
+        label: "Jumlah",
+        description: "Jumlah terformat (bukti bayar dan pengembalian dana)",
+      },
+      date: {
+        label: "Tanggal",
+        description:
+          "Hari pembayaran, hari pengembalian dana, akhir masa tenggang atau akhir akses",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Hai {{privateName}},",
+    greetingNoName: "Hai,",
+    processor:
+      "Pembayaran kartu kami diproses oleh {{processorName}}, jadi di tagihan kartumu tertulis {{processorName}}.",
+    help: "Ada pertanyaan? Balas saja email ini.",
+    signoff: "Tim {{appName}}",
+    receipt: {
+      subject: "Bukti pembayaran {{appName}}",
+      previewText: "Kami sudah menerima {{amount}} untuk {{itemName}}.",
+      headline: "Pembayaran diterima",
+      body: "Pada {{date}} kami menerima {{amount}} untuk {{itemName}}. Terima kasih!",
+      next: "Fakturmu sudah siap. Paket dan kreditmu ada di akunmu.",
+      documentCta: "Lihat faktur",
+      cta: "Buka akunmu",
+    },
+    refund: {
+      subject: "Pengembalian dana dari {{appName}}",
+      previewText: "Kami mengembalikan {{amount}} untuk {{itemName}}.",
+      headline: "Dana sudah dikembalikan",
+      body: "Pada {{date}} kami mengembalikan {{amount}} untuk {{itemName}}.",
+      next: "Uangnya kembali ke kartu yang kamu pakai untuk membayar. Bank bisa butuh 5 sampai 10 hari kerja untuk menampilkannya.",
+      documentCta: "Lihat nota kredit",
+      cta: "Buka akunmu",
+    },
+    paymentFailed: {
+      subject: "Pembayaran perpanjangan {{appName}} gagal",
+      previewText: "Perbarui kartumu agar {{itemName}} tetap aktif.",
+      headline: "Pembayaran perpanjanganmu tidak berhasil",
+      body: "Kami tidak bisa menagih {{itemName}} ke kartumu. Paketmu tetap aktif sampai {{date}}.",
+      next: "Perbarui metode pembayaran di akunmu sebelum tanggal itu agar paket dan kredit bulananmu tetap jalan.",
+      cta: "Perbarui metode pembayaran",
+    },
+    cancelScheduled: {
+      subject: "Paket {{appName}} kamu tidak akan diperpanjang",
+      previewText: "{{itemName}} tetap aktif sampai {{date}}.",
+      headline: "Paketmu sudah dibatalkan",
+      body: "{{itemName}} tidak akan diperpanjang dan tidak ada tagihan lagi. Paket dan kreditmu tetap aktif sampai {{date}}.",
+      next: "Kamu bisa memilih paket lagi kapan saja dengan akun yang sama.",
+      cta: "Buka akunmu",
+    },
+    planEnded: {
+      subject: "Paket {{appName}} kamu sudah berakhir",
+      previewText: "{{itemName}} sudah berakhir.",
+      headline: "Paketmu sudah berakhir",
+      body: "{{itemName}} berakhir pada {{date}} dan tidak akan ditagih lagi.",
+      next: "Kamu bisa memilih paket lagi kapan saja dengan akun yang sama.",
+      cta: "Lihat paket",
+    },
+  },
+};

@@ -330,11 +330,22 @@ describe("persist + alert", () => {
       expect(row.cancellationTrigger).toBe(CancellationTrigger.CUSTOMER_REQUEST);
       expect(row.cancellationSource).toBe(CancellationSource.PROVIDER);
       expect(row.cancellationAlertedAt).not.toBeNull();
-      expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
+      // Ops alert to each inbox + one cancellation mail to the customer.
+      expect(mail).toHaveBeenCalledTimes(
+        CANCELLATION_ALERT_RECIPIENTS.length + 1,
+      );
       const recipients = mail.mock.calls.map((call) => call[0].toEmail);
-      expect(recipients.toSorted()).toEqual(
+      const opsRecipients = recipients.filter((to) =>
+        CANCELLATION_ALERT_RECIPIENTS.some((ops) => ops === to),
+      );
+      expect(opsRecipients.toSorted()).toEqual(
         [...CANCELLATION_ALERT_RECIPIENTS].toSorted(),
       );
+      const customerMail = mail.mock.calls.find(
+        (call) =>
+          !CANCELLATION_ALERT_RECIPIENTS.some((ops) => ops === call[0].toEmail),
+      );
+      expect(customerMail?.[0].subject).toContain("will not renew");
       const subject = mail.mock.calls[0]?.[0].subject ?? "";
       expect(subject).toContain("Missing Features");
       expect(subject).not.toContain("@");
@@ -347,7 +358,9 @@ describe("persist + alert", () => {
         "en-US",
       );
       expect((await rowOf(id)).status).toBe(SubscriptionStatus.CANCELED);
-      expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
+      expect(mail).toHaveBeenCalledTimes(
+        CANCELLATION_ALERT_RECIPIENTS.length + 1,
+      );
     });
   });
 
@@ -392,8 +405,9 @@ describe("persist + alert", () => {
       expect((await rowOf(id)).cancellationReason).toBe(
         CancellationReason.TOO_EXPENSIVE,
       );
+      // Each cancellation: ops alert + the customer's cancellation mail.
       expect(mail).toHaveBeenCalledTimes(
-        2 * CANCELLATION_ALERT_RECIPIENTS.length,
+        2 * (CANCELLATION_ALERT_RECIPIENTS.length + 1),
       );
     });
   });

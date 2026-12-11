@@ -1,0 +1,90 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Avis de facturation",
+    description:
+      "E-mails de paiement que nous envoyons nous-mêmes : reçu avec facture, remboursement avec avoir, échec du renouvellement, résiliation, fin de l'abonnement",
+    category: "Paiements",
+    preview: {
+      kind: {
+        label: "Type",
+        description: "L'événement de paiement dont parle l'e-mail",
+        receipt: "Reçu",
+        refund: "Remboursement",
+        paymentFailed: "Échec du paiement de renouvellement",
+        cancelScheduled:
+          "Abonnement résilié, actif jusqu'à la fin de la période",
+        planEnded: "Abonnement terminé",
+      },
+      privateName: {
+        label: "Nom",
+        description: "Prénom du client",
+      },
+      itemName: {
+        label: "Abonnement ou pack",
+        description: "Ce que le client a payé",
+      },
+      amount: {
+        label: "Montant",
+        description: "Montant formaté (reçu et remboursement)",
+      },
+      date: {
+        label: "Date",
+        description:
+          "Jour du paiement, du remboursement, fin du délai de grâce ou fin de l'accès",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Bonjour {{privateName}},",
+    greetingNoName: "Bonjour,",
+    processor:
+      "Nos paiements par carte passent par {{processorName}} : votre relevé affiche donc le débit au nom de {{processorName}}.",
+    help: "Une question ? Répondez simplement à cet e-mail.",
+    signoff: "L'équipe {{appName}}",
+    receipt: {
+      subject: "Votre reçu {{appName}}",
+      previewText: "Nous avons bien reçu {{amount}} pour {{itemName}}.",
+      headline: "Paiement reçu",
+      body: "Le {{date}}, nous avons bien reçu {{amount}} pour {{itemName}}. Merci !",
+      next: "Votre facture est prête. Votre abonnement et vos crédits vous attendent dans votre compte.",
+      documentCta: "Voir la facture",
+      cta: "Ouvrir mon compte",
+    },
+    refund: {
+      subject: "Votre remboursement {{appName}}",
+      previewText: "Nous vous avons remboursé {{amount}} pour {{itemName}}.",
+      headline: "Remboursement effectué",
+      body: "Le {{date}}, nous vous avons remboursé {{amount}} pour {{itemName}}.",
+      next: "L'argent revient sur la carte utilisée pour le paiement. Votre banque peut mettre 5 à 10 jours ouvrés à l'afficher.",
+      documentCta: "Voir l'avoir",
+      cta: "Ouvrir mon compte",
+    },
+    paymentFailed: {
+      subject: "Le renouvellement de votre abonnement {{appName}} a échoué",
+      previewText: "Mettez à jour votre carte pour garder {{itemName}}.",
+      headline: "Le paiement du renouvellement n'est pas passé",
+      body: "Nous n'avons pas pu débiter votre carte pour {{itemName}}. Votre abonnement reste actif jusqu'au {{date}}.",
+      next: "Mettez à jour votre moyen de paiement dans votre compte avant cette date pour garder votre abonnement et vos crédits mensuels.",
+      cta: "Mettre à jour le moyen de paiement",
+    },
+    cancelScheduled: {
+      subject: "Votre abonnement {{appName}} ne sera pas renouvelé",
+      previewText: "{{itemName}} reste actif jusqu'au {{date}}.",
+      headline: "Votre abonnement est résilié",
+      body: "{{itemName}} ne sera pas renouvelé et plus rien ne sera prélevé. Votre abonnement et vos crédits restent actifs jusqu'au {{date}}.",
+      next: "Vous pouvez reprendre un abonnement à tout moment avec le même compte.",
+      cta: "Ouvrir mon compte",
+    },
+    planEnded: {
+      subject: "Votre abonnement {{appName}} est terminé",
+      previewText: "{{itemName}} est terminé.",
+      headline: "Votre abonnement est terminé",
+      body: "{{itemName}} a pris fin le {{date}}. Plus rien ne sera prélevé.",
+      next: "Vous pouvez reprendre un abonnement à tout moment avec le même compte.",
+      cta: "Voir les abonnements",
+    },
+  },
+};

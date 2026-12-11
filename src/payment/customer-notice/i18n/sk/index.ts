@@ -1,0 +1,89 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Oznámenie o platbe",
+    description:
+      "E-maily o platbách, ktoré posielame sami: potvrdenie s faktúrou, vrátenie peňazí s dobropisom, neúspešné obnovenie, zrušenie, koniec plánu",
+    category: "Platby",
+    preview: {
+      kind: {
+        label: "Druh",
+        description: "O akej platobnej udalosti e-mail je",
+        receipt: "Potvrdenie platby",
+        refund: "Vrátenie peňazí",
+        paymentFailed: "Neúspešná platba za obnovenie",
+        cancelScheduled: "Plán zrušený, aktívny do konca obdobia",
+        planEnded: "Plán skončil",
+      },
+      privateName: {
+        label: "Meno",
+        description: "Krstné meno zákazníka",
+      },
+      itemName: {
+        label: "Plán alebo balík",
+        description: "Za čo zákazník zaplatil",
+      },
+      amount: {
+        label: "Suma",
+        description: "Naformátovaná suma (potvrdenie a vrátenie)",
+      },
+      date: {
+        label: "Dátum",
+        description:
+          "Deň platby, deň vrátenia, koniec ochrannej lehoty alebo koniec prístupu",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Ahoj {{privateName}},",
+    greetingNoName: "Ahoj,",
+    processor:
+      "Platby kartou pre nás spracúva {{processorName}}, preto na výpise z karty uvidíš platbu od {{processorName}}.",
+    help: "Otázky? Stačí odpovedať na tento e-mail.",
+    signoff: "Tím {{appName}}",
+    receipt: {
+      subject: "Potvrdenie platby {{appName}}",
+      previewText: "Prijali sme {{amount}} za {{itemName}}.",
+      headline: "Platba prijatá",
+      body: "Dňa {{date}} sme prijali {{amount}} za {{itemName}}. Ďakujeme!",
+      next: "Tvoja faktúra je pripravená. Plán a kredity nájdeš vo svojom účte.",
+      documentCta: "Zobraziť faktúru",
+      cta: "Otvoriť účet",
+    },
+    refund: {
+      subject: "Vrátenie peňazí od {{appName}}",
+      previewText: "Vrátili sme ti {{amount}} za {{itemName}}.",
+      headline: "Peniaze sme vrátili",
+      body: "Dňa {{date}} sme ti vrátili {{amount}} za {{itemName}}.",
+      next: "Peniaze idú späť na kartu použitú pri platbe. Banke môže trvať 5 až 10 pracovných dní, kým ich zobrazí.",
+      documentCta: "Zobraziť dobropis",
+      cta: "Otvoriť účet",
+    },
+    paymentFailed: {
+      subject: "Platba za obnovenie {{appName}} neprešla",
+      previewText: "Aktualizuj kartu, aby ti {{itemName}} zostal.",
+      headline: "Platba za obnovenie neprešla",
+      body: "Za {{itemName}} sa nám nepodarilo strhnúť platbu z tvojej karty. Plán zostáva aktívny do {{date}}.",
+      next: "Do tohto dňa si vo svojom účte aktualizuj spôsob platby, aby ti zostal plán aj mesačné kredity.",
+      cta: "Aktualizovať spôsob platby",
+    },
+    cancelScheduled: {
+      subject: "Tvoj plán {{appName}} sa už neobnoví",
+      previewText: "{{itemName}} zostáva aktívny do {{date}}.",
+      headline: "Tvoj plán je zrušený",
+      body: "{{itemName}} sa už neobnoví a nič ďalšie ti nestrhneme. Plán a kredity zostávajú aktívne do {{date}}.",
+      next: "Plán si môžeš kedykoľvek znova vybrať v tom istom účte.",
+      cta: "Otvoriť účet",
+    },
+    planEnded: {
+      subject: "Tvoj plán {{appName}} skončil",
+      previewText: "{{itemName}} skončil.",
+      headline: "Tvoj plán skončil",
+      body: "{{itemName}} skončil {{date}} a už ti zaň nič nestrhneme.",
+      next: "Plán si môžeš kedykoľvek znova vybrať v tom istom účte.",
+      cta: "Pozrieť plány",
+    },
+  },
+};

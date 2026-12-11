@@ -1,0 +1,260 @@
+/**
+ * Billing notice email: the payment mails we send ourselves instead of the
+ * payment provider (Whop's own customer mails are switched off).
+ *
+ * One template, five kinds:
+ * - receipt: payment received, link to our invoice
+ * - refund: refund issued, link to our credit note
+ * - paymentFailed: a renewal charge failed, plan active until the grace end
+ * - cancelScheduled: plan canceled, active until the period end
+ * - planEnded: plan ended now
+ *
+ * Sent only by CustomerNoticeRepository (payment webhooks / accounting).
+ */
+
+import { Button } from "@react-email/button";
+import { Section } from "@react-email/section";
+import { Text as Span } from "@react-email/text";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
+import type { UserRole } from "next-vibe/identity/roles/enum";
+import type { ReactElement } from "react";
+import { z } from "zod";
+
+import { configScopedTranslation } from "@/env/i18n";
+import type { EmailTemplateDefinition } from "@/messenger/registry/template";
+
+import { EmailTemplate } from "../../messenger/providers/email/smtp-client/components/template.email";
+import type { TrackingContext } from "../../messenger/providers/email/smtp-client/components/tracking_context.email";
+import {
+  type CustomerNoticeT,
+  scopedTranslation as customerNoticeScopedTranslation,
+} from "./i18n";
+
+export const CustomerNoticeKind = {
+  RECEIPT: "receipt",
+  REFUND: "refund",
+  PAYMENT_FAILED: "paymentFailed",
+  CANCEL_SCHEDULED: "cancelScheduled",
+  PLAN_ENDED: "planEnded",
+} as const;
+
+const customerNoticePropsSchema = z.object({
+  kind: z.enum([
+    CustomerNoticeKind.RECEIPT,
+    CustomerNoticeKind.REFUND,
+    CustomerNoticeKind.PAYMENT_FAILED,
+    CustomerNoticeKind.CANCEL_SCHEDULED,
+    CustomerNoticeKind.PLAN_ENDED,
+  ]),
+  privateName: z.string(),
+  /** Plan or pack name in the recipient's locale */
+  itemName: z.string(),
+  /** Formatted amount (receipt / refund), empty otherwise */
+  amount: z.string(),
+  /** Formatted day: payment, refund, grace end or access end */
+  date: z.string(),
+  /** Invoice / credit note view link, empty when there is none */
+  documentUrl: z.string(),
+  /** The customer's subscription page */
+  accountUrl: z.string(),
+  /** Card processor named on the statement (receipt / refund), or empty */
+  processorName: z.string(),
+});
+
+export type CustomerNoticeProps = z.infer<typeof customerNoticePropsSchema>;
+export type CustomerNoticeKindValue = CustomerNoticeProps["kind"];
+
+const text = {
+  fontSize: "16px",
+  lineHeight: "1.6",
+  color: "#374151",
+  margin: "0 0 16px 0",
+  display: "block",
+} as const;
+
+const muted = {
+  ...text,
+  fontSize: "14px",
+  color: "#6b7280",
+} as const;
+
+const buttonStyle = {
+  backgroundColor: "#2563eb",
+  color: "#ffffff",
+  borderRadius: "8px",
+  padding: "12px 20px",
+  fontSize: "15px",
+  fontWeight: "700",
+} as const;
+
+/** Subject in the recipient's locale (also used by the sender). */
+export function customerNoticeSubject(
+  kind: CustomerNoticeKindValue,
+  t: CustomerNoticeT,
+  appName: string,
+): string {
+  return t(`email.${kind}.subject`, { appName });
+}
+
+function CustomerNoticeEmail({
+  props,
+  t,
+  locale,
+  recipientEmail,
+  tracking,
+}: {
+  props: CustomerNoticeProps;
+  t: CustomerNoticeT;
+  locale: CountryLanguage;
+  recipientEmail: string;
+  tracking: TrackingContext;
+}): ReactElement {
+  const appName = configScopedTranslation.scopedT(locale).t("appName");
+  const params = {
+    appName,
+    privateName: props.privateName,
+    itemName: props.itemName,
+    amount: props.amount,
+    date: props.date,
+    processorName: props.processorName,
+  };
+  const kind = props.kind;
+  const hasDocument =
+    (kind === CustomerNoticeKind.RECEIPT ||
+      kind === CustomerNoticeKind.REFUND) &&
+    props.documentUrl !== "";
+
+  return (
+    <EmailTemplate
+      locale={locale}
+      title={t(`email.${kind}.headline`)}
+      previewText={t(`email.${kind}.previewText`, params)}
+      recipientEmail={recipientEmail}
+      tracking={tracking}
+    >
+      <Span style={text}>
+        {props.privateName
+          ? t("email.greeting", params)
+          : t("email.greetingNoName")}
+      </Span>
+      <Span style={text}>{t(`email.${kind}.body`, params)}</Span>
+      <Span style={text}>{t(`email.${kind}.next`, params)}</Span>
+      <Section style={{ margin: "4px 0 16px 0" }}>
+        <Button
+          href={hasDocument ? props.documentUrl : props.accountUrl}
+          style={buttonStyle}
+        >
+          {!hasDocument
+            ? t(`email.${kind}.cta`)
+            : kind === CustomerNoticeKind.REFUND
+              ? t("email.refund.documentCta")
+              : t("email.receipt.documentCta")}
+        </Button>
+      </Section>
+      {props.processorName !== "" &&
+      (kind === CustomerNoticeKind.RECEIPT ||
+        kind === CustomerNoticeKind.REFUND) ? (
+        <Span style={muted}>{t("email.processor", params)}</Span>
+      ) : null}
+      <Span style={text}>{t("email.help")}</Span>
+      <Span style={text}>{t("email.signoff", params)}</Span>
+    </EmailTemplate>
+  );
+}
+
+export const customerNoticeEmailTemplate: EmailTemplateDefinition<
+  CustomerNoticeProps,
+  typeof customerNoticeScopedTranslation,
+  never,
+  never,
+  never,
+  readonly [typeof UserRole.ADMIN]
+> = {
+  scopedTranslation: customerNoticeScopedTranslation,
+  meta: {
+    id: "payment-customer-notice",
+    version: "1.0.0",
+    name: "emailTemplate.name",
+    description: "emailTemplate.description",
+    category: "emailTemplate.category",
+    path: "/payment/customer-notice/email.tsx",
+    defaultSubject: "email.receipt.subject",
+    previewFields: {
+      kind: {
+        type: "select",
+        label: "emailTemplate.preview.kind.label",
+        description: "emailTemplate.preview.kind.description",
+        defaultValue: CustomerNoticeKind.RECEIPT,
+        required: true,
+        options: [
+          {
+            value: CustomerNoticeKind.RECEIPT,
+            label: "emailTemplate.preview.kind.receipt",
+          },
+          {
+            value: CustomerNoticeKind.REFUND,
+            label: "emailTemplate.preview.kind.refund",
+          },
+          {
+            value: CustomerNoticeKind.PAYMENT_FAILED,
+            label: "emailTemplate.preview.kind.paymentFailed",
+          },
+          {
+            value: CustomerNoticeKind.CANCEL_SCHEDULED,
+            label: "emailTemplate.preview.kind.cancelScheduled",
+          },
+          {
+            value: CustomerNoticeKind.PLAN_ENDED,
+            label: "emailTemplate.preview.kind.planEnded",
+          },
+        ],
+      },
+      privateName: {
+        type: "text",
+        label: "emailTemplate.preview.privateName.label",
+        description: "emailTemplate.preview.privateName.description",
+        defaultValue: "Alex",
+      },
+      itemName: {
+        type: "text",
+        label: "emailTemplate.preview.itemName.label",
+        description: "emailTemplate.preview.itemName.description",
+        defaultValue: "Plus",
+        required: true,
+      },
+      amount: {
+        type: "text",
+        label: "emailTemplate.preview.amount.label",
+        description: "emailTemplate.preview.amount.description",
+        defaultValue: "€18.40",
+      },
+      date: {
+        type: "text",
+        label: "emailTemplate.preview.date.label",
+        description: "emailTemplate.preview.date.description",
+        defaultValue: "December 11th, 2026",
+        required: true,
+      },
+    },
+  },
+  schema: customerNoticePropsSchema,
+  component: CustomerNoticeEmail,
+  exampleProps: {
+    kind: CustomerNoticeKind.RECEIPT,
+    privateName: "Alex",
+    itemName: "Plus",
+    amount: "€18.40",
+    date: "December 11th, 2026",
+    documentUrl:
+      "https://example.com/invoice/00000000-0000-0000-0000-000000000000",
+    accountUrl: "https://example.com/en-GLOBAL/subscription",
+    processorName: "Whop",
+  },
+  // Never sent from an endpoint hook: CustomerNoticeRepository sends it.
+  render: () =>
+    success({
+      skip: true as const,
+      reason: "sent only by the payment customer notice",
+    }),
+};

@@ -2557,6 +2557,20 @@ export class SubscriptionRepository {
           userId: subscription.userId,
           gracePeriodEndsAt: updated.gracePeriodEndsAt?.toISOString(),
         });
+        // One mail per failed renewal run (the first failure of the period),
+        // for providers whose own customer mails are off.
+        if (
+          subscription.paymentFailedAt === null &&
+          updated.gracePeriodEndsAt
+        ) {
+          const { CustomerNoticeRepository } =
+            await import("../payment/customer-notice/repository");
+          await CustomerNoticeRepository.sendPaymentFailed(
+            subscription,
+            updated.gracePeriodEndsAt,
+            logger,
+          );
+        }
       }
     } catch (error) {
       logger.error("Failed to process invoice payment failure", {

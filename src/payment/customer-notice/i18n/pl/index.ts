@@ -1,0 +1,89 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  emailTemplate: {
+    name: "Powiadomienie o płatności",
+    description:
+      "Maile o płatnościach, które wysyłamy sami: potwierdzenie z fakturą, zwrot z fakturą korygującą, nieudane odnowienie, anulowanie, koniec planu",
+    category: "Płatności",
+    preview: {
+      kind: {
+        label: "Rodzaj",
+        description: "Którego zdarzenia płatniczego dotyczy mail",
+        receipt: "Potwierdzenie płatności",
+        refund: "Zwrot",
+        paymentFailed: "Nieudana płatność za odnowienie",
+        cancelScheduled: "Plan anulowany, aktywny do końca okresu",
+        planEnded: "Plan wygasł",
+      },
+      privateName: {
+        label: "Imię",
+        description: "Imię klienta",
+      },
+      itemName: {
+        label: "Plan lub pakiet",
+        description: "Za co klient zapłacił",
+      },
+      amount: {
+        label: "Kwota",
+        description: "Sformatowana kwota (potwierdzenie i zwrot)",
+      },
+      date: {
+        label: "Data",
+        description:
+          "Dzień płatności, dzień zwrotu, koniec okresu karencji lub koniec dostępu",
+      },
+    },
+  },
+
+  email: {
+    greeting: "Cześć {{privateName}},",
+    greetingNoName: "Cześć,",
+    processor:
+      "Płatności kartą obsługuje dla nas {{processorName}}, dlatego na wyciągu z karty zobaczysz obciążenie od {{processorName}}.",
+    help: "Masz pytania? Po prostu odpowiedz na tego maila.",
+    signoff: "Zespół {{appName}}",
+    receipt: {
+      subject: "Potwierdzenie płatności {{appName}}",
+      previewText: "Otrzymaliśmy {{amount}} za {{itemName}}.",
+      headline: "Płatność otrzymana",
+      body: "{{date}} otrzymaliśmy {{amount}} za {{itemName}}. Dziękujemy!",
+      next: "Faktura jest gotowa. Plan i kredyty znajdziesz na swoim koncie.",
+      documentCta: "Zobacz fakturę",
+      cta: "Przejdź do konta",
+    },
+    refund: {
+      subject: "Zwrot pieniędzy od {{appName}}",
+      previewText: "Zwróciliśmy {{amount}} za {{itemName}}.",
+      headline: "Zwrot wykonany",
+      body: "{{date}} zwróciliśmy {{amount}} za {{itemName}}.",
+      next: "Pieniądze wracają na kartę użytą do płatności. Bank może potrzebować od 5 do 10 dni roboczych, żeby je pokazać.",
+      documentCta: "Zobacz fakturę korygującą",
+      cta: "Przejdź do konta",
+    },
+    paymentFailed: {
+      subject: "Nie udało się pobrać opłaty za odnowienie {{appName}}",
+      previewText: "Zaktualizuj kartę, żeby zachować {{itemName}}.",
+      headline: "Płatność za odnowienie nie przeszła",
+      body: "Nie udało się obciążyć Twojej karty za {{itemName}}. Plan pozostaje aktywny do {{date}}.",
+      next: "Zaktualizuj metodę płatności na swoim koncie przed tym dniem, żeby zachować plan i miesięczne kredyty.",
+      cta: "Zaktualizuj metodę płatności",
+    },
+    cancelScheduled: {
+      subject: "Twój plan {{appName}} nie zostanie odnowiony",
+      previewText: "{{itemName}} pozostaje aktywny do {{date}}.",
+      headline: "Plan anulowany",
+      body: "{{itemName}} nie zostanie odnowiony i nie pobierzemy już żadnych opłat. Plan i kredyty pozostają aktywne do {{date}}.",
+      next: "W każdej chwili możesz ponownie wybrać plan na tym samym koncie.",
+      cta: "Przejdź do konta",
+    },
+    planEnded: {
+      subject: "Twój plan {{appName}} wygasł",
+      previewText: "{{itemName}} wygasł.",
+      headline: "Twój plan wygasł",
+      body: "{{itemName}} wygasł {{date}} i nie pobierzemy już za niego opłat.",
+      next: "W każdej chwili możesz ponownie wybrać plan na tym samym koncie.",
+      cta: "Zobacz plany",
+    },
+  },
+};

@@ -89,6 +89,19 @@ export class PaymentAccountingCaptureRepository {
         logger,
         locale,
       );
+      // Our receipt / refund mail goes out once the invoice or credit note
+      // exists (providers whose own customer mails are off).
+      if (status === "posted" || status === "alreadyPosted") {
+        const { CustomerNoticeRepository, sendsCustomerNotices } =
+          await import("../../customer-notice/repository");
+        if (sendsCustomerNotices(provider)) {
+          await CustomerNoticeRepository.sendDocumentNotice(
+            evidenceId,
+            provider,
+            logger,
+          );
+        }
+      }
       return isSettledPostStatus(status)
         ? { kind: "posted", evidenceId, status }
         : { kind: "postPending", evidenceId, status };
