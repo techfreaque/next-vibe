@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Zatwierdzona",
       PAID: "Opłacona",
       DISPUTED: "Sporna",
+      VOIDED: "Anulowana",
     },
   },
   post: {
@@ -158,6 +159,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Klucz żądania",
-    description: "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
+    description:
+      "Ten sam klucz pozwala ponowić żądanie bez podwójnego księgowania. Do kolejnego użyj nowego klucza.",
   },
 };

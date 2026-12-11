@@ -123,10 +123,12 @@ export const translations: typeof enTranslations = {
       APPROVED: "Aprobada",
       PAID: "Pagada",
       DISPUTED: "En disputa",
+      VOIDED: "Anulada",
     },
   },
   requestKey: {
     label: "Clave de solicitud",
-    description: "Envía la misma clave para reintentar sin registrar dos veces. Usa una clave nueva para la siguiente.",
+    description:
+      "Envía la misma clave para reintentar sin registrar dos veces. Usa una clave nueva para la siguiente.",
   },
 };

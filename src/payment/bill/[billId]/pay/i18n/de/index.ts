@@ -9,6 +9,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Genehmigt",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
+      VOIDED: "Storniert",
     },
   },
   post: {
@@ -21,7 +22,8 @@ export const translations: typeof enTranslations = {
       description: "Die zu bezahlende Rechnung",
     },
     errors: {
-      requestKeyConflict: "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
+      requestKeyConflict:
+        "Dieser Anfrageschlüssel gehört bereits zu einer anderen Anfrage.",
       missingRate:
         "Kein Wechselkurs {{from}} zu {{to}} für den {{date}}. Hinterlegen Sie ihn bei den Wechselkursen oder tragen Sie den Kurs bei der Zahlung ein.",
       fxIncomplete:
@@ -168,6 +170,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Anfrageschlüssel",
-    description: "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
+    description:
+      "Mit demselben Schlüssel wiederholen Sie die Anfrage, ohne doppelt zu buchen. Für die nächste Buchung einen neuen Schlüssel verwenden.",
   },
 };

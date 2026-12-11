@@ -7,7 +7,8 @@ export const translations = {
       "Pay an approved bill in full or in part. Write off a small difference or keep an excess as supplier advance.",
     billId: { label: "Bill", description: "The bill to mark as paid" },
     errors: {
-      requestKeyConflict: "This request key already belongs to a different request.",
+      requestKeyConflict:
+        "This request key already belongs to a different request.",
       missingRate:
         "No exchange rate {{from}} to {{to}} for {{date}}. Add it under exchange rates or enter the rate on the payment.",
       fxIncomplete:
@@ -104,6 +105,7 @@ export const translations = {
       APPROVED: "Approved",
       PAID: "Paid",
       DISPUTED: "Disputed",
+      VOIDED: "Voided",
     },
   },
   accountNodeId: {
@@ -155,6 +157,7 @@ export const translations = {
   },
   requestKey: {
     label: "Request key",
-    description: "Send the same key to retry this request without booking it twice. Use a new key for the next one.",
+    description:
+      "Send the same key to retry this request without booking it twice. Use a new key for the next one.",
   },
 };

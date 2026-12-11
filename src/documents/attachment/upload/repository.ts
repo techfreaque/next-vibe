@@ -121,19 +121,19 @@ export class AttachmentUploadRepository {
       const [inserted] = await db
         .insert(recordAttachments)
         .values({
-        id,
-        companyId: data.companyId,
-        recordType: data.recordType,
-        recordId: data.recordId,
-        filename: data.filename,
-        mimeType: upload.mimeType,
-        length: upload.bytes.length,
-        sha256: upload.sha256,
-        contents: upload.bytes,
-        note: data.note?.trim() || null,
-        tags: normalizeTags(data.tags),
-        uploadedByUserId: userId,
-        createdAt,
+          id,
+          companyId: data.companyId,
+          recordType: data.recordType,
+          recordId: data.recordId,
+          filename: data.filename,
+          mimeType: upload.mimeType,
+          length: upload.bytes.length,
+          sha256: upload.sha256,
+          contents: upload.bytes,
+          note: data.note?.trim() || null,
+          tags: normalizeTags(data.tags),
+          uploadedByUserId: userId,
+          createdAt,
         })
         .onConflictDoNothing()
         .returning({ id: recordAttachments.id });

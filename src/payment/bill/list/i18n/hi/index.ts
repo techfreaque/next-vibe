@@ -119,6 +119,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "मंज़ूर",
       PAID: "चुकाया गया",
       DISPUTED: "विवादित",
+      VOIDED: "रद्द",
     },
   },
   widget: {

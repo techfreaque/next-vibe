@@ -35,13 +35,11 @@ mock.module("next-vibe/database", () => ({
 mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: { getAuthMinimalUser: () => Promise.resolve(user) },
 }));
-const uploadRoute = await import("./upload/route");
-const listRoute = await import("./list/route");
-const downloadRoute = await import("./[attachmentId]/download/route");
-const deleteRoute = await import("./[attachmentId]/delete/route");
-const { AttachmentDownloadRepository } = await import(
-  "./[attachmentId]/download/repository"
-);
+let uploadRoute: typeof import("./upload/route");
+let listRoute: typeof import("./list/route");
+let downloadRoute: typeof import("./[attachmentId]/download/route");
+let deleteRoute: typeof import("./[attachmentId]/delete/route");
+let AttachmentDownloadRepository: (typeof import("./[attachmentId]/download/repository"))["AttachmentDownloadRepository"];
 
 const base = `https://example.test/api/${defaultLocale}/documents/attachment`;
 const headers = {
@@ -52,6 +50,13 @@ const headers = {
 type MemberRole = (typeof CompanyMemberRole)[keyof typeof CompanyMemberRole];
 
 beforeAll(async () => {
+  uploadRoute = await import("./upload/route");
+  listRoute = await import("./list/route");
+  downloadRoute = await import("./[attachmentId]/download/route");
+  deleteRoute = await import("./[attachmentId]/delete/route");
+  ({ AttachmentDownloadRepository } = await import(
+    "./[attachmentId]/download/repository"
+  ));
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text NOT NULL);
     CREATE TABLE companies (
@@ -224,7 +229,9 @@ async function read<TSchema extends z.ZodType>(
 ): Promise<z.output<TSchema>> {
   const body: unknown = await response.json();
   expect({ status: response.status, body }).toMatchObject({ status: 200 });
-  return z.object({ success: z.literal(true), data: schema }).parse(body).data;
+  return schema.parse(
+    z.object({ success: z.literal(true), data: z.json() }).parse(body).data,
+  );
 }
 
 const uploaded = z.object({ id: z.uuid(), sha256: z.string(), length: z.number() });

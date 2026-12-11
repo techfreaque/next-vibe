@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Annulla fattura fornitore",
   titleShort: "Annulla fattura",
-  description: "Ritira una fattura mai approvata, per esempio registrata due volte o sull'ordine sbagliato. Resta in archivio come annullata e non conta più come fatturata.",
+  description:
+    "Ritira una fattura mai approvata, per esempio registrata due volte o sull'ordine sbagliato. Resta in archivio come annullata e non conta più come fatturata.",
   billId: "Riferimento fattura",
   reason: "Motivo",
   reasonPlaceholder: "Per esempio: registrata due volte",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Annullare questa fattura?",
   confirm: "Annulla fattura",
   viewBill: "Torna alla fattura",
-  notVoidable: "Si possono annullare solo bozze e fatture ricevute. Quelle approvate si correggono con una nota di credito del fornitore.",
-  hasPayments: "A questa fattura è già abbinato un pagamento. Annulla prima l'abbinamento.",
+  notVoidable:
+    "Si possono annullare solo bozze e fatture ricevute. Quelle approvate si correggono con una nota di credito del fornitore.",
+  hasPayments:
+    "A questa fattura è già abbinato un pagamento. Annulla prima l'abbinamento.",
   success: {
     title: "Fattura annullata",
     description: "Le quantità dell'ordine si possono fatturare di nuovo.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagamento",
     bill: "fattura",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Bozza",
+      RECEIVED: "Ricevuta",
+      APPROVED: "Approvata",
+      PAID: "Pagata",
+      DISPUTED: "Contestata",
+      VOIDED: "Annullata",
+    },
   },
 };

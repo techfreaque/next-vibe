@@ -65,6 +65,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "मंज़ूर",
       PAID: "चुकाया",
       DISPUTED: "विवादित",
+      VOIDED: "रद्द",
     },
   },
   post: {

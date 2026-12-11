@@ -99,6 +99,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "मंज़ूर",
       PAID: "चुकाया",
       DISPUTED: "विवादित",
+      VOIDED: "रद्द",
     },
   },
   accountNodeId: {
@@ -149,6 +150,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "अनुरोध कुंजी",
-    description: "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
+    description:
+      "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
   },
 };

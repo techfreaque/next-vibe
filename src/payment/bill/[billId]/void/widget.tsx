@@ -54,11 +54,7 @@ export function BillVoidWidget({
   const showActions = interactive && !responseOnly;
   const reason = form.watch("reason")?.trim();
   const canConfirm =
-    onSubmit &&
-    !!reason &&
-    reason.length <= 500 &&
-    !submitting &&
-    !disabled;
+    onSubmit && !!reason && reason.length <= 500 && !submitting && !disabled;
 
   return (
     <WidgetShell layout="page">

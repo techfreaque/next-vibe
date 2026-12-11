@@ -123,10 +123,12 @@ export const translations: typeof enTranslations = {
       APPROVED: "Disetujui",
       PAID: "Lunas",
       DISPUTED: "Disengketakan",
+      VOIDED: "Dibatalkan",
     },
   },
   requestKey: {
     label: "Kunci permintaan",
-    description: "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
+    description:
+      "Kirim kunci yang sama untuk mengulang tanpa mencatat dua kali. Pakai kunci baru untuk permintaan berikutnya.",
   },
 };

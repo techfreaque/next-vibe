@@ -122,6 +122,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Approuvée",
       PAID: "Payée",
       DISPUTED: "Contestée",
+      VOIDED: "Annulée",
     },
   },
   companyId: {

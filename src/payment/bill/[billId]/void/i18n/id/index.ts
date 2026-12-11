@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Batalkan tagihan pemasok",
   titleShort: "Batalkan tagihan",
-  description: "Tarik tagihan yang belum pernah disetujui, misalnya tercatat dua kali atau untuk pesanan yang salah. Tagihan tetap tersimpan sebagai dibatalkan dan tidak lagi dihitung sebagai tertagih.",
+  description:
+    "Tarik tagihan yang belum pernah disetujui, misalnya tercatat dua kali atau untuk pesanan yang salah. Tagihan tetap tersimpan sebagai dibatalkan dan tidak lagi dihitung sebagai tertagih.",
   billId: "Referensi tagihan",
   reason: "Alasan",
   reasonPlaceholder: "Misalnya: tercatat dua kali",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Batalkan tagihan ini?",
   confirm: "Batalkan tagihan",
   viewBill: "Kembali ke tagihan",
-  notVoidable: "Hanya draf dan tagihan diterima yang bisa dibatalkan. Tagihan yang disetujui dikoreksi dengan nota kredit pemasok.",
-  hasPayments: "Tagihan ini sudah dicocokkan dengan pembayaran. Batalkan pencocokan itu dulu.",
+  notVoidable:
+    "Hanya draf dan tagihan diterima yang bisa dibatalkan. Tagihan yang disetujui dikoreksi dengan nota kredit pemasok.",
+  hasPayments:
+    "Tagihan ini sudah dicocokkan dengan pembayaran. Batalkan pencocokan itu dulu.",
   success: {
     title: "Tagihan dibatalkan",
     description: "Jumlah pesanan bisa ditagih lagi.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pembayaran",
     bill: "tagihan",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Draf",
+      RECEIVED: "Diterima",
+      APPROVED: "Disetujui",
+      PAID: "Lunas",
+      DISPUTED: "Disengketakan",
+      VOIDED: "Dibatalkan",
+    },
   },
 };

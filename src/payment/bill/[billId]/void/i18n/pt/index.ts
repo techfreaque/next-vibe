@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Anular fatura de fornecedor",
   titleShort: "Anular fatura",
-  description: "Retire uma fatura que nunca foi aprovada, por exemplo lançada duas vezes ou no pedido errado. Ela fica arquivada como anulada e deixa de contar como faturada.",
+  description:
+    "Retire uma fatura que nunca foi aprovada, por exemplo lançada duas vezes ou no pedido errado. Ela fica arquivada como anulada e deixa de contar como faturada.",
   billId: "Referência da fatura",
   reason: "Motivo",
   reasonPlaceholder: "Por exemplo: lançada duas vezes",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Anular esta fatura?",
   confirm: "Anular fatura",
   viewBill: "Voltar à fatura",
-  notVoidable: "Só rascunhos e faturas recebidas podem ser anulados. Faturas aprovadas são corrigidas com uma nota de crédito do fornecedor.",
-  hasPayments: "Esta fatura já tem um pagamento associado. Desfaça essa associação primeiro.",
+  notVoidable:
+    "Só rascunhos e faturas recebidas podem ser anulados. Faturas aprovadas são corrigidas com uma nota de crédito do fornecedor.",
+  hasPayments:
+    "Esta fatura já tem um pagamento associado. Desfaça essa associação primeiro.",
   success: {
     title: "Fatura anulada",
     description: "As quantidades do pedido podem ser faturadas de novo.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "pagamento",
     bill: "fatura",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Rascunho",
+      RECEIVED: "Recebida",
+      APPROVED: "Aprovada",
+      PAID: "Paga",
+      DISPUTED: "Em contestação",
+      VOIDED: "Anulada",
+    },
   },
 };

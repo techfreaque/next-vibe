@@ -122,10 +122,12 @@ export const translations: typeof enTranslations = {
       APPROVED: "Schválená",
       PAID: "Uhradená",
       DISPUTED: "Sporná",
+      VOIDED: "Stornovaná",
     },
   },
   requestKey: {
     label: "Kľúč požiadavky",
-    description: "Rovnakým kľúčom požiadavku zopakujete bez dvojitého zaúčtovania. Na ďalšiu použite nový kľúč.",
+    description:
+      "Rovnakým kľúčom požiadavku zopakujete bez dvojitého zaúčtovania. Na ďalšiu použite nový kľúč.",
   },
 };

@@ -1,7 +1,8 @@
 export const translations = {
   title: "Void supplier bill",
   titleShort: "Void bill",
-  description: "Withdraw a bill that was never approved, for example one entered twice or for the wrong order. It stays on file as voided and no longer counts as billed.",
+  description:
+    "Withdraw a bill that was never approved, for example one entered twice or for the wrong order. It stays on file as voided and no longer counts as billed.",
   billId: "Bill reference",
   reason: "Reason",
   reasonPlaceholder: "For example, entered twice",
@@ -11,7 +12,8 @@ export const translations = {
   confirmTitle: "Void this bill?",
   confirm: "Void bill",
   viewBill: "Back to the bill",
-  notVoidable: "Only draft or received bills can be voided. Approved bills are corrected with a supplier credit note.",
+  notVoidable:
+    "Only draft or received bills can be voided. Approved bills are corrected with a supplier credit note.",
   hasPayments: "Money was already matched to this bill. Undo that match first.",
   success: {
     title: "Bill voided",
@@ -58,5 +60,15 @@ export const translations = {
   tags: {
     payment: "payment",
     bill: "bill",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Draft",
+      RECEIVED: "Received",
+      APPROVED: "Approved",
+      PAID: "Paid",
+      DISPUTED: "Disputed",
+      VOIDED: "Voided",
+    },
   },
 };

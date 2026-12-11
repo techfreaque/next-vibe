@@ -132,6 +132,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Disetujui",
       PAID: "Lunas",
       DISPUTED: "Dalam sengketa",
+      VOIDED: "Dibatalkan",
     },
   },
   widget: {

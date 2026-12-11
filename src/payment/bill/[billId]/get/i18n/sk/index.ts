@@ -91,6 +91,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Schválená",
       PAID: "Zaplatené",
       DISPUTED: "Sporná",
+      VOIDED: "Stornovaná",
     },
   },
   widget: {

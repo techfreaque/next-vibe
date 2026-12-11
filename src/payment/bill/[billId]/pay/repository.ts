@@ -58,14 +58,13 @@ import {
   toUnits,
   unitsToAmount,
 } from "@/payment/settlement";
-import { getCountryProfile } from "@/tax/compliance/profiles";
-
 import {
   findSettlementRequest,
   saveSettlementRequest,
   settlementRequestIdentity,
   toStoredResponse,
 } from "@/payment/settlement-requests";
+import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { paymentBills } from "../../../db";
 import { BillStatus } from "../../../enum";

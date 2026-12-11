@@ -117,10 +117,12 @@ export const translations: typeof enTranslations = {
       APPROVED: "स्वीकृत",
       PAID: "भुगतान हो गया",
       DISPUTED: "विवादित",
+      VOIDED: "रद्द",
     },
   },
   requestKey: {
     label: "अनुरोध कुंजी",
-    description: "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
+    description:
+      "दोबारा भेजने पर वही कुंजी दें, ताकि बुकिंग दो बार न हो। अगले अनुरोध के लिए नई कुंजी दें।",
   },
 };

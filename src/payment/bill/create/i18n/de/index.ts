@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Genehmigt",
       PAID: "Bezahlt",
       DISPUTED: "Strittig",
+      VOIDED: "Storniert",
     },
   },
   post: {

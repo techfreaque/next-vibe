@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Annuler une facture fournisseur",
   titleShort: "Annuler la facture",
-  description: "Retirez une facture jamais approuvée, par exemple saisie deux fois ou rattachée à la mauvaise commande. Elle reste archivée comme annulée et ne compte plus comme facturée.",
+  description:
+    "Retirez une facture jamais approuvée, par exemple saisie deux fois ou rattachée à la mauvaise commande. Elle reste archivée comme annulée et ne compte plus comme facturée.",
   billId: "Référence de la facture",
   reason: "Motif",
   reasonPlaceholder: "Par exemple : saisie en double",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Annuler cette facture ?",
   confirm: "Annuler la facture",
   viewBill: "Retour à la facture",
-  notVoidable: "Seuls les brouillons et les factures reçues peuvent être annulés. Une facture approuvée se corrige par un avoir fournisseur.",
-  hasPayments: "Un paiement est déjà rapproché de cette facture. Défaites d'abord ce rapprochement.",
+  notVoidable:
+    "Seuls les brouillons et les factures reçues peuvent être annulés. Une facture approuvée se corrige par un avoir fournisseur.",
+  hasPayments:
+    "Un paiement est déjà rapproché de cette facture. Défaites d'abord ce rapprochement.",
   success: {
     title: "Facture annulée",
     description: "Les quantités de la commande peuvent être refacturées.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "paiement",
     bill: "facture",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Brouillon",
+      RECEIVED: "Reçue",
+      APPROVED: "Approuvée",
+      PAID: "Payée",
+      DISPUTED: "Contestée",
+      VOIDED: "Annulée",
+    },
   },
 };

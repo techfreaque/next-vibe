@@ -129,6 +129,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Genehmigt",
       PAID: "Bezahlt",
       DISPUTED: "Angefochten",
+      VOIDED: "Storniert",
     },
   },
   widget: {

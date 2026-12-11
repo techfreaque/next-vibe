@@ -125,10 +125,12 @@ export const translations: typeof enTranslations = {
       APPROVED: "Approuvée",
       PAID: "Payée",
       DISPUTED: "Contestée",
+      VOIDED: "Annulée",
     },
   },
   requestKey: {
     label: "Clé de requête",
-    description: "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
+    description:
+      "Renvoyez la même clé pour réessayer sans comptabiliser deux fois. Utilisez une nouvelle clé pour la suivante.",
   },
 };

@@ -124,6 +124,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Disetujui",
       PAID: "Dibayar",
       DISPUTED: "Disengketakan",
+      VOIDED: "Dibatalkan",
     },
   },
   companyId: {

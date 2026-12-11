@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Stornovať dodávateľskú faktúru",
   titleShort: "Stornovať faktúru",
-  description: "Stiahnite faktúru, ktorá nebola schválená, napríklad zadanú dvakrát alebo k nesprávnej objednávke. Zostane v archíve ako stornovaná a už sa nepočíta ako vyfakturovaná.",
+  description:
+    "Stiahnite faktúru, ktorá nebola schválená, napríklad zadanú dvakrát alebo k nesprávnej objednávke. Zostane v archíve ako stornovaná a už sa nepočíta ako vyfakturovaná.",
   billId: "Číslo faktúry",
   reason: "Dôvod",
   reasonPlaceholder: "Napríklad: zadaná dvakrát",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Stornovať túto faktúru?",
   confirm: "Stornovať faktúru",
   viewBill: "Späť na faktúru",
-  notVoidable: "Stornovať sa dajú len koncepty a prijaté faktúry. Schválenú opravíte dobropisom od dodávateľa.",
-  hasPayments: "K tejto faktúre už je priradená platba. Najprv zrušte toto priradenie.",
+  notVoidable:
+    "Stornovať sa dajú len koncepty a prijaté faktúry. Schválenú opravíte dobropisom od dodávateľa.",
+  hasPayments:
+    "K tejto faktúre už je priradená platba. Najprv zrušte toto priradenie.",
   success: {
     title: "Faktúra stornovaná",
     description: "Množstvá z objednávky sa dajú znova fakturovať.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "platba",
     bill: "faktúra",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Koncept",
+      RECEIVED: "Prijatá",
+      APPROVED: "Schválená",
+      PAID: "Uhradená",
+      DISPUTED: "Sporná",
+      VOIDED: "Stornovaná",
+    },
   },
 };

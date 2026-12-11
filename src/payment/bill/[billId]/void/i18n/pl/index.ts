@@ -3,7 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Anuluj fakturę od dostawcy",
   titleShort: "Anuluj fakturę",
-  description: "Wycofaj fakturę, która nie została zatwierdzona, np. wpisaną dwa razy lub do złego zamówienia. Zostaje w archiwum jako anulowana i nie liczy się już jako zafakturowana.",
+  description:
+    "Wycofaj fakturę, która nie została zatwierdzona, np. wpisaną dwa razy lub do złego zamówienia. Zostaje w archiwum jako anulowana i nie liczy się już jako zafakturowana.",
   billId: "Numer faktury",
   reason: "Powód",
   reasonPlaceholder: "Na przykład: wpisana dwa razy",
@@ -13,8 +14,10 @@ export const translations: typeof enTranslations = {
   confirmTitle: "Anulować tę fakturę?",
   confirm: "Anuluj fakturę",
   viewBill: "Wróć do faktury",
-  notVoidable: "Anulować można tylko szkice i faktury otrzymane. Zatwierdzone poprawisz korektą od dostawcy.",
-  hasPayments: "Do tej faktury przypisano już płatność. Najpierw cofnij to przypisanie.",
+  notVoidable:
+    "Anulować można tylko szkice i faktury otrzymane. Zatwierdzone poprawisz korektą od dostawcy.",
+  hasPayments:
+    "Do tej faktury przypisano już płatność. Najpierw cofnij to przypisanie.",
   success: {
     title: "Faktura anulowana",
     description: "Ilości z zamówienia można znowu zafakturować.",
@@ -60,5 +63,15 @@ export const translations: typeof enTranslations = {
   tags: {
     payment: "płatność",
     bill: "faktura",
+  },
+  enums: {
+    billStatus: {
+      DRAFT: "Szkic",
+      RECEIVED: "Otrzymana",
+      APPROVED: "Zatwierdzona",
+      PAID: "Opłacona",
+      DISPUTED: "Sporna",
+      VOIDED: "Anulowana",
+    },
   },
 };

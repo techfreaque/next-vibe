@@ -23,11 +23,11 @@ import {
   JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { requireExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import {
   type AutoPostLine,
   postJournalEntry,
 } from "@/chart-of-accounts/shared/auto-post";
-import { requireExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -44,6 +44,11 @@ import { bankStatementLines, bankStatementLineSplits } from "./db";
 import { scopedTranslation } from "./i18n";
 import { bankUnits } from "./reconciliation-plan";
 import type { BankSplitRequest, BankSplitResponse } from "./split/definition";
+
+/** Functional amount of a posting line in 4-decimal units. */
+function functionalUnits(entry: AutoPostLine): number {
+  return Math.round((entry.functionalAmount ?? 0) * 10_000);
+}
 
 export class BankSplitRepository {
   static async applySplit(
@@ -582,8 +587,6 @@ export class BankSplitRepository {
             ...counterLines,
           ];
           if (foreign) {
-            const functionalUnits = (entry: AutoPostLine): number =>
-              Math.round((entry.functionalAmount ?? 0) * 10_000);
             const imbalance = journalLines.reduce(
               (sum, entry) =>
                 sum +

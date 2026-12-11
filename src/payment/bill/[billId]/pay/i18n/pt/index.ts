@@ -113,6 +113,7 @@ export const translations: typeof enTranslations = {
       APPROVED: "Aprovada",
       PAID: "Paga",
       DISPUTED: "Em contestação",
+      VOIDED: "Anulada",
     },
   },
   accountNodeId: {
@@ -164,6 +165,7 @@ export const translations: typeof enTranslations = {
   },
   requestKey: {
     label: "Chave da solicitação",
-    description: "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
+    description:
+      "Envie a mesma chave para repetir sem lançar duas vezes. Use uma chave nova para a próxima.",
   },
 };
