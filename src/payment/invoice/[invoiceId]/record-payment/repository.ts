@@ -52,9 +52,11 @@ import {
 import { invoiceCustomerKey } from "@/payment/invoice/[invoiceId]/apply-advance/advances";
 import {
   buildSettlementLines,
+  decimalToUnits,
   exceedsWriteOffLimit,
   findAdvanceAccount,
   findWriteOffAccount,
+  remainingControlFunctionalUnits,
 } from "@/payment/settlement";
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
@@ -592,6 +594,27 @@ export class InvoiceRecordPaymentRepository {
             settlementRate = fxPlan.settlementRate;
           }
 
+          // A receipt that closes a foreign invoice clears exactly what is
+          // still booked on it, so part-payment rounding ends in FX.
+          const controlFunctionalUnits =
+            historicalRate !== undefined &&
+            settlementRate !== undefined &&
+            settledCents === openCents &&
+            receivable.functionalAmount !== null
+              ? await remainingControlFunctionalUnits(tx, {
+                  side: "AR",
+                  companyId: invoice.companyId,
+                  documentId: invoice.id,
+                  controlAccountId: receivable.accountId,
+                  currency: invoice.currency,
+                  bookedUnits: decimalToUnits(receivable.amount),
+                  bookedFunctionalUnits: decimalToUnits(
+                    receivable.functionalAmount,
+                  ),
+                  openUnits: openCents * 100,
+                })
+              : undefined;
+
           const paymentLines = buildSettlementLines({
             side: "AR",
             currency: invoice.currency,
@@ -604,6 +627,7 @@ export class InvoiceRecordPaymentRepository {
             writeOff,
             advance,
             historicalRate,
+            controlFunctionalUnits,
             settlementRate,
             cashPayment: fxPlan
               ? {

@@ -33,6 +33,7 @@ const advancesId = crypto.randomUUID();
 const otherAdvancesId = crypto.randomUUID();
 const partnerId = crypto.randomUUID();
 const otherPartnerId = crypto.randomUUID();
+const fxIncomeId = crypto.randomUUID();
 const logger = createEndpointLogger(false, defaultLocale);
 const paidAt = new Date("2026-11-20T10:00:00Z");
 
@@ -84,6 +85,12 @@ beforeAll(async () => {
       currency text, description text, sort_order int, created_at timestamp
     );
 
+    CREATE TABLE exchange_rates (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), base_currency text, quote_currency text,
+      rate numeric(16,8), rate_date date, source text, company_id uuid,
+      created_by_user_id uuid, created_at timestamp DEFAULT now()
+    );
+
     INSERT INTO companies VALUES
       ('${companyId}', 'EUR', 'Company', true), ('${otherCompanyId}', 'EUR', 'Other', true);
     INSERT INTO company_members (company_id, user_id, role, is_active) VALUES
@@ -96,6 +103,7 @@ beforeAll(async () => {
       ('${discountId}', '${companyId}', '${AccountSubtype.FINANCIAL_EXPENSE}', '568'),
       ('${advancesId}', '${companyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324'),
       ('${vatPayableId}', '${companyId}', '${AccountSubtype.VAT_PAYABLE}', '343'),
+      ('${fxIncomeId}', '${companyId}', '${AccountSubtype.FINANCIAL_INCOME}', '668'),
       ('${otherAdvancesId}', '${otherCompanyId}', '${AccountSubtype.CUSTOMER_ADVANCE}', '324');
     UPDATE account_nodes SET type = '${AccountType.EXPENSE}' WHERE id = '${discountId}';
     INSERT INTO accounting_periods (company_id, start_date, end_date, status)
@@ -469,5 +477,101 @@ it("takes the VAT share of an early payment discount back from output VAT", asyn
   expect(delta("568")).toBe(3);
   expect(delta("343")).toBe(0.45);
   expect(delta("311")).toBe(0);
+  expect(await unbalancedEntries()).toBe(0);
+});
+
+/** Issued USD invoice whose receivable carries `functional` EUR at `rate`. */
+async function insertUsdInvoice(
+  amount: number,
+  functional: number,
+  rate: number,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  const journalId = crypto.randomUUID();
+  await pg.query(
+    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status, journal_entry_id, partner_id, invoice_number)
+     VALUES ($1, $2, $3, $4, 'USD', $5, $6, $7, $8)`,
+    [
+      id,
+      accountantId,
+      companyId,
+      amount,
+      InvoiceStatus.OPEN,
+      journalId,
+      partnerId,
+      `USD-${id.slice(0, 4)}`,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO journal_entries (id, company_id, status, source_type, source_id, date)
+     VALUES ($1, $2, $3, $4, $5, '2026-11-01')`,
+    [
+      journalId,
+      companyId,
+      JournalEntryStatus.POSTED,
+      JournalSourceType.AR_INVOICE,
+      id,
+    ],
+  );
+  await pg.query(
+    `INSERT INTO journal_entry_lines (journal_entry_id, account_id, type, amount, currency, functional_amount, functional_currency, exchange_rate)
+     VALUES ($1, $2, $3, $4, 'USD', $5, 'EUR', $6), ($1, $7, $8, $4, 'USD', $5, 'EUR', $6)`,
+    [
+      journalId,
+      receivableId,
+      LineType.DEBIT,
+      amount,
+      functional,
+      rate,
+      revenueId,
+      LineType.CREDIT,
+    ],
+  );
+  return id;
+}
+
+/** Functional (EUR) balance the invoice still leaves on the receivable. */
+async function functionalReceivable(invoiceId: string): Promise<number> {
+  const { rows } = await pg.query<{ balance: string }>(
+    `SELECT coalesce(sum(CASE WHEN l.type = '${LineType.DEBIT}' THEN l.functional_amount ELSE -l.functional_amount END), 0)::text AS balance
+     FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.journal_entry_id
+     WHERE e.source_id = $1 AND l.account_id = $2`,
+    [invoiceId, receivableId],
+  );
+  return Number(rows[0]?.balance ?? Number.NaN);
+}
+
+it("clears a foreign invoice's exact functional amount on the closing receipt (M1)", async () => {
+  const { InvoiceRecordPaymentRepository } = await import("./repository");
+  await pg.query(
+    `INSERT INTO exchange_rates (base_currency, quote_currency, rate, rate_date, source, company_id)
+     VALUES ('USD', 'EUR', 0.912345, '2026-11-20', 'MANUAL', $1)`,
+    [companyId],
+  );
+  const pay = (
+    invoiceId: string,
+    amount: number,
+  ): ReturnType<typeof InvoiceRecordPaymentRepository.recordPayment> =>
+    InvoiceRecordPaymentRepository.recordPayment(
+      accountantId,
+      { invoiceId },
+      { amount, method: ManualPaymentMethod.BANK_TRANSFER, paidAt },
+      logger,
+    );
+
+  // Opening item: 33.33 USD booked as 30.00 EUR at a stated rate of 0.9.
+  const opening = await insertUsdInvoice(33.33, 30, 0.9);
+  expect(await pay(opening, 33.33)).toMatchObject({ success: true });
+  expect(await invoiceStatus(opening)).toBe(InvoiceStatus.PAID);
+  expect(await functionalReceivable(opening)).toBe(0);
+
+  // Three part payments at a 6-decimal rate: each rounds to 4 decimals.
+  const split = await insertUsdInvoice(100, 91.2345, 0.912345);
+  expect(await pay(split, 33.33)).toMatchObject({ success: true });
+  expect(await pay(split, 33.33)).toMatchObject({ success: true });
+  expect(await functionalReceivable(split)).not.toBe(0);
+  expect(await pay(split, 33.34)).toMatchObject({ success: true });
+  expect(await invoiceStatus(split)).toBe(InvoiceStatus.PAID);
+  expect(await functionalReceivable(split)).toBe(0);
   expect(await unbalancedEntries()).toBe(0);
 });

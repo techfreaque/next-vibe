@@ -54,10 +54,10 @@ import {
   exceedsWriteOffLimit,
   findAdvanceAccount,
   findWriteOffAccount,
+  remainingControlFunctionalUnits,
   toUnits,
   unitsToAmount,
 } from "@/payment/settlement";
-
 import { getCountryProfile } from "@/tax/compliance/profiles";
 
 import { paymentBills } from "../../../db";
@@ -398,12 +398,14 @@ export class BillPayRepository {
           ) {
             const [vat] = await tx
               .select({
-                receivable: sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`.mapWith(
-                  Number,
-                ),
-                selfAssessed: sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`.mapWith(
-                  Number,
-                ),
+                receivable:
+                  sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_RECEIVABLE} and ${journalEntryLines.type} = ${LineType.DEBIT}), 0)`.mapWith(
+                    Number,
+                  ),
+                selfAssessed:
+                  sql<number>`coalesce(sum(${journalEntryLines.amount}) filter (where ${accountNodes.subtype} = ${AccountSubtype.VAT_PAYABLE} and ${journalEntryLines.type} = ${LineType.CREDIT}), 0)`.mapWith(
+                    Number,
+                  ),
               })
               .from(journalEntryLines)
               .innerJoin(
@@ -473,6 +475,27 @@ export class BillPayRepository {
           settlementRate = fxPlan.settlementRate;
         }
 
+        // A payment that closes a foreign bill clears exactly what is still
+        // booked on it, so part-payment rounding ends in FX.
+        const controlFunctionalUnits =
+          historicalRate !== undefined &&
+          settlementRate !== undefined &&
+          controlUnits === openUnits &&
+          payableLine.functionalAmount !== null
+            ? await remainingControlFunctionalUnits(tx, {
+                side: "AP",
+                companyId: bill.companyId,
+                documentId: bill.id,
+                controlAccountId: payableLine.accountId,
+                currency: bill.currency,
+                bookedUnits: totalUnits,
+                bookedFunctionalUnits: decimalToUnits(
+                  payableLine.functionalAmount,
+                ),
+                openUnits,
+              })
+            : undefined;
+
         const payLines = buildSettlementLines({
           side: "AP",
           currency: bill.currency,
@@ -486,6 +509,7 @@ export class BillPayRepository {
           writeOff,
           advance,
           historicalRate,
+          controlFunctionalUnits,
           settlementRate,
           cashPayment: fxPlan
             ? {

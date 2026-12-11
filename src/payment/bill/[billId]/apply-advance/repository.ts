@@ -43,7 +43,11 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { getBillPaymentsSubquery } from "@/finance/document-balance";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
-import { findAdvanceAccount } from "@/payment/settlement";
+import {
+  decimalToUnits,
+  findAdvanceAccount,
+  remainingControlFunctionalUnits,
+} from "@/payment/settlement";
 
 import { billSupplierKey, getSupplierAdvanceBalance } from "./advances";
 import type {
@@ -277,12 +281,29 @@ export class BillApplyAdvanceRepository {
         const functionalCurrency = (
           companyRow?.currency ?? "EUR"
         ).toUpperCase();
+        // Closing a foreign bill clears exactly what is still booked.
+        const payableFunctionalUnits =
+          appliedCents === openCents &&
+          bill.currency.toUpperCase() !== functionalCurrency &&
+          payable.functionalAmount !== null
+            ? await remainingControlFunctionalUnits(tx, {
+                side: "AP",
+                companyId,
+                documentId: bill.id,
+                controlAccountId: payable.accountId,
+                currency: bill.currency,
+                bookedUnits: decimalToUnits(payable.amount),
+                bookedFunctionalUnits: decimalToUnits(payable.functionalAmount),
+                openUnits: openCents * 100,
+              })
+            : undefined;
         const lines = buildApplyLines({
           amount,
           currency: bill.currency,
           functionalCurrency,
           advanceAccountId,
           payableAccountId: payable.accountId,
+          payableFunctionalUnits,
           historicalRate:
             payable.exchangeRate ??
             (payable.functionalAmount && payable.amount > 0
@@ -407,6 +428,8 @@ function buildApplyLines(input: {
   functionalCurrency: string;
   advanceAccountId: string;
   payableAccountId: string;
+  /** Exact functional amount to clear when this closes the bill. */
+  payableFunctionalUnits?: number;
   historicalRate: number | undefined;
   advanceRate: number | undefined;
 }): AutoPostLine[] {
@@ -432,7 +455,9 @@ function buildApplyLines(input: {
     return [debit, credit];
   }
 
-  const payableUnits = Math.round(input.amount * input.historicalRate * 10_000);
+  const payableUnits =
+    input.payableFunctionalUnits ??
+    Math.round(input.amount * input.historicalRate * 10_000);
   const advanceUnits = Math.round(input.amount * input.advanceRate * 10_000);
   const lines: AutoPostLine[] = [
     {

@@ -42,7 +42,11 @@ import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
-import { findAdvanceAccount } from "@/payment/settlement";
+import {
+  decimalToUnits,
+  findAdvanceAccount,
+  remainingControlFunctionalUnits,
+} from "@/payment/settlement";
 
 import { getCustomerAdvanceBalance, invoiceCustomerKey } from "./advances";
 import type {
@@ -295,12 +299,31 @@ export class InvoiceApplyAdvanceRepository {
         const functionalCurrency = (
           companyRow?.currency ?? "EUR"
         ).toUpperCase();
+        // Closing a foreign invoice clears exactly what is still booked.
+        const receivableFunctionalUnits =
+          appliedCents === openCents &&
+          invoice.currency.toUpperCase() !== functionalCurrency &&
+          receivable.functionalAmount !== null
+            ? await remainingControlFunctionalUnits(tx, {
+                side: "AR",
+                companyId,
+                documentId: invoice.id,
+                controlAccountId: receivable.accountId,
+                currency: invoice.currency,
+                bookedUnits: decimalToUnits(receivable.amount),
+                bookedFunctionalUnits: decimalToUnits(
+                  receivable.functionalAmount,
+                ),
+                openUnits: openCents * 100,
+              })
+            : undefined;
         const lines = buildApplyLines({
           amount,
           currency: invoice.currency,
           functionalCurrency,
           advanceAccountId,
           receivableAccountId: receivable.accountId,
+          receivableFunctionalUnits,
           historicalRate:
             receivable.exchangeRate ??
             (receivable.functionalAmount && receivable.amount > 0
@@ -425,6 +448,8 @@ function buildApplyLines(input: {
   functionalCurrency: string;
   advanceAccountId: string;
   receivableAccountId: string;
+  /** Exact functional amount to clear when this closes the invoice. */
+  receivableFunctionalUnits?: number;
   historicalRate: number | undefined;
   advanceRate: number | undefined;
 }): AutoPostLine[] {
@@ -455,9 +480,9 @@ function buildApplyLines(input: {
   }
 
   const advanceUnits = Math.round(input.amount * input.advanceRate * 10_000);
-  const receivableUnits = Math.round(
-    input.amount * input.historicalRate * 10_000,
-  );
+  const receivableUnits =
+    input.receivableFunctionalUnits ??
+    Math.round(input.amount * input.historicalRate * 10_000);
   const lines: AutoPostLine[] = [
     {
       ...debit,

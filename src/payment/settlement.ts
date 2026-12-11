@@ -8,12 +8,18 @@
 
 import "server-only";
 
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 
-import { accountNodes } from "@/chart-of-accounts/db";
+import {
+  accountNodes,
+  journalEntries,
+  journalEntryLines,
+} from "@/chart-of-accounts/db";
 import {
   AccountSubtype,
   AccountType,
+  JournalEntryStatus,
+  JournalSourceType,
   LineType,
 } from "@/chart-of-accounts/enum";
 import type { AutoPostLine } from "@/chart-of-accounts/shared/auto-post";
@@ -122,6 +128,82 @@ export async function findAdvanceAccount(
   return account?.id ?? null;
 }
 
+/**
+ * Functional units still booked on a foreign document's control line, for a
+ * settlement that closes the document. Each earlier part payment relieved
+ * `units x rate` rounded to 4 decimals, so the last one must clear exactly
+ * what is left (booked functional minus everything relieved so far) or a
+ * few ten-thousandths stay on AR/AP for good; the rounding ends in realized
+ * FX instead.
+ *
+ * Counts the live AR_PAYMENT credits (AR) / AP_PAYMENT debits (AP) on the
+ * control account for the document. Returns undefined when those do not
+ * explain the whole amount relieved so far (bank splits, supplier credits
+ * or credit notes also settled it): their functional share per document is
+ * not on a line of its own, so the caller keeps the rate translation.
+ */
+export async function remainingControlFunctionalUnits(
+  tx: LedgerTransaction,
+  input: {
+    side: "AR" | "AP";
+    companyId: string;
+    documentId: string;
+    controlAccountId: string;
+    currency: string;
+    /** Document total and its booked functional amount (4-decimal units). */
+    bookedUnits: number;
+    bookedFunctionalUnits: number;
+    /** Amount still open before this settlement (4-decimal units). */
+    openUnits: number;
+  },
+): Promise<number | undefined> {
+  const [relieved] = await tx
+    .select({
+      units: sql<string>`coalesce(sum(${journalEntryLines.amount}), 0)`,
+      functionalUnits: sql<string>`coalesce(sum(${journalEntryLines.functionalAmount}), 0)`,
+      missing: sql<number>`count(*) filter (where ${journalEntryLines.functionalAmount} is null)`.mapWith(
+        Number,
+      ),
+    })
+    .from(journalEntryLines)
+    .innerJoin(
+      journalEntries,
+      eq(journalEntries.id, journalEntryLines.journalEntryId),
+    )
+    .where(
+      and(
+        eq(journalEntries.companyId, input.companyId),
+        eq(
+          journalEntries.sourceType,
+          input.side === "AR"
+            ? JournalSourceType.AR_PAYMENT
+            : JournalSourceType.AP_PAYMENT,
+        ),
+        eq(journalEntries.sourceId, input.documentId),
+        eq(journalEntries.status, JournalEntryStatus.POSTED),
+        isNull(journalEntries.reversedById),
+        isNull(journalEntries.reversalOfId),
+        eq(journalEntryLines.accountId, input.controlAccountId),
+        eq(journalEntryLines.currency, input.currency),
+        eq(
+          journalEntryLines.type,
+          input.side === "AR" ? LineType.CREDIT : LineType.DEBIT,
+        ),
+      ),
+    );
+  const relievedUnits = decimalToUnits(relieved?.units ?? 0);
+  if (
+    !relieved ||
+    relieved.missing > 0 ||
+    relievedUnits + input.openUnits !== input.bookedUnits
+  ) {
+    return undefined;
+  }
+  const remaining =
+    input.bookedFunctionalUnits - decimalToUnits(relieved.functionalUnits);
+  return remaining > 0 ? remaining : undefined;
+}
+
 /** Functional amount of transaction units at a rate (4-decimal rounding). */
 function functionalAmount(units: number, rate: number | undefined): number {
   return Math.round(units * (rate ?? 1)) / UNITS_PER_MAJOR;
@@ -155,6 +237,12 @@ export interface SettlementInput {
   advance?: { accountId: string; units: number; description: string };
   /** Rate the document was booked at (1 doc currency = rate functional). */
   historicalRate?: number;
+  /**
+   * Exact functional amount to relieve on the control line when this
+   * settlement closes the document (see remainingControlFunctionalUnits).
+   * Without it the control line is translated at historicalRate.
+   */
+  controlFunctionalUnits?: number;
   /** Rate on the payment date. */
   settlementRate?: number;
   /**
@@ -242,6 +330,9 @@ export function buildSettlementLines(
     amount: unitsToAmount(input.controlUnits),
     currency: input.currency,
     ...withRate(input.controlUnits, input.historicalRate),
+    ...(foreign && input.controlFunctionalUnits !== undefined
+      ? { functionalAmount: unitsToAmount(input.controlFunctionalUnits) }
+      : {}),
   };
   const cash: AutoPostLine | undefined =
     input.cashUnits > 0
