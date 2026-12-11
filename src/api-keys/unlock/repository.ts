@@ -1,8 +1,8 @@
 /**
  * API unlock repository: the caller's status, the ID check upload, and the
- * admin review (list + decide). Identity documents never touch our DB or
- * disk: they are decoded in memory, attached to the review mail, and that
- * mail is deleted from the review mailbox when the reviewer decides.
+ * admin review (list + decide). The app decodes identity documents in
+ * memory and sends them as review mail attachments. The decision attempts
+ * to delete that mail from the review mailbox.
  */
 
 import "server-only";
@@ -705,7 +705,7 @@ export class ApiUnlockRepository {
       }
       resetApiUnlockCache(row.userId);
 
-      let documentDeleted = row.reviewMailId === null;
+      let documentDeleted = false;
       if (row.reviewMailId) {
         documentDeleted = await deleteMail(row.reviewMailId);
         if (documentDeleted) {
@@ -744,7 +744,7 @@ export class ApiUnlockRepository {
             kind: target.kind,
             status,
             reason: data.rejectReason ? userT(data.rejectReason) : null,
-            hadDocument: row.documentType !== null,
+            documentDeleted: row.documentType !== null && documentDeleted,
             nextAppealAt,
             url: `${buildPublicOrigin(request)}/${account.locale}/${API_KEYS_PAGE_PATH}`,
           },
@@ -771,9 +771,9 @@ export class ApiUnlockRepository {
   }
 
   /**
-   * Deletes the review mail (and with it the only copy of the images) from
-   * every folder of the review mailbox. false = could not delete: the
-   * reviewer must delete it by hand, and the decision still stands.
+   * Deletes the review mail from all selectable folders of the review
+   * mailbox. If the deletion cannot be confirmed, retain the message ID for
+   * follow-up. The review decision still stands.
    */
   static async deleteReviewMail(
     messageId: string,
@@ -791,8 +791,8 @@ export class ApiUnlockRepository {
     try {
       const deleted = await deleteMailByMessageId(config.data.imap, messageId);
       if (deleted === 0) {
-        // Already deleted by hand, or the mail never arrived (dev sink).
-        logger.warn("API unlock review mail not found for deletion");
+        logger.error("API unlock review mail not found for deletion");
+        return false;
       }
       return true;
     } catch (error) {

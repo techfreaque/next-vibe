@@ -6,7 +6,11 @@
  * test mail sink; mailbox deletion is stubbed.
  */
 
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
 import { eq, inArray } from "drizzle-orm";
+import { simpleParser } from "mailparser";
 import {
   createE2ECreditUser,
   type E2ECreditUser,
@@ -23,6 +27,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { MAIL_SINK_DIR } from "@/messenger/providers/email/mail-sink";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
 import {
   CheckoutMode,
@@ -52,8 +57,8 @@ import {
   ApiVerificationStatus,
   IdDocumentType,
 } from "./enum";
-import { ApiUnlockRepository, decodeUpload, sniffUpload } from "./repository";
 import { scopedTranslation } from "./i18n";
+import { ApiUnlockRepository, decodeUpload, sniffUpload } from "./repository";
 import { buildReviewMailLines } from "./review-mail";
 import {
   type ApiUnlockFacts,
@@ -516,7 +521,7 @@ describe("unlock chain on the real DB", () => {
   }> {
     const res = await sendTestRequest({
       endpoint: apiKeysEndpoints.POST,
-      data: { name: "unlock test" },
+      data: { name: "unlock test", acceptProviderPolicies: true },
       user,
       toolExecutionContext: undefined,
     });
@@ -623,7 +628,8 @@ describe("unlock chain on the real DB", () => {
     expect(body.error.message).toContain(
       `http://localhost/${defaultLocale}/user/api-keys`,
     );
-  });
+    // Two real /v1 completions: well over the 5 s default on a cold model.
+  }, 60_000);
 
   it("ID check: upload, no duplicate while pending, approval unlocks the API", async () => {
     const sent = await submitIdCheck(cardNew.user, IdDocumentType.PASSPORT);
@@ -676,7 +682,7 @@ describe("unlock chain on the real DB", () => {
     // The daily cap is spent, but a verified account is not limited.
     const keys = await sendTestRequest({
       endpoint: apiKeysEndpoints.POST,
-      data: { name: "after approval" },
+      data: { name: "after approval", acceptProviderPolicies: true },
       user: cardNew.user,
       toolExecutionContext: undefined,
     });
@@ -684,7 +690,7 @@ describe("unlock chain on the real DB", () => {
     if (keys.success) {
       expect((await complete(keys.data.key, modelId)).status).toBe(200);
     }
-  });
+  }, 60_000);
 
   it("an already unlocked account cannot send an ID check", async () => {
     const res = await submitIdCheck(cardOld.user, IdDocumentType.ID_CARD);
@@ -719,9 +725,36 @@ describe("unlock chain on the real DB", () => {
       logger,
       undefined,
       t,
-      () => Promise.resolve(true),
+      () => Promise.resolve(false),
     );
     expect(decided.success).toBe(true);
+    if (decided.success) {
+      expect(decided.data.documentDeleted).toBe(false);
+    }
+    const [review] = await db
+      .select({
+        reviewMailId: apiUnlockVerifications.reviewMailId,
+        documentDeletedAt: apiUnlockVerifications.documentDeletedAt,
+      })
+      .from(apiUnlockVerifications)
+      .where(eq(apiUnlockVerifications.id, sent.data.verificationId));
+    expect(review?.reviewMailId).toBeTruthy();
+    expect(review?.documentDeletedAt).toBeNull();
+
+    const files = await readdir(MAIL_SINK_DIR);
+    const messages = await Promise.all(
+      files
+        .filter((name) => name.includes(`-${rejected.email}-`))
+        .map(async (name) =>
+          simpleParser(await readFile(join(MAIL_SINK_DIR, name))),
+        ),
+    );
+    const email = messages.find(
+      (message) => message.subject === t("mail.rejected.subject"),
+    );
+    expect(email?.text).toBeDefined();
+    expect(email?.text).not.toContain(t("mail.deleted"));
+
     const status = await getApiUnlockStatus(rejected.user);
     expect(status.unlocked).toBe(false);
     expect(status.unlocksAt).toBeNull();
@@ -741,7 +774,7 @@ describe("unlock chain on the real DB", () => {
       () => Promise.resolve(true),
     );
     expect(twice.success).toBe(false);
-  });
+  }, 60_000);
   it("ID checks are off unless API_UNLOCK_ID_CHECK_ENABLED is set", async () => {
     const config = apiUnlockConfig();
     const status = await getApiUnlockStatus(cardNew.user);
@@ -899,7 +932,7 @@ describe("unlock chain on the real DB", () => {
     expect(unlocked.unlocked).toBe(true);
     expect(unlocked.source).toBe(ApiUnlockSource.VERIFIED);
     expect(unlocked.verification?.kind).toBe(ApiVerificationKind.APPEAL);
-  });
+  }, 60_000);
 
   it("a refund locks until the next card payment, which starts a fresh wait", async () => {
     const oldPayment = await addPayment(
@@ -949,7 +982,7 @@ describe("unlock chain on the real DB", () => {
     expect((await getApiUnlockStatus(refund.user)).source).toBe(
       ApiUnlockSource.WAITING_PERIOD,
     );
-  });
+  }, 60_000);
   it("selfie code: both photos required, expired codes refused, the code goes onto the check", async () => {
     const config = idCheckOn();
     const noSelfie = await ApiUnlockRepository.submit(
@@ -1033,5 +1066,5 @@ describe("unlock chain on the real DB", () => {
           ?.selfieCode,
       ).toBe(fresh.code);
     }
-  });
+  }, 60_000);
 });

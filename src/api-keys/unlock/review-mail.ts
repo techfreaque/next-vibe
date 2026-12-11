@@ -2,9 +2,8 @@
  * Mails of the API unlock ID check:
  *  - the review mail to Thea's mailbox: the document photo (and selfie) as
  *    attachments, the account, and the card holder names from our Whop
- *    payments, plus the exact commands to approve or reject. The mail is the
- *    ONLY copy of the images; the review endpoint deletes it after the
- *    decision.
+ *    payments, plus the exact commands to approve or reject. The review
+ *    endpoint cleans up the review mailbox after the decision.
  *  - the decision mail to the user, in their own locale.
  * Internal review mail text is English (ops audience, like the cancellation
  * alert); the user mail is translated.
@@ -198,8 +197,8 @@ export function buildReviewMailLines(params: ReviewMailParams): string[] {
       ? `Reject (account stays limited, next appeal possible in 7 days): vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject [--rejectReason=enums.rejectReason.other]`
       : `Reject: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject --rejectReason=enums.rejectReason.nameMismatch (or unreadable, notAnId, expired, other)`,
     params.document
-      ? "Deciding deletes this mail from every folder of this mailbox. Do not forward it or save the attachments anywhere."
-      : "Deciding deletes this mail from every folder of this mailbox.",
+      ? "The decision triggers cleanup of this mailbox. Do not forward this mail or save the attachments anywhere."
+      : "The decision triggers cleanup of this mailbox.",
   ];
 }
 
@@ -273,8 +272,8 @@ export async function sendDecisionMail(
       | typeof ApiVerificationStatus.APPROVED
       | typeof ApiVerificationStatus.REJECTED;
     reason: string | null;
-    /** A document was part of it (and is deleted now). */
-    hadDocument: boolean;
+    /** Mailbox deletion was confirmed for a review with a document. */
+    documentDeleted: boolean;
     /** Rejected appeals: when the next appeal is possible, formatted. */
     nextAppealAt: string | null;
     url: string;
@@ -284,7 +283,7 @@ export async function sendDecisionMail(
 ): Promise<void> {
   const approved = params.status === ApiVerificationStatus.APPROVED;
   const appeal = params.kind === ApiVerificationKind.APPEAL;
-  const deleted = params.hadDocument ? [t("mail.deleted")] : [];
+  const deleted = params.documentDeleted ? [t("mail.deleted")] : [];
   const link = t("mail.link", { url: params.url });
   const lines = appeal
     ? approved
