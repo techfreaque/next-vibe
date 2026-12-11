@@ -35,6 +35,7 @@ import {
   validateCustomerInstanceUrl,
 } from "../customer-access/access";
 import { instanceIdentities, remoteConnections, SyncScopeSchema } from "../db";
+import { isGeneratedInstallInstanceId } from "../instance-identity";
 import { RemoteConnectionRepository } from "../repository";
 import { RemoteTransport } from "../transport";
 import type { RemoteRegisterPostRequestInput } from "./definition";
@@ -199,8 +200,20 @@ export class RemoteConnectionRegisterRepository {
     // registered under the same instanceId. Legacy rows with remoteUserId=null
     // and same-install reconnects (matching remoteUserId) stay allowed so
     // existing "atlas" connections migrate cleanly.
+    // A generated per-install id (`atlas-<8 hex>`, kept outside the repo) with
+    // a new local user is that same install after its local database was
+    // reset: it re-registers under the new user (prod 2026-12-11: a customer
+    // was refused seven times in 20 minutes after recreating the local DB).
+    const localUserReplaced =
+      existingRow !== undefined &&
+      existingRow.isReverseEntry &&
+      existingRow.remoteUserId !== null &&
+      selfUserId !== undefined &&
+      existingRow.remoteUserId !== selfUserId &&
+      isGeneratedInstallInstanceId(instanceId);
     if (
       existingRow &&
+      !localUserReplaced &&
       (!existingRow.isReverseEntry ||
         (existingRow.isActive &&
           existingRow.remoteUserId !== null &&
@@ -217,6 +230,15 @@ export class RemoteConnectionRegisterRepository {
       return fail({
         message: t("post.errors.conflict.title"),
         errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    if (localUserReplaced) {
+      logger.info("[REGISTER] Install re-registered with a new local user", {
+        userId: user.id,
+        instanceId,
+        previousRemoteUserId: existingRow?.remoteUserId ?? null,
+        incomingSelfUserId: selfUserId ?? null,
       });
     }
 

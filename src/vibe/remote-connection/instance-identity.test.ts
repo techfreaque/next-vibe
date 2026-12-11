@@ -173,7 +173,7 @@ describe("existing 'atlas' migration and remote_connections collision handling",
     expect(freshId).toMatch(/^atlas-[0-9a-f]{8}$/);
   });
 
-  it("allows two local copies with unique ids and rejects a second install colliding on an active id", async () => {
+  it("allows two local copies with unique ids, re-registers an install after a local DB reset and rejects a second install on an explicit active id", async () => {
     const owner = await createE2ECreditUser("inst-prod-owner", 0);
     cleanups.push(owner.remove);
     const adminUser = {
@@ -243,13 +243,59 @@ describe("existing 'atlas' migration and remote_connections collision handling",
       );
     expect(reconnectA.success).toBe(true);
 
-    // A DIFFERENT install (copyBUserId) trying to register under copyA's active instanceId -> CONFLICT.
-    const collide =
+    // A generated per-install id presented with a new local user is that same
+    // install after a local DB reset: it re-registers under the new user.
+    const afterDbReset =
       await RemoteConnectionRegisterRepository.registerLocalInstance(
         {
           instanceId: "atlas-1111aaaa",
           localUrl: "http://127.0.0.1:1",
-          reverseToken: "token-hijack",
+          reverseToken: "token-a-after-reset",
+          reverseLeadId: "lead-a",
+          selfUserId: copyBUserId,
+          syncScope: defaultScope,
+        },
+        adminUser,
+        logger,
+        t,
+        defaultLocale,
+      );
+    expect(afterDbReset.success).toBe(true);
+    const [resetRow] = await db
+      .select({ remoteUserId: remoteConnections.remoteUserId })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, adminUser.id),
+          eq(remoteConnections.instanceId, "atlas-1111aaaa"),
+        ),
+      )
+      .limit(1);
+    expect(resetRow?.remoteUserId).toBe(copyBUserId);
+
+    // An explicitly configured id held by another active install -> CONFLICT.
+    const explicitA =
+      await RemoteConnectionRegisterRepository.registerLocalInstance(
+        {
+          instanceId: "studio-box",
+          localUrl: "http://127.0.0.1:1",
+          reverseToken: "token-explicit-a",
+          reverseLeadId: "lead-a",
+          selfUserId: copyAUserId,
+          syncScope: defaultScope,
+        },
+        adminUser,
+        logger,
+        t,
+        defaultLocale,
+      );
+    expect(explicitA.success).toBe(true);
+    const collide =
+      await RemoteConnectionRegisterRepository.registerLocalInstance(
+        {
+          instanceId: "studio-box",
+          localUrl: "http://127.0.0.1:1",
+          reverseToken: "token-explicit-b",
           reverseLeadId: "lead-b",
           selfUserId: copyBUserId,
           syncScope: defaultScope,

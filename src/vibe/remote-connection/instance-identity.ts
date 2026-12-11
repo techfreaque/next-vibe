@@ -44,6 +44,17 @@ export function deriveInstanceRole(
   return "atlas";
 }
 
+/**
+ * True for an id `loadOrCreateLocalInstallInstanceId` generated: `<prefix>-`
+ * plus 8 random hex chars, persisted per install directory. Two different
+ * installs only share one by copying the id file, so the same account
+ * presenting it from a new local user is the same install after a local
+ * database reset, not a second install.
+ */
+export function isGeneratedInstallInstanceId(value: string): boolean {
+  return /^atlas-[0-9a-f]{8}$/.test(value);
+}
+
 function getInstallIdFilePath(
   storageDir: string,
   prefix: string,
