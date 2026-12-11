@@ -53,7 +53,7 @@ import {
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
-import { AbortReason, isGuardStop } from "../repository/core/constants";
+import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
@@ -556,7 +556,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (status === null || failedBeforeBody) &&
         abortReason !== AbortReason.USER_CANCELLED &&
         abortReason !== AbortReason.SUPERSEDED &&
-        !isGuardStop(abortReason) &&
+        abortReason !== AbortReason.REPETITION_LOOP &&
         !disconnected
           ? this.logger.warn.bind(this.logger)
           : this.logger.info.bind(this.logger);
@@ -661,9 +661,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         (endedBy === "body" && attempt.sawSseDone === false) ||
         (endedBy === "body-error" &&
           attempt.transportFailure?.signalAborted === false));
-    // The repetition-loop or output-budget guard stopped the request (a
-    // deliberate stop like the user's, see StreamLoop.cutAnswerRepetitionLoop).
-    const loopStopped = isGuardStop(abortReason);
+    // The repetition-loop guard stopped the request (a deliberate stop like
+    // the user's, see StreamLoop.cutAnswerRepetitionLoop).
+    const loopStopped = abortReason === AbortReason.REPETITION_LOOP;
     // A new run in the same thread replaced this one (the user sent again
     // while it streamed): a deliberate stop like the user's own cancel.
     const replaced = abortReason === AbortReason.SUPERSEDED;
@@ -1454,6 +1454,17 @@ const OU_SDK_ATTEMPTS = 3;
  */
 const OU_RETRY_ARRIVAL_GRACE_MS = 65_000;
 
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setTimeout overload the active
+ * lib picked), same as nano-gpt.ts unrefTimer.
+ */
+function unrefOuTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
+}
+
 /** One failed OpenUncensored attempt: its full log row and the part kept per retry. */
 interface OuFailedAttempt {
   metadata: { [key: string]: LoggerMetadata };
@@ -1602,9 +1613,7 @@ export function createOpenUncensored(
         }
       }, OU_RETRY_ARRIVAL_GRACE_MS);
       // Never keep a process alive just to log a held failure.
-      if (typeof arrivalTimer === "object") {
-        arrivalTimer.unref?.();
-      }
+      unrefOuTimer(arrivalTimer);
       retryArrivalTimer = arrivalTimer;
       // A stop during the retry wait ends the request without another
       // attempt: the failure stays an error.
