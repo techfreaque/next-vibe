@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "La messa in servizio deve avvenire alla data d’acquisto o dopo. L’ammortamento decorre dalla messa in servizio o da una data successiva.",
     residual: "Il valore residuo non può superare il costo di acquisto.",
+    lowValueExpensed:
+      "Questo bene è stato spesato come bene di modico valore. Resta in inventario ma non può entrare in ammortamento.",
     retireDate:
       "La dismissione deve avvenire alla data di messa in servizio o dopo.",
     fiscal: "Imposta prima un mese di inizio esercizio valido per l’azienda.",

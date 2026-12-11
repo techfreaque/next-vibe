@@ -77,7 +77,7 @@ function mapValidationError(
   }
 }
 
-async function hasOpenPeriodForDate(
+export async function hasOpenPeriodForDate(
   tx: LedgerTransaction,
   companyId: string,
   eventDateIso: string,
@@ -336,6 +336,26 @@ export class AssetLifecyclePostRepository {
           return fail({
             message: t("errors.notFound.description"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+
+        // A low-value asset was expensed in full: it has no book value to
+        // capitalize, improve or dispose of.
+        const [lowValueExpense] = await tx
+          .select({ id: fixedAssetLifecycleEvents.id })
+          .from(fixedAssetLifecycleEvents)
+          .where(
+            and(
+              eq(fixedAssetLifecycleEvents.companyId, data.companyId),
+              eq(fixedAssetLifecycleEvents.assetId, asset.id),
+              eq(fixedAssetLifecycleEvents.eventType, "LOW_VALUE_EXPENSE"),
+            ),
+          )
+          .limit(1);
+        if (lowValueExpense) {
+          return fail({
+            message: t("errors.lowValueExpensed"),
+            errorType: ErrorResponseTypes.CONFLICT,
           });
         }
 

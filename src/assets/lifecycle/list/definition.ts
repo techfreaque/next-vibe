@@ -82,6 +82,10 @@ const eventTypeOptions = [
     value: "DISPOSAL_SCRAP",
     label: "eventType.DISPOSAL_SCRAP" as const,
   },
+  {
+    value: "LOW_VALUE_EXPENSE",
+    label: "eventType.LOW_VALUE_EXPENSE" as const,
+  },
 ] as const;
 
 export const lifecycleJournalLineSchema = z.object({

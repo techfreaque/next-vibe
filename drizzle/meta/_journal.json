@@ -2144,6 +2144,13 @@
       "when": 1797004574665,
       "tag": "20261211155559_lot_functional_unit_cost",
       "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1797005097351,
+      "tag": "20261211160457_fixed_asset_register_ops",
+      "breakpoints": true
     }
   ]
 }

@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "Oddanie do użytkowania może nastąpić najwcześniej w dniu nabycia, a amortyzacja może ruszyć najwcześniej w dniu oddania.",
     residual: "Wartość końcowa nie może przekraczać kosztu nabycia.",
+    lowValueExpensed:
+      "Ten środek zaliczono jednorazowo w koszty jako niskocenny. Zostaje w ewidencji, ale nie można go przyjąć do amortyzacji.",
     retireDate:
       "Środek można wycofać najwcześniej w dniu oddania do użytkowania.",
     fiscal:

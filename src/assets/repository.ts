@@ -28,7 +28,9 @@ import type { AssetCreateRequest } from "./create/definition";
 import { type FixedAsset, fixedAssets } from "./db";
 import { AssetStatus, BOOK_POLICY } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { fixedAssetLifecycleEvents } from "./lifecycle/db";
 import type { AssetListRequest, AssetListResponse } from "./list/definition";
+import { recordAssignmentEdit } from "./register/server";
 import { getAssetTaxVerification } from "./tax-depreciation";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -471,6 +473,26 @@ export class AssetRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+      if (change.kind === "commission") {
+        // A low-value asset expensed in full has no book value to depreciate.
+        const [lowValueExpense] = await tx
+          .select({ id: fixedAssetLifecycleEvents.id })
+          .from(fixedAssetLifecycleEvents)
+          .where(
+            and(
+              eq(fixedAssetLifecycleEvents.companyId, companyId),
+              eq(fixedAssetLifecycleEvents.assetId, asset.id),
+              eq(fixedAssetLifecycleEvents.eventType, "LOW_VALUE_EXPENSE"),
+            ),
+          )
+          .limit(1);
+        if (lowValueExpense) {
+          return fail({
+            message: t("feedback.lowValueExpensed"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+      }
       const changes = getAssetChanges(asset, change, company, actor.locale);
       if (!changes.success) {
         return changes;
@@ -483,6 +505,19 @@ export class AssetRepository {
           updatedAt: new Date(),
         })
         .where(scope);
+      if (change.kind === "edit") {
+        // Keep the custody history complete when the card is edited directly.
+        await recordAssignmentEdit(tx, {
+          companyId,
+          assetId: asset.id,
+          fromLocation: asset.location,
+          toLocation: changes.data.location ?? asset.location,
+          fromResponsible: asset.responsiblePerson,
+          toResponsible:
+            changes.data.responsiblePerson ?? asset.responsiblePerson,
+          userId: actor.userId,
+        });
+      }
       return success({ id: asset.id });
     });
   }

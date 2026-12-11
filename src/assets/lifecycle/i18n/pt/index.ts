@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Benfeitoria técnica",
     DISPOSAL_SALE: "Baixa por venda",
     DISPOSAL_SCRAP: "Baixa por sucateamento",
+    LOW_VALUE_EXPENSE: "Despesa imediata (baixo valor)",
   },
   lineSide: {
     DEBIT: "Débito",
@@ -159,6 +160,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "A conta de perda na baixa é obrigatória para baixas.",
     unbalancedLines: "As partidas calculadas não estão balanceadas.",
+    lowValueExpensed:
+      "Este ativo foi lançado como despesa por ser de baixo valor: não tem valor contábil a lançar.",
     periodClosed:
       "Não é possível lançar em exercício ou período contábil fechado.",
     journalPostFailed:

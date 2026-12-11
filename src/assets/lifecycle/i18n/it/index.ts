@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Miglioria tecnica",
     DISPOSAL_SALE: "Dismissione per vendita",
     DISPOSAL_SCRAP: "Dismissione per rottamazione",
+    LOW_VALUE_EXPENSE: "Spesa immediata (beni di modico valore)",
   },
   lineSide: {
     DEBIT: "Dare",
@@ -159,6 +160,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "È richiesto il conto minusvalenza per la dismissione.",
     unbalancedLines: "Le righe contabili calcolate non sono bilanciate.",
+    lowValueExpensed:
+      "Questo bene è stato spesato come bene di modico valore: non ha valore contabile da registrare.",
     periodClosed: "Impossibile registrare in un esercizio o periodo chiuso.",
     journalPostFailed:
       "Impossibile salvare la registrazione bilanciata nel libro mastro.",

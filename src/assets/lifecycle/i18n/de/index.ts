@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Technische Aufwertung",
     DISPOSAL_SALE: "Abgang durch Verkauf",
     DISPOSAL_SCRAP: "Abgang durch Verschrottung",
+    LOW_VALUE_EXPENSE: "Sofortaufwand GWG",
   },
   lineSide: {
     DEBIT: "Soll",
@@ -162,6 +163,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Für Abgänge ist ein Konto für Abgangsverluste erforderlich.",
     unbalancedLines: "Die berechneten Buchungszeilen sind nicht ausgeglichen.",
+    lowValueExpensed:
+      "Diese Anlage wurde als geringwertiges Wirtschaftsgut sofort als Aufwand gebucht: Es gibt keinen Buchwert mehr.",
     periodClosed:
       "Buchung in ein geschlossenes Geschäftsjahr oder eine geschlossene Periode nicht zulässig.",
     journalPostFailed:

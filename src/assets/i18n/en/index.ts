@@ -97,6 +97,8 @@ export const translations = {
     commissionDate:
       "Commissioning must be on or after acquisition. Book depreciation must start on or after commissioning.",
     residual: "Residual value cannot exceed the acquisition cost.",
+    lowValueExpensed:
+      "This asset was expensed as low-value. It stays on record but cannot be put in service for depreciation.",
     retireDate: "Retirement must be on or after commissioning.",
     fiscal: "Set a valid fiscal year start month for the company first.",
     validation: "Check the asset details.",

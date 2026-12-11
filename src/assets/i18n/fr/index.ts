@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
       "La mise en service doit avoir lieu à la date d’acquisition ou après. L’amortissement commence à la date de mise en service ou après.",
     residual:
       "La valeur résiduelle ne peut pas dépasser le coût d’acquisition.",
+    lowValueExpensed:
+      "Ce bien a été passé en charges comme bien de faible valeur. Il reste inventorié mais ne peut plus être mis en service pour l'amortissement.",
     retireDate:
       "La sortie doit avoir lieu à la date de mise en service ou après.",
     fiscal:

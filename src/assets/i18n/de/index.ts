@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "Die Inbetriebnahme darf frühestens am Anschaffungstag erfolgen. Die Abschreibung darf frühestens am Tag der Inbetriebnahme beginnen.",
     residual: "Der Restwert darf die Anschaffungskosten nicht überschreiten.",
+    lowValueExpensed:
+      "Diese Anlage wurde als geringwertiges Wirtschaftsgut sofort abgeschrieben. Sie bleibt im Verzeichnis, wird aber nicht mehr planmäßig abgeschrieben.",
     retireDate:
       "Der Abgang darf frühestens am Tag der Inbetriebnahme erfolgen.",
     fiscal:

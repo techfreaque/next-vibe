@@ -99,6 +99,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "Tanggal mulai penggunaan harus sama dengan atau setelah perolehan. Penyusutan buku harus dimulai pada tanggal mulai penggunaan atau sesudahnya.",
     residual: "Nilai residu tidak boleh melebihi biaya perolehan.",
+    lowValueExpensed:
+      "Aset ini sudah dibebankan langsung sebagai aset bernilai rendah. Aset tetap tercatat, tetapi tidak bisa dipakai untuk penyusutan.",
     retireDate:
       "Tanggal penghentian harus sama dengan atau setelah tanggal mulai penggunaan.",
     fiscal:

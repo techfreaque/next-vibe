@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "तकनीकी सुधार",
     DISPOSAL_SALE: "बिक्री द्वारा निपटान",
     DISPOSAL_SCRAP: "स्क्रैप द्वारा निपटान",
+    LOW_VALUE_EXPENSE: "कम मूल्य वाली संपत्ति का सीधा खर्च",
   },
   lineSide: {
     DEBIT: "डेबिट",
@@ -153,6 +154,8 @@ export const translations: typeof enTranslations = {
     missingDisposalGainAccount: "बिक्री निपटान के लिए लाभ खाता आवश्यक है।",
     missingDisposalLossAccount: "निपटान के लिए हानि खाता आवश्यक है।",
     unbalancedLines: "गणना की गई जर्नल पंक्तियाँ संतुलित नहीं हैं।",
+    lowValueExpensed:
+      "यह संपत्ति कम मूल्य वाली मानकर सीधे खर्च में डाली गई है: इसका कोई बही मूल्य नहीं बचा।",
     periodClosed: "बंद वित्तीय वर्ष या बंद लेखा अवधि में पोस्ट नहीं किया जा सकता।",
     journalPostFailed: "सामान्य बही में संतुलित जर्नल प्रविष्टि सहेजने में विफल।",
   },

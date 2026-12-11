@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Technické zhodnotenie",
     DISPOSAL_SALE: "Vyradenie predajom",
     DISPOSAL_SCRAP: "Vyradenie likvidáciou",
+    LOW_VALUE_EXPENSE: "Jednorazový náklad (drobný majetok)",
   },
   lineSide: {
     DEBIT: "Má dať",
@@ -158,6 +159,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Pre vyradenie majetku je povinný účet straty z vyradenia.",
     unbalancedLines: "Vypočítané účtovné riadky nie sú vyrovnané.",
+    lowValueExpensed:
+      "Tento majetok bol jednorazovo daný do nákladov ako drobný majetok: nemá účtovnú hodnotu na zaúčtovanie.",
     periodClosed:
       "Nie je možné účtovať do uzavretého roka alebo uzavretého či chýbajúceho obdobia.",
     journalPostFailed:

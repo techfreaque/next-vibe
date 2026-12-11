@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "A entrada em uso deve ocorrer na data da aquisição ou depois. A depreciação contábil começa na data da entrada em uso ou depois.",
     residual: "O valor residual não pode exceder o custo de aquisição.",
+    lowValueExpensed:
+      "Este ativo foi lançado como despesa por ser de baixo valor. Continua no inventário, mas não pode entrar em uso para depreciação.",
     retireDate: "A baixa deve ocorrer na data de entrada em uso ou depois.",
     fiscal:
       "Defina primeiro um mês válido para o início do exercício da empresa.",

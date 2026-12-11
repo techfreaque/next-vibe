@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Peningkatan teknis",
     DISPOSAL_SALE: "Pelepasan melalui penjualan",
     DISPOSAL_SCRAP: "Pelepasan melalui penghapusan",
+    LOW_VALUE_EXPENSE: "Beban langsung (nilai rendah)",
   },
   lineSide: {
     DEBIT: "Debit",
@@ -160,6 +161,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Akun rugi pelepasan diperlukan untuk pelepasan.",
     unbalancedLines: "Baris jurnal yang dihitung tidak seimbang.",
+    lowValueExpensed:
+      "Aset ini sudah dibebankan langsung sebagai aset bernilai rendah: tidak ada nilai buku untuk dibukukan.",
     periodClosed:
       "Tidak dapat memposting ke tahun buku tertutup atau periode yang ditutup.",
     journalPostFailed: "Gagal menyimpan entri jurnal seimbang ke buku besar.",

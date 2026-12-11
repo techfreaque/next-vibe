@@ -20,7 +20,10 @@ import {
   exampleCompanyId,
 } from "../../endpoint-fields";
 import { assetDateSchema } from "../../schema";
-import { ASSET_LIFECYCLE_EVENT_TYPES } from "../enum";
+import {
+  ASSET_LIFECYCLE_EVENT_TYPES,
+  POSTABLE_ASSET_LIFECYCLE_EVENT_TYPES,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 import { lifecycleJournalLineSchema } from "../list/definition";
 
@@ -151,7 +154,9 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.SELECT,
         label: "fields.eventType" as const,
         options: [...eventTypeOptions],
-        schema: z.enum(ASSET_LIFECYCLE_EVENT_TYPES).default("ACQUISITION_POST"),
+        schema: z
+          .enum(POSTABLE_ASSET_LIFECYCLE_EVENT_TYPES)
+          .default("ACQUISITION_POST"),
       }),
       eventDate: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

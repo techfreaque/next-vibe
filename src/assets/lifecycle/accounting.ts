@@ -3,7 +3,7 @@
  * Guarantees exact cent balance (sum(DR) === sum(CR)) for every event type.
  */
 
-import type { AssetLifecycleEventType } from "./enum";
+import type { PostableAssetLifecycleEventType } from "./enum";
 
 export interface LifecycleAccountSelection {
   assetAccountId: string;
@@ -15,7 +15,7 @@ export interface LifecycleAccountSelection {
 }
 
 export interface LifecyclePostingPlanInput {
-  eventType: AssetLifecycleEventType;
+  eventType: PostableAssetLifecycleEventType;
   amountCents: number;
   accumulatedDepreciationCents: number;
   proceedsCents: number;

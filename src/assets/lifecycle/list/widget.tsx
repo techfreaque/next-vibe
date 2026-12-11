@@ -65,6 +65,7 @@ function eventPillVariant(
     case "DISPOSAL_SALE":
       return "warning";
     case "DISPOSAL_SCRAP":
+    case "LOW_VALUE_EXPENSE":
       return "muted";
   }
 }

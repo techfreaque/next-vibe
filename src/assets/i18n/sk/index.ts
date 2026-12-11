@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "Zaradenie môže nastať najskôr v deň obstarania. Odpisovanie môže začať najskôr v deň zaradenia.",
     residual: "Zostatková hodnota nesmie presiahnuť obstarávaciu cenu.",
+    lowValueExpensed:
+      "Tento majetok bol jednorazovo daný do nákladov ako drobný majetok. Zostáva v operatívnej evidencii, ale nedá sa zaradiť do odpisovania.",
     retireDate: "Vyradenie môže nastať najskôr v deň zaradenia do užívania.",
     fiscal: "Najprv nastavte platný mesiac začiatku účtovného roka firmy.",
     validation: "Skontrolujte údaje o majetku.",

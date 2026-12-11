@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Amélioration technique",
     DISPOSAL_SALE: "Cession par vente",
     DISPOSAL_SCRAP: "Mise au rebut",
+    LOW_VALUE_EXPENSE: "Charge immédiate (faible valeur)",
   },
   lineSide: {
     DEBIT: "Débit",
@@ -160,6 +161,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Un compte de moins-value est requis pour une sortie.",
     unbalancedLines: "Les lignes comptables générées ne sont pas équilibrées.",
+    lowValueExpensed:
+      "Ce bien a été passé en charges comme bien de faible valeur : il n'a plus de valeur comptable.",
     periodClosed:
       "Impossible de comptabiliser dans un exercice ou une période clôturée.",
     journalPostFailed:

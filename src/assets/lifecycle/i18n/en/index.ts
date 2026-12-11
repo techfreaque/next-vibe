@@ -8,6 +8,7 @@ export const translations = {
     TECHNICAL_IMPROVEMENT: "Technical improvement",
     DISPOSAL_SALE: "Disposal by sale",
     DISPOSAL_SCRAP: "Disposal by scrap",
+    LOW_VALUE_EXPENSE: "Low-value expense",
   },
   lineSide: {
     DEBIT: "Debit",
@@ -158,6 +159,8 @@ export const translations = {
     missingDisposalLossAccount:
       "Disposal loss account is required for disposals.",
     unbalancedLines: "Computed journal lines are not balanced.",
+    lowValueExpensed:
+      "This asset was expensed as low-value: it has no book value to post.",
     periodClosed:
       "Cannot post into a closed fiscal year or closed/missing accounting period.",
     journalPostFailed:

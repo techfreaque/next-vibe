@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Ulepszenie techniczne",
     DISPOSAL_SALE: "Likwidacja przez sprzedaż",
     DISPOSAL_SCRAP: "Likwidacja przez złomowanie",
+    LOW_VALUE_EXPENSE: "Jednorazowy koszt (niskocenny)",
   },
   lineSide: {
     DEBIT: "Winien",
@@ -159,6 +160,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Konto straty ze zbycia jest wymagane przy likwidacji.",
     unbalancedLines: "Wyliczone pozycje księgowe nie bilansują się.",
+    lowValueExpensed:
+      "Ten środek zaliczono jednorazowo w koszty jako niskocenny: nie ma wartości księgowej do zaksięgowania.",
     periodClosed:
       "Nie można księgować w zamkniętym roku ani w zamkniętym/brakującym okresie.",
     journalPostFailed:

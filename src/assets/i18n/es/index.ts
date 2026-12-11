@@ -100,6 +100,8 @@ export const translations: typeof enTranslations = {
     commissionDate:
       "La puesta en servicio debe coincidir con la adquisición o ser posterior. La amortización contable empieza el día de la puesta en servicio o después.",
     residual: "El valor residual no puede superar el coste de adquisición.",
+    lowValueExpensed:
+      "Este activo se llevó a gasto como activo de bajo valor. Sigue inventariado, pero no puede ponerse en servicio para amortizarlo.",
     retireDate:
       "La baja debe coincidir con la puesta en servicio o ser posterior.",
     fiscal:

@@ -10,6 +10,7 @@ export const translations: typeof enTranslations = {
     TECHNICAL_IMPROVEMENT: "Mejora técnica",
     DISPOSAL_SALE: "Baja por venta",
     DISPOSAL_SCRAP: "Baja por desecho",
+    LOW_VALUE_EXPENSE: "Gasto directo (bajo valor)",
   },
   lineSide: {
     DEBIT: "Debe",
@@ -158,6 +159,8 @@ export const translations: typeof enTranslations = {
     missingDisposalLossAccount:
       "Se requiere la cuenta de pérdida en baja para bajas.",
     unbalancedLines: "Las líneas contables calculadas no están balanceadas.",
+    lowValueExpensed:
+      "Este activo se llevó a gasto como activo de bajo valor: no tiene valor contable que contabilizar.",
     periodClosed: "No se puede contabilizar en un ejercicio o período cerrado.",
     journalPostFailed:
       "No se pudo guardar el asiento balanceado en el libro mayor.",

@@ -68,6 +68,23 @@ beforeAll(async () => {
     CREATE TABLE fixed_assets (${[...columnDefinitions, ...constraints].join(", ")});
     CREATE UNIQUE INDEX fixed_assets_company_inventory_unique
       ON fixed_assets (company_id, lower(inventory_number));
+    CREATE TABLE fixed_asset_lifecycle_events (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL, asset_id uuid NOT NULL, event_type text NOT NULL
+    );
+    CREATE TABLE fixed_asset_assignments (
+      asset_id uuid PRIMARY KEY, company_id uuid NOT NULL, department_id uuid,
+      custodian_employee_id uuid, updated_at timestamp NOT NULL DEFAULT now()
+    );
+    CREATE TABLE fixed_asset_transfers (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      company_id uuid NOT NULL, asset_id uuid NOT NULL, transfer_date date NOT NULL,
+      source text NOT NULL, from_location text NOT NULL, to_location text NOT NULL,
+      from_responsible text NOT NULL, to_responsible text NOT NULL,
+      from_department_id uuid, to_department_id uuid, from_employee_id uuid,
+      to_employee_id uuid, reason text NOT NULL, count_id uuid,
+      created_by_user_id uuid, created_at timestamp NOT NULL DEFAULT now()
+    );
   `);
 });
 
