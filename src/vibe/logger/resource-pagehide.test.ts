@@ -15,6 +15,7 @@ import {
   isForeignSourcelessImage,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
+  isHiddenUnansweredSameOriginImage,
   isIosBraveOpaqueScriptError,
   isPagehideCancelledResource,
   isRecoveredSameOriginEdgeImage,
@@ -361,6 +362,52 @@ describe("isBraveWalletInjectionException", () => {
         errorMessage:
           "undefined is not an object (evaluating 'window.ethereum.request')",
       }),
+    ).toBe(false);
+  });
+});
+
+describe("isHiddenUnansweredSameOriginImage", () => {
+  const unanswered = {
+    tag: "img",
+    visibilityAtFailure: "hidden" as const,
+    resourceOrigin: "same-origin",
+    responseSource: "never-sent",
+    responseStatus: 0,
+  };
+
+  it("matches a same-origin image that got no answer while the tab was hidden", () => {
+    expect(isHiddenUnansweredSameOriginImage(unanswered)).toBe(true);
+    expect(
+      isHiddenUnansweredSameOriginImage({
+        ...unanswered,
+        responseSource: null,
+        responseStatus: null,
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps visible, answered, cross-origin and non-image failures out", () => {
+    expect(
+      isHiddenUnansweredSameOriginImage({
+        ...unanswered,
+        visibilityAtFailure: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredSameOriginImage({
+        ...unanswered,
+        responseSource: "edge",
+        responseStatus: 404,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredSameOriginImage({
+        ...unanswered,
+        resourceOrigin: "cross-origin",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenUnansweredSameOriginImage({ ...unanswered, tag: "script" }),
     ).toBe(false);
   });
 });

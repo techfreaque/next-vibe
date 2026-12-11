@@ -45,6 +45,20 @@ describe("inferOpaqueCrossOriginHint", () => {
           "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Mobile/15E148 Safari/604.1 Brave",
       }),
     ).toBe("ios-brave-webkit");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1 OPX/3.4.0",
+      }),
+    ).toBe("ios-opera-webkit");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        userAgent:
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 OPR/104.0.0.0",
+      }),
+    ).toBe("extension-or-content-script");
     // Brave for iOS in desktop mode sends a Mac UA; the touch screen gives it away.
     const braveDesktopMode =
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Safari/605.1.15 Brave";

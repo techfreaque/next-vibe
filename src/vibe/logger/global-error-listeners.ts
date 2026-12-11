@@ -664,7 +664,8 @@ export function isIosBraveOpaqueScriptError(params: {
     params.colno === 0 &&
     params.errorSource === "opaque-cross-origin" &&
     params.opaqueDiag !== null &&
-    params.opaqueDiag.opaqueErrorHint === "ios-brave-webkit" &&
+    (params.opaqueDiag.opaqueErrorHint === "ios-brave-webkit" ||
+      params.opaqueDiag.opaqueErrorHint === "ios-opera-webkit") &&
     params.opaqueDiag.crossOriginScripts === "" &&
     params.opaqueDiag.crossOriginScriptsWithoutCors === "" &&
     params.opaqueDiag.crossOriginIframes === "" &&
@@ -911,6 +912,32 @@ export function isForeignSourcelessImage(details: {
     details.foreignElement &&
     (details.resourceSourceKind === "empty" ||
       details.resourceSourceKind === "missing")
+  );
+}
+
+/**
+ * A same-origin image whose request got no answer at all while the tab was
+ * hidden: the browser or the device cut the network for the background page
+ * (prod 2026-12-10 OFwxBf: an Android Chrome tab, hidden, every footer badge
+ * failed after 52 s with request never sent and five other assets also at
+ * status 0). Browsers never retry a failed `<img>`, so the page would show
+ * broken images once the user returns. The listener loads it once more when
+ * the tab is visible again and reports the outcome of that retry.
+ */
+export function isHiddenUnansweredSameOriginImage(details: {
+  tag: string;
+  visibilityAtFailure: DocumentVisibilityState | null;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+}): boolean {
+  return (
+    details.tag === "img" &&
+    details.visibilityAtFailure === "hidden" &&
+    details.resourceOrigin === "same-origin" &&
+    (details.responseSource === "never-sent" ||
+      details.responseSource === null) &&
+    (details.responseStatus === 0 || details.responseStatus === null)
   );
 }
 
@@ -1199,6 +1226,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         nearbyAssetEdgeTransfers: details.nearbyAssetEdgeTransfers,
         nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
       });
+      const hiddenUnansweredImage = isHiddenUnansweredSameOriginImage({
+        tag,
+        visibilityAtFailure,
+        resourceOrigin: details.resourceOrigin,
+        responseSource: details.responseSource,
+        responseStatus: details.responseStatus,
+      });
+      let retriedWhenVisible = false;
       let reported = false;
       let chunkRetrySettledAt: number | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1285,7 +1320,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           : false;
         const log =
           (!completed && isPagehideCancelledResource(details)) ||
-          (hiddenAbortedEdgeImage && (!completed || recoveredLater)) ||
+          ((hiddenAbortedEdgeImage || hiddenUnansweredImage) &&
+            (!completed || recoveredLater)) ||
           (completed &&
             recoveredLater &&
             isRecoveredSameOriginEdgeImage({
@@ -1329,6 +1365,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               nearbyBrowserTransportFailure("websocket", resourceFailedAt) ??
               null,
           },
+          ...(hiddenUnansweredImage ? { retriedWhenVisible } : {}),
           ...(completed
             ? {
                 recoveredLater,
@@ -1380,13 +1417,24 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           logger.info(OperationalOutcome.CHUNK_RETRY_RECOVERED);
         })();
       };
-      if (hiddenAbortedEdgeImage) {
+      if (hiddenAbortedEdgeImage || hiddenUnansweredImage) {
         removeVisibilityRecheck = addDocumentListener(
           "visibilitychange",
           () => {
             if (getVisibilityState() === "visible" && timer === null) {
               removeVisibilityRecheck?.();
               removeVisibilityRecheck = null;
+              const retrySrc = image?.getAttribute("src");
+              if (
+                hiddenUnansweredImage &&
+                image?.isConnected &&
+                retrySrc &&
+                !resourceRecovered(target, src, failedAt)
+              ) {
+                // Setting src (even to the same value) starts a new load.
+                retriedWhenVisible = true;
+                image.setAttribute("src", retrySrc);
+              }
               timer = setTimeout(
                 () => reportRecheck(true),
                 RESOURCE_RECHECK_MS,
@@ -1632,11 +1680,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       executingScript: opaqueExecutingScript,
     })
   ) {
-    logger.info(OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR, {
-      source: "window.onerror",
-      opaqueErrorHint: opaqueDiag?.opaqueErrorHint ?? null,
-      pageOccurrence: foreignPage?.pageOccurrence ?? null,
-    });
+    logger.info(
+      opaqueDiag?.opaqueErrorHint === "ios-opera-webkit"
+        ? OperationalOutcome.IOS_OPERA_OPAQUE_SCRIPT_ERROR
+        : OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
+      {
+        source: "window.onerror",
+        opaqueErrorHint: opaqueDiag?.opaqueErrorHint ?? null,
+        pageOccurrence: foreignPage?.pageOccurrence ?? null,
+      },
+    );
     return;
   }
   const metadata = {
@@ -1757,6 +1810,7 @@ export type OpaqueCrossOriginHint =
   | "cross-origin-script"
   | "google-translate-frame"
   | "ios-brave-webkit"
+  | "ios-opera-webkit"
   | "ereader-qtwebengine"
   | "embedded-document"
   | "extension-or-content-script";
@@ -1789,6 +1843,20 @@ function isIosBraveWebKit(userAgent: string, maxTouchPoints: number): boolean {
     /\bMacintosh\b/.test(userAgent) &&
     /\bAppleWebKit\//.test(userAgent) &&
     maxTouchPoints > 1
+  );
+}
+
+/**
+ * Opera for iOS (OPX, older OPT/OPiOS tokens) runs on WebKit and injects its
+ * own WKUserScripts (ad blocker, wallet, AI helpers), whose exceptions WebKit
+ * mutes like Brave's (prod 2026-12-10 PKlHAg: iPhone OPX/3.4.0, muted error
+ * 13 ms after a button click, no cross-origin script or iframe on the page).
+ */
+function isIosOperaWebKit(userAgent: string): boolean {
+  return (
+    /\b(?:OPX|OPT|OPiOS)\//.test(userAgent) &&
+    /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent) &&
+    !/\b(?:Chrome|CriOS)\//.test(userAgent)
   );
 }
 
@@ -1857,6 +1925,9 @@ export function inferOpaqueCrossOriginHint(
   }
   if (isIosBraveWebKit(input.userAgent, input.maxTouchPoints ?? 0)) {
     return "ios-brave-webkit";
+  }
+  if (isIosOperaWebKit(input.userAgent)) {
+    return "ios-opera-webkit";
   }
   if (
     /\beReader\b/i.test(input.userAgent) &&
