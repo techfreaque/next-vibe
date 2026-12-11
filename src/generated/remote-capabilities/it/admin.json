@@ -526018,6 +526018,153 @@
                 },
                 "schemaType": "primitive"
               },
+              "key": {
+                "type": "text",
+                "label": "Significato",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "deKz81": "deKz81",
+                          "deKz86": "deKz86",
+                          "deKz41": "deKz41",
+                          "deKz43": "deKz43",
+                          "deKz45": "deKz45",
+                          "deKz48": "deKz48",
+                          "deKz46": "deKz46",
+                          "deKz84": "deKz84",
+                          "deKz66": "deKz66",
+                          "deKz67": "deKz67",
+                          "deKz83": "deKz83",
+                          "deKz846": "deKz846",
+                          "deKz877": "deKz877",
+                          "deZeile74": "deZeile74",
+                          "eurRevenue": "eurRevenue",
+                          "eurExpenses": "eurExpenses",
+                          "eurResult": "eurResult",
+                          "atKz000": "atKz000",
+                          "atKz011": "atKz011",
+                          "atKz017": "atKz017",
+                          "atKz022": "atKz022",
+                          "atKz029": "atKz029",
+                          "atKz006": "atKz006",
+                          "atKz057": "atKz057",
+                          "atKz060": "atKz060",
+                          "atKz095": "atKz095",
+                          "outRate": "outRate",
+                          "outZero": "outZero",
+                          "reverseCharge": "reverseCharge",
+                          "outTotal": "outTotal",
+                          "inputVat": "inputVat",
+                          "netPayable": "netPayable",
+                          "netRefundable": "netRefundable"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "deKz81": "deKz81",
+                        "deKz86": "deKz86",
+                        "deKz41": "deKz41",
+                        "deKz43": "deKz43",
+                        "deKz45": "deKz45",
+                        "deKz48": "deKz48",
+                        "deKz46": "deKz46",
+                        "deKz84": "deKz84",
+                        "deKz66": "deKz66",
+                        "deKz67": "deKz67",
+                        "deKz83": "deKz83",
+                        "deKz846": "deKz846",
+                        "deKz877": "deKz877",
+                        "deZeile74": "deZeile74",
+                        "eurRevenue": "eurRevenue",
+                        "eurExpenses": "eurExpenses",
+                        "eurResult": "eurResult",
+                        "atKz000": "atKz000",
+                        "atKz011": "atKz011",
+                        "atKz017": "atKz017",
+                        "atKz022": "atKz022",
+                        "atKz029": "atKz029",
+                        "atKz006": "atKz006",
+                        "atKz057": "atKz057",
+                        "atKz060": "atKz060",
+                        "atKz095": "atKz095",
+                        "outRate": "outRate",
+                        "outZero": "outZero",
+                        "reverseCharge": "reverseCharge",
+                        "outTotal": "outTotal",
+                        "inputVat": "inputVat",
+                        "netPayable": "netPayable",
+                        "netRefundable": "netRefundable"
+                      },
+                      "options": [
+                        "deKz81",
+                        "deKz86",
+                        "deKz41",
+                        "deKz43",
+                        "deKz45",
+                        "deKz48",
+                        "deKz46",
+                        "deKz84",
+                        "deKz66",
+                        "deKz67",
+                        "deKz83",
+                        "deKz846",
+                        "deKz877",
+                        "deZeile74",
+                        "eurRevenue",
+                        "eurExpenses",
+                        "eurResult",
+                        "atKz000",
+                        "atKz011",
+                        "atKz017",
+                        "atKz022",
+                        "atKz029",
+                        "atKz006",
+                        "atKz057",
+                        "atKz060",
+                        "atKz095",
+                        "outRate",
+                        "outZero",
+                        "reverseCharge",
+                        "outTotal",
+                        "inputVat",
+                        "netPayable",
+                        "netRefundable"
+                      ]
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "rate": {
+                "type": "text",
+                "label": "Aliquota",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "base": {
                 "type": "text",
                 "label": "Imponibile",

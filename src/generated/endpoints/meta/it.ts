@@ -37534,12 +37534,14 @@ const chunk3: EndpointMeta[] = [
             {
               line: "Kz 81",
               label: "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
+              key: "deKz81",
               base: 1000,
               amount: 190,
             },
             {
               line: "Kz 83",
               label: "Verbleibende Umsatzsteuer-Vorauszahlung / Überschuss",
+              key: "deKz83",
               amount: 190,
               isTotal: true,
             },

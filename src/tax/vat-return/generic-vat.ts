@@ -118,6 +118,8 @@ export function buildGenericVatReturn(
     totalOutputTax += tax;
     lines.push({
       line: `OUT-${ratePct}%`,
+      key: "outRate",
+      rate: ratePct,
       label: `Taxable supplies at ${ratePct}%`,
       base,
       amount: tax,
@@ -133,6 +135,7 @@ export function buildGenericVatReturn(
   if (totalExempt !== 0) {
     lines.push({
       line: "OUT-0%",
+      key: "outZero",
       label: "Zero-rated, export and exempt supplies",
       base: totalExempt,
       amount: 0,
@@ -143,6 +146,7 @@ export function buildGenericVatReturn(
     totalOutputTax += round2(reverseTax);
     lines.push({
       line: "RC-IN",
+      key: "reverseCharge",
       label: "Reverse-charge acquisitions",
       base: round2(reverseBase),
       amount: round2(reverseTax),
@@ -151,6 +155,7 @@ export function buildGenericVatReturn(
 
   lines.push({
     line: "OUT-TOT",
+    key: "outTotal",
     label: "Total output VAT",
     base: round2(totalOutputBase + totalExempt),
     amount: round2(totalOutputTax),
@@ -159,6 +164,7 @@ export function buildGenericVatReturn(
 
   lines.push({
     line: "IN-VAT",
+    key: "inputVat",
     label: "Deductible input VAT",
     base: round2(inputBase),
     amount: round2(inputTax),
@@ -167,6 +173,7 @@ export function buildGenericVatReturn(
   const netPayable = round2(totalOutputTax - inputTax);
   lines.push({
     line: "NET-VAT",
+    key: netPayable >= 0 ? "netPayable" : "netRefundable",
     label: netPayable >= 0 ? "Net VAT payable" : "Net VAT refundable",
     amount: netPayable,
     isTotal: true,

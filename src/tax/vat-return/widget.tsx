@@ -61,6 +61,8 @@ import { VatXmlValidation } from "./enum";
 import { recentVatPeriods } from "./period";
 import { VatReconciliationWidget } from "./reconciliation-widget";
 
+type VatReturnLine = NonNullable<VatReturnResponseOutput["lines"]>[number];
+
 const elster = { name: "ELSTER", url: "https://www.elster.de/eportal/start" };
 const finanzOnline = {
   name: "FinanzOnline",
@@ -165,6 +167,16 @@ export function VatReturnWidget(): JSX.Element {
   };
 
   const formatKey = prepared?.filingFormat ?? "GENERIC_VAT";
+  // German and Austrian forms keep their official line text: a viewer in
+  // another language sees it under the translated meaning, as typed into
+  // ELSTER / FinanzOnline.
+  const officialForm =
+    (formatKey.startsWith("DE_") || formatKey.startsWith("AT_")) &&
+    !locale.startsWith("de");
+  const lineMeaning = (line: VatReturnLine): string =>
+    line.key
+      ? t(`lines.form.${line.key}`, { rate: line.rate ?? 0 })
+      : (line.label ?? line.line);
   const portal = taxPortalByFormat[formatKey];
   const hasBaseColumn =
     prepared?.lines.some((line) => line.base !== undefined) ?? false;
@@ -444,7 +456,12 @@ export function VatReturnWidget(): JSX.Element {
                         <TableCell
                           className={total ? "font-semibold" : undefined}
                         >
-                          {line.label ?? line.line}
+                          {lineMeaning(line)}
+                          {officialForm && line.key && line.label && (
+                            <Span className="block text-xs font-normal text-muted-foreground">
+                              {line.label}
+                            </Span>
+                          )}
                         </TableCell>
                         {hasBaseColumn && (
                           <TableCell className="text-right tabular-nums">

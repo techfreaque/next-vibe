@@ -121,6 +121,7 @@ export function buildAtUva(
   const lines: CountryFilingLine[] = [
     {
       line: "Kz 000",
+      key: "atKz000",
       label:
         "Gesamtbetrag der Bemessungsgrundlagen für Lieferungen und Leistungen",
       base: kz000,
@@ -128,46 +129,54 @@ export function buildAtUva(
     },
     {
       line: "Kz 011",
+      key: "atKz011",
       label: "Ausfuhrlieferungen (§ 6 Abs. 1 Z 1 UStG)",
       base: kz011,
       amount: 0,
     },
     {
       line: "Kz 017",
+      key: "atKz017",
       label: "Innergemeinschaftliche Lieferungen (Art. 6 Abs. 1 UStG)",
       base: kz017,
       amount: 0,
     },
     {
       line: "Kz 022",
+      key: "atKz022",
       label: "20 % Normalsteuersatz",
       base: kz022Base,
       amount: kz022Tax,
     },
     {
       line: "Kz 029",
+      key: "atKz029",
       label: "10 % ermäßigter Steuersatz",
       base: kz029Base,
       amount: kz029Tax,
     },
     {
       line: "Kz 006",
+      key: "atKz006",
       label: "13 % ermäßigter Steuersatz",
       base: kz006Base,
       amount: kz006Tax,
     },
     {
       line: "Kz 057",
+      key: "atKz057",
       label: "Steuerschuld gemäß § 19 Abs. 1 (Reverse Charge)",
       amount: kz057,
     },
     {
       line: "Kz 060",
+      key: "atKz060",
       label: "Gesamtbetrag der Vorsteuern",
       amount: kz060,
     },
     {
       line: "Kz 095",
+      key: "atKz095",
       label: "Vorauszahlung / Überschuss",
       amount: kz095,
       isTotal: true,

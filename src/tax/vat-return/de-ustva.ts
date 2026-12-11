@@ -12,11 +12,17 @@
  * https://www.elster.de/elsterweb/helpGlobal?themaGlobal=help_euer_ufa_77_2026
  */
 
+import type { VatFilingLineKey } from "./line-keys";
 import type { VatReportRow, ZeroRatedSales } from "./sk-dph";
 
 export interface CountryFilingLine {
   line: string;
+  /** Official form wording (or the account name); kept in the CSV export. */
   label: string;
+  /** Translation key of the line's meaning; absent for account rows. */
+  key?: VatFilingLineKey;
+  /** Tax rate in percent for the generic per-rate lines. */
+  rate?: number;
   base?: number;
   amount: number;
   isTotal?: boolean;
@@ -183,24 +189,28 @@ export function buildDeUstva(
   const lines: CountryFilingLine[] = [
     {
       line: "Kz 81",
+      key: "deKz81",
       label: "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
       base: kz81,
       amount: kz81Tax,
     },
     {
       line: "Kz 86",
+      key: "deKz86",
       label: "Steuerpflichtige Umsätze zum Steuersatz von 7 %",
       base: kz86,
       amount: kz86Tax,
     },
     {
       line: "Kz 41",
+      key: "deKz41",
       label: "Innergemeinschaftliche Lieferungen (§ 4 Nr. 1b UStG)",
       base: kz41,
       amount: 0,
     },
     {
       line: "Kz 43",
+      key: "deKz43",
       label:
         "Weitere steuerfreie Umsätze mit Vorsteuerabzug (Ausfuhr § 4 Nr. 1a)",
       base: kz43,
@@ -208,40 +218,47 @@ export function buildDeUstva(
     },
     {
       line: "Kz 45",
+      key: "deKz45",
       label: "Übrige nicht steuerbare Umsätze (EU-Leistungen § 18b UStG)",
       base: kz45,
       amount: 0,
     },
     {
       line: "Kz 48",
+      key: "deKz48",
       label: "Steuerfreie Umsätze ohne Vorsteuerabzug",
       base: kz48,
       amount: 0,
     },
     {
       line: "Kz 46/47",
+      key: "deKz46",
       label: "Sonstige Leistungen aus der EU (§ 13b Abs. 1 UStG)",
       base: kz46,
       amount: kz47,
     },
     {
       line: "Kz 84/85",
+      key: "deKz84",
       label: "Andere Leistungen (§ 13b Abs. 2 UStG)",
       base: kz84,
       amount: kz85,
     },
     {
       line: "Kz 66",
+      key: "deKz66",
       label: "Vorsteuerbeträge aus Rechnungen von anderen Unternehmern (§ 15)",
       amount: kz66,
     },
     {
       line: "Kz 67",
+      key: "deKz67",
       label: "Vorsteuerbeträge aus Leistungen i.S.d. § 13b UStG",
       amount: kz67,
     },
     {
       line: "Kz 83",
+      key: "deKz83",
       label: "Verbleibende Umsatzsteuer-Vorauszahlung / Überschuss",
       amount: kz83,
       isTotal: true,
@@ -326,32 +343,43 @@ export function buildDeSmallBusinessAnnual(
   csvFileName: string;
   unmapped: number;
 } {
-  const groups = [
+  const groups: {
+    scope: string;
+    key: VatFilingLineKey;
+    line: string;
+    label: string;
+  }[] = [
     {
       scope: "eu",
+      key: "deKz846",
       line: "Kz 846/847",
       label: "Sonstige Leistungen aus der EU (§ 13b Abs. 1 UStG)",
     },
     {
       scope: "thirdCountry",
+      key: "deKz877",
       line: "Kz 877/878",
       label: "Andere Leistungen (§ 13b Abs. 2 UStG)",
     },
   ];
-  const lines: CountryFilingLine[] = groups.map(({ scope, line, label }) => {
-    const group = rows.filter((row) => row.reverseChargeScope === scope);
-    return {
-      line,
-      label,
-      base: wholeEur(
-        round2(group.reduce((sum, row) => sum + row.taxableAmount, 0)),
-      ),
-      amount: round2(group.reduce((sum, row) => sum + row.taxAmount, 0)),
-    };
-  });
+  const lines: CountryFilingLine[] = groups.map(
+    ({ scope, key, line, label }) => {
+      const group = rows.filter((row) => row.reverseChargeScope === scope);
+      return {
+        line,
+        key,
+        label,
+        base: wholeEur(
+          round2(group.reduce((sum, row) => sum + row.taxableAmount, 0)),
+        ),
+        amount: round2(group.reduce((sum, row) => sum + row.taxAmount, 0)),
+      };
+    },
+  );
   const unmapped = rows.filter((row) => !row.reverseChargeScope).length;
   lines.push({
     line: "Zeile 74",
+    key: "deZeile74",
     label: "Summe zugeordnete Umsatzsteuer nach § 13b vor Vorauszahlungen",
     amount: round2(lines.reduce((sum, line) => sum + line.amount, 0)),
     isTotal: true,
@@ -399,6 +427,7 @@ export function buildSmallBusinessEurSummary(
     })),
     {
       line: "EÜR-E",
+      key: "eurRevenue",
       label:
         countryCode === "AT"
           ? "Summe Betriebseinnahmen"
@@ -413,6 +442,7 @@ export function buildSmallBusinessEurSummary(
     })),
     {
       line: "EÜR-A",
+      key: "eurExpenses",
       label:
         countryCode === "AT"
           ? "Summe Betriebsausgaben"
@@ -422,6 +452,7 @@ export function buildSmallBusinessEurSummary(
     },
     {
       line: "EÜR-G",
+      key: "eurResult",
       label: "Gewinn / Verlust (Einnahmenüberschuss)",
       amount: netSurplus,
       isTotal: true,

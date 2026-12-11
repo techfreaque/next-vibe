@@ -28,6 +28,7 @@ import { z } from "zod";
 
 import { VatXmlValidation } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { VAT_FILING_LINE_KEYS } from "./line-keys";
 import { defaultVatPeriod, VAT_PERIOD_PATTERN } from "./period";
 import { reconciliationSchema } from "./reconciliation-schema";
 
@@ -185,6 +186,16 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "lines.meaning",
               schema: z.string().optional(),
+            }),
+            key: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lines.meaning",
+              schema: z.enum(VAT_FILING_LINE_KEYS).optional(),
+            }),
+            rate: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "lines.rate",
+              schema: z.number().optional(),
             }),
             base: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -361,12 +372,14 @@ const { GET } = createEndpoint({
           {
             line: "Kz 81",
             label: "Steuerpflichtige Umsätze zum Steuersatz von 19 %",
+            key: "deKz81",
             base: 1000,
             amount: 190,
           },
           {
             line: "Kz 83",
             label: "Verbleibende Umsatzsteuer-Vorauszahlung / Überschuss",
+            key: "deKz83",
             amount: 190,
             isTotal: true,
           },
