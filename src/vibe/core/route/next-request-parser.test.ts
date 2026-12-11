@@ -13,10 +13,12 @@ import {
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { MAX_REQUEST_BODY_BYTES } from "./body-limit";
 import {
   MALFORMED_REQUEST_BODY,
   parseRequestBody,
   parseSearchParams,
+  RequestBodyTooLarge,
 } from "./next-request-parser";
 
 it.each([
@@ -475,7 +477,9 @@ describe("parsed request data has no prototype to inherit from", () => {
     const body = await parseRequestBody(req, silentLogger);
     expect(Object.getPrototypeOf(body)).toBe(null);
     const upload =
-      body === MALFORMED_REQUEST_BODY ? undefined : body["fileUpload"];
+      body === MALFORMED_REQUEST_BODY || body instanceof RequestBodyTooLarge
+        ? undefined
+        : body["fileUpload"];
     expect(
       typeof upload === "object" && upload !== null && "file" in upload
         ? upload.file instanceof File
@@ -490,5 +494,91 @@ describe("parsed request data has no prototype to inherit from", () => {
       schema.safeParse({ name: "ok", nested: {} }),
     );
     expect(result.data?.role).toBe("enums.userRole.admin");
+  });
+});
+
+describe("chunked request bodies", () => {
+  const url = "https://example.test/api/en-US/agent/chat/threads";
+  const silentLogger = createEndpointLogger(false, "en-US");
+
+  /** A body sent without Content-Length (Transfer-Encoding: chunked). */
+  function chunkedRequest(
+    chunks: readonly Uint8Array[],
+    contentType: string,
+  ): { request: NextRequest; pulledBytes: () => number } {
+    let index = 0;
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller): void {
+        const chunk = chunks[index++];
+        if (!chunk) {
+          controller.close();
+          return;
+        }
+        pulled += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+    });
+    const request = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body,
+    });
+    expect(request.headers.get("content-length")).toBeNull();
+    return { request, pulledBytes: () => pulled };
+  }
+
+  it("stops reading a chunked body once it passes the limit", async () => {
+    const megabyte = new Uint8Array(1024 * 1024).fill(0x20);
+    const chunkCount = MAX_REQUEST_BODY_BYTES / megabyte.byteLength + 8;
+    const chunks = Array.from({ length: chunkCount }, () => megabyte);
+    const { request, pulledBytes } = chunkedRequest(chunks, "application/json");
+
+    const body = await parseRequestBody(request, silentLogger);
+
+    expect(body).toBeInstanceOf(RequestBodyTooLarge);
+    if (!(body instanceof RequestBodyTooLarge)) {
+      return;
+    }
+    expect(body.receivedBytes).toBeGreaterThan(MAX_REQUEST_BODY_BYTES);
+    // Reading stopped at the first chunk over the limit, not at the end.
+    expect(pulledBytes()).toBeLessThan(
+      MAX_REQUEST_BODY_BYTES + 4 * megabyte.byteLength,
+    );
+  });
+
+  it("parses chunked JSON and multipart bodies under the limit", async () => {
+    const encoder = new TextEncoder();
+    const json = chunkedRequest(
+      [encoder.encode('{"name":'), encoder.encode('"ok"}')],
+      "application/json",
+    );
+    expect(await parseRequestBody(json.request, silentLogger)).toEqual({
+      name: "ok",
+    });
+
+    const form = new FormData();
+    form.set("data", JSON.stringify({ threadId: "thread-1" }));
+    form.set("file", new File(["hello"], "hello.txt", { type: "text/plain" }));
+    const encoded = new Response(form);
+    const contentType = encoded.headers.get("content-type") ?? "";
+    const bytes = new Uint8Array(await encoded.arrayBuffer());
+    const multipart = chunkedRequest(
+      [bytes.subarray(0, 40), bytes.subarray(40)],
+      contentType,
+    );
+    const parsed = await parseRequestBody(multipart.request, silentLogger);
+    expect(parsed).toMatchObject({ threadId: "thread-1" });
+    if (
+      parsed === MALFORMED_REQUEST_BODY ||
+      parsed instanceof RequestBodyTooLarge
+    ) {
+      return;
+    }
+    const file = parsed["file"];
+    expect(file).toBeInstanceOf(File);
+    if (file instanceof File) {
+      expect(await file.text()).toBe("hello");
+    }
   });
 });

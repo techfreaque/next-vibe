@@ -18,6 +18,7 @@ import {
 import type { EndpointLogger } from "../../logger/types";
 import { isStringQueryField } from "../definition/common.schema";
 import { sanitizeTelemetryUrl } from "../utils/telemetry-url";
+import { readBoundedRequestBody } from "./body-limit";
 import { describeRequestForLog } from "./next-response";
 
 /**
@@ -508,6 +509,15 @@ function deepMerge(target: MergedObject, source: MergedObject): MergedObject {
 export const MALFORMED_REQUEST_BODY = Symbol("malformed-request-body");
 
 /**
+ * A body that grew past MAX_REQUEST_BODY_BYTES while it was read. The
+ * Content-Length pre-check in next-handler cannot see chunked bodies, so the
+ * parser counts the bytes itself and stops reading at the limit.
+ */
+export class RequestBodyTooLarge {
+  constructor(readonly receivedBytes: number) {}
+}
+
+/**
  * Extract request body from Next.js request
  * Handles both JSON and multipart/form-data
  * Also handles mixed FormData with JSON "data" field plus file fields
@@ -531,6 +541,7 @@ export async function parseRequestBody(
       | MergedObject[]
     >
   | typeof MALFORMED_REQUEST_BODY
+  | RequestBodyTooLarge
 > {
   let bodyStage = "read-body";
   let receivedCharacters: number | null = null;
@@ -567,10 +578,17 @@ export async function parseRequestBody(
     });
   };
   try {
+    const bounded = await readBoundedRequestBody(request.body);
+    if (bounded.tooLarge) {
+      return new RequestBodyTooLarge(bounded.receivedBytes);
+    }
+    const bodyBytes = bounded.bytes;
     // Handle multipart/form-data (file uploads)
     if (contentTypeFamily === "multipart") {
       bodyStage = "decode-multipart";
-      const formData = await request.formData();
+      const formData = await new Response(bodyBytes, {
+        headers: { "content-type": contentType },
+      }).formData();
 
       // Check if there's a "data" field with JSON (mixed FormData + JSON pattern)
       // eslint-disable-next-line restricted/restricted-syntax, @typescript-eslint/no-explicit-any -- Infrastructure: FormData type compatibility
@@ -621,7 +639,7 @@ export async function parseRequestBody(
     // unsubscribe POST: `List-Unsubscribe=One-Click`)
     if (contentTypeFamily === "urlencoded") {
       bodyStage = "decode-urlencoded";
-      const bodyText = await request.text();
+      const bodyText = new TextDecoder().decode(bodyBytes);
       receivedCharacters = bodyText.length;
       const params = new URLSearchParams(bodyText);
       const fields: Record<string, string> = {};
@@ -638,7 +656,7 @@ export async function parseRequestBody(
     }
 
     // Handle JSON
-    const bodyText = await request.text();
+    const bodyText = new TextDecoder().decode(bodyBytes);
     receivedCharacters = bodyText.length;
 
     // If body is empty or whitespace only, return empty object

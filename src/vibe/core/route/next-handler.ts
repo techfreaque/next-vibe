@@ -64,6 +64,7 @@ import {
   MALFORMED_REQUEST_BODY,
   parseRequestBody,
   parseSearchParams,
+  RequestBodyTooLarge,
 } from "./next-request-parser";
 import {
   describeRequestForLog,
@@ -420,15 +421,14 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 
       // The proxy truncates bodies above MAX_REQUEST_BODY_BYTES, so parsing
       // would yield `{}` and a misleading "every field missing" validation
-      // error. Name the real cause instead.
-      const contentLength = request.headers.get("content-length");
-      if (
-        endpoint.method !== Methods.GET &&
-        isContentLengthTooLarge(contentLength)
-      ) {
+      // error. Name the real cause instead. A chunked body has no
+      // Content-Length: the parser counts its bytes and lands here too.
+      const respondBodyTooLarge = async (
+        bodyBytes: number,
+        measuredBy: "content-length" | "chunked-read",
+      ): Promise<NextResponse<ErrorResponseType>> => {
         traceStage = "body-limit";
         await resolveHttpRefusalIdentity(logger, locale);
-        const declaredBodyBytes = Number(contentLength);
         const contentType = request.headers
           .get("content-type")
           ?.split(";", 1)[0]
@@ -437,9 +437,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           ...httpRefusalForLogger(logger, "request-body-limit"),
           endpoint: endpointPath,
           method: endpoint.method,
-          contentLength,
+          contentLength: request.headers.get("content-length"),
+          measuredBy,
           limit: MAX_REQUEST_BODY_BYTES,
-          excessBodyBytes: declaredBodyBytes - MAX_REQUEST_BODY_BYTES,
+          excessBodyBytes: bodyBytes - MAX_REQUEST_BODY_BYTES,
           contentType: contentType ?? "(none)",
           reportedPageBuildId: readPageBuildId(
             request.headers.get(PAGE_BUILD_HEADER_NAME),
@@ -455,13 +456,23 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                 ? "errors.streamBodyTooLargeDetail"
                 : "errors.uploadTooLargeDetail",
               {
-                size: bytesToMegabytes(declaredBodyBytes),
+                size: bytesToMegabytes(bodyBytes),
                 limit: MAX_UPLOAD_MEGABYTES,
               },
             ),
             errorType: ErrorResponseTypes.INVALID_PAYLOAD_ERROR,
           }),
           true,
+        );
+      };
+      const contentLength = request.headers.get("content-length");
+      if (
+        endpoint.method !== Methods.GET &&
+        isContentLengthTooLarge(contentLength)
+      ) {
+        return await respondBodyTooLarge(
+          Number(contentLength),
+          "content-length",
         );
       }
 
@@ -484,6 +495,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           : await parseRequestBody(request, logger, recordUnsafeKey, () =>
               resolveHttpRefusalIdentity(logger, locale),
             );
+      if (requestData instanceof RequestBodyTooLarge) {
+        return await respondBodyTooLarge(
+          requestData.receivedBytes,
+          "chunked-read",
+        );
+      }
       if (requestData === MALFORMED_REQUEST_BODY) {
         const { t } = sharedScopedTranslation.scopedT(locale);
         return respondWithError(
