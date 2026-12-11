@@ -39,6 +39,7 @@ import {
   splitAmount,
   splitCostAdjustment,
 } from "@/inventory/stock/cost-adjustment";
+import type { DimensionShare } from "@/payment/invoice/line/accounting";
 import { decimalToUnits } from "@/payment/settlement";
 import {
   purchaseOrderLines,
@@ -92,6 +93,11 @@ export interface CreditNotePosting {
   reverseCharge: ReverseChargeSnapshot | null;
   /** Average-cost changes to apply to stock levels once the entry posted. */
   revaluations: StockRevaluation[];
+  /**
+   * Dimension of the credited bill line on the cost credits (expense and
+   * COGS), keyed by line index: pass to tagPostedLines after posting.
+   */
+  dimensionTags: Map<number, DimensionShare[]>;
 }
 
 export interface StockRevaluation {
@@ -428,6 +434,7 @@ export async function buildCreditNotePosting(
       description: note.supplierName,
     },
   ];
+  const dimensionTags = new Map<number, DimensionShare[]>();
   let taxUnits = 0;
   for (const line of noteLines) {
     const net = inputVatDeductible
@@ -439,7 +446,19 @@ export async function buildCreditNotePosting(
     }
     taxUnits += inputVatDeductible ? decimalToUnits(line.taxAmount) : 0;
     if (net > 0) {
-      lines.push(...credits);
+      // The credit relieves the cost the bill line booked on its dimension
+      // (project, cost centre), so P&L by dimension nets out. Inventory is
+      // not a P&L line and stays untagged, like on the bill.
+      const dimensionId = line.originalBillLineId
+        ? billLines.find(({ id }) => id === line.originalBillLineId)
+            ?.dimensionId
+        : null;
+      for (const credit of credits) {
+        if (dimensionId && credit.subtype !== AccountSubtype.INVENTORY) {
+          dimensionTags.set(lines.length, [{ dimensionId, percentage: 100 }]);
+        }
+        lines.push(credit);
+      }
     }
   }
   if (taxUnits > 0) {
@@ -569,7 +588,13 @@ export async function buildCreditNotePosting(
     }
   }
 
-  return { lines, inputVatDeductible, reverseCharge, revaluations };
+  return {
+    lines,
+    inputVatDeductible,
+    reverseCharge,
+    revaluations,
+    dimensionTags,
+  };
 }
 
 const stockRevaluationsSnapshot = z.object({

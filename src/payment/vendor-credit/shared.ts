@@ -44,6 +44,11 @@ import {
   getVendorCreditRemainingSubquery,
   vendorCreditRemaining,
 } from "@/finance/document-balance";
+import {
+  type DimensionShare,
+  dimensionSharesByLine,
+  tagPostedLines,
+} from "@/payment/invoice/line/accounting";
 import { decimalToUnits, unitsToAmount } from "@/payment/settlement";
 import { catalogProducts } from "@/products/db";
 import { calculateSettledTaxLine } from "@/tax/line-settlement";
@@ -679,5 +684,28 @@ export async function reverseEntry(
     userId,
     memo,
   });
-  return reversal ? { id: reversal.id } : { error: "errors.posting" };
+  if (!reversal) {
+    return { error: "errors.posting" };
+  }
+  // Dimension tags follow the reversal (same sortOrder), so the P&L by
+  // dimension nets to zero for a voided note or reversed allocation.
+  const shares = await dimensionSharesByLine(
+    tx,
+    companyId,
+    lines.map((line) => line.id),
+  );
+  const tags = new Map<number, DimensionShare[]>();
+  for (const line of lines) {
+    const lineShares = shares.get(line.id);
+    if (lineShares?.length && line.sortOrder !== null) {
+      tags.set(line.sortOrder, lineShares);
+    }
+  }
+  await tagPostedLines(tx, {
+    companyId,
+    journalEntryId: reversal.id,
+    userId,
+    tags,
+  });
+  return { id: reversal.id };
 }

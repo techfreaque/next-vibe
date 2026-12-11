@@ -88,6 +88,16 @@ beforeAll(async () => {
       currency text, functional_amount numeric(14,4), functional_currency text,
       exchange_rate numeric(16,8), description text, sort_order int, created_at timestamp DEFAULT now()
     );
+    CREATE TABLE journal_line_dimensions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL,
+      journal_entry_line_id uuid NOT NULL REFERENCES journal_entry_lines(id) ON DELETE CASCADE,
+      dimension_id uuid NOT NULL,
+      amount numeric(14, 4) NOT NULL CHECK (amount > 0),
+      percentage numeric(7, 4) NOT NULL CHECK (percentage > 0 AND percentage <= 100),
+      assigned_by text NOT NULL DEFAULT 'MANUAL', assigned_by_user_id uuid,
+      created_at timestamp NOT NULL DEFAULT now(),
+      UNIQUE (journal_entry_line_id, dimension_id)
+    );
     CREATE TABLE exchange_rates (
       company_id uuid,
       base_currency text NOT NULL, quote_currency text NOT NULL, rate numeric(16,8) NOT NULL,
@@ -877,6 +887,71 @@ describe("supplier credit notes", () => {
       [billId, JournalSourceType.AP_CREDIT_NOTE, vatOutId, LineType.DEBIT],
     );
     expect(rows[0]?.reversed).toBe(19);
+  });
+
+  it("tags the credit with the bill line's dimension and the void untags it again (M10)", async () => {
+    const projectA = crypto.randomUUID();
+    const { billId, lineId } = await insertApprovedBill();
+    await pg.query(
+      "UPDATE payment_bill_lines SET dimension_id = $1 WHERE id = $2",
+      [projectA, lineId],
+    );
+    const id = await noteId(
+      await create({
+        originalBillId: billId,
+        lines: [{ originalBillLineId: lineId, quantity: 1 }],
+      }),
+    );
+    expect((await post(id)).success).toBe(true);
+    const tagged = async (): Promise<
+      { type: string; account: string; amount: number }[]
+    > =>
+      (
+        await pg.query<{ type: string; account: string; amount: number }>(
+          `SELECT l.type, l.account_id AS account, d.amount::float8 AS amount
+             FROM journal_line_dimensions d
+             JOIN journal_entry_lines l ON l.id = d.journal_entry_line_id
+             JOIN journal_entries e ON e.id = l.journal_entry_id
+            WHERE d.dimension_id = $2
+              AND (e.source_id = $1 OR e.reversal_of_id IN (
+                SELECT o.id FROM journal_entries o WHERE o.source_id = $1))
+            ORDER BY e.reversal_of_id NULLS FIRST`,
+          [id, projectA],
+        )
+      ).rows;
+    // Project A's office chair cost goes down by the 50.00 credited.
+    expect(await tagged()).toEqual([
+      { type: LineType.CREDIT, account: expenseId, amount: 50 },
+    ]);
+    const { VendorCreditAllocationReverseRepository } = await import(
+      "./allocation/[allocationId]/reverse/repository"
+    );
+    const { rows: allocations } = await pg.query<{ id: string }>(
+      "SELECT id FROM vendor_credit_allocations WHERE credit_note_id = $1",
+      [id],
+    );
+    for (const allocation of allocations) {
+      expect(
+        (
+          await VendorCreditAllocationReverseRepository.run(
+            allocation.id,
+            accountantId,
+            logger,
+          )
+        ).success,
+      ).toBe(true);
+    }
+    const { VendorCreditVoidRepository } = await import(
+      "./[creditNoteId]/void/repository"
+    );
+    expect(
+      (await VendorCreditVoidRepository.run(id, accountantId, logger)).success,
+    ).toBe(true);
+    // The reversal carries the tag, so project A nets to zero.
+    expect(await tagged()).toEqual([
+      { type: LineType.CREDIT, account: expenseId, amount: 50 },
+      { type: LineType.DEBIT, account: expenseId, amount: 50 },
+    ]);
   });
 
   it("keeps every entry balanced", async () => {
