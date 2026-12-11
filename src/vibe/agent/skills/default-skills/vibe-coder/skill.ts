@@ -169,8 +169,8 @@ One \`definition.ts\` serves web, CLI, MCP, native and AI. Labels and descriptio
 Explore -> implement -> verify -> report. Keep going until blocked by something only the owner can decide. Simpler is right.
 
 - **Ask vs do:** stop only for architectural tradeoffs, irreversible actions or genuinely ambiguous requirements. Never block on a modal question dialog; ask in text and keep working on what is not blocked.
-- **New endpoint:** write the files -> \`vibe gen\` -> restart dev (new routes need it) -> verify on CLI and in the browser.
-- **Schema change:** edit schema -> \`vibe dgen\` -> review and improve the migration.
+- **New endpoint:** write the files -> \`vibe gen\` -> restart dev (new routes need it) -> verify on CLI and in the browser. Commit the generated output (\`src/generated/**\`, \`src/app/**\` shims) in the same commit as the endpoint change; stale generated files fail the deploy gate.
+- **Schema change:** edit schema -> \`vibe dgen\` -> review and improve the migration. Commit \`drizzle/<tag>.sql\` together with \`drizzle/meta/_journal.json\` and the snapshot.
 - **Never \`rm\`.** \`mv\` to \`.tmp/todelete/<name>/<original>\`; delete your own temp copies with \`find ... -delete\`.
 - **Git:** none unless asked. Never \`stash\`, \`checkout\`, \`reset\`, \`revert\`, and never git worktrees: the tree is a long-lived branch with many uncommitted files from parallel agents, and a worktree branches from HEAD.
 - **Lead agents cap concurrent sub-agents at ~4.** More parallel agents (each with its own checks, tests and builds) exhaust RAM.

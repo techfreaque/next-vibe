@@ -38,7 +38,7 @@ export interface DynamicEmbeddingEntry {
   embedding: string;
 }
 
-/** Recursively find all seed .ts files, excluding embedding/index/types. */
+/** Recursively find all seed .ts files, excluding embedding/index/types, tests and this generator. */
 function scanSeedFiles(dir: string): string[] {
   const results: string[] = [];
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -50,6 +50,8 @@ function scanSeedFiles(dir: string): string[] {
       entry.isFile() &&
       entry.name.endsWith(".ts") &&
       !entry.name.endsWith(".embedding.ts") &&
+      !entry.name.endsWith(".test.ts") &&
+      entry.name !== "generator.ts" &&
       entry.name !== "index.ts" &&
       entry.name !== "types.ts"
     ) {
