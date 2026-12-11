@@ -126,6 +126,7 @@ const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Partial<Record<string, string>>> = [];
 const sentBodies: Array<RequestInit["body"]> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
+const sentCache: Array<RequestInit["cache"]> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
 function recordedResponse(): Response {
   return Response.json({ success: true, data: { recorded: 1 } });
@@ -148,6 +149,7 @@ describe("request id propagation", () => {
         const headers = args[1]?.headers;
         sentBodies.push(args[1]?.body);
         sentKeepalive.push(args[1]?.keepalive);
+        sentCache.push(args[1]?.cache);
         sentHeaders.push(
           headers && !Array.isArray(headers) && !(headers instanceof Headers)
             ? { ...headers }
@@ -587,6 +589,50 @@ describe("request id propagation", () => {
       expect(sentHeaders.at(-1)?.[CSRF_TOKEN_HEADER_NAME]).toBeUndefined();
     } finally {
       getCookie.mockRestore();
+    }
+  });
+
+  it("never lets the browser answer a read from its HTTP cache", async () => {
+    // Prod 3bc1c76a/77310e5b: a 200 with someone else's request id and a
+    // pre-12-07 body shape. Native fetch polyfills turn no-store into a query.
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/threads/private/new",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const user: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000002",
+      roles: [],
+    };
+    try {
+      platform.isBrowser = true;
+      await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger([]),
+        user,
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(sentCache.at(-1)).toBe("no-store");
+      platform.isBrowser = false;
+      await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger([]),
+        user,
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(sentCache.at(-1)).toBeUndefined();
+    } finally {
+      platform.isBrowser = originalIsBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
     }
   });
 
