@@ -20,6 +20,7 @@ import { AccountSubtype, JournalSourceType } from "@/chart-of-accounts/enum";
 import { postJournalEntry } from "@/chart-of-accounts/shared/auto-post";
 import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 import { findOpenPeriod } from "@/chart-of-accounts/shared/ledger-write";
+import { companies } from "@/companies/db";
 import { getCompanyTaxRegime } from "@/tax/regime/policy";
 
 import { expenseLines, expenseReports } from "../../../db";
@@ -138,6 +139,16 @@ export class ExpenseReportPostRepository {
         }
 
         const regime = await getCompanyTaxRegime(tx, report.companyId, date);
+        // VAT on a receipt in a foreign currency was charged abroad: it is
+        // not domestic input VAT and stays in the expense (a foreign refund
+        // claim is a separate procedure).
+        const [company] = await tx
+          .select({ currency: companies.currency })
+          .from(companies)
+          .where(eq(companies.id, report.companyId))
+          .limit(1);
+        const domesticReceipts =
+          !company?.currency || company.currency === report.currency;
         const posting = buildExpensePosting({
           currency: report.currency,
           lines,
@@ -146,7 +157,7 @@ export class ExpenseReportPostRepository {
           companyPaidAccountId: companyPaid
             ? (data.companyPaidAccountId ?? null)
             : null,
-          inputVatDeductible: !regime.exempt,
+          inputVatDeductible: !regime.exempt && domesticReceipts,
         });
         const journalEntryId = posting
           ? await postJournalEntry(
