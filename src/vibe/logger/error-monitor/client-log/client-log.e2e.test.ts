@@ -1,7 +1,8 @@
 /**
  * E2E: client error reporting.
- *  - Real trigger: a client-side logger.error (here: a form validation beacon failing)
- *    is shipped to the server.
+ *  - Real trigger: a client-side logger report (here: the warning for a form
+ *    validation beacon that failed) is shipped to the server.
+ *  - A header submit the /tools frame moves out of the form still sends it.
  *  - The /tools form reports an error by hand.
  *  - A failed endpoint call is persisted to error_logs carrying the page
  *    route and the x-request-id the browser sent (joins client + server rows).
@@ -18,11 +19,13 @@ import signupEndpoints from "@/user/public/signup/definition";
 
 import { db } from "../../../database";
 import { saveAdminReviewScreenshots } from "../../../tooling/testing/e2e/admin-review-screenshots";
+import { E2E_LOCALE } from "../../../tooling/testing/e2e/config";
 import { useE2E } from "../../../tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "../../../tooling/testing/testing-suite/resolve-test-user";
 import type { LoggerMetadata } from "../../types";
 import { errorLogs } from "../db";
 import clientLogEndpoints from "./definition";
+import { scopedTranslation } from "./i18n";
 
 const endpoint = clientLogEndpoints.POST;
 
@@ -37,7 +40,7 @@ describe("E2E: client error reporting", () => {
 
   e2e.it("reports an error entered in the form", async ({ open, cleanup, page, loginAs }) => {
     await loginAs(await resolveTestAdminUser());
-    const message = `e2e-client-log-${Date.now()}: sample browser warning`;
+    const message = `e2e-client-log-${uniqueWord()}: sample browser warning`;
     cleanup(() => removeLogs(message));
 
     const form = await open(endpoint);
@@ -49,11 +52,33 @@ describe("E2E: client error reporting", () => {
     expect(result.response.success, JSON.stringify(result.response)).toBe(true);
     if (!result.response.success) return;
     expect(result.response.data.ok).toBe(true);
-    const [stored] = await db
-      .select({ level: errorLogs.level })
-      .from(errorLogs)
-      .where(eq(errorLogs.message, `[client] ${message}`));
-    expect(stored?.level).toBe("warn");
+    expect(await storedLevel(message)).toBe("warn");
+  });
+
+  e2e.it("the header submit the /tools frame moves into the control panel sends the form", async ({ open, capture, cleanup, page, loginAs }) => {
+    await loginAs(await resolveTestAdminUser());
+    const message = `e2e-client-log-header-${uniqueWord()}: header submit`;
+    cleanup(() => removeLogs(message));
+
+    const form = await open(endpoint);
+    await form.fill({ level: "warn", message });
+
+    // The widget's header action renders in the control panel, outside <form>
+    const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+    const button = page
+      .locator("[data-slot-host]")
+      .getByRole("button", { name: t("post.titleShort"), exact: true });
+    await button.waitFor({ state: "visible" });
+    expect(
+      await button.evaluate((el) => el.closest("form") === null),
+      "header submit should sit outside the form element",
+    ).toBe(true);
+
+    // Clicked like a user: the request goes out with the filled values
+    const call = await capture(endpoint, () => button.click());
+    expect(call.requestBody).toMatchObject({ level: "warn", message });
+    expect(call.response.success, JSON.stringify(call.response)).toBe(true);
+    expect(await storedLevel(message)).toBe("warn");
   });
 
   e2e.it("blocks a report without a message", async ({ open, loginAs }) => {
@@ -82,7 +107,11 @@ describe("E2E: client error reporting", () => {
       await form.submit();
     }, 60_000);
     const body = call.requestBody;
-    expect(body).toMatchObject({ level: "error" });
+    // A lost funnel beacon is a warning: the signup itself still works
+    expect(body).toMatchObject({
+      level: "warn",
+      message: "Form block beacon not recorded",
+    });
     const reported =
       typeof body === "object" && body !== null && !Array.isArray(body) && !(body instanceof Date)
         ? body["message"]
@@ -133,9 +162,9 @@ describe("E2E: client error reporting", () => {
       await db.delete(errorLogs).where(eq(errorLogs.id, row.id));
     });
 
-    // A client report, naming the endpoint that failed
-    expect(row.message.startsWith("[client] ")).toBe(true);
-    expect(row.message).toContain(tracking);
+    // A client report of the network-loss class, naming the endpoint that failed
+    expect(row.message).toBe("[client] Endpoint transport failed: POST request");
+    expect(metaField(row.metadata, "endpoint")).toBe(`${tracking}/POST`);
     // Route: sanitized pathname of the page the customer was on
     expect(metaField(row.metadata, "route")?.endsWith(SIGNUP_PAGE)).toBe(true);
     expect(metaField(row.metadata, "platform")).toBe("web");
@@ -147,6 +176,34 @@ describe("E2E: client error reporting", () => {
 });
 
 const SIGNUP_PAGE = "/user/signup";
+
+/**
+ * Letters only: the error log groups messages by a fingerprint that replaces
+ * long numbers and ids, so a timestamp would merge every run into one row.
+ */
+function uniqueWord(): string {
+  return Array.from({ length: 12 }, () =>
+    String.fromCodePoint(97 + Math.floor(Math.random() * 26)),
+  ).join("");
+}
+
+/** Level of the stored report; rows are written by a batched queue, so poll. */
+async function storedLevel(message: string): Promise<string | undefined> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    const [stored] = await db
+      .select({ level: errorLogs.level })
+      .from(errorLogs)
+      .where(eq(errorLogs.message, `[client] ${message}`));
+    if (stored) {
+      return stored.level;
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 250);
+    });
+  }
+  return undefined;
+}
 
 interface ErrorLogMatch {
   id: string;
@@ -181,6 +238,7 @@ async function findLogByRequestIds(
 
 /** The context fields this suite reads off a client report's metadata records. */
 const reportContextSchema = z.object({
+  endpoint: z.string().optional(),
   route: z.string().nullable().optional(),
   platform: z.string().optional(),
   requestId: z.string().optional(),

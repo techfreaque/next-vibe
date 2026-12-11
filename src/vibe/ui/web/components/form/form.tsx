@@ -131,7 +131,16 @@ export function Form<TRequest extends FieldValues>(
   // native default (submitting the outer form) is cancelled.
   const nested = useInsideForm();
   const handleNestedClick = (e: React.MouseEvent<HTMLDivElement>): void => {
-    if (e.defaultPrevented || !ownsEvent(e) || !(e.target instanceof Element)) {
+    if (e.defaultPrevented || !(e.target instanceof Element)) {
+      return;
+    }
+    if (isSlottedSubmitter(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      void props.onSubmit?.(e.currentTarget);
+      return;
+    }
+    if (!ownsEvent(e)) {
       return;
     }
     const control = e.target.closest("button, input");
@@ -168,6 +177,18 @@ export function Form<TRequest extends FieldValues>(
     e.stopPropagation();
     void props.onSubmit?.(e.currentTarget);
   };
+  const topForm = (children: React.ReactNode): React.JSX.Element => (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- only clicks of slotted submit buttons, which keyboards activate as clicks
+    <form
+      className={cn(props.className)}
+      onSubmit={handleSubmit}
+      onClick={handleSlottedSubmitClick}
+      noValidate={props.noValidate}
+      data-hydrated={hydratedAttr}
+    >
+      {children}
+    </form>
+  );
   const nestedForm = (children: React.ReactNode): React.JSX.Element => (
     <div
       role="form"
@@ -198,18 +219,7 @@ export function Form<TRequest extends FieldValues>(
     return (
       <FormProvider {...props.form}>
         <FormNestingProvider>
-          {nested ? (
-            nestedForm(props.children)
-          ) : (
-            <form
-              className={cn(props.className)}
-              onSubmit={handleSubmit}
-              noValidate={props.noValidate}
-              data-hydrated={hydratedAttr}
-            >
-              {props.children}
-            </form>
-          )}
+          {nested ? nestedForm(props.children) : topForm(props.children)}
         </FormNestingProvider>
       </FormProvider>
     );
@@ -218,24 +228,53 @@ export function Form<TRequest extends FieldValues>(
   // Otherwise, render a simple form element
   return (
     <FormNestingProvider>
-      {nested ? (
-        nestedForm(props.children)
-      ) : (
-        <form
-          className={cn(props.className)}
-          onSubmit={handleSubmit}
-          noValidate={props.noValidate}
-          data-hydrated={hydratedAttr}
-        >
-          {props.children}
-        </form>
-      )}
+      {nested ? nestedForm(props.children) : topForm(props.children)}
     </FormNestingProvider>
   );
 }
 
 /** The nearest element that owns a submission: a real or a nested form. */
 const NESTED_FORM_BOUNDARY = "form, [data-vibe-form]";
+
+/**
+ * A submit button a widget renders into a slot outside its form (a /tools
+ * page's control panel, see `SlotPortal`) is not a DOM descendant, so the
+ * browser never submits for it. React still bubbles its click to the form
+ * through the portal: submit the form as the browser would (validation
+ * included).
+ */
+function handleSlottedSubmitClick(e: React.MouseEvent<HTMLFormElement>): void {
+  if (e.defaultPrevented || !isSlottedSubmitter(e.target)) {
+    return;
+  }
+  e.preventDefault();
+  e.stopPropagation();
+  e.currentTarget.requestSubmit();
+}
+
+/**
+ * True for an enabled submit control that sits in a slot host (portaled out
+ * of its form by a page frame) and belongs to no DOM form. Its click reaches
+ * the form only through React's tree, so the form submits itself.
+ */
+function isSlottedSubmitter(target: EventTarget): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  const control = target.closest("button, input");
+  const isSubmitter =
+    (control instanceof HTMLButtonElement && control.type === "submit") ||
+    (control instanceof HTMLInputElement &&
+      (control.type === "submit" || control.type === "image"));
+  return (
+    isSubmitter &&
+    !control.disabled &&
+    control.form === null &&
+    !control.hasAttribute("form") &&
+    control.closest(NESTED_FORM_BOUNDARY) === null &&
+    control.closest("[data-slot-host]") !== null
+  );
+}
 
 /** True when the event's nearest form boundary is the nested form itself. */
 function ownsEvent(e: React.SyntheticEvent<HTMLDivElement>): boolean {
