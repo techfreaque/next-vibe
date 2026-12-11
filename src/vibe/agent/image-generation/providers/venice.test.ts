@@ -608,7 +608,7 @@ it.each(["edit 422", "edit web page link", "black policy frame", "unclassified b
   },
 );
 
-it.each(["stop", "replacement"])(
+it.each(["stop", "replacement", "watchdog"])(
   "returns the correct unbilled result when Venice generation is interrupted by %s",
   async (source) => {
     const locale = "de-DE";
@@ -656,12 +656,21 @@ it.each(["stop", "replacement"])(
             deliverStreamCancel(threadId, user, logger, () => undefined)
               .abortedNow,
           ).toBe(true);
+        } else if (source === "replacement") {
+          // A new user message replaced the run (setup.ts: SUPERSEDED).
+          controller.abort(
+            new StreamAbortError(
+              AbortReason.SUPERSEDED,
+              undefined,
+              "replacement",
+            ),
+          );
         } else {
           controller.abort(
             new StreamAbortError(
               AbortReason.USER_CANCELLED,
               undefined,
-              "replacement",
+              "watchdog",
             ),
           );
         }
@@ -696,7 +705,7 @@ it.each(["stop", "replacement"])(
       expect(dispatch).toHaveBeenCalledTimes(1);
       expect(settle).not.toHaveBeenCalled();
       expect(releaseHold).toHaveBeenCalledWith(false);
-      if (source === "stop") {
+      if (source === "stop" || source === "replacement") {
         expect(response).toMatchObject({
           success: false,
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -705,7 +714,10 @@ it.each(["stop", "replacement"])(
         expect(errors).not.toHaveBeenCalled();
         expect(info).toHaveBeenCalledWith(
           OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
-          { model: "chroma", cancelSource: "local-request" },
+          {
+            model: "chroma",
+            cancelSource: source === "stop" ? "local-request" : "replacement",
+          },
         );
       } else {
         expect(response).toMatchObject({
@@ -716,7 +728,7 @@ it.each(["stop", "replacement"])(
           error: AbortReason.USER_CANCELLED,
           errorName: "AbortError",
           callerSignalAborted: true,
-          abortReason: `AbortError:${AbortReason.USER_CANCELLED}:replacement`,
+          abortReason: `AbortError:${AbortReason.USER_CANCELLED}:watchdog`,
           isCallerAbortReason: true,
         });
         expect(

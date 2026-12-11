@@ -481,7 +481,7 @@ export async function generateWithVenice(params: {
 
 /**
  * The localized tool cancellation for a confirmed user Stop (local or relayed)
- * that aborted a Venice call, counted as an outcome. null for every other
+ * or a new user message that replaced the run, when it aborted a Venice call, counted as an outcome. null for every other
  * failure, which stays visible as an error. Shared by image creation and edit:
  * the edit path lacked it and logged a Stop as an error with an empty message
  * (prod 12-08 18:33, 8lYoIQ7K + pseK1jed on one request).
@@ -499,9 +499,13 @@ function userCancelledResult(
     error === abortSignal.reason &&
     error instanceof Error &&
     isStreamAbort(error) &&
-    error.reason === AbortReason.USER_CANCELLED &&
-    (error.cancelSource === "cancel-request" ||
-      error.cancelSource === "local-request")
+    ((error.reason === AbortReason.USER_CANCELLED &&
+      (error.cancelSource === "cancel-request" ||
+        error.cancelSource === "local-request")) ||
+      // The user sent a new message: its run replaced this one (prod 12-10
+      // 18:00, 7XTfLoqB logged that as a failed Venice request).
+      (error.reason === AbortReason.SUPERSEDED &&
+        error.cancelSource === "replacement"))
   ) {
     logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
       model: providerModel,
