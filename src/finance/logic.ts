@@ -51,6 +51,8 @@ export interface Thresholds {
   veniceAutoTopUpGraceHours: number;
   modelsLabAutoTopUpFloorUsd: number;
   modelsLabAutoTopUpGraceHours: number;
+  aimlApiAutoTopUpFloorUsd: number;
+  aimlApiAutoTopUpGraceHours: number;
   edenAiLowBalanceUsd: number;
   mojeekLowBalanceUsd: number;
   yepLowBalanceUsd: number;
@@ -93,6 +95,8 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.MODELSLAB_AUTO_TOP_UP_FLOOR_USD]: "modelsLabAutoTopUpFloorUsd",
   [ThresholdKey.MODELSLAB_AUTO_TOP_UP_GRACE_HOURS]:
     "modelsLabAutoTopUpGraceHours",
+  [ThresholdKey.AIMLAPI_AUTO_TOP_UP_FLOOR_USD]: "aimlApiAutoTopUpFloorUsd",
+  [ThresholdKey.AIMLAPI_AUTO_TOP_UP_GRACE_HOURS]: "aimlApiAutoTopUpGraceHours",
   [ThresholdKey.EDEN_AI_LOW_BALANCE_USD]: "edenAiLowBalanceUsd",
   [ThresholdKey.MOJEEK_LOW_BALANCE_USD]: "mojeekLowBalanceUsd",
   [ThresholdKey.YEP_LOW_BALANCE_USD]: "yepLowBalanceUsd",
@@ -416,6 +420,10 @@ export const AUTO_TOP_UP_THRESHOLDS: Partial<
   [FinanceSource.MODELSLAB]: {
     floorUsd: "modelsLabAutoTopUpFloorUsd",
     graceHours: "modelsLabAutoTopUpGraceHours",
+  },
+  [FinanceSource.AIMLAPI]: {
+    floorUsd: "aimlApiAutoTopUpFloorUsd",
+    graceHours: "aimlApiAutoTopUpGraceHours",
   },
 };
 

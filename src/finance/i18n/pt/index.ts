@@ -248,6 +248,7 @@ export const translations: typeof enTranslations = {
       gab: "Gab AI",
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
+      aimlApi: "AI/ML API",
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
@@ -306,6 +307,10 @@ export const translations: typeof enTranslations = {
         "Limite de alerta para recarga automática da ModelsLab (USD)",
       modelsLabAutoTopUpGraceHours:
         "Prazo de tolerância para recarga automática da ModelsLab (horas)",
+      aimlApiAutoTopUpFloorUsd:
+        "Limite de alerta para recarga automática da AI/ML API (USD)",
+      aimlApiAutoTopUpGraceHours:
+        "Prazo de tolerância para recarga automática da AI/ML API (horas)",
       edenAiLowBalanceUsd: "Saldo mínimo da Eden AI (USD)",
       mojeekLowBalanceUsd: "Saldo mínimo da Mojeek (USD)",
       yepLowBalanceUsd: "Saldo mínimo da Yep (USD)",

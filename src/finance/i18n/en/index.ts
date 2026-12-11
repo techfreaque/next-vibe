@@ -237,6 +237,7 @@ export const translations = {
       gab: "Gab AI",
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
+      aimlApi: "AI/ML API",
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
@@ -289,6 +290,8 @@ export const translations = {
       modelsLabAutoTopUpFloorUsd: "ModelsLab auto top-up alert floor (USD)",
       modelsLabAutoTopUpGraceHours:
         "ModelsLab auto top-up grace period (hours)",
+      aimlApiAutoTopUpFloorUsd: "AI/ML API auto top-up alert floor (USD)",
+      aimlApiAutoTopUpGraceHours: "AI/ML API auto top-up grace period (hours)",
       edenAiLowBalanceUsd: "Eden AI balance floor (USD)",
       mojeekLowBalanceUsd: "Mojeek balance floor (USD)",
       yepLowBalanceUsd: "Yep balance floor (USD)",

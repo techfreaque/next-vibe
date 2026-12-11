@@ -247,6 +247,7 @@ export const translations: typeof enTranslations = {
       gab: "Gab AI",
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
+      aimlApi: "AI/ML API",
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
@@ -305,6 +306,10 @@ export const translations: typeof enTranslations = {
         "Prah upozornenia na automatické dobitie ModelsLab (USD)",
       modelsLabAutoTopUpGraceHours:
         "Lehota na automatické dobitie ModelsLab (hodiny)",
+      aimlApiAutoTopUpFloorUsd:
+        "Prah upozornenia na automatické dobitie AI/ML API (USD)",
+      aimlApiAutoTopUpGraceHours:
+        "Lehota na automatické dobitie AI/ML API (hodiny)",
       edenAiLowBalanceUsd: "Minimálny zostatok Eden AI (USD)",
       mojeekLowBalanceUsd: "Minimálny zostatok Mojeek (USD)",
       yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",

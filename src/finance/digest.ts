@@ -48,6 +48,7 @@ const LABELS: Readonly<Record<string, string>> = {
   [FinanceSource.GAB]: "Gab AI",
   [FinanceSource.FREEDOM_GPT]: "FreedomGPT",
   [FinanceSource.MODELSLAB]: "ModelsLab",
+  [FinanceSource.AIMLAPI]: "AI/ML API",
   [FinanceSource.EDEN_AI]: "Eden AI",
   [FinanceSource.MOJEEK]: "Mojeek",
   [FinanceSource.YEP]: "Yep",

@@ -55,6 +55,7 @@ function fakeHttp(
 async function readBalance(
   source:
     | typeof FinanceSource.MODELSLAB
+    | typeof FinanceSource.AIMLAPI
     | typeof FinanceSource.EDEN_AI
     | typeof FinanceSource.MOJEEK
     | typeof FinanceSource.YEP
@@ -93,6 +94,47 @@ describe("ModelsLab balance", () => {
     const { http } = fakeHttp(200, { data: { balance: 5, currency: "EUR" } });
     const result = await readBalance(FinanceSource.MODELSLAB, http, "k");
     expect(result.status).toBe("failed");
+  });
+});
+
+describe("AI/ML API balance", () => {
+  it("reads the USD balance and auto top-up state with the key as Bearer", async () => {
+    const { http, calls } = fakeHttp(200, {
+      current_balance: 26.01,
+      currency: "USD",
+      autotopup_settings: {
+        is_enabled: true,
+        threshold: 10,
+        amount: 20,
+        currency: "USD",
+      },
+    });
+    const result = await readBalance(FinanceSource.AIMLAPI, http, "aiml-key");
+    expect(result).toMatchObject({
+      status: "ok",
+      balanceUsd: 26.01,
+      unit: "usd",
+      note: "auto top-up on: $20.00 below $10.00",
+    });
+    expect(calls[0]).toMatchObject({
+      method: "GET",
+      url: "https://api.aimlapi.com/v2/billing/detail",
+    });
+    expect(calls[0]?.headers.Authorization).toBe("Bearer aiml-key");
+  });
+
+  it("refuses the legacy credit-denominated shape", async () => {
+    const { http } = fakeHttp(200, { balance: 52012245, lowBalance: false });
+    const result = await readBalance(FinanceSource.AIMLAPI, http, "k");
+    expect(result.status).toBe("failed");
+  });
+
+  it("is judged like the other auto top-up wallets", () => {
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.AIMLAPI)).toBe(false);
+    expect(AUTO_TOP_UP_THRESHOLDS[FinanceSource.AIMLAPI]).toEqual({
+      floorUsd: "aimlApiAutoTopUpFloorUsd",
+      graceHours: "aimlApiAutoTopUpGraceHours",
+    });
   });
 });
 

@@ -9,6 +9,8 @@
  *  - Gab         GET  /v1/credits and /v1/usage       documented balance and charges in credits
  *                The Gab Plus plan fee is booked separately in the USD rollup.
  *  - ModelsLab   POST /api/wallet_balance             documented  data.balance (USD), key in the body
+ *  - AI/ML API   GET  /v2/billing/detail              documented  current_balance (USD) + auto top-up
+ *                settings; the legacy /v1/billing/balance reports credits
  *  - Eden AI     GET  /v2/cost_management/credits/    credits (USD); the v3 billing
  *                endpoint refuses inference keys, this one accepts EDEN_AI_API_KEY
  *  - uncensored.ai and FreedomGPT use signed-in dashboard reads (dashboard.ts).
@@ -104,11 +106,15 @@ const bearer = (apiKey: string): Record<string, string> => ({
 
 const numeric = z.union([z.number(), z.string()]).transform((v) => Number(v));
 
-function httpFailure(status: number): Extract<ProviderResult, { status: "failed" }> {
+function httpFailure(
+  status: number,
+): Extract<ProviderResult, { status: "failed" }> {
   return { status: "failed", reason: `HTTP ${status}` };
 }
 
-function unexpectedShape(label: string): Extract<ProviderResult, { status: "failed" }> {
+function unexpectedShape(
+  label: string,
+): Extract<ProviderResult, { status: "failed" }> {
   return { status: "failed", reason: `${label}: unexpected response shape` };
 }
 
@@ -362,6 +368,61 @@ const gab: ProviderAdapter = {
       url.searchParams.set("before", cursor);
     }
     return { spend: null, reason: "Gab usage exceeded the page limit" };
+  },
+};
+
+/** current_balance is USD; the legacy /v1 endpoint reports credits instead. */
+const aimlApiSchema = z.object({
+  current_balance: numeric,
+  currency: z.string(),
+  autotopup_settings: z
+    .object({
+      is_enabled: z.boolean(),
+      threshold: numeric,
+      amount: numeric,
+    })
+    .nullish(),
+});
+
+const aimlApi: ProviderAdapter = {
+  source: FinanceSource.AIMLAPI,
+  label: "AI/ML API",
+  endpoint: "https://api.aimlapi.com/v2/billing/detail",
+  noEndpointReason: null,
+  spendBasis: "provider-api",
+  reconcileWalletTopUps: true,
+  apiProviders: [ApiProvider.AIMLAPI],
+  async fetchBalance(http, apiKey) {
+    const res = await http({
+      url: "https://api.aimlapi.com/v2/billing/detail",
+      method: "GET",
+      headers: bearer(apiKey),
+    });
+    if (res.status !== 200) {
+      return httpFailure(res.status);
+    }
+    const parsed = aimlApiSchema.safeParse(res.json);
+    if (
+      !parsed.success ||
+      Number.isNaN(parsed.data.current_balance) ||
+      parsed.data.currency.toLowerCase() !== "usd"
+    ) {
+      return unexpectedShape("AI/ML API");
+    }
+    const usd = parsed.data.current_balance;
+    const topUp = parsed.data.autotopup_settings;
+    const note =
+      topUp?.is_enabled === true
+        ? `auto top-up on: $${topUp.amount.toFixed(2)} below $${topUp.threshold.toFixed(2)}`
+        : "auto top-up is OFF";
+    return {
+      status: "ok",
+      balanceUsd: usd,
+      balanceNative: usd,
+      unit: "usd",
+      cumulativeUsageUsd: null,
+      note,
+    };
   },
 };
 
@@ -758,7 +819,9 @@ const openUncensoredCreditsSchema = z.object({
 export async function fetchOpenUncensoredRemainingUsd(
   http: FinanceHttp,
   apiKey: string,
-): Promise<{ status: "ok"; remainingUsd: number } | { status: "failed"; reason: string }> {
+): Promise<
+  { status: "ok"; remainingUsd: number } | { status: "failed"; reason: string }
+> {
   const res = await http({
     url: OPEN_UNCENSORED_CREDITS_URL,
     method: "GET",
@@ -839,6 +902,7 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   uncensoredAi,
   freedomGpt,
   modelsLab,
+  aimlApi,
   edenAi,
   mojeek,
   yep,

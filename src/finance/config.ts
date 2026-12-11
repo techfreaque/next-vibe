@@ -124,6 +124,8 @@ export const FINANCE_CONFIG = {
     veniceAutoTopUpGraceHours: 1,
     modelsLabAutoTopUpFloorUsd: 5,
     modelsLabAutoTopUpGraceHours: 1,
+    aimlApiAutoTopUpFloorUsd: 5,
+    aimlApiAutoTopUpGraceHours: 1,
     // Prepaid USD wallets without auto top-up: alert below this balance.
     edenAiLowBalanceUsd: 5,
     // Prepaid search wallets with no balance API: balance is tracked from our ledger.

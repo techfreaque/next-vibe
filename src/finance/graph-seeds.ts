@@ -95,6 +95,7 @@ const USD_BALANCE_FILTERS: readonly (typeof ProviderFilterValue)[] = [
   ProviderFilter.VENICE,
   ProviderFilter.UNCENSORED_AI,
   ProviderFilter.MODELSLAB,
+  ProviderFilter.AIMLAPI,
   ProviderFilter.EDEN_AI,
   ProviderFilter.MOJEEK,
   ProviderFilter.YEP,
