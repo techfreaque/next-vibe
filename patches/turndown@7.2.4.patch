@@ -1,0 +1,216 @@
+diff --git a/lib/turndown.browser.cjs.js b/lib/turndown.browser.cjs.js
+index bbfa7d1ce96f574b21bdd537af7c0224fd8105a0..126e870246d1ea6a0b5b31e6badcd0e38ed4dd4e 100644
+--- a/lib/turndown.browser.cjs.js
++++ b/lib/turndown.browser.cjs.js
+@@ -719,16 +719,45 @@ TurndownService.prototype = {
+ 
+ function process(parentNode) {
+   var self = this;
+-  return reduce.call(parentNode.childNodes, function (output, node) {
+-    node = new Node(node, self.options);
++  // Linear twin of reducing with join(): the accumulated output was copied
++  // for every child, so pages with tens of thousands of siblings converted in
++  // quadratic time (8 MB of markup: 30+ s).
++  var parts = [];
++  var trailing = 0;
++  var childNodes = parentNode.childNodes;
++  for (var i = 0; i < childNodes.length; i++) {
++    var node = new Node(childNodes[i], self.options);
+     var replacement = '';
+     if (node.nodeType === 3) {
+       replacement = node.isCode ? node.nodeValue : self.escape(node.nodeValue);
+     } else if (node.nodeType === 1) {
+       replacement = replacementForNode.call(self, node);
+     }
+-    return join(output, replacement);
+-  }, '');
++    var s2 = trimLeadingNewlines(replacement);
++    var nls = Math.max(trailing, replacement.length - s2.length);
++    var strip = trailing;
++    while (strip > 0 && parts.length > 0) {
++      var last = parts[parts.length - 1];
++      if (last.length <= strip) {
++        strip -= last.length;
++        parts.pop();
++      } else {
++        parts[parts.length - 1] = last.substring(0, last.length - strip);
++        strip = 0;
++      }
++    }
++    var separator = '\n\n'.substring(0, nls);
++    if (separator) parts.push(separator);
++    if (s2) parts.push(s2);
++    if (s2) {
++      var end = s2.length;
++      while (end > 0 && s2[end - 1] === '\n') end--;
++      trailing = s2.length - end;
++    } else {
++      trailing = separator.length;
++    }
++  }
++  return parts.join('');
+ }
+ 
+ /**
+diff --git a/lib/turndown.browser.es.js b/lib/turndown.browser.es.js
+index da7f1c45b505af4293f8501704a1242536e2dabb..9a33d87ef0c46f07afa732550d5b70e16fb9822e 100644
+--- a/lib/turndown.browser.es.js
++++ b/lib/turndown.browser.es.js
+@@ -717,16 +717,45 @@ TurndownService.prototype = {
+ 
+ function process(parentNode) {
+   var self = this;
+-  return reduce.call(parentNode.childNodes, function (output, node) {
+-    node = new Node(node, self.options);
++  // Linear twin of reducing with join(): the accumulated output was copied
++  // for every child, so pages with tens of thousands of siblings converted in
++  // quadratic time (8 MB of markup: 30+ s).
++  var parts = [];
++  var trailing = 0;
++  var childNodes = parentNode.childNodes;
++  for (var i = 0; i < childNodes.length; i++) {
++    var node = new Node(childNodes[i], self.options);
+     var replacement = '';
+     if (node.nodeType === 3) {
+       replacement = node.isCode ? node.nodeValue : self.escape(node.nodeValue);
+     } else if (node.nodeType === 1) {
+       replacement = replacementForNode.call(self, node);
+     }
+-    return join(output, replacement);
+-  }, '');
++    var s2 = trimLeadingNewlines(replacement);
++    var nls = Math.max(trailing, replacement.length - s2.length);
++    var strip = trailing;
++    while (strip > 0 && parts.length > 0) {
++      var last = parts[parts.length - 1];
++      if (last.length <= strip) {
++        strip -= last.length;
++        parts.pop();
++      } else {
++        parts[parts.length - 1] = last.substring(0, last.length - strip);
++        strip = 0;
++      }
++    }
++    var separator = '\n\n'.substring(0, nls);
++    if (separator) parts.push(separator);
++    if (s2) parts.push(s2);
++    if (s2) {
++      var end = s2.length;
++      while (end > 0 && s2[end - 1] === '\n') end--;
++      trailing = s2.length - end;
++    } else {
++      trailing = separator.length;
++    }
++  }
++  return parts.join('');
+ }
+ 
+ /**
+diff --git a/lib/turndown.cjs.js b/lib/turndown.cjs.js
+index 8488044eb09e603def55397cf547315b1bd972a2..aae704771225b26234134269059b33466ba16e16 100644
+--- a/lib/turndown.cjs.js
++++ b/lib/turndown.cjs.js
+@@ -696,16 +696,45 @@ TurndownService.prototype = {
+ 
+ function process(parentNode) {
+   var self = this;
+-  return reduce.call(parentNode.childNodes, function (output, node) {
+-    node = new Node(node, self.options);
++  // Linear twin of reducing with join(): the accumulated output was copied
++  // for every child, so pages with tens of thousands of siblings converted in
++  // quadratic time (8 MB of markup: 30+ s).
++  var parts = [];
++  var trailing = 0;
++  var childNodes = parentNode.childNodes;
++  for (var i = 0; i < childNodes.length; i++) {
++    var node = new Node(childNodes[i], self.options);
+     var replacement = '';
+     if (node.nodeType === 3) {
+       replacement = node.isCode ? node.nodeValue : self.escape(node.nodeValue);
+     } else if (node.nodeType === 1) {
+       replacement = replacementForNode.call(self, node);
+     }
+-    return join(output, replacement);
+-  }, '');
++    var s2 = trimLeadingNewlines(replacement);
++    var nls = Math.max(trailing, replacement.length - s2.length);
++    var strip = trailing;
++    while (strip > 0 && parts.length > 0) {
++      var last = parts[parts.length - 1];
++      if (last.length <= strip) {
++        strip -= last.length;
++        parts.pop();
++      } else {
++        parts[parts.length - 1] = last.substring(0, last.length - strip);
++        strip = 0;
++      }
++    }
++    var separator = '\n\n'.substring(0, nls);
++    if (separator) parts.push(separator);
++    if (s2) parts.push(s2);
++    if (s2) {
++      var end = s2.length;
++      while (end > 0 && s2[end - 1] === '\n') end--;
++      trailing = s2.length - end;
++    } else {
++      trailing = separator.length;
++    }
++  }
++  return parts.join('');
+ }
+ 
+ /**
+diff --git a/lib/turndown.es.js b/lib/turndown.es.js
+index 65ae1183687a68cebeb34771e8064d85fd0a66ec..5de2a30efaffb67773e5c32ea9dd7510b87f6dea 100644
+--- a/lib/turndown.es.js
++++ b/lib/turndown.es.js
+@@ -694,16 +694,45 @@ TurndownService.prototype = {
+ 
+ function process(parentNode) {
+   var self = this;
+-  return reduce.call(parentNode.childNodes, function (output, node) {
+-    node = new Node(node, self.options);
++  // Linear twin of reducing with join(): the accumulated output was copied
++  // for every child, so pages with tens of thousands of siblings converted in
++  // quadratic time (8 MB of markup: 30+ s).
++  var parts = [];
++  var trailing = 0;
++  var childNodes = parentNode.childNodes;
++  for (var i = 0; i < childNodes.length; i++) {
++    var node = new Node(childNodes[i], self.options);
+     var replacement = '';
+     if (node.nodeType === 3) {
+       replacement = node.isCode ? node.nodeValue : self.escape(node.nodeValue);
+     } else if (node.nodeType === 1) {
+       replacement = replacementForNode.call(self, node);
+     }
+-    return join(output, replacement);
+-  }, '');
++    var s2 = trimLeadingNewlines(replacement);
++    var nls = Math.max(trailing, replacement.length - s2.length);
++    var strip = trailing;
++    while (strip > 0 && parts.length > 0) {
++      var last = parts[parts.length - 1];
++      if (last.length <= strip) {
++        strip -= last.length;
++        parts.pop();
++      } else {
++        parts[parts.length - 1] = last.substring(0, last.length - strip);
++        strip = 0;
++      }
++    }
++    var separator = '\n\n'.substring(0, nls);
++    if (separator) parts.push(separator);
++    if (s2) parts.push(s2);
++    if (s2) {
++      var end = s2.length;
++      while (end > 0 && s2[end - 1] === '\n') end--;
++      trailing = s2.length - end;
++    } else {
++      trailing = separator.length;
++    }
++  }
++  return parts.join('');
+ }
+ 
+ /**
