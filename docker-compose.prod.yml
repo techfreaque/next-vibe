@@ -193,7 +193,6 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-      VIBE_ERROR_SPOOL_DIR: /app/.tmp/error-log-spool
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}?schema=public
       CHAT_STORAGE_TYPE: ${CHAT_STORAGE_TYPE}
       CHAT_STORAGE_PATH: ${CHAT_STORAGE_PATH:-/app/uploads/chat}
