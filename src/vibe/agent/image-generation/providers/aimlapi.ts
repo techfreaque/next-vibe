@@ -317,6 +317,10 @@ export async function generateWithAimlapi(params: {
     if (typeof request.body === "string") {
       headers["Content-Type"] = "application/json";
     }
+    const seedream = providerModel === "aimlapi/seedream-5.5-uncensored";
+    if (seedream) {
+      logger.info(OperationalOutcome.AIMLAPI_SEEDREAM_SUBMITTED);
+    }
     const response = await fetchImpl(request.url, {
       method: "POST",
       headers,
@@ -345,6 +349,13 @@ export async function generateWithAimlapi(params: {
             )
           : undefined;
       if (policyRefusal) {
+        if (seedream) {
+          logger.info(
+            policyRefusal.kind === "copyrightOutput"
+              ? OperationalOutcome.AIMLAPI_SEEDREAM_COPYRIGHT_REFUSED
+              : OperationalOutcome.AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED,
+          );
+        }
         logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
           status: response.status,
           model: providerModel,

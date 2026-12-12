@@ -82,7 +82,7 @@ export enum ImageGenModelId {
   // Venice.ai image EDIT models (image-to-image, added 2026-11-11)
   QWEN_EDIT = "qwen-edit",
   FIRERED_IMAGE_EDIT = "firered-image-edit",
-  // AI/ML API uncensored image model (added 2026-12-06)
+  // AI/ML API Seedream route (added 2026-12-06)
   SEEDREAM_5_5_UNCENSORED = "seedream-5.5-uncensored",
   // Media refresh 2026-12-11
   NANO_BANANA_3 = "nano-banana-3",
@@ -1856,7 +1856,7 @@ export const imageGenModelDefinitions: Record<
     // AI/ML API publishes no machine-readable price: the price below is
     // hand-kept, so the price updater must not auto-disable the model.
     enabledWithoutPrice: true,
-    name: "Seedream 5.5 Uncensored",
+    name: "Seedream 5.5 (AI/ML API)",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
     by: "byteDanceSeed",
     description: "chat.models.descriptions.seedream55Uncensored",
@@ -1893,13 +1893,13 @@ export const imageGenModelDefinitions: Record<
     ],
     utilities: [
       ModelUtility.IMAGE_GEN,
-      ModelUtility.UNCENSORED,
       ModelUtility.ADULT_EXPLICIT,
       ModelUtility.CREATIVE,
     ],
     supportsTools: false,
     intelligence: IntelligenceLevel.SMART,
-    content: ContentLevel.UNCENSORED,
+    // The provider filters copyright and other requests. ADULT_EXPLICIT still requires consent.
+    content: ContentLevel.OPEN,
     features: {
       ...defaultFeatures,
       streaming: false,

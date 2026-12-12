@@ -7,8 +7,11 @@
 import { describe, expect, it } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 
+import { ContentLevel } from "next-vibe/agent/skills/enum";
+
 import { listCatalogEntries } from "./model-catalog-entries";
 import { listMediaFacts, type MediaType } from "./model-media-facts";
+import { mediaModelMeta } from "./model-seo";
 
 /** Every provider key configured, AI/ML API included. */
 const ALL: AgentEnvAvailability = {
@@ -76,12 +79,21 @@ describe("media model pages", () => {
     }
   });
 
-  it("price Seedream 5.5 Uncensored per image through AI/ML API", () => {
+  it("show the filtered AI/ML API Seedream route at its per-image price", () => {
     const seedream = facts.find((f) => f.slug === "seedream-5-5-uncensored");
+    expect(seedream).toMatchObject({
+      name: "Seedream 5.5 (AI/ML API)",
+      content: ContentLevel.OPEN,
+    });
     expect(seedream?.price).toMatchObject({
       provider: "AI/ML API",
       unit: "image",
     });
     expect(seedream?.price?.credits).toBeGreaterThan(0);
+    if (seedream) {
+      const meta = mediaModelMeta(seedream, "en-US");
+      expect(meta.title).not.toMatch(/uncensored/i);
+      expect(meta.description).not.toMatch(/uncensored/i);
+    }
   });
 });

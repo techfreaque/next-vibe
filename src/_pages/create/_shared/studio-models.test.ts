@@ -7,6 +7,7 @@ import {
 } from "next-vibe/agent/image-generation/models";
 import { isLegacyModel } from "next-vibe/agent/models/models";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
 import { availableSoundEffectModels } from "next-vibe/agent/sound-effects/models";
 import { sttModelOptions } from "next-vibe/agent/speech-to-text/models";
@@ -134,10 +135,17 @@ test("studio hub and each tool link once per model to canonical public details",
       expect(new Set(models.map((model) => model.id))).toEqual(eligibleIds);
       expect(models).toHaveLength(eligibleIds.size);
       expect(count).toBe(eligibleIds.size);
+      if (kind === "image") {
+        expect(models.find((m) => m.id === ImageGenModelId.SEEDREAM_5_5_UNCENSORED)).toMatchObject({
+          content: ContentLevel.OPEN,
+          requiresConsent: true,
+        });
+        expect(models.find((m) => m.id === ImageGenModelId.SEEDREAM_5_5)?.requiresConsent).toBe(false);
+      }
       expect(cheapest).toEqual(
         models.find(
           (model) =>
-            !model.requiresImage && !isUncensoredContent(model.content),
+            !model.requiresImage && !model.requiresConsent,
         ) ?? models[0],
       );
 

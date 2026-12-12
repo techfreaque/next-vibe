@@ -5,6 +5,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
 import { ApiProvider, calculateCreditCost } from "../../models/models";
+import { requiresModelConsent } from "../../models/uncensored-consent/constants";
 import { ContentLevel } from "../../skills/enum";
 import {
   getImageGenModelById,
@@ -192,7 +193,9 @@ describe("generateWithAimlapi", () => {
       expect(await generateWithAimlapi(params)).toMatchObject({
         success: false,
       });
-      expect(info).toHaveBeenCalledTimes(2);
+      expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_SUBMITTED)).toHaveLength(3);
+      expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_COPYRIGHT_REFUSED)).toHaveLength(1);
+      expect(info.mock.calls.filter(([name]) => name === OperationalOutcome.AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED)).toHaveLength(1);
       expect(error).toHaveBeenCalledWith(
         "[AIMLAPI Images] API error",
         expect.objectContaining({ status: 500 }),
@@ -321,16 +324,18 @@ describe("generateWithAimlapi", () => {
   });
 });
 
-describe("Seedream 5.5 Uncensored catalogue entry", () => {
-  test("hand-kept price is the trial's real charge ($0.024, 2026-12-06), uncensored tier", () => {
+describe("Seedream 5.5 AI/ML API catalogue entry", () => {
+  test("keeps the documented price and 18+ consent under the provider-specific name", () => {
     const option = getImageGenModelById(
       ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
     );
     expect(option && "creditCostPerImage" in option && option.creditCostPerImage).toBe(2.4);
     expect(option && calculateCreditCost(option, 0, 0)).toBeGreaterThan(2.4);
+    expect(option?.name).toBe("Seedream 5.5 (AI/ML API)");
     expect(
       imageGenModelDefinitions[ImageGenModelId.SEEDREAM_5_5_UNCENSORED].content,
-    ).toBe(ContentLevel.UNCENSORED);
+    ).toBe(ContentLevel.OPEN);
+    expect(requiresModelConsent(option?.content, option?.utilities)).toBe(true);
   });
 });
 

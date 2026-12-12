@@ -10,7 +10,6 @@ import {
   imageRouteSupport,
   videoRouteSupport,
 } from "next-vibe/agent/media-studio/defaults/apply";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import musicDefinitions from "next-vibe/agent/music-generation/definition";
 import { MusicDuration } from "next-vibe/agent/music-generation/enum";
 import {
@@ -110,7 +109,7 @@ function GenerationForm({
     (kind === "sound"
       ? offered.find((m) => m.id === DEFAULT_SOUND_EFFECT_MODEL)
       : undefined) ??
-    offered.find((m) => !m.requiresImage && !isUncensoredContent(m.content)) ??
+    offered.find((m) => !m.requiresImage && !m.requiresConsent) ??
     offered[0];
   const sourceImage =
     typeof settings?.inputMediaUrl === "string"

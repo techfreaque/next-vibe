@@ -25,6 +25,7 @@ import {
   type ModelOptionBase,
   modelProviders,
 } from "next-vibe/agent/models/models";
+import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
 import {
   baseSpeechLanguage,
@@ -210,6 +211,7 @@ export async function studioModelLists(
       name: entry.name,
       detailPath: detailPaths.get(entry.id) ?? null,
       content: entry.content,
+      requiresConsent: requiresModelConsent(entry.content, option?.utilities),
       rate,
       isTokenPriced,
       requiresImage:
@@ -251,6 +253,7 @@ function soundStudioModel(model: SoundEffectModel): StudioModel {
     name: model.name,
     detailPath: null,
     content: model.content,
+    requiresConsent: requiresModelConsent(model.content),
     rate: soundEffectRatePerSecond(model),
     isTokenPriced: false,
     requiresImage: false,
@@ -276,6 +279,7 @@ export async function studioUpscaler(): Promise<StudioModel | null> {
     name: IMAGE_UPSCALER.name,
     detailPath: null,
     content: ContentLevel.OPEN,
+    requiresConsent: false,
     rate: upscaleCredits(DEFAULT_UPSCALE_FACTOR),
     isTokenPriced: false,
     requiresImage: true,

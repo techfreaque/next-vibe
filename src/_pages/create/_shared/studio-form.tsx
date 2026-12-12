@@ -12,7 +12,6 @@ import {
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { ModelPicker } from "next-vibe/agent/models/widget/model-picker";
@@ -350,7 +349,7 @@ export function StudioForm({
   const [confirmVideo, setConfirmVideo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const needsConsent =
-    isUncensoredContent(model?.content) && consent.consented !== true;
+    model?.requiresConsent === true && consent.consented !== true;
   const Icon = STUDIO_ICONS[kind];
   const disabled = !!submitting || !ready || !model || blocked;
   const videoQuoteText =

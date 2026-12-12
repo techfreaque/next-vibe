@@ -27,9 +27,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
 
 import type { ContentLevelValue } from "../../skills/enum";
+import type { ModelUtilityValue } from "../enum";
 import {
   isConsentCurrent,
-  isUncensoredContent,
+  requiresModelConsent,
   UNCENSORED_CONSENT_VERSION,
 } from "./constants";
 import type { UncensoredConsentStatus } from "./definition";
@@ -291,13 +292,13 @@ export class UncensoredConsentRepository {
   }
 
   /**
-   * Server gate for running a model. Passes for every non-uncensored model;
-   * an uncensored one needs the caller's current consent. Refuses with
+   * Uncensored models and explicit adult image routes need current consent. Refuses with
    * CONSENT_REQUIRED (clients open the consent dialog on it) and a message
    * that tells CLI / MCP / AI callers exactly how a human confirms.
    */
   static async gate(params: {
     content: typeof ContentLevelValue | undefined;
+    utilities?: readonly (typeof ModelUtilityValue)[];
     modelName: string;
     user: JwtPayloadType;
     locale: CountryLanguage;
@@ -306,7 +307,7 @@ export class UncensoredConsentRepository {
     surface?: "chat" | "api";
   }): Promise<ResponseType<void>> {
     const { content, modelName, user, locale, logger, surface } = params;
-    if (!isUncensoredContent(content)) {
+    if (!requiresModelConsent(content, params.utilities)) {
       return success();
     }
     const { t } = scopedTranslation.scopedT(locale);

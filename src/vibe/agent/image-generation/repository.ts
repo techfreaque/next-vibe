@@ -359,10 +359,10 @@ export class ImageGenerationRepository {
       });
     }
 
-    // Uncensored image models need the caller's one-time 18+ consent, same
-    // as uncensored chat models.
+    // Explicit adult image routes need consent even when their provider filters requests.
     const consentGate = await UncensoredConsentRepository.gate({
       content: modelConfig.content,
+      utilities: modelConfig.utilities,
       modelName: modelConfig.name,
       user,
       locale,

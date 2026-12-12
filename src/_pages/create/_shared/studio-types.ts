@@ -12,6 +12,7 @@ export interface StudioModel {
   /** Locale-less canonical path when this model has a public detail page. */
   detailPath: string | null;
   content: typeof ContentLevelValue;
+  requiresConsent: boolean;
   rate: number;
   isTokenPriced: boolean;
   requiresImage: boolean;

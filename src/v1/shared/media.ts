@@ -269,13 +269,14 @@ export async function fileToDataUri(file: File): Promise<string> {
  * keys page, not the chat. Null = may run.
  */
 export async function mediaConsentError(params: {
-  model: Pick<ModelOptionBase, "content" | "name">;
+  model: Pick<ModelOptionBase, "content" | "name" | "utilities">;
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   logger: EndpointLogger;
 }): Promise<V1Error | null> {
   const gate = await UncensoredConsentRepository.gate({
     content: params.model.content,
+    utilities: params.model.utilities,
     modelName: params.model.name,
     user: params.user,
     locale: params.locale,

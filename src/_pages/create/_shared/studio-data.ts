@@ -9,7 +9,6 @@ import { MEDIA_HISTORY_PAGE_SIZE } from "next-vibe/agent/media-studio/history/co
 import type { MediaHistoryResponseOutput } from "next-vibe/agent/media-studio/history/definition";
 import { scopedTranslation as historyTranslation } from "next-vibe/agent/media-studio/history/i18n";
 import { MediaHistoryRepository } from "next-vibe/agent/media-studio/history/repository";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -131,8 +130,7 @@ function summarize(kind: CreateKind, models: StudioModel[]): StudioKindSummary {
     // Sorted by rate. Same pick as the tool page's default model, so the
     // "from" price is what the page opens with.
     cheapest:
-      models.find((m) => !m.requiresImage && !isUncensoredContent(m.content)) ??
-      models[0],
+      models.find((m) => !m.requiresImage && !m.requiresConsent) ?? models[0],
   };
 }
 

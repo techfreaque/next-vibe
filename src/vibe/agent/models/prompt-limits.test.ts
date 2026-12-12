@@ -179,7 +179,11 @@ describe("prompt over the selected model's limit", () => {
     const { t } = imageTranslation.scopedT(locale);
     for (const [model, limit, name] of [
       [ImageGenModelId.LUSTIFY_V8, "1,500", "Lustify v8"],
-      [ImageGenModelId.SEEDREAM_5_5_UNCENSORED, "10,000", "Seedream 5.5 Uncensored"],
+      [
+        ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
+        "10,000",
+        "Seedream 5.5 (AI/ML API)",
+      ],
     ] as const) {
       const length = model === ImageGenModelId.LUSTIFY_V8 ? 1501 : 10001;
       const result = await ImageGenerationRepository.generateImage(

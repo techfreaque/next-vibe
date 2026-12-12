@@ -5,6 +5,7 @@
  */
 
 import { ContentLevel, type ContentLevelValue } from "../../skills/enum";
+import { ModelUtility, type ModelUtilityValue } from "../enum";
 
 /**
  * Version of the consent text. Bump it when the wording changes in substance:
@@ -18,15 +19,23 @@ export const UNCENSORED_CONSENT_AGREE_ALIAS =
 export const UNCENSORED_CONSENT_WITHDRAW_ALIAS =
   "uncensored-consent-withdraw" as const;
 
-/**
- * Only the UNCENSORED tier is gated. MAINSTREAM keeps big-lab filters and
- * OPEN keeps light provider filters (it still refuses the hard stuff), so
- * neither can hand out what the consent covers.
- */
+/** Is the catalog entry in the uncensored tier? */
 export function isUncensoredContent(
   content: typeof ContentLevelValue | undefined | null,
 ): boolean {
   return content === ContentLevel.UNCENSORED;
+}
+
+/** Provider-filtered image routes can still generate explicit adult images. */
+export function requiresModelConsent(
+  content: typeof ContentLevelValue | undefined,
+  utilities?: readonly (typeof ModelUtilityValue)[],
+): boolean {
+  return (
+    isUncensoredContent(content) ||
+    (utilities?.includes(ModelUtility.IMAGE_GEN) === true &&
+      utilities.includes(ModelUtility.ADULT_EXPLICIT))
+  );
 }
 
 /** A stored consent counts only for the current consent text version. */
