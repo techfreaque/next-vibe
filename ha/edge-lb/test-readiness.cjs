@@ -70,7 +70,9 @@ async function run() {
             query: async (sql, params) => {
               if (dropLargeRequests && params?.[0]?.length >= 1400) {
                 return Promise.reject(
-                  new Error("outgoing full-size packets lost"),
+                  Object.assign(new Error("outgoing full-size packets lost"), {
+                    code: "ECONNRESET",
+                  }),
                 );
               }
               const payload = sql.includes("$1::text")
@@ -128,10 +130,19 @@ async function run() {
   cpuSteal = false;
   dropLargeRequests = true;
   await until(() => state(503, "v1-db-unavailable"));
+  assert.ok(
+    diagnostics.some(
+      (line) =>
+        line.includes("dbProbe=query-ECONNRESET") && /dbProbeMs=\d+/.test(line),
+    ),
+  );
   dropLargeRequests = false;
   await until(() => state(200, "v1-ready"));
   writable = false;
   await until(() => state(503, "v1-db-unavailable"));
+  assert.ok(
+    diagnostics.some((line) => line.includes("dbProbe=not-writable-primary")),
+  );
 
   // Exercise the actual Bun application poller with the same response contract.
   let probeMode = "companion";

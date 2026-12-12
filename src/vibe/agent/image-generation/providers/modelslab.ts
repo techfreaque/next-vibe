@@ -27,6 +27,17 @@ import {
 const modelsLabImageResponse = z.object({
   status: z.string(),
   id: z.union([z.number(), z.string()]).nullish(),
+  eta: z
+    .union([
+      z.number(),
+      z
+        .string()
+        .regex(/^\d+(?:\.\d+)?$/)
+        .transform(Number),
+    ])
+    .pipe(z.number().nonnegative())
+    .nullish()
+    .catch(null),
   output: z
     .union([
       z.array(z.string()),
@@ -395,7 +406,10 @@ export async function generateImageWithModelsLab(params: {
       });
 
       let lastResponse: Response = submitResponse;
+      let failedPolls = 0;
+      let lastEta = result.eta ?? null;
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+        await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
         if (signal?.aborted) {
           return {
             kind: "done",
@@ -405,8 +419,6 @@ export async function generateImageWithModelsLab(params: {
             }),
           };
         }
-        await pollDelay(POLL_INTERVAL_MS, lastResponse);
-
         const pollResponse = await fetchImpl(fetchUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -416,8 +428,34 @@ export async function generateImageWithModelsLab(params: {
         lastResponse = pollResponse;
 
         if (!pollResponse.ok) {
+          failedPolls++;
+          const { status } = pollResponse;
+          if (
+            status >= 400 &&
+            status < 500 &&
+            status !== 408 &&
+            status !== 429
+          ) {
+            logger.error("[ModelsLab Image] Poll request rejected", {
+              providerModel,
+              modelId,
+              submittedJobId: submittedJobId ?? null,
+              httpStatus: status,
+              attempt: attempt + 1,
+              elapsedMs: Math.round(performance.now() - startedAt),
+            });
+            return {
+              kind: "done",
+              result: fail({
+                message: t("post.errors.externalServiceError", {
+                  message: `HTTP ${status}`,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              }),
+            };
+          }
           logger.debug("[ModelsLab Image] Poll request failed, retrying", {
-            status: pollResponse.status,
+            status,
             attempt: attempt + 1,
           });
           continue;
@@ -426,6 +464,7 @@ export async function generateImageWithModelsLab(params: {
         const pollResult = modelsLabImageResponse.parse(
           await pollResponse.json(),
         );
+        lastEta = pollResult.eta ?? lastEta;
 
         if (pollResult.status === "success") {
           return {
@@ -474,18 +513,34 @@ export async function generateImageWithModelsLab(params: {
         }
       }
 
-      // Prod 2026-12-07 09:32-09:40: three 141 s image requests ended here
-      // with only the localized timeout on the API refusal; neither model nor
-      // job id survived to tell a stuck ModelsLab queue from a slow model.
+      const evidence = {
+        providerModel,
+        modelId,
+        submittedJobId: submittedJobId ?? null,
+        pollAttempts: MAX_POLL_ATTEMPTS,
+        failedPolls,
+        lastPollHttpStatus: lastResponse.status,
+        lastEtaSeconds: lastEta,
+        elapsedMs: Math.round(performance.now() - startedAt),
+      };
+      if (!lastResponse.ok) {
+        logger.error(
+          "[ModelsLab Image] Could not confirm the job status",
+          evidence,
+        );
+        return {
+          kind: "done",
+          result: fail({
+            message: t("post.errors.externalServiceError", {
+              message: `HTTP ${lastResponse.status}`,
+            }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+        };
+      }
       logger.warn(
         "[ModelsLab Image] Job still processing after the poll window",
-        {
-          providerModel,
-          submittedJobId: submittedJobId ?? null,
-          pollAttempts: MAX_POLL_ATTEMPTS,
-          lastPollHttpStatus: lastResponse.status,
-          elapsedMs: Math.round(performance.now() - startedAt),
-        },
+        evidence,
       );
       return {
         kind: "done",

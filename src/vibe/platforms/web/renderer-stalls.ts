@@ -9,11 +9,12 @@
  * Postgres had already ended the open transaction for idle-in-transaction.
  * The lead row then said "connection error" although the database was fine.
  *
- * A short interval timer records every gap of at least
+ * A short interval timer records every monotonic overrun of at least
  * {@link RENDERER_STALL_RECORD_MS} with the HTTP work in flight when the loop
  * came back, so rows written during or after a stall can cite it, and a stall
  * of {@link RENDERER_STALL_ERROR_MS} or more once the renderer is listening is
- * its own error row.
+ * its own row. CPU usage between the timer callbacks helps separate time
+ * spent running in the renderer from time spent waiting for the host or I/O.
  *
  * State lives on globalThis: instrumentation.ts and the middleware/route
  * bundles are separate module graphs in the Next server.
@@ -25,13 +26,19 @@ export const RENDERER_STALL_ERROR_MS = 2000;
 const MAX_RECORDED_STALLS = 8;
 
 export interface RendererStall {
-  /** Wall clock (ms) of the last tick before the stall. */
+  /** Estimated wall clock (ms) when the delayed tick was due. */
   startedAt: number;
   /** Wall clock (ms) of the tick that ended it. */
   endedAt: number;
   stallMs: number;
   /** HTTP work in flight when the loop came back, oldest first. */
   inFlight: string;
+}
+
+interface RendererCpuSample {
+  /** Whole renderer process, across the full interval between ticks. */
+  cpuUserMs: number;
+  cpuSystemMs: number;
 }
 
 interface RendererStallState {
@@ -53,17 +60,17 @@ function state(): RendererStallState {
  * Exposed for tests; the monitor calls it on every tick.
  */
 export function recordRendererTick(
-  previousTickAt: number,
-  now: number,
+  endedAt: number,
+  elapsedMs: number,
   inFlight: () => string,
 ): RendererStall | null {
-  const stallMs = now - previousTickAt - TICK_MS;
+  const stallMs = elapsedMs - TICK_MS;
   if (stallMs < RENDERER_STALL_RECORD_MS) {
     return null;
   }
   const stall: RendererStall = {
-    startedAt: previousTickAt,
-    endedAt: now,
+    startedAt: endedAt - Math.round(stallMs),
+    endedAt,
     stallMs: Math.round(stallMs),
     inFlight: inFlight(),
   };
@@ -88,19 +95,28 @@ export function rendererStallsBetween(
 /** Start the monitor once per process. `onStall` gets every recorded stall. */
 export function startRendererStallMonitor(
   inFlight: () => string,
-  onStall: (stall: RendererStall) => void,
+  onStall: (stall: RendererStall, cpu: RendererCpuSample) => void,
 ): void {
   const current = state();
   if (current.timer !== null) {
     return;
   }
-  let previousTickAt = Date.now();
+  let previousTickAt = performance.now();
+  let previousCpu = process.cpuUsage();
   current.timer = setInterval(() => {
-    const now = Date.now();
-    const stall = recordRendererTick(previousTickAt, now, inFlight);
+    const now = performance.now();
+    const wallNow = Date.now();
+    const cpu = process.cpuUsage();
+    const cpuBefore = previousCpu;
+    const elapsedMs = now - previousTickAt;
     previousTickAt = now;
+    previousCpu = cpu;
+    const stall = recordRendererTick(wallNow, elapsedMs, inFlight);
     if (stall) {
-      onStall(stall);
+      onStall(stall, {
+        cpuUserMs: Math.round((cpu.user - cpuBefore.user) / 1000),
+        cpuSystemMs: Math.round((cpu.system - cpuBefore.system) / 1000),
+      });
     }
   }, TICK_MS);
   allowProcessExit(current.timer);

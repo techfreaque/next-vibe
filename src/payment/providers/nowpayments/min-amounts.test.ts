@@ -1,3 +1,4 @@
+import { mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, expect, it } from "vitest";
 
@@ -8,7 +9,19 @@ import {
   cryptoAmountUsd,
   cryptoMinimumUsd,
 } from "../../checkout/crypto-coins";
-import { checkCryptoAmount, resetCryptoMinimumCache } from "./min-amounts";
+import {
+  checkCryptoAmount,
+  getLowestCryptoMinimumUsd,
+  resetCryptoMinimumCache,
+} from "./min-amounts";
+
+void mock.module("../../env", () => ({
+  paymentEnv: {
+    NOWPAYMENTS_API_KEY: "test-key",
+    NOWPAYMENTS_API_URL: "https://example.test",
+    NOWPAYMENTS_FIAT_ENABLED: "false",
+  },
+}));
 
 const logger = createEndpointLogger(false, "en-GLOBAL");
 
@@ -73,4 +86,24 @@ it("refuses an amount below every coin minimum", async () => {
     logger,
   );
   expect(unknown.success).toBe(false);
+});
+
+it("records each unusable supplier response when there is no coin minimum", async () => {
+  const request = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ selectedCurrencies: ["ltc", "btc", "eth"] }))
+    .mockResolvedValueOnce(new Response(null, { status: 429 }))
+    .mockResolvedValueOnce(new Response("unavailable"))
+    .mockResolvedValueOnce(Response.json({ fiat_equivalent: 0 }));
+  const warn = mock();
+  try {
+    expect(await getLowestCryptoMinimumUsd({ ...logger, warn }, { wait: true })).toBeNull();
+    expect(warn).toHaveBeenCalledWith("NOWPayments returned no coin minimums", {
+      merchantCoinsRead: true,
+      merchantFailure: null,
+      probedCoins: 3,
+      minimumReadFailures: { "http-429": 1, "invalid-json": 1, "invalid-response": 1 },
+    });
+  } finally {
+    request.mockRestore();
+  }
 });

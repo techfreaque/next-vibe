@@ -273,6 +273,80 @@ test("stops when a v6 job reports a final (non provider-side) failure", async ()
   ]);
 });
 
+test("reports a rejected poll request without polling again or resubmitting", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run("z-image-base", [
+    mockResponse({ status: "processing", id: 123 }),
+    new Response(null, { status: 403 }),
+  ]);
+  expect(await result).toMatchObject({
+    success: false,
+    message: expect.stringContaining("HTTP 403"),
+  });
+  expect(calls.map(({ url }) => url)).toEqual([
+    `${API}/v6/images/text2img`,
+    `${API}/v6/images/fetch/123`,
+  ]);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Poll request rejected",
+    expect.objectContaining({
+      submittedJobId: "123",
+      httpStatus: 403,
+      attempt: 1,
+    }),
+  );
+});
+
+test("records provider ETA when a job is still processing at the poll limit", async () => {
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { result, calls } = run("z-image-base", [
+    mockResponse({ status: "processing", id: 123, eta: 30 }),
+    ...Array.from({ length: 40 }, () =>
+      mockResponse({ status: "processing", id: 123, eta: "45" }),
+    ),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(calls).toHaveLength(41);
+  expect(warning).toHaveBeenCalledWith(
+    "[ModelsLab Image] Job still processing after the poll window",
+    expect.objectContaining({
+      submittedJobId: "123",
+      failedPolls: 0,
+      lastPollHttpStatus: 200,
+      lastEtaSeconds: 45,
+    }),
+  );
+});
+
+test("reports a poll outage when no fetch confirms the job is processing", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run("z-image-base", [
+    mockResponse({ status: "processing", id: 123, eta: 30 }),
+    ...Array.from(
+      { length: 40 },
+      () =>
+        new Response(null, {
+          status: 503,
+          headers: { "x-vibe-fixture-replay": "true" },
+        }),
+    ),
+  ]);
+  expect(await result).toMatchObject({
+    success: false,
+    message: expect.stringContaining("HTTP 503"),
+  });
+  expect(calls).toHaveLength(41);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Could not confirm the job status",
+    expect.objectContaining({
+      submittedJobId: "123",
+      failedPolls: 40,
+      lastPollHttpStatus: 503,
+      lastEtaSeconds: 30,
+    }),
+  );
+});
+
 test("resubmits once after a provider-side poll failure and logs the recovery", async () => {
   using info = spyOn(logger, "info").mockImplementation(() => undefined);
   using warning = spyOn(logger, "warn").mockImplementation(() => undefined);

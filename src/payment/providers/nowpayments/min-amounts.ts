@@ -64,17 +64,21 @@ const minAmountSchema = z.object({ fiat_equivalent: z.number().positive() });
 async function getJson<TSchema extends z.ZodType>(
   path: string,
   schema: TSchema,
-): Promise<z.output<TSchema> | null> {
+): Promise<
+  { data: z.output<TSchema>; failure: null } | { data: null; failure: string }
+> {
   // oxlint-disable-next-line restricted/no-raw-fetch -- external API
   const response = await fetch(`${paymentEnv.NOWPAYMENTS_API_URL}${path}`, {
     headers: { "x-api-key": paymentEnv.NOWPAYMENTS_API_KEY ?? "" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) {
-    return null;
+    return { data: null, failure: `http-${response.status}` };
   }
   const parsed = schema.safeParse(await response.json());
-  return parsed.success ? parsed.data : null;
+  return parsed.success
+    ? { data: parsed.data, failure: null }
+    : { data: null, failure: "invalid-response" };
 }
 
 async function fetchLowestMinimum(
@@ -82,7 +86,7 @@ async function fetchLowestMinimum(
 ): Promise<number | null> {
   try {
     const merchant = await getJson("/merchant/coins", merchantCoinsSchema);
-    const selected = merchant?.selectedCurrencies;
+    const selected = merchant.data?.selectedCurrencies;
     // Unknown selection: probe every listed coin, NOWPayments still checks.
     const enabled = selected
       ? new Set(selected.map((code) => code.toLowerCase()))
@@ -92,6 +96,7 @@ async function fetchLowestMinimum(
     );
     // A few at a time: NOWPayments rate-limits bursts (429).
     const minimums: number[] = [];
+    const failures: Record<string, number> = {};
     for (let i = 0; i < codes.length; i += MIN_AMOUNT_CONCURRENCY) {
       const batch = codes.slice(i, i + MIN_AMOUNT_CONCURRENCY);
       const results = await Promise.all(
@@ -99,19 +104,31 @@ async function fetchLowestMinimum(
           getJson(
             `/min-amount?currency_from=${code}&currency_to=${code}&fiat_equivalent=usd&is_fee_paid_by_user=true`,
             minAmountSchema,
-          ).catch(() => null),
+          ).catch((error) => ({
+            data: null,
+            failure:
+              error instanceof SyntaxError
+                ? "invalid-json"
+                : error instanceof Error && error.name === "TimeoutError"
+                  ? "timeout"
+                  : "transport",
+          })),
         ),
       );
-      for (const data of results) {
-        if (data) {
-          minimums.push(data.fiat_equivalent);
+      for (const result of results) {
+        if (result.data) {
+          minimums.push(result.data.fiat_equivalent);
+        } else {
+          failures[result.failure] = (failures[result.failure] ?? 0) + 1;
         }
       }
     }
     if (minimums.length === 0) {
       logger.warn("NOWPayments returned no coin minimums", {
-        merchantCoinsRead: merchant !== null,
+        merchantCoinsRead: merchant.data !== null,
+        merchantFailure: merchant.failure,
         probedCoins: codes.length,
+        minimumReadFailures: failures,
       });
       return null;
     }

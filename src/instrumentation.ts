@@ -268,7 +268,7 @@ export async function register(): Promise<void> {
     ]);
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
-      (stall) => {
+      (stall, cpu) => {
         if (draining || stall.stallMs < RENDERER_STALL_ERROR_MS) {
           return;
         }
@@ -281,6 +281,7 @@ export async function register(): Promise<void> {
           stallEndedAt: new Date(stall.endedAt).toISOString(),
           inFlightAtRecovery: stall.inFlight,
           rendererUptimeMs: Math.round(process.uptime() * 1000),
+          ...cpu,
         };
         // Only a stall after `vibe start` opened the public proxy held user
         // requests. Before that (boot, warm-up) the node was not admitted.

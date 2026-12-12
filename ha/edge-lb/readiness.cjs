@@ -87,16 +87,30 @@ async function databaseAnswers() {
       "select $1::text as payload where not pg_is_in_recovery() and current_setting('transaction_read_only') = 'off'",
       [dbProbePayload],
     );
-    const ok = rows[0]?.payload === dbProbePayload;
-    client.release(!ok);
-    return ok;
-  } catch {
+    const reason = !rows.length
+      ? "not-writable-primary"
+      : rows[0].payload !== dbProbePayload
+        ? "payload-mismatch"
+        : "ready";
+    client.release(reason !== "ready");
+    return reason;
+  } catch (error) {
     client?.release(true);
-    return false;
+    // Log only a failure class, never the connection URL or driver message.
+    const code = /^[A-Z0-9_]{2,32}$/.test(error?.code ?? "")
+      ? error.code
+      : /timeout/i.test(error?.message ?? "")
+        ? "timeout"
+        : "failed";
+    return `${client ? "query" : "connect"}-${code}`;
   }
 }
 async function sample() {
-  const database = databaseAnswers();
+  const dbStartedAt = performance.now();
+  const database = databaseAnswers().then((reason) => ({
+    reason,
+    elapsedMs: Math.round(performance.now() - dbStartedAt),
+  }));
   const before = await readHostCpu();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
@@ -111,7 +125,8 @@ async function sample() {
       cpuStealPct = Math.round((100 * steal) / total);
     }
   }
-  const db = await database;
+  const dbProbe = await database;
+  const db = dbProbe.reason === "ready";
   const cpuStealDuringProbe = probeMs >= 250 && cpuStealPct >= 30;
   // Reject fresh requests during a measured host-wide stall without changing
   // the admission behavior for an isolated renderer probe failure.
@@ -125,12 +140,13 @@ async function sample() {
           ? "v1-renderer-cpu-steal"
           : "v1-renderer-unavailable";
   sampledAt = performance.now();
-  const status = `db=${db} app=${app.state} readiness=${result} rendererProbe=${app.reason}`;
+  const status = `db=${db} app=${app.state} readiness=${result} rendererProbe=${app.reason} dbPath=${dbPath} dbProbe=${dbProbe.reason}`;
   if (status !== lastStatus) {
     // eslint-disable-next-line no-console -- standalone edge service, stdout/stderr is its log
     console.log(
       new Date().toISOString(),
       status,
+      `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
       `hostCpuStealPct=${cpuStealPct ?? "unmeasured"}`,
       ...(cpuStealDuringProbe
