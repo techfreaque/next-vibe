@@ -373,12 +373,98 @@ const BATCH_RELOAD_IPC_REPLACEMENT = `        sendMessage?.({ type: "custom", ev
       }
     }`;
 
+const TIMEOUT_WAIT_ANCHOR = `function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise.then(() => false),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve(true), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}`;
+
+const TIMEOUT_WAIT_REPLACEMENT = String.raw`const timedWaits = new WeakMap();
+let activeTimedWaiters = 0;
+let timedOutWaits = 0;
+
+function withTimeout(promise, ms) {
+  let wait = timedWaits.get(promise);
+  if (!wait) {
+    wait = { listeners: new Set(), result: undefined };
+    timedWaits.set(promise, wait);
+    const settle = (result) => {
+      wait.result = result;
+      for (const listener of wait.listeners) listener(result);
+      wait.listeners.clear();
+    };
+    const subscribe = () => {
+      promise.then(
+        () => settle({ ok: true }),
+        (error) => settle({ ok: false, error }),
+      );
+    };
+    // A stuck reload must not root the first request's async context either.
+    const snapshot = globalThis.__vibeRootAsyncSnapshot;
+    if (snapshot) snapshot(subscribe);
+    else subscribe();
+  }
+  if (wait.result) {
+    return wait.result.ok ? Promise.resolve(false) : Promise.reject(wait.result.error);
+  }
+  return new Promise((resolve, reject) => {
+    const listener = (result) => {
+      clearTimeout(timer);
+      activeTimedWaiters--;
+      if (result.ok) resolve(false);
+      else reject(result.error);
+    };
+    const timer = setTimeout(() => {
+      wait.listeners.delete(listener);
+      activeTimedWaiters--;
+      timedOutWaits++;
+      resolve(true);
+    }, ms);
+    wait.listeners.add(listener);
+    activeTimedWaiters++;
+  });
+}`;
+
+const WORKER_MEMORY_DIAGNOSTIC = String.raw`
+
+// The process runner has its own RSS. Skip in-process and thread runners.
+if (typeof Bun !== "undefined" &&
+    /[/\\]bun-process[/\\]worker\.mjs$/.test(process.argv[1] || "")) {
+  const reportWorkerMemory = () => {
+    const { rss, heapUsed, heapTotal, external } = process.memoryUsage();
+    const mib = (bytes) => Math.round(bytes / 1048576);
+    const evaluations = Object.values(envs).filter(Boolean).map(
+      (env) => env.name + ":" + env.runner.evaluatedModules.idToModuleMap.size,
+    ).join(",") || "none";
+    const message = "[nitro-worker-rss] " + new Date().toISOString() +
+      " pid=" + process.pid + " ppid=" + process.ppid +
+      " uptimeSec=" + Math.round(process.uptime()) +
+      " rssMiB=" + mib(rss) + " heapUsedMiB=" + mib(heapUsed) +
+      " heapTotalMiB=" + mib(heapTotal) + " externalMiB=" + mib(external) +
+      " evaluations=" + evaluations + " reloadWaiters=" + activeTimedWaiters +
+      " reloadTimeouts=" + timedOutWaits;
+    console.info(message);
+    globalThis.__vibeDevWorkerFileLog?.(message);
+  };
+  reportWorkerMemory();
+  setInterval(reportWorkerMemory, 60_000).unref();
+}
+`;
+
 /**
- * Patch Nitro's dev worker source with two stability fixes:
+ * Patch Nitro's dev worker source:
  * 1. `waitForEntry()` returns once the awaited reload produces a healthy entry,
  *    preventing starvation behind subsequent agent edits.
  * 2. `nitro:batch-reload` invalidates a coalesced multi-file burst in one
  *    atomic worker reload rather than separate per-file IPC messages.
+ * 3. Each pending reload or environment registration gets a single promise
+ *    reaction. A timed-out request removes its listener and can be collected,
+ *    even if the promise it waited on never settles.
+ * 4. The Bun process runner reports its memory and reload wait counts.
  */
 export function patchNitroWorkerStabilitySource(source: string): string {
   let out = source;
@@ -405,6 +491,12 @@ export function patchNitroWorkerStabilitySource(source: string): string {
     out.includes(BATCH_RELOAD_IPC_ANCHOR)
   ) {
     out = out.replace(BATCH_RELOAD_IPC_ANCHOR, BATCH_RELOAD_IPC_REPLACEMENT);
+  }
+  if (out.includes(TIMEOUT_WAIT_ANCHOR)) {
+    out = out.replace(
+      TIMEOUT_WAIT_ANCHOR,
+      () => TIMEOUT_WAIT_REPLACEMENT + WORKER_MEMORY_DIAGNOSTIC,
+    );
   }
   return out;
 }

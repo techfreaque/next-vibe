@@ -17,6 +17,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Serve, Server } from "bun";
 
+import { serverFileLog } from "../../../logger/file";
+
 declare global {
   /**
    * Root AsyncLocalStorage snapshot captured at worker boot before any HTTP
@@ -27,6 +29,11 @@ declare global {
   var __vibeRootAsyncSnapshot:
     | (<TResult>(fn: () => TResult) => TResult)
     | undefined;
+  var __vibeDevWorkerFileLog: ((message: string) => void) | undefined;
+}
+
+if (/[/\\]bun-process[/\\]worker\.mjs$/.test(process.argv[1] ?? "")) {
+  globalThis.__vibeDevWorkerFileLog = serverFileLog;
 }
 
 if (

@@ -1,4 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -45,7 +51,17 @@ describe("dev-hmr-stability", () => {
     });
 
     try {
-      for (const lang of ["de", "pl", "fr", "it", "es", "sk", "hi", "pt", "id"]) {
+      for (const lang of [
+        "de",
+        "pl",
+        "fr",
+        "it",
+        "es",
+        "sk",
+        "hi",
+        "pt",
+        "id",
+      ]) {
         evictor.schedule("ssr", {
           scoped: true,
           triggeredByFiles: ["/repo/src/demo/i18n/en/index.ts"],
@@ -81,7 +97,8 @@ describe("dev-hmr-stability", () => {
     const evictor = createCoalescedSsrEvictor({
       debounceMs: 100,
       maxWaitMs: 500,
-      onFlush(_envName, batch) {
+      onFlush(envName, batch) {
+        expect(envName).toBe("ssr");
         flushed.push(batch);
       },
     });
@@ -125,7 +142,8 @@ describe("dev-hmr-stability", () => {
     const evictor = createCoalescedSsrEvictor({
       debounceMs: 40,
       maxWaitMs: 70,
-      onFlush(_envName, batch) {
+      onFlush(envName, batch) {
+        expect(envName).toBe("ssr");
         flushed.push(batch);
       },
     });
@@ -245,7 +263,7 @@ describe("dev-hmr-stability", () => {
       bindRetryDelayMs: 10,
       isAborted: () => false,
       // Simulate a wedged Nitro dev worker whose server.close() never resolves
-      closePrevious: () => new Promise<void>(() => undefined),
+      closePrevious: () => Promise.withResolvers<void>().promise,
       onCloseTimeout: (ms) => {
         closeTimedOutMs = ms;
       },
@@ -262,7 +280,7 @@ describe("dev-hmr-stability", () => {
         }
         return {
           success: true,
-          reportReady: () => undefined,
+          reportReady: (): void => undefined,
         };
       },
     });
@@ -278,7 +296,8 @@ describe("dev-hmr-stability", () => {
     const evictor = createCoalescedSsrEvictor({
       debounceMs: 25,
       maxWaitMs: 100,
-      onFlush(_envName, batch) {
+      onFlush(envName, batch) {
+        expect(envName).toBe("ssr");
         sentPayloads.push(buildNitroReloadPayload(batch));
       },
     });
@@ -342,6 +361,80 @@ describe("dev-hmr-stability", () => {
     }
   });
 
+  it("releases timed-out request contexts while the Nitro reload is still pending", () => {
+    const require = createRequire(import.meta.url);
+    const workerPath = join(
+      dirname(require.resolve("nitro/package.json")),
+      "dist/runtime/internal/vite/dev-worker.mjs",
+    );
+    const source = patchNitroWorkerStabilitySource(
+      readFileSync(workerPath, "utf8"),
+    );
+    const helpersStart = source.indexOf("const timedWaits = new WeakMap();");
+    expect(helpersStart).toBeGreaterThan(-1);
+    const dir = join(makeTempDir(), "bun-process");
+    mkdirSync(dir);
+    const fixture = join(dir, "worker.mjs");
+    writeFileSync(
+      fixture,
+      `
+      import assert from "node:assert/strict";
+      import { AsyncLocalStorage } from "node:async_hooks";
+      const envs = {};
+      ${source.slice(helpersStart)}
+      const storage = new AsyncLocalStorage();
+      const reload = Promise.withResolvers();
+      const references = [];
+      for (let batch = 0; batch < 3; batch++) {
+        const results = await Promise.all(Array.from({ length: 32 }, () => {
+          const context = { bytes: new Uint8Array(64 * 1024).fill(1) };
+          references.push(new WeakRef(context));
+          return storage.run(context, () => withTimeout(reload.promise, 0));
+        }));
+        assert(results.every((timedOut) => timedOut));
+        assert.equal(activeTimedWaiters, 0);
+      }
+      await Bun.sleep(5);
+      Bun.gc(true);
+      assert(references.filter((ref) => ref.deref()).length <= 1);
+      const completion = withTimeout(reload.promise, 1_000);
+      reload.resolve();
+      assert.equal(await completion, false);
+      assert.equal(await withTimeout(reload.promise, 0), false);
+      const failedReload = Promise.withResolvers();
+      const rejected = withTimeout(failedReload.promise, 1_000);
+      failedReload.reject(new Error("fixture reload failed"));
+      await assert.rejects(rejected, /fixture reload failed/);
+      await assert.rejects(withTimeout(failedReload.promise, 0), /fixture reload failed/);
+      `,
+    );
+    const result = Bun.spawnSync({
+      cmd: [
+        process.execPath,
+        "--preload",
+        join(import.meta.dir, "bun-serve-idle-timeout.preload.ts"),
+        fixture,
+      ],
+      env: {
+        ...process.env,
+        VIBE_LOG_TARGET: "file",
+        VIBE_LOG_PATH: dir,
+        VIBE_LOG_FILE: "worker.log",
+      },
+      timeout: 5_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.stderr.toString()).toBe("");
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.toString()).toMatch(
+      /\[nitro-worker-rss\].*rssMiB=\d+.*reloadWaiters=0 reloadTimeouts=0/,
+    );
+    expect(readFileSync(join(dir, "worker.log"), "utf8")).toContain(
+      "[nitro-worker-rss]",
+    );
+  });
+
   it("patches Nitro dev-worker idempotently for batch reloads and waitForEntry anti-starvation", async () => {
     const workerPath = join(
       dirname(createRequire(import.meta.url).resolve("nitro/package.json")),
@@ -366,18 +459,19 @@ describe("dev-hmr-stability", () => {
       "    }",
       "      if (await withTimeout(reloadPromise, deadline - Date.now())) {",
       "        console.warn(",
-      "          `Vite environment \"${this.name}\" did not finish reloading within ${reloadWaitTimeout}ms. Set \\`NITRO_DEV_RELOAD_TIMEOUT\\` (in ms) to wait longer.`",
+      // oxlint-disable-next-line no-template-curly-in-string -- literal Nitro worker source
+      '          `Vite environment "${this.name}" did not finish reloading within ${reloadWaitTimeout}ms. Set \\`NITRO_DEV_RELOAD_TIMEOUT\\` (in ms) to wait longer.`',
       "        );",
       "        break;",
       "      }",
       "    }",
       "    // Vite sends platform paths, the evaluated modules are keyed by posix ones.",
-      "    const triggeredBy = payload?.triggeredBy?.replace(/\\\\/g, \"/\");",
+      '    const triggeredBy = payload?.triggeredBy?.replace(/\\\\/g, "/");',
       "    const targets = Object.values(envs).filter(",
       "      (env) => env && (!viteEnv || env.name === viteEnv || env.hasEvaluated(triggeredBy))",
       "    );",
       "    await Promise.all(targets.map((env) => env.reload(triggeredBy)));",
-      "        sendMessage?.({ type: \"custom\", event: \"nitro:invalidated\", data: { id } });",
+      '        sendMessage?.({ type: "custom", event: "nitro:invalidated", data: { id } });',
       "        return;",
       "      }",
       "    }",
@@ -412,14 +506,8 @@ describe("dev-hmr-stability", () => {
     // is queued behind Reload #1. Patched waitForEntry serves Reload #1's live
     // entry immediately instead of starving behind Reload #2, while still
     // waiting for Reload #2 if Reload #1 failed with entryError.
-    let resolveReload1!: () => void;
-    let resolveReload2!: () => void;
-    const reload1 = new Promise<void>((r) => {
-      resolveReload1 = r;
-    });
-    const reload2 = new Promise<void>((r) => {
-      resolveReload2 = r;
-    });
+    const reload1 = Promise.withResolvers<void>();
+    const reload2 = Promise.withResolvers<void>();
 
     interface SimulatedRunner {
       entry: string | undefined;
@@ -431,7 +519,7 @@ describe("dev-hmr-stability", () => {
     const makeRunner = (): SimulatedRunner => ({
       entry: "entry-v0",
       entryError: undefined,
-      reloadPromise: reload1,
+      reloadPromise: reload1.promise,
       async waitForEntry(): Promise<string> {
         let current: Promise<void> | undefined;
         while (current !== this.reloadPromise) {
@@ -449,40 +537,33 @@ describe("dev-hmr-stability", () => {
     const healthyRunner = makeRunner();
     const waitHealthy = healthyRunner.waitForEntry();
     healthyRunner.entry = "entry-v1";
-    healthyRunner.reloadPromise = reload2;
-    resolveReload1();
+    healthyRunner.reloadPromise = reload2.promise;
+    reload1.resolve();
     // Resolves immediately with entry-v1 without waiting for reload2!
     expect(await waitHealthy).toBe("entry-v1");
 
     // Case 2: Reload #1 fails with syntax error while Reload #2 fixes it
-    let resolveFail1!: () => void;
-    let resolveFix2!: () => void;
-    const fail1 = new Promise<void>((r) => {
-      resolveFail1 = r;
-    });
-    const fix2 = new Promise<void>((r) => {
-      resolveFix2 = r;
-    });
+    const fail1 = Promise.withResolvers<void>();
+    const fix2 = Promise.withResolvers<void>();
     const recoveringRunner = makeRunner();
-    recoveringRunner.reloadPromise = fail1;
+    recoveringRunner.reloadPromise = fail1.promise;
     const waitRecover = recoveringRunner.waitForEntry();
     recoveringRunner.entryError = new Error("SyntaxError");
-    recoveringRunner.reloadPromise = fix2;
-    resolveFail1();
+    recoveringRunner.reloadPromise = fix2.promise;
+    fail1.resolve();
 
     let settledEarly = false;
     void waitRecover.then(() => {
       settledEarly = true;
+      return settledEarly;
     });
-    await new Promise<void>((r) => {
-      setTimeout(r, 10);
-    });
+    await Bun.sleep(10);
     expect(settledEarly).toBe(false);
 
     recoveringRunner.entryError = undefined;
     recoveringRunner.entry = "entry-v2-fixed";
-    resolveFix2();
+    fix2.resolve();
     expect(await waitRecover).toBe("entry-v2-fixed");
-    resolveReload2();
+    reload2.resolve();
   });
 });
