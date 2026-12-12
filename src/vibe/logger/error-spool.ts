@@ -1,0 +1,155 @@
+import { randomUUID } from "node:crypto";
+import { closeSync, mkdirSync, openSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import type * as NodeSqlite from "node:sqlite";
+
+import type * as BunSqlite from "bun:sqlite";
+import { z } from "zod";
+
+import type { NewErrorLog } from "./error-monitor/db";
+
+interface LoadSqliteBuiltin {
+  (name: "bun:sqlite"): typeof BunSqlite;
+  (name: "node:sqlite"): typeof NodeSqlite;
+}
+
+const loadBuiltin: LoadSqliteBuiltin = createRequire(
+  join(process.cwd(), "package.json"),
+);
+const storedRow = z.object({
+  fingerprint: z.string(),
+  message: z.string(),
+  errorType: z.string().nullable().optional(),
+  stackTrace: z.string().nullable().optional(),
+  metadata: z.array(z.json()).nullable().optional(),
+  level: z.enum(["warn", "error"]).optional(),
+  occurrences: z.number().int().positive(),
+  resolved: z.boolean().optional(),
+});
+const entrySchema = z.object({
+  seq: z.number().int().positive(),
+  at: z.number(),
+  payload: z.string(),
+});
+
+export type PendingLog = NewErrorLog & { occurrences: number };
+
+interface StoredEntry {
+  seq: number;
+  at: Date;
+  row: z.infer<typeof storedRow>;
+}
+
+interface ErrorSpool {
+  source: string;
+  append(row: PendingLog): void;
+  coalesce(row: PendingLog): void;
+  publishCoalesced(): void;
+  oldest(): StoredEntry | null;
+  acknowledge(seq: number): void;
+  close(): void;
+}
+
+export function openErrorSpool(directory: string): ErrorSpool {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const path = join(directory, "events.sqlite");
+  closeSync(openSync(path, "a", 0o600));
+  const open = (): NodeSqlite.DatabaseSync | BunSqlite.Database => {
+    if (process.versions.bun) {
+      const { Database }: typeof BunSqlite = loadBuiltin("bun:sqlite");
+      return new Database(path, { strict: true });
+    }
+    const { DatabaseSync }: typeof NodeSqlite = loadBuiltin("node:sqlite");
+    return new DatabaseSync(path);
+  };
+  const db = open();
+  let ready = false;
+  try {
+    db.exec("PRAGMA busy_timeout=1000");
+    db.exec("PRAGMA journal_mode=WAL");
+    db.exec("PRAGMA synchronous=FULL");
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS identity (id INTEGER PRIMARY KEY, source TEXT NOT NULL)",
+    );
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, payload TEXT NOT NULL)",
+    );
+    db.prepare("INSERT OR IGNORE INTO identity VALUES (1, ?)").run(
+      randomUUID(),
+    );
+    const { source } = z
+      .object({ source: z.uuid() })
+      .parse(db.prepare("SELECT source FROM identity WHERE id=1").get());
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS coalesced (fingerprint TEXT, day TEXT, at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(fingerprint,day))",
+    );
+    const merge = db.prepare(`
+      INSERT INTO coalesced(fingerprint,day,at,payload) VALUES(?,?,?,?)
+      ON CONFLICT(fingerprint,day) DO UPDATE SET
+        at=excluded.at,
+        payload=json_set(excluded.payload,
+          '$.occurrences', json_extract(coalesced.payload,'$.occurrences') + json_extract(excluded.payload,'$.occurrences'),
+          '$.stackTrace', COALESCE(json_extract(excluded.payload,'$.stackTrace'),json_extract(coalesced.payload,'$.stackTrace')))
+    `);
+    const append = db.prepare("INSERT INTO events(at,payload) VALUES (?,?)");
+    const oldest = db.prepare(
+      "SELECT seq,at,payload FROM events ORDER BY seq LIMIT 1",
+    );
+    const remove = db.prepare("DELETE FROM events WHERE seq=?");
+    ready = true;
+    return {
+      source,
+      append(row: PendingLog): void {
+        append.run(Date.now(), JSON.stringify(row));
+      },
+      coalesce(row: PendingLog): void {
+        const at = new Date();
+        merge.run(
+          row.fingerprint,
+          at.toISOString().slice(0, 10),
+          at.getTime(),
+          JSON.stringify(row),
+        );
+      },
+      publishCoalesced(): void {
+        db.exec("BEGIN IMMEDIATE");
+        let committed = false;
+        try {
+          db.exec(
+            "INSERT INTO events(at,payload) SELECT at,payload FROM coalesced ORDER BY at,rowid",
+          );
+          db.exec("DELETE FROM coalesced");
+          db.exec("COMMIT");
+          committed = true;
+        } finally {
+          if (!committed) {
+            db.exec("ROLLBACK");
+          }
+        }
+      },
+      oldest(): StoredEntry | null {
+        const value = oldest.get();
+        if (!value) {
+          return null;
+        }
+        const { seq, at, payload } = entrySchema.parse(value);
+        return {
+          seq,
+          at: new Date(at),
+          row: storedRow.parse(JSON.parse(payload)),
+        };
+      },
+      acknowledge(seq: number): void {
+        remove.run(seq);
+      },
+      close(): void {
+        db.close();
+      },
+    };
+  } finally {
+    if (!ready) {
+      db.close();
+    }
+  }
+}

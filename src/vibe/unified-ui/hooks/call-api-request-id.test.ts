@@ -114,6 +114,7 @@ type PersistArgs = [
 ];
 
 void mock.module("../../logger/db-persist", () => ({
+  startErrorLogReplay: (): void => {},
   persistErrorLog: (...args: PersistArgs): void => {
     persisted.push({
       extraMeta: args[3],

@@ -1,22 +1,18 @@
-/**
- * Error Log Persistence
- * Fire-and-forget write of truncated error logs to the database.
- *
- * IMPORTANT: This module must never throw - logging persistence is best-effort.
- * All errors during persistence are silently swallowed to avoid cascading failures.
- */
+/** Coalesce server errors and deliver the durable local queue to PostgreSQL. */
 
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
+import { resolveEffectiveDatabaseUrl } from "../database/effective-url";
 import {
   errorLogs,
   MAX_MESSAGE_LENGTH,
   MAX_STACK_LENGTH,
-  type NewErrorLog,
 } from "./error-monitor/db";
+import { openErrorSpool, type PendingLog } from "./error-spool";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 import { fingerprintFromSource } from "./fingerprint-identity";
 import { httpRefusalFingerprint } from "./http-refusal";
@@ -249,22 +245,8 @@ function computeFingerprint(
 }
 
 /**
- * Maximum concurrent DB writes in flight at once.
- * Prevents error storms (e.g. pre-OOM cascades) from accumulating thousands
- * of pending async operations in the event loop, each holding DB context.
- */
-const MAX_INFLIGHT = 8;
-/**
- * Distinct rows that arrive while MAX_INFLIGHT are busy wait here instead of
- * being dropped - a burst of distinct first occurrences (e.g. a broken release
- * where every page errors) must still land. Bounded so a storm can't become an
- * OOM vector; only beyond this cap is a new row dropped (repeats of a row that
- * is already waiting are always counted).
- */
-const MAX_QUEUED = 500;
-/**
  * A fingerprint written less than this long ago is not written again right
- * away: repeats are summed in memory and land as ONE upsert when the window
+ * away: repeats are summed in SQLite and land as ONE upsert when the window
  * ends. A storm of the same error (2026-11-17: ~750 forged webhooks/s) then
  * costs one row update per second instead of one per hit (CPU + table bloat).
  */
@@ -282,13 +264,108 @@ const VARIANT_WINDOW_MS = 10 * 60 * 1000;
 /** Bound on tracked keys so the trackers can't grow without limit. */
 const MAX_TRACKED_KEYS = 5000;
 
-type PendingRow = NewErrorLog & { occurrences: number };
+type PendingRow = PendingLog;
 
-let inflightCount = 0;
-/** Rows waiting to be written, keyed by fingerprint (repeats merge here). */
-const pendingRows = new Map<string, PendingRow>();
-/** Fingerprints whose pending row may be written now, in arrival order. */
-const readyFingerprints = new Set<string>();
+let spool: ReturnType<typeof openErrorSpool> | undefined;
+let draining = false;
+let replayTimer: ReturnType<typeof setInterval> | undefined;
+let nextAttempt = 0;
+const REPLAY_INTERVAL = 30_000;
+
+function spoolDirectory(): string {
+  const directory = process.env["VIBE_ERROR_SPOOL_DIR"];
+  if (directory) {
+    return directory;
+  }
+  const target = new URL(
+    resolveEffectiveDatabaseUrl(
+      process.env["DATABASE_URL"] ?? "file:./data.db",
+    ),
+  );
+  const identity = createHash("sha256")
+    .update(
+      JSON.stringify([
+        target.protocol,
+        target.host,
+        target.pathname,
+        target.searchParams.get("schema"),
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 24);
+  return join(process.cwd(), ".tmp", "error-log-spool", identity);
+}
+
+function evidenceFailure(operation: string, error: Error | string): void {
+  // The host archives this line. Calling the logger here would recurse.
+  const codes: string[] = [];
+  let cause = error instanceof Error ? error : undefined;
+  while (cause && codes.length < 4) {
+    const code =
+      "code" in cause &&
+      typeof cause.code === "string" &&
+      /^[A-Z0-9_]{2,40}$/u.test(cause.code)
+        ? cause.code
+        : undefined;
+    codes.push(code ? `${cause.name}(${code})` : cause.name);
+    cause = cause.cause instanceof Error ? cause.cause : undefined;
+  }
+  process.stderr.write(
+    `[ERROR] Error log ${operation}: ${codes.join(" caused by ") || String(error)}\n`,
+  );
+}
+
+async function drainStoredLogs(): Promise<void> {
+  if (draining || Date.now() < nextAttempt) {
+    return;
+  }
+  draining = true;
+  try {
+    spool ??= openErrorSpool(spoolDirectory());
+    for (;;) {
+      const entry = spool.oldest();
+      if (!entry) {
+        return;
+      }
+      await upsertErrorLog(entry.row, {
+        source: spool.source,
+        seq: entry.seq,
+        at: entry.at,
+      });
+      spool.acknowledge(entry.seq);
+    }
+  } catch (error) {
+    nextAttempt = Date.now() + REPLAY_INTERVAL;
+    evidenceFailure(
+      "replay pending",
+      error instanceof Error ? error : "storage unavailable",
+    );
+  } finally {
+    draining = false;
+  }
+}
+
+function publishCoalesced(): void {
+  try {
+    spool ??= openErrorSpool(spoolDirectory());
+    spool.publishCoalesced();
+  } catch (error) {
+    evidenceFailure(
+      "coalesced queue pending",
+      error instanceof Error ? error : "storage unavailable",
+    );
+  }
+  void drainStoredLogs();
+}
+
+export function startErrorLogReplay(): void {
+  if (!replayTimer) {
+    replayTimer = setInterval(publishCoalesced, REPLAY_INTERVAL);
+    replayTimer.unref();
+    publishCoalesced();
+  }
+}
+
 const lastWriteAt = new Map<string, number>();
 const variantTracker = new Map<
   string,
@@ -296,68 +373,38 @@ const variantTracker = new Map<
 >();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
-function pump(): void {
-  while (inflightCount < MAX_INFLIGHT && readyFingerprints.size > 0) {
-    const fingerprint = readyFingerprints.values().next().value;
-    if (fingerprint === undefined) {
+function enqueueRow(row: PendingRow): void {
+  try {
+    spool ??= openErrorSpool(spoolDirectory());
+    startErrorLogReplay();
+    const now = Date.now();
+    const last = lastWriteAt.get(row.fingerprint);
+    if (last !== undefined && now - last < COALESCE_MS) {
+      spool.coalesce(row);
+      flushTimer ??= setTimeout(() => {
+        flushTimer = null;
+        publishCoalesced();
+      }, COALESCE_MS);
       return;
     }
-    readyFingerprints.delete(fingerprint);
-    const row = pendingRows.get(fingerprint);
-    if (!row) {
-      continue;
-    }
-    pendingRows.delete(fingerprint);
-    const now = Date.now();
+    // Forgetting a key merely sends its next event directly to the ready queue.
     if (lastWriteAt.size >= MAX_TRACKED_KEYS) {
-      for (const [key, at] of lastWriteAt) {
-        if (now - at >= COALESCE_MS) {
-          lastWriteAt.delete(key);
-        }
-      }
+      lastWriteAt.clear();
     }
-    lastWriteAt.set(fingerprint, now);
-    inflightCount++;
-    void upsertErrorLog(row).finally(() => {
-      inflightCount--;
-      pump();
+    lastWriteAt.set(row.fingerprint, now);
+    spool.append(row);
+    void drainStoredLogs();
+  } catch (error) {
+    evidenceFailure(
+      "spool write failed",
+      error instanceof Error ? error : "storage unavailable",
+    );
+    void upsertErrorLog(row).catch(() => {
+      process.stderr.write(
+        `[ERROR] Both error persistence sinks failed: ${JSON.stringify(row)}\n`,
+      );
     });
   }
-}
-
-function scheduleFlush(): void {
-  if (flushTimer !== null) {
-    return;
-  }
-  flushTimer = setTimeout(() => {
-    flushTimer = null;
-    for (const fingerprint of pendingRows.keys()) {
-      readyFingerprints.add(fingerprint);
-    }
-    pump();
-  }, COALESCE_MS);
-}
-
-function enqueueRow(row: PendingRow): void {
-  const existing = pendingRows.get(row.fingerprint);
-  if (existing) {
-    existing.occurrences += row.occurrences;
-    existing.metadata = row.metadata;
-    existing.stackTrace = row.stackTrace ?? existing.stackTrace;
-    return;
-  }
-  if (pendingRows.size >= MAX_QUEUED) {
-    // drop - best-effort logging must never become an OOM vector
-    return;
-  }
-  pendingRows.set(row.fingerprint, row);
-  const last = lastWriteAt.get(row.fingerprint);
-  if (last !== undefined && Date.now() - last < COALESCE_MS) {
-    scheduleFlush();
-    return;
-  }
-  readyFingerprints.add(row.fingerprint);
-  pump();
 }
 
 /**
@@ -411,9 +458,7 @@ export interface PersistErrorLogOptions {
 
 /**
  * Persist an error log to the database (fire-and-forget).
- * Never throws - all errors are silently caught.
- * Repeats of one fingerprint inside COALESCE_MS merge into one upsert; at most
- * MAX_INFLIGHT writes run at once and at most MAX_QUEUED distinct rows wait.
+ * Repeated fingerprints merge on disk before their next PostgreSQL upsert.
  */
 export function persistErrorLog(
   level: ErrorLogLevel,
@@ -425,8 +470,11 @@ export function persistErrorLog(
 ): void {
   try {
     enqueueRow(buildRow(level, message, error, extraMeta, locale, options));
-  } catch {
-    // Silently swallow - logging persistence must never cascade
+  } catch (error) {
+    evidenceFailure(
+      "row construction failed",
+      error instanceof Error ? error : "invalid row",
+    );
   }
 }
 
@@ -467,7 +515,10 @@ function buildRow(
       ? truncate(sanitizeLogText(options.stackTrace), MAX_STACK_LENGTH)
       : null);
   const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
-  const messageTemplate = truncate(sanitizeLogText(message), MAX_MESSAGE_LENGTH);
+  const messageTemplate = truncate(
+    sanitizeLogText(message),
+    MAX_MESSAGE_LENGTH,
+  );
   const causes = error instanceof Error ? errorDiagnostics(error) : undefined;
   const sourceMeta = causes
     ? [...serializedMeta, { errorCauses: causes }]
@@ -526,16 +577,18 @@ function buildRow(
   };
 }
 
-async function upsertErrorLog(row: PendingRow): Promise<void> {
-  try {
-    // Dynamic import to avoid circular dependencies and module-level DB init
-    const { db } = await import("../database");
+async function upsertErrorLog(
+  row: PendingRow,
+  replay?: { source: string; seq: number; at: Date },
+): Promise<void> {
+  // Dynamic import to avoid circular dependencies and module-level DB init
+  const { db } = await import("../database");
 
-    const { eq, sql } = await import("drizzle-orm");
-    const { recordErrorLogDaily } = await import("./error-monitor/daily");
-    // Merge markers belong to zero-count resolved rows created by the merge
-    // transaction. Live metadata may contain arbitrary client-supplied keys.
-    const mergedInto = sql<string | null>`CASE
+  const { eq, sql } = await import("drizzle-orm");
+  const { recordErrorLogDaily } = await import("./error-monitor/daily");
+  // Merge markers belong to zero-count resolved rows created by the merge
+  // transaction. Live metadata may contain arbitrary client-supplied keys.
+  const mergedInto = sql<string | null>`CASE
       WHEN ${errorLogs.resolved} AND ${errorLogs.occurrences} = 0 THEN (
         SELECT entry->>'fingerprintMergedInto'
         FROM jsonb_array_elements(${errorLogs.metadata}) entry
@@ -544,54 +597,77 @@ async function upsertErrorLog(row: PendingRow): Promise<void> {
         LIMIT 1
       ) END`;
 
-    await db.transaction(async (tx) => {
-      let fingerprint = row.fingerprint;
-      const visited = new Set<string>();
-      for (;;) {
-        // Check the marker in the upsert so a concurrent merge cannot turn a
-        // normal update into an alias reopening. Subsequent merges can create
-        // a chain. A cycle means corrupt markers, so retain the event there.
-        const [saved] = await tx
-          .insert(errorLogs)
-          .values({ ...row, fingerprint })
-          .onConflictDoUpdate({
-            target: errorLogs.fingerprint,
-            set: {
-              occurrences: sql`${errorLogs.occurrences} + ${row.occurrences}`,
-              stackTrace: row.stackTrace,
-              metadata: row.metadata,
-              resolved: false,
-              // The generated last_seen follows this timestamp on every recurrence.
-              createdAt: sql`now()`,
-            },
-            setWhere: visited.has(fingerprint)
-              ? undefined
-              : sql`${mergedInto} IS NULL`,
-          })
-          .returning({ fingerprint: errorLogs.fingerprint });
-        if (saved) {
-          // Keep the lifetime and daily counts in the same transaction so a
-          // merge cannot copy one while the other is still being written.
-          await recordErrorLogDaily(
-            {
-              fingerprint: saved.fingerprint,
-              occurrences: row.occurrences,
-              metadata: row.metadata,
-            },
-            tx,
-          );
-          return;
-        }
-
-        visited.add(fingerprint);
-        const [alias] = await tx
-          .select({ mergedInto })
-          .from(errorLogs)
-          .where(eq(errorLogs.fingerprint, fingerprint));
-        fingerprint = alias?.mergedInto ?? fingerprint;
+  await db.transaction(async (tx) => {
+    if (replay) {
+      const { platformKv } = await import("../agent/cortex/db");
+      const sequence = String(replay.seq);
+      // Oldest-first SQLite delivery is shared by all processes on this
+      // volume. Advancing its watermark in this transaction makes retries
+      // safe even when the process lost the acknowledgement after COMMIT.
+      const [claimed] = await tx
+        .insert(platformKv)
+        .values({ key: `error-log-spool:${replay.source}`, value: sequence })
+        .onConflictDoUpdate({
+          target: platformKv.key,
+          set: { value: sequence, updatedAt: sql`now()` },
+          setWhere: sql`CAST(${platformKv.value} AS bigint) < ${replay.seq}`,
+        })
+        .returning({ key: platformKv.key });
+      if (!claimed) {
+        return;
       }
-    });
-  } catch {
-    // Silently swallow - logging persistence must never cascade
-  }
+    }
+    let fingerprint = row.fingerprint;
+    const visited = new Set<string>();
+    for (;;) {
+      // Check the marker in the upsert so a concurrent merge cannot turn a
+      // normal update into an alias reopening. Subsequent merges can create
+      // a chain. A cycle means corrupt markers, so retain the event there.
+      const [saved] = await tx
+        .insert(errorLogs)
+        .values({
+          ...row,
+          fingerprint,
+          firstSeen: replay?.at,
+          createdAt: replay?.at,
+        })
+        .onConflictDoUpdate({
+          target: errorLogs.fingerprint,
+          set: {
+            occurrences: sql`${errorLogs.occurrences} + ${row.occurrences}`,
+            stackTrace: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.stack_trace ELSE ${errorLogs.stackTrace} END`,
+            metadata: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.metadata ELSE ${errorLogs.metadata} END`,
+            resolved: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN false ELSE ${errorLogs.resolved} END`,
+            firstSeen: sql`LEAST(${errorLogs.firstSeen}, excluded.first_seen)`,
+            // The generated last_seen follows this timestamp on every recurrence.
+            createdAt: sql`GREATEST(${errorLogs.createdAt}, excluded.created_at)`,
+          },
+          setWhere: visited.has(fingerprint)
+            ? undefined
+            : sql`${mergedInto} IS NULL`,
+        })
+        .returning({ fingerprint: errorLogs.fingerprint });
+      if (saved) {
+        // Keep the lifetime and daily counts in the same transaction so a
+        // merge cannot copy one while the other is still being written.
+        await recordErrorLogDaily(
+          {
+            fingerprint: saved.fingerprint,
+            occurrences: row.occurrences,
+            metadata: row.metadata,
+            at: replay?.at,
+          },
+          tx,
+        );
+        return;
+      }
+
+      visited.add(fingerprint);
+      const [alias] = await tx
+        .select({ mergedInto })
+        .from(errorLogs)
+        .where(eq(errorLogs.fingerprint, fingerprint));
+      fingerprint = alias?.mergedInto ?? fingerprint;
+    }
+  });
 }

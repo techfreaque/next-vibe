@@ -193,6 +193,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+      VIBE_ERROR_SPOOL_DIR: /app/.tmp/error-log-spool
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}?schema=public
       CHAT_STORAGE_TYPE: ${CHAT_STORAGE_TYPE}
       CHAT_STORAGE_PATH: ${CHAT_STORAGE_PATH:-/app/uploads/chat}
@@ -214,6 +215,7 @@ services:
       # Host path parameterized so a second vibe site on the same box uses a
       # DISTINCT uploads dir (never shares the co-hosted site's /next-vibe-uploads).
       - ${UPLOADS_HOST_DIR:-/next-vibe-uploads}:/app/uploads
+      - error-log-spool:/app/.tmp/error-log-spool
     depends_on:
       postgres:
         condition: service_healthy
@@ -244,5 +246,6 @@ networks:
     external: true
 
 volumes:
+  error-log-spool:
   redis-data:
   minio-data:

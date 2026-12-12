@@ -10,7 +10,7 @@ import { hostname } from "node:os";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { createLogger } from "./create-logger";
-import { persistErrorLog } from "./db-persist";
+import { persistErrorLog, startErrorLogReplay } from "./db-persist";
 import { recordOperationalOutcome } from "./error-monitor/operational-outcome-counter";
 import { serverFileLog } from "./file";
 import { resolveLogTarget } from "./log-target";
@@ -275,6 +275,9 @@ export function createEndpointLogger(
   // Never raw process.env: it stays unset in a process that has not loaded
   // logger/env.ts yet, which silently disabled DB persistence (log-target.ts).
   const persistToDb = resolveLogTarget() === "db";
+  if (persistToDb) {
+    startErrorLogReplay();
+  }
   const requestId = context?.requestId;
   return createLogger(
     debugEnabled,

@@ -102,36 +102,45 @@ export async function recordErrorLogDaily(
   input: ErrorLogDailyInput,
   writer?: Pick<typeof database, "insert">,
 ): Promise<void> {
-  try {
-    const db = writer ?? (await import("../../database")).db;
-    const { sql } = await import("drizzle-orm");
-
-    const userIds = collectIds(input.metadata, "userId");
-    const leadIds = collectIds(input.metadata, "leadId");
-    const occurrences =
-      Number.isInteger(input.occurrences) && input.occurrences > 0
-        ? input.occurrences
-        : 1;
-    const max = ERROR_LOG_DAILY_MAX_IDS;
-
-    await db
-      .insert(errorLogDaily)
-      .values({
-        fingerprint: input.fingerprint,
-        day: utcDayStart(input.at ?? new Date()),
-        occurrences,
-        userIds,
-        leadIds,
-      })
-      .onConflictDoUpdate({
-        target: [errorLogDaily.fingerprint, errorLogDaily.day],
-        set: {
-          occurrences: sql`${errorLogDaily.occurrences} + ${occurrences}`,
-          userIds: sql`(SELECT COALESCE(jsonb_agg(v), '[]'::jsonb) FROM (SELECT DISTINCT v FROM jsonb_array_elements_text(${errorLogDaily.userIds} || excluded.user_ids) v LIMIT ${max}) s)`,
-          leadIds: sql`(SELECT COALESCE(jsonb_agg(v), '[]'::jsonb) FROM (SELECT DISTINCT v FROM jsonb_array_elements_text(${errorLogDaily.leadIds} || excluded.lead_ids) v LIMIT ${max}) s)`,
-        },
-      });
-  } catch {
-    // Silently swallow - logging persistence must never cascade
+  if (!writer) {
+    try {
+      return await recordErrorLogDaily(
+        input,
+        (await import("../../database")).db,
+      );
+    } catch (error) {
+      process.stderr.write(
+        `[ERROR] Daily error log persistence failed: ${error instanceof Error ? error.name : "database error"}\n`,
+      );
+      return;
+    }
   }
+  const db = writer;
+  const { sql } = await import("drizzle-orm");
+
+  const userIds = collectIds(input.metadata, "userId");
+  const leadIds = collectIds(input.metadata, "leadId");
+  const occurrences =
+    Number.isInteger(input.occurrences) && input.occurrences > 0
+      ? input.occurrences
+      : 1;
+  const max = ERROR_LOG_DAILY_MAX_IDS;
+
+  await db
+    .insert(errorLogDaily)
+    .values({
+      fingerprint: input.fingerprint,
+      day: utcDayStart(input.at ?? new Date()),
+      occurrences,
+      userIds,
+      leadIds,
+    })
+    .onConflictDoUpdate({
+      target: [errorLogDaily.fingerprint, errorLogDaily.day],
+      set: {
+        occurrences: sql`${errorLogDaily.occurrences} + ${occurrences}`,
+        userIds: sql`(SELECT COALESCE(jsonb_agg(v), '[]'::jsonb) FROM (SELECT DISTINCT v FROM jsonb_array_elements_text(${errorLogDaily.userIds} || excluded.user_ids) v LIMIT ${max}) s)`,
+        leadIds: sql`(SELECT COALESCE(jsonb_agg(v), '[]'::jsonb) FROM (SELECT DISTINCT v FROM jsonb_array_elements_text(${errorLogDaily.leadIds} || excluded.lead_ids) v LIMIT ${max}) s)`,
+      },
+    });
 }

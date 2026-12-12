@@ -4,7 +4,11 @@
  * signatures, 2026-11-17) collapses onto one row instead of one row per hit.
  */
 
-import { beforeAll, describe, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { mkdtempSync, readdirSync, rmdirSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import type {
@@ -34,12 +38,30 @@ interface UpsertedRow {
   metadata: LoggerMetadata[];
 }
 
+// Every isolated test process has a private durable outbox, including its cursor.
+const spoolDirectory = mkdtempSync(join(tmpdir(), "error-log-test-"));
+const previousSpool = process.env["VIBE_ERROR_SPOOL_DIR"];
+process.env["VIBE_ERROR_SPOOL_DIR"] = spoolDirectory;
+afterAll(() => {
+  if (previousSpool === undefined) {
+    delete process.env["VIBE_ERROR_SPOOL_DIR"];
+  } else {
+    process.env["VIBE_ERROR_SPOOL_DIR"] = previousSpool;
+  }
+  for (const file of readdirSync(spoolDirectory)) {
+    unlinkSync(join(spoolDirectory, file));
+  }
+  rmdirSync(spoolDirectory);
+});
 const upserts: UpsertedRow[] = [];
+const watermarks = new Map<string, number>();
 const aliases = new Map<string, string>();
 const dailyFingerprints: string[] = [];
 let lastAlias: string | undefined;
 
-function captureErrorLogRow(row: UpsertedRow): {
+function captureErrorLogRow(
+  row: UpsertedRow | { key: string; value: string },
+): {
   onConflictDoUpdate: () => {
     returning: () => Promise<{ fingerprint: string }[]>;
   };
@@ -47,6 +69,14 @@ function captureErrorLogRow(row: UpsertedRow): {
   return {
     onConflictDoUpdate: () => ({
       returning: (): Promise<{ fingerprint: string }[]> => {
+        if ("key" in row) {
+          const seq = Number(row.value);
+          if (seq <= (watermarks.get(row.key) ?? 0)) {
+            return Promise.resolve([]);
+          }
+          watermarks.set(row.key, seq);
+          return Promise.resolve([{ fingerprint: row.key }]);
+        }
         if (aliases.has(row.fingerprint)) {
           lastAlias = row.fingerprint;
           return Promise.resolve([]);
@@ -67,7 +97,9 @@ const logWriter = {
       where: () => Promise<{ mergedInto: string | undefined }[]>;
     };
   } => ({
-    from: (): { where: () => Promise<{ mergedInto: string | undefined }[]> } => ({
+    from: (): {
+      where: () => Promise<{ mergedInto: string | undefined }[]>;
+    } => ({
       where: (): Promise<{ mergedInto: string | undefined }[]> =>
         Promise.resolve([{ mergedInto: lastAlias && aliases.get(lastAlias) }]),
     }),
@@ -372,7 +404,9 @@ describe("persistErrorLog", () => {
     expect(
       upserts
         .filter((row) => row.message === message)
-        .some((row) => JSON.stringify(row.metadata).includes("realtime-listener-start")),
+        .some((row) =>
+          JSON.stringify(row.metadata).includes("realtime-listener-start"),
+        ),
     ).toBe(true);
   });
 
