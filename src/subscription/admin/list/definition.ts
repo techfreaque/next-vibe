@@ -326,6 +326,11 @@ const { GET } = createEndpoint({
                   label: "widget.estimatedCharge",
                   schema: z.boolean(),
                 }),
+                terminationPaymentId: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  label: "get.response.subscriptions.terminationPaymentId",
+                  schema: z.uuid().nullable(),
+                }),
                 cancelAtPeriodEnd: responseField(scopedTranslation, {
                   type: WidgetType.BADGE,
                   text: "get.response.subscriptions.cancelAtPeriodEnd" as const,
@@ -583,6 +588,7 @@ const { GET } = createEndpoint({
               lastPaymentCurrency: "EUR",
               lastPaymentAt: new Date("2026-10-19T09:30:00.000Z"),
               lastPaymentEstimated: false,
+              terminationPaymentId: null,
               cancelAtPeriodEnd: false,
               canceledAt: null,
               cancellationReason: null,

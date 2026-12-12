@@ -1,4 +1,15 @@
 export const translations = {
+  vatReview: {
+    action: "Review supplier VAT",
+    useSupplierVat: "Use VAT charged by the supplier",
+    help: "Choose whether VAT reporting uses the supplier’s VAT or calculates reverse charge from the bank payment. This review does not create an input VAT deduction.",
+    reason: "Reason for the tax treatment",
+    reasonRequired: "Enter a reason for this tax treatment.",
+    unavailable:
+      "This review requires an invoice with VAT linked to its posted bank payment.",
+    save: "Save VAT review",
+    saved: "VAT review saved.",
+  },
   approvalIntent: "Bill action",
   statusChanged:
     "The bill status changed. Reopen the bill and review its current status.",

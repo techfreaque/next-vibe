@@ -6,6 +6,14 @@
 "use client";
 
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { isAgentPlatform } from "next-vibe/platforms/platforms";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "next-vibe/ui/components/accordion";
 import { Div } from "next-vibe/ui/components/div";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
 import { Span } from "next-vibe/ui/components/span";
@@ -14,17 +22,22 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetPlatform,
+  useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { PaginationWidget } from "next-vibe/unified-ui/widgets/containers/pagination/widget";
 import type { JSX } from "react";
 
 import { isCliPlatform, TicketStatusPill } from "../../[ticketId]/widget";
-import type definition from "./definition";
+import { scopedTranslation } from "../../i18n";
 import type { SupportTicketAdminRow } from "./definition";
+import definition from "./definition";
 
 interface CustomWidgetProps {
   field: (typeof definition.GET)["fields"];
@@ -145,5 +158,55 @@ export function SupportTicketsAdminListWidget({
         />
       )}
     </WidgetShell>
+  );
+}
+
+/** Contact activity is read directly from the support queue. The ticket thread
+ * owns its messages, mailbox attribution, replies and status on every surface.
+ */
+export function ContactTicketActivity(
+  scope: { customerId: string } | { partnerId: string },
+): JSX.Element | null {
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
+  const responseOnly = useWidgetResponseOnly();
+  if (
+    responseOnly ||
+    isCliPlatform(platform) ||
+    isAgentPlatform(platform) ||
+    user.isPublic ||
+    !user.roles.includes(UserPermissionRole.ADMIN)
+  ) {
+    return null;
+  }
+  return (
+    <Accordion collapsible className="rounded-lg border bg-card px-4">
+      <AccordionItem value="support-tickets">
+        <AccordionTrigger className="text-start text-sm">
+          {scopedTranslation
+            .scopedT(locale)
+            .t("widget.customerSupportActivity")}
+        </AccordionTrigger>
+        <AccordionContent>
+          <EndpointsPage
+            endpoint={definition}
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+            endpointOptions={{
+              read: {
+                initialState: {
+                  ...scope,
+                  paginationInfo: { page: 1, limit: 10 },
+                },
+              },
+            }}
+          />
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }

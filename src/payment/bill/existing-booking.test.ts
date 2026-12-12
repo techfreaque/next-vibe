@@ -154,7 +154,14 @@ beforeAll(async () => {
       amount numeric(14, 4) NOT NULL,
       created_journal_entry_id uuid
     );
-    CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid NOT NULL, metadata jsonb);
+    CREATE TABLE payment_bills (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      status text,
+      journal_entry_id uuid,
+      tax_amount numeric NOT NULL DEFAULT 0,
+      metadata jsonb
+    );
     CREATE TABLE exchange_rates (
       company_id uuid,
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
     noChange: "Nenhuma regularização de fim de ano.",
   },
   capitalGoods: {
+    asset: "Ativo imobilizado",
+    assetHelp: "O ano de entrada em operação vem do cadastro de bens.",
+    openAsset: "Abrir bem",
+    removeAsset: "Limpar seleção",
     title: "Regularização do IVA de bens de investimento",
     titleShort: "IVA de bens de investimento",
     description:
@@ -102,6 +106,10 @@ export const translations: typeof enTranslations = {
       "Estes números seguem regras em rascunho para o seu país. Peça ao seu contador que os confira antes de declarar ou pagar.",
   },
   errors: {
+    assetNotFound: "O bem não foi encontrado no cadastro desta empresa.",
+    assetFirstUseRequired:
+      "Registre a data de entrada em operação para usar o bem no cálculo.",
+    firstUseYearRequired: "Informe o ano do primeiro uso ou selecione um bem.",
     validation: {
       title: "Dados inválidos",
       description: "Confira os campos e tente novamente.",

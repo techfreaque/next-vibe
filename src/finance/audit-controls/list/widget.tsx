@@ -62,46 +62,29 @@ import type definition from "./definition";
 
 const ALL_FILTER = "__all__";
 
-function severityVariant(
-  severity: AuditFindingSeverity,
-): "danger" | "warning" | "info" {
-  switch (severity) {
-    case "HIGH":
-      return "danger";
-    case "MEDIUM":
-      return "warning";
-    case "LOW":
-      return "info";
-  }
-}
+const severityVariants = {
+  HIGH: "danger",
+  MEDIUM: "warning",
+  LOW: "info",
+} satisfies Record<AuditFindingSeverity, "danger" | "warning" | "info">;
 
-function statusVariant(
-  status: AuditFindingStatus,
-): "warning" | "info" | "success" | "danger" {
-  switch (status) {
-    case "OPEN":
-      return "warning";
-    case "INVESTIGATING":
-      return "info";
-    case "RESOLVED_VALID":
-      return "success";
-    case "CONFIRMED_ISSUE":
-      return "danger";
-  }
-}
+const statusVariants = {
+  OPEN: "warning",
+  INVESTIGATING: "info",
+  RESOLVED_VALID: "success",
+  CONFIRMED_ISSUE: "danger",
+} satisfies Record<
+  AuditFindingStatus,
+  "warning" | "info" | "success" | "danger"
+>;
 
 /** The step a reviewer most likely takes next from the current status. */
-function suggestedStatus(status: AuditFindingStatus): AuditFindingStatus {
-  switch (status) {
-    case "OPEN":
-      return "INVESTIGATING";
-    case "INVESTIGATING":
-      return "RESOLVED_VALID";
-    case "RESOLVED_VALID":
-    case "CONFIRMED_ISSUE":
-      return "OPEN";
-  }
-}
+const suggestedStatuses = {
+  OPEN: "INVESTIGATING",
+  INVESTIGATING: "RESOLVED_VALID",
+  RESOLVED_VALID: "OPEN",
+  CONFIRMED_ISSUE: "OPEN",
+} satisfies Record<AuditFindingStatus, AuditFindingStatus>;
 
 function isoToday(): string {
   return new Date().toISOString().slice(0, 10);
@@ -206,7 +189,8 @@ export function AuditControlsListWidget(): JSX.Element {
       urlPathParams: { findingId: finding.id },
       data: {
         ...(companyId ? { companyId } : {}),
-        status: suggestedStatus(finding.status),
+        status: suggestedStatuses[finding.status],
+        expectedUpdatedAt: finding.updatedAt,
       },
     });
   };
@@ -514,11 +498,11 @@ export function AuditControlsListWidget(): JSX.Element {
             <ResultBanner
               variant="danger"
               title={t("list.notConfiguredTitle")}
-              message={
+              message={`${
                 scoped.notConfiguredReason === "currency"
                   ? t("list.notConfiguredCurrency")
                   : t("list.notConfiguredCountry")
-              }
+              } ${t("list.ibanOnly")}`}
             />
           )}
 
@@ -575,12 +559,12 @@ export function AuditControlsListWidget(): JSX.Element {
                       <Div className="flex flex-wrap items-center gap-2">
                         <StatusPill
                           status={finding.severity}
-                          variant={severityVariant(finding.severity)}
+                          variant={severityVariants[finding.severity]}
                           label={t(`severity.${finding.severity}`)}
                         />
                         <StatusPill
                           status={finding.status}
-                          variant={statusVariant(finding.status)}
+                          variant={statusVariants[finding.status]}
                           label={t(`status.${finding.status}`)}
                         />
                         <StatusPill

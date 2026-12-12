@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Vérifier la TVA du fournisseur",
+    useSupplierVat: "Retenir la TVA facturée par le fournisseur",
+    help: "Choisissez entre la TVA facturée et l’autoliquidation calculée à partir du règlement bancaire. Cette vérification n’ouvre aucun droit à déduction.",
+    reason: "Motif du traitement de la TVA",
+    reasonRequired: "Indiquez le motif de ce traitement de la TVA.",
+    unavailable:
+      "La facture doit comporter de la TVA et être rattachée au règlement bancaire comptabilisé.",
+    save: "Enregistrer la vérification",
+    saved: "Vérification de la TVA enregistrée.",
+  },
   approvalIntent: "Action sur la facture",
   statusChanged:
     "Le statut de la facture a changé. Rouvrez la facture et vérifiez son statut.",

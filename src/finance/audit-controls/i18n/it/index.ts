@@ -225,6 +225,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "Soglie in bozza",
     draftNotice:
       "Le soglie di questi controlli sono bozze per il suo paese. Le faccia confermare dal commercialista prima di fidarsi di un esito pulito.",
+    ibanOnly: "Puoi comunque controllare i cambi di conto dei fornitori.",
     notConfiguredTitle: "Non configurato",
     notConfiguredCountry:
       "I controlli non sono ancora configurati per il paese di questa azienda.",

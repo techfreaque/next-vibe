@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "Für die Rechnung {{billNumber}} hat sich die Bankverbindung geändert. Prüfe die Lieferanten-IBAN in den Prüfungen vor der Freigabe.",
     validation: {
       title: "Validierungsfehler",
       description:

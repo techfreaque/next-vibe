@@ -705,6 +705,9 @@ export const translations = {
     stripe: {
       button: "Manage Subscription",
     },
+    whop: {
+      button: "Open Whop portal",
+    },
     portal: {
       error: "Failed to open customer portal. Please try again.",
     },

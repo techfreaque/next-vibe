@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "बिल {{billNumber}} के भुगतान का खाता बदल गया है। भुगतान जारी करने से पहले ऑडिट जाँच में सप्लायर का IBAN सत्यापित करें।",
     validation: {
       title: "मान्यता त्रुटि",
       description: "भुगतान बैच फ़ील्ड जांचें और पुनः प्रयास करें।",

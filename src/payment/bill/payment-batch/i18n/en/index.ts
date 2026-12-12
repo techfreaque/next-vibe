@@ -28,6 +28,8 @@ export const translations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "The payout account for bill {{billNumber}} changed. Check the supplier IBAN in Audit Checks before releasing this payment.",
     validation: {
       title: "Validation error",
       description: "Check the payment batch fields and try again.",

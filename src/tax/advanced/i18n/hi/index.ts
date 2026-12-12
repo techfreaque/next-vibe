@@ -80,6 +80,10 @@ export const translations: typeof enTranslations = {
     noChange: "साल के अंत में सुधार की ज़रूरत नहीं।",
   },
   capitalGoods: {
+    asset: "स्थायी संपत्ति",
+    assetHelp: "संपत्ति के इस्तेमाल की शुरुआत का वर्ष रजिस्टर से लिया जाता है।",
+    openAsset: "संपत्ति खोलें",
+    removeAsset: "चयन हटाएँ",
     title: "कैपिटल गुड्स पर VAT समायोजन",
     titleShort: "कैपिटल गुड्स VAT",
     description:
@@ -99,6 +103,10 @@ export const translations: typeof enTranslations = {
       "ये आंकड़े आपके देश के ड्राफ़्ट नियमों पर आधारित हैं। रिटर्न भरने या भुगतान से पहले टैक्स सलाहकार से जांच करवाएं।",
   },
   errors: {
+    assetNotFound: "इस कंपनी के रजिस्टर में यह स्थायी संपत्ति नहीं मिली।",
+    assetFirstUseRequired:
+      "गणना में संपत्ति शामिल करने के लिए उसके इस्तेमाल की शुरुआत की तारीख दर्ज करें।",
+    firstUseYearRequired: "पहले इस्तेमाल का वर्ष दर्ज करें या कोई स्थायी संपत्ति चुनें।",
     validation: {
       title: "अमान्य इनपुट",
       description: "फ़ील्ड जांचें और फिर से कोशिश करें।",

@@ -269,6 +269,11 @@ beforeAll(async () => {
 beforeAll(async () => {
   // Bill open balances also subtract bank-split allocations and supplier credit notes.
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
+  const migration = new URL(
+    "../../../../drizzle/20261211141306_dusty_fallen_one.sql",
+    import.meta.url,
+  );
+  await pg.exec(await Bun.file(migration).text());
 });
 
 afterAll(async () => {
@@ -458,6 +463,150 @@ describe("SEPA pain.001.001.03 & IBAN Mod-97 pure unit tests", () => {
 });
 
 describe("AP Mass Payment Batch DB integration tests (PGlite)", () => {
+  it("holds approval and export until Audit Checks verifies the changed payout account", async () => {
+    const { PaymentBatchCreateRepository } = await import("./create/repository");
+    const { PaymentBatchApproveRepository } = await import("./[batchId]/approve/repository");
+    const { PaymentBatchExportRepository } = await import("./[batchId]/export/repository");
+    const { AuditControlsResolveRepository } =
+      await import("@/finance/audit-controls/[findingId]/resolve/repository");
+    const { AuditControlsScanRepository } =
+      await import("@/finance/audit-controls/scan/repository");
+    const supplierName = "Supplier with a verified bank-account change";
+    const prior = await insertBill({
+      supplierName,
+      billNumber: "IBAN-PRIOR",
+      status: BillStatus.PAID,
+      total: 25,
+      metadata: { supplierIban: CREDITOR_IBAN_SK },
+    });
+    const changeBill = await insertBill({
+      supplierName,
+      billNumber: "IBAN-CHANGE",
+      status: BillStatus.APPROVED,
+      total: 25,
+      metadata: { supplierIban: CREDITOR_IBAN_AT },
+    });
+    const nextBill = await insertBill({
+      supplierName,
+      billNumber: "IBAN-NEXT",
+      status: BillStatus.APPROVED,
+      total: 25,
+      metadata: { supplierIban: CREDITOR_IBAN_AT },
+    });
+    await pg.query(
+      `UPDATE payment_bills SET bill_date = CASE
+         WHEN id = $1 THEN '2026-01-03'::timestamp
+         WHEN id = $2 THEN '2026-01-04'::timestamp ELSE '2026-01-05'::timestamp END
+       WHERE id IN ($1, $2, $3)`,
+      [prior, changeBill, nextBill],
+    );
+    const prepared = await PaymentBatchCreateRepository.createBatch(
+      makerAccountantId,
+      {
+        companyId,
+        requestedExecutionDate: "2026-12-12",
+        items: [{ billId: nextBill }],
+      },
+      logger,
+    );
+    expect(prepared.success).toBe(true);
+    if (!prepared.success || !prepared.data.id) {
+      return;
+    }
+    const batchId = prepared.data.id;
+    const approve = () => PaymentBatchApproveRepository.reviewBatch(
+      checkerAdminId, { batchId }, { action: "approve", expectedRevision: 1 }, logger,
+    );
+    const exportBatch = () => PaymentBatchExportRepository.exportBatch(
+      makerAccountantId, { batchId }, { format: "sepa_pain001" }, logger,
+    );
+    expect(await approve()).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+      message: expect.stringContaining("IBAN-NEXT"),
+    });
+
+    async function scanIban() {
+      // IBAN checks remain available for companies without a finance profile.
+      await pg.query("UPDATE companies SET country = 'US' WHERE id = $1", [companyId]);
+      try {
+        return await AuditControlsScanRepository.scan(
+          { companyId, periodFrom: "2026-01-01", periodTo: "2026-01-31" },
+          makerAccountantId,
+          logger,
+          defaultLocale,
+        );
+      } finally {
+        await pg.query("UPDATE companies SET country = 'DE' WHERE id = $1", [companyId]);
+      }
+    }
+    const scanned = await scanIban();
+    expect(scanned).toMatchObject({
+      success: true,
+      data: {
+        profileId: null,
+        scannedRules: ["SUPPLIER_IBAN_CHANGE"],
+        newFindings: 1,
+        findings: [{ entityId: changeBill, status: "OPEN" }],
+      },
+    });
+    const findingId = scanned.success ? scanned.data.findings[0]?.id : undefined;
+    if (!findingId) {
+      return;
+    }
+    const review = async (status: "OPEN" | "RESOLVED_VALID") => {
+      const { rows } = await pg.query<{ updated_at: Date }>(
+        "SELECT updated_at FROM audit_control_findings WHERE id = $1",
+        [findingId],
+      );
+      return AuditControlsResolveRepository.resolve(
+        findingId,
+        {
+          companyId,
+          status,
+          expectedUpdatedAt: rows[0]?.updated_at.toISOString(),
+          resolutionNote: "Matched to the supplier confirmation.",
+        },
+        makerAccountantId,
+        logger,
+        defaultLocale,
+      );
+    };
+    expect(await AuditControlsResolveRepository.resolve(
+      findingId,
+      {
+        companyId,
+        status: "RESOLVED_VALID",
+        expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+        resolutionNote: "I reviewed a prior version of the finding.",
+      },
+      makerAccountantId,
+      logger,
+      defaultLocale,
+    )).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(await review("RESOLVED_VALID")).toMatchObject({ success: true });
+    expect(await approve()).toMatchObject({ success: true, data: { status: "APPROVED" } });
+    await pg.query(
+      "UPDATE payment_bills SET metadata = $1 WHERE id = $2",
+      [JSON.stringify({ supplierIban: CREDITOR_IBAN_NL }), prior],
+    );
+    expect(await scanIban()).toMatchObject({
+      success: true,
+      data: {
+        newFindings: 0,
+        findings: [{ id: findingId, status: "OPEN", evidence: { previousIban: CREDITOR_IBAN_NL } }],
+      },
+    });
+    expect(await exportBatch()).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(await review("RESOLVED_VALID")).toMatchObject({ success: true });
+    expect(await exportBatch()).toMatchObject({
+      success: true,
+      data: { status: "EXPORTED", content: expect.stringContaining(CREDITOR_IBAN_AT) },
+    });
+    await pg.query("UPDATE payment_batch_items SET creditor_iban = $1 WHERE batch_id = $2", [CREDITOR_IBAN_NL, batchId]);
+    expect(await exportBatch()).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+  });
+
   it("prepares batch, enforces idempotency, maker-checker approval, SEPA export, and leaves AP bills + GL 100% unchanged", async () => {
     const { PaymentBatchCreateRepository } = await import(
       "./create/repository"

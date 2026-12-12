@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Digitale Artikel im Katalog. Tarife und Credit-Pakete kommen automatisch aus der Preiskonfiguration. Verkaufte Stück zählen bezahlte Rechnungszeilen im Jahr.",
     productsEmpty: "Im Katalog dieser Firma gibt es keine digitalen Produkte.",
     tieHint:
-      "Das Anbieterguthaben ist {{value}} wert. Das Konto für geleistete Vorauszahlungen weist {{ledger}} aus: {{gap}} Guthaben stehen noch als Aufwand in den Büchern.",
+      "Bei der EÜR dient das Restguthaben zur Information, wenn die Aufladung bereits als Ausgabe erfasst ist.",
     tieOk: "Das Vorauszahlungskonto stimmt mit dem Anbieterguthaben überein.",
     autoTopUp: "Automatische Aufladung",
     retired: "Eingestellt",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     currency: "Währung",
     walletValue: "Guthaben gesamt",
     prepaidLedgerBalance: "Vorauszahlung in den Büchern",
-    unbookedPrepaid: "Noch nicht gebucht",
+    unbookedPrepaid: "Abweichung zum Buchwert",
     lowCount: "Niedrig oder leer",
     wallets: "Guthabenkonten",
     movements: "Bewegungen",

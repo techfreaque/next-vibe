@@ -41,6 +41,8 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, type ReactNode, useState } from "react";
 
+import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
+
 import { OpportunityStatus } from "../../../enum";
 import { refreshCrm } from "../../../shared/cache";
 import { opportunityTone } from "../../../shared/status";
@@ -321,6 +323,12 @@ export function CrmOpportunityGetWidget({
         >
           {t("opportunityGet.widget.scheduleActivity")}
         </Button>
+      )}
+      {data.partnerId && (
+        <ContactTicketActivity
+          key={data.partnerId}
+          partnerId={data.partnerId}
+        />
       )}
       <RecordChatter
         locale={locale}

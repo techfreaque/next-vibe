@@ -84,6 +84,10 @@ export const translations: typeof enTranslations = {
     noChange: "Keine Korrektur zum Jahresende nötig.",
   },
   capitalGoods: {
+    asset: "Anlagegut",
+    assetHelp: "Das Jahr der Inbetriebnahme kommt aus dem Anlagenregister.",
+    openAsset: "Anlagegut öffnen",
+    removeAsset: "Auswahl aufheben",
     title: "Vorsteuerberichtigung für Investitionsgüter",
     titleShort: "Vorsteuerberichtigung",
     description:
@@ -104,6 +108,12 @@ export const translations: typeof enTranslations = {
       "Diese Zahlen folgen Regelentwürfen für Ihr Land. Lassen Sie sie von Ihrer Steuerberatung prüfen, bevor Sie anmelden oder zahlen.",
   },
   errors: {
+    assetNotFound:
+      "Das Anlagegut wurde im Anlagenregister dieses Unternehmens nicht gefunden.",
+    assetFirstUseRequired:
+      "Erfasse die Inbetriebnahme, um das Anlagegut in dieser Berechnung zu verwenden.",
+    firstUseYearRequired:
+      "Gib das Jahr der Inbetriebnahme ein oder wähle ein Anlagegut.",
     validation: {
       title: "Ungültige Eingabe",
       description: "Prüfen Sie die Felder und versuchen Sie es erneut.",

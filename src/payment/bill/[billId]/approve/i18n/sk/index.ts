@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Skontrolovať DPH dodávateľa",
+    useSupplierVat: "Použiť DPH z faktúry dodávateľa",
+    help: "Vyberte DPH z faktúry alebo výpočet dane z bankovej úhrady pri prenesení daňovej povinnosti. Kontrolou nevzniká nárok na odpočet DPH.",
+    reason: "Dôvod daňového posúdenia",
+    reasonRequired: "Uveďte dôvod daňového posúdenia.",
+    unavailable:
+      "Kontrola vyžaduje faktúru s DPH prepojenú so zaúčtovanou bankovou úhradou.",
+    save: "Uložiť kontrolu DPH",
+    saved: "Kontrola DPH je uložená.",
+  },
   approvalIntent: "Úkon s faktúrou",
   statusChanged:
     "Stav faktúry sa zmenil. Znova ju otvorte a skontrolujte jej aktuálny stav.",

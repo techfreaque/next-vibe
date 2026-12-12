@@ -224,6 +224,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "सीमाएं ड्राफ़्ट में",
     draftNotice:
       "इन जांचों की सीमाएं आपके देश के लिए ड्राफ़्ट हैं। साफ़ नतीजे पर भरोसा करने से पहले अपने अकाउंटेंट से इनकी पुष्टि करवाएं।",
+    ibanOnly: "आप सप्लायर के बैंक खाते में बदलाव की जाँच कर सकते हैं।",
     notConfiguredTitle: "सेट नहीं है",
     notConfiguredCountry: "इस कंपनी के देश के लिए जांच अभी सेट नहीं है।",
     notConfiguredCurrency: "इस कंपनी की मुद्रा के लिए जांच अभी सेट नहीं है।",

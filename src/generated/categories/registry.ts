@@ -6902,7 +6902,12 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     order: 4,
     defaultEntryAlias: "crm-pipeline",
     landing: {
-      destinations: ["crm-pipeline", "crm-activities", "crm-pipeline-report"],
+      destinations: [
+        "crm-pipeline",
+        "crm-activities",
+        "crm-pipeline-report",
+        "support-tickets-admin",
+      ],
       actions: ["crm-opportunity-create"],
       destinationDescriptions: {
         "crm-pipeline": {

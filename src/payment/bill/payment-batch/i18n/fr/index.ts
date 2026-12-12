@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "Le compte de règlement de la facture {{billNumber}} a changé. Vérifiez l’IBAN du fournisseur dans les contrôles d’audit avant de débloquer le paiement.",
     validation: {
       title: "Erreur de validation",
       description: "Vérifiez les champs du lot de paiement et réessayez.",

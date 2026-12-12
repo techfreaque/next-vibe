@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Os itens digitais do catálogo. Planos e pacotes de créditos vêm da tabela de preços. Unidades vendidas contam as linhas de faturas pagas no ano.",
     productsEmpty: "Nenhum produto digital no catálogo desta empresa.",
     tieHint:
-      "O crédito nos provedores vale {{value}}. A conta de despesas antecipadas mostra {{ledger}}: {{gap}} de crédito ainda está lançado como despesa.",
+      "Se a recarga foi registrada como despesa no pagamento, o saldo restante é exibido para consulta.",
     tieOk: "A conta de despesas antecipadas bate com o crédito nos provedores.",
     autoTopUp: "Recarga automática",
     retired: "Descontinuado",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     currency: "Moeda",
     walletValue: "Crédito total",
     prepaidLedgerBalance: "Antecipado na contabilidade",
-    unbookedPrepaid: "Ainda não lançado",
+    unbookedPrepaid: "Diferença em relação à contabilidade",
     lowCount: "Baixos ou vazios",
     wallets: "Contas",
     movements: "Movimentações",

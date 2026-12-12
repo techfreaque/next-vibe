@@ -19,13 +19,14 @@ import definitions from "./definition";
 export function useSubscription(
   logger: EndpointLogger,
   user: JwtPayloadType,
+  enabled = true,
 ): EndpointReturn<typeof definitions> {
   return useEndpoint(
     definitions,
     {
       read: {
         queryOptions: {
-          enabled: true,
+          enabled,
           refetchOnWindowFocus: true,
           staleTime: 60 * 1000, // 60 seconds
         },

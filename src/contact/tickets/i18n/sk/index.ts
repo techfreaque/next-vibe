@@ -373,6 +373,7 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    customerSupportActivity: "Požiadavky na podporu",
     unassigned: "Nikto",
     assigneeMe: "{{name}} (ja)",
     loading: "Načítava sa tiket…",

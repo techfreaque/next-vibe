@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, isNull, lt, or } from "drizzle-orm";
+import { and, eq, gt, gte, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import { accountNodes, journalEntries } from "@/chart-of-accounts/db";
@@ -15,6 +15,8 @@ import {
 } from "@/chart-of-accounts/exchange-rates/ecb";
 import { contactPartners } from "@/contacts/db";
 import { bankStatementLines, bankStatementLineSplits } from "@/finance/bank/db";
+import { paymentBills } from "@/payment/db";
+import { BillStatus } from "@/payment/enum";
 
 import { isEuCountry } from "../compliance/identifiers";
 import { type CountryProfile, vatRatesOn } from "../compliance/profiles";
@@ -98,8 +100,10 @@ export function bankReverseChargeAmounts(input: {
  * of a vendor flagged for reverse charge (seat country outside the company
  * country), matched by the vendor's bank counterparty names and booked to an
  * expense or prepaid account by a posted, unreversed bank booking. Lines
- * settled against a supplier bill are left to the bill. The tax arises in
- * the month of payment (prepayment rule), at the profile's standard rate.
+ * settled against a supplier bill are left to the bill. An evidence-only
+ * attachment keeps bank-derived tax unless the supplier VAT on that bill
+ * was confirmed. The tax arises in the month of payment (prepayment rule),
+ * at the profile's standard rate.
  */
 export async function loadBankReverseCharge(input: {
   companyId: string;
@@ -163,6 +167,23 @@ export async function loadBankReverseCharge(input: {
 
   const from = input.start.toISOString().slice(0, 10);
   const until = input.end.toISOString().slice(0, 10);
+  // An invoice can show VAT even when reverse charge still applies. Require
+  // explicit review on the evidence bill before suppressing the supplier default.
+  const confirmedSupplierVat = db
+    .select({ id: paymentBills.id })
+    .from(paymentBills)
+    .where(
+      and(
+        eq(paymentBills.companyId, input.companyId),
+        eq(paymentBills.status, BillStatus.PAID),
+        isNull(paymentBills.journalEntryId),
+        gt(paymentBills.taxAmount, 0),
+        sql`${paymentBills.metadata}->'settledByExistingBooking'->'vatReviews'->-1->'useSupplierVat' = 'true'::jsonb`,
+        isNull(sql`${paymentBills.metadata}->>'reverseCharge'`),
+        sql`${paymentBills.metadata}->'settledByExistingBooking'->>'bankStatementLineId' = ${bankStatementLines.id}::text`,
+        sql`${paymentBills.metadata}->'settledByExistingBooking'->'journalEntryIds' ? ${bankStatementLineSplits.createdJournalEntryId}::text`,
+      ),
+    );
   const booked = await db
     .select({
       bankLineId: bankStatementLines.id,
@@ -197,6 +218,7 @@ export async function loadBankReverseCharge(input: {
         eq(bankStatementLines.companyId, input.companyId),
         eq(bankStatementLineSplits.targetType, "account"),
         isNull(bankStatementLines.supplierBillId),
+        notExists(confirmedSupplierVat),
         or(
           eq(accountNodes.type, AccountType.EXPENSE),
           eq(accountNodes.subtype, AccountSubtype.PREPAID),

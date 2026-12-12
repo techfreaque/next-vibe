@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Verifica IVA del fornitore",
+    useSupplierVat: "Usa l’IVA addebitata dal fornitore",
+    help: "Scegli l’IVA in fattura o il reverse charge calcolato sul pagamento bancario. La verifica non dà diritto a detrarre l’IVA.",
+    reason: "Motivo del trattamento IVA",
+    reasonRequired: "Indica il motivo del trattamento IVA.",
+    unavailable:
+      "Occorre una fattura con IVA collegata al pagamento bancario contabilizzato.",
+    save: "Salva verifica IVA",
+    saved: "Verifica IVA salvata.",
+  },
   approvalIntent: "Azione sulla fattura",
   statusChanged:
     "Lo stato della fattura è cambiato. Riaprila e controlla lo stato attuale.",

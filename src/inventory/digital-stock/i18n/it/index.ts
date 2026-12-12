@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Gli articoli digitali del catalogo. Piani e pacchetti di crediti arrivano dal listino. Le unità vendute contano le righe di fatture pagate nell'anno.",
     productsEmpty: "Nessun prodotto digitale nel catalogo di questa azienda.",
     tieHint:
-      "Il credito presso i fornitori vale {{value}}. Il conto risconti attivi riporta {{ledger}}: {{gap}} di credito risulta ancora a costo.",
+      "Se registri la ricarica come spesa al pagamento, il credito residuo è mostrato a titolo informativo.",
     tieOk:
       "Il conto risconti attivi coincide con il credito presso i fornitori.",
     autoTopUp: "Ricarica automatica",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     currency: "Valuta",
     walletValue: "Credito disponibile",
     prepaidLedgerBalance: "Anticipi in contabilità",
-    unbookedPrepaid: "Non ancora registrato",
+    unbookedPrepaid: "Differenza rispetto ai conti",
     lowCount: "Bassi o vuoti",
     wallets: "Conti",
     movements: "Movimenti",

@@ -99100,13 +99100,16 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99123,13 +99126,16 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99192,6 +99198,197 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "direction": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Mostrar",
+          "options": [
+            {
+              "value": "enums.historyDirection.in",
+              "label": "enums.historyDirection.in"
+            },
+            {
+              "value": "enums.historyDirection.out",
+              "label": "enums.historyDirection.out"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "IN": "enums.historyDirection.in",
+                    "OUT": "enums.historyDirection.out"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "IN": "enums.historyDirection.in",
+                  "OUT": "enums.historyDirection.out"
+                },
+                "options": [
+                  "enums.historyDirection.in",
+                  "enums.historyDirection.out"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "usageKind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Usado en",
+          "options": [
+            {
+              "value": "enums.historyUsageKind.message",
+              "label": "enums.historyUsageKind.message"
+            },
+            {
+              "value": "enums.historyUsageKind.image",
+              "label": "enums.historyUsageKind.image"
+            },
+            {
+              "value": "enums.historyUsageKind.video",
+              "label": "enums.historyUsageKind.video"
+            },
+            {
+              "value": "enums.historyUsageKind.audio",
+              "label": "enums.historyUsageKind.audio"
+            },
+            {
+              "value": "enums.historyUsageKind.tools",
+              "label": "enums.historyUsageKind.tools"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "MESSAGE": "enums.historyUsageKind.message",
+                    "IMAGE": "enums.historyUsageKind.image",
+                    "VIDEO": "enums.historyUsageKind.video",
+                    "AUDIO": "enums.historyUsageKind.audio",
+                    "TOOLS": "enums.historyUsageKind.tools"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "MESSAGE": "enums.historyUsageKind.message",
+                  "IMAGE": "enums.historyUsageKind.image",
+                  "VIDEO": "enums.historyUsageKind.video",
+                  "AUDIO": "enums.historyUsageKind.audio",
+                  "TOOLS": "enums.historyUsageKind.tools"
+                },
+                "options": [
+                  "enums.historyUsageKind.message",
+                  "enums.historyUsageKind.image",
+                  "enums.historyUsageKind.video",
+                  "enums.historyUsageKind.audio",
+                  "enums.historyUsageKind.tools"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Origen",
+          "options": [
+            {
+              "value": "enums.historySource.purchase",
+              "label": "enums.historySource.purchase"
+            },
+            {
+              "value": "enums.historySource.grant",
+              "label": "enums.historySource.grant"
+            },
+            {
+              "value": "enums.historySource.referral",
+              "label": "enums.historySource.referral"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PURCHASE": "enums.historySource.purchase",
+                    "GRANT": "enums.historySource.grant",
+                    "REFERRAL": "enums.historySource.referral"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PURCHASE": "enums.historySource.purchase",
+                  "GRANT": "enums.historySource.grant",
+                  "REFERRAL": "enums.historySource.referral"
+                },
+                "options": [
+                  "enums.historySource.purchase",
+                  "enums.historySource.grant",
+                  "enums.historySource.referral"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "packId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Paquete de créditos",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99218,6 +99415,7 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99244,6 +99442,7 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -124497,6 +124696,34 @@
           },
           "schemaType": "primitive"
         },
+        "expectedUpdatedAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Hallazgo",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "resolutionNote": {
           "type": "form_field",
           "fieldType": "textarea",
@@ -129615,9 +129842,15 @@
           "label": "Perfil de país",
           "schema": {
             "def": {
-              "type": "string"
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -174734,7 +174967,7 @@
         },
         "unbookedPrepaid": {
           "type": "text",
-          "label": "Aún sin contabilizar",
+          "label": "Diferencia con los libros",
           "schema": {
             "def": {
               "type": "number",
@@ -196669,6 +196902,10 @@
             {
               "value": "enums.billStatus.RECEIVED",
               "label": "post.widget.submit"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "vatReview.action"
             }
           ],
           "schema": {
@@ -196676,17 +196913,67 @@
               "type": "enum",
               "entries": {
                 "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
-                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED"
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID"
               }
             },
             "type": "enum",
             "enum": {
               "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
-              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED"
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID"
             },
-            "options": ["enums.billStatus.DRAFT", "enums.billStatus.RECEIVED"]
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.PAID"
+            ]
           },
           "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "useSupplierVat": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Usar el IVA de la factura del proveedor",
+          "description": "Elige el IVA del proveedor o la inversión del sujeto pasivo calculada a partir del pago bancario. Esta revisión no genera una deducción.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vatReviewReason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Motivo del tratamiento fiscal",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -197109,6 +197396,26 @@
                   "enums.billSettlement.LEDGER",
                   "enums.billSettlement.EXISTING_BOOKING"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "usesSupplierVat": {
+          "type": "text",
+          "label": "Usar el IVA de la factura del proveedor",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -198480,6 +198787,18 @@
                             },
                             "type": "string"
                           }
+                        },
+                        "usesSupplierVat": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "optional"
                         },
                         "candidates": {
                           "def": {
@@ -310457,6 +310776,33 @@
           },
           "schemaType": "primitive"
         },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "Activo fijo",
+          "description": "Se toma del registro el año de puesta en servicio del activo.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "kind": {
           "type": "form_field",
           "fieldType": "select",
@@ -310497,25 +310843,31 @@
           "label": "Año de primera utilización",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -310604,6 +310956,96 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "asset": {
+          "type": "text",
+          "label": "Activo fijo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "companyId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "acquiredOn": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "commissionedOn": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },

@@ -110,7 +110,6 @@ export function AssetListWidget({
   const openAsset = (asset: AssetListRow): void => {
     if (onPick) {
       onPick(asset);
-      navigation.pop();
       return;
     }
     navigation.push(detail.GET, {

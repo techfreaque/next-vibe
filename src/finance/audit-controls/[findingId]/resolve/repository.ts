@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 
@@ -77,6 +78,7 @@ export class AuditControlsResolveRepository {
 
       return await db.transaction(
         async (tx): Promise<ResponseType<AuditControlsResolveResponse>> => {
+          await lockLedgerCompany(tx, targetCompanyId);
           const [finding] = await tx
             .select()
             .from(auditControlFindings)
@@ -91,6 +93,18 @@ export class AuditControlsResolveRepository {
             return fail({
               message: t("errors.findingNotFound"),
               errorType: ErrorResponseTypes.NOT_FOUND,
+            });
+          }
+          const requiresReviewedVersion =
+            finding.ruleCode === "SUPPLIER_IBAN_CHANGE" &&
+            data.status === "RESOLVED_VALID";
+          if (
+            (requiresReviewedVersion || data.expectedUpdatedAt !== undefined) &&
+            data.expectedUpdatedAt !== finding.updatedAt.toISOString()
+          ) {
+            return fail({
+              message: t("errors.conflict.description"),
+              errorType: ErrorResponseTypes.CONFLICT,
             });
           }
           if (finding.status === data.status) {

@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Los artículos digitales del catálogo. Los planes y paquetes de créditos llegan desde la tarifa. Las unidades vendidas cuentan líneas de facturas pagadas del año.",
     productsEmpty: "No hay productos digitales en el catálogo de esta empresa.",
     tieHint:
-      "El saldo en proveedores vale {{value}}. La cuenta de gastos anticipados muestra {{ledger}}: {{gap}} de saldo sigue contabilizado como gasto.",
+      "Si registras la recarga como gasto cuando la pagas, el saldo restante se muestra solo a título informativo.",
     tieOk:
       "La cuenta de gastos anticipados coincide con el saldo en proveedores.",
     autoTopUp: "Recarga automática",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     currency: "Moneda",
     walletValue: "Saldo total",
     prepaidLedgerBalance: "Anticipos en contabilidad",
-    unbookedPrepaid: "Aún sin contabilizar",
+    unbookedPrepaid: "Diferencia con los libros",
     lowCount: "Bajos o vacíos",
     wallets: "Cuentas",
     movements: "Movimientos",

@@ -67,6 +67,7 @@ export const translations: typeof enTranslations = {
       title: "Abonnements",
       description: "Passende Abonnements",
       subscriptions: {
+        terminationPaymentId: "Zahlungs-ID",
         cancelAt: "Kündigung zum",
         lastPaymentAmount: "Letzte Abbuchung",
         lastPaymentCurrency: "Währung der Abbuchung",

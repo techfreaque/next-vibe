@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "Účet na úhradu faktúry {{billNumber}} sa zmenil. Pred uvoľnením platby overte IBAN dodávateľa v audítorských kontrolách.",
     validation: {
       title: "Chyba validácie",
       description: "Skontrolujte údaje platobného balíka a skúste znova.",

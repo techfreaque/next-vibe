@@ -1,12 +1,20 @@
 "use client";
 
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
+import {
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -21,6 +29,8 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { scopedTranslation as assetCopy } from "@/assets/i18n";
+
 import type definition from "./definition";
 
 export function CapitalGoodsWidget({
@@ -30,7 +40,14 @@ export function CapitalGoodsWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const intlLocale = toIntlLocale(useWidgetLocale());
+  const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
+  const { t: tAsset } = assetCopy.scopedT(locale);
+  const form = useWidgetForm<typeof definition.POST>();
+  const companyId = form.watch("companyId");
+  const assetId = form.watch("assetId");
+  const { push } = useWidgetNavigation();
+  const interactive = useWidgetIsInteractive();
   const c = field.children;
   const money = (amount: number, currency: string): string =>
     formatMoney(amount, currency, intlLocale);
@@ -78,6 +95,7 @@ export function CapitalGoodsWidget({
     return { variant: "success", title: t("capitalGoods.noChange", { year }) };
   };
   const outcome = verdict();
+  const asset = data?.asset;
 
   return (
     <AdminForm
@@ -100,6 +118,41 @@ export function CapitalGoodsWidget({
           <>
             <ResultBanner variant={outcome.variant} title={outcome.title} />
             <DetailGrid columns={2}>
+              {asset && (
+                <>
+                  <DetailField
+                    label={t("capitalGoods.asset")}
+                    value={`${asset.inventoryNumber} · ${asset.name}`}
+                  />
+                  <DetailField
+                    label={tAsset("fields.acquiredOn")}
+                    value={formatDocDate(asset.acquiredOn, locale)}
+                  />
+                  <DetailField
+                    label={tAsset("fields.commissionedOn")}
+                    value={formatDocDate(asset.commissionedOn, locale)}
+                  />
+                  {interactive && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="self-end justify-self-start"
+                      onClick={() => {
+                        void import("@/assets/[assetId]/definition").then(
+                          ({ default: detail }) =>
+                            push(detail.GET, {
+                              urlPathParams: { assetId: asset.id },
+                              data: { companyId: asset.companyId },
+                            }),
+                        );
+                      }}
+                    >
+                      {t("capitalGoods.openAsset")}
+                    </Button>
+                  )}
+                </>
+              )}
               <DetailField
                 label={t("fields.periodYears")}
                 value={String(data.periodYears)}
@@ -138,14 +191,42 @@ export function CapitalGoodsWidget({
     >
       <AdminFormSection title={t("capitalGoods.titleShort")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
+        {companyId && (
+          <Div className="flex flex-col gap-2">
+            <EntityPickerFieldWidget
+              key={companyId}
+              fieldName="assetId"
+              field={c.assetId}
+              listData={{ companyId }}
+            />
+            {assetId && interactive && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onClick={() =>
+                  form.setValue("assetId", undefined, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              >
+                {t("capitalGoods.removeAsset")}
+              </Button>
+            )}
+          </Div>
+        )}
         <SelectFieldWidget
           fieldName="kind"
           field={withValue(c.kind, undefined, null)}
         />
-        <IntFieldWidget
-          fieldName="acquisitionYear"
-          field={withValue(c.acquisitionYear, undefined, null)}
-        />
+        {!assetId && (
+          <IntFieldWidget
+            fieldName="acquisitionYear"
+            field={withValue(c.acquisitionYear, undefined, null)}
+          />
+        )}
         <NumberFieldWidget
           fieldName="initialInputVat"
           field={withValue(c.initialInputVat, undefined, null)}

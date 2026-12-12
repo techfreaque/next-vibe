@@ -92,6 +92,7 @@ export class BillGetRepository {
         amount: link.amount,
         currency: link.currency,
         journalNumbers: numbers.map(({ number }) => number),
+        usesSupplierVat: link.vatReviews?.at(-1)?.useSupplierVat,
         candidates: [],
       };
     }

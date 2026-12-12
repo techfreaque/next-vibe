@@ -99092,13 +99092,16 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99115,13 +99118,16 @@
               "innerType": {
                 "def": {
                   "type": "string",
-                  "checks": [{}]
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
                 },
                 "type": "string"
               }
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99184,6 +99190,197 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "direction": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "दिखाएँ",
+          "options": [
+            {
+              "value": "enums.historyDirection.in",
+              "label": "enums.historyDirection.in"
+            },
+            {
+              "value": "enums.historyDirection.out",
+              "label": "enums.historyDirection.out"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "IN": "enums.historyDirection.in",
+                    "OUT": "enums.historyDirection.out"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "IN": "enums.historyDirection.in",
+                  "OUT": "enums.historyDirection.out"
+                },
+                "options": [
+                  "enums.historyDirection.in",
+                  "enums.historyDirection.out"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "usageKind": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "किसमें खर्च",
+          "options": [
+            {
+              "value": "enums.historyUsageKind.message",
+              "label": "enums.historyUsageKind.message"
+            },
+            {
+              "value": "enums.historyUsageKind.image",
+              "label": "enums.historyUsageKind.image"
+            },
+            {
+              "value": "enums.historyUsageKind.video",
+              "label": "enums.historyUsageKind.video"
+            },
+            {
+              "value": "enums.historyUsageKind.audio",
+              "label": "enums.historyUsageKind.audio"
+            },
+            {
+              "value": "enums.historyUsageKind.tools",
+              "label": "enums.historyUsageKind.tools"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "MESSAGE": "enums.historyUsageKind.message",
+                    "IMAGE": "enums.historyUsageKind.image",
+                    "VIDEO": "enums.historyUsageKind.video",
+                    "AUDIO": "enums.historyUsageKind.audio",
+                    "TOOLS": "enums.historyUsageKind.tools"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "MESSAGE": "enums.historyUsageKind.message",
+                  "IMAGE": "enums.historyUsageKind.image",
+                  "VIDEO": "enums.historyUsageKind.video",
+                  "AUDIO": "enums.historyUsageKind.audio",
+                  "TOOLS": "enums.historyUsageKind.tools"
+                },
+                "options": [
+                  "enums.historyUsageKind.message",
+                  "enums.historyUsageKind.image",
+                  "enums.historyUsageKind.video",
+                  "enums.historyUsageKind.audio",
+                  "enums.historyUsageKind.tools"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "source": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "स्रोत",
+          "options": [
+            {
+              "value": "enums.historySource.purchase",
+              "label": "enums.historySource.purchase"
+            },
+            {
+              "value": "enums.historySource.grant",
+              "label": "enums.historySource.grant"
+            },
+            {
+              "value": "enums.historySource.referral",
+              "label": "enums.historySource.referral"
+            }
+          ],
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "PURCHASE": "enums.historySource.purchase",
+                    "GRANT": "enums.historySource.grant",
+                    "REFERRAL": "enums.historySource.referral"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "PURCHASE": "enums.historySource.purchase",
+                  "GRANT": "enums.historySource.grant",
+                  "REFERRAL": "enums.historySource.referral"
+                },
+                "options": [
+                  "enums.historySource.purchase",
+                  "enums.historySource.grant",
+                  "enums.historySource.referral"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "packId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "क्रेडिट पैक",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99210,6 +99407,7 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -99236,6 +99434,7 @@
             },
             "type": "optional"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -124489,6 +124688,34 @@
           },
           "schemaType": "primitive"
         },
+        "expectedUpdatedAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "नतीजा",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "datetime",
+                  "check": "string_format",
+                  "offset": false,
+                  "local": false,
+                  "precision": null,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "resolutionNote": {
           "type": "form_field",
           "fieldType": "textarea",
@@ -129607,9 +129834,15 @@
           "label": "देश प्रोफ़ाइल",
           "schema": {
             "def": {
-              "type": "string"
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "nullable"
           },
           "usage": {
             "response": true
@@ -174726,7 +174959,7 @@
         },
         "unbookedPrepaid": {
           "type": "text",
-          "label": "अभी लेजर में नहीं",
+          "label": "बही-खाते से अंतर",
           "schema": {
             "def": {
               "type": "number",
@@ -196661,6 +196894,10 @@
             {
               "value": "enums.billStatus.RECEIVED",
               "label": "post.widget.submit"
+            },
+            {
+              "value": "enums.billStatus.PAID",
+              "label": "vatReview.action"
             }
           ],
           "schema": {
@@ -196668,17 +196905,67 @@
               "type": "enum",
               "entries": {
                 "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
-                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED"
+                "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+                "enums.billStatus.PAID": "enums.billStatus.PAID"
               }
             },
             "type": "enum",
             "enum": {
               "enums.billStatus.DRAFT": "enums.billStatus.DRAFT",
-              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED"
+              "enums.billStatus.RECEIVED": "enums.billStatus.RECEIVED",
+              "enums.billStatus.PAID": "enums.billStatus.PAID"
             },
-            "options": ["enums.billStatus.DRAFT", "enums.billStatus.RECEIVED"]
+            "options": [
+              "enums.billStatus.DRAFT",
+              "enums.billStatus.RECEIVED",
+              "enums.billStatus.PAID"
+            ]
           },
           "hidden": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "useSupplierVat": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सप्लायर की इनवॉइस पर दर्ज VAT इस्तेमाल करें",
+          "description": "सप्लायर का VAT या बैंक भुगतान से निकाला गया रिवर्स चार्ज चुनें। इस समीक्षा से इनपुट VAT की कटौती नहीं मिलती।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "vatReviewReason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "कर के इस तरीके का कारण",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },
@@ -197101,6 +197388,26 @@
                   "enums.billSettlement.LEDGER",
                   "enums.billSettlement.EXISTING_BOOKING"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "usesSupplierVat": {
+          "type": "text",
+          "label": "सप्लायर की इनवॉइस पर दर्ज VAT इस्तेमाल करें",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
               }
             },
             "type": "optional"
@@ -198472,6 +198779,18 @@
                             },
                             "type": "string"
                           }
+                        },
+                        "usesSupplierVat": {
+                          "def": {
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "boolean"
+                              },
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "optional"
                         },
                         "candidates": {
                           "def": {
@@ -310437,6 +310756,33 @@
           },
           "schemaType": "primitive"
         },
+        "assetId": {
+          "type": "form_field",
+          "fieldType": "entity_picker",
+          "label": "स्थायी संपत्ति",
+          "description": "संपत्ति के इस्तेमाल की शुरुआत का वर्ष रजिस्टर से लिया जाता है।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "kind": {
           "type": "form_field",
           "fieldType": "select",
@@ -310477,25 +310823,31 @@
           "label": "पहले उपयोग का वर्ष",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -310584,6 +310936,96 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "asset": {
+          "type": "text",
+          "label": "स्थायी संपत्ति",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "id": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "companyId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "inventoryNumber": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "acquiredOn": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "commissionedOn": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {},
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "custom",
+                              "check": "custom"
+                            },
+                            "type": "custom"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },

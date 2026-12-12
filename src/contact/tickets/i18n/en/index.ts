@@ -369,6 +369,7 @@ export const translations = {
   },
 
   widget: {
+    customerSupportActivity: "Support tickets",
     unassigned: "Nobody",
     assigneeMe: "{{name}} (me)",
     loading: "Loading ticket…",

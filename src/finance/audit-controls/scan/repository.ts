@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -136,73 +137,72 @@ export class AuditControlsScanRepository {
         company.country,
         company.currency,
       );
-      if (!profileState.configured) {
-        return fail({
-          message:
-            profileState.reason === "country"
-              ? t("errors.notConfiguredCountry")
-              : t("errors.notConfiguredCurrency"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
-      }
-      const { profile } = profileState;
+      const profile = profileState.configured ? profileState.profile : null;
 
-      const context = {
+      const period = {
         companyId: data.companyId,
         periodFrom: data.periodFrom,
         periodTo: data.periodTo,
-        profile,
-        currency: profile.currency,
       };
-
-      const journal = await loadJournalFacts(
-        data.companyId,
-        profile.currency,
-        data.periodFrom,
-        data.periodTo,
-      );
       const bills = await loadBillFacts(data.companyId, data.periodTo);
-      const publishedAccounts = await loadPublishedAccountFacts(data.companyId);
-      const bankLines = await loadBankLineFacts(
-        data.companyId,
-        data.periodTo,
-        profile.cutoff.lookaheadDays,
+      // IBAN changes need no country-specific thresholds or tax rules.
+      const found = detectSupplierIbanChanges({ ...period, bills });
+      let skippedRules: AuditControlRule[] = AUDIT_CONTROL_RULES.filter(
+        (rule) => rule !== "SUPPLIER_IBAN_CHANGE",
       );
-      const ratios = await loadRatioFacts(
-        company,
-        data.periodFrom,
-        data.periodTo,
-      );
-
-      const found: AuditFindingCandidate[] = [
-        ...detectUnusualJournalEntries({
-          ...context,
-          entries: journal.entries,
-          history: journal.history,
-        }),
-        ...detectSupplierIbanChanges({ ...context, bills }),
-        ...detectUnpublishedSupplierIbans({
-          ...context,
-          bills,
-          publishedAccounts,
-        }),
-        ...detectSuspiciousSupplierPayments({
-          ...context,
-          bills,
-          approvalThreshold: data.approvalThreshold,
-        }),
-        ...detectUnrecordedLiabilities({ ...context, bills, bankLines }),
-        ...(await contractPriceFindings(context)),
-        ...(ratios.status === "ok"
-          ? detectMarginAndRatioAnomalies({
+      if (profile) {
+        const context = { ...period, profile, currency: profile.currency };
+        const journal = await loadJournalFacts(
+          data.companyId,
+          profile.currency,
+          data.periodFrom,
+          data.periodTo,
+        );
+        const publishedAccounts = await loadPublishedAccountFacts(
+          data.companyId,
+        );
+        const bankLines = await loadBankLineFacts(
+          data.companyId,
+          data.periodTo,
+          profile.cutoff.lookaheadDays,
+        );
+        const ratios = await loadRatioFacts(
+          company,
+          data.periodFrom,
+          data.periodTo,
+        );
+        found.push(
+          ...detectUnusualJournalEntries({
+            ...context,
+            entries: journal.entries,
+            history: journal.history,
+          }),
+          ...detectUnpublishedSupplierIbans({
+            ...context,
+            bills,
+            publishedAccounts,
+          }),
+          ...detectSuspiciousSupplierPayments({
+            ...context,
+            bills,
+            approvalThreshold: data.approvalThreshold,
+          }),
+          ...detectUnrecordedLiabilities({ ...context, bills, bankLines }),
+          ...(await contractPriceFindings(context)),
+        );
+        if (ratios.status === "ok") {
+          found.push(
+            ...detectMarginAndRatioAnomalies({
               ...context,
               currency: ratios.currency,
               current: ratios.current,
               prior: ratios.prior,
               accountDeltas: ratios.accountDeltas,
-            })
-          : []),
-      ];
+            }),
+          );
+        }
+        skippedRules = ratios.status === "ok" ? [] : [...RATIO_RULES];
+      }
 
       const byFingerprint = new Map<string, AuditFindingCandidate>();
       for (const item of sortCandidates(found)) {
@@ -212,11 +212,10 @@ export class AuditControlsScanRepository {
       }
       const candidates = [...byFingerprint.values()];
 
-      // One atomic batch: a conflict on (companyId, fingerprint) means the
-      // finding already exists, so it is left untouched, reviewer status
-      // included. Nothing in here can fail after a write.
+      // Preserve the review of an existing finding while its evidence is current.
       const insertedFingerprints = new Set<string>();
       await db.transaction(async (tx) => {
+        await lockLedgerCompany(tx, data.companyId);
         for (const part of chunk(candidates, INSERT_CHUNK_SIZE)) {
           const inserted = await tx
             .insert(auditControlFindings)
@@ -244,6 +243,36 @@ export class AuditControlsScanRepository {
             .returning({ fingerprint: auditControlFindings.fingerprint });
           for (const row of inserted) {
             insertedFingerprints.add(row.fingerprint);
+          }
+          for (const finding of part) {
+            if (
+              finding.ruleCode !== "SUPPLIER_IBAN_CHANGE" ||
+              insertedFingerprints.has(finding.fingerprint)
+            ) {
+              continue;
+            }
+            // A review is valid for the two accounts that were reviewed.
+            // Reopen the same finding if the evidence on that bill changes.
+            await tx
+              .update(auditControlFindings)
+              .set({
+                evidence: finding.evidence,
+                status: "OPEN",
+                resolutionNote: null,
+                resolvedAt: null,
+                resolvedByUserId: null,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(auditControlFindings.companyId, data.companyId),
+                  eq(auditControlFindings.fingerprint, finding.fingerprint),
+                  sql`(
+                  ${auditControlFindings.evidence}->>'previousIban' IS DISTINCT FROM ${finding.evidence.previousIban ?? null} OR
+                  ${auditControlFindings.evidence}->>'newIban' IS DISTINCT FROM ${finding.evidence.newIban ?? null}
+                )`,
+                ),
+              );
           }
         }
       });
@@ -276,8 +305,6 @@ export class AuditControlsScanRepository {
           return row ? [toFindingDto(row, t, locale)] : [];
         });
 
-      const skippedRules: AuditControlRule[] =
-        ratios.status === "ok" ? [] : [...RATIO_RULES];
       logger.info("Audit control scan finished", {
         companyId: data.companyId,
         periodFrom: data.periodFrom,
@@ -289,8 +316,8 @@ export class AuditControlsScanRepository {
 
       return success({
         scopeCompanyId: data.companyId,
-        profileId: profile.id,
-        currency: profile.currency,
+        profileId: profile?.id ?? null,
+        currency: profile?.currency ?? company.currency ?? "EUR",
         scannedRules: AUDIT_CONTROL_RULES.filter(
           (rule) => !skippedRules.includes(rule),
         ),

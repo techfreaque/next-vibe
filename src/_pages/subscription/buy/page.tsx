@@ -47,6 +47,10 @@ export async function tanstackLoader({
     locale,
     searchParams: query,
   });
+  if (data.user.isPublic) {
+    return { ...data, initialCredits: null, packNudge: null };
+  }
+
   const { t } = creditsScopedTranslation.scopedT(locale);
   const logger = createEndpointLogger(false, locale);
   const balance = await CreditRepository.getCreditBalanceForUser(

@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
     noChange: "Tidak perlu koreksi akhir tahun.",
   },
   capitalGoods: {
+    asset: "Aset tetap",
+    assetHelp: "Tahun mulai digunakan diambil dari daftar aset tetap.",
+    openAsset: "Buka aset tetap",
+    removeAsset: "Hapus pilihan",
     title: "Penyesuaian PPN barang modal",
     titleShort: "PPN barang modal",
     description:
@@ -102,6 +106,12 @@ export const translations: typeof enTranslations = {
       "Angka ini mengikuti draf aturan untuk negara Anda. Minta konsultan pajak mengeceknya sebelum melapor atau membayar.",
   },
   errors: {
+    assetNotFound:
+      "Aset tetap ini tidak ditemukan dalam daftar aset perusahaan.",
+    assetFirstUseRequired:
+      "Catat tanggal aset mulai digunakan agar dapat disertakan dalam perhitungan.",
+    firstUseYearRequired:
+      "Masukkan tahun penggunaan pertama atau pilih aset tetap.",
     validation: {
       title: "Input tidak valid",
       description: "Periksa isian lalu coba lagi.",

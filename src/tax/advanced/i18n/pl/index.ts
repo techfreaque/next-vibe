@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
     noChange: "Korekta na koniec roku nie jest potrzebna.",
   },
   capitalGoods: {
+    asset: "Środek trwały",
+    assetHelp: "Rok oddania do używania pochodzi z ewidencji środków trwałych.",
+    openAsset: "Otwórz środek trwały",
+    removeAsset: "Wyczyść wybór",
     title: "Korekta VAT od środków trwałych",
     titleShort: "Korekta VAT środków",
     description:
@@ -102,6 +106,11 @@ export const translations: typeof enTranslations = {
       "Te liczby opierają się na roboczych zasadach dla Twojego kraju. Zanim złożysz deklarację lub zapłacisz, daj je do sprawdzenia doradcy podatkowemu.",
   },
   errors: {
+    assetNotFound: "Tego środka trwałego nie ma w ewidencji tej firmy.",
+    assetFirstUseRequired:
+      "Uzupełnij datę oddania do używania, aby uwzględnić środek w obliczeniu.",
+    firstUseYearRequired:
+      "Podaj rok rozpoczęcia użytkowania lub wybierz środek trwały.",
     validation: {
       title: "Nieprawidłowe dane",
       description: "Sprawdź pola i spróbuj ponownie.",

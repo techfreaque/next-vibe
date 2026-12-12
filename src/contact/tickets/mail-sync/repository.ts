@@ -5,8 +5,9 @@
  * For every support mailbox it reads, read-only:
  * - Sent: mails to a ticket's customer. The ticket is the one the "[#T-n]"
  *   subject tag names, else the one the mail thread (In-Reply-To /
- *   References) already belongs to, else the newest ticket of that address
- *   (requester or account email) that was open when the mail was sent.
+ *   References) already belongs to, else an exact subject match or the sole
+ *   eligible ticket of the addressed customer. Every external recipient
+ *   must belong to that customer.
  * - INBOX: mails from a ticket's customer that carry the tag or answer a
  *   mail of the ticket's thread.
  * Every mail is filed once (Message-ID). A Sent copy of a reply written in
@@ -64,6 +65,8 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Clock skew between mail servers and the database. */
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
+/** Same cap as the title rendered from the opening ticket message. */
+const TICKET_TITLE_MAX_CHARS = 120;
 
 export interface MailSyncDeps {
   loadMailboxes: (logger: EndpointLogger) => Promise<SupportMailbox[]>;
@@ -127,25 +130,58 @@ class TicketIndex {
     return this.addresses.get(contact.id)?.has(address) ?? false;
   }
 
-  /** Newest ticket of the address that was open when the mail was sent. */
-  openAt(address: string, sentAt: Date): Contact | undefined {
+  /** Tickets of the address that were open or within the grace period. */
+  openAt(address: string, sentAt: Date): Contact[] {
     const time = sentAt.getTime();
-    return (this.byAddress.get(address) ?? [])
-      .filter((contact) => {
-        if (contact.createdAt.getTime() - CLOCK_SKEW_MS > time) {
-          return false;
-        }
-        if (OPEN_TICKET_STATUSES.includes(contact.status)) {
-          return true;
-        }
-        const lastChange = Math.max(
-          contact.updatedAt.getTime(),
-          contact.lastActivityAt.getTime(),
-        );
-        return time <= lastChange + TICKET_MAIL_SYNC_GRACE_DAYS * DAY_MS;
-      })
-      .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    return (this.byAddress.get(address) ?? []).filter((contact) => {
+      if (contact.createdAt.getTime() - CLOCK_SKEW_MS > time) {
+        return false;
+      }
+      if (OPEN_TICKET_STATUSES.includes(contact.status)) {
+        return true;
+      }
+      const lastChange = Math.max(
+        contact.updatedAt.getTime(),
+        contact.lastActivityAt.getTime(),
+      );
+      return time <= lastChange + TICKET_MAIL_SYNC_GRACE_DAYS * DAY_MS;
+    });
   }
+}
+
+function ticketSubjectNumbers(subject: string): number[] {
+  const numbers = new Set<number>();
+  for (const part of subject.split(/(?=\[#)/u)) {
+    const number = parseTicketSubjectTag(part);
+    if (number !== undefined) {
+      numbers.add(number);
+    }
+  }
+  return [...numbers];
+}
+
+function comparableSubject(subject: string): string {
+  return subject
+    .normalize("NFC")
+    .replaceAll(/\s+/gu, " ")
+    .trim()
+    .replace(/^(?:(?:re|aw|sv|odp)\s*:\s*)+/iu, "")
+    .toLowerCase();
+}
+
+function matchesTicketTitle(contact: Contact, subject: string): boolean {
+  const openingLine = contact.message.split("\n").find((line) => line.trim());
+  if (!openingLine || subject === "") {
+    return false;
+  }
+  const title = openingLine.replaceAll(/\s+/gu, " ").trim();
+  return (
+    comparableSubject(title) === subject ||
+    (title.length > TICKET_TITLE_MAX_CHARS &&
+      comparableSubject(
+        `${title.slice(0, TICKET_TITLE_MAX_CHARS - 1).trimEnd()}…`,
+      ) === subject)
+  );
 }
 
 async function loadTicketIndex(since: Date): Promise<TicketIndex> {
@@ -199,8 +235,8 @@ async function extendTicketIndex(
   const missingNumbers = [
     ...new Set(
       headers
-        .map((h) => parseTicketSubjectTag(h.subject))
-        .filter((n): n is number => n !== undefined && !index.number(n)),
+        .flatMap((h) => ticketSubjectNumbers(h.subject))
+        .filter((n) => !index.number(n)),
     ),
   ];
   const missingIds = [...new Set(threads.values())].filter(
@@ -244,33 +280,51 @@ function ticketFor(
       : header.fromAddresses.length === 1
         ? header.fromAddresses.filter((a) => !ownAddresses.has(a))
         : [];
-  if (customers.length === 0) {
+  const [customer] = customers;
+  if (!customer) {
     return undefined;
   }
   const isCustomer = (contact: Contact): boolean =>
-    customers.some((address) => index.belongsTo(contact, address));
+    customers.every((address) => index.belongsTo(contact, address));
 
-  const tagged = parseTicketSubjectTag(header.subject);
-  if (tagged !== undefined) {
-    // A tagged mail to anyone but the customer (a forward) stays off.
-    const contact = index.number(tagged);
-    return contact && isCustomer(contact) ? contact : undefined;
-  }
-  for (const reference of header.references.toReversed()) {
+  const taggedNumbers = ticketSubjectNumbers(header.subject);
+  const [taggedNumber] = taggedNumbers;
+  const referencedIds = new Set<string>();
+  for (const reference of header.references) {
     const contactId = threads.get(reference);
-    const contact = contactId ? index.id(contactId) : undefined;
-    if (contact) {
-      return isCustomer(contact) ? contact : undefined;
+    if (contactId) {
+      referencedIds.add(contactId);
     }
+  }
+  if (taggedNumbers.length > 1 || referencedIds.size > 1) {
+    return undefined;
+  }
+  const [referencedId] = referencedIds;
+  if (taggedNumber !== undefined) {
+    const contact = index.number(taggedNumber);
+    return contact &&
+      isCustomer(contact) &&
+      (referencedId === undefined || referencedId === contact.id)
+      ? contact
+      : undefined;
+  }
+  if (referencedId !== undefined) {
+    const contact = index.id(referencedId);
+    return contact && isCustomer(contact) ? contact : undefined;
   }
   if (folder === "inbox") {
     // A new mail from a customer is a new conversation, not an answer.
     return undefined;
   }
-  return customers
-    .map((address) => index.openAt(address, header.date))
-    .filter((contact): contact is Contact => contact !== undefined)
-    .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  const candidates = index.openAt(customer, header.date).filter(isCustomer);
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+  const subject = comparableSubject(header.subject);
+  const matches = candidates.filter((contact) =>
+    matchesTicketTitle(contact, subject),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export class SupportTicketMailSyncRepository {

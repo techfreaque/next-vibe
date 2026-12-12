@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Revisar el IVA del proveedor",
+    useSupplierVat: "Usar el IVA de la factura del proveedor",
+    help: "Elige el IVA del proveedor o la inversión del sujeto pasivo calculada a partir del pago bancario. Esta revisión no genera una deducción.",
+    reason: "Motivo del tratamiento fiscal",
+    reasonRequired: "Indica el motivo de este tratamiento fiscal.",
+    unavailable:
+      "La revisión requiere una factura con IVA vinculada al pago bancario contabilizado.",
+    save: "Guardar revisión del IVA",
+    saved: "Revisión del IVA guardada.",
+  },
   approvalIntent: "Acción sobre la factura",
   statusChanged:
     "El estado de la factura ha cambiado. Vuelve a abrirla y comprueba su estado.",

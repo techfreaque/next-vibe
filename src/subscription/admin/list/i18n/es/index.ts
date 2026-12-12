@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       title: "Suscripciones",
       description: "Suscripciones coincidentes",
       subscriptions: {
+        terminationPaymentId: "ID del pago",
         cancelAt: "Cancela el",
         lastPaymentAmount: "Último cobro",
         lastPaymentCurrency: "Moneda del cobro",

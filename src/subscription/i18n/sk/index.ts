@@ -711,6 +711,9 @@ export const translations: typeof enTranslations = {
     stripe: {
       button: "Spravovať predplatné",
     },
+    whop: {
+      button: "Otvoriť portál Whop",
+    },
     portal: {
       error: "Zákaznícky portál sa nepodarilo otvoriť. Skús znova.",
     },

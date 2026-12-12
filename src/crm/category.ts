@@ -8,6 +8,7 @@ import type { CategoryDefinition } from "next-vibe/help-tool/category-types";
 import { appMenuWords, menuLabel } from "next-vibe/help-tool/menu-label";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { SUPPORT_TICKETS_ADMIN_ALIAS } from "@/contact/tickets/constants";
 import { CRM_ACTIVITIES_ALIAS } from "@/crm/activity/list/constants";
 import { CRM_PIPELINE_ALIAS } from "@/crm/opportunity/list/constants";
 import { USER_ME_ALIAS } from "@/user/private/me/constants";
@@ -63,6 +64,7 @@ export const category: CategoryDefinition = {
       CRM_PIPELINE_ALIAS,
       CRM_ACTIVITIES_ALIAS,
       "crm-pipeline-report",
+      SUPPORT_TICKETS_ADMIN_ALIAS,
     ],
     actions: ["crm-opportunity-create"],
     destinationDescriptions: {
@@ -154,7 +156,7 @@ export const category: CategoryDefinition = {
         pt: "Atividades",
         id: "Aktivitas",
       }),
-      items: ["crm-activities"],
+      items: [CRM_ACTIVITIES_ALIAS],
     },
     appMenuReports: {
       icon: "bar-chart-2",

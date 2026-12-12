@@ -47,6 +47,7 @@ import {
 import { AdminAddCreditsRepository } from "@/credits/admin-add/repository";
 import { creditPacks, creditWallets } from "@/credits/db";
 import { CreditGrantReason, CreditGrantSurface } from "@/credits/enum";
+import { messengerEnv } from "@/messenger/env";
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 import { scopedTranslation as mailboxScopedTranslation } from "@/messenger/system-mailbox/i18n";
 import { parseMailHeaderInfo } from "@/messenger/system-mailbox/imap-ops";
@@ -299,11 +300,13 @@ function minutesFromNow(minutes: number): Date {
 
 describe("support mailbox env", () => {
   it("needs address and password; the host falls back to the system mailbox", () => {
-    expect(resolveSupportMailbox({}, "mail.example.com")).toBeNull();
+    const shared = { ...messengerEnv, IMAP_USER: undefined };
+    expect(resolveSupportMailbox({}, "mail.example.com", shared)).toBeNull();
     expect(
       resolveSupportMailbox(
         { SUPPORT_MAIL_ADDRESS: "Support@Example.com" },
         "mail.example.com",
+        shared,
       ),
     ).toBeNull();
     expect(
@@ -313,6 +316,7 @@ describe("support mailbox env", () => {
           SUPPORT_MAIL_PASSWORD: "secret",
         },
         "mail.example.com",
+        shared,
       ),
     ).toEqual({
       address: "support@example.com",
@@ -325,6 +329,23 @@ describe("support mailbox env", () => {
       },
     });
   });
+  it("uses the matching support IMAP login and excludes unrelated mailboxes", () => {
+    const shared = {
+      ...messengerEnv,
+      IMAP_HOST: "inbox.example.com",
+      IMAP_USER: "Support@example.com",
+      IMAP_PASS: "test-password",
+      IMAP_PORT: 1993,
+      IMAP_SECURE: true,
+    };
+    expect(resolveSupportMailbox({}, undefined, shared, "other@example.com")).toBeNull();
+    expect(resolveSupportMailbox({}, undefined, shared, "support@example.com")).toEqual({
+      address: "support@example.com",
+      imap: { host: "inbox.example.com", username: "Support@example.com",
+        password: "test-password", port: 1993, secure: true },
+    });
+  });
+
 });
 
 describe("support ticket mail sync", () => {

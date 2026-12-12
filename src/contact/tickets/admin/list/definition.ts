@@ -55,6 +55,22 @@ const fields = customWidgetObject({
   render: SupportTicketsAdminListWidget,
   usage: { request: "data", response: true } as const,
   children: {
+    customerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "fields.userId",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
+    partnerId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.UUID,
+      label: "fields.requesterName",
+      hidden: true,
+      includeInCacheKey: true,
+      schema: z.uuid().optional(),
+    }),
     search: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,

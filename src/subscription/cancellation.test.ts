@@ -33,6 +33,7 @@ import {
   mapWhopWebhook,
   whopEnvelopeSchema,
 } from "../payment/providers/whop/events";
+import { WhopProvider } from "../payment/providers/whop/repository";
 import { ProductIds } from "../products/repository-client";
 import {
   CANCELLATION_ALERT_RECIPIENTS,
@@ -297,6 +298,40 @@ async function rowOf(id: string): Promise<typeof subscriptions.$inferSelect> {
 }
 
 describe("persist + alert", () => {
+  it("schedules a Whop cancellation without feedback and keeps the paid period", async () => {
+    stubMail();
+    const cancel = vi
+      .spyOn(WhopProvider.prototype, "cancelSubscription")
+      .mockResolvedValue(success());
+
+    await withSubscriber(PaymentProvider.WHOP, async ({ id, userId, providerId }) => {
+      const before = await rowOf(id);
+      const result = await SubscriptionRepository.cancelSubscription(
+        { cancelAtPeriodEnd: true },
+        userId,
+        logger,
+        "en-US",
+      );
+      expect(result.success).toBe(true);
+      expect(cancel).toHaveBeenCalledWith(
+        providerId,
+        logger,
+        "en-US",
+        true,
+        { stripeFeedback: undefined, comment: undefined, note: undefined },
+      );
+      const row = await rowOf(id);
+      expect(row.status).toBe(SubscriptionStatus.ACTIVE);
+      expect(row.cancelAtPeriodEnd).toBe(true);
+      expect(row.cancelAt).toEqual(before.currentPeriodEnd);
+      expect(row.currentPeriodEnd).toEqual(before.currentPeriodEnd);
+      expect(row.endedAt).toBeNull();
+      expect(row.cancellationSource).toBe(CancellationSource.IN_APP);
+      expect(row.cancellationReason).toBeNull();
+      expect(row.cancellationComment).toBeNull();
+    });
+  });
+
   it("Whop: scheduled cancel stores the reason and alerts once, the end adds no second alert", async () => {
     const mail = stubMail();
     await withSubscriber(PaymentProvider.WHOP, async ({ id, providerId }) => {

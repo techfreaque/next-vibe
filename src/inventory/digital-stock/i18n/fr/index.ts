@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Les articles numériques du catalogue. Les offres et packs de crédits y sont inscrits depuis la grille tarifaire. Les unités vendues comptent les lignes de factures payées de l'année.",
     productsEmpty: "Aucun produit numérique au catalogue de cette entreprise.",
     tieHint:
-      "Le crédit disponible vaut {{value}}. Le compte de charges constatées d'avance affiche {{ledger}} : {{gap}} de crédit disponible figure encore en charges.",
+      "Si la recharge est passée en charge au paiement, le solde restant est affiché à titre indicatif.",
     tieOk:
       "Le compte de charges constatées d'avance correspond au crédit disponible.",
     autoTopUp: "Recharge automatique",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     currency: "Devise",
     walletValue: "Crédit disponible",
     prepaidLedgerBalance: "Avance en comptabilité",
-    unbookedPrepaid: "Pas encore comptabilisé",
+    unbookedPrepaid: "Écart avec la comptabilité",
     lowCount: "Bas ou vides",
     wallets: "Comptes",
     movements: "Mouvements",

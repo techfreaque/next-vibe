@@ -7,6 +7,7 @@ import {
   AccountType,
   JournalEntryStatus,
 } from "@/chart-of-accounts/enum";
+import { BillStatus } from "@/payment/enum";
 
 import { getCountryProfile } from "../compliance/profiles";
 import {
@@ -43,7 +44,7 @@ async function bankCost(input: {
   status?: string;
   reversed?: boolean;
   bill?: boolean;
-}): Promise<void> {
+}): Promise<string> {
   lineCounter++;
   const lineId = crypto.randomUUID();
   const entryId = crypto.randomUUID();
@@ -86,6 +87,7 @@ async function bankCost(input: {
       entryId,
     ],
   );
+  return lineId;
 }
 
 beforeAll(async () => {
@@ -126,6 +128,14 @@ beforeAll(async () => {
       account_id uuid,
       amount numeric(14, 4) NOT NULL,
       created_journal_entry_id uuid
+    );
+    CREATE TABLE payment_bills (
+      id uuid PRIMARY KEY,
+      company_id uuid NOT NULL,
+      status text NOT NULL,
+      journal_entry_id uuid,
+      tax_amount numeric NOT NULL,
+      metadata jsonb
     );
     CREATE TABLE exchange_rates (
       company_id uuid,
@@ -274,5 +284,71 @@ describe("bank reverse charge", () => {
       end: new Date("2026-04-01T00:00:00.000Z"),
     });
     expect(result.rows).toEqual([]);
+  });
+
+  it("excludes only the payment linked to a confirmed supplier VAT bill", async () => {
+    const confirmedLineId = await bankCost({
+      date: "2026-01-04",
+      amount: -10,
+      counterparty: "HostCo Ltd",
+    });
+    const unconfirmedLineId = await bankCost({
+      date: "2026-01-05",
+      amount: -10,
+      counterparty: "HostCo Ltd",
+    });
+    async function insertBill(
+      bankStatementLineId: string,
+      ownerCompanyId: string,
+      status: string,
+      confirmed: boolean,
+    ): Promise<void> {
+      const { rows } = await pg.query<{ id: string }>(
+        `SELECT created_journal_entry_id AS id FROM bank_statement_line_splits
+         WHERE bank_statement_line_id = $1`,
+        [bankStatementLineId],
+      );
+      await pg.query(
+        `INSERT INTO payment_bills (id, company_id, status, tax_amount, metadata)
+           VALUES (gen_random_uuid(), $1, $2, 1.60, $3)`,
+        [
+          ownerCompanyId,
+          status,
+          JSON.stringify({
+            settledByExistingBooking: {
+              bankStatementLineId,
+              journalEntryIds: rows.map(({ id }) => id),
+              vatReviews: [
+                { useSupplierVat: true },
+                { useSupplierVat: confirmed },
+              ],
+            },
+          }),
+        ],
+      );
+    }
+    await insertBill(confirmedLineId, companyId, BillStatus.PAID, true);
+    await insertBill(unconfirmedLineId, companyId, BillStatus.PAID, false);
+    await insertBill(unconfirmedLineId, companyId, BillStatus.DRAFT, true);
+    await insertBill(unconfirmedLineId, otherCompanyId, BillStatus.PAID, true);
+
+    const result = await loadBankReverseCharge({
+      companyId,
+      companyCountry: "DE",
+      companyCurrency: "EUR",
+      profile: getCountryProfile("DE"),
+      deductible: false,
+      smallBusiness: true,
+      start: new Date("2026-01-01T00:00:00.000Z"),
+      end: new Date("2026-02-01T00:00:00.000Z"),
+    });
+
+    expect(
+      result.lines.map(({ bankLineId, base, tax }) => ({
+        bankLineId,
+        base,
+        tax,
+      })),
+    ).toEqual([{ bankLineId: unconfirmedLineId, base: 8.4, tax: 1.6 }]);
   });
 });

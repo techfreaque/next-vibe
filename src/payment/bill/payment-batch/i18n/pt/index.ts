@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "A conta de pagamento da fatura {{billNumber}} mudou. Confira o IBAN do fornecedor nas verificações de auditoria antes de liberar o pagamento.",
     validation: {
       title: "Erro de validação",
       description:

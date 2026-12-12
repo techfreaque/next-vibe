@@ -376,6 +376,7 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    customerSupportActivity: "Zgłoszenia do pomocy technicznej",
     unassigned: "Nikt",
     assigneeMe: "{{name}} (ja)",
     loading: "Wczytuję zgłoszenie…",

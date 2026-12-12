@@ -225,6 +225,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "Grenzwerte im Entwurf",
     draftNotice:
       "Die Grenzwerte hinter diesen Prüfungen sind Entwürfe für Ihr Land. Lassen Sie sie von Ihrem Steuerberater bestätigen, bevor Sie sich auf ein sauberes Ergebnis verlassen.",
+    ibanOnly: "Geänderte Lieferantenkonten kannst du weiterhin prüfen.",
     notConfiguredTitle: "Nicht eingerichtet",
     notConfiguredCountry:
       "Für das Land dieser Firma sind die Prüfungen noch nicht eingerichtet.",

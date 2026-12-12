@@ -710,6 +710,9 @@ export const translations: typeof enTranslations = {
     stripe: {
       button: "Kelola langganan",
     },
+    whop: {
+      button: "Buka portal Whop",
+    },
     portal: {
       error: "Portal pelanggan gagal dibuka. Coba lagi.",
     },

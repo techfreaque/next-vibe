@@ -230,6 +230,7 @@ const { GET } = createEndpoint({
             amount: z.string(),
             currency: z.string(),
             journalNumbers: z.array(z.string()),
+            usesSupplierVat: z.boolean().optional(),
             candidates: z.array(
               z.object({
                 lineId: z.uuid(),

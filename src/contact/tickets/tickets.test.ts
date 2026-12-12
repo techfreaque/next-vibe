@@ -619,6 +619,7 @@ describe("support tickets", () => {
     );
     const queue = await SupportTicketRepository.listAdmin(
       {
+        customerId: owner.user.id,
         category: [TicketCategory.BILLING],
         search: formatTicketRef(ticketNumber),
         paginationInfo: { page: 1, limit: 20 },
@@ -634,6 +635,11 @@ describe("support tickets", () => {
     expect(queue.data.tickets.map((x) => x.ticketRef)).toEqual([
       formatTicketRef(ticketNumber),
     ]);
+    const unrelated = await SupportTicketRepository.listAdmin(
+      { customerId: admin.user.id, search: formatTicketRef(ticketNumber), paginationInfo: { page: 1, limit: 20 } },
+      admin.user.id, logger, t,
+    );
+    expect(unrelated.success && unrelated.data.tickets).toEqual([]);
     expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
     expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
   });

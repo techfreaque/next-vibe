@@ -225,6 +225,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "Limity w wersji roboczej",
     draftNotice:
       "Limity tych kontroli to wersja robocza dla Twojego kraju. Niech księgowy je potwierdzi, zanim uznasz czysty wynik za pewny.",
+    ibanOnly: "Nadal możesz sprawdzać zmiany na rachunkach dostawców.",
     notConfiguredTitle: "Brak konfiguracji",
     notConfiguredCountry:
       "Kontrole nie są jeszcze skonfigurowane dla kraju tej firmy.",

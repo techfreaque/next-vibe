@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       title: "Langganan",
       description: "Langganan yang sesuai",
       subscriptions: {
+        terminationPaymentId: "ID pembayaran",
         cancelAt: "Tanggal pembatalan terjadwal",
         lastPaymentAmount: "Tagihan terakhir",
         lastPaymentCurrency: "Mata uang tagihan",

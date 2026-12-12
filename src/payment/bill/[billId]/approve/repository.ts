@@ -72,7 +72,10 @@ import { BillStatus } from "../../../enum";
 import { hasPostedBillDuplicate } from "../../duplicates";
 import { findExistingBankBookings } from "../../existing-booking";
 import { attachBillToExistingBooking } from "../../existing-booking-link";
-import { pickExistingBooking } from "../../existing-booking-match";
+import {
+  pickExistingBooking,
+  readExistingBookingLink,
+} from "../../existing-booking-match";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
 import { getBillReverseChargeSupplier } from "../../reverse-charge";
 import type {
@@ -169,6 +172,81 @@ export class BillApproveRepository {
           return fail({
             message: t("statusChanged"),
             errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
+        if (expectedStatus === BillStatus.PAID) {
+          const reason = taxInputs.vatReviewReason?.trim();
+          const useSupplierVat = taxInputs.useSupplierVat;
+          if (
+            useSupplierVat === undefined ||
+            !reason ||
+            reason.length < 3 ||
+            reason.length > 500
+          ) {
+            return fail({
+              message: t("vatReview.reasonRequired"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            });
+          }
+          const link = readExistingBookingLink(bill.metadata);
+          const reverseChargeSnapshot = z
+            .object({ reverseCharge: z.json() })
+            .safeParse(bill.metadata).data?.reverseCharge;
+          const [booking] = link
+            ? await findExistingBankBookings(tx, bill, link.bankStatementLineId)
+            : [];
+          if (
+            !link ||
+            !booking ||
+            !bill.billNumber?.trim() ||
+            bill.taxAmount <= 0 ||
+            (reverseChargeSnapshot !== undefined &&
+              reverseChargeSnapshot !== null) ||
+            booking.journalEntries.length !== link.journalEntryIds.length ||
+            booking.journalEntries.some(
+              ({ id }) => !link.journalEntryIds.includes(id),
+            )
+          ) {
+            return fail({
+              message: t("vatReview.unavailable"),
+              errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+          const reviews = link.vatReviews ?? [];
+          const previous = reviews.at(-1);
+          if (
+            !previous ||
+            previous.useSupplierVat !== useSupplierVat ||
+            previous.reason !== reason
+          ) {
+            const now = new Date();
+            const review = {
+              useSupplierVat,
+              reason,
+              reviewedAt: now.toISOString(),
+              reviewedBy: userId,
+            };
+            await tx
+              .update(paymentBills)
+              .set({
+                metadata: sql`jsonb_set(${paymentBills.metadata}, '{settledByExistingBooking,vatReviews}', ${JSON.stringify(
+                  [...reviews, review],
+                )}::jsonb)`,
+                updatedAt: now,
+              })
+              .where(eq(paymentBills.id, bill.id));
+            logger.info("VAT treatment reviewed for a booked supplier bill", {
+              billId: bill.id,
+              bankStatementLineId: link.bankStatementLineId,
+              userId,
+              useSupplierVat,
+            });
+          }
+          return success({
+            status: BillStatus.PAID,
+            journalEntryId: null,
+            settlement: BillSettlement.EXISTING_BOOKING,
+            usesSupplierVat: useSupplierVat,
           });
         }
 

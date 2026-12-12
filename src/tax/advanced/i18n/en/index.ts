@@ -80,6 +80,11 @@ export const translations = {
     noChange: "No year-end correction needed.",
   },
   capitalGoods: {
+    asset: "Fixed asset",
+    assetHelp:
+      "Use the year the asset was placed in service from the register.",
+    openAsset: "Open fixed asset",
+    removeAsset: "Clear asset selection",
     title: "Capital goods VAT adjustment",
     titleShort: "Capital goods VAT",
     description:
@@ -100,6 +105,11 @@ export const translations = {
       "These figures follow draft rules for your country. Have your tax advisor check them before you file or pay.",
   },
   errors: {
+    assetNotFound: "The fixed asset was not found in this company’s register.",
+    assetFirstUseRequired:
+      "Record when the asset was placed in service before using it in this worksheet.",
+    firstUseYearRequired:
+      "Enter the year of first use or select a fixed asset.",
     validation: {
       title: "Invalid input",
       description: "Check the fields and try again.",

@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { and, eq, inArray } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -14,10 +15,12 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { creditTransactions } from "../../db";
 import { CreditTransactionTypeDB } from "../../enum";
 import { type CreditsT, scopedTranslation as creditsScoped } from "../../i18n";
 import { CreditRepository } from "../../repository";
@@ -59,7 +62,7 @@ export class CreditHistoryExportRepository {
     locale: CountryLanguage,
     t: CreditsExportT,
   ): Promise<ResponseType<CreditsExportGetResponseOutput>> {
-    const { from, to, typeFilter } = data;
+    const { from, to, typeFilter, packId } = data;
     if (from && to && from > to) {
       return fail({
         message: t("get.errors.rangeInverted", { from, to }),
@@ -82,11 +85,9 @@ export class CreditHistoryExportRepository {
       collect: while (page <= pageCount) {
         const result = await CreditRepository.getTransactionHistory(
           {
+            ...data,
             targetUserId,
             targetLeadId,
-            typeFilter: isAdmin ? typeFilter : undefined,
-            from: isAdmin ? from : undefined,
-            to: isAdmin ? to : undefined,
             paginationInfo: { page, limit: CREDIT_EXPORT_PAGE_SIZE },
           },
           user,
@@ -98,11 +99,37 @@ export class CreditHistoryExportRepository {
           return result;
         }
         pageCount = result.data.paginationInfo.pageCount;
-        for (const transaction of result.data.transactions) {
+        const transactions = result.data.transactions;
+        // Own history does not expose pack IDs. Restrict the lookup to real
+        // rows from this authorized page, so a supplied pack never expands it.
+        let ownPackMatches: Set<string> | undefined;
+        if (!isAdmin && packId) {
+          const transactionIds = transactions
+            .filter((row) => row.typeKey)
+            .map((row) => row.id);
+          const matchingRows =
+            transactionIds.length > 0
+              ? await db
+                  .select({ id: creditTransactions.id })
+                  .from(creditTransactions)
+                  .where(
+                    and(
+                      eq(creditTransactions.packId, packId),
+                      inArray(creditTransactions.id, transactionIds),
+                    ),
+                  )
+              : [];
+          ownPackMatches = new Set(matchingRows.map(({ id }) => id));
+        }
+        for (const transaction of transactions) {
           const createdAt = new Date(transaction.createdAt);
-          // Customer ledgers are newest first and unfiltered server-side:
-          // stop once past the start of the range.
-          if (from && utcDay(createdAt) < from && !isAdmin) {
+          // Synthetic summaries can precede newer ledger rows on page one.
+          if (
+            !isAdmin &&
+            transaction.typeKey &&
+            from &&
+            utcDay(createdAt) < from
+          ) {
             break collect;
           }
           if (!inDayRange(createdAt, from, to)) {
@@ -112,6 +139,9 @@ export class CreditHistoryExportRepository {
             typeFilter &&
             (transaction.typeKey ?? transaction.type) !== typeFilter
           ) {
+            continue;
+          }
+          if (ownPackMatches && !ownPackMatches.has(transaction.id)) {
             continue;
           }
           if (rows.length >= CREDIT_EXPORT_MAX_ROWS) {

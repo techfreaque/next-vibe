@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       title: "Assinaturas",
       description: "Assinaturas que correspondem aos filtros",
       subscriptions: {
+        terminationPaymentId: "ID do pagamento",
         cancelAt: "Cancelamento em",
         lastPaymentAmount: "Última cobrança",
         lastPaymentCurrency: "Moeda da cobrança",

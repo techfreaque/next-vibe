@@ -17,6 +17,16 @@ export const existingBookingLinkSchema = z.object({
   currency: z.string(),
   linkedAt: z.iso.datetime(),
   linkedBy: z.uuid(),
+  vatReviews: z
+    .array(
+      z.object({
+        useSupplierVat: z.boolean(),
+        reason: z.string().min(3).max(500),
+        reviewedAt: z.iso.datetime(),
+        reviewedBy: z.uuid(),
+      }),
+    )
+    .optional(),
 });
 
 export type ExistingBookingLink = z.output<typeof existingBookingLinkSchema>;

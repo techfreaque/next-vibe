@@ -41,6 +41,7 @@ import { scopedTranslation as vendorCreditCopy } from "@/payment/vendor-credit/i
 
 import { BillDuplicateEvidence } from "../../duplicate-evidence";
 import { scopedTranslation as duplicateCopy } from "../../list/i18n";
+import { scopedTranslation as billApprovalCopy } from "../approve/i18n";
 import type definition from "./definition";
 import { ExistingBookingState } from "./enum";
 
@@ -145,13 +146,15 @@ export function BillGetWidget({
   };
 
   const canAdvance = isInteractive && data.canManage && !data.taxPending;
+  const { t: tApproval } = billApprovalCopy.scopedT(locale);
 
   const handleApproveBill = (e?: ButtonMouseEvent): void => {
     e?.stopPropagation();
     const expectedStatus = data.status;
     if (
       expectedStatus !== BillStatus.DRAFT &&
-      expectedStatus !== BillStatus.RECEIVED
+      expectedStatus !== BillStatus.RECEIVED &&
+      expectedStatus !== BillStatus.PAID
     ) {
       return;
     }
@@ -159,7 +162,13 @@ export function BillGetWidget({
       const def = await import("@/payment/bill/[billId]/approve/definition");
       navigate(def.default.POST, {
         urlPathParams: { billId: data.id },
-        data: { expectedStatus },
+        data:
+          expectedStatus === BillStatus.PAID
+            ? {
+                expectedStatus,
+                useSupplierVat: data.existingBooking?.usesSupplierVat ?? true,
+              }
+            : { expectedStatus },
         renderInModal: true,
         popNavigationOnSuccess: 1,
         onSuccessCallback: () => {
@@ -638,6 +647,21 @@ export function BillGetWidget({
                 })}
               </P>
             )}
+            {data.existingBooking.usesSupplierVat && (
+              <P>{tApproval("vatReview.useSupplierVat")}</P>
+            )}
+            {canAdvance &&
+              data.status === BillStatus.PAID &&
+              data.existingBooking.state === ExistingBookingState.LINKED &&
+              (data.taxAmount ?? 0) > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleApproveBill}
+                >
+                  {tApproval("vatReview.action")}
+                </Button>
+              )}
           </Div>
         )}
         {data.taxPending && (

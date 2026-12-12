@@ -17,18 +17,13 @@ import { downloadFile } from "next-vibe/ui/lib/download";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { type JSX, useState } from "react";
 
-import type { CreditTransactionTypeValue } from "../../enum";
 import { CREDIT_EXPORT_MAX_ROWS, CSV_MIME_TYPE } from "./csv";
-import exportDefinition from "./definition";
+import exportDefinition, {
+  type CreditsExportGetRequestOutput,
+} from "./definition";
 import { scopedTranslation } from "./i18n";
 
-export interface CreditExportScope {
-  targetUserId?: string;
-  targetLeadId?: string;
-  typeFilter?: typeof CreditTransactionTypeValue;
-  from?: string;
-  to?: string;
-}
+export type CreditExportScope = CreditsExportGetRequestOutput;
 
 export function CreditHistoryExportButton({
   scope,

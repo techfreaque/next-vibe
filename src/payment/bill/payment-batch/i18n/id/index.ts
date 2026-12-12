@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "Rekening pembayaran untuk tagihan {{billNumber}} telah berubah. Periksa IBAN pemasok di Pemeriksaan Audit sebelum melepas pembayaran.",
     validation: {
       title: "Kesalahan validasi",
       description: "Periksa kolom batch pembayaran lalu coba lagi.",

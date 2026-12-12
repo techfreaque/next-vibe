@@ -43,6 +43,10 @@ import {
 } from "@/subscription/enum";
 
 import {
+  isImmediatelyEnded,
+  terminationPaymentId,
+} from "../end-now/eligibility";
+import {
   BillingIntervalAdminFilter,
   ProviderAdminFilter,
   SortOrder,
@@ -395,6 +399,10 @@ export class SubscriptionAdminListRepository {
           provider: subscriptions.provider,
           providerSubscriptionId: subscriptions.providerSubscriptionId,
           cancelAt: subscriptions.cancelAt,
+          terminationPaymentId: sql<
+            string | null
+          >`case when not ${isImmediatelyEnded(new Date())}
+            then ${terminationPaymentId} end`,
           // Latest successful charge for this subscription (falls back to the
           // customer's latest subscription charge when the row has no link).
           lastPayment: lastPaymentSql,
@@ -448,6 +456,7 @@ export class SubscriptionAdminListRepository {
               ? new Date(row.lastPayment.at)
               : null,
             lastPaymentEstimated: row.lastPayment?.estimated ?? false,
+            terminationPaymentId: row.terminationPaymentId,
           })),
           summary: {
             mrrUsd,
@@ -465,11 +474,11 @@ export class SubscriptionAdminListRepository {
           },
           planCounts: planRows.map((row) => ({
             plan: row.plan,
-            count: Number(row.count),
+            count: row.count,
           })),
           statusCounts: statusRows.map((row) => ({
             status: row.status,
-            count: Number(row.count),
+            count: row.count,
           })),
         },
         paginationInfo: {

@@ -42,6 +42,7 @@ import {
   getTierProductForPlan,
 } from "@/products/repository-client";
 
+import { WhopSubscriptionCancel } from "./cancel/widget";
 import type definition from "./definition";
 import { SubscriptionStatus } from "./enum";
 import { SubscriptionPastDueNotice } from "./past-due-notice";
@@ -138,7 +139,14 @@ export function SubscriptionOverviewContainer(_props: {
     : undefined;
 
   const isCanceled = status === SubscriptionStatus.CANCELED;
-  const isCanceling = !isCanceled && subscription.cancelAt;
+  const isWhop = subscription.provider === PaymentProvider.WHOP;
+  const cancelAt =
+    subscription.cancelAt ??
+    (subscription.cancelAtPeriodEnd
+      ? subscription.currentPeriodEnd
+      : undefined);
+  const isCanceling =
+    !isCanceled && (subscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
   const showEndDate = isCanceling || !isPastDue;
 
@@ -301,7 +309,9 @@ export function SubscriptionOverviewContainer(_props: {
                   </Div>
                   <Div className="text-lg font-semibold">
                     {isCanceling
-                      ? formatDate(subscription.cancelAt!, locale)
+                      ? cancelAt
+                        ? formatDate(cancelAt, locale)
+                        : t("notAvailable")
                       : subscription.currentPeriodEnd
                         ? formatDate(subscription.currentPeriodEnd, locale)
                         : t("notAvailable")}
@@ -322,8 +332,8 @@ export function SubscriptionOverviewContainer(_props: {
                   </Div>
                   <Div>
                     {t("cancellation.description", {
-                      date: subscription.cancelAt
-                        ? formatDate(subscription.cancelAt, locale)
+                      date: cancelAt
+                        ? formatDate(cancelAt, locale)
                         : t("notAvailable"),
                     })}
                   </Div>
@@ -366,12 +376,22 @@ export function SubscriptionOverviewContainer(_props: {
                   {switchT("manage.moveFirst")}
                 </P>
               )}
+              {isWhop &&
+                !isCanceling &&
+                subscription.providerSubscriptionId && (
+                  <WhopSubscriptionCancel
+                    locale={locale}
+                    user={user}
+                    logger={logger}
+                    platform={platform}
+                  />
+                )}
               <Button
                 type="button"
                 onClick={() => {
                   void handleManageSubscription();
                 }}
-                variant="outline"
+                variant={isWhop ? "ghost" : "outline"}
                 className="w-full h-auto min-h-10 whitespace-normal"
               >
                 <ExternalLink className="h-4 w-4 mr-2" />
@@ -379,7 +399,9 @@ export function SubscriptionOverviewContainer(_props: {
                   ? switchT("manage.cancelOld")
                   : subscription.provider === PaymentProvider.NOWPAYMENTS
                     ? t("manage.nowpayments.button")
-                    : t("manage.stripe.button")}
+                    : isWhop
+                      ? t("manage.whop.button")
+                      : t("manage.stripe.button")}
               </Button>
             </Div>
           )}

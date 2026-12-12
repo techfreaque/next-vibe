@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Item digital di katalog. Paket langganan dan paket kredit ditulis otomatis dari konfigurasi harga. Unit terjual menghitung baris faktur yang lunas dalam tahun itu.",
     productsEmpty: "Tidak ada produk digital di katalog perusahaan ini.",
     tieHint:
-      "Saldo di penyedia bernilai {{value}}. Akun biaya dibayar di muka di buku besar mencatat {{ledger}}: {{gap}} saldo masih tercatat sebagai beban.",
+      "Jika isi ulang sudah dicatat sebagai beban saat dibayar, sisa saldo ditampilkan sebagai informasi.",
     tieOk: "Akun biaya dibayar di muka cocok dengan saldo di penyedia.",
     autoTopUp: "Isi ulang otomatis",
     retired: "Dihentikan",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     currency: "Mata uang",
     walletValue: "Total saldo",
     prepaidLedgerBalance: "Dibayar di muka di buku besar",
-    unbookedPrepaid: "Belum dibukukan",
+    unbookedPrepaid: "Selisih dengan buku besar",
     lowCount: "Rendah atau kosong",
     wallets: "Akun",
     movements: "Pergerakan",

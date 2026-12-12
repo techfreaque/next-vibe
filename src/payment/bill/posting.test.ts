@@ -3,6 +3,8 @@ import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -20,7 +22,10 @@ import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-dd
 import { BillStatus } from "../enum";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+mock.module("next-vibe/database", () => ({
+  db: drizzle(pg),
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 
 const companyId = crypto.randomUUID();
 const foreignCompanyId = crypto.randomUUID();
@@ -894,6 +899,62 @@ it("attaches a bill to its already booked bank payment instead of posting it twi
     reverseCharge: null,
     settledByExistingBooking: { bankStatementLineId: first },
   });
+
+  const { tools } = await import("./[billId]/approve/route");
+  const review = {
+    user: {
+      id: userId,
+      leadId: crypto.randomUUID(),
+      isPublic: false,
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    urlPathParams: { billId },
+    data: {
+      expectedStatus: BillStatus.PAID,
+      useSupplierVat: true,
+      vatReviewReason: "Supplier VAT confirmed against the original invoice.",
+    },
+    locale: defaultLocale,
+    logger,
+    platform: Platform.CLI,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+  } satisfies Parameters<typeof tools.POST>[0];
+  // A zero-tax document cannot mask a bank-derived VAT entry.
+  expect(await tools.POST(review)).toMatchObject({ success: false });
+  await pg.query("UPDATE payment_bills SET subtotal = 16.81, tax_amount = 3.19 WHERE id = $1", [billId]);
+  expect(await tools.POST({ ...review, user: { ...review.user, id: crypto.randomUUID() } })).toMatchObject({ success: false });
+  expect(await tools.POST(review)).toMatchObject({
+    success: true,
+    data: { status: BillStatus.PAID, usesSupplierVat: true },
+  });
+  expect(await tools.POST(review)).toMatchObject({ success: true });
+  expect(await tools.POST({
+    ...review,
+    data: {
+      ...review.data,
+      useSupplierVat: false,
+      vatReviewReason: "Restore the bank-derived VAT calculation.",
+    },
+  })).toMatchObject({
+    success: true,
+    data: { status: BillStatus.PAID, usesSupplierVat: false },
+  });
+  const reviewRows = await pg.query<{ metadata: Record<string, unknown> }>(
+    "SELECT metadata FROM payment_bills WHERE id = $1",
+    [billId],
+  );
+  expect(reviewRows.rows[0]?.metadata).toMatchObject({
+    inputVatDeductible: false,
+    reverseCharge: null,
+    settledByExistingBooking: {
+      bankStatementLineId: first,
+      vatReviews: [
+        { useSupplierVat: true, reviewedBy: userId },
+        { useSupplierVat: false, reviewedBy: userId },
+      ],
+    },
+  });
+  expect((await getBillPosting(billId))?.entryCount).toBe(0);
 
   // The next invoice takes the remaining payment without asking.
   const nextBill = await receivedBill();

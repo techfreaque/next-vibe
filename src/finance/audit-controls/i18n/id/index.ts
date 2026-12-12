@@ -224,6 +224,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "Batas masih draf",
     draftNotice:
       "Batas di balik pemeriksaan ini masih draf untuk negara Anda. Minta akuntan Anda mengonfirmasinya sebelum mengandalkan hasil yang bersih.",
+    ibanOnly: "Perubahan rekening bank pemasok tetap bisa diperiksa.",
     notConfiguredTitle: "Belum diatur",
     notConfiguredCountry:
       "Pemeriksaan belum diatur untuk negara perusahaan ini.",

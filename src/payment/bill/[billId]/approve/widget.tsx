@@ -25,6 +25,7 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { useMemo, useState } from "react";
 import { type JSX } from "react";
@@ -50,6 +51,7 @@ export function BillApproveWidget({
   const logger = useWidgetLogger();
   const billId = form.watch("billId");
   const expectedStatus = form.watch("expectedStatus");
+  const reviewingVat = expectedStatus === BillStatus.PAID;
   const chosenLineId = form.watch("existingBankLineId");
   const locale = useWidgetLocale();
   const paymentLabel = (booking: {
@@ -104,19 +106,20 @@ export function BillApproveWidget({
 
   return (
     <AdminForm
-      title={t("post.title")}
+      title={t(reviewingVat ? "vatReview.action" : "post.title")}
       description={
         bill
           ? `${bill.supplierName} · ${bill.billNumber}`
-          : t("post.description")
+          : t(reviewingVat ? "vatReview.help" : "post.description")
       }
       backButton={backButton}
       primaryAction={
         data?.status !== undefined || !expectedStatus ? null : (
           <SubmitButtonWidget<typeof definition.POST>
             field={{
-              text:
-                expectedStatus === BillStatus.DRAFT
+              text: reviewingVat
+                ? "vatReview.save"
+                : expectedStatus === BillStatus.DRAFT
                   ? "receiveBill"
                   : "post.widget.submit",
             }}
@@ -129,13 +132,15 @@ export function BillApproveWidget({
           variant="success"
           title={t("post.success.title")}
           message={
-            data.settlement === BillSettlement.EXISTING_BOOKING &&
-            data.existingBooking
-              ? t(
-                  "existingBooking.linkedResult",
-                  paymentLabel(data.existingBooking),
-                )
-              : t(data.status)
+            data.usesSupplierVat !== undefined
+              ? t("vatReview.saved")
+              : data.settlement === BillSettlement.EXISTING_BOOKING &&
+                  data.existingBooking
+                ? t(
+                    "existingBooking.linkedResult",
+                    paymentLabel(data.existingBooking),
+                  )
+                : t(data.status)
           }
         >
           {navigation.canGoBack && (
@@ -163,11 +168,27 @@ export function BillApproveWidget({
               field={{ ...field.children.expectedStatus, hidden: false }}
             />
           )}
-          <Div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
-            <P className="text-sm text-warning">
-              {t("post.widget.confirmDescription")}
-            </P>
-          </Div>
+          {reviewingVat ? (
+            <>
+              <P className="text-sm text-muted-foreground">
+                {t("vatReview.help")}
+              </P>
+              <BooleanFieldWidget
+                fieldName="useSupplierVat"
+                field={field.children.useSupplierVat}
+              />
+              <TextFieldWidget
+                fieldName="vatReviewReason"
+                field={field.children.vatReviewReason}
+              />
+            </>
+          ) : (
+            <Div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
+              <P className="text-sm text-warning">
+                {t("post.widget.confirmDescription")}
+              </P>
+            </Div>
+          )}
 
           {expectedStatus === BillStatus.RECEIVED &&
             bill?.status === BillStatus.RECEIVED && (

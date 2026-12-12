@@ -168,7 +168,10 @@ function median(values: readonly number[]): number {
   return (lower + upper) / 2;
 }
 
-function inPeriod(day: string, ctx: DetectorContext): boolean {
+function inPeriod(
+  day: string,
+  ctx: Pick<DetectorContext, "periodFrom" | "periodTo">,
+): boolean {
   return day >= ctx.periodFrom && day <= ctx.periodTo;
 }
 
@@ -177,7 +180,7 @@ function rangeKey(ctx: DetectorContext): string {
 }
 
 function candidate(
-  ctx: DetectorContext,
+  ctx: Pick<DetectorContext, "companyId" | "periodFrom" | "periodTo">,
   input: {
     ruleCode: AuditControlRule;
     severity: AuditFindingSeverity;
@@ -269,7 +272,7 @@ export function supplierKey(bill: SupplierBillFact): string {
     : `name:${normalizeSupplierName(bill.supplierName)}`;
 }
 
-function compareBills(a: SupplierBillFact, b: SupplierBillFact): number {
+export function compareBills(a: SupplierBillFact, b: SupplierBillFact): number {
   return (
     compareText(a.issueDate, b.issueDate) ||
     compareText(a.recordedAt, b.recordedAt) ||
@@ -579,7 +582,10 @@ export interface SupplierBillDetectorInput extends DetectorContext {
 }
 
 export function detectSupplierIbanChanges(
-  input: SupplierBillDetectorInput,
+  input: Pick<
+    SupplierBillDetectorInput,
+    "bills" | "companyId" | "periodFrom" | "periodTo"
+  >,
 ): AuditFindingCandidate[] {
   const results: AuditFindingCandidate[] = [];
 
@@ -587,7 +593,11 @@ export function detectSupplierIbanChanges(
     let lastApproved: { iban: string; bill: SupplierBillFact } | null = null;
     for (const bill of group.toSorted(compareBills)) {
       const iban = normalizeIban(bill.iban);
-      if (bill.status === "DRAFT" || iban === null) {
+      if (
+        bill.status === "DRAFT" ||
+        bill.status === "VOIDED" ||
+        iban === null
+      ) {
         continue;
       }
       if (

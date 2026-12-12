@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Digitálne položky v katalógu. Plány a balíky kreditov sa tam zapisujú z cenníka. Predané kusy počítajú zaplatené riadky faktúr v danom roku.",
     productsEmpty: "V katalógu tejto firmy nie sú digitálne produkty.",
     tieHint:
-      "Kredit u poskytovateľov má hodnotu {{value}}. Účet nákladov budúcich období ukazuje {{ledger}}: {{gap}} kreditu je stále zaúčtovaných ako náklad.",
+      "Ak ste dobitie zaevidovali ako výdavok pri úhrade, zvyšný kredit slúži len na informáciu.",
     tieOk:
       "Účet nákladov budúcich období sa zhoduje s kreditom u poskytovateľov.",
     autoTopUp: "Automatické dobitie",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     currency: "Mena",
     walletValue: "Kredit spolu",
     prepaidLedgerBalance: "Preddavky v účtovníctve",
-    unbookedPrepaid: "Ešte nezaúčtované",
+    unbookedPrepaid: "Rozdiel oproti účtovníctvu",
     lowCount: "Nízke alebo prázdne",
     wallets: "Účty",
     movements: "Pohyby",

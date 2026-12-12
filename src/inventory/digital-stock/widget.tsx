@@ -202,9 +202,7 @@ export function DigitalStockWidget(): JSX.Element {
             <MetricCard
               label={t("fields.unbookedPrepaid")}
               value={amount(scoped.unbookedPrepaid)}
-              variant={
-                Math.abs(scoped.unbookedPrepaid) >= 0.01 ? "warning" : "success"
-              }
+              variant="info"
             />
             <MetricCard
               label={t("fields.lowCount")}
@@ -215,11 +213,7 @@ export function DigitalStockWidget(): JSX.Element {
           {wallets.length > 0 && (
             <Span className="text-sm text-muted-foreground">
               {Math.abs(scoped.unbookedPrepaid) >= 0.01
-                ? t("get.tieHint", {
-                    value: amount(scoped.walletValue),
-                    ledger: amount(scoped.prepaidLedgerBalance),
-                    gap: amount(scoped.unbookedPrepaid),
-                  })
+                ? t("get.tieHint")
                 : t("get.tieOk")}
             </Span>
           )}

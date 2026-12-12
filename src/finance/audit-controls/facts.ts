@@ -22,7 +22,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { db } from "next-vibe/database";
-import { z } from "zod";
 
 import {
   accountNodes,
@@ -60,6 +59,7 @@ import {
 import { parseVerificationDetails } from "@/contacts/verification/repository";
 import { bankStatementLines } from "@/finance/bank/db";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
+import { extractBillBankDetails } from "@/payment/bill/payment-batch/model";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 
@@ -293,23 +293,13 @@ export async function loadJournalFacts(
 // Supplier bill and bank line facts
 // ---------------------------------------------------------------------------
 
-const billMetadataSchema = z.object({
-  supplierIban: z.string().optional(),
-  iban: z.string().optional(),
-});
-
-function readBillIban(
-  metadata: z.output<typeof billMetadataSchema> | null,
-): string | null {
-  return metadata?.supplierIban ?? metadata?.iban ?? null;
-}
-
 /** Every bill issued up to the period end, with its supplier bank account. */
 export async function loadBillFacts(
   companyId: string,
-  periodTo: string,
+  periodTo: string | undefined,
+  tx: Pick<typeof db, "select"> = db,
 ): Promise<SupplierBillFact[]> {
-  const rows = await db
+  const rows = await tx
     .select({
       id: paymentBills.id,
       supplierName: paymentBills.supplierName,
@@ -335,28 +325,27 @@ export async function loadBillFacts(
     .where(
       and(
         eq(paymentBills.companyId, companyId),
-        lt(paymentBills.billDate, dayStart(addDays(periodTo, 1))),
+        periodTo
+          ? lt(paymentBills.billDate, dayStart(addDays(periodTo, 1)))
+          : undefined,
       ),
     )
     .orderBy(asc(paymentBills.billDate), asc(paymentBills.id));
 
-  return rows.map((row) => {
-    const metadata = billMetadataSchema.safeParse(row.metadata ?? {});
-    return {
-      id: row.id,
-      supplierName: row.supplierName,
-      supplierTaxId: row.supplierVatNumber,
-      billNumber: row.billNumber,
-      issueDate: isoDay(row.billDate),
-      recordedAt: row.createdAt.toISOString(),
-      postedDate: row.postedDate ? isoDay(row.postedDate) : null,
-      status: billStatusCode(row.status),
-      currency: row.currency,
-      total: row.total,
-      iban: readBillIban(metadata.success ? metadata.data : null),
-      vendorId: row.vendorId,
-    };
-  });
+  return rows.map((row) => ({
+    id: row.id,
+    supplierName: row.supplierName,
+    supplierTaxId: row.supplierVatNumber,
+    billNumber: row.billNumber,
+    issueDate: isoDay(row.billDate),
+    recordedAt: row.createdAt.toISOString(),
+    postedDate: row.postedDate ? isoDay(row.postedDate) : null,
+    status: billStatusCode(row.status),
+    currency: row.currency,
+    total: row.total,
+    iban: extractBillBankDetails(row.metadata).iban,
+    vendorId: row.vendorId,
+  }));
 }
 
 /**

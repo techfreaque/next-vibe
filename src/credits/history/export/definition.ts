@@ -24,6 +24,7 @@ import {
 import { z } from "zod";
 
 import { CreditTransactionType } from "../../enum";
+import historyDefinition from "../definition";
 import { CREDITS_EXPORT_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -33,10 +34,10 @@ const CreditHistoryExportContainer = lazyWidget(() =>
   })),
 );
 
-const daySchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .optional();
+const daySchema = z.iso.date().optional();
+
+const { direction, usageKind, source, packId } =
+  historyDefinition.GET.fields.children;
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -62,6 +63,7 @@ const { GET } = createEndpoint({
         label: "get.from.label" as const,
         description: "get.from.description" as const,
         schema: daySchema,
+        includeInCacheKey: true,
       }),
       to: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -69,6 +71,7 @@ const { GET } = createEndpoint({
         label: "get.to.label" as const,
         description: "get.to.description" as const,
         schema: daySchema,
+        includeInCacheKey: true,
       }),
       typeFilter: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -77,7 +80,12 @@ const { GET } = createEndpoint({
         description: "get.typeFilter.description" as const,
         hidden: true,
         schema: z.enum(CreditTransactionType).optional(),
+        includeInCacheKey: true,
       }),
+      direction,
+      usageKind,
+      source,
+      packId,
       // === ADMIN: export another account's or lead's ledger ===
       targetUserId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -85,6 +93,7 @@ const { GET } = createEndpoint({
         label: "get.targetUserId.label" as const,
         hidden: true,
         schema: z.guid().optional(),
+        includeInCacheKey: true,
       }),
       targetLeadId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -92,6 +101,7 @@ const { GET } = createEndpoint({
         label: "get.targetLeadId.label" as const,
         hidden: true,
         schema: z.guid().optional(),
+        includeInCacheKey: true,
       }),
 
       fileName: responseField(scopedTranslation, {

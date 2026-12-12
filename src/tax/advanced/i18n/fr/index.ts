@@ -83,6 +83,11 @@ export const translations: typeof enTranslations = {
     noChange: "Aucune régularisation de fin d'année.",
   },
   capitalGoods: {
+    asset: "Immobilisation",
+    assetHelp:
+      "L’année de mise en service provient du registre des immobilisations.",
+    openAsset: "Ouvrir l’immobilisation",
+    removeAsset: "Effacer la sélection",
     title: "Régularisation de TVA sur immobilisations",
     titleShort: "TVA sur immobilisations",
     description:
@@ -103,6 +108,12 @@ export const translations: typeof enTranslations = {
       "Ces chiffres suivent des règles provisoires pour votre pays. Faites-les vérifier par votre conseiller fiscal avant de déclarer ou de payer.",
   },
   errors: {
+    assetNotFound:
+      "Cette immobilisation ne figure pas dans le registre de l’entreprise.",
+    assetFirstUseRequired:
+      "Renseignez la date de mise en service pour inclure cette immobilisation dans le calcul.",
+    firstUseYearRequired:
+      "Indiquez l’année de première utilisation ou choisissez une immobilisation.",
     validation: {
       title: "Saisie invalide",
       description: "Vérifiez les champs et réessayez.",

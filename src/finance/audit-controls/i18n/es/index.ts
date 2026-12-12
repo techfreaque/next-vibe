@@ -225,6 +225,8 @@ export const translations: typeof enTranslations = {
     draftTitle: "Límites en borrador",
     draftNotice:
       "Los límites de estos controles son un borrador para su país. Pida a su asesor que los confirme antes de fiarse de un resultado limpio.",
+    ibanOnly:
+      "Puedes seguir buscando cambios en las cuentas bancarias de proveedores.",
     notConfiguredTitle: "Sin configurar",
     notConfiguredCountry:
       "Los controles aún no están configurados para el país de esta empresa.",

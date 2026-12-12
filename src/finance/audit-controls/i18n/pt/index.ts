@@ -225,6 +225,8 @@ export const translations: typeof enTranslations = {
     draftTitle: "Limites em rascunho",
     draftNotice:
       "Os limites destas verificações são um rascunho para o seu país. Peça ao seu contador que os confirme antes de confiar em um resultado limpo.",
+    ibanOnly:
+      "Você ainda pode verificar mudanças nas contas bancárias dos fornecedores.",
     notConfiguredTitle: "Não configurado",
     notConfiguredCountry:
       "As verificações ainda não estão configuradas para o país desta empresa.",

@@ -711,6 +711,9 @@ export const translations: typeof enTranslations = {
     stripe: {
       button: "Gestionar suscripción",
     },
+    whop: {
+      button: "Abrir el portal de Whop",
+    },
     portal: {
       error: "No pudimos abrir el portal del cliente. Vuelve a intentarlo.",
     },

@@ -127,7 +127,7 @@ export function SubscriptionCreateContainer(): JSX.Element {
   const availability = useProviderAvailability();
   const totalModelCount = getAvailableChatModelCount(isAdmin, availability);
 
-  const subscriptionEndpoint = useSubscription(logger, user);
+  const subscriptionEndpoint = useSubscription(logger, user, isAuthenticated);
   const currentSubscription = subscriptionEndpoint.read?.data;
   const isLoadingSubscription = subscriptionEndpoint.read?.isLoading ?? false;
 
@@ -201,6 +201,10 @@ export function SubscriptionCreateContainer(): JSX.Element {
     plan: typeof SubscriptionPlanValue,
     interval: PlanInterval,
   ): void => {
+    if (!isAuthenticated) {
+      return;
+    }
+
     setCheckingSubscription(true);
     setSubscriptionCheckError("");
     // The button only shows when the cached subscription read says "none",
@@ -541,7 +545,8 @@ export function SubscriptionCreateContainer(): JSX.Element {
           <DialogHeader>
             <DialogTitle>{tPurchase("post.provider.label")}</DialogTitle>
             <DialogDescription>
-              {tPurchase("post.provider.description")}{" "}{tCheckout("guardianConsent")}
+              {tPurchase("post.provider.description")}{" "}
+              {tCheckout("guardianConsent")}
             </DialogDescription>
           </DialogHeader>
           <Div className="grid gap-4 py-4">
@@ -846,7 +851,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </Div>
       ) : offerState.mode === "topUp" ? (
         <>
-          <P className="text-sm text-muted-foreground">{tCheckout("guardianConsent")}</P>
+          <P className="text-sm text-muted-foreground">
+            {tCheckout("guardianConsent")}
+          </P>
           {checkoutRetry}
           {cardTip}
           {packCard}
@@ -854,7 +861,9 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </>
       ) : (
         <>
-          <P className="text-sm text-muted-foreground">{tCheckout("guardianConsent")}</P>
+          <P className="text-sm text-muted-foreground">
+            {tCheckout("guardianConsent")}
+          </P>
           {checkoutRetry}
           {cardTip}
           {planPicker}

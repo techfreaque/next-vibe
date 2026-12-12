@@ -12,6 +12,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { assetDateSchema } from "@/assets/schema";
+
 import { taxAllowedRoles } from "../../allowed-roles";
 import { advancedTaxEndpointErrors } from "../endpoint-errors";
 import { capitalGoodKindOptions, capitalGoodKinds } from "../enum";
@@ -22,6 +24,8 @@ const CapitalGoodsWidgetLazy = lazyWidget(() =>
 );
 
 const EXAMPLE_COMPANY_ID = "00000000-0000-4000-8000-000000000001";
+const EXAMPLE_ASSET_ID = "00000000-0000-4000-8000-000000000014";
+const firstUseYearSchema = z.coerce.number().int().min(1990).max(2100);
 
 const { POST } = createEndpoint({
   scopedTranslation,
@@ -51,6 +55,16 @@ const { POST } = createEndpoint({
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
       }),
+      assetId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.ENTITY_PICKER,
+        label: "capitalGoods.asset",
+        description: "capitalGoods.assetHelp",
+        schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("@/assets/list/definition")).default.GET,
+        labelField: "name",
+      }),
       kind: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
@@ -62,7 +76,7 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.INT,
         label: "fields.acquisitionYear" as const,
-        schema: z.coerce.number().int().min(1990).max(2100),
+        schema: firstUseYearSchema.optional(),
       }),
       initialInputVat: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -89,6 +103,20 @@ const { POST } = createEndpoint({
         schema: z.coerce.number().min(0).max(100),
       }),
 
+      asset: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "capitalGoods.asset",
+        schema: z
+          .object({
+            id: z.uuid(),
+            companyId: z.uuid(),
+            inventoryNumber: z.string(),
+            name: z.string(),
+            acquiredOn: assetDateSchema,
+            commissionedOn: assetDateSchema,
+          })
+          .optional(),
+      }),
       profileId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.profileId" as const,
@@ -169,6 +197,15 @@ const { POST } = createEndpoint({
         adjustmentYear: 2026,
         currentDeductionPercent: 60,
       },
+      fixedAsset: {
+        companyId: EXAMPLE_COMPANY_ID,
+        assetId: EXAMPLE_ASSET_ID,
+        kind: "kind.MOVABLE",
+        initialInputVat: 23000,
+        initialDeductionPercent: 100,
+        adjustmentYear: 2026,
+        currentDeductionPercent: 60,
+      },
     },
     responses: {
       default: {
@@ -186,6 +223,32 @@ const { POST } = createEndpoint({
         remainingYears: [
           { year: 2027, yearNumber: 4 },
           { year: 2028, yearNumber: 5 },
+        ],
+      },
+      fixedAsset: {
+        asset: {
+          id: EXAMPLE_ASSET_ID,
+          companyId: EXAMPLE_COMPANY_ID,
+          inventoryNumber: "FA-0014",
+          name: "Packaging machine",
+          acquiredOn: "2024-12-18",
+          commissionedOn: "2025-01-15",
+        },
+        profileId: "SK_ADVANCED_TAX_DRAFT_2026",
+        legalBasis: "Zákon 222/2004 § 54",
+        currency: "EUR",
+        year: 2026,
+        periodYears: 5,
+        yearNumber: 2,
+        annualShare: 4600,
+        changePoints: -40,
+        calculatedAdjustment: -1840,
+        adjustment: -1840,
+        belowMateriality: false,
+        remainingYears: [
+          { year: 2027, yearNumber: 3 },
+          { year: 2028, yearNumber: 4 },
+          { year: 2029, yearNumber: 5 },
         ],
       },
     },

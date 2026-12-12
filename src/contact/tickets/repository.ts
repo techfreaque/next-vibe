@@ -45,6 +45,8 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { contactPartners } from "@/contacts/db";
+
 import { type Contact, contacts } from "../db";
 import { ContactStatus, ContactSubject } from "../enum";
 import type {
@@ -151,10 +153,7 @@ export function ticketCategoryForSubject(
     case ContactSubject.ACCOUNT_QUESTION:
     case ContactSubject.SALES_INQUIRY:
       return TicketCategory.QUESTION;
-    case ContactSubject.FEEDBACK:
-    case ContactSubject.COMPLAINT:
-    case ContactSubject.PARTNERSHIP:
-    case ContactSubject.OTHER:
+    default:
       return TicketCategory.OTHER;
   }
 }
@@ -766,6 +765,20 @@ export class SupportTicketRepository {
   ): Promise<ResponseType<SupportTicketsAdminListResponseOutput>> {
     try {
       const conditions: (SQL | undefined)[] = [];
+      if (data.customerId) {
+        conditions.push(eq(contacts.userId, data.customerId));
+      }
+      if (data.partnerId) {
+        conditions.push(
+          inArray(
+            contacts.userId,
+            db
+              .select({ id: contactPartners.userId })
+              .from(contactPartners)
+              .where(eq(contactPartners.id, data.partnerId)),
+          ),
+        );
+      }
       if (data.assignee === TicketAssigneeFilter.ME) {
         conditions.push(eq(contacts.assignedToUserId, viewerId));
       } else if (data.assignee === TicketAssigneeFilter.UNASSIGNED) {

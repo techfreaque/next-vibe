@@ -22,6 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { lockLedgerCompany } from "@/chart-of-accounts/shared/ledger-write";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { findUnreviewedPaymentIban } from "@/finance/audit-controls/payment-iban";
 import { BillStatus } from "@/payment/enum";
 
 import { paymentBatches, paymentBatchItems } from "../../db";
@@ -192,6 +193,20 @@ export class PaymentBatchApproveRepository {
                   errorType: ErrorResponseTypes.CONFLICT,
                 });
               }
+            }
+
+            const unreviewedBill = await findUnreviewedPaymentIban(
+              tx,
+              batch.companyId,
+              items,
+            );
+            if (unreviewedBill !== null) {
+              return fail({
+                message: t("errors.supplierIbanReviewRequired", {
+                  billNumber: unreviewedBill,
+                }),
+                errorType: ErrorResponseTypes.CONFLICT,
+              });
             }
 
             const [updated] = await tx

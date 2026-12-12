@@ -37,6 +37,7 @@ import { z } from "zod";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 import { RecordCustomFieldsPanel } from "@/companies/custom-fields/values/widget";
+import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
 import { RecordAttachmentsPanel } from "@/documents/attachment/list/widget";
 import { AttachmentRecordType } from "@/documents/enum";
 
@@ -531,6 +532,9 @@ export function PartnerGetWidget({
           )}
         </Div>
       ) : null}
+      {interactive && result && (
+        <ContactTicketActivity key={result.id} partnerId={result.id} />
+      )}
       {interactive && result ? (
         <RecordCustomFieldsPanel
           companyId={result.companyId}

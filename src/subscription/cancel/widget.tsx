@@ -5,6 +5,10 @@
 
 "use client";
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import { Alert, AlertDescription } from "next-vibe/ui/components/alert";
 import {
   AlertDialog,
@@ -17,6 +21,16 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
@@ -24,11 +38,13 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Span } from "next-vibe/ui/components/span";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetIsSubmitting,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
@@ -36,13 +52,119 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import type { JSX } from "react";
 import { useState } from "react";
 
-import type definition from "./definition";
+import { scopedTranslation } from "../i18n";
+import definition from "./definition";
 
 /**
  * Props for custom widget
  */
 interface CustomWidgetProps {
   field: (typeof definition.DELETE)["fields"];
+}
+
+function CancellationFeedbackFields({
+  field: { children },
+}: CustomWidgetProps): JSX.Element {
+  return (
+    <>
+      <SelectFieldWidget
+        fieldName="reason"
+        field={{
+          ...withValue(children.reason, undefined, null),
+          theme: { descriptionStyle: "inline" },
+        }}
+      />
+      <TextareaFieldWidget
+        fieldName="comment"
+        field={withValue(children.comment, undefined, null)}
+      />
+    </>
+  );
+}
+
+function CancelRenewalForm(): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.DELETE>();
+  const submit = useWidgetOnSubmit();
+  const submitting = useWidgetIsSubmitting();
+
+  return (
+    <Div className="flex flex-col gap-4">
+      <FormAlertWidget field={{}} />
+      <CancellationFeedbackFields field={definition.DELETE.fields} />
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline" disabled={submitting}>
+            {t("widget.confirm.cancel")}
+          </Button>
+        </DialogClose>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={!submit || submitting}
+          onClick={() => submit?.()}
+        >
+          {t("widget.confirm.proceed")}
+        </Button>
+      </DialogFooter>
+    </Div>
+  );
+}
+
+export function WhopSubscriptionCancel({
+  locale,
+  user,
+  logger,
+  platform,
+}: {
+  locale: CountryLanguage;
+  user: JwtPayloadType;
+  logger: EndpointLogger;
+  platform: Platform;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="destructive" className="w-full">
+          {t("delete.submit.label")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("widget.confirm.title")}</DialogTitle>
+          <DialogDescription>{t("delete.warning")}</DialogDescription>
+        </DialogHeader>
+        <EndpointsPage
+          endpoint={definition}
+          widget={<CancelRenewalForm />}
+          locale={locale}
+          user={user}
+          logger={logger}
+          platform={platform}
+          endpointOptions={{
+            delete: {
+              autoPrefillData: { cancelAtPeriodEnd: true },
+              mutationOptions: {
+                onSuccess: async () => {
+                  setOpen(false);
+                  const { apiClient } =
+                    await import("next-vibe/unified-ui/hooks/store");
+                  const { default: subscriptionDefinition } =
+                    await import("../definition");
+                  await apiClient.refetchEndpoint(
+                    subscriptionDefinition.GET,
+                    logger,
+                  );
+                },
+              },
+            },
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 /**
@@ -132,14 +254,7 @@ export function SubscriptionCancelContainer({
         fieldName="cancelAtPeriodEnd"
         field={withValue(children.cancelAtPeriodEnd, undefined, null)}
       />
-      <SelectFieldWidget
-        fieldName="reason"
-        field={withValue(children.reason, undefined, null)}
-      />
-      <TextareaFieldWidget
-        fieldName="comment"
-        field={withValue(children.comment, undefined, null)}
-      />
+      <CancellationFeedbackFields field={field} />
 
       {/* Submit Button — opens confirmation dialog */}
       <Button

@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "सप्लायर के VAT की समीक्षा करें",
+    useSupplierVat: "सप्लायर की इनवॉइस पर दर्ज VAT इस्तेमाल करें",
+    help: "सप्लायर का VAT या बैंक भुगतान से निकाला गया रिवर्स चार्ज चुनें। इस समीक्षा से इनपुट VAT की कटौती नहीं मिलती।",
+    reason: "कर के इस तरीके का कारण",
+    reasonRequired: "बताएँ कि आपने कर का यह तरीका क्यों चुना।",
+    unavailable:
+      "इस समीक्षा के लिए VAT वाली इनवॉइस का दर्ज बैंक भुगतान से जुड़ा होना ज़रूरी है।",
+    save: "VAT की समीक्षा सहेजें",
+    saved: "VAT की समीक्षा सहेज ली गई।",
+  },
   approvalIntent: "बिल पर कार्रवाई",
   statusChanged: "बिल की स्थिति बदल गई है। बिल फिर से खोलकर उसकी मौजूदा स्थिति जाँचें।",
   receiveBill: "बिल प्राप्त चिह्नित करें",

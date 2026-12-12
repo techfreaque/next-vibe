@@ -1,4 +1,19 @@
+import { translations as creditsTranslations } from "@/credits/i18n/en";
+
 export const translations = {
+  history: {
+    get: {
+      direction: creditsTranslations.history.get.direction,
+      usageKind: creditsTranslations.history.get.usageKind,
+      source: creditsTranslations.history.get.source,
+      packId: creditsTranslations.history.get.packId,
+    },
+  },
+  enums: {
+    historyDirection: creditsTranslations.enums.historyDirection,
+    historyUsageKind: creditsTranslations.enums.historyUsageKind,
+    historySource: creditsTranslations.enums.historySource,
+  },
   category: "Credits",
   tags: {
     credits: "credits",

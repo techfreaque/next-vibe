@@ -44,7 +44,7 @@ import {
   type UnpaidCheckout,
 } from "../payment/checkout/unpaid";
 import { paymentTransactions } from "../payment/db";
-import { PaymentProvider, type PaymentProviderValue } from "../payment/enum";
+import { PaymentProvider, PaymentProviderDB } from "../payment/enum";
 import { paymentEnv } from "../payment/env";
 import { getPaymentProvider } from "../payment/providers";
 import {
@@ -665,9 +665,13 @@ export class SubscriptionRepository {
               }
             } // end else (stripeClient configured)
           } catch (error) {
-            const stripeError = error as { code?: string };
             // If subscription not found in Stripe, mark as canceled
-            if (stripeError.code === "resource_missing") {
+            if (
+              typeof error === "object" &&
+              error !== null &&
+              "code" in error &&
+              error.code === "resource_missing"
+            ) {
               logger.warn(
                 "Subscription not found in Stripe - marking as canceled",
                 {
@@ -1386,8 +1390,11 @@ export class SubscriptionRepository {
       };
 
       if (data.cancelAtPeriodEnd) {
+        updateData.cancelAt =
+          subscription.cancelAt ?? subscription.currentPeriodEnd;
         updateData.canceledAt = new Date();
       } else {
+        updateData.cancelAt = null;
         updateData.status = SubscriptionStatus.CANCELED;
         updateData.canceledAt = new Date();
         updateData.endedAt = new Date();
@@ -1451,7 +1458,7 @@ export class SubscriptionRepository {
           planId,
           billingInterval,
         });
-        return;
+        return undefined;
       }
 
       const tierProductId = getTierProductForPlan(planId);
@@ -1465,13 +1472,22 @@ export class SubscriptionRepository {
           planId,
           billingInterval,
         });
-        return;
+        return undefined;
       }
       const planValue = getPlanForTierProduct(tierProductId);
 
-      const providerEnum =
-        (session.metadata?.provider as typeof PaymentProviderValue) ||
-        PaymentProvider.STRIPE;
+      const requestedProvider =
+        session.metadata?.provider || PaymentProvider.STRIPE;
+      const providerEnum = PaymentProviderDB.find(
+        (provider) => provider === requestedProvider,
+      );
+      if (!providerEnum) {
+        logger.error("Unknown payment provider in checkout session", {
+          sessionId: session.id,
+          provider: requestedProvider,
+        });
+        return undefined;
+      }
 
       // NOWPayments processes subscriptions as one-time invoices - no recurring
       // subscription object exists. Calculate period dates from billingInterval.
@@ -1544,7 +1560,7 @@ export class SubscriptionRepository {
           logger.error("Missing Whop membership for subscription checkout", {
             sessionId: session.id,
           });
-          return;
+          return undefined;
         }
         let startMs = session.current_period_start
           ? session.current_period_start * 1000
@@ -1580,7 +1596,7 @@ export class SubscriptionRepository {
           logger.error("Missing provider subscription ID for Stripe checkout", {
             sessionId: session.id,
           });
-          return;
+          return undefined;
         }
 
         const provider = getPaymentProvider(PaymentProvider.STRIPE);
@@ -1595,7 +1611,7 @@ export class SubscriptionRepository {
             providerSubscriptionId,
             error: subscriptionResult.message,
           });
-          return;
+          return undefined;
         }
 
         currentPeriodStart = subscriptionResult.data.currentPeriodStart
@@ -1684,6 +1700,10 @@ export class SubscriptionRepository {
         priorSubscription?.status === SubscriptionStatus.ACTIVE ||
         priorSubscription?.status === SubscriptionStatus.TRIALING ||
         priorSubscription?.status === SubscriptionStatus.PAST_DUE;
+      const activeTierChanged =
+        priorActive &&
+        (!isSubscriptionTierProductId(priorSubscription.productId) ||
+          priorSubscription.productId !== tierProductId);
       // A switch row on the same provider is a plan change (Whop tier move).
       const conversionKind = switched
         ? priorSubscription?.provider === providerEnum
@@ -1691,7 +1711,7 @@ export class SubscriptionRepository {
           : ConversionKind.SUBSCRIPTION_SWITCH
         : !priorSubscription
           ? ConversionKind.SUBSCRIPTION_NEW
-          : priorActive && priorSubscription.productId !== tierProductId
+          : activeTierChanged
             ? ConversionKind.SUBSCRIPTION_CHANGE
             : priorActive
               ? ConversionKind.SUBSCRIPTION_RENEWAL
@@ -1835,7 +1855,7 @@ export class SubscriptionRepository {
         // switch period-start task; DEFERRED_START: the first paid renewal),
         // never at checkout. Same plan continuing: no welcome mail.
         if (!switched.grantCreditsNow) {
-          return;
+          return undefined;
         }
       }
 
@@ -2048,6 +2068,7 @@ export class SubscriptionRepository {
         error: parseError(error),
         sessionId: session.id,
       });
+      return undefined;
     }
   }
 
@@ -2590,6 +2611,7 @@ export class SubscriptionRepository {
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
     cancellation?: WebhookCancellationDetails,
+    expectedVersion?: string,
   ): Promise<void> {
     try {
       const [subscription] = await db
@@ -2623,17 +2645,32 @@ export class SubscriptionRepository {
         return;
       }
 
-      // Mark subscription as canceled with proper timestamps
+      // Use the row's current dates after the write lock is acquired. An
+      // admin can truncate this period while the provider webhook waits.
       const now = new Date();
-      await db
+      const cutoff = now.toISOString();
+      const [updated] = await db
         .update(subscriptions)
         .set({
           status: SubscriptionStatus.CANCELED,
-          canceledAt: subscription.canceledAt ?? now,
-          endedAt: subscription.currentPeriodEnd ?? now,
+          canceledAt: sql`coalesce(${subscriptions.canceledAt}, ${cutoff}::timestamptz)`,
+          endedAt: sql`coalesce(${subscriptions.currentPeriodEnd}, ${cutoff}::timestamptz)`,
           updatedAt: now,
         })
-        .where(eq(subscriptions.providerSubscriptionId, subscriptionId));
+        .where(
+          and(
+            eq(subscriptions.id, subscription.id),
+            eq(subscriptions.provider, subscription.provider),
+            eq(subscriptions.providerSubscriptionId, subscriptionId),
+            expectedVersion
+              ? eq(sql<string>`${subscriptions}.xmin::text`, expectedVersion)
+              : undefined,
+          ),
+        )
+        .returning({ id: subscriptions.id });
+      if (!updated) {
+        return;
+      }
 
       // Reason + one churn alert (none if the at-period-end cancel already
       // sent it).
@@ -2664,8 +2701,20 @@ export class SubscriptionRepository {
     locale: CountryLanguage,
   ): Promise<void> {
     try {
+      const version = sql<string>`${subscriptions}.xmin::text`;
       const [subscription] = await db
-        .select()
+        .select({
+          id: subscriptions.id,
+          provider: subscriptions.provider,
+          status: subscriptions.status,
+          currentPeriodStart: subscriptions.currentPeriodStart,
+          currentPeriodEnd: subscriptions.currentPeriodEnd,
+          cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+          canceledAt: subscriptions.canceledAt,
+          cancellationAlertedAt: subscriptions.cancellationAlertedAt,
+          cancellationSource: subscriptions.cancellationSource,
+          version,
+        })
         .from(subscriptions)
         .where(eq(subscriptions.providerSubscriptionId, state.id))
         .limit(1);
@@ -2688,6 +2737,7 @@ export class SubscriptionRepository {
           logger,
           locale,
           state.cancellation,
+          subscription.version,
         );
         return;
       }
@@ -2717,8 +2767,13 @@ export class SubscriptionRepository {
               start.getTime() >= subscription.currentPeriodStart.getTime())));
       const cancelAtPeriodEnd =
         state.cancel_at_period_end ?? subscription.cancelAtPeriodEnd;
+      const resumed = status === "active" || status === "trialing";
+      const clearReasons =
+        !cancelAtPeriodEnd &&
+        resumed &&
+        (subscription.cancellationAlertedAt || subscription.cancellationSource);
       const now = new Date();
-      await db
+      const [updated] = await db
         .update(subscriptions)
         .set({
           ...(periodMoves && start && end
@@ -2740,17 +2795,38 @@ export class SubscriptionRepository {
             : status === "trialing"
               ? { status: SubscriptionStatus.TRIALING }
               : {}),
+          ...(clearReasons
+            ? {
+                cancellationReason: null,
+                cancellationFeedback: null,
+                cancellationComment: null,
+                cancellationTrigger: null,
+                cancellationSource: null,
+                cancellationAlertedAt: null,
+              }
+            : {}),
           updatedAt: now,
         })
-        .where(eq(subscriptions.id, subscription.id));
+        .where(
+          and(
+            eq(subscriptions.id, subscription.id),
+            eq(subscriptions.provider, subscription.provider),
+            eq(subscriptions.providerSubscriptionId, state.id),
+            // PostgreSQL rechecks this after any competing row lock. A
+            // cancellation or a replacement subscription invalidates our read.
+            eq(version, subscription.version),
+          ),
+        )
+        .returning({ id: subscriptions.id });
+      if (!updated) {
+        return;
+      }
       if (cancelAtPeriodEnd) {
         await recordProviderCancellation(
-          subscription.id,
+          updated.id,
           state.cancellation,
           logger,
         );
-      } else if (status === "active" || status === "trialing") {
-        await clearCancellation(subscription.id);
       }
       logger.debug("Provider subscription state applied", {
         subscriptionId: state.id,
@@ -2852,11 +2928,17 @@ export class SubscriptionRepository {
             billingInterval: stripeTier.billingInterval,
           }
         : {};
-      if (stripeTier && stripeTier.productId !== subscription.productId) {
+      const changedTier =
+        stripeTier &&
+        (!isSubscriptionTierProductId(subscription.productId) ||
+          stripeTier.productId !== subscription.productId)
+          ? stripeTier
+          : null;
+      if (changedTier) {
         logger.info("Subscription tier changed on Stripe", {
           subscriptionId,
           from: subscription.productId,
-          to: stripeTier.productId,
+          to: changedTier.productId,
         });
       }
       // Update subscription with proper period information
@@ -2868,6 +2950,8 @@ export class SubscriptionRepository {
         fullSubscription.cancel_at_period_end ||
         Boolean(fullSubscription.cancel_at) ||
         status === SubscriptionStatus.CANCELED;
+      const now = new Date();
+      const cutoff = now.toISOString();
       const [updated] = await db
         .update(subscriptions)
         .set({
@@ -2889,12 +2973,18 @@ export class SubscriptionRepository {
           ...(isActive
             ? { paymentFailedAt: null, gracePeriodEndsAt: null }
             : {}),
-          updatedAt: new Date(),
+          updatedAt: now,
         })
         .where(
           and(
             eq(subscriptions.providerSubscriptionId, fullSubscription.id),
             eq(subscriptions.status, subscription.status),
+            sql`not coalesce(
+              ${subscriptions.status} = ${SubscriptionStatus.CANCELED}
+              and ${subscriptions.endedAt} <= ${cutoff}::timestamptz
+              and ${subscriptions.currentPeriodEnd} <= ${cutoff}::timestamptz,
+              false
+            )`,
           ),
         )
         .returning({ id: subscriptions.id });
@@ -2902,7 +2992,7 @@ export class SubscriptionRepository {
         return;
       }
 
-      if (stripeTier && stripeTier.productId !== subscription.productId) {
+      if (changedTier) {
         const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
         const { ConversionKind } =
           await import("@/leads/growth/conversion-mail/conversion.email");
@@ -2912,7 +3002,7 @@ export class SubscriptionRepository {
           {
             kind: ConversionKind.SUBSCRIPTION_CHANGE,
             userId: subscription.userId,
-            offer: `${opsT(getPlanForTierProduct(stripeTier.productId))} (${opsT(stripeTier.billingInterval).toLowerCase()})`,
+            offer: `${opsT(getPlanForTierProduct(changedTier.productId))} (${opsT(changedTier.billingInterval).toLowerCase()})`,
             provider: (await import("../payment/i18n")).scopedTranslation
               .scopedT(defaultLocale)
               .t(PaymentProvider.STRIPE),
@@ -3165,7 +3255,11 @@ export class SubscriptionRepository {
         return;
       }
 
-      const meta = matchedInvoice.metadata as Record<string, string>;
+      const meta = Object.fromEntries(
+        Object.entries(matchedInvoice.metadata).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      );
 
       if (meta.type !== "subscription") {
         logger.info("Invoice is not a subscription, skipping", {

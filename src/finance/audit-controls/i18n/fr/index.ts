@@ -225,6 +225,8 @@ export const translations: typeof enTranslations = {
     draftTitle: "Seuils en brouillon",
     draftNotice:
       "Les seuils de ces contrôles sont des brouillons pour votre pays. Faites-les valider par votre expert-comptable avant de vous fier à un résultat sans constat.",
+    ibanOnly:
+      "Vous pouvez toujours détecter les changements de coordonnées bancaires des fournisseurs.",
     notConfiguredTitle: "Non configuré",
     notConfiguredCountry:
       "Les contrôles ne sont pas encore configurés pour le pays de cette société.",

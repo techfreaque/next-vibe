@@ -91,6 +91,13 @@ const { POST } = createEndpoint({
         options: [...auditStatusOptions],
         schema: z.enum(AUDIT_FINDING_STATUSES),
       }),
+      expectedUpdatedAt: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "fields.finding",
+        hidden: true,
+        schema: z.iso.datetime().optional(),
+      }),
       resolutionNote: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
@@ -126,6 +133,7 @@ const { POST } = createEndpoint({
       default: {
         companyId: EXAMPLE_COMPANY_ID,
         status: "RESOLVED_VALID",
+        expectedUpdatedAt: "2026-12-07T09:00:00.000Z",
         resolutionNote: "Supplier confirmed the new bank account in writing.",
       },
     },

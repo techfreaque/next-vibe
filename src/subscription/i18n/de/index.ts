@@ -720,6 +720,9 @@ export const translations: typeof enTranslations = {
     stripe: {
       button: "Abonnement verwalten",
     },
+    whop: {
+      button: "Whop-Portal öffnen",
+    },
     portal: {
       error: "Das Kundenportal ließ sich nicht öffnen. Versuch es noch mal.",
     },

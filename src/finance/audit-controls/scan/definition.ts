@@ -105,7 +105,7 @@ const { POST } = createEndpoint({
       profileId: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.profileId" as const,
-        schema: z.string(),
+        schema: z.string().nullable(),
       }),
       currency: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

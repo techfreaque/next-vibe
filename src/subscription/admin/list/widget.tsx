@@ -54,6 +54,8 @@ import {
 } from "@/subscription/enum";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
+import endNowDefinition from "../end-now/definition";
+import { scopedTranslation as endNowTranslation } from "../end-now/i18n";
 import {
   BillingIntervalAdminFilter,
   type BillingIntervalAdminFilterValue,
@@ -137,13 +139,14 @@ export function SubscriptionListContainer({
   const t = useWidgetTranslation<typeof definition.GET>();
   const { t: tSubscription } = subscriptionTranslation.scopedT(locale);
   const { t: tPayment } = paymentTranslation.scopedT(locale);
+  const { t: tEndNow } = endNowTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const response = useWidgetResponse();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const openRelated = useRelatedEntityNavigation();
-  const { pop } = useWidgetNavigation();
+  const { pop, push } = useWidgetNavigation();
   const onPick = usePickerCallback<Subscription>();
   const platform = useWidgetPlatform();
   const isText = isCliPlatform(platform) || platform === Platform.MCP;
@@ -811,6 +814,12 @@ export function SubscriptionListContainer({
                   : []),
                 tPayment(subscription.provider),
                 subscription.id,
+                ...(subscription.terminationPaymentId
+                  ? [
+                      tEndNow("action"),
+                      `${tEndNow("paymentId")}: ${subscription.terminationPaymentId}`,
+                    ]
+                  : []),
               ].join(" · ")}
             </Span>
           ))}
@@ -826,6 +835,7 @@ export function SubscriptionListContainer({
           {subscriptions.map((subscription) => {
             const step = nextStep(subscription);
             const price = priceLabel(subscription);
+            const paymentId = subscription.terminationPaymentId;
             const meta = [
               tSubscription(subscription.planId),
               tSubscription(subscription.billingInterval),
@@ -894,6 +904,27 @@ export function SubscriptionListContainer({
                   <Span className="hidden min-w-28 whitespace-nowrap text-right text-sm font-semibold tabular-nums @md:inline">
                     {price ?? t("widget.noCharge")}
                   </Span>
+                  {isInteractive && !onPick && paymentId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-destructive"
+                      disabled={isFetching}
+                      onClick={() =>
+                        push(endNowDefinition.POST, {
+                          data: { subscriptionId: subscription.id, paymentId },
+                          renderInModal: true,
+                          popNavigationOnSuccess: 1,
+                          onSuccessCallback: () => {
+                            void endpointMutations?.read?.refetch();
+                          },
+                        })
+                      }
+                    >
+                      {tEndNow("action")}
+                    </Button>
+                  )}
                   {isInteractive && !onPick && (
                     <Button
                       type="button"

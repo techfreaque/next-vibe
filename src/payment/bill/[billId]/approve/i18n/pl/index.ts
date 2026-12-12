@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Sprawdź VAT dostawcy",
+    useSupplierVat: "Uwzględnij VAT z faktury dostawcy",
+    help: "Wybierz VAT z faktury dostawcy lub odwrotne obciążenie obliczone na podstawie płatności bankowej. Weryfikacja nie daje prawa do odliczenia VAT.",
+    reason: "Uzasadnienie rozliczenia VAT",
+    reasonRequired: "Podaj uzasadnienie wybranego rozliczenia VAT.",
+    unavailable:
+      "Do weryfikacji potrzebna jest faktura z VAT powiązana z zaksięgowaną płatnością bankową.",
+    save: "Zapisz weryfikację VAT",
+    saved: "Weryfikacja VAT została zapisana.",
+  },
   approvalIntent: "Czynność dla faktury",
   statusChanged:
     "Status faktury się zmienił. Otwórz ją ponownie i sprawdź jej aktualny status.",

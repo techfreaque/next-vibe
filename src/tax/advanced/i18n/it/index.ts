@@ -84,6 +84,10 @@ export const translations: typeof enTranslations = {
     noChange: "Nessuna rettifica di fine anno.",
   },
   capitalGoods: {
+    asset: "Cespite",
+    assetHelp: "L’anno di entrata in funzione viene dal registro dei cespiti.",
+    openAsset: "Apri il cespite",
+    removeAsset: "Cancella la selezione",
     title: "Rettifica IVA sui beni ammortizzabili",
     titleShort: "Rettifica IVA beni",
     description:
@@ -104,6 +108,11 @@ export const translations: typeof enTranslations = {
       "Queste cifre seguono regole in bozza per il suo paese. Le faccia controllare dal commercialista prima di dichiarare o pagare.",
   },
   errors: {
+    assetNotFound: "Il cespite non risulta nel registro di questa azienda.",
+    assetFirstUseRequired:
+      "Registra la data di entrata in funzione per usare il cespite nel calcolo.",
+    firstUseYearRequired:
+      "Inserisci l’anno di primo utilizzo o seleziona un cespite.",
     validation: {
       title: "Dati non validi",
       description: "Controlli i campi e riprovi.",

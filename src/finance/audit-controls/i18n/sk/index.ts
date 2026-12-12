@@ -224,6 +224,7 @@ export const translations: typeof enTranslations = {
     draftTitle: "Limity v návrhu",
     draftNotice:
       "Limity za týmito kontrolami sú návrh pre vašu krajinu. Nechajte si ich potvrdiť účtovníkom skôr, než sa spoľahnete na čistý výsledok.",
+    ibanOnly: "Zmeny bankových účtov dodávateľov môžete naďalej kontrolovať.",
     notConfiguredTitle: "Nenastavené",
     notConfiguredCountry:
       "Pre krajinu tejto firmy zatiaľ kontroly nie sú nastavené.",

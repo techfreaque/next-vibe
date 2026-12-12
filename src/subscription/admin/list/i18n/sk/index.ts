@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       title: "Predplatné",
       description: "Predplatné zodpovedajúce filtrom",
       subscriptions: {
+        terminationPaymentId: "ID platby",
         cancelAt: "Zrušenie dňa",
         lastPaymentAmount: "Posledná platba",
         lastPaymentCurrency: "Mena platby",

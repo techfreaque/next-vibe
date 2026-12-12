@@ -35,7 +35,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { frameExchangeTokens } from "next-vibe/platforms/vibe-frame/db";
 
-import { companyLeads } from "@/companies/db";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { growthJourneys, growthVisits } from "@/leads/growth/db";
@@ -422,8 +421,7 @@ export class LeadRetentionCleanupRepository {
           )
         ) AS paid_credits,
         (
-          EXISTS (SELECT 1 FROM ${companyLeads} c WHERE c.lead_id = l.id)
-          OR EXISTS (SELECT 1 FROM ${emailCampaigns} e WHERE e.lead_id = l.id)
+          EXISTS (SELECT 1 FROM ${emailCampaigns} e WHERE e.lead_id = l.id)
           OR EXISTS (SELECT 1 FROM ${emails} m WHERE m.lead_id = l.id)
           OR EXISTS (SELECT 1 FROM ${lifecycleEnrollments} le WHERE le.lead_id = l.id)
           OR EXISTS (SELECT 1 FROM ${emailSendLog} s WHERE s.lead_id = l.id)

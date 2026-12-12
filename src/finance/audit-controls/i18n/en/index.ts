@@ -222,6 +222,7 @@ export const translations = {
     draftTitle: "Draft thresholds",
     draftNotice:
       "The limits behind these checks are drafts for your country. Have your accountant confirm them before you rely on a clean result.",
+    ibanOnly: "You can still scan for supplier bank account changes.",
     notConfiguredTitle: "Not configured",
     notConfiguredCountry:
       "Audit checks are not configured for this company's country yet.",

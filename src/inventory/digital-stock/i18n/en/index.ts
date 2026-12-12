@@ -26,7 +26,7 @@ export const translations = {
       "Digital items in the catalog. Plans and credit packs are written there from the pricing config. Units sold count paid invoice lines in the year.",
     productsEmpty: "No digital products in this company's catalog.",
     tieHint:
-      "Provider credit on hand is worth {{value}}. The prepaid account in the ledger holds {{ledger}}: {{gap}} of credit on hand is booked as expense.",
+      "For cash-basis accounting, any credit left over after an expensed top-up is shown for reference.",
     tieOk: "The prepaid account in the ledger matches the credit on hand.",
     autoTopUp: "Auto top-up",
     retired: "Retired",
@@ -39,7 +39,7 @@ export const translations = {
     currency: "Currency",
     walletValue: "Credit on hand",
     prepaidLedgerBalance: "Prepaid in ledger",
-    unbookedPrepaid: "Not yet in ledger",
+    unbookedPrepaid: "Difference from ledger",
     lowCount: "Low or empty",
     wallets: "Wallets",
     movements: "Movements",

@@ -35,6 +35,7 @@ import {
   getSubscriptionTiers,
   getTierProductForPlan,
 } from "@/products/repository-client";
+import { WhopSubscriptionCancel } from "@/subscription/cancel/widget";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
@@ -78,7 +79,7 @@ export function SubscriptionStatusCard({
   // Card plans on the paused processor get the "move your plan" card above
   // this one; it renders nothing until a switch provider is live.
   const canMoveProvider =
-    Boolean(initialSubscription.hasSubscription) &&
+    initialSubscription.hasSubscription &&
     initialSubscription.provider === PaymentProvider.STRIPE &&
     status !== SubscriptionStatus.CANCELED;
   const { live: moveOfferLive, pastDue: moveOfferPastDue } =
@@ -98,7 +99,14 @@ export function SubscriptionStatusCard({
     : undefined;
 
   const isCanceled = status === SubscriptionStatus.CANCELED;
-  const isCanceling = !isCanceled && initialSubscription.cancelAt;
+  const isWhop = initialSubscription.provider === PaymentProvider.WHOP;
+  const cancelAt =
+    initialSubscription.cancelAt ??
+    (initialSubscription.cancelAtPeriodEnd
+      ? initialSubscription.currentPeriodEnd
+      : undefined);
+  const isCanceling =
+    !isCanceled && (initialSubscription.cancelAtPeriodEnd || Boolean(cancelAt));
   const isPastDue = status === SubscriptionStatus.PAST_DUE || moveOfferPastDue;
   const showEndDate = isCanceling || !isPastDue;
 
@@ -265,10 +273,9 @@ export function SubscriptionStatusCard({
                   </Div>
                   <Div className="text-lg font-semibold">
                     {isCanceling
-                      ? formatSimpleDate(
-                          new Date(initialSubscription.cancelAt!),
-                          locale,
-                        )
+                      ? cancelAt
+                        ? formatSimpleDate(new Date(cancelAt), locale)
+                        : appT("common.notAvailable")
                       : initialSubscription.currentPeriodEnd
                         ? formatSimpleDate(
                             new Date(initialSubscription.currentPeriodEnd),
@@ -291,11 +298,8 @@ export function SubscriptionStatusCard({
                   </Div>
                   <Div>
                     {t("subscription.cancellation.description", {
-                      date: initialSubscription.cancelAt
-                        ? formatSimpleDate(
-                            new Date(initialSubscription.cancelAt),
-                            locale,
-                          )
+                      date: cancelAt
+                        ? formatSimpleDate(new Date(cancelAt), locale)
                         : appT("common.notAvailable"),
                     })}
                   </Div>
@@ -336,10 +340,20 @@ export function SubscriptionStatusCard({
                   {switchT("manage.moveFirst")}
                 </P>
               )}
+              {isWhop &&
+                !isCanceling &&
+                initialSubscription.providerSubscriptionId && (
+                  <WhopSubscriptionCancel
+                    locale={locale}
+                    user={user}
+                    logger={logger}
+                    platform={Platform.NEXT_PAGE}
+                  />
+                )}
               <Button
                 type="button"
                 onClick={handleManageSubscription}
-                variant="outline"
+                variant={isWhop ? "ghost" : "outline"}
                 className="w-full h-auto min-h-10 whitespace-normal"
               >
                 <ExternalLink className="h-4 w-4 mr-2" />
@@ -347,7 +361,9 @@ export function SubscriptionStatusCard({
                   ? switchT("manage.cancelOld")
                   : initialSubscription.provider === PaymentProvider.NOWPAYMENTS
                     ? t("subscription.manage.nowpayments.button")
-                    : t("subscription.manage.stripe.button")}
+                    : isWhop
+                      ? subscriptionT("manage.whop.button")
+                      : t("subscription.manage.stripe.button")}
               </Button>
             </Div>
           )}

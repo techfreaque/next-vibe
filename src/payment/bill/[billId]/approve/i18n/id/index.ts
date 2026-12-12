@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Tinjau PPN pemasok",
+    useSupplierVat: "Gunakan PPN pada faktur pemasok",
+    help: "Pilih PPN pada faktur atau PPN yang dipungut sendiri berdasarkan pembayaran bank. Peninjauan ini tidak memberikan hak pengkreditan pajak masukan.",
+    reason: "Alasan perlakuan pajak",
+    reasonRequired: "Masukkan alasan perlakuan pajak ini.",
+    unavailable:
+      "Peninjauan memerlukan faktur ber-PPN yang terhubung dengan pembayaran bank yang sudah dibukukan.",
+    save: "Simpan peninjauan PPN",
+    saved: "Peninjauan PPN disimpan.",
+  },
   approvalIntent: "Tindakan untuk tagihan",
   statusChanged:
     "Status tagihan berubah. Buka kembali tagihan dan periksa status terbarunya.",

@@ -74,6 +74,7 @@ export const translations: typeof enTranslations = {
       title: "सब्सक्रिप्शन",
       description: "मेल खाते सब्सक्रिप्शन",
       subscriptions: {
+        terminationPaymentId: "भुगतान आईडी",
         cancelAt: "रद्द होगा",
         lastPaymentAmount: "आख़िरी चार्ज",
         lastPaymentCurrency: "चार्ज की करेंसी",

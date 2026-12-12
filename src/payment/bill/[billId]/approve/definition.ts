@@ -81,9 +81,27 @@ const { POST } = createEndpoint({
         options: [
           { value: BillStatus.DRAFT, label: "receiveBill" },
           { value: BillStatus.RECEIVED, label: "post.widget.submit" },
+          { value: BillStatus.PAID, label: "vatReview.action" },
         ],
-        schema: z.enum([BillStatus.DRAFT, BillStatus.RECEIVED]),
+        schema: z.enum([
+          BillStatus.DRAFT,
+          BillStatus.RECEIVED,
+          BillStatus.PAID,
+        ]),
         hidden: true,
+      }),
+      useSupplierVat: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "vatReview.useSupplierVat",
+        description: "vatReview.help",
+        schema: z.boolean().optional(),
+      }),
+      vatReviewReason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "vatReview.reason",
+        schema: z.string().trim().min(3).max(500).optional(),
       }),
       reverseChargeBase: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -152,6 +170,11 @@ const { POST } = createEndpoint({
         type: WidgetType.BADGE,
         enumOptions: BillSettlementOptions,
         schema: z.enum(BillSettlementDB).optional(),
+      }),
+      usesSupplierVat: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "vatReview.useSupplierVat",
+        schema: z.boolean().optional(),
       }),
       existingBooking: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -72,6 +72,7 @@ export const translations = {
       title: "Subscriptions",
       description: "Matching subscriptions",
       subscriptions: {
+        terminationPaymentId: "Payment ID",
         cancelAt: "Cancels on",
         lastPaymentAmount: "Last charge",
         lastPaymentCurrency: "Charge currency",

@@ -1,12 +1,11 @@
 /**
  * Companies database schema
- * Defines the database tables for company management, membership, and CRM association
+ * Defines the database tables for company management, membership
  */
 
 import { relations } from "drizzle-orm";
 import {
   boolean,
-  index,
   integer,
   pgTable,
   text,
@@ -15,7 +14,6 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
@@ -94,31 +92,6 @@ export const companyMembers = pgTable(
 );
 
 /**
- * Company Leads Table
- * Associates leads (prospects) with a company for CRM tracking
- */
-export const companyLeads = pgTable(
-  "company_leads",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    companyId: uuid("company_id")
-      .notNull()
-      .references(() => companies.id, { onDelete: "cascade" }),
-    leadId: uuid("lead_id")
-      .notNull()
-      .references(() => leads.id, { onDelete: "cascade" }),
-    role: text("role").default("PROSPECT"),
-    notes: text("notes"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => [
-    unique("uq_company_lead").on(table.companyId, table.leadId),
-    index("idx_company_leads_lead").on(table.leadId),
-  ],
-);
-
-/**
  * Relations
  */
 export const companiesRelations = relations(companies, ({ one, many }) => ({
@@ -128,7 +101,6 @@ export const companiesRelations = relations(companies, ({ one, many }) => ({
     relationName: "companyOwner",
   }),
   members: many(companyMembers),
-  companyLeads: many(companyLeads),
 }));
 
 export const companyMembersRelations = relations(companyMembers, ({ one }) => ({
@@ -148,17 +120,6 @@ export const companyMembersRelations = relations(companyMembers, ({ one }) => ({
   }),
 }));
 
-export const companyLeadsRelations = relations(companyLeads, ({ one }) => ({
-  company: one(companies, {
-    fields: [companyLeads.companyId],
-    references: [companies.id],
-  }),
-  lead: one(leads, {
-    fields: [companyLeads.leadId],
-    references: [leads.id],
-  }),
-}));
-
 /**
  * Zod Schemas
  */
@@ -168,9 +129,6 @@ export const insertCompanySchema = createInsertSchema(companies);
 export const selectCompanyMemberSchema = createSelectSchema(companyMembers);
 export const insertCompanyMemberSchema = createInsertSchema(companyMembers);
 
-export const selectCompanyLeadSchema = createSelectSchema(companyLeads);
-export const insertCompanyLeadSchema = createInsertSchema(companyLeads);
-
 /**
  * Types
  */
@@ -179,6 +137,3 @@ export type NewCompany = z.infer<typeof insertCompanySchema>;
 
 export type CompanyMember = z.infer<typeof selectCompanyMemberSchema>;
 export type NewCompanyMember = z.infer<typeof insertCompanyMemberSchema>;
-
-export type CompanyLead = z.infer<typeof selectCompanyLeadSchema>;
-export type NewCompanyLead = z.infer<typeof insertCompanyLeadSchema>;

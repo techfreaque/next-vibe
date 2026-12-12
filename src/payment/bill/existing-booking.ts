@@ -59,6 +59,7 @@ export async function findExistingBankBookings(
     | "total"
     | "billDate"
   >,
+  bankLineId?: string,
 ): Promise<ExistingBookingCandidate[]> {
   if (!(bill.total > 0)) {
     return [];
@@ -129,6 +130,7 @@ export async function findExistingBankBookings(
     .where(
       and(
         eq(bankStatementLines.companyId, bill.companyId),
+        bankLineId ? eq(bankStatementLines.id, bankLineId) : undefined,
         lt(bankStatementLines.amount, "0"),
         isNull(bankStatementLines.supplierBillId),
         gte(

@@ -147,10 +147,11 @@ export function CreditsTabHeaderContent({
   const isAdmin =
     !widgetUser.isPublic && widgetUser.roles.includes(UserRole.ADMIN);
   const isAuthenticated = !widgetUser.isPublic;
+  const showBalance = isAuthenticated || activeTab !== "buy";
   const availability = useProviderAvailability();
   const totalModelCount = getAvailableChatModelCount(isAdmin, availability);
 
-  const subscriptionEndpoint = useSubscription(logger, widgetUser);
+  const subscriptionEndpoint = useSubscription(logger, widgetUser, showBalance);
   // Cloud Sync tab: admins, and customers who may link an instance (paid) or
   // already have one linked. Unpaid accounts never see a dead-end tab.
   const remoteConnections = useRemoteConnections(logger, widgetUser);
@@ -159,7 +160,9 @@ export function CreditsTabHeaderContent({
     isAdmin ||
     (remoteData !== undefined &&
       (remoteData.access.canConnect || remoteData.connections.length > 0));
-  const currentSubscription = subscriptionEndpoint.read?.data;
+  const currentSubscription = showBalance
+    ? subscriptionEndpoint.read?.data
+    : undefined;
   const offerState = getPlanOfferState({
     isPublic: widgetUser.isPublic,
     subscription: currentSubscription,
@@ -172,10 +175,9 @@ export function CreditsTabHeaderContent({
       read: {
         initialData: initialBalance,
         queryOptions: {
+          enabled: showBalance,
           staleTime: 10_000,
           refetchOnWindowFocus: true,
-          // Guests have a real (lead-scoped) free balance too - a disabled
-          // query left them on an endless skeleton.
         },
       },
     },
@@ -183,14 +185,15 @@ export function CreditsTabHeaderContent({
     widgetUser,
   );
 
-  const data = endpoint.read?.data;
+  const data = showBalance ? endpoint.read?.data : undefined;
   // Plan credits without a plan (a plan ended, or an admin grant): say so
   // instead of "free plan" next to thousands of plan credits.
   const leftoverPlanCredits =
     !hasPlan && data !== undefined && data.expiring > 0;
   // Loading, failed and loaded are three different screens - a failed load
   // gets an error + retry, never a skeleton that never resolves or a fake 0.
-  const readFailed = !data && endpoint.read?.response?.success === false;
+  const readFailed =
+    showBalance && !data && endpoint.read?.response?.success === false;
   const retryRead = (): void => {
     void endpoint.read?.refetch();
   };
@@ -295,9 +298,9 @@ export function CreditsTabHeaderContent({
               {t("get.balance.retry")}
             </Button>
           </Div>
-        ) : (
+        ) : showBalance ? (
           <Skeleton className="h-9 w-32 shrink-0 rounded-md" />
-        )}
+        ) : null}
       </Div>
 
       {/* State first: what this account needs right now sits above the numbers. */}
@@ -475,7 +478,7 @@ export function CreditsTabHeaderContent({
         )}
 
       {/* Metric cards */}
-      <Div className="px-5 pb-5 sm:px-6">
+      <Div className={showBalance ? "px-5 pb-5 sm:px-6" : undefined}>
         {data ? (
           <Div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <MetricCard
@@ -528,7 +531,7 @@ export function CreditsTabHeaderContent({
               />
             </Link>
           </Div>
-        ) : readFailed ? null : (
+        ) : !showBalance || readFailed ? null : (
           <Div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />

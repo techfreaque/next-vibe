@@ -107,7 +107,6 @@ beforeAll(async () => {
     CREATE TABLE lifecycle_enrollments (lead_id uuid REFERENCES leads ON DELETE SET NULL, user_id uuid);
     CREATE TABLE emails (lead_id uuid, user_id uuid);
     CREATE TABLE remote_connections (lead_id text);
-    CREATE TABLE company_leads (lead_id uuid REFERENCES leads ON DELETE CASCADE);
     CREATE TABLE email_campaigns (lead_id uuid REFERENCES leads ON DELETE CASCADE);
     CREATE TABLE email_send_log (lead_id uuid REFERENCES leads ON DELETE SET NULL);
     CREATE TABLE lead_engagements (lead_id uuid REFERENCES leads ON DELETE CASCADE, timestamp timestamp NOT NULL DEFAULT '${OLD}');
@@ -181,7 +180,7 @@ beforeAll(async () => {
   await pg.query("INSERT INTO newsletter_subscriptions (lead_id) VALUES ($1)", [newsletter]);
   await pg.query("INSERT INTO credit_wallets (id, lead_id) VALUES ($1, $2)", [paidWallet, paid]);
   await pg.query("INSERT INTO credit_packs VALUES ($1)", [paidWallet]);
-  await pg.query("INSERT INTO company_leads VALUES ($1)", [crm]);
+  await pg.query("INSERT INTO email_campaigns VALUES ($1)", [crm]);
   await pg.query("INSERT INTO chat_threads (id, lead_id, root_folder_id) VALUES ($1, $2, 'public')", [
     publicThread,
     published,

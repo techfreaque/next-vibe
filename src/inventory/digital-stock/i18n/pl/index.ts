@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
       "Pozycje cyfrowe w katalogu. Plany i pakiety kredytów trafiają tam z konfiguracji cen. Sprzedane sztuki to opłacone pozycje faktur w danym roku.",
     productsEmpty: "W katalogu tej firmy nie ma produktów cyfrowych.",
     tieHint:
-      "Środki u dostawców są warte {{value}}. Konto rozliczeń międzyokresowych w księgach pokazuje {{ledger}}: {{gap}} środków nadal figuruje jako koszt.",
+      "Jeśli doładowanie zostało ujęte w kosztach w chwili zapłaty, pozostałe środki mają charakter informacyjny.",
     tieOk: "Konto przedpłat w księgach zgadza się ze środkami u dostawców.",
     autoTopUp: "Automatyczne doładowanie",
     retired: "Wycofany",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     currency: "Waluta",
     walletValue: "Środki łącznie",
     prepaidLedgerBalance: "Przedpłaty w księgach",
-    unbookedPrepaid: "Jeszcze niezaksięgowane",
+    unbookedPrepaid: "Różnica względem ksiąg",
     lowCount: "Niskie lub puste",
     wallets: "Konta",
     movements: "Ruchy",

@@ -1,6 +1,17 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  vatReview: {
+    action: "Lieferantensteuer prüfen",
+    useSupplierVat: "Ausgewiesene Lieferantensteuer zugrunde legen",
+    help: "Wähle die Steuer laut Lieferantenrechnung oder die aus der Bankzahlung berechnete Steuerschuldnerschaft des Leistungsempfängers. Die Prüfung begründet keinen Vorsteuerabzug.",
+    reason: "Begründung zur steuerlichen Behandlung",
+    reasonRequired: "Begründe die steuerliche Behandlung.",
+    unavailable:
+      "Für diese Prüfung muss eine Rechnung mit ausgewiesener Umsatzsteuer mit der gebuchten Bankzahlung verknüpft sein.",
+    save: "Steuerprüfung speichern",
+    saved: "Steuerprüfung gespeichert.",
+  },
   approvalIntent: "Aktion für die Rechnung",
   statusChanged:
     "Der Rechnungsstatus hat sich geändert. Öffne die Rechnung erneut und prüfe den aktuellen Status.",

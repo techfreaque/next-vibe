@@ -380,6 +380,7 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    customerSupportActivity: "Supportanfragen",
     unassigned: "Niemand",
     assigneeMe: "{{name}} (ich)",
     loading: "Ticket wird geladen…",

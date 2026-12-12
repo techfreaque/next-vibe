@@ -370,6 +370,7 @@ export const translations: typeof enTranslations = {
   },
 
   widget: {
+    customerSupportActivity: "सहायता अनुरोध",
     unassigned: "कोई नहीं",
     assigneeMe: "{{name}} (मैं)",
     loading: "टिकट लोड हो रहा है…",

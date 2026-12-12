@@ -30,6 +30,8 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    supplierIbanReviewRequired:
+      "Zmieniono rachunek do wypłaty dla faktury {{billNumber}}. Przed zwolnieniem płatności sprawdź IBAN dostawcy w kontrolach audytowych.",
     validation: {
       title: "Błąd walidacji",
       description: "Sprawdź pola paczki przelewów i spróbuj ponownie.",

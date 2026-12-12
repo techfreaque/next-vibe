@@ -90,6 +90,8 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import React, { useCallback, useEffect, useId, useState } from "react";
 
+import { ContactTicketActivity } from "@/contact/tickets/admin/list/widget";
+
 import { AccountRoleBadge } from "../../account-role-badge";
 import {
   formatNumber,
@@ -828,6 +830,9 @@ export function UserDetailContainer({
         )}
       </Div>
 
+      {interactive && userId && (
+        <ContactTicketActivity key={userId} customerId={userId} />
+      )}
       <RecordTimeline
         title={t("id.widget.timelineTitle")}
         events={timelineEvents}

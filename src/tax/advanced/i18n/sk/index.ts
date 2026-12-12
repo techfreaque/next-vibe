@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
     noChange: "Ročné vyrovnanie netreba.",
   },
   capitalGoods: {
+    asset: "Dlhodobý majetok",
+    assetHelp: "Rok zaradenia do užívania sa preberá z evidencie majetku.",
+    openAsset: "Otvoriť kartu majetku",
+    removeAsset: "Zrušiť výber",
     title: "Úprava odpočítanej dane pri investičnom majetku",
     titleShort: "Úprava DPH z majetku",
     description:
@@ -102,6 +106,11 @@ export const translations: typeof enTranslations = {
       "Tieto čísla vychádzajú z návrhu pravidiel pre vašu krajinu. Pred podaním alebo platbou ich dajte skontrolovať daňovému poradcovi.",
   },
   errors: {
+    assetNotFound: "Majetok sa v evidencii tejto firmy nenašiel.",
+    assetFirstUseRequired:
+      "Doplňte dátum zaradenia do užívania, aby sa majetok dal použiť vo výpočte.",
+    firstUseYearRequired:
+      "Zadajte rok prvého použitia alebo vyberte položku z evidencie majetku.",
     validation: {
       title: "Neplatný vstup",
       description: "Skontrolujte polia a skúste to znova.",

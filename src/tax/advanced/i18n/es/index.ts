@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
     noChange: "No hace falta regularizar a fin de año.",
   },
   capitalGoods: {
+    asset: "Activo fijo",
+    assetHelp: "Se toma del registro el año de puesta en servicio del activo.",
+    openAsset: "Abrir activo fijo",
+    removeAsset: "Borrar selección",
     title: "Regularización del IVA de bienes de inversión",
     titleShort: "IVA de bienes de inversión",
     description:
@@ -102,6 +106,11 @@ export const translations: typeof enTranslations = {
       "Estas cifras siguen reglas en borrador para su país. Pida a su asesor fiscal que las revise antes de presentar o pagar.",
   },
   errors: {
+    assetNotFound: "El activo fijo no figura en el registro de esta empresa.",
+    assetFirstUseRequired:
+      "Registra la fecha de puesta en servicio para usar el activo en este cálculo.",
+    firstUseYearRequired:
+      "Indica el año del primer uso o selecciona un activo fijo.",
     validation: {
       title: "Datos no válidos",
       description: "Revise los campos e inténtelo de nuevo.",
