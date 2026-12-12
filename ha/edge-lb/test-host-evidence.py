@@ -133,6 +133,11 @@ class Evidence(unittest.TestCase):
         )
         warning["request"]["host"] = "elsewhere.example"
         self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(warning), domain))
+        invalid = "Error: The Server Reference ID did not match the expected format. Received private."
+        self.assertEqual(
+            host.runtime_diagnostic("app", invalid, domain),
+            ("error", "App renderer rejected an invalid server reference"),
+        )
         ocsp = {"level": "warn", "msg": "stapling OCSP", "identifiers": ["other.test"]}
         self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(ocsp), domain))
         ocsp["identifiers"].append("edge.example.test")

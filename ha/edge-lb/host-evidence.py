@@ -189,6 +189,10 @@ def runtime_diagnostic(role, line, domain):
             return "warn", "AI SDK deprecated image content part"
         if re.match(r"\(node:\d+\) (?:\[[A-Z0-9_]+\] )?\w*Warning:", line):
             return "warn", "Node runtime warning"
+        if line.startswith(
+            "Error: The Server Reference ID did not match the expected format."
+        ):
+            return "error", "App renderer rejected an invalid server reference"
         if "Docker unavailable (continuing without managed DB)" in line and "⚠" in line:
             return "warn", "App startup could not reach Docker for managed database"
     elif role == "caddy":
