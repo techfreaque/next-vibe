@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Archive failure lines per UTC day and enqueue container and edge drift incidents."""
 import datetime
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -180,6 +181,37 @@ def collect_logs(db, name, start, end):
         raise RuntimeError("docker logs failed")
 
 
+def export_rotated(db, env, day):
+    """Recover severity lines from the outgoing containers' combined-stream logs."""
+    app = env["HA_APP_CONTAINER"]
+    directory = Path(env.get("LOG_ARCHIVE_DIR") or Path(env["HA_APP_DIR"]) / "logs")
+    db.execute("CREATE TEMP TABLE exported(line TEXT PRIMARY KEY)")
+    db.execute(
+        "INSERT OR IGNORE INTO exported SELECT line FROM lines WHERE day=? AND source=?",
+        (day, app),
+    )
+    date_key = day.replace("-", "")
+    for path in sorted(directory.glob("app-*.log*")):
+        archive = re.fullmatch(r"app-(\d{8})-\d{6}\.log(\.gz)?", path.name)
+        if not archive or archive[1] < date_key:
+            continue
+        opener = gzip.open if archive[2] else open
+        with opener(path, "rt", errors="replace") as log:
+            for line in log:
+                if not line.startswith(day + "T") or not LEVEL.search(
+                    ANSI.sub("", line)
+                ):
+                    continue
+                line = line.rstrip()
+                if db.execute(
+                    "INSERT OR IGNORE INTO exported VALUES(?)", (line,)
+                ).rowcount:
+                    yield {"source": app, "line": line}
+        # A deploy archive spans the lifetime of the outgoing container.
+        if archive[1] > date_key:
+            break
+
+
 def monitor(env, cfg, db, private, start, end):
     def incident(message, data):
         reporter.store_reports(
@@ -295,6 +327,8 @@ def main():
                 "SELECT source,line FROM lines WHERE day=? ORDER BY rowid", (day,)
             ):
                 print(json.dumps({"source": source, "line": line}))
+            for record in export_rotated(db, env, day):
+                print(json.dumps(record))
         edge = directory / f"{reporter.ARCHIVE_PREFIX}{day}.jsonl"
         if edge.is_file():
             with edge.open() as f:

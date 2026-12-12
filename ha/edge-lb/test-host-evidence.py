@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from contextlib import closing
 import importlib.util
+import gzip
 import json
 from pathlib import Path
 import sqlite3
@@ -23,6 +24,35 @@ host = load("host-evidence")
 
 
 class Evidence(unittest.TestCase):
+    def test_exports_failure_lines_across_deploys_without_repeating_live_evidence(self):
+        day = "2026-01-03"
+        line = f"{day}T08:00:00Z ERROR original"
+        recovered = f"{day}T09:00:00Z WARN recovered"
+        with tempfile.TemporaryDirectory() as tmp, closing(
+            sqlite3.connect(":memory:")
+        ) as db:
+            archive = Path(tmp, "logs")
+            archive.mkdir()
+            db.execute("CREATE TABLE lines(day TEXT,source TEXT,line TEXT)")
+            db.execute("INSERT INTO lines VALUES(?,?,?)", (day, "app", line))
+            with gzip.open(archive / "app-20260104-010000.log.gz", "wt") as file:
+                print(
+                    line,
+                    recovered,
+                    f"{day}T09:00:01Z INFO healthy",
+                    "2026-01-04T00:00:00Z ERROR next day",
+                    sep="\n",
+                    file=file,
+                )
+            self.assertEqual(
+                list(
+                    host.export_rotated(
+                        db, {"HA_APP_CONTAINER": "app", "HA_APP_DIR": tmp}, day
+                    )
+                ),
+                [{"source": "app", "line": recovered}],
+            )
+
     def test_delivery_on_peer_when_local_is_down(self):
         calls = []
 
