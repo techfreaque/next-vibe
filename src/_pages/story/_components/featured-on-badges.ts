@@ -135,18 +135,6 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
   },
   {
     kind: "image",
-    slug: "bestekitools",
-    name: "Beste KI Tools",
-    href: "https://bestekitools.com",
-    rel: "noopener",
-    img: "/images/badges/bestekitools-light.svg",
-    imgDark: "/images/badges/bestekitools-dark.svg",
-    alt: "Vorgestellt auf Beste KI Tools",
-    width: 239,
-    height: 64,
-  },
-  {
-    kind: "image",
     slug: "toolpilot",
     name: "ToolPilot",
     href: "https://www.toolpilot.ai",
@@ -627,6 +615,17 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     name: "Chatbots.org",
     href: "https://chatbots.org",
     rel: "noopener",
+  },
+  {
+    kind: "image",
+    slug: "aitoolsprime",
+    name: "AI Tools Prime",
+    href: "https://www.aitoolsprime.com?utm_source=badge&utm_medium=referral&utm_campaign=featured_badge",
+    rel: "noopener",
+    img: "https://www.aitoolsprime.com/badges/aitoolsprime-badge.png",
+    alt: "Featured on AI Tools Prime",
+    width: 175,
+    height: 50,
   },
   // Free LaunchNest listing (claimed 2026-12-07): their verifier requires
   // hotlinking launchnest.io's badge URLs (verify at launchnest.io/badges
