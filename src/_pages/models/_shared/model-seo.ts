@@ -1402,5 +1402,7 @@ export function mediaModelBlogSlugs(facts: MediaModelFacts): BlogPostSlug[] {
         return ["lustify-v8-image-guide", "uncensored-ai-image-generator"];
       }
       return ["uncensored-ai-image-generator"];
+    default:
+      return [];
   }
 }

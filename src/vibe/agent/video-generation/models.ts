@@ -3672,7 +3672,7 @@ export function videoModelRequiresImage(def: ModelDefinition): boolean {
 /** videoModelRequiresImage by model id (false for unknown ids). */
 export function videoGenModelRequiresImage(modelId: string): boolean {
   const id = Object.values(VideoGenModelId).find(
-    (value) => String(value) === modelId,
+    (value: string) => value === modelId,
   );
   return (
     id !== undefined && videoModelRequiresImage(videoGenModelDefinitions[id])

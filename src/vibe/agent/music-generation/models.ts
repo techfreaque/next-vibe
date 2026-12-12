@@ -480,7 +480,7 @@ export const MusicGenModelIdOptions = Object.keys(MusicGenModelId)
   )
   .map((key) => ({
     value: MusicGenModelId[key],
-    label: `models.names.${key}`,
+    label: `models.names.${key}` as const,
   }));
 
 export function getMusicGenModelById(

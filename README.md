@@ -235,7 +235,7 @@ The generated `.md` skill file is machine-readable - Claude Code, Cursor, or any
 
 **Hermes** is the local worker. `vibe remote-connect` links your machine. The pulse syncs memories, capabilities, and tasks every 60 seconds. Thea discovers local tools via `help(instanceId="hermes")`, executes remotely, routes coding tasks to the right machine.
 
-**Capabilities:** <!-- model-count -->130+<!-- /model-count --> AI chat models · skill delegation · persistent memories · tool calling (any endpoint) · task scheduling · MCP · any-to-any modality (text · image · audio · video · music)
+**Capabilities:** <!-- model-count -->140+<!-- /model-count --> AI chat models · skill delegation · persistent memories · tool calling (any endpoint) · task scheduling · MCP · any-to-any modality (text · image · audio · video · music)
 
 ---
 
@@ -276,7 +276,7 @@ Graph builder canvas is live in admin. Backtest replays any strategy over histor
 
 NextVibe is the engine. **[Unbottled.ai](https://unbottled.ai)** is the product. Like WordPress.org vs WordPress.com - fork and deploy your own, or use ours.
 
-Free speech AI. <!-- model-count -->130+<!-- /model-count --> chat models. Users choose their own content filtering level.
+Free speech AI. <!-- model-count -->140+<!-- /model-count --> chat models. Users choose their own content filtering level.
 
 - **AI Chat** - Multi-model, branching message trees, skills, memories, favorites
 - **Payments** - Stripe + NowPayments (crypto), credits, referral program
