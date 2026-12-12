@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Przejrzyste ceny. Zero dark patterns. Platforma, którą możesz opuścić w każdej chwili: stawiając u siebie dokładnie ten sam kod.",
     },
   },
+  mentions: {
+    title: "Napisali o nas",
+    directory: {
+      description:
+        "{{author}} uwzględnia {{appName}} w swoim katalogu dostawców AI. Porównuje w nim sposoby korzystania z modeli poszczególnych dostawców.",
+      link: "Zobacz katalog dostawców AI",
+    },
+  },
   contact: {
     title: "Pytania? Napisz do nas.",
     description:

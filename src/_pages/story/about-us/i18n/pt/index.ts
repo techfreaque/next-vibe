@@ -81,6 +81,14 @@ export const translations: typeof enTranslations = {
         "Preços transparentes. Sem dark patterns. Uma plataforma que você pode deixar quando quiser: hospedando você mesmo exatamente o mesmo código.",
     },
   },
+  mentions: {
+    title: "Saiu na mídia",
+    directory: {
+      description:
+        "{{author}} incluiu a {{appName}} em seu diretório de provedores de IA, que compara as formas de acesso aos modelos de cada serviço.",
+      link: "Consultar o diretório de provedores de IA",
+    },
+  },
   contact: {
     title: "Dúvidas? Fale com a gente.",
     description:

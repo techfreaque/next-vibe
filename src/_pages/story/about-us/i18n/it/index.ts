@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Prezzi trasparenti, senza trucchi. Puoi lasciare la piattaforma in qualsiasi momento e ospitare lo stesso codice sul tuo computer.",
     },
   },
+  mentions: {
+    title: "Dicono di noi",
+    directory: {
+      description:
+        "{{author}} ha incluso {{appName}} nella sua guida ai fornitori di IA, dove confronta i modi per accedere ai modelli di ciascun servizio.",
+      link: "Consulta la guida ai fornitori di IA",
+    },
+  },
   contact: {
     title: "Domande? Parla con noi.",
     description:

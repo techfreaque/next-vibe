@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Precios transparentes, sin trucos. Puedes dejar la plataforma en cualquier momento y alojar el mismo código en tu equipo.",
     },
   },
+  mentions: {
+    title: "Dónde nos mencionan",
+    directory: {
+      description:
+        "{{author}} incluye a {{appName}} en su directorio de proveedores de IA y compara las opciones para acceder a los modelos de cada uno.",
+      link: "Consultar el directorio de proveedores",
+    },
+  },
   contact: {
     title: "¿Preguntas? Habla con nosotros.",
     description:

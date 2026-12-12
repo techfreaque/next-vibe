@@ -77,6 +77,14 @@ export const translations = {
         "Transparent pricing. No dark patterns. A platform you can leave any time: by self-hosting the exact same code.",
     },
   },
+  mentions: {
+    title: "In the media",
+    directory: {
+      description:
+        "{{author}} includes {{appName}} in his directory of AI model providers and compares how readers can access each service.",
+      link: "Read the AI provider directory",
+    },
+  },
   contact: {
     title: "Questions? Talk to us.",
     description:

@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Jasné ceny a žiadne manipulatívne prvky rozhrania. Ak chceš platformu opustiť, ten istý kód môžeš kedykoľvek spustiť na vlastnom serveri.",
     },
   },
+  mentions: {
+    title: "Napísali o nás",
+    directory: {
+      description:
+        "{{author}} zaradil {{appName}} do svojho prehľadu poskytovateľov AI. Porovnáva v ňom, ako sa dá dostať k modelom jednotlivých služieb.",
+      link: "Pozrieť prehľad poskytovateľov AI",
+    },
+  },
   contact: {
     title: "Máš otázky? Ozvi sa.",
     description:

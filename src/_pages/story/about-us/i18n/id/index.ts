@@ -79,6 +79,14 @@ export const translations: typeof enTranslations = {
         "Harga transparan. Tanpa trik gelap. Platform yang bisa Anda tinggalkan kapan saja: dengan meng-host sendiri kode yang persis sama.",
     },
   },
+  mentions: {
+    title: "Liputan tentang kami",
+    directory: {
+      description:
+        "{{author}} memasukkan {{appName}} dalam direktori penyedia AI dan membandingkan cara mengakses model dari tiap penyedia.",
+      link: "Lihat direktori penyedia AI",
+    },
+  },
   contact: {
     title: "Ada pertanyaan? Hubungi kami.",
     description:

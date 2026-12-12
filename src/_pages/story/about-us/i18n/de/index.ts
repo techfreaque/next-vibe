@@ -80,6 +80,14 @@ export const translations: typeof enTranslations = {
         "Transparente Preise. Keine Dark Patterns. Eine Plattform, die du jederzeit verlassen kannst: indem du exakt denselben Code selbst hostest.",
     },
   },
+  mentions: {
+    title: "Erwähnungen",
+    directory: {
+      description:
+        "Im Verzeichnis von {{author}} steht {{appName}} neben anderen KI-Anbietern. Der Vergleich zeigt, wie man auf die jeweiligen Modelle zugreift.",
+      link: "Verzeichnis der KI-Anbieter öffnen",
+    },
+  },
   contact: {
     title: "Fragen? Schreib uns.",
     description:

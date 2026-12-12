@@ -217,6 +217,21 @@ export function TanstackPage({
         </FeatureGrid>
       </PageSection>
 
+      <PageSection
+        title={t("mentions.title")}
+        intro={t("mentions.directory.description", {
+          appName,
+          author: "Essa Mamdani",
+        })}
+      >
+        <Cta
+          href="https://essamamdani.com/directories/ai-provider-policies"
+          label={t("mentions.directory.link")}
+          variant="secondary"
+          external
+        />
+      </PageSection>
+
       <CtaBand
         title={t("contact.title")}
         subtitle={t("contact.description")}
