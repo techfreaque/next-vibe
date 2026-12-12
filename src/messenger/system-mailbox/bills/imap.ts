@@ -13,6 +13,7 @@ import { maxMessageBytes } from "./attachments";
 import { pickBillMailboxUids, type RecordedBillUids } from "./uid-order";
 
 const processedFlag = "$VibeBillProcessed";
+const mailboxKeywordsSchema = z.object({ keywords: z.array(z.string()) });
 const messageAttributesSchema = z.object({
   uid: z.number().int().positive(),
   size: z.number().nonnegative().optional(),
@@ -169,10 +170,24 @@ export async function openBillMailbox(
     imap.end();
     return { failure: "folder" };
   }
-  const supportsFlag = box.newKeywords || box.permFlags.includes(processedFlag);
+  // node-imap reports custom permanent flags as keywords, separate from
+  // system flags. An existing keyword is writable without the wildcard.
+  const supportsProcessedKeyword =
+    box.newKeywords ||
+    (mailboxKeywordsSchema
+      .safeParse(box)
+      .data?.keywords.some(
+        (keyword) => keyword.toLowerCase() === processedFlag.toLowerCase(),
+      ) ??
+      false);
   const matches = await Promise.all(
     [...new Set(senders)].map((sender) =>
-      search(imap, sender, supportsFlag && !includeProcessed, receivedRange),
+      search(
+        imap,
+        sender,
+        supportsProcessedKeyword && !includeProcessed,
+        receivedRange,
+      ),
     ),
   );
   if (matches.some((set) => set === null)) {
@@ -208,12 +223,12 @@ export async function openBillMailbox(
     uids,
     read: (uid) => readMail(imap, uid),
     markProcessed: async (uid, logger) => {
-      if (dryRun || !supportsFlag || box.readOnly) {
+      if (dryRun || !supportsProcessedKeyword || box.readOnly) {
         return false;
       }
       try {
         await new Promise<void>((resolve, reject) => {
-          imap.addFlags(uid, processedFlag, (error) => {
+          imap.addKeywords(uid, processedFlag, (error) => {
             if (error) {
               reject(error);
             } else {

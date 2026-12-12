@@ -121,9 +121,20 @@ if [ "${HA_DRAIN_WAIT:-0}" = "1" ]; then
   fi
 fi
 archive_logs
+replacement_receipt="$LOG_ARCHIVE_DIR/.app-replacement"
+replaced_container=""
+if (umask 077; touch "$replacement_receipt") && { exec 9>>"$replacement_receipt"; } && flock -x 9; then
+  replaced_container=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
+fi
 log "recreating $APP on ${IMAGE_NAME}:${IMAGE_TAG} (Server 1 covers traffic meanwhile)"
 compose up -d --no-deps --force-recreate app
 if health_wait; then
+  if [ -n "$replaced_container" ]; then
+    replacement=$(docker inspect -f '{{.Id}}' "$APP" 2>/dev/null || true)
+    if [ -n "$replacement" ] && [ "$replacement" != "$replaced_container" ]; then
+      printf '%s\t%s\n' "$replaced_container" "$replacement" > "$replacement_receipt" || true
+    fi
+  fi
   log "OK: $APP healthy on $(docker inspect -f '{{.Image}}' "$APP" | cut -c8-19)"
   exit 0
 fi

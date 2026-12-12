@@ -27,6 +27,7 @@ case "$*" in
   *'{{.Image}}'*) cat running ;;
   *'{{.State.Status}}'*) echo running ;;
   *'{{.Id}}'*' fixture/app:candidate') printf candidate ;;
+  'inspect '*"{{.Id}}"*) printf 'container-%s' "$(cat running)" ;;
   *'{{.Id}}'*) cat tag ;;
   'tag '*-rollback|'tag '*:rollback) printf '%s' "$2" > rollback ;;
   'tag prior '*) printf prior > tag ;;
@@ -65,6 +66,10 @@ esac
         assert (root / "canaries").read_text().splitlines() == [running, *expected]
         assert (root / "running").read_text() == ("candidate" if healthy else "prior")
         assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag") else "prior")
+        receipt = root / "logs" / ".app-replacement"
+        assert (receipt.read_text().split() if receipt.exists() else []) == (
+            ["container-prior", "container-candidate"] if outcome == "success" else []
+        )
 
 
 def verify_canary():

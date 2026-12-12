@@ -141,6 +141,13 @@ fi
 
 archive_app_logs
 
+# Give the host collector the exact replacement pair once the canary passes.
+replacement_receipt="$LOG_ARCHIVE_DIR/.app-replacement"
+replaced_container=""
+if (umask 077; touch "$replacement_receipt") && { exec 9>>"$replacement_receipt"; } && flock -x 9; then
+  replaced_container=$(docker inspect -f '{{.Id}}' "$APP_CONTAINER" 2>/dev/null || true)
+fi
+
 # Swap: bring up new app container (replaces old one).
 # --force-recreate is REQUIRED here: the app image is pinned to a fixed tag
 # (":latest") and transferred directly via `docker load` (vibe image-push),
@@ -212,5 +219,11 @@ if ! wait_app_healthy; then
   exit 1
 fi
 
+if [ -n "$replaced_container" ]; then
+  replacement=$(docker inspect -f '{{.Id}}' "$APP_CONTAINER" 2>/dev/null || true)
+  if [ -n "$replacement" ] && [ "$replacement" != "$replaced_container" ]; then
+    printf '%s\t%s\n' "$replaced_container" "$replacement" > "$replacement_receipt" || true
+  fi
+fi
 echo "Deployment successful - new app is responding."
 

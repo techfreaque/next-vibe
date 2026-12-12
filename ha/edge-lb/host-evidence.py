@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Archive failure lines per UTC day and enqueue container and edge drift incidents."""
+from contextlib import ExitStack, closing
 import datetime
+import fcntl
 import gzip
 import hashlib
 import importlib.util
@@ -51,6 +53,21 @@ def snapshot(name):
 
 def changed(old, new):
     return new != old and (old is not None or new["status"] != "running")
+
+
+def clean_replacement(old, new, receipt):
+    return (
+        old is not None
+        and old.get("id") != new.get("id")
+        and receipt == [old.get("id"), new.get("id")]
+        and all(
+            state["status"] == "running"
+            and state["restarts"] == 0
+            and not state["oom"]
+            and state["exit"] == 0
+            for state in (old, new)
+        )
+    )
 
 
 def drift(env, cfg):
@@ -398,7 +415,7 @@ def export_rotated(db, env, day):
             break
 
 
-def monitor(env, cfg, db, private, start, end):
+def monitor(env, cfg, db, private, start, end, replacement):
     def incident(message, data):
         reporter.store_reports(
             db,
@@ -441,8 +458,27 @@ def monitor(env, cfg, db, private, start, end):
             code = e.get("Actor", {}).get("Attributes", {}).get("exitCode")
             if e["Action"] == "oom" or code not in (None, "0"):
                 failures.append((e["Action"], code))
-        if changed(old, new) or failures:
-            day = datetime.datetime.fromtimestamp(end, datetime.UTC).date().isoformat()
+        day = datetime.datetime.fromtimestamp(end, datetime.UTC).date().isoformat()
+        if (
+            name == env["HA_APP_CONTAINER"]
+            and not failures
+            and clean_replacement(old, new, replacement)
+        ):
+            private.execute(
+                "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                (
+                    day,
+                    name,
+                    json.dumps(
+                        {
+                            "message": "App replacement passed the deployment canary",
+                            "previous": old,
+                            "current": new,
+                        }
+                    ),
+                ),
+            )
+        elif changed(old, new) or failures:
             if new["status"] != "missing":
                 tail = subprocess.run(
                     ["docker", "logs", "--tail", "20", "--timestamps", name],
@@ -527,7 +563,19 @@ def main():
                     if 500 <= json.loads(line).get("status", 0) < 600:
                         print(json.dumps({"source": "edge", "line": line.rstrip()}))
         return 0
-    with sqlite3.connect(path, timeout=30) as db:
+    deploy_logs = Path(env.get("LOG_ARCHIVE_DIR") or Path(env["HA_APP_DIR"]) / "logs")
+    deploy_logs.mkdir(parents=True, exist_ok=True)
+    with (deploy_logs / ".app-replacement").open("a+") as receipt, ExitStack() as stack:
+        # A deploy holds the lock from before recreation through its canary.
+        # Leave the collection cursor untouched while that outcome is pending.
+        try:
+            fcntl.flock(receipt, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 0
+        receipt.seek(0)
+        replacement = receipt.readline(256).split()
+        db = stack.enter_context(closing(sqlite3.connect(path, timeout=30)))
+        stack.enter_context(db)
         reporter.spool(db)
         db.execute("ATTACH DATABASE ? AS archive", (str(evidence),))
         db.execute(
@@ -552,7 +600,7 @@ def main():
             if snapshot(env["HA_APP_CONTAINER"])["status"] != "missing":
                 collect_logs(db, env["HA_APP_CONTAINER"], start, end - 60)
             start = end - 60
-        monitor(env, cfg, db, db, start, end)
+        monitor(env, cfg, db, db, start, end, replacement)
         reporter.save_setting(db, "monitor_since", end)
         cutoff = (
             datetime.datetime.now(datetime.UTC).date() - datetime.timedelta(days=30)

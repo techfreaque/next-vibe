@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from contextlib import closing
+import fcntl
 import importlib.util
 import io
 import gzip
@@ -193,6 +194,76 @@ class Evidence(unittest.TestCase):
         self.assertTrue(host.changed(ok, {**ok, "restarts": 1}))
         self.assertTrue(host.changed(ok, {**ok, "id": "b"}))
         self.assertTrue(host.changed(None, {"status": "missing"}))
+
+    def test_only_exact_canary_verified_replacement_is_archived_without_an_alert(self):
+        old = {"status": "running", "id": "old", "restarts": 0, "oom": False, "exit": 0}
+        new = {**old, "id": "new"}
+        cases = [
+            (new, ["old", "new"], [], False),
+            (new, ["other", "new"], [], True),
+            (new, [], [], True),
+            ({**new, "status": "exited", "exit": 1}, ["old", "new"], [], True),
+            ({**new, "restarts": 1}, ["old", "new"], [], True),
+            (new, ["old", "new"], [{"Action": "oom"}], True),
+            (new, ["old", "new"], [{"Action": "die", "Actor": {"Attributes": {
+                "exitCode": "1",
+            }}}], True),
+        ]
+        for current, receipt, events, alert in cases:
+            with self.subTest(current=current, receipt=receipt, events=events), closing(
+                sqlite3.connect(":memory:")
+            ) as db:
+                edge.spool(db)
+                edge.save_setting(db, "container:app", old)
+                db.execute("CREATE TABLE lines(day,source,line)")
+
+                def event_command(*args):
+                    if "container=app" in args:
+                        return b"\n".join(json.dumps(event).encode() for event in events)
+                    return b""
+
+                with patch.object(host, "snapshot", side_effect=lambda name: (
+                    current if name == "app" else old
+                )), patch.object(host, "command", side_effect=event_command), patch.object(
+                    host, "drift", return_value=""
+                ), patch.object(host, "collect_logs"), patch.object(
+                    host.subprocess, "run",
+                ) as logs:
+                    logs.return_value.stderr = b""
+                    host.monitor(
+                        {"HA_APP_CONTAINER": "app", "HA_LOCAL_PG": "db"},
+                        {"node": "s1", "caddy": "edge"},
+                        db, db, 0, 100, receipt,
+                    )
+
+                reports = db.execute("SELECT payload FROM reports").fetchall()
+                lines = db.execute("SELECT line FROM lines").fetchall()
+                self.assertEqual(len(reports), int(alert))
+                if alert:
+                    self.assertEqual(json.loads(reports[0][0])["level"], "error")
+                else:
+                    self.assertIn("passed the deployment canary", lines[0][0])
+                self.assertEqual(edge.load_setting(db, "container:app", None), current)
+
+    def test_collection_keeps_its_cursor_while_the_deploy_canary_is_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "logs"
+            archive.mkdir()
+            with (archive / ".app-replacement").open("w") as receipt:
+                fcntl.flock(receipt, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                state = root / "state.json"
+                with patch.object(host.reporter, "load_env", return_value={
+                    "HA_APP_DIR": tmp,
+                }), patch.object(host.reporter, "settings", return_value={
+                    "state": str(state),
+                    "archive": str(archive),
+                }), patch.object(host.sys, "argv", ["host-evidence.py"]), patch.object(
+                    host, "monitor",
+                ) as monitor:
+                    self.assertEqual(host.main(), 0)
+                    monitor.assert_not_called()
+                self.assertFalse(state.with_suffix(".sqlite3").exists())
 
 
 if __name__ == "__main__":

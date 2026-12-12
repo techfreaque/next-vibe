@@ -3,13 +3,22 @@ import { EventEmitter } from "node:events";
 import { expect, mock, test } from "bun:test";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-const writeFlag = mock(
-  (_uid: number, _flag: string, done: (error?: Error) => void) => {
-    done(flagError);
+const writeKeyword = mock(
+  (_uid: number, _keyword: string, done: (error?: Error) => void) => {
+    done(keywordError);
   },
 );
-let flagError: Error | undefined;
+const writeFlag = mock(
+  (_uid: number, _flag: string, done: (error?: Error) => void) =>
+    done(new Error("a system flag cannot store this keyword")),
+);
+const search = mock(
+  (_criteria: string[][], found: (error: null, uids: number[]) => void) =>
+    found(null, [42]),
+);
+let keywordError: Error | undefined;
 let newKeywords = true;
+let keywords: string[] = [];
 let readOnly = false;
 
 mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
@@ -27,7 +36,7 @@ mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
             persistentUIDs: boolean;
             uidvalidity: number;
             newKeywords: boolean;
-            permFlags: string[];
+            keywords: string[];
             readOnly: boolean;
           },
         ) => void,
@@ -37,20 +46,18 @@ mock.module("@/messenger/providers/email/imap-client/safe-imap", () => ({
           persistentUIDs: true,
           uidvalidity: 11,
           newKeywords,
-          permFlags: [],
+          keywords,
           readOnly: requestedReadOnly || readOnly,
         }),
-      search: (
-        _criteria: string[][],
-        found: (error: null, uids: number[]) => void,
-      ) => found(null, [42]),
+      search,
       addFlags: writeFlag,
+      addKeywords: writeKeyword,
       end: () => undefined,
     });
   },
 }));
 
-test("bill mailbox logs bounded flag errors and keeps deliberate skips quiet", async () => {
+test("bill mailbox writes the processed keyword and logs bounded IMAP errors", async () => {
   const { openBillMailbox } = await import("./imap");
   const error = mock<EndpointLogger["error"]>();
   const logger: EndpointLogger = {
@@ -88,14 +95,28 @@ test("bill mailbox logs bounded flag errors and keeps deliberate skips quiet", a
   expect(await markProcessed(true)).toBe(false);
   newKeywords = false;
   expect(await markProcessed()).toBe(false);
+  expect(search.mock.lastCall?.[0]).toEqual([["FROM", "vendor@example.com"]]);
+  // Servers may advertise the existing keyword without permitting new ones.
+  keywords = ["$vibebillprocessed"];
+  expect(await markProcessed()).toBe(true);
+  expect(search.mock.lastCall?.[0]).toEqual([
+    ["FROM", "vendor@example.com"],
+    ["UNKEYWORD", "$VibeBillProcessed"],
+  ]);
   newKeywords = true;
   readOnly = true;
   expect(await markProcessed()).toBe(false);
   readOnly = false;
-  expect(writeFlag).toHaveBeenCalledTimes(1);
+  expect(writeFlag).not.toHaveBeenCalled();
+  expect(writeKeyword).toHaveBeenCalledTimes(2);
+  expect(writeKeyword).toHaveBeenCalledWith(
+    42,
+    "$VibeBillProcessed",
+    expect.any(Function),
+  );
   expect(error).not.toHaveBeenCalled();
 
-  flagError = Object.assign(
+  keywordError = Object.assign(
     new Error("fixture mailbox response with message details"),
     { type: "no" },
   );
