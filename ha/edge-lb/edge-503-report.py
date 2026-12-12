@@ -42,6 +42,7 @@ from collections import Counter
 from pathlib import Path
 
 MESSAGE = "Edge answered 503 to user requests"
+ADMISSION_MESSAGE = "Edge admission check failed"
 FAILURE_LOGGER = "http.log.access.unbottled_failures"
 # Readiness probes (DNS health, canaries, monitors) and the peer's scheduled
 # admission checks are not user requests. `drained-peer-admission` is this
@@ -116,7 +117,7 @@ def drain_state(cfg: dict[str, str]) -> str:
     return ",".join(sorted(drained)) or "none"
 
 
-def is_user_failure(event: dict) -> bool:
+def is_reportable_failure(event: dict) -> bool:
     return (
         event.get("logger") == FAILURE_LOGGER
         and event.get("status") in (502, 503, 504)
@@ -136,6 +137,11 @@ def text(value: object) -> str:
 
 
 def group_key(event: dict) -> tuple[str, ...]:
+    # A peer's selection GET has no scheduled-health header. It can fail
+    # before the original request is dispatched to either edge.
+    surface = event.get("surface")
+    if event.get("edge_phase") == "peer-relay" and event.get("edge_path") == "/_ha/admit":
+        surface = "peer-admission"
     return (
         text(event.get("edge")),
         text(event.get("edge_phase")),
@@ -148,7 +154,7 @@ def group_key(event: dict) -> tuple[str, ...]:
         # This edge's own proxy error class, else the inner hop's (origin or
         # peer relay listener) from its X-HA-Error-Class answer.
         text(event.get("edge_error_class") or event.get("upstream_error_class")),
-        text(event.get("surface")),
+        text(surface),
         text(event.get("automation")),
     )
 
@@ -215,7 +221,7 @@ def collect(
         newest = ts if newest is None else max(newest, ts)
         if event.get("logger") == FAILURE_LOGGER:
             failure_lines.append((ts, line[start:]))
-        if not is_user_failure(event):
+        if not is_reportable_failure(event):
             continue
         if is_app_counted(event):
             app_counted += 1
@@ -239,7 +245,8 @@ def collect(
             "edgeWindowEndedAt": iso(last[key]),
             "edgeRequestIds": ",".join(samples.get(key, [])),
         })
-        reports.append({"level": "error", "message": MESSAGE, "metadata": [record]})
+        message = ADMISSION_MESSAGE if record.get("surface") == "peer-admission" else MESSAGE
+        reports.append({"level": "error", "message": message, "metadata": [record]})
     return reports, newest, failure_lines, app_counted
 
 
