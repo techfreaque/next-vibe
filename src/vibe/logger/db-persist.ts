@@ -4,6 +4,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { setInterval } from "node:timers";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { resolveEffectiveDatabaseUrl } from "../database/effective-url";
@@ -358,10 +359,17 @@ function publishCoalesced(): void {
   void drainStoredLogs();
 }
 
+// Shared DOM typings can describe the server interval as a numeric handle.
+function unrefTimer(handle: number | { unref(): void }): void {
+  if (typeof handle === "object") {
+    handle.unref();
+  }
+}
+
 export function startErrorLogReplay(): void {
   if (!replayTimer) {
     replayTimer = setInterval(publishCoalesced, REPLAY_INTERVAL);
-    replayTimer.unref();
+    unrefTimer(replayTimer);
     publishCoalesced();
   }
 }
@@ -470,10 +478,10 @@ export function persistErrorLog(
 ): void {
   try {
     enqueueRow(buildRow(level, message, error, extraMeta, locale, options));
-  } catch (error) {
+  } catch (cause) {
     evidenceFailure(
       "row construction failed",
-      error instanceof Error ? error : "invalid row",
+      cause instanceof Error ? cause : "invalid row",
     );
   }
 }
