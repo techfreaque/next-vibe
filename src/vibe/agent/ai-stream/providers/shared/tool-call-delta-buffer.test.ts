@@ -824,6 +824,55 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     },
   );
 
+  it("records an interrupted attempt as an error after its retry delivers an answer", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const resend = mock(async () =>
+      sse([text("Recovered answer."), finish("stop")]),
+    );
+    const original = sse([
+      data({ error: { message: "Upstream connection closed" } }),
+    ]);
+    original.headers.set("x-request-id", "original-interruption");
+    const buffered = withBufferedToolCalls(original, {
+      provider: "OpenUncensored",
+      logger: { ...logger, error },
+      responseHost: "original-host",
+      retry: { resend, replaceVisible: true },
+    });
+
+    expect(await buffered.text()).toContain("Recovered answer.");
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[OpenUncensored] Upstream reported an interrupted stream",
+      expect.objectContaining({
+        providerRequestId: "original-interruption",
+        responseHost: "original-host",
+        recovered: true,
+      }),
+    );
+  });
+
+  it("keeps a usage receipt after a terminal error without forwarding queued choices", async () => {
+    const buffered = withBufferedToolCalls(
+      sse([
+        data({ error: { message: "Upstream connection closed" } }),
+        text("Queued text."),
+        data({
+          choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+          usage: { prompt_tokens: 20, completion_tokens: 3 },
+        }),
+        "data: [DONE]\n\n",
+      ]),
+      { provider: "OpenUncensored", logger, requiresTerminalEvent: true },
+    );
+
+    const body = await buffered.text();
+    expect(body).toContain("Upstream connection closed");
+    expect(body).toContain('"usage":{"prompt_tokens":20,"completion_tokens":3}');
+    expect(body).not.toContain("Queued text.");
+    expect(body).not.toContain("finish_reason");
+  });
+
   it("reports the original and replacement hosts when the retry also fails", async () => {
     const first = new Response(
       new ReadableStream<Uint8Array>({

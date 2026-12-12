@@ -142,6 +142,8 @@ const OPENUNCENSORED_STEP_ESTIMATES = new Set([
   "[AI Stream] OpenUncensored host tariff unavailable - billing listed route",
   "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
 ]);
+const UPSTREAM_STEP_ESTIMATE =
+  "[AI Stream] Upstream cost missing for step - billing fallback price";
 const NOWPAYMENTS_SIGNATURE_FAILURE =
   "NOWPayments webhook signature verification failed";
 const WS_DROPS = new Set([
@@ -751,6 +753,17 @@ function getEvidence(
       : undefined;
   }
 
+  if (message === UPSTREAM_STEP_ESTIMATE) {
+    const provider = field("apiProvider");
+    const model = field("providerModel") ?? field("model");
+    const reason = field("upstreamCostEvidence");
+    return typeof provider === "string" &&
+      typeof model === "string" &&
+      typeof reason === "string"
+      ? [provider, model, reason]
+      : undefined;
+  }
+
   if (INDEXED_DB_FAILURE.test(message)) {
     const stage = field("indexedDbStage");
     const errorName = field("errorName");
@@ -785,6 +798,13 @@ function getEvidence(
     // in the row (recovered, retryEvidence), not the group (owner 2026-12-11:
     // a recovered vendor failure is still an error for the vendor report).
     const status = field("status");
+    if (
+      message === NANO_GPT_API_ERROR &&
+      status === 502 &&
+      field("upstreamErrorCode") === "empty_response"
+    ) {
+      return ["empty-response", field("model")];
+    }
     const failure =
       typeof status === "number" ? upstreamHttpFailureClass(status) : null;
     return failure ? [failure, field("model")] : undefined;
@@ -1342,6 +1362,7 @@ export function fingerprintFromEvidence(
     message !== OPENUNCENSORED_API_ERROR &&
     message !== SLOW_TURN_PHASE &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
+    message !== UPSTREAM_STEP_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&
     !INDEXED_DB_FAILURE.test(message) &&
     message !== NOWPAYMENTS_SIGNATURE_FAILURE &&

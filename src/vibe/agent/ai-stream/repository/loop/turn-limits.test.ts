@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 
+import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { asSchema, streamText, tool } from "ai";
+import { asSchema, NoOutputGeneratedError, streamText, tool } from "ai";
 import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -23,6 +24,8 @@ import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-argument
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { EmitResult } from "next-vibe/realtime/core/structured-events";
+import { TaskIncidentType } from "next-vibe/tasks/watchdog/enum";
+import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
 import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -36,7 +39,11 @@ import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import settingsDefinition from "../../../chat/settings/definition";
 import { scopedTranslation as settingsTranslation } from "../../../chat/settings/i18n";
 import { getEnvAvailability } from "../../../env-availability";
-import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+  upstreamCostToCredits,
+} from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
 import { TtsModelId, ttsModelDefinitions } from "../../../text-to-speech/models";
@@ -68,6 +75,7 @@ import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import * as stream from "../core/stream";
 import { StreamingTTSHandler } from "../core/streaming-tts";
 import { TurnTiming } from "../core/turn-timing";
+import { StreamErrorCatchHandler } from "../errors/errors";
 import { StreamLoop } from "./loop";
 import { TokenAccumulator } from "./token-accumulator";
 import { onToolError, toolValidationCause } from "./tool-parts";
@@ -344,6 +352,53 @@ function makeToolLoop(params: {
 }
 
 afterEach(() => mock.restore());
+
+it("keeps a provider disconnect when the SDK appends an empty-output error", async () => {
+  const { loop, notice } = makeToolLoop({ creditBalance: 100_000 });
+  const { ctx, logger, model, modelConfig, threadId, user } = loop.p;
+  const provider = createNanoGPT(
+    logger,
+    Object.assign(async () => new Response(null, { status: 500 }), {
+      preconnect: fetch.preconnect,
+    }),
+  );
+  const modelFixture = provider.chat("fixture");
+  spyOn(provider, "chat").mockReturnValue(modelFixture);
+  const upstreamMessage = "Upstream closed the connection";
+  spyOn(modelFixture, "doStream").mockResolvedValue({
+    stream: new ReadableStream<LanguageModelV4StreamPart>({
+      start(controller): void {
+        controller.enqueue({ type: "error", error: new Error(upstreamMessage) });
+        controller.enqueue({
+          type: "error",
+          error: new NoOutputGeneratedError({
+            message: "No output generated. Check the stream for errors.",
+          }),
+        });
+        controller.close();
+      },
+    }),
+  });
+  loop.p.provider = provider;
+
+  await loop.run().catch((error: Error) =>
+    StreamErrorCatchHandler.handleError({
+      error,
+      ctx,
+      model,
+      modelConfig,
+      threadId,
+      user,
+      logger,
+      t,
+    }),
+  );
+  expect(ctx.lastProviderErrorText).toBe(upstreamMessage);
+  expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice.mock.calls[0]?.[0].causeKey).toBe(
+    "errors.upstreamConnectionClosed",
+  );
+});
 
 const rename = {
   toolName: "rename-thread",
@@ -2393,6 +2448,101 @@ it("stops before dispatch when preparing the next step spends its budget", async
   expect(deduction).toHaveBeenCalledTimes(1);
   expect(deduction.mock.calls[0][0].amount).toBeLessThanOrEqual(8);
   expect(settled).toHaveBeenCalledTimes(1);
+});
+
+it.each(["before preparation", "after compaction"] as const)(
+  "stops a scheduled model request at the accrued task cap %s",
+  async (stopPhase) => {
+    const modelConfig: ChatModelOption = {
+      ...getChatModelById(ChatModelId.GROK_4_7),
+      creditCost: 25,
+      inputTokenCost: undefined,
+      maxInputTokenCost: undefined,
+      outputTokenCost: undefined,
+    };
+    const { loop, replay, deduction } = makeToolLoop({
+      modelConfig,
+      creditBalance: 1_000,
+      // Include visible output so the completed step has its full charge.
+      recording: [
+        { answer: "Working on it.", toolName: "fixture_tool", args: {} },
+      ],
+    });
+    const taskId = "scheduled-fixture";
+    loop.p.toolExecutionContext.cronTaskId = taskId;
+    loop.p.midStreamCompactingThreshold = 1;
+    const requestCredits = calculateCreditCost(modelConfig, 0, 0);
+    const initialSpend =
+      100 - requestCredits - (stopPhase === "after compaction" ? 1 : 0);
+    loop.p.ctx.dbWriter.totalCreditsDeducted = initialSpend;
+    let ledgerSpend = initialSpend;
+    const compact = spyOn(
+      MidStreamCompactingHandler,
+      "compact",
+    ).mockImplementation(async ({ ctx, stepMessages }) => {
+      ledgerSpend += 1;
+      ctx.dbWriter.totalCreditsDeducted += 1;
+      return {
+        messages: stepMessages,
+        compactingMessageId: crypto.randomUUID(),
+      };
+    });
+    const admission = spyOn(
+      TaskGuard,
+      "beforeModelDispatch",
+    ).mockImplementation(async ({ accruedModelCredits }) =>
+      ledgerSpend + accruedModelCredits >= 100
+        ? {
+            ok: false,
+            abortReason: AbortReason.BUDGET_EXCEEDED,
+            incidentType: TaskIncidentType.BUDGET,
+            reason: "Fixture task cap reached",
+          }
+        : { ok: true },
+    );
+
+    await loop.run();
+
+    expect(replay).toHaveBeenCalledTimes(1);
+    expect(compact).toHaveBeenCalledTimes(stopPhase === "after compaction" ? 1 : 0);
+    expect(admission.mock.calls.map(([params]) => params)).toEqual([
+      { taskId, accruedModelCredits: 0 },
+      { taskId, accruedModelCredits: requestCredits },
+      ...(stopPhase === "after compaction"
+        ? [{ taskId, accruedModelCredits: requestCredits }]
+        : []),
+    ]);
+    expect(loop.p.streamAbortController.signal.reason).toMatchObject({
+      reason: AbortReason.BUDGET_EXCEEDED,
+    });
+    expect(deduction).toHaveBeenCalledTimes(1);
+    expect(deduction.mock.calls[0]?.[0]).toMatchObject({
+      amount: requestCredits,
+      turnBudget: { trackedModelSteps: 1, settlement: "ended-early" },
+    });
+  },
+);
+
+it("refuses a scheduled first request when preparation already reached the task cap", async () => {
+  const { loop, replay, deduction } = makeToolLoop({ creditBalance: 1_000 });
+  const taskId = "scheduled-fixture";
+  loop.p.toolExecutionContext.cronTaskId = taskId;
+  const admission = spyOn(TaskGuard, "beforeModelDispatch").mockResolvedValue({
+    ok: false,
+    abortReason: AbortReason.BUDGET_EXCEEDED,
+    incidentType: TaskIncidentType.BUDGET,
+    reason: "Fixture task cap reached",
+  });
+
+  expect(await loop.run()).toMatchObject({
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(admission).toHaveBeenCalledWith(
+    { taskId, accruedModelCredits: 0 },
+    loop.p.logger,
+  );
+  expect(replay).not.toHaveBeenCalled();
+  expect(deduction).not.toHaveBeenCalled();
 });
 
 it("sends live execute-tool image data through the model's media transport", async () => {

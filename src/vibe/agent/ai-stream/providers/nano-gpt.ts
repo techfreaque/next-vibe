@@ -156,9 +156,13 @@ const nanoGptInvalidRequestSchema = z.object({
   }),
 });
 
-const nanoGptRateLimitCodeSchema = z.object({
+const nanoGptRequestErrorCodeSchema = z.object({
   error: z.object({
-    code: z.enum(["api_key_usd_limit", "rate_limit_exceeded"]),
+    code: z.enum([
+      "api_key_usd_limit",
+      "rate_limit_exceeded",
+      "empty_response",
+    ]),
   }),
 });
 
@@ -809,13 +813,16 @@ export function createNanoGPT(
                 schema: nanoGptInvalidRequestSchema,
               })
             : undefined;
-        const rateLimitCode =
-          rateLimited && !upstreamError.isHtmlPage
+        const requestErrorCode =
+          (rateLimited || response.status === 502) && !upstreamError.isHtmlPage
             ? await safeParseJSON({
                 text: upstreamError.body,
-                schema: nanoGptRateLimitCodeSchema,
+                schema: nanoGptRequestErrorCodeSchema,
               })
             : undefined;
+        const upstreamErrorCode = requestErrorCode?.success
+          ? requestErrorCode.value.error.code
+          : null;
         const retryDelayMs = rateLimited
           ? nanoGptRetryDelayMs(response.headers)
           : NaN;
@@ -823,22 +830,20 @@ export function createNanoGPT(
           {
             summary: {
               status: response.status,
-              upstreamErrorCode: rateLimitCode?.success
-                ? rateLimitCode.value.error.code
-                : null,
+              upstreamErrorCode,
               retryAfter: response.headers.get("retry-after"),
               providerRequestId: response.headers.get("x-request-id"),
             },
             metadata: {
               status: response.status,
               statusText: response.statusText,
-              body: upstreamError.summary,
+              ...(upstreamErrorCode !== "empty_response"
+                ? { body: upstreamError.summary }
+                : {}),
               upstreamResponseKind: upstreamError.isHtmlPage
                 ? "edge-html"
                 : "api",
-              ...(rateLimitCode?.success
-                ? { upstreamErrorCode: rateLimitCode.value.error.code }
-                : {}),
+              ...(upstreamErrorCode && { upstreamErrorCode }),
               cfRay: upstreamError.cfRay,
               providerRequestId: response.headers.get("x-request-id"),
               retryAfter: response.headers.get("retry-after"),

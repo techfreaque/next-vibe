@@ -23,6 +23,21 @@ import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
 const PROMPT_ESTIMATE_SAFETY_SHARE = 0.1;
 const PROMPT_ESTIMATE_SAFETY_TOKENS = 1024;
 
+/** Output room after allowing for the provider's exact input token count. */
+export function estimatedContextOutputRoom(
+  contextWindow: number,
+  inputTokens: number,
+): number {
+  return Math.max(
+    0,
+    Math.floor(
+      contextWindow -
+        inputTokens * (1 + PROMPT_ESTIMATE_SAFETY_SHARE) -
+        PROMPT_ESTIMATE_SAFETY_TOKENS,
+    ),
+  );
+}
+
 /**
  * Output budget for one request with `inputTokens` of prompt (messages +
  * system prompt + tools). Undefined when the route's limit is unknown: the
@@ -41,11 +56,7 @@ export function stepOutputTokenLimit(
   if (routeLimit === undefined || routeLimit <= 0) {
     return undefined;
   }
-  const room = Math.floor(
-    model.contextWindow -
-      inputTokens * (1 + PROMPT_ESTIMATE_SAFETY_SHARE) -
-      PROMPT_ESTIMATE_SAFETY_TOKENS,
-  );
+  const room = estimatedContextOutputRoom(model.contextWindow, inputTokens);
   const floor = Math.min(routeLimit, RESERVED_OUTPUT_TOKENS);
   return Math.max(floor, Math.min(routeLimit, room));
 }

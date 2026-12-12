@@ -473,6 +473,33 @@ it("keeps remote wait expirations with the tool across calls and instances", () 
   ).not.toBe(key);
 });
 
+it("groups actual cost fallback warnings by provider route and missing evidence", () => {
+  const message =
+    "[AI Stream] Upstream cost missing for step - billing fallback price";
+  const missingUsage = {
+    apiProvider: "uncensored-ai",
+    providerModel: "fixture",
+    upstreamCostEvidence: "usage-missing",
+  };
+  const key = fingerprintFromEvidence("warn", null, message, [missingUsage]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...missingUsage, outputTokens: 200 },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...missingUsage, apiProvider: "nano-gpt" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...missingUsage, upstreamCostEvidence: "cost-null" },
+    ]),
+  ).not.toBe(key);
+});
+
 it("groups the NanoGPT key quota across models and keeps API and edge limits distinct", () => {
   const message = "[NanoGPT] API Error";
   const quota = {
@@ -496,6 +523,32 @@ it("groups the NanoGPT key quota across models and keeps API and edge limits dis
   expect(
     fingerprintFromEvidence("error", null, message, [
       { status: 429, upstreamResponseKind: "edge-html", model: "kimi" },
+    ]),
+  ).not.toBe(key);
+});
+
+it("groups NanoGPT empty responses by route and keeps other 502s distinct", () => {
+  const message = "[NanoGPT] API Error";
+  const empty = {
+    status: 502,
+    upstreamErrorCode: "empty_response",
+    model: "fixture",
+  };
+  const key = fingerprintFromEvidence("error", null, message, [empty]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...empty, recovered: true },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...empty, model: "other" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { status: 502, model: empty.model },
     ]),
   ).not.toBe(key);
 });

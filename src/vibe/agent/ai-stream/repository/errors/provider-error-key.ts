@@ -19,7 +19,7 @@ const PROVIDER_TERMS_REFUSAL_PATTERN =
   /violation of (?:the )?provider terms of service/i;
 
 const CONTENT_FILTER_PATTERN =
-  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|moderation|flagged/i;
+  /inappropriate content|\bprohibited[ _-]content\b|content.?filter|content.?policy|\bblocked by (?:the )?safety filters?\b|moderation|flagged/i;
 
 /**
  * The router refused the request under its upstream's Terms of Service
@@ -135,6 +135,13 @@ export function providerErrorTranslationKey(
   if (API_CREDITS_PATTERN.test(providerErrorText)) {
     return "errors.providerCreditsUnavailable";
   }
+  if (
+    /\bempty_response\b|\bthe model returned an empty response\b/i.test(
+      providerErrorText,
+    )
+  ) {
+    return "errors.noResponse";
+  }
   if (MEDIA_ROUTE_UNAVAILABLE_PATTERN.test(providerErrorText)) {
     return "mediaCompatibility.providerMediaUnsupported";
   }
@@ -153,7 +160,7 @@ export function providerErrorTranslationKey(
   // OpenRouter grok-4.7, 5-36 s into the answer): the upstream stream closed
   // before its completion event, same class.
   if (
-    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bresponse stream ended without a finish reason\b|\bstream ended before a terminal response event\b/i.test(
+    /\bupstream (?:connection closed|closed the connection)\b|\bmodel stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b/i.test(
       providerErrorText,
     )
   ) {

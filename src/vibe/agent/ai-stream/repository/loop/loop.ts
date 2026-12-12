@@ -35,6 +35,7 @@ import {
   APICallError,
   InvalidToolInputError,
   modelMessageSchema,
+  NoOutputGeneratedError,
   RetryError,
   streamText as aiStreamText,
 } from "ai";
@@ -106,6 +107,7 @@ import {
   QueueRegistry,
 } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
+import { abortInterruptionMessage } from "../errors/abort-message";
 import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
 import { upstreamConnectionCodes } from "../errors/error-utils";
 import {
@@ -285,6 +287,7 @@ export class StreamLoop implements StreamLoopState {
   private stepAnswerLoopCut = false;
   /** Content length at the last repetition check (checks every few chars). */
   private answerLoopCheckedAt = 0;
+  private taskDispatchStop: StreamAbortError | null = null;
 
   /** Messages of the most recent model request (initial, then each
    *  prepareStep result) - sized in the log on a context-length overflow. */
@@ -311,6 +314,41 @@ export class StreamLoop implements StreamLoopState {
       ctx.dbWriter.totalCreditsDeducted +
       TokenAccumulator.spentCredits(ctx, modelConfig) -
       ctx.turnCreditOffset
+    );
+  }
+
+  private async taskDispatchRefusal(): Promise<StreamAbortError | null> {
+    const {
+      ctx,
+      logger,
+      modelConfig,
+      streamAbortController,
+      toolExecutionContext,
+    } = this.p;
+    const taskId = toolExecutionContext.cronTaskId;
+    if (!taskId || streamAbortController.signal.aborted) {
+      return null;
+    }
+    const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
+    const verdict = await TaskGuard.beforeModelDispatch(
+      {
+        taskId,
+        // Compaction and tool spend is already in the watchdog ledger.
+        accruedModelCredits: ctx.tokensBilled
+          ? 0
+          : TokenAccumulator.spentCredits(ctx, modelConfig),
+      },
+      logger,
+    );
+    return verdict.ok || streamAbortController.signal.aborted
+      ? null
+      : new StreamAbortError(verdict.abortReason);
+  }
+
+  private async canDispatchFollowup(): Promise<boolean> {
+    this.taskDispatchStop = await this.taskDispatchRefusal();
+    return (
+      !this.taskDispatchStop && !this.p.streamAbortController.signal.aborted
     );
   }
 
@@ -446,6 +484,10 @@ export class StreamLoop implements StreamLoopState {
     if (!lastStep) {
       return null;
     }
+    // Preparation can itself dispatch a paid compaction request.
+    if (!(await this.canDispatchFollowup())) {
+      return null;
+    }
     const stepNumber = steps.length;
     // The SDK uses the previous request plus the tool results after toModelOutput.
     const priorPromptEstimate = this.estimateStepInput([
@@ -538,6 +580,10 @@ export class StreamLoop implements StreamLoopState {
           requiredCredits: held.requiredCredits,
         },
       );
+      return null;
+    }
+    // Preparation may have posted new tool or compaction spend.
+    if (!(await this.canDispatchFollowup())) {
       return null;
     }
     const maxOutputTokens = this.stepOutputBudget(inputTokens);
@@ -876,6 +922,24 @@ export class StreamLoop implements StreamLoopState {
           threadId,
         },
         dailyLimit: !poolRefusal && dailyLimitMessage !== undefined,
+      });
+      return error;
+    }
+    const taskRefusal = await this.taskDispatchRefusal();
+    if (taskRefusal) {
+      const message = abortInterruptionMessage(taskRefusal, t);
+      const error = fail({
+        message,
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      });
+      await ctx.dbWriter.emitErrorMessage({
+        threadId,
+        user,
+        content: message,
+        error,
+        errorType: StreamErrorType.STREAM_INTERRUPTED,
+        parentId: ctx.lastParentId,
+        sequenceId: ctx.lastSequenceId,
       });
       return error;
     }
@@ -1470,8 +1534,15 @@ export class StreamLoop implements StreamLoopState {
     }
 
     setPhase("terminal");
-    // The SDK can close the stream on cancellation without yielding a part.
-    if (!sawFinish && streamAbortController.signal.aborted) {
+    // A dispatch refusal lets the SDK finish so the pump can consume the
+    // completed step before abort cleanup and settlement run.
+    if (this.taskDispatchStop && !streamAbortController.signal.aborted) {
+      streamAbortController.abort(this.taskDispatchStop);
+    }
+    if (
+      (!sawFinish || this.taskDispatchStop) &&
+      streamAbortController.signal.aborted
+    ) {
       if (ttsHandler) {
         ttsHandler.cancel();
       }
@@ -1986,6 +2057,14 @@ export class StreamLoop implements StreamLoopState {
 
     if (part.type === "error") {
       const rawError = "error" in part ? part.error : undefined;
+      // The SDK may append an empty-output part after a concrete upstream
+      // failure. Keep the upstream cause for the error card and the run result.
+      if (
+        NoOutputGeneratedError.isInstance(rawError) &&
+        ctx.lastProviderErrorText !== null
+      ) {
+        return { shouldAbort: false };
+      }
       // After the SDK's own request retries the part is a RetryError whose
       // message only names the last error's class ("Last error:
       // AI_APICallError: <none>", prod 2026-11-27 Uncensored LM): read the
@@ -2023,9 +2102,7 @@ export class StreamLoop implements StreamLoopState {
           : rawError !== undefined && rawError !== null
             ? JSON.stringify(rawError)
             : "unknown";
-      // Upstream capacity/availability problems (rate limit, 5xx, overload,
-      // timeouts) are outside our control and already shown to the user as an
-      // error bubble - warn, so the error log stays for actual bugs.
+      // Keep transient upstream failures identifiable for routing and triage.
       const transient = isTransientErrorText(errorText);
       const upstreamReason = providerErrorTranslationKey(
         errorText,
@@ -2116,7 +2193,7 @@ export class StreamLoop implements StreamLoopState {
       };
       this.p.ctx.lastProviderErrorText = errorText;
       if (transient) {
-        logger.warn(
+        logger.error(
           "[AI Stream] Provider emitted transient error part",
           errorMeta,
         );

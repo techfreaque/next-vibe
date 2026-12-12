@@ -1325,8 +1325,9 @@ describe("OpenUncensored chat model", () => {
     const body = `data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n${errorFrame}data: [DONE]\n\n`;
     const providerWarn = mock<typeof logger.warn>();
     const providerInfo = mock<typeof logger.info>();
+    const providerError = mock<typeof logger.error>();
     const provider = createOpenUncensored(
-      { ...logger, warn: providerWarn, info: providerInfo },
+      { ...logger, warn: providerWarn, info: providerInfo, error: providerError },
       fakeFetch([], ({ url }) =>
         url.endsWith("/chat/completions")
           ? new Response(body, {
@@ -1422,10 +1423,11 @@ describe("OpenUncensored chat model", () => {
     if (providerFailed) {
       // The provider ended the step with an error, so no usage frame could
       // follow: a counted outcome (info), not a warning, at both sites.
-      // The interrupted-stream warning is the root failure log and stays.
-      expect(providerWarn.mock.calls.map((c) => c[0])).toEqual([
+      // The interrupted stream remains a provider error.
+      expect(providerError).toHaveBeenCalledWith(
         "[OpenUncensored] Upstream reported an interrupted stream",
-      ]);
+        expect.objectContaining({ recovered: false }),
+      );
       expect(providerInfo).toHaveBeenCalledWith(
         OperationalOutcome.OPENUNCENSORED_FAILED_STREAM_ESTIMATE,
         expect.objectContaining({

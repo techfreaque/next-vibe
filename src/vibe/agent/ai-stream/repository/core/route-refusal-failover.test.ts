@@ -222,6 +222,13 @@ describe("NanoGPT paused model family", () => {
       "[NanoGPT] Provider paused a model family for our account",
       expect.objectContaining({ family: "anthropic", status: 403 }),
     );
+    expect(
+      activeProviderFamilyHold(
+        ApiProvider.NANO_GPT,
+        "anthropic/claude-opus-5.5",
+        endsAt.getTime(),
+      ),
+    ).toBeUndefined();
   });
 
   it("sends a refused chat request to the model's next route and logs it as recovered", async () => {

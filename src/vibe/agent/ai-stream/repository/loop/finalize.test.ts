@@ -33,6 +33,7 @@ const completionCases: {
   headless?: boolean;
   relayReceiver?: boolean;
   unmetered?: boolean;
+  viaNanoGpt?: boolean;
 }[] = [
   {
     scenario: "content filter",
@@ -44,6 +45,13 @@ const completionCases: {
     finishReason: "content_filter",
     messageKey: "errors.contentFiltered",
     unmetered: true,
+  },
+  {
+    scenario: "Claude Opus content filter before any output on NanoGPT",
+    finishReason: "content_filter",
+    messageKey: "errors.contentFiltered",
+    unmetered: true,
+    viaNanoGpt: true,
   },
   {
     scenario: "provider failure",
@@ -106,6 +114,7 @@ it.each(completionCases)(
     headless = false,
     relayReceiver = false,
     unmetered = false,
+    viaNanoGpt = false,
   }) => {
     const logger = createEndpointLogger(false, defaultLocale);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
@@ -114,7 +123,11 @@ it.each(completionCases)(
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const threadId = crypto.randomUUID();
     const filtered = finishReason === "content_filter";
-    const model = filtered ? ChatModelId.GPT_6_1_TERRA : ChatModelId.GROK_4_7;
+    const model = viaNanoGpt
+      ? ChatModelId.CLAUDE_OPUS_5_5
+      : filtered
+        ? ChatModelId.GPT_6_1_TERRA
+        : ChatModelId.GROK_4_7;
     const user: JWTPublicPayloadType = {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -173,10 +186,9 @@ it.each(completionCases)(
         new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
       { preconnect: fetch.preconnect },
     );
-    // The filtered case runs through OpenRouter, whose chunks name the
-    // upstream provider ("OpenAI") the filter evidence reports.
+    // OpenRouter reports the serving provider, while NanoGPT may omit it.
     const router = createOpenRouter({ apiKey: "test", fetch: replay });
-    const provider = filtered
+    const provider = filtered && !viaNanoGpt
       ? {
           chat: (modelId: string): ReturnType<typeof router.chat> => router.chat(modelId),
           generationAttempts: new OpenRouterGenerationAttempts({
@@ -194,8 +206,12 @@ it.each(completionCases)(
       modelConfig: filtered
         ? {
             ...getChatModelById(model),
-            apiProvider: ApiProvider.OPENROUTER,
-            providerModel: "openai/gpt-6.1-terra",
+            apiProvider: viaNanoGpt
+              ? ApiProvider.NANO_GPT
+              : ApiProvider.OPENROUTER,
+            providerModel: viaNanoGpt
+              ? "anthropic/claude-opus-5.5"
+              : "openai/gpt-6.1-terra",
           }
         : getChatModelById(model),
       messages: [],
@@ -290,7 +306,9 @@ it.each(completionCases)(
           steps: 0,
           inputTokens: 0,
           outputTokens: 0,
-          terminalFilterEvidence: expect.objectContaining({ upstreamProvider: "OpenAI" }),
+          terminalFilterEvidence: expect.objectContaining({
+            upstreamProvider: viaNanoGpt ? null : "OpenAI",
+          }),
         }),
       );
     } else if (finishReason === "content_filter") {

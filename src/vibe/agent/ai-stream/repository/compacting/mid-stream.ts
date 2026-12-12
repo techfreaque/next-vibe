@@ -23,7 +23,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelId, ChatModelOption } from "../../models";
-import type { AiStreamT } from "../../stream/i18n";
+import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
   isStreamAbort,
@@ -379,6 +379,14 @@ export class MidStreamCompactingHandler {
       const upstreamError = APICallError.isInstance(lastAttempt)
         ? lastAttempt
         : null;
+      const upstreamReason =
+        providerErrorTranslationKey(
+          upstreamError?.responseBody ?? null,
+          upstreamError?.statusCode,
+        ) ??
+        providerErrorTranslationKey(
+          lastAttempt instanceof Error ? lastAttempt.message : errorObj.message,
+        );
       const reason = abortSignal.reason;
       const parentAbort =
         reason instanceof Error && isStreamAbort(reason) ? reason : null;
@@ -399,10 +407,7 @@ export class MidStreamCompactingHandler {
           parentCancelSource: parentAbort?.cancelSource ?? null,
           upstreamStatus: upstreamError?.statusCode ?? null,
           upstreamRetryable: upstreamError?.isRetryable ?? null,
-          upstreamReason: providerErrorTranslationKey(
-            upstreamError?.responseBody ?? errorObj.message,
-            upstreamError?.statusCode,
-          ),
+          upstreamReason,
           upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
           requestAttempts: retryError?.errors.length ?? null,
           retryTermination: retryError?.reason ?? null,
@@ -417,6 +422,10 @@ export class MidStreamCompactingHandler {
           ctx,
           streamAbortController,
           t,
+          messageKey:
+            upstreamReason === "errors.contextTooLong"
+              ? "errors.compactingStreamError"
+              : (upstreamReason ?? "errors.compactingException"),
         });
       } else {
         await ctx.dbWriter.emitCompactingFailed({
@@ -549,7 +558,7 @@ export class MidStreamCompactingHandler {
     ctx: ToolExecutionContextImpl;
     streamAbortController: AbortController;
     t: AiStreamT;
-    messageKey?: "errors.compactingException";
+    messageKey?: AiStreamTranslationKey;
   }): Promise<void> {
     const { compactingMessageId, errorMessage, ctx, streamAbortController, t } =
       params;

@@ -53,9 +53,11 @@ it.each([
   { outcome: "flagship-summary" },
   { outcome: "input-unaffordable" },
   { outcome: "input-context-exceeded" },
+  { outcome: "near-parasail-window" },
 ])(
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
+    const nearParasailWindow = outcome === "near-parasail-window";
     const outer = new AbortController();
     const deadline = new AbortController();
     const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
@@ -95,7 +97,11 @@ it.each([
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
-            if (outcome !== "length-finish" && outcome !== "flagship-summary") {
+            if (
+              outcome !== "length-finish" &&
+              outcome !== "flagship-summary" &&
+              !nearParasailWindow
+            ) {
               return;
             }
             controller.enqueue({ type: "reasoning-start", id: "fixture" });
@@ -152,13 +158,13 @@ it.each([
 
     try {
       const model =
-        outcome === "input-context-exceeded"
+        outcome === "input-context-exceeded" || nearParasailWindow
           ? ChatModelId.UNCENSORED_LM_V1_2
           : outcome === "length-finish"
             ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
             : ChatModelId.GLM_5_3_UNCENSORED;
       const apiProvider =
-        outcome === "input-context-exceeded"
+        outcome === "input-context-exceeded" || nearParasailWindow
           ? ApiProvider.UNCENSORED_AI
           : ApiProvider.OPENUNCENSORED;
       const modelConfig = chatModelOptionsPool.find(
@@ -177,6 +183,15 @@ it.each([
                 (): ModelMessage => ({
                   role: "user",
                   content: "fixture ".repeat(5_000),
+                }),
+              )
+            : []),
+          ...(nearParasailWindow
+            ? Array.from(
+                { length: 10 },
+                (): ModelMessage => ({
+                  role: "user",
+                  content: "fixture ".repeat(2_450),
                 }),
               )
             : []),
@@ -245,6 +260,20 @@ it.each([
           }),
         );
         expect(warnSpy).not.toHaveBeenCalled();
+        return;
+      }
+
+      if (nearParasailWindow) {
+        expect(result).toMatchObject({
+          status: "empty",
+          finishReason: "length",
+        });
+        expect(providerModel.doStreamCalls).toHaveLength(1);
+        // Roughly 56k estimated input tokens. After the same safety allowance
+        // as a chat step, the summary fits only below the route's 4096 floor.
+        const requestedOutput = providerModel.doStreamCalls[0]?.maxOutputTokens;
+        expect(requestedOutput).toBeGreaterThan(1024);
+        expect(requestedOutput).toBeLessThan(4096);
         return;
       }
 

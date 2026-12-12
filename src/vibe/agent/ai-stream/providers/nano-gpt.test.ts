@@ -332,6 +332,50 @@ describe("NanoGPT upstream errors", () => {
     },
   );
 
+  it("preserves a 502 empty_response cause and logs the provider's error code", async () => {
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const providerDetail =
+      "The model returned an empty response despite retries across available sources";
+    const body = JSON.stringify({
+      error: { message: providerDetail, code: "empty_response" },
+    });
+    const provider = createNanoGPT(
+      reporter,
+      Object.assign(
+        async () =>
+          new Response(body, {
+            status: 502,
+            headers: {
+              "content-type": "application/json",
+              "retry-after-ms": "1",
+            },
+          }),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+
+    await expect(
+      generateText({
+        model: provider.chat("fixture"),
+        prompt: "Offline fixture",
+      }),
+    ).rejects.toMatchObject({
+      lastError: { statusCode: 502, responseBody: body },
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] API Error",
+      expect.objectContaining({
+        status: 502,
+        upstreamErrorCode: "empty_response",
+        recovered: false,
+        retryEvidence: expect.objectContaining({ failedAttempts: 3 }),
+      }),
+    );
+    expect(JSON.stringify(error.mock.calls)).not.toContain(providerDetail);
+  });
+
   it("counts a content-policy refusal and returns it to the caller", async () => {
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);

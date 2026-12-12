@@ -63,6 +63,9 @@ import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
+export const UPSTREAM_COMPLETION_MISSING =
+  "Upstream connection closed before the completion event";
+
 /** Pause before re-sending an attempt the upstream reported busy. */
 export const BUSY_RETRY_DELAY_MS = 1500;
 
@@ -567,6 +570,8 @@ async function* transformEvents(
   let eofStallReported = false;
   let retried = false;
   let reportedError = false;
+  let responseCompleted = false;
+  let logInterruptedAttempt: ((recovered: boolean) => void) | undefined;
   let openedAt = performance.now();
   let readProgress = newReadProgress();
   const countBytes = (bytes: number): void => {
@@ -1044,7 +1049,14 @@ async function* transformEvents(
         }
         continue;
       }
-      if (next.done) {
+      const event = next.done ? null : parseEvent(next.value);
+      if (
+        event === null ||
+        (event.done &&
+          opts.requiresTerminalEvent &&
+          !readProgress.finishBoundary &&
+          !reportedError)
+      ) {
         if (
           opts.requiresTerminalEvent &&
           !readProgress.finishBoundary &&
@@ -1067,10 +1079,10 @@ async function* transformEvents(
         }
         break;
       }
-      const event = parseEvent(next.value);
       readProgress.lastEventAt = performance.now();
       if (event.done) {
         yield* flush("done");
+        responseCompleted = true;
         yield event.raw;
         // [DONE] closes the completion. Reading again ties delivery to the
         // lifetime of the transport after the provider finished the turn.
@@ -1084,6 +1096,14 @@ async function* transformEvents(
       readProgress.parsedEvents++;
       if (chunk.usage !== undefined && chunk.usage !== null) {
         readProgress.usageEvents++;
+      }
+      if (reportedError && !chunk.error) {
+        // A proxy can keep sending queued choices after its terminal error.
+        // Preserve the receipt, but never let a late stop claim success.
+        if (chunk.usage !== undefined && chunk.usage !== null) {
+          yield sseData({ ...chunk, choices: [] });
+        }
+        continue;
       }
       template ??= chunk;
       host = chunk.provider ?? host;
@@ -1180,42 +1200,58 @@ async function* transformEvents(
           }
         }
         if (malformed || busy || interrupted) {
-          // Recovered attempts are info (the retry's outcome is logged by
-          // the chat loop); an unrecoverable one stays a warning.
-          (canRetry ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
-            malformed
-              ? `[${opts.provider}] Upstream reported a malformed tool call`
-              : busy
-                ? `[${opts.provider}] Upstream reported busy mid-stream`
-                : `[${opts.provider}] Upstream reported an interrupted stream`,
-            {
-              model,
-              host,
-              heldToolCalls: pending.size,
-              heldArgumentChars: [...pending.values()].reduce(
-                (sum, call) => sum + call.arguments.length,
-                0,
-              ),
-              visibleForwarded,
-              retrying: canRetry,
-              alreadyRetried: retried,
-              retryBlockedBy,
-              providerRequestId,
-              ...(interrupted ? { upstreamReason: errorKey } : {}),
-              attemptElapsedMs: Math.round(performance.now() - openedAt),
-              responseHost,
-              firstFailure,
-              streamFailureEvidence: {
-                providerEdgeId,
-                parsedEvents: readProgress.parsedEvents,
-                usageEvents: readProgress.usageEvents,
-                finishBoundary: readProgress.finishBoundary,
-                answerChars: readProgress.answerChars,
-                reasoningChars: readProgress.reasoningChars,
-              },
-              ...(busy ? { upstreamMessage: errorMessage.slice(0, 200) } : {}),
+          const failureMessage = malformed
+            ? `[${opts.provider}] Upstream reported a malformed tool call`
+            : busy
+              ? `[${opts.provider}] Upstream reported busy mid-stream`
+              : `[${opts.provider}] Upstream reported an interrupted stream`;
+          const failureEvidence = {
+            model,
+            host,
+            heldToolCalls: pending.size,
+            heldArgumentChars: [...pending.values()].reduce(
+              (sum, call) => sum + call.arguments.length,
+              0,
+            ),
+            visibleForwarded,
+            retrying: canRetry,
+            alreadyRetried: retried,
+            retryBlockedBy,
+            providerRequestId,
+            ...(interrupted ? { upstreamReason: errorKey } : {}),
+            attemptElapsedMs: Math.round(performance.now() - openedAt),
+            responseHost,
+            firstFailure,
+            streamFailureEvidence: {
+              providerEdgeId,
+              parsedEvents: readProgress.parsedEvents,
+              usageEvents: readProgress.usageEvents,
+              finishBoundary: readProgress.finishBoundary,
+              answerChars: readProgress.answerChars,
+              reasoningChars: readProgress.reasoningChars,
             },
-          );
+            ...(busy ? { upstreamMessage: errorMessage.slice(0, 200) } : {}),
+          };
+          if (interrupted) {
+            const logFailure = (recovered: boolean): void =>
+              opts.logger.error(failureMessage, {
+                ...failureEvidence,
+                recovered,
+              });
+            if (canRetry) {
+              // Record the failed attempt once its replacement either
+              // completes or fails. Receiving new response headers alone
+              // does not tell whether the turn recovered.
+              logInterruptedAttempt = logFailure;
+            } else {
+              logFailure(false);
+            }
+          } else {
+            (canRetry ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
+              failureMessage,
+              failureEvidence,
+            );
+          }
         }
         if (canRetry && retry) {
           retried = true;
@@ -1366,14 +1402,24 @@ async function* transformEvents(
         }
         yield sseData({
           error: {
-            message: "Upstream connection closed before the completion event",
+            message: UPSTREAM_COMPLETION_MISSING,
           },
         });
       }
       return;
     }
     yield* flush("eof");
+    responseCompleted = true;
   } finally {
+    logInterruptedAttempt?.(
+      responseCompleted &&
+        !signal.aborted &&
+        !reportedError &&
+        (readProgress.finishBoundary === "tool-calls" ||
+          ((readProgress.finishBoundary === "stop" ||
+            readProgress.finishBoundary === "length") &&
+            readProgress.answerChars > 0)),
+    );
     await source.return(undefined);
   }
 }

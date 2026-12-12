@@ -2,9 +2,8 @@
  * Task Guard
  *
  * The hot-path half of the watchdog: records every billed step of a background
- * task in the spend ledger and checks run limits + budget caps right after it,
- * so a runaway loop stops at the step that crosses the line - not up to a
- * minute later when the sweep notices.
+ * task in the spend ledger and checks run limits and budget caps. Between
+ * model requests it also checks completed usage that will settle at turn end.
  *
  * Also owns incident recording (shared with the sweep and the retry loop).
  * Every incident is logged with logger.error: that is the alerting path - it
@@ -63,6 +62,28 @@ export interface RunStats {
   toolCalls: number;
   /** Credits spent by this task in the current run */
   spend: number;
+}
+
+type GuardCheckPhase =
+  | "preflight"
+  | "before-model-dispatch"
+  | "after-billed-step"
+  | "sweep";
+
+type BilledStep = {
+  taskId: string;
+  threadId: string | null;
+  kind: typeof SpendKindValue;
+  amount: number;
+};
+
+function guardEvaluationFailed(): GuardVerdict {
+  return {
+    ok: false,
+    abortReason: AbortReason.TASK_WATCHDOG,
+    incidentType: TaskIncidentType.WATCHDOG_CANCEL,
+    reason: "Task guard could not evaluate limits",
+  };
 }
 
 /** Start of the current UTC day. */
@@ -257,7 +278,45 @@ export class TaskGuard {
     taskId: string,
     logger: EndpointLogger,
     now: Date = new Date(),
-    checkPhase: "preflight" | "after-billed-step" | "sweep" = "preflight",
+    checkPhase: GuardCheckPhase = "preflight",
+  ): Promise<GuardVerdict> {
+    return TaskGuard.evaluate(taskId, logger, now, checkPhase);
+  }
+
+  /** Check accrued turn model usage against the ledger without recording a debit. */
+  static async beforeModelDispatch(
+    params: { taskId: string; accruedModelCredits: number },
+    logger: EndpointLogger,
+  ): Promise<GuardVerdict> {
+    const { taskId, accruedModelCredits } = params;
+    if (!Number.isFinite(accruedModelCredits) || accruedModelCredits < 0) {
+      logger.error("[TaskWatchdog] Invalid accrued model spend", {
+        taskId,
+        accruedModelCredits,
+      });
+      return guardEvaluationFailed();
+    }
+    return TaskGuard.evaluate(
+      taskId,
+      logger,
+      new Date(),
+      "before-model-dispatch",
+      { accruedModelCredits },
+    );
+  }
+
+  private static async evaluate(
+    taskId: string,
+    logger: EndpointLogger,
+    now: Date,
+    checkPhase: GuardCheckPhase,
+    {
+      billedStep,
+      accruedModelCredits = 0,
+    }: {
+      billedStep?: BilledStep;
+      accruedModelCredits?: number;
+    } = {},
   ): Promise<GuardVerdict> {
     try {
       const [task] = await db
@@ -273,18 +332,33 @@ export class TaskGuard {
       const taskName = task?.routeId ?? taskId;
       const goal = task ? goalFromTags(task.tags) : null;
       const since = task?.runStartedAt ?? utcDayStart(now);
+      if (billedStep) {
+        const recorded = await TaskGuard.recordSpend(
+          { ...billedStep, goal },
+          logger,
+        );
+        if (!recorded.success) {
+          // The debit has already posted. Stop the task if its spend cannot
+          // be included in this budget decision.
+          return guardEvaluationFailed();
+        }
+      }
+
+      const evaluatedAt = billedStep ? new Date() : now;
 
       const [stats, daySpent, goalSpent, caps] = await Promise.all([
         TaskGuard.runStats(taskId, since),
-        TaskGuard.daySpend(now),
-        goal === null ? Promise.resolve(null) : TaskGuard.goalSpend(goal, now),
+        TaskGuard.daySpend(evaluatedAt),
+        goal === null
+          ? Promise.resolve(null)
+          : TaskGuard.goalSpend(goal, evaluatedAt),
         TaskGuard.loadCaps(),
       ]);
 
       const budget = evaluateBudget(resolveApplicableCaps(caps, taskId, goal), {
-        task: stats.spend,
-        day: daySpent,
-        goal: goalSpent,
+        task: stats.spend + accruedModelCredits,
+        day: daySpent + accruedModelCredits,
+        goal: goalSpent === null ? null : goalSpent + accruedModelCredits,
       });
       if (!budget.ok) {
         await TaskGuard.recordIncident(
@@ -299,7 +373,12 @@ export class TaskGuard {
               spent: budget.spent,
               cap: budget.cap,
               overCapCredits: Math.max(0, budget.spent - budget.cap),
-              enforcementPhase: "after-billed-step",
+              enforcementPhase: checkPhase,
+              ...(checkPhase === "before-model-dispatch" && {
+                accruedModelCredits,
+              }),
+              billedStepKind: billedStep?.kind ?? null,
+              billedStepCredits: billedStep?.amount ?? null,
               turns: stats.turns,
               toolCalls: stats.toolCalls,
             },
@@ -315,7 +394,7 @@ export class TaskGuard {
       }
 
       const ageMs = task?.runStartedAt
-        ? now.getTime() - task.runStartedAt.getTime()
+        ? evaluatedAt.getTime() - task.runStartedAt.getTime()
         : 0;
       const configuredTimeoutMs = task?.timeout ?? null;
       const maxDurationMs = maxDurationFor(
@@ -347,7 +426,10 @@ export class TaskGuard {
                 maxDurationMs,
                 configuredTimeoutMs,
                 lastBilledStepAgeMs: stats.lastBilledAt
-                  ? Math.max(0, now.getTime() - stats.lastBilledAt.getTime())
+                  ? Math.max(
+                      0,
+                      evaluatedAt.getTime() - stats.lastBilledAt.getTime(),
+                    )
                   : null,
               }),
               turns: stats.turns,
@@ -368,17 +450,15 @@ export class TaskGuard {
     } catch (error) {
       // Fail closed: an unattended task must not run unmetered because the
       // guard could not read its own tables.
-      const reason = "Task guard could not evaluate limits";
-      logger.error(`[TaskWatchdog] ${reason} - stopping task`, {
-        ...parseError(error),
-        taskId,
-      });
-      return {
-        ok: false,
-        abortReason: AbortReason.TASK_WATCHDOG,
-        incidentType: TaskIncidentType.WATCHDOG_CANCEL,
-        reason,
-      };
+      logger.error(
+        "[TaskWatchdog] Task guard could not evaluate limits - stopping task",
+        {
+          ...parseError(error),
+          taskId,
+          checkPhase,
+        },
+      );
+      return guardEvaluationFailed();
     }
   }
 
@@ -387,30 +467,16 @@ export class TaskGuard {
    * ledger first (so the check sees this step), then the verdict.
    */
   static async afterBilledStep(
-    params: {
-      taskId: string;
-      threadId: string | null;
-      kind: typeof SpendKindValue;
-      amount: number;
-    },
+    params: BilledStep,
     logger: EndpointLogger,
   ): Promise<GuardVerdict> {
-    const [task] = await db
-      .select({ tags: cronTasks.tags })
-      .from(cronTasks)
-      .where(eq(cronTasks.id, params.taskId))
-      .limit(1);
-    await TaskGuard.recordSpend(
-      {
-        taskId: params.taskId,
-        goal: task ? goalFromTags(task.tags) : null,
-        threadId: params.threadId,
-        kind: params.kind,
-        amount: params.amount,
-      },
+    return TaskGuard.evaluate(
+      params.taskId,
       logger,
+      new Date(),
+      "after-billed-step",
+      { billedStep: params },
     );
-    return TaskGuard.check(params.taskId, logger, new Date(), "after-billed-step");
   }
 
   /** Distinct threads a task streamed on since `since` (for cancel fan-out). */

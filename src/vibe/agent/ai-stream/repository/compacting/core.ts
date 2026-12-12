@@ -14,6 +14,7 @@ import {
   type TextStreamPart,
   type ToolSet,
 } from "ai";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -38,6 +39,7 @@ import {
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
+import { RESERVED_OUTPUT_TOKENS } from "../context/token-budget";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
@@ -48,13 +50,16 @@ import {
   minAffordableOutputTokens,
   worstCaseOutputCredits,
 } from "../core/output-cost-cap";
-import { stepOutputTokenLimit } from "../core/output-token-limit";
+import { estimatedContextOutputRoom } from "../core/output-token-limit";
 import {
   activeFamilyHoldForModel,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
-import { estimateInputTokens } from "../core/token-estimator";
+import {
+  estimateInputTokens,
+  estimateModelMessageTokens,
+} from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 import {
@@ -68,8 +73,13 @@ import {
  */
 const COMPACTING_LLM_TIMEOUT_MS = 600_000;
 
-/** Match the main stream's tolerance for approximate prompt estimates. */
-const COMPACTING_CONTEXT_REFUSAL_FACTOR = 1.5;
+// Account for both serialized tool history and scripts with denser tokenization.
+function estimateSummaryInput(messages: ModelMessage[]): number {
+  return Math.max(
+    estimateInputTokens(messages, "", undefined),
+    estimateModelMessageTokens(messages),
+  );
+}
 
 /** Upper bound for one text kept whole in a summarizer input that is over budget. */
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
@@ -288,14 +298,18 @@ export async function runCompactingLLM(params: {
     return content.length > 0 ? [{ ...message, content }] : [];
   });
 
-  let estimatedInputTokens = estimateInputTokens(
-    compactingMessages,
-    "",
-    undefined,
+  let estimatedInputTokens = estimateSummaryInput(compactingMessages);
+  const minimumSummaryTokens = Math.max(
+    minAffordableOutputTokens(modelConfig),
+    modelConfig.utilities.includes(ModelUtility.REASONING)
+      ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS
+      : COMPACTING_MIN_SUMMARY_TOKENS,
   );
-  const refusalTokens =
-    modelConfig.contextWindow * COMPACTING_CONTEXT_REFUSAL_FACTOR;
-  if (estimatedInputTokens > refusalTokens) {
+  let contextOutputRoom = estimatedContextOutputRoom(
+    modelConfig.contextWindow,
+    estimatedInputTokens,
+  );
+  if (contextOutputRoom < minimumSummaryTokens) {
     // ~2.5 characters per estimated token; a quarter of the window per text
     // leaves room for the rest of the thread and the summary.
     const capped = capOversizedCompactingText(
@@ -308,10 +322,10 @@ export async function runCompactingLLM(params: {
     if (capped.cappedTexts > 0) {
       const uncappedInputTokens = estimatedInputTokens;
       compactingMessages = capped.messages;
-      estimatedInputTokens = estimateInputTokens(
-        compactingMessages,
-        "",
-        undefined,
+      estimatedInputTokens = estimateSummaryInput(compactingMessages);
+      contextOutputRoom = estimatedContextOutputRoom(
+        modelConfig.contextWindow,
+        estimatedInputTokens,
       );
       logger.info(OperationalOutcome.COMPACTING_OVERSIZED_TEXT_CAPPED, {
         model,
@@ -328,7 +342,7 @@ export async function runCompactingLLM(params: {
   }
   // The summarizer runs before the main conversation's context guard. It
   // needs its own admission check after conversion and reasoning removal.
-  if (estimatedInputTokens > refusalTokens) {
+  if (contextOutputRoom < minimumSummaryTokens) {
     return {
       status: "input-context-exceeded",
       inputTokens: estimatedInputTokens,
@@ -354,12 +368,6 @@ export async function runCompactingLLM(params: {
     budgetModel,
     Math.max(0, params.remainingCredits) - inputCredits,
     estimatedInputTokens,
-  );
-  const minimumSummaryTokens = Math.max(
-    minAffordableOutputTokens(budgetModel),
-    budgetModel.utilities.includes(ModelUtility.REASONING)
-      ? COMPACTING_MIN_REASONING_SUMMARY_TOKENS
-      : COMPACTING_MIN_SUMMARY_TOKENS,
   );
   if (
     inputCredits > Math.max(0, params.remainingCredits) ||
@@ -389,18 +397,21 @@ export async function runCompactingLLM(params: {
     return { status: "input-unaffordable" };
   }
 
-  const routeOutputLimit = stepOutputTokenLimit(
-    modelConfig,
-    estimatedInputTokens,
-  );
-  // An unknown route limit stays unset unless the wallet bounds the output
-  // below the context window (the same rule the turn's own steps follow).
+  const routeOutputLimit = modelConfig.maxOutputTokens;
+  const knownRouteLimit =
+    routeOutputLimit !== undefined && routeOutputLimit > 0;
+  // Near the window, send the available output explicitly so the provider's
+  // default (Parasail: 4096) cannot push a fitting prompt over the limit.
   let compactingOutputLimit =
-    routeOutputLimit !== undefined
-      ? Math.min(routeOutputLimit, affordableSummaryTokens)
-      : affordableSummaryTokens < modelConfig.contextWindow
-        ? affordableSummaryTokens
-        : undefined;
+    knownRouteLimit ||
+    contextOutputRoom < RESERVED_OUTPUT_TOKENS ||
+    affordableSummaryTokens < modelConfig.contextWindow
+      ? Math.min(
+          knownRouteLimit ? routeOutputLimit : contextOutputRoom,
+          contextOutputRoom,
+          affordableSummaryTokens,
+        )
+      : undefined;
 
   // Reserve the summary's worst case pool-wide before it is sent, like every
   // request of a turn (loop/credit-holds.ts). The balance check above sees
@@ -410,8 +421,7 @@ export async function runCompactingLLM(params: {
     inputCredits +
       worstCaseOutputCredits(
         budgetModel,
-        compactingOutputLimit ??
-          Math.max(0, modelConfig.contextWindow - estimatedInputTokens),
+        compactingOutputLimit ?? contextOutputRoom,
         estimatedInputTokens,
       ),
   );
@@ -488,7 +498,7 @@ export async function runCompactingLLM(params: {
       compactingOutputLimit = Math.max(
         minimumSummaryTokens,
         Math.min(
-          compactingOutputLimit ?? Number.POSITIVE_INFINITY,
+          compactingOutputLimit ?? contextOutputRoom,
           affordableOutputTokens(
             budgetModel,
             granted - inputCredits,
@@ -798,9 +808,7 @@ export async function runCompactingLLM(params: {
           return withoutFinish();
         }
         const errorObj =
-          part.error instanceof Error
-            ? part.error
-            : new Error(String(part.error));
+          part.error instanceof Error ? part.error : parseError(part.error);
         return (
           routePaused(errorObj) ?? { status: "stream-error", error: errorObj }
         );

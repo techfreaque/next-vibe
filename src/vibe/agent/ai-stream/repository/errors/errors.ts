@@ -10,6 +10,7 @@ import {
   APICallError,
   type JSONValue,
   type ModelMessage,
+  NoOutputGeneratedError,
   RetryError,
 } from "ai";
 import { and, DrizzleQueryError, eq } from "drizzle-orm";
@@ -1214,12 +1215,19 @@ export class StreamErrorHandler {
     // error.name, not constructor.name: the prod build minifies class names
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
+    const sdkNoOutput = NoOutputGeneratedError.isInstance(error);
+    const hasUpstreamCause =
+      providerErrorText !== null ||
+      params.streamFailureEvidence.finishFailure !== null;
     const retryError = RetryError.isInstance(error) ? error : null;
     const lastAttempt = retryError?.lastError ?? error;
     const upstreamError = APICallError.isInstance(lastAttempt)
       ? lastAttempt
       : null;
     const providerKey =
+      (params.streamFailureEvidence.finishFailure === "content-filter"
+        ? "errors.contentFiltered"
+        : null) ??
       providerErrorTranslationKey(
         providerErrorText,
         explicitUpstreamHttpStatus(providerErrorText),
@@ -1247,6 +1255,9 @@ export class StreamErrorHandler {
     } else if (disconnectCode !== null) {
       translationKey = "errors.upstreamConnectionClosed";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+    } else if (sdkNoOutput && hasUpstreamCause) {
+      translationKey = "errors.streamError";
+      errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
     } else if (
       errorName === "AI_MissingToolResultsError" ||
       errorMessage.toLowerCase().includes("missing tool results")
@@ -1266,7 +1277,7 @@ export class StreamErrorHandler {
     } else if (
       errorMessage.toLowerCase().includes("no output") ||
       errorMessage.toLowerCase().includes("no response") ||
-      errorName === "AI_NoOutputGeneratedError"
+      sdkNoOutput
     ) {
       translationKey = "errors.noResponse";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
@@ -1365,6 +1376,7 @@ export class StreamErrorHandler {
         requestAttempts: retryError?.errors.length ?? 1,
         retryTermination: retryError?.reason ?? null,
         upstreamDisconnectCode: disconnectCode,
+        sdkNoOutput,
         errorMessageId,
         presentedErrorKey: translationKey,
         presentedErrorStatus: errorType.errorCode,
@@ -1387,7 +1399,7 @@ export class StreamErrorHandler {
     } else {
       logger.error(
         "Stream error",
-        databaseError ? undefined : error,
+        databaseError || (sdkNoOutput && hasUpstreamCause) ? undefined : error,
         streamErrorMeta,
       );
     }

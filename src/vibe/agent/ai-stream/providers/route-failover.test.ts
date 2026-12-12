@@ -47,7 +47,11 @@ const REASONING = {
 };
 const ANSWER = { choices: [{ index: 0, delta: { content: "Partial" } }] };
 
-type OuDrop = "interrupted" | "body-terminated" | "eof-before-finish";
+type OuDrop =
+  | "interrupted"
+  | "body-terminated"
+  | "eof-before-finish"
+  | "done-before-finish";
 
 /** An OU stream that sends `chunks`, then drops the way `drop` says. */
 function droppedOuBody(
@@ -73,6 +77,9 @@ function droppedOuBody(
       } else if (drop === "body-terminated") {
         controller.error(new TypeError("terminated"));
       } else {
+        if (drop === "done-before-finish") {
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        }
         controller.close();
       }
     },
@@ -202,7 +209,12 @@ async function drain(result: ReturnType<typeof streamText>): Promise<{
 }
 
 describe("OpenUncensored mid-stream route failover", () => {
-  it.each(["interrupted", "body-terminated", "eof-before-finish"] as const)(
+  it.each([
+    "interrupted",
+    "body-terminated",
+    "eof-before-finish",
+    "done-before-finish",
+  ] as const)(
     "a reasoning-only drop (%s) continues once on NanoGPT and bills each provider",
     async (drop) => {
       const harness = setup(drop, [REASONING]);
@@ -222,7 +234,7 @@ describe("OpenUncensored mid-stream route failover", () => {
 
       // The drop is logged with the dropped route and its elapsed time.
       expect(harness.infoCall(DROP_LOG)).toMatchObject({
-        stallKind: drop,
+        stallKind: drop === "done-before-finish" ? "eof-before-finish" : drop,
         droppedRoute: "served-host",
         failoverRoute: `${ApiProvider.NANO_GPT}:${NANO_ROUTE?.providerModel}`,
         attemptElapsedMs: expect.any(Number),
@@ -256,7 +268,12 @@ describe("OpenUncensored mid-stream route failover", () => {
     },
   );
 
-  it.each(["interrupted", "body-terminated", "eof-before-finish"] as const)(
+  it.each([
+    "interrupted",
+    "body-terminated",
+    "eof-before-finish",
+    "done-before-finish",
+  ] as const)(
     "never fails over once answer text went out (%s)",
     async (drop) => {
       const harness = setup(drop, [REASONING, ANSWER]);

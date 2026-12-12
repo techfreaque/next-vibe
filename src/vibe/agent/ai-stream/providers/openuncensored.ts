@@ -70,7 +70,10 @@ import {
 import { recordRouteStall } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
-import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
+import {
+  UPSTREAM_COMPLETION_MISSING,
+  withBufferedToolCalls,
+} from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredReceipt } from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
@@ -349,8 +352,9 @@ function streamErrorKind(
   }
   const { message } = parseError(error);
   if (
-    InvalidResponseDataError.isInstance(error) &&
-    message === "Response stream ended without a finish reason."
+    message === UPSTREAM_COMPLETION_MISSING ||
+    (InvalidResponseDataError.isInstance(error) &&
+      message === "Response stream ended without a finish reason.")
   ) {
     return "eof-before-finish";
   }

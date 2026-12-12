@@ -80,6 +80,9 @@ describe("providerErrorTranslationKey", () => {
 
   it("provider moderation reads as a content filter", () => {
     expect(
+      providerErrorTranslationKey("Your prompt was blocked by safety filters"),
+    ).toBe("errors.contentFiltered");
+    expect(
       providerErrorTranslationKey(
         "Upstream error from Alibaba: Output data may contain inappropriate content.",
       ),
@@ -95,6 +98,20 @@ describe("providerErrorTranslationKey", () => {
         403,
       ),
     ).toBe("errors.contentFiltered");
+  });
+
+  it("distinguishes an empty provider response from a generic 502 or a dropped stream", () => {
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 502 {"error":{"code":"empty_response"}}',
+        502,
+      ),
+    ).toBe("errors.noResponse");
+    expect(
+      providerErrorTranslationKey(
+        "No output generated. The model stream ended without a finish chunk.",
+      ),
+    ).toBe("errors.upstreamConnectionClosed");
   });
 
   it("tells a router's Terms of Service refusal apart from a model's own content filter", () => {

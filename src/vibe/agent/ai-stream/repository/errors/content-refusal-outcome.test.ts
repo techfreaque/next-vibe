@@ -1,3 +1,4 @@
+import { NoOutputGeneratedError } from "ai";
 import { expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -66,7 +67,9 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
       undefined,
     );
     await StreamErrorHandler.handleStreamError({
-      error: new Error("No output generated. Check the stream for errors."),
+      error: new NoOutputGeneratedError({
+        message: "No output generated. Check the stream for errors.",
+      }),
       model: ChatModelId.CLAUDE_SONNET_5_5,
       modelConfig: route,
       providerErrorText: TOS_REFUSAL,
@@ -106,6 +109,52 @@ it("counts an unbilled provider content refusal and keeps a billed one an error"
     }
   }
   clearRouteStalls();
+});
+
+it("preserves the provider failure when the SDK result has no completed step", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+  const dbWriter = makeWriter();
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(
+    undefined,
+  );
+  await StreamErrorHandler.handleStreamError({
+    error: new NoOutputGeneratedError({
+      message: "No output generated. Check the stream for errors.",
+    }),
+    model: ChatModelId.CLAUDE_OPUS_5_5,
+    modelConfig: {
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "anthropic/claude-opus-5.5",
+    },
+    providerErrorText: "Upstream closed the connection",
+    streamFailureEvidence: {
+      streamRunId: null,
+      providerRequestIds: [],
+      streamedChars: 0,
+      completedSteps: 0,
+      finishFailure: null,
+    },
+    threadId: THREAD_ID,
+    user,
+    lastParentId: null,
+    lastSequenceId: null,
+    dbWriter,
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  });
+  expect(logError).toHaveBeenCalledWith(
+    "Stream error",
+    undefined,
+    expect.objectContaining({
+      providerError: "Upstream closed the connection",
+      providerErrorKey: "errors.upstreamConnectionClosed",
+      streamFailureEvidence: expect.objectContaining({ sdkNoOutput: true }),
+    }),
+  );
+  expect(emit.mock.calls[0]?.[0].causeKey).toBe(
+    "errors.upstreamConnectionClosed",
+  );
 });
 
 // Prod 12-08 17:13: NanoGPT 402 insufficient_balance on Claude Opus 5.5

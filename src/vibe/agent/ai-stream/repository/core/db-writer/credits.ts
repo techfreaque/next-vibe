@@ -108,7 +108,15 @@ async function guardTaskStep(
         streamFailureEvidence: {
           chargeKind: params.type,
           billedStepCredits: params.amount,
-          cancelHandlerRegistered: w.onTaskGuardTripped !== undefined,
+          modelRequestsInCharge:
+            params.type === "model"
+              ? (params.turnBudget?.trackedModelSteps ?? null)
+              : null,
+          modelChargeSettlement:
+            params.type === "model"
+              ? (params.turnBudget?.settlement ?? null)
+              : null,
+          cancelHandlerRegistered: w.onTaskGuardTripped !== null,
           streamAlreadyAborted: w.toolExecutionContext.abortSignal.aborted,
         },
       },

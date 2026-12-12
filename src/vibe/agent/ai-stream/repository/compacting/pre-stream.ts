@@ -5,7 +5,12 @@
 
 import "server-only";
 
-import type { ModelMessage, streamText } from "ai";
+import {
+  APICallError,
+  type ModelMessage,
+  RetryError,
+  type streamText,
+} from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -22,6 +27,7 @@ import { toAiSdkMessages } from "../context/convert";
 import { AbortReason, isStreamAbort } from "../core/constants";
 import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
+import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 
 /**
@@ -271,6 +277,7 @@ export class CompactingHandler {
           success: false,
           compactingMessageId,
           failureCause: outcome.status,
+          userMessage: message,
         };
       }
       case "input-unaffordable": {
@@ -330,29 +337,26 @@ export class CompactingHandler {
           errorMessage: errorObj.message,
         });
 
-        const isContextLimit =
-          errorObj.message.toLowerCase().includes("context length") ||
-          errorObj.message.toLowerCase().includes("context window") ||
-          errorObj.message.toLowerCase().includes("maximum context") ||
-          errorObj.message.toLowerCase().includes("input tokens") ||
-          errorObj.message.toLowerCase().includes("token limit");
-
-        const tokenMatch = /(\d[\d,]+)\s*(?:input\s*)?tokens/i.exec(
-          errorObj.message,
-        );
-        const tokenCount = tokenMatch
-          ? tokenMatch[1].replaceAll(",", "")
+        const lastAttempt = RetryError.isInstance(errorObj)
+          ? errorObj.lastError
+          : errorObj;
+        const upstream = APICallError.isInstance(lastAttempt)
+          ? lastAttempt
           : null;
-        const isExpensive =
-          isContextLimit &&
-          tokenCount !== null &&
-          parseInt(tokenCount, 10) > 100_000;
-
-        const userMessage = isExpensive
-          ? t("errors.compactingStreamErrorExpensive", {
-              tokens: tokenCount ?? "unknown",
-            })
-          : t("errors.compactingStreamError");
+        const upstreamReason =
+          providerErrorTranslationKey(
+            upstream?.responseBody ?? null,
+            upstream?.statusCode,
+          ) ??
+          providerErrorTranslationKey(
+            lastAttempt instanceof Error
+              ? lastAttempt.message
+              : errorObj.message,
+          );
+        const userMessage =
+          upstreamReason === "errors.contextTooLong"
+            ? t("errors.compactingStreamError")
+            : t(upstreamReason ?? "errors.compactingException");
 
         ctx.dbWriter.emitError(
           fail({
@@ -366,6 +370,7 @@ export class CompactingHandler {
           success: false,
           compactingMessageId,
           failureCause: outcome.status,
+          userMessage,
         };
       }
       case "exception": {
