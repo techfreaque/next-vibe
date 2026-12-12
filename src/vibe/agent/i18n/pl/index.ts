@@ -2000,7 +2000,7 @@ export const translations: typeof enTranslations = {
         seedance25FlashUncensored:
           "Szybki Seedance 2.5 Flash bez typowego filtra, udostępniany przez AI/ML API. Tekst na wideo, od 4 do 30 sekund w 480p, bez dźwięku. Ta sama nagość i te same zmysłowe sceny co w Seedance 2.5 Uncensored, przy nieco słabszym ruchu i anatomii, za to mniej więcej o jedną czwartą taniej. Dosadny seks wychodzi złagodzony. Poziom uncensored, tylko od 18 lat.",
         seedream55Uncensored:
-          "Model obrazów Seedream 5.5 od ByteDance bez typowego filtra, udostępniany przez AI/ML API. Wpisujesz tekst, dostajesz obraz 2 megapiksele. Tworzy dosadne sceny dla dorosłych, których zwykły Seedream 5.5 odmawia. Znane postacie chronione znakiem towarowym, jak Myszka Miki, dostawca nadal blokuje. Każdy obraz ma widoczny znak „AI generated”, którego dostawca nie potrafi wyłączyć. Poziom uncensored, tylko od 18 lat.",
+          "Tylko dla osób pełnoletnich. Seedream 5.5 od ByteDance tworzy z opisu obraz o rozdzielczości 2 megapikseli z widocznym oznaczeniem AI. Może przedstawiać sceny erotyczne dla dorosłych. AI/ML API stosuje własne zasady i może odrzucić obraz ze względu na prawa autorskie.",
         hailuo3Max:
           "Hailuo 3 Max od MiniMax, szybsza, dotrenowana wersja Hailuo 3. Klipy od 5 do 15 sekund w 768p albo 480p, z kontrolą pierwszej i ostatniej klatki, bez dźwięku. Wyraźnie taniej niż Hailuo 3. Świetny do szybkich iteracji; Hailuo 3 dokłada 2K i dźwięk. Poziom open, bez treści dosadnych.",
         runwayGen45:

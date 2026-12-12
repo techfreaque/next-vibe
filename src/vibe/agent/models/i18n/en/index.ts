@@ -274,7 +274,7 @@ export const translations = {
     CHROMA: "Chroma",
     QWEN_EDIT: "Qwen Edit Uncensored",
     FIRERED_IMAGE_EDIT: "FireRed Image Edit",
-    SEEDREAM_5_5_UNCENSORED: "Seedream 5.5 Uncensored",
+    SEEDREAM_5_5_UNCENSORED: "Seedream 5.5 (AI/ML API)",
     SEEDANCE_2_5_UNCENSORED: "Seedance 2.5 Uncensored",
     SEEDANCE_2_5_FLASH_UNCENSORED: "Seedance 2.5 Flash Uncensored",
     CLAUDE_HAIKU_4_5: "Claude Haiku 4.5",

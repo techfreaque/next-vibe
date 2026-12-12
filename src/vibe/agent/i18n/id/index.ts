@@ -2035,7 +2035,7 @@ export const translations: typeof enTranslations = {
         seedance25FlashUncensored:
           "Seedance 2.5 Flash yang cepat, tanpa filter yang biasa, disediakan lewat AI/ML API. Video dari teks, 4 sampai 30 detik pada 480p, tanpa suara. Ketelanjangan dan adegan sensual yang sama dengan Seedance 2.5 Uncensored, dengan gerakan dan anatomi sedikit lebih lemah, tetapi sekitar seperempat lebih murah. Adegan seks eksplisit keluar dalam versi yang diperhalus. Kelas tanpa sensor, khusus 18+.",
         seedream55Uncensored:
-          "Model gambar Seedream 5.5 dari ByteDance tanpa filter yang biasa, disediakan lewat AI/ML API. Masukkan teks, dapatkan gambar 2 megapiksel. Membuat adegan dewasa eksplisit yang ditolak Seedream 5.5 biasa. Penyedia tetap memblokir karakter merek terkenal seperti Mickey Mouse. Setiap gambar membawa tanda “AI generated” yang terlihat dan tidak bisa dimatikan oleh penyedia. Kelas tanpa sensor, khusus 18+.",
+          "Khusus usia 18 tahun ke atas. Seedream 5.5 dari ByteDance mengubah deskripsi teks menjadi gambar dua megapiksel dengan tanda air AI yang terlihat jelas. Model ini bisa membuat adegan eksplisit untuk orang dewasa. AI/ML API menerapkan aturan kontennya sendiri dan bisa menolak gambar, misalnya karena hak cipta.",
         hailuo3Max:
           "Hailuo 3 Max dari MiniMax adalah varian Hailuo 3 yang dilatih agar lebih cepat. Klip 5 sampai 15 detik pada 768p atau 480p, dengan kontrol bingkai awal dan akhir, tanpa suara. Biayanya jauh di bawah Hailuo 3. Cocok untuk mencoba variasi dengan cepat. Hailuo 3 mendukung resolusi 2K dan audio bawaan. Penyaringan kontennya longgar, dengan pembatasan pada konten eksplisit.",
         runwayGen45:
