@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 from contextlib import closing
 import importlib.util
+import io
 import gzip
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 def load(name):
@@ -94,6 +95,91 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(edge.drain(db, cfg), (200, 3))
                 self.assertEqual(edge.drain(db, cfg), (3, 0))
             self.assertEqual(sent, list(range(203)))
+
+    def test_container_diagnostics_keep_severity_and_only_send_bounded_labels(self):
+        domain = "example.test"
+        pg = "2026-12-11 13:58:46.001 UTC [415] account@db/[local] app=psql ERROR:  column private_field does not exist"
+        self.assertEqual(
+            host.runtime_diagnostic("postgres", pg, domain),
+            ("error", "PostgreSQL ERROR: undefined column"),
+        )
+        self.assertIsNone(
+            host.runtime_diagnostic(
+                "postgres", "[415] STATEMENT: SELECT 'ERROR: private'", domain
+            )
+        )
+        self.assertIsNone(
+            host.runtime_diagnostic(
+                "app", "[AI Stream] Provider emitted error part", domain
+            )
+        )
+        node = "[05:04:58.912] (node:12) [AISDK_DEP_IMAGE_CONTENT_PART] DeprecationWarning: private"
+        self.assertEqual(host.runtime_diagnostic("app", node, domain)[0], "warn")
+        self.assertEqual(
+            host.runtime_diagnostic(
+                "app", "⚠️ Docker unavailable (continuing without managed DB)", domain
+            )[0],
+            "warn",
+        )
+        warning = {
+            "level": "warn",
+            "msg": "aborting with incomplete response",
+            "request": {"host": domain},
+            "error": "broken pipe at private",
+        }
+        self.assertEqual(
+            host.runtime_diagnostic("caddy", json.dumps(warning), domain),
+            ("warn", "Caddy incomplete response (broken pipe)"),
+        )
+        warning["request"]["host"] = "elsewhere.example"
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(warning), domain))
+        ocsp = {"level": "warn", "msg": "stapling OCSP", "identifiers": ["other.test"]}
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(ocsp), domain))
+        ocsp["identifiers"].append("edge.example.test")
+        self.assertEqual(
+            host.runtime_diagnostic("caddy", json.dumps(ocsp), domain),
+            ("warn", "Caddy OCSP stapling"),
+        )
+        access = {
+            "level": "error",
+            "logger": edge.FAILURE_LOGGER,
+            "msg": "handled request",
+            "status": 503,
+            "edge_phase": "peer-relay",
+        }
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(access), domain))
+        access.update(edge_phase="readiness", edge_path="/_ha/admit")
+        self.assertEqual(
+            host.runtime_diagnostic("caddy", json.dumps(access), domain),
+            ("error", "Caddy admission returned HTTP 503"),
+        )
+        access["logger"] = "http.log.access.writes"
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(access), domain))
+
+    def test_collected_postgres_errors_reach_spool_and_redacted_archive(self):
+        proc = MagicMock()
+        proc.stderr = io.StringIO(
+            "2026-12-11T13:58:46Z [1] ERROR:  column secret_field does not exist\n"
+            "2026-12-11T13:58:47Z [1] STATEMENT: select secret_field\n"
+            "2026-12-11T13:58:48Z [2] ERROR:  column secret_field does not exist\n"
+        )
+        proc.stdout = io.StringIO()
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(
+                db, "db", 1, 2, "postgres", {"node": "s1", "domain": "example.test"}
+            )
+            (payload,) = db.execute("SELECT payload FROM reports").fetchone()
+            rows = db.execute("SELECT source,line FROM lines").fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertNotIn("secret_field", repr(rows) + payload)
+            report = json.loads(payload)
+            self.assertEqual(report["metadata"][0]["occurrences"], 2)
+            self.assertEqual(report["level"], "error")
 
     def test_container_events_and_replacements(self):
         ok = {"status": "running", "id": "a", "restarts": 0}

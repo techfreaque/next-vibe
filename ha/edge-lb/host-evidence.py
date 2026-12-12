@@ -131,7 +131,147 @@ def drift(env, cfg):
     )
 
 
-def collect_logs(db, name, start, end):
+PG_LEVEL = re.compile(
+    r"^(?:(?:\d{4}-\d\d-\d\d [^\[]+)?\[\d+\]\s+"
+    r"(?:\S+@\S+ app=[^\r\n]*? )?)?"
+    r"(ERROR|WARNING|FATAL|PANIC|LOG|DETAIL|HINT|STATEMENT|CONTEXT|NOTICE|INFO|DEBUG[1-5]?):\s*(.*)"
+)
+PG_CAUSES = (
+    (r"^column .* does not exist", "undefined column"),
+    (r"^relation .* does not exist", "undefined relation"),
+    (r"^function .* does not exist", "undefined function"),
+    (r"ambiguous|is not unique", "ambiguous reference"),
+    (r"^invalid input syntax", "invalid input"),
+    (r"^syntax error", "syntax error"),
+    (r"^current transaction is aborted", "aborted transaction"),
+    (r"^division by zero", "division by zero"),
+    (r"^canceling statement", "statement canceled"),
+    (r"^duplicate key", "duplicate key"),
+    (r"^password authentication failed", "authentication failed"),
+    (r"^terminating connection", "connection terminated"),
+)
+CADDY_MESSAGES = {
+    "aborting with incomplete response": "incomplete response",
+    "challenge failed": "certificate challenge failed",
+    "validating authorization": "certificate authorization failed",
+    "could not get certificate from issuer": "certificate issuance failed",
+    "stapling OCSP": "OCSP stapling",
+    "HTTP/2 skipped because it requires TLS": "HTTP/2 listener configuration",
+    "HTTP/3 skipped because it requires TLS": "HTTP/3 listener configuration",
+}
+
+
+def runtime_diagnostic(role, line, domain):
+    """Return bounded reporting labels. Never forward SQL, request data, or TLS names."""
+    if role == "postgres":
+        match = PG_LEVEL.match(line)
+        if match:
+            source, message = match.groups()
+            if source not in ("ERROR", "WARNING", "FATAL", "PANIC"):
+                return None
+            cause = next(
+                (
+                    name
+                    for pattern, name in PG_CAUSES
+                    if re.search(pattern, message, re.I)
+                ),
+                "other diagnostic",
+            )
+            return (
+                "warn" if source == "WARNING" else "error",
+                f"PostgreSQL {source}: {cause}",
+            )
+    elif role == "app":
+        line = re.sub(r"^\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]\s*", "", line).lstrip()
+        if re.match(
+            r"\(node:\d+\) \[AISDK_DEP_IMAGE_CONTENT_PART\] DeprecationWarning:", line
+        ):
+            return "warn", "AI SDK deprecated image content part"
+        if re.match(r"\(node:\d+\) (?:\[[A-Z0-9_]+\] )?\w*Warning:", line):
+            return "warn", "Node runtime warning"
+        if "Docker unavailable (continuing without managed DB)" in line and "⚠" in line:
+            return "warn", "App startup could not reach Docker for managed database"
+    elif role == "caddy":
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return None
+        if not isinstance(event, dict):
+            return None
+        level = event.get("level")
+        if level not in ("warn", "error", "fatal", "panic"):
+            return None
+        level = "warn" if level == "warn" else "error"
+        request = event.get("request")
+        host = request.get("host") if isinstance(request, dict) else None
+        # A shared edge can serve other applications. Keep their requests and
+        # certificate identifiers out of this project's monitor.
+        names = [host, event.get("identifier"), event.get("domain")]
+        if isinstance(event.get("identifiers"), list):
+            names.extend(event["identifiers"])
+        identified = [
+            value.lower().partition(":")[0].removeprefix("*.")
+            for value in names
+            if isinstance(value, str) and value
+        ]
+        if identified and not any(
+            domain and (name == domain or name.endswith("." + domain))
+            for name in identified
+        ):
+            return None
+        message = event.get("msg")
+        if message == "handled request":
+            if event.get("logger") != reporter.FAILURE_LOGGER:
+                return None  # The same request can also appear in the write log.
+            if reporter.is_reportable_failure(event) and not reporter.is_app_counted(
+                event
+            ):
+                return None  # The edge reporter owns this exact failure.
+            status = event.get("status")
+            if type(status) is not int or not 400 <= status < 600:
+                return None
+            if reporter.is_app_counted(event):
+                surface = "application capacity"
+            elif event.get("edge_path") == "/_ha/admit":
+                surface = "admission"
+            elif (
+                event.get("surface") in reporter.NOT_USER_SURFACES
+                or event.get("edge_phase") in reporter.NOT_USER_PHASES
+            ):
+                surface = "health or drain check"
+            else:
+                surface = "request"
+            return level, f"Caddy {surface} returned HTTP {status}"
+        if not isinstance(message, str):
+            return level, "Caddy runtime diagnostic"
+        cause = CADDY_MESSAGES.get(message)
+        if message.startswith("server is listening only on the HTTP port"):
+            cause = "HTTP-only listener"
+        elif message.startswith("Caddyfile input is not formatted"):
+            cause = "Caddyfile format"
+        elif message == "aborting with incomplete response":
+            error = str(event.get("error", "")).lower()
+            detail = next(
+                (
+                    label
+                    for label in (
+                        "broken pipe",
+                        "stream closed",
+                        "connection reset by peer",
+                        "context canceled",
+                        "timeout",
+                        "eof",
+                    )
+                    if label in error
+                ),
+                "unspecified",
+            )
+            cause = f"incomplete response ({detail})"
+        return level, "Caddy " + (cause or "runtime diagnostic")
+    return None
+
+
+def collect_logs(db, name, start, end, role="app", cfg=None):
     # console.warn/error use stderr and can have no severity word. Preserve
     # multiline stacks on that stream. Filter stdout for explicit severities.
     proc = subprocess.Popen(
@@ -155,7 +295,7 @@ def collect_logs(db, name, start, end):
     def read(stream, stderr):
         try:
             for line in stream:
-                if stderr or LEVEL.search(ANSI.sub("", line)):
+                if stderr or "⚠" in line or LEVEL.search(ANSI.sub("", line)):
                     pending.put(line)
         finally:
             stream.close()
@@ -167,18 +307,60 @@ def collect_logs(db, name, start, end):
     ]
     for reader in readers:
         reader.start()
+    groups = {}
     completed = 0
     while completed < len(readers):
         line = pending.get()
         if line is None:
             completed += 1
         elif re.match(r"^\d{4}-\d\d-\d\dT", line):
-            db.execute(
-                "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
-                (line[:10], name, line.rstrip()),
+            timestamp, _, content = line.rstrip().partition(" ")
+            diagnostic = (
+                runtime_diagnostic(role, ANSI.sub("", content), cfg["domain"])
+                if cfg
+                else None
             )
+            if diagnostic:
+                count, first, last = groups.get(diagnostic, (0, timestamp, timestamp))
+                groups[diagnostic] = (
+                    count + 1,
+                    min(timestamp, first),
+                    max(timestamp, last),
+                )
+            if role == "app":
+                db.execute(
+                    "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                    (line[:10], name, line.rstrip()),
+                )
     if proc.wait():
         raise RuntimeError("docker logs failed")
+    for (level, message), (count, first, last) in sorted(groups.items()):
+        metadata = {
+            "reportedBy": cfg["node"],
+            "container": name,
+            "occurrences": count,
+            "firstSeen": first,
+            "lastSeen": last,
+        }
+        reporter.store_reports(
+            db,
+            [
+                {
+                    "level": level,
+                    "message": message,
+                    "metadata": [metadata],
+                }
+            ],
+        )
+        if role != "app":
+            db.execute(
+                "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                (
+                    last[:10],
+                    name,
+                    json.dumps({"level": level, "message": message, **metadata}),
+                ),
+            )
 
 
 def export_rotated(db, env, day):
@@ -293,8 +475,13 @@ def monitor(env, cfg, db, private, start, end):
     if problem and reporter.load_setting(db, "config_drift", None) != problem:
         incident("HA edge configuration drift", {"detail": problem})
     reporter.save_setting(db, "config_drift", problem)
-    if snapshot(env["HA_APP_CONTAINER"])["status"] != "missing":
-        collect_logs(private, env["HA_APP_CONTAINER"], start, end)
+    for role, name in (
+        ("app", env["HA_APP_CONTAINER"]),
+        ("postgres", env["HA_LOCAL_PG"]),
+        ("caddy", cfg["caddy"]),
+    ):
+        if snapshot(name)["status"] != "missing":
+            collect_logs(private, name, start, end, role, cfg)
 
 
 def main():
