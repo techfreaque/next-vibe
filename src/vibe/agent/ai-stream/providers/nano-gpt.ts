@@ -29,14 +29,18 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
+import { parseModelFamilyRestriction } from "./content-refusal-failover";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
 import {
   activeProviderAccountHold,
+  activeProviderFamilyHold,
   PROVIDER_BALANCE_REPROBE_MS,
+  PROVIDER_FAMILY_REPROBE_MS,
   type ProviderAccountHold,
   providerAccountHoldRetryAfterSeconds,
   recordProviderAccountHold,
+  recordProviderFamilyHold,
   recordRouteStall,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
@@ -206,7 +210,9 @@ function spendCapResetAt(
 }
 
 /** The recorded account refusal, answered locally while the hold runs. */
-function heldRefusalResponse(hold: ProviderAccountHold): Response {
+function heldRefusalResponse(
+  hold: Pick<ProviderAccountHold, "until" | "heldAt" | "refusal">,
+): Response {
   const headers = new Headers({
     "retry-after": String(providerAccountHoldRetryAfterSeconds(hold)),
   });
@@ -525,6 +531,26 @@ export function createNanoGPT(
         });
         return heldRefusalResponse(accountHold);
       }
+      // The provider paused this model's family for our account until a
+      // stated time: answer from the recorded refusal (the chat and
+      // compaction failover moves the request to the model's next route).
+      const familyHold = activeProviderFamilyHold(
+        ApiProvider.NANO_GPT,
+        requestModel,
+      );
+      if (familyHold) {
+        clearTimeout(retryArrivalTimer);
+        heldFailures = [];
+        logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+          provider: "NanoGPT",
+          source: "provider-request",
+          model: requestModel,
+          holdReason: "model-family-restricted",
+          family: familyHold.family,
+          heldUntil: new Date(familyHold.until).toISOString(),
+        });
+        return heldRefusalResponse(familyHold);
+      }
       if (typeof init?.body === "string") {
         logProviderRequest("nano-gpt", init.body);
       }
@@ -685,6 +711,66 @@ export function createNanoGPT(
             logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
               source: "provider-response",
               ...accountEvidence,
+            });
+          }
+          return upstreamErrorResponse(response, upstreamError);
+        }
+        const familyRestriction = upstreamError.isHtmlPage
+          ? null
+          : parseModelFamilyRestriction(response.status, upstreamError.body);
+        if (familyRestriction) {
+          // One model family (e.g. Claude) is paused for our account until
+          // the provider's stated end (prod 2026-12-12 01:58 UTC, 403
+          // account_temporarily_restricted); other families keep working.
+          // Hold the family so new turns take each model's next route.
+          const retryDelayMs = nanoGptRetryDelayMs(response.headers);
+          const until = Number.isFinite(familyRestriction.endsAt)
+            ? familyRestriction.endsAt
+            : Number.isFinite(retryDelayMs) && retryDelayMs > 0
+              ? Date.now() + retryDelayMs
+              : Date.now() + PROVIDER_FAMILY_REPROBE_MS;
+          const { hold, opened } = recordProviderFamilyHold(
+            ApiProvider.NANO_GPT,
+            requestModel,
+            {
+              until,
+              familyLabel: familyRestriction.familyLabel,
+              refusal: {
+                status: response.status,
+                statusText: response.statusText,
+                body: upstreamError.body,
+                contentType: response.headers.get("content-type"),
+              },
+            },
+          );
+          clearTimeout(retryArrivalTimer);
+          heldFailures = [];
+          const familyEvidence = {
+            provider: "NanoGPT",
+            status: response.status,
+            upstreamErrorCode: "account_temporarily_restricted",
+            family: hold.family,
+            providerStepEvidence: {
+              familyLabel: hold.familyLabel,
+              heldUntil: new Date(hold.until).toISOString(),
+              endStatedByProvider: Number.isFinite(familyRestriction.endsAt),
+              model: requestEvidence.model ?? requestModel,
+              providerRequestId: response.headers.get("x-request-id"),
+              requestShape: requestEvidence.requestShape,
+            },
+          };
+          if (opened) {
+            // The provider failure itself, once per family episode; every
+            // refused request's failover outcome is logged by the caller.
+            logger.error(
+              "[NanoGPT] Provider paused a model family for our account",
+              familyEvidence,
+            );
+          } else {
+            logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
+              source: "provider-response",
+              holdReason: "model-family-restricted",
+              ...familyEvidence,
             });
           }
           return upstreamErrorResponse(response, upstreamError);

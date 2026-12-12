@@ -637,6 +637,8 @@ export const translations: typeof enTranslations = {
       "O provedor deste modelo ficou sem créditos de API. Escolha outro modelo para continuar.",
     providerAccountHeld:
       "{{model}} está indisponível no momento. Escolha outro modelo ou tente de novo mais tarde. Nada foi cobrado.",
+    providerModelFamilyPaused:
+      "Nosso provedor pausou os modelos {{family}} até {{until}}. Escolha outro modelo para continuar. Nada foi cobrado.",
     rateLimitExceeded:
       "Solicitações demais. Aguarde um momento e tente novamente.",
     insufficientCredits: "Faltam créditos para concluir esta solicitação.",

@@ -57,13 +57,8 @@ import { formatCreditAmount } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
 import { findTrailingRepetitionLoop } from "../../../chat/threads/[threadId]/messages/repetition-loop";
-import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
-import { type ChatModelOption, getChatModelForUser } from "../../models";
-import {
-  type ContentRefusalFailoverTarget,
-  withContentRefusalFailover,
-} from "../../providers/content-refusal-failover";
+import type { ChatModelOption } from "../../models";
 import {
   GARBLED_REPLACE_HEADER,
   GARBLED_RETRY_MARKER_KEY,
@@ -80,7 +75,7 @@ import {
 } from "../../providers/openuncensored";
 import {
   activeProviderAccountHold,
-  isRouteStalled,
+  activeProviderFamilyHold,
 } from "../../providers/route-stall-breaker";
 import { openCancellableStreamReader } from "../../providers/shared/cancellable-reader";
 import { liveExecuteToolOutput } from "../context/tool-output";
@@ -94,10 +89,10 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
-import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
+import { withRouteRefusalFailover } from "../core/route-refusal-failover";
 import {
   claimResultToolCallId,
   type PendingToolData,
@@ -624,13 +619,26 @@ export class StreamLoop implements StreamLoopState {
       dailyLimitMessage,
     } = this.p;
     const routeModel = this.p.provider.chat(modelConfig.providerModel);
-    // NanoGPT's content-policy 400 sends the request once to the model's
-    // next route (providers/content-refusal-failover.ts).
+    // A NanoGPT refusal before any output (content-policy 400, paused model
+    // family 403) sends the request once to the model's next route
+    // (core/route-refusal-failover.ts, shared with compaction).
     const languageModel =
-      modelConfig.apiProvider === ApiProvider.NANO_GPT &&
       routeModel.specificationVersion === "v4"
-        ? withContentRefusalFailover(routeModel, () =>
-            this.resolveContentRefusalFailover(modelConfig),
+        ? withRouteRefusalFailover(
+            routeModel,
+            modelConfig,
+            {
+              user,
+              logger: this.p.logger,
+              toolExecutionContext: this.p.toolExecutionContext,
+              threadId,
+              source: "chat",
+              timing: this.p.timing,
+            },
+            (next, provider) => {
+              this.p.modelConfig = next;
+              this.p.provider = provider;
+            },
           )
         : routeModel;
     const budgetModel = await getOpenUncensoredBudgetModel(
@@ -839,66 +847,6 @@ export class StreamLoop implements StreamLoopState {
       this.stepOutputBudget(inputTokens),
       setPhase,
     );
-  }
-
-  /**
-   * The route a content-policy refusal of `refused` continues on: the
-   * model's next configured route that is not held, for this user. The loop
-   * bills and records that route from its first request on.
-   */
-  private async resolveContentRefusalFailover(
-    refused: ChatModelOption,
-  ): Promise<ContentRefusalFailoverTarget | undefined> {
-    const { user, logger, threadId } = this.p;
-    const next = getChatModelForUser(
-      refused.id,
-      user,
-      await getEnvAvailability(),
-      (option) =>
-        (option.apiProvider === refused.apiProvider &&
-          option.providerModel === refused.providerModel) ||
-        isRouteStalled(option),
-    );
-    // The availability filter already left out routes without a key here.
-    if (next.apiProvider === refused.apiProvider || isRouteStalled(next)) {
-      logger.info("[AI Stream] Content-policy refusal: no other route", {
-        model: refused.id,
-        apiProvider: refused.apiProvider,
-        providerModel: refused.providerModel,
-        threadId,
-      });
-      return undefined;
-    }
-    const provider = ProviderFactory.getProviderForModel(
-      next,
-      logger,
-      this.p.toolExecutionContext,
-      undefined,
-      "chat-stream",
-      this.p.timing,
-    );
-    const nextModel = provider.chat(next.providerModel);
-    if (nextModel.specificationVersion !== "v4") {
-      return undefined;
-    }
-    return {
-      model: nextModel,
-      onFailover: (): void => {
-        logger.info(
-          "[AI Stream] Content-policy refusal: request sent to the next route",
-          {
-            model: refused.id,
-            refusedProvider: refused.apiProvider,
-            refusedProviderModel: refused.providerModel,
-            servingProvider: next.apiProvider,
-            servingProviderModel: next.providerModel,
-            threadId,
-          },
-        );
-        this.p.modelConfig = next;
-        this.p.provider = provider;
-      },
-    };
   }
 
   private async runInner(
@@ -2008,11 +1956,17 @@ export class StreamLoop implements StreamLoopState {
       } else if (
         errorMeta.errorPartPhase === "before-output" &&
         this.p.ctx.tokenStepCount === 0 &&
-        activeProviderAccountHold(this.p.modelConfig.apiProvider)
+        (activeProviderAccountHold(this.p.modelConfig.apiProvider) ||
+          activeProviderFamilyHold(
+            this.p.modelConfig.apiProvider,
+            this.p.modelConfig.providerModel,
+          ))
       ) {
-        // Our provider account refuses every request (spend cap, balance):
-        // the provider wrapper logged the episode once and holds the
-        // provider; StreamErrorHandler shows the unbilled "unavailable".
+        // Our provider account refuses every request (spend cap, balance) or
+        // this model's family (paused until a stated time): the provider
+        // wrapper and the route-refusal failover logged the failure and hold
+        // the route; StreamErrorHandler shows the unbilled "unavailable" /
+        // "paused until" bubble.
         logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
           source: "chat-error-part",
           ...errorMeta,

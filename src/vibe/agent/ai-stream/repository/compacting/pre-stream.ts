@@ -20,6 +20,7 @@ import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
 import { AbortReason, isStreamAbort } from "../core/constants";
+import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { buildCompactingInstructions, runCompactingLLM } from "./core";
 
@@ -75,7 +76,10 @@ export class CompactingHandler {
           | "outer-stream"
           | "compacting-deadline"
           | "stream-abort"
-          | "no-finish";
+          | "no-finish"
+          | "route-paused";
+        /** The text the user was shown, when it is more than the generic one. */
+        userMessage?: string;
       }
   > {
     const {
@@ -224,9 +228,33 @@ export class CompactingHandler {
       abortSignal,
       ctx,
       logger,
+      toolExecutionContext: params.toolExecutionContext,
     });
 
     switch (outcome.status) {
+      case "route-paused": {
+        // The provider paused this model's family and no other route took
+        // the summary; the route-refusal failover logged the failure. The
+        // user reads until when and picks another model.
+        const message = modelFamilyPausedMessage(t, outcome.hold, model);
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage: message,
+        });
+        ctx.dbWriter.emitError(
+          fail({
+            message,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          ctx.lastParentId,
+        );
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: outcome.status,
+          userMessage: message,
+        };
+      }
       case "input-context-exceeded": {
         const message = t("errors.compactingStreamErrorExpensive", {
           tokens: outcome.inputTokens.toString(),

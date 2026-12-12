@@ -23,6 +23,7 @@ import {
   CreditRepository,
 } from "@/credits/repository";
 
+import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
@@ -36,6 +37,7 @@ import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
 } from "../../providers/openuncensored";
+import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
@@ -47,6 +49,10 @@ import {
   worstCaseOutputCredits,
 } from "../core/output-cost-cap";
 import { stepOutputTokenLimit } from "../core/output-token-limit";
+import {
+  activeFamilyHoldForModel,
+  withRouteRefusalFailover,
+} from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import type { CompactionProviderTiming } from "../core/turn-timing";
@@ -222,7 +228,12 @@ export type CompactingLLMOutcome =
       finishReason: FinishReason;
     }
   | { status: "stream-error"; error: Error }
-  | { status: "exception"; error: Error };
+  | { status: "exception"; error: Error }
+  /**
+   * The provider paused the model's family for our account and no other
+   * route took the summary (route-refusal failover logged it); nothing ran.
+   */
+  | { status: "route-paused"; hold: ProviderFamilyHold; error: Error };
 
 /**
  * Run the summarization LLM stream shared by pre-stream and mid-stream
@@ -247,6 +258,12 @@ export async function runCompactingLLM(params: {
   abortSignal: AbortSignal;
   ctx: ToolExecutionContextImpl;
   logger: EndpointLogger;
+  /**
+   * The execution chain's context: a NanoGPT refusal before any output
+   * (paused model family, content policy) moves the summary to the model's
+   * next route (core/route-refusal-failover.ts, shared with chat turns).
+   */
+  toolExecutionContext?: ToolExecutionContext;
 }): Promise<CompactingLLMOutcome> {
   const {
     compactingMessages: sourceMessages,
@@ -595,9 +612,41 @@ export async function runCompactingLLM(params: {
     };
   };
 
+  // The route that serves the summary: the setup route, or the model's next
+  // route after a refusal before any output. Billing follows it.
+  let servingConfig = modelConfig;
+  const summarizerModel =
+    params.toolExecutionContext &&
+    typeof providerModel !== "string" &&
+    providerModel.specificationVersion === "v4"
+      ? withRouteRefusalFailover(
+          providerModel,
+          modelConfig,
+          {
+            user,
+            logger,
+            toolExecutionContext: params.toolExecutionContext,
+            threadId,
+            source: "compaction",
+          },
+          (next) => {
+            servingConfig = next;
+          },
+        )
+      : providerModel;
+  /**
+   * A summary that failed before any text while the provider paused this
+   * model's family (no other route took it, or the next route failed too).
+   */
+  const routePaused = (error: Error): CompactingLLMOutcome | null => {
+    const hold =
+      compactedSummary === "" ? activeFamilyHoldForModel(model) : undefined;
+    return hold ? { status: "route-paused", hold, error } : null;
+  };
+
   try {
     const streamResult = await streamText({
-      model: providerModel,
+      model: summarizerModel,
       // Do NOT pass system prompt or tools - compacting is a pure summarization
       // task that should not be influenced by skill personas, tool definitions,
       // or other system-level instructions that would bloat the context.
@@ -682,7 +731,7 @@ export async function runCompactingLLM(params: {
           readCacheUsage(
             usageData,
             metadata,
-            modelConfig.providerModel.startsWith("anthropic/"),
+            servingConfig.providerModel.startsWith("anthropic/"),
           );
         const uncachedInputTokens = inputTokens - cachedInputTokens;
 
@@ -707,7 +756,7 @@ export async function runCompactingLLM(params: {
         const { credits: creditCost, upstreamCost } =
           wireCharge ??
           TokenAccumulator.chargeSingleCall(
-            modelConfig,
+            servingConfig,
             {
               inputTokens,
               outputTokens,
@@ -732,7 +781,7 @@ export async function runCompactingLLM(params: {
           uncachedInputTokens,
           tokenUsage: { cachedInputTokens, cacheWriteTokens },
           model,
-          apiProvider: modelConfig.apiProvider,
+          apiProvider: servingConfig.apiProvider,
           messagesToCompact,
           user,
           creditCost,
@@ -752,7 +801,9 @@ export async function runCompactingLLM(params: {
           part.error instanceof Error
             ? part.error
             : new Error(String(part.error));
-        return { status: "stream-error", error: errorObj };
+        return (
+          routePaused(errorObj) ?? { status: "stream-error", error: errorObj }
+        );
       }
     }
   } catch (error) {
@@ -760,7 +811,7 @@ export async function runCompactingLLM(params: {
       return withoutFinish();
     }
     const errorObj = error instanceof Error ? error : new Error(String(error));
-    return { status: "exception", error: errorObj };
+    return routePaused(errorObj) ?? { status: "exception", error: errorObj };
   } finally {
     providerTiming.elapsedMs = elapsedMs();
     providerTiming.summaryChars = compactedSummary.length;

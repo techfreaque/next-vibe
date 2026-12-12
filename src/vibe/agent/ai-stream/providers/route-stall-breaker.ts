@@ -192,10 +192,122 @@ export function activeProviderAccountHold(
 
 /** Whole seconds until the hold ends (Retry-After). */
 export function providerAccountHoldRetryAfterSeconds(
-  hold: ProviderAccountHold,
+  hold: Pick<ProviderAccountHold, "until">,
   now: number = Date.now(),
 ): number {
   return Math.max(1, Math.ceil((hold.until - now) / 1000));
+}
+
+/**
+ * Provider MODEL-FAMILY hold: the provider refuses one model family for our
+ * account while every other family keeps working (prod 2026-12-12 01:58 UTC:
+ * NanoGPT 403 `account_temporarily_restricted` "Access to Claude (Anthropic)
+ * is temporarily restricted for this account ... Current restriction ends at
+ * 2026-12-13 00:33 UTC. Other model families are not affected"). Every route
+ * of that provider whose provider model belongs to the family is skipped like
+ * a stalled route until the provider's stated end; the model's next route
+ * (Gab for Claude Sonnet 5.5) serves. Process-local like the other holds.
+ */
+export interface ProviderFamilyHold {
+  readonly apiProvider: string;
+  /** Vendor prefix of the provider model ids ("anthropic"). */
+  readonly family: string;
+  /** The family as the provider named it ("Claude (Anthropic)"), if stated. */
+  readonly familyLabel: string | null;
+  readonly heldAt: number;
+  readonly until: number;
+  /** Start of the logged episode (one log row per provider family episode). */
+  readonly episodeStartedAt: number;
+  /** The refusal as the provider sent it, replayed to held requests. */
+  readonly refusal: ProviderAccountHold["refusal"];
+}
+
+/** A refusal without a stated end holds the family this long, then re-probes. */
+export const PROVIDER_FAMILY_REPROBE_MS = ROUTE_STALL_HOLD_MS;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeProviderFamilyHolds: Map<string, ProviderFamilyHold> | undefined;
+}
+
+const familyHolds = (globalThis.__vibeProviderFamilyHolds ??= new Map());
+
+/**
+ * The model family of a provider model id: its vendor prefix
+ * ("anthropic/claude-sonnet-5.5" -> "anthropic"). An id without a prefix is
+ * its own family, so a hold never spreads to models it cannot name.
+ */
+export function providerModelFamily(providerModel: string): string {
+  const slash = providerModel.indexOf("/");
+  return (
+    slash > 0 ? providerModel.slice(0, slash) : providerModel
+  ).toLowerCase();
+}
+
+function familyKey(apiProvider: string, providerModel: string): string {
+  return `${apiProvider}\u0000${providerModelFamily(providerModel)}`;
+}
+
+/**
+ * Record a model-family refusal seen on `providerModel`. `opened` is true when
+ * no episode of the same family was running.
+ */
+export function recordProviderFamilyHold(
+  apiProvider: string,
+  providerModel: string,
+  hold: {
+    readonly until: number;
+    readonly familyLabel: string | null;
+    readonly refusal: ProviderAccountHold["refusal"];
+  },
+  now: number = Date.now(),
+): { readonly hold: ProviderFamilyHold; readonly opened: boolean } {
+  const key = familyKey(apiProvider, providerModel);
+  const previous = familyHolds.get(key);
+  const continues =
+    previous !== undefined &&
+    now - Math.max(previous.until, previous.heldAt) < PROVIDER_HOLD_EPISODE_MS;
+  const record: ProviderFamilyHold = {
+    apiProvider,
+    family: providerModelFamily(providerModel),
+    familyLabel: hold.familyLabel ?? previous?.familyLabel ?? null,
+    heldAt: now,
+    until: Math.max(hold.until, now + 1_000),
+    episodeStartedAt: continues ? previous.episodeStartedAt : now,
+    refusal: hold.refusal,
+  };
+  familyHolds.set(key, record);
+  return { hold: record, opened: !continues };
+}
+
+/** The active family hold covering this route, if any. */
+export function activeProviderFamilyHold(
+  apiProvider: string,
+  providerModel: string,
+  now: number = Date.now(),
+): ProviderFamilyHold | undefined {
+  const hold = familyHolds.get(familyKey(apiProvider, providerModel));
+  return hold && now < hold.until ? hold : undefined;
+}
+
+/**
+ * A family hold's end for user-facing text: "2026-12-13 00:33 UTC" (the
+ * provider's own wording; unambiguous in every locale).
+ */
+export function formatFamilyHoldEnd(until: number): string {
+  return `${new Date(until).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/**
+ * The family name a user recognises: the provider's own label without the
+ * vendor in parentheses ("Claude (Anthropic)" -> "Claude"), else `fallback`.
+ */
+export function familyHoldDisplayName(
+  hold: ProviderFamilyHold,
+  fallback: string,
+): string {
+  const label = hold.familyLabel?.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return label ? label : fallback;
 }
 
 /** True while the route's last evidenced stall is inside the hold. */
@@ -203,7 +315,10 @@ export function isRouteStalled(
   route: { readonly apiProvider: string; readonly providerModel: string },
   now: number = Date.now(),
 ): boolean {
-  if (activeProviderAccountHold(route.apiProvider, now)) {
+  if (
+    activeProviderAccountHold(route.apiProvider, now) ||
+    activeProviderFamilyHold(route.apiProvider, route.providerModel, now)
+  ) {
     return true;
   }
   const key = routeKey(route.apiProvider, route.providerModel);
@@ -222,4 +337,5 @@ export function isRouteStalled(
 export function clearRouteStalls(): void {
   stalls.clear();
   accountHolds.clear();
+  familyHolds.clear();
 }

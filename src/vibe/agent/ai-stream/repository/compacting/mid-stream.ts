@@ -21,6 +21,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { v4 as uuidv4 } from "uuid";
 
+import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import {
@@ -28,6 +29,7 @@ import {
   isStreamAbort,
   StreamAbortError,
 } from "../core/constants";
+import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { upstreamConnectionCodes } from "../errors/error-utils";
@@ -83,6 +85,8 @@ export class MidStreamCompactingHandler {
     streamAbortController: AbortController;
     logger: EndpointLogger;
     t: AiStreamT;
+    /** Enables the route-refusal failover of the summary (core.ts). */
+    toolExecutionContext?: ToolExecutionContext;
   }): Promise<{
     messages: ModelMessage[];
     compactingMessageId: string;
@@ -271,7 +275,26 @@ export class MidStreamCompactingHandler {
       abortSignal,
       ctx,
       logger,
+      toolExecutionContext: params.toolExecutionContext,
     });
+
+    if (outcome.status === "route-paused") {
+      // The provider paused this model's family and no other route took the
+      // summary; the route-refusal failover logged the failure.
+      const message = modelFamilyPausedMessage(t, outcome.hold, model);
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
+        errorMessage: message,
+      });
+      ctx.dbWriter.emitError(
+        fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+        compactingMessageId,
+      );
+      streamAbortController.abort(
+        new StreamAbortError(AbortReason.CONTEXT_WINDOW_GUARD),
+      );
+      return null;
+    }
 
     if (outcome.status === "input-context-exceeded") {
       const message = t("errors.compactingStreamErrorExpensive", {

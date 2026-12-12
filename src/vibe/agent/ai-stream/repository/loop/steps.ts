@@ -456,6 +456,10 @@ async function performMidStreamCompacting(
     threshold: state.p.midStreamCompactingThreshold,
     ctx,
     ...state.p.midStreamCompactingParams,
+    // The route serving the turn now (a refusal failover may have moved it
+    // off the setup route), so the summary bills and fails over from there.
+    providerModel: state.p.provider.chat(modelConfig.providerModel),
+    toolExecutionContext: state.p.toolExecutionContext,
     modelConfig,
     remainingCredits: remaining,
     abortSignal: streamAbortController.signal,

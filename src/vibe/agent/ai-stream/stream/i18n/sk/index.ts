@@ -622,6 +622,8 @@ export const translations: typeof enTranslations = {
       "Poskytovateľ tohto modelu vyčerpal kredity API. Ak chceš pokračovať, vyber iný model.",
     providerAccountHeld:
       "{{model}} je momentálne nedostupný. Vyber iný model alebo to skús neskôr. Nič sme ti neúčtovali.",
+    providerModelFamilyPaused:
+      "Náš poskytovateľ pozastavil modely {{family}} do {{until}}. Vyber iný model a pokračuj. Nič sme ti neúčtovali.",
     rateLimitExceeded: "Príliš veľa požiadaviek. Chvíľu počkaj a skús znova.",
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     balanceStoppedBeforeAnswer:

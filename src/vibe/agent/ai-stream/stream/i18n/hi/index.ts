@@ -610,6 +610,8 @@ export const translations: typeof enTranslations = {
       "इस मॉडल के प्रदाता के API क्रेडिट खत्म हो गए हैं। जारी रखने के लिए दूसरा मॉडल चुनें।",
     providerAccountHeld:
       "{{model}} अभी उपलब्ध नहीं है। दूसरा मॉडल चुनें या थोड़ी देर बाद फिर कोशिश करें। आपसे कोई शुल्क नहीं लिया गया।",
+    providerModelFamilyPaused:
+      "हमारे प्रोवाइडर ने {{family}} मॉडल {{until}} तक रोक दिए हैं। आगे बढ़ने के लिए दूसरा मॉडल चुनें। आपसे कोई शुल्क नहीं लिया गया।",
     rateLimitExceeded: "बहुत ज़्यादा रिक्वेस्ट। थोड़ा रुकें और दोबारा कोशिश करें।",
     insufficientCredits: "इस रिक्वेस्ट को पूरा करने के लिए क्रेडिट कम हैं।",
     balanceStoppedBeforeAnswer:

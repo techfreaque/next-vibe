@@ -55,6 +55,10 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { MessageDbWriter } from "../core/message-db-writer";
+import {
+  activeFamilyHoldForModel,
+  modelFamilyPausedMessage,
+} from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { clearStreamingState } from "../core/stream";
 import { estimateTokensFromContext } from "../core/token-estimator";
@@ -1306,12 +1310,29 @@ export class StreamErrorHandler {
       translationKey = "errors.providerAccountHeld";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
     }
+    // The provider paused this model's family for our account until a stated
+    // time and the model has no other route that took the request (the
+    // route-refusal failover logged the failure as an error). Nothing ran:
+    // the user gets "paused until <time>, pick another model".
+    const familyHold =
+      !providerAccountHeld &&
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0
+        ? activeFamilyHoldForModel(model)
+        : undefined;
+    if (familyHold) {
+      translationKey = "errors.providerModelFamilyPaused";
+      errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+    }
+    const providerHeld = providerAccountHeld || familyHold !== undefined;
     const structuredError = fail({
       message: providerAccountHeld
         ? t("errors.providerAccountHeld", {
             model: getChatModelById(model).name,
           })
-        : t(translationKey),
+        : familyHold
+          ? modelFamilyPausedMessage(t, familyHold, model)
+          : t(translationKey),
       errorType,
     });
     const errorMessageId = crypto.randomUUID();
@@ -1322,6 +1343,7 @@ export class StreamErrorHandler {
     // so nothing was billed; the user gets the content-filter bubble with
     // Retry / Try another model, same as a finish_reason content_filter.
     const unbilledContentRefusal =
+      !providerHeld &&
       providerKey === "errors.contentFiltered" &&
       params.streamFailureEvidence.streamedChars === 0 &&
       params.streamFailureEvidence.completedSteps === 0;
@@ -1351,9 +1373,10 @@ export class StreamErrorHandler {
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,
     };
-    if (providerAccountHeld) {
+    if (providerHeld) {
       logger.info(OperationalOutcome.PROVIDER_ACCOUNT_HOLD_REFUSAL, {
         source: "chat-stream-error",
+        holdReason: familyHold ? "model-family-restricted" : "account",
         ...streamErrorMeta,
       });
     } else if (unbilledContentRefusal) {
@@ -1361,21 +1384,28 @@ export class StreamErrorHandler {
         source: "provider-error-part",
         ...streamErrorMeta,
       });
-      // A router's Terms of Service refusal refuses the route, not this
-      // prompt: new turns of the model take its next route while it is held.
-      if (isProviderTermsRefusalText(providerErrorText)) {
-        recordRouteStall(modelConfig.apiProvider, modelConfig.providerModel, {
-          kind: "provider-terms-refused",
-          providerRequestId:
-            params.streamFailureEvidence.providerRequestIds.at(-1) ?? null,
-        });
-      }
     } else {
       logger.error(
         "Stream error",
         databaseError ? undefined : error,
         streamErrorMeta,
       );
+    }
+    // A router's Terms of Service refusal before any output refuses the
+    // route, not this prompt: new turns of the model take its next route
+    // while it is held (also when it was the failover route of a paused
+    // model family).
+    if (
+      providerKey === "errors.contentFiltered" &&
+      params.streamFailureEvidence.streamedChars === 0 &&
+      params.streamFailureEvidence.completedSteps === 0 &&
+      isProviderTermsRefusalText(providerErrorText)
+    ) {
+      recordRouteStall(modelConfig.apiProvider, modelConfig.providerModel, {
+        kind: "provider-terms-refused",
+        providerRequestId:
+          params.streamFailureEvidence.providerRequestIds.at(-1) ?? null,
+      });
     }
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
@@ -1385,7 +1415,7 @@ export class StreamErrorHandler {
       errorType:
         providerKey === "mediaCompatibility.providerMediaUnsupported"
           ? StreamErrorType.MEDIA_ROUTE_UNAVAILABLE
-          : providerAccountHeld
+          : providerHeld
             ? StreamErrorType.PROVIDER_ACCOUNT_HELD
             : unbilledContentRefusal
               ? StreamErrorType.CONTENT_FILTERED

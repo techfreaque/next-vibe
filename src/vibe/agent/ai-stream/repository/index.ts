@@ -2010,9 +2010,9 @@ export class AiStreamRepository {
                 ctx.cleanup();
                 return;
               }
-              capturedProviderErrorText = aiStreamT(
-                "errors.compactingStreamError",
-              );
+              capturedProviderErrorText =
+                compactingResult.userMessage ??
+                aiStreamT("errors.compactingStreamError");
               // The summary's input costs more than the wallet holds: the
               // summarizer counted COMPACTING_INPUT_UNAFFORDABLE before any
               // provider call and the client shows the top-up card for the
@@ -2021,10 +2021,19 @@ export class AiStreamRepository {
               // answer (prod 2026-12-08 COCDYk, 3.61 credits).
               const unaffordable =
                 compactingResult.failureCause === "input-unaffordable";
-              (unaffordable ? logger.info : logger.error).bind(logger)(
+              // The provider paused the model's family and no other route
+              // took the summary: the route-refusal failover logged that
+              // provider failure as an error and the user read until when.
+              const routePaused =
+                compactingResult.failureCause === "route-paused";
+              (unaffordable || routePaused ? logger.info : logger.error).bind(
+                logger,
+              )(
                 unaffordable
                   ? "[AI Stream] Compacting refused for credits, stopping stream"
-                  : "[AI Stream] Compacting failed, stopping stream",
+                  : routePaused
+                    ? "[AI Stream] Compacting model family paused, stopping stream"
+                    : "[AI Stream] Compacting failed, stopping stream",
                 {
                   failureCause: compactingResult.failureCause,
                   apiProvider: modelConfig.apiProvider,
