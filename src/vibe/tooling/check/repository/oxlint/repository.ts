@@ -4,7 +4,6 @@
  */
 
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
 import { dirname, relative, resolve as resolvePath } from "node:path";
 
@@ -344,7 +343,9 @@ export class OxlintRepository {
       return process.env.OXLINT_TSGOLINT_PATH;
     }
 
-    const projectRequire = createRequire(resolvePath("package.json"));
+    const projectRequire = process
+      .getBuiltinModule("node:module")
+      .createRequire(resolvePath("package.json"));
     if (process.platform === "win32") {
       return projectRequire.resolve
         .paths("tsrs")
