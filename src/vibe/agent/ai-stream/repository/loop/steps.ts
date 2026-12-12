@@ -6,7 +6,13 @@
 
 import "server-only";
 
-import type { JSONValue, ModelMessage, ProviderMetadata } from "ai";
+import {
+  type JSONValue,
+  type ModelMessage,
+  modelMessageSchema,
+  type ProviderMetadata,
+} from "ai";
+import { z } from "zod";
 
 import { ThreadStreamingState } from "../../../chat/enum";
 import { ApiProvider, calculateCreditCost } from "../../../models/models";
@@ -287,12 +293,10 @@ export async function prepareStep(
         model: state.p.model,
       },
     );
-    const answerMessages = JSON.parse(
-      JSON.stringify([
-        ...stepMessages,
-        { role: "system", content: ANSWER_STEP_INSTRUCTIONS },
-      ]),
-    ) as ModelMessage[];
+    const answerMessages = sanitizeStepMessages([
+      ...stepMessages,
+      { role: "system", content: ANSWER_STEP_INSTRUCTIONS },
+    ]);
     return { messages: answerMessages, toolChoice: "none" };
   }
 
@@ -389,17 +393,18 @@ export async function prepareStep(
     activeMessages !== stepMessages,
   ).finally(() => cortexDone?.());
 
-  // ai@7 validates stepMessages through modelMessageSchema (Zod). The SDK's
-  // own accumulated step messages can include Date objects or other non-JSON
-  // primitives (e.g. in tool results from Drizzle). JSON-reparse sanitizes
-  // them before the SDK runs standardizePrompt on the next step's messages.
-  const sanitized = JSON.parse(
-    JSON.stringify(withFinalStepNote(updatedMessages)),
-  ) as ModelMessage[];
   return {
-    messages: sanitized,
+    messages: sanitizeStepMessages(withFinalStepNote(updatedMessages)),
     ...finalStepGuard,
   };
+}
+
+/** Normalize Drizzle dates and SDK tool output before the next SDK step. */
+function sanitizeStepMessages(messages: ModelMessage[]): ModelMessage[] {
+  return (
+    z.array(modelMessageSchema).safeParse(JSON.parse(JSON.stringify(messages)))
+      .data ?? messages
+  );
 }
 
 async function performMidStreamCompacting(
@@ -822,9 +827,19 @@ export function onStepFinish(
       stepResult.usage,
       stepResult.providerMetadata,
       modelConfig.providerModel.startsWith("anthropic/") ||
-        modelConfig.apiProvider === ApiProvider.CLAUDE_CODE,
+        modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+        modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
     );
   const totalTokens = stepResult.usage.totalTokens ?? 0;
+  // Fixture replay has no native events: the step's finish usage is the
+  // meter's only report (a live run already metered every request).
+  state.p.nativeMeter?.observeStepUsage({
+    inputTokens,
+    outputTokens,
+    cachedInputTokens,
+    cacheWriteTokens,
+    hourWriteTokens,
+  });
 
   // Track full prompt size for mid-stream compacting threshold.
   // Only update when API reported tokens — some providers (e.g. kimi-k2.6)

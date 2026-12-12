@@ -127,13 +127,15 @@ describe("dropEnumValues", () => {
     expect(typeof only === "object" ? only.enum : null).toEqual(["b"]);
   });
 
-  it("hides ElevenLabs voices from the TTS enum without the key", () => {
+  it("hides unavailable voices and keeps voices served by another configured route", () => {
     const none = {
       openRouter: true,
       claudeCode: false,
       voice: true,
       braveSearch: false,
       kagiSearch: false,
+      mojeekSearch: false,
+      yepSearch: false,
       anySearch: false,
       uncensoredAI: false,
       freedomGPT: false,
@@ -165,9 +167,11 @@ describe("dropEnumValues", () => {
     const voice = schema.properties?.voiceId;
     const values = typeof voice === "object" ? (voice.enum ?? []) : [];
     expect(values).toContain(TtsModelId.OPENAI_NOVA);
-    expect(values.some((v) => String(v).startsWith("elevenlabs-"))).toBe(
-      false,
-    );
+    expect(values).not.toContain(TtsModelId.ELEVENLABS_RACHEL);
+    expect(values).toContain(TtsModelId.ELEVENLABS_BELLA);
+    expect(getUnavailableModelIds({ ...none, openRouter: false }).has(
+      TtsModelId.ELEVENLABS_BELLA,
+    )).toBe(true);
     expect(
       getUnavailableModelIds({ ...none, elevenlabs: true }).has(
         TtsModelId.ELEVENLABS_RACHEL,

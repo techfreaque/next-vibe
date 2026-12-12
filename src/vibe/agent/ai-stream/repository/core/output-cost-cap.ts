@@ -116,6 +116,16 @@ export function affordableOutputTokens(
   return Math.floor((credits / creditsPerMillion) * 1_000_000);
 }
 
+/**
+ * Upstream USD that `credits` pay for after markup: the spend cap of a native
+ * agent turn (one SDK request that hides many model requests).
+ */
+export function upstreamBudgetUsd(credits: number): number {
+  return (
+    Math.max(0, credits) / providerUsdToCredits(1, ApiProvider.NATIVE_AGENT)
+  );
+}
+
 /** A flat-priced summary and the answer each incur a full request fee. */
 export function canFundCompaction(
   model: ChatModelOption,

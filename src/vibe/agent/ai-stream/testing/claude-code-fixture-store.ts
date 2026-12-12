@@ -1,5 +1,5 @@
 /**
- * Claude Code Fixture Store
+ * Native CLI Fixture Store
  *
  * Deterministic test replay for the Claude Code provider, which uses the
  * Agent SDK's query() and does NOT go through fetch — so the HTTP fixture
@@ -12,7 +12,7 @@
  * is order-driven, never content-hashed.
  *
  *   - Thread has a fixture prefix + fixture exists → replayed as a
- *     ReadableStream of the recorded LanguageModelV2StreamPart events.
+ *     ReadableStream of the recorded stream events.
  *   - Thread has a fixture prefix + no fixture     → real Agent SDK call, parts
  *     collected and written on stream end (unless STRICT).
  *   - Thread has no fixture prefix                 → producer runs directly unless STRICT.
@@ -25,7 +25,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { LanguageModelV2StreamPart } from "@ai-sdk/provider";
+import type { JSONValue, LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
 import {
@@ -39,24 +40,90 @@ import {
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface PartsFixtureFile {
+interface PartsFixtureFile<Part> {
   type: "parts";
   modelId: string;
-  parts: LanguageModelV2StreamPart[];
+  parts: Part[];
+}
+
+// A recorded CLI turn contains only the stream parts emitted by the native
+// mapper and its tool gateway. Validate files before handing them to the SDK.
+const tokenCount = z.number().nonnegative().optional();
+const record = z.record(z.string(), z.json());
+const nativePart = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("stream-start"), warnings: z.tuple([]) }),
+  z.object({
+    type: z.enum([
+      "text-start",
+      "text-end",
+      "reasoning-start",
+      "reasoning-end",
+    ]),
+    id: z.string(),
+  }),
+  z.object({
+    type: z.enum(["text-delta", "reasoning-delta"]),
+    id: z.string(),
+    delta: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool-call"),
+    toolCallId: z.string(),
+    toolName: z.string(),
+    input: z.string(),
+    providerExecuted: z.boolean().optional(),
+    dynamic: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal("tool-result"),
+    toolCallId: z.string(),
+    toolName: z.string(),
+    result: z.json().refine((value) => value !== null),
+    isError: z.boolean().optional(),
+    dynamic: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("error"), error: z.json() }),
+  z.object({
+    type: z.literal("finish"),
+    finishReason: z.object({
+      unified: z.enum(["stop", "error", "other"]),
+      raw: z.string().optional(),
+    }),
+    usage: z.object({
+      inputTokens: z.object({
+        total: tokenCount,
+        noCache: tokenCount,
+        cacheRead: tokenCount,
+        cacheWrite: tokenCount,
+      }),
+      outputTokens: z.object({
+        total: tokenCount,
+        text: tokenCount,
+        reasoning: tokenCount,
+      }),
+      raw: record.optional(),
+    }),
+    providerMetadata: z.record(z.string(), record).optional(),
+  }),
+]);
+
+function isNativePart(
+  part: JSONValue,
+): part is JSONValue & LanguageModelV4StreamPart {
+  return nativePart.safeParse(part).success;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
- * Wrap a real stream-producing function with fixture replay, routed through the
- * SAME ordinal engine as the HTTP fetch cache. Without a fixture prefix on the
- * stream's thread the producer runs directly unless replay-only mode is on.
+ * Parts fixture for any provider that does not go through fetch (Claude Code
+ * Agent SDK, native agent CLIs). Same ordinal engine and file stem as HTTP.
  */
-export async function withClaudeCodeFixture(
+export async function withPartsFixture(
   toolExecutionContext: ToolExecutionContext | undefined,
   modelId: string,
-  producer: () => Promise<ReadableStream<LanguageModelV2StreamPart>>,
-): Promise<ReadableStream<LanguageModelV2StreamPart>> {
+  producer: () => Promise<ReadableStream<LanguageModelV4StreamPart>>,
+): Promise<ReadableStream<LanguageModelV4StreamPart>> {
   const threadId =
     toolExecutionContext?.fixtureScopeId ?? toolExecutionContext?.threadId;
   const replayOnly = isFixtureReplayOnly(threadId);
@@ -81,15 +148,47 @@ export async function withClaudeCodeFixture(
 
   // ── Cache hit ────────────────────────────────────────────────────────────
   if (existsSync(fp)) {
-    const fixture = JSON.parse(readFileSync(fp, "utf-8")) as PartsFixtureFile;
-    return replayFixture(fixture.parts);
+    const fixture = z
+      .object({
+        type: z.literal("parts"),
+        modelId: z.literal(modelId),
+        // Older Codex recordings emitted null for tools with no output.
+        parts: z.array(
+          z
+            .json()
+            .transform((part) =>
+              typeof part === "object" &&
+              part !== null &&
+              !Array.isArray(part) &&
+              part.type === "tool-result" &&
+              part.result === null
+                ? { ...part, result: "" }
+                : part,
+            ),
+        ),
+      })
+      .safeParse(JSON.parse(readFileSync(fp, "utf-8")));
+    if (fixture.success) {
+      const parts: LanguageModelV4StreamPart[] = [];
+      for (const part of fixture.data.parts) {
+        if (!isNativePart(part)) {
+          return Promise.reject(
+            new Error(`Invalid native agent fixture: ${stem}`),
+          );
+        }
+        parts.push(part);
+      }
+      return replayFixture(parts);
+    }
+    return Promise.reject(new Error(`Invalid native agent fixture: ${stem}`));
   }
 
   if (replayOnly) {
-    // oxlint-disable-next-line restricted-syntax -- intentional throw to fail test on uncached agent call
-    throw new Error(
-      // eslint-disable-next-line i18next/no-literal-string
-      `[ClaudeCodeFixture STRICT] No fixture for ${modelId} (context: ${slugify(fx.prefix)}, expected: ${stem}-res.json)`,
+    return Promise.reject(
+      new Error(
+        // eslint-disable-next-line i18next/no-literal-string
+        `[ClaudeCodeFixture STRICT] No fixture for ${modelId} (context: ${slugify(fx.prefix)}, expected: ${stem}-res.json)`,
+      ),
     );
   }
 
@@ -100,10 +199,8 @@ export async function withClaudeCodeFixture(
 
 // ── Internals ─────────────────────────────────────────────────────────────────
 
-function replayFixture(
-  parts: LanguageModelV2StreamPart[],
-): ReadableStream<LanguageModelV2StreamPart> {
-  return new ReadableStream<LanguageModelV2StreamPart>({
+function replayFixture<Part>(parts: Part[]): ReadableStream<Part> {
+  return new ReadableStream<Part>({
     start(controller) {
       for (const part of parts) {
         controller.enqueue(part);
@@ -117,17 +214,14 @@ function replayFixture(
  * Wrap the real stream with a passthrough that collects all parts and writes
  * the fixture file when the stream ends (in the TransformStream flush()).
  */
-function captureAndWrite(
-  source: ReadableStream<LanguageModelV2StreamPart>,
+function captureAndWrite<Part>(
+  source: ReadableStream<Part>,
   fp: string,
   modelId: string,
-): ReadableStream<LanguageModelV2StreamPart> {
-  const collected: LanguageModelV2StreamPart[] = [];
+): ReadableStream<Part> {
+  const collected: Part[] = [];
 
-  const transform = new TransformStream<
-    LanguageModelV2StreamPart,
-    LanguageModelV2StreamPart
-  >({
+  const transform = new TransformStream<Part, Part>({
     transform(part, controller): void {
       collected.push(part);
       controller.enqueue(part);
@@ -135,7 +229,7 @@ function captureAndWrite(
     flush(): void {
       const dir = fp.slice(0, fp.lastIndexOf("/"));
       mkdirSync(dir, { recursive: true });
-      const fixture: PartsFixtureFile = {
+      const fixture: PartsFixtureFile<Part> = {
         type: "parts",
         modelId,
         parts: collected,

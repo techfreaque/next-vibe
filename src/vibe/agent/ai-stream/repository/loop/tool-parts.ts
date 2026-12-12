@@ -7,7 +7,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { getErrorMessage } from "@ai-sdk/provider";
-import type { JSONValue } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
   type ErrorResponseType,
@@ -33,6 +32,7 @@ import {
   toolArgsForLog,
 } from "next-vibe/platforms/ai/tool-arguments";
 import { Platform } from "next-vibe/platforms/platforms";
+import { z } from "zod";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
@@ -44,6 +44,8 @@ import {
 } from "../../../chat/storage/storage-url";
 import { DESCRIBE_IMAGE_ALIAS } from "../../../describe-image/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
+import { ApiProvider } from "../../../models/models";
+import { parseNativeToolName } from "../../providers/native-agent/tool-name";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
@@ -571,15 +573,16 @@ function reportOnDelivery(
       logger.info(outcome, metadata);
       return;
     }
-    const abortSignalReason: Error | undefined =
-      streamAbortController.signal.reason;
+    const { signal } = streamAbortController;
+    const abortSignalReason =
+      signal.reason instanceof Error ? signal.reason : null;
     const turnEnd = {
       aborted: streamAbortController.signal.aborted,
       // Who ended the turn (user stop, tab closed, loop stop, timeout ...):
       // prod ShKryx 12-09 05:41 had aborted + endLoop and no way to tell a
       // user's stop from our own.
       abortReason:
-        abortSignalReason !== undefined && isStreamAbort(abortSignalReason)
+        abortSignalReason !== null && isStreamAbort(abortSignalReason)
           ? abortSignalReason.reason
           : null,
       creditBudgetStopped: ctx.creditBudgetStopped,
@@ -675,22 +678,38 @@ export async function onToolCall(
     validationIssues?: string;
   },
 ): Promise<ToolCallResult> {
-  const { ctx, threadId, model, skill, userId, toolsConfig, logger } = state.p;
+  const {
+    ctx,
+    threadId,
+    model,
+    modelConfig,
+    skill,
+    userId,
+    toolsConfig,
+    logger,
+  } = state.p;
   const { sequenceId, dbWriter } = ctx;
+  const nativeTool =
+    modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
+    modelConfig.apiProvider === ApiProvider.CLAUDE_CODE
+      ? parseNativeToolName(part.toolName)
+      : undefined;
 
   // Get tool arguments from the AI SDK part.input
   const rawArgs = part.input === undefined ? {} : part.input;
-  const toolCallArgs = part.validationIssues
-    ? rawArgs
-    : await enrichToolArgsWithRequestDefaults(
-        part.toolName,
-        rawArgs,
-        state,
-        logger,
-      );
-  const { callbackMode: callbackModeArg } = part.validationIssues
-    ? {}
-    : modelDispatchControls(part.toolName, rawArgs);
+  const toolCallArgs =
+    part.validationIssues || nativeTool
+      ? rawArgs
+      : await enrichToolArgsWithRequestDefaults(
+          part.toolName,
+          rawArgs,
+          state,
+          logger,
+        );
+  const { callbackMode: callbackModeArg } =
+    part.validationIssues || nativeTool
+      ? {}
+      : modelDispatchControls(part.toolName, rawArgs);
 
   // All tool metadata comes from toolsConfig built during setup
   const toolConfig = toolsConfig.get(part.toolName);
@@ -726,6 +745,8 @@ export async function onToolCall(
   const toolCallData: ToolCall = {
     toolCallId,
     toolName: part.toolName,
+    ...(nativeTool &&
+      !nativeTool.tool.startsWith("mcp:") && { native: nativeTool }),
     args: toolCallArgs,
     ...(toolCallArgs !== rawArgs && { rawArgs }),
     creditsUsed: creditCost,
@@ -806,7 +827,7 @@ export async function onToolResult(
     type: "tool-result";
     toolCallId: string;
     toolName: string;
-    output?: JSONValue;
+    output?: WidgetData;
     isError?: boolean;
   },
   pendingToolMessage: PendingToolData | undefined,
@@ -892,10 +913,14 @@ export async function onToolResult(
     applyEndLoop(state, toolCallData.toolCall);
   }
 
-  const cleanedOutput: JSONValue | undefined =
-    output !== null && output !== undefined
-      ? sortObjectKeys(JSON.parse(JSON.stringify(output)) as JSONValue)
-      : undefined;
+  const serializedOutput =
+    output === null || output === undefined
+      ? undefined
+      : z.json().safeParse(JSON.parse(JSON.stringify(output))).data;
+  const cleanedOutput =
+    serializedOutput === undefined
+      ? undefined
+      : sortObjectKeys(serializedOutput);
 
   const validatedOutput: WidgetData | undefined =
     cleanedOutput !== undefined && isValidToolResult(cleanedOutput)
@@ -942,7 +967,7 @@ export async function onToolResult(
       isWaitingForRemote = true;
     } else if (typeof output === "string") {
       try {
-        const parsed = JSON.parse(output) as JSONValue;
+        const parsed = z.json().safeParse(JSON.parse(output)).data;
         if (
           typeof parsed === "object" &&
           parsed !== null &&
@@ -983,22 +1008,12 @@ export async function onToolResult(
   // `waitingForRemoteResult` flag leaks onto it and would wrongly skip the write,
   // leaving the approve tool message result-less. Never skip a confirmation
   // placeholder.
+  const outputRecord = isPlainRecord(output) ? output : undefined;
+  const innerResult = outputRecord?.["result"];
   const isConfirmationPlaceholder =
-    output !== null &&
-    typeof output === "object" &&
-    !Array.isArray(output) &&
-    ((): boolean => {
-      const rec = output as Record<string, JSONValue>;
-      const inner = rec["result"];
-      return (
-        rec["status"] === "waiting_for_confirmation" ||
-        (typeof inner === "object" &&
-          inner !== null &&
-          !Array.isArray(inner) &&
-          (inner as Record<string, JSONValue>)["status"] ===
-            "waiting_for_confirmation")
-      );
-    })();
+    outputRecord?.["status"] === "waiting_for_confirmation" ||
+    (isPlainRecord(innerResult) &&
+      innerResult["status"] === "waiting_for_confirmation");
   // A wakeUp DISPATCH result carries a `taskId` — the phase-1 acknowledgement the
   // model MUST see (its two-phase judgement keys off "the dispatch returned a
   // taskId and no responsePath yet"). Unlike `wait` (which has no result at all
@@ -1009,11 +1024,7 @@ export async function onToolResult(
   // read a taskId-less dispatch and (correctly, given the data) judged phase-2
   // FAILED. Write the dispatch result when it carries a taskId; the real output
   // still arrives later as the DEFERRED message via revival.
-  const outputHasTaskId =
-    output !== null &&
-    typeof output === "object" &&
-    !Array.isArray(output) &&
-    typeof (output as Record<string, JSONValue>)["taskId"] === "string";
+  const outputHasTaskId = typeof outputRecord?.["taskId"] === "string";
   if (
     isWaitingForRemote &&
     !effectiveIsError &&
@@ -1127,8 +1138,8 @@ export async function onToolError(
     toolCallId: string;
     toolName: string;
     /** Raw input from the AI SDK — present even when validation fails before execute(). */
-    input?: JSONValue;
-    error?: JSONValue;
+    input?: WidgetData;
+    error?: WidgetData | Error;
   },
   pendingToolMessage: PendingToolData | undefined,
 ): Promise<{
@@ -1167,7 +1178,7 @@ export async function onToolError(
     const recoveredToolCall: ToolCall = {
       toolCallId,
       toolName: part.toolName,
-      args: part.input as WidgetData,
+      args: part.input,
       creditsUsed: 0,
       requiresConfirmation: false,
       isConfirmed: false,
@@ -1744,10 +1755,10 @@ async function executeFallbackTool(
             : OperationalOutcome.MODEL_TOOL_VALIDATION_DELIVERED,
         )
       ) {
-        (isServerFailure ? logger.error : logger.warn).bind(logger)(
-          "[AI Stream] Fallback tool execution failed",
-          failure,
-        );
+        const logFailure = isServerFailure
+          ? logger.error.bind(logger)
+          : logger.warn.bind(logger);
+        logFailure("[AI Stream] Fallback tool execution failed", failure);
       }
       // Detail that used to arrive via messageParams is now interpolated into
       // the message itself, so it needs no separate append.
@@ -1757,16 +1768,14 @@ async function executeFallbackTool(
     // runInProcess wraps success data as { result: actualData } for MCP/AI display.
     // Unwrap it here so the stored tool result matches what tools-loader returns for
     // direct tool calls (the AI sees { tools, ... } not { result: { tools, ... } }).
-    const rawData = result.data as Record<string, WidgetData> | null;
+    const rawData = result.data;
+    const nestedResult = isPlainRecord(rawData) ? rawData["result"] : undefined;
     const effectiveData =
-      rawData !== null &&
-      typeof rawData === "object" &&
-      "result" in rawData &&
-      rawData["result"] !== null &&
-      typeof rawData["result"] === "object" &&
-      !Array.isArray(rawData["result"])
-        ? (rawData["result"] as WidgetData)
-        : result.data;
+      nestedResult !== null &&
+      typeof nestedResult === "object" &&
+      !Array.isArray(nestedResult)
+        ? nestedResult
+        : rawData;
     return { data: effectiveData };
   } catch (error) {
     logger.warn("[AI Stream] Fallback tool execution threw", {
@@ -1786,7 +1795,7 @@ async function emitOriginalToolError(
     type: "tool-error";
     toolCallId: string;
     toolName: string;
-    error?: JSONValue;
+    error?: WidgetData | Error;
   },
   toolMessageId: string,
   toolCallData: {
@@ -1802,7 +1811,6 @@ async function emitOriginalToolError(
   const { sequenceId, dbWriter } = ctx;
 
   // Build a proper ErrorResponseType from the SDK error.
-  // The SDK's part.error is JSONValue - it may be a string, object, or anything.
   // We never trust it to be ErrorResponseType; always wrap via fail().
   const sdkError = "error" in part ? part.error : undefined;
   const sdkErrorMessage =

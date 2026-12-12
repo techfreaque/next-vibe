@@ -8,6 +8,8 @@
 
 import "server-only";
 
+import { execFileSync } from "node:child_process";
+
 import { coreEnv } from "next-vibe/core/env";
 import { defineEnv } from "next-vibe/env/define-env";
 import { Environment } from "next-vibe/env/env-util";
@@ -33,11 +35,7 @@ function resolveClaudeCodeEnabled(): boolean {
     return false;
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { execSync } = require("node:child_process") as {
-      execSync: (cmd: string, opts: { stdio: string; timeout: number }) => void;
-    };
-    execSync("claude --version", { stdio: "ignore", timeout: 3000 });
+    execFileSync("claude", ["--version"], { stdio: "ignore", timeout: 3000 });
     return true;
   } catch {
     return false;
@@ -67,6 +65,20 @@ const baseFields = {
     fieldType: "boolean" as const,
     onboardingStep: 4,
     onboardingGroup: "ai",
+  },
+  NATIVE_AGENT_WORKSPACE_ROOT: {
+    schema: z.string().optional(),
+    example: "~/.cache/vibe-native-agent",
+    comment:
+      "Folder for native agent working directories (one scratch folder per thread). Default ~/.cache/vibe-native-agent.",
+    commented: true,
+  },
+  NATIVE_AGENT_REPO_SCOPES: {
+    schema: z.string().optional(),
+    example: "thread:<thread-id>,skill:<skill-id>",
+    comment:
+      "Admin opt-in to use this installation's repository as a native agent workspace. Comma-separated thread:<id> or skill:<id> entries. Empty uses private scratch directories.",
+    commented: true,
   },
   VIBE_TEST_AI_MODEL: {
     schema: z
@@ -621,5 +633,5 @@ export const agentPublicFlags = {
 } as const;
 
 for (const [key, value] of Object.entries(agentPublicFlags)) {
-  (process.env as Record<string, string>)[key] = String(value);
+  process.env[key] = String(value);
 }

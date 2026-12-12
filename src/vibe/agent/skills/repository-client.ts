@@ -48,7 +48,11 @@ import {
 } from "../image-generation/models";
 import { getModelDisplayName } from "../models/all-models";
 import type { ModelOptionBase, ModelOptionTokenBased } from "../models/models";
-import { getModelPrice, getModelPriceLevel } from "../models/models";
+import {
+  ApiProvider,
+  getModelPrice,
+  getModelPriceLevel,
+} from "../models/models";
 import { isModelProviderAvailable, modelProviders } from "../models/models";
 import type { MusicGenModelSelection } from "../music-generation/models";
 import {
@@ -205,6 +209,10 @@ export class SkillsRepositoryClient {
       !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
     const filtered = chatModelOptions.filter((model) => {
       if (model.adminOnly && !isAdmin) {
+        return false;
+      }
+      // Native agents run tools on the host: only an explicit pick selects one.
+      if (model.apiProvider === ApiProvider.NATIVE_AGENT) {
         return false;
       }
       if (!isModelProviderAvailable(model, availability)) {
@@ -482,18 +490,18 @@ export class SkillsRepositoryClient {
    * FILTERS → range constraints.
    * Each role's public method is a one-liner wrapper that provides the pool and getById.
    */
-  private static filterRoleModels<
-    TOption extends ModelOptionBase,
-    TSelection extends {
-      selectionType: string;
-      manualModelId?: string;
-      intelligenceRange?: { min?: string; max?: string };
-      contentRange?: { min?: string; max?: string };
-      priceRange?: { min?: string; max?: string };
-    },
-  >(
+  private static filterRoleModels<TOption extends ModelOptionBase>(
     pool: TOption[],
-    selection: TSelection | null | undefined,
+    selection:
+      | {
+          selectionType: string;
+          manualModelId?: string;
+          intelligenceRange?: { min?: string; max?: string };
+          contentRange?: { min?: string; max?: string };
+          priceRange?: { min?: string; max?: string };
+        }
+      | null
+      | undefined,
     user: JwtPayloadType,
     availability: AgentEnvAvailability,
   ): TOption[] {

@@ -5,7 +5,6 @@
 
 import "server-only";
 
-import type { JSONValue } from "ai";
 import { and, eq, sql } from "drizzle-orm";
 import type {
   CountryLanguage,
@@ -34,6 +33,7 @@ import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
 import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { NextRequest } from "next-vibe/ui/lib/request";
+import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
 import {
@@ -41,6 +41,7 @@ import {
   makeHeadlessContext,
 } from "../../../core/execution-context";
 import { remoteConnections } from "../../../remote-connection/db";
+import { RemoteConnectionRepository } from "../../../remote-connection/repository";
 import type { ToolCall } from "../../chat/db";
 import {
   ChatMessageRole,
@@ -64,8 +65,10 @@ import {
   createThreadsPostEmitter,
 } from "../../chat/threads/emitter";
 import { ThreadsRepository } from "../../chat/threads/repository";
+import { agentEnv } from "../../env";
 import { getEnvAvailability } from "../../env-availability";
 import type { ImageGenModelSelection } from "../../image-generation/models";
+import { ApiProvider } from "../../models/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
 import type { MusicGenModelSelection } from "../../music-generation/models";
 import {
@@ -76,6 +79,8 @@ import {
 import { SkillsRepository } from "../../skills/repository";
 import type { VideoGenModelSelection } from "../../video-generation/models";
 import { getChatModelById } from "../models";
+import { NativeTurnSession } from "../providers/native-agent/session";
+import { resolveNativeRepository } from "../providers/native-agent/workspace";
 import { hasAiRunModelSource } from "../run/constants";
 import type {
   AiStreamRunPostRequestOutput,
@@ -88,6 +93,7 @@ import type {
 import type { AiStreamT } from "../stream/i18n";
 import { buildSystemPrompt } from "../system-prompt/builder";
 import { CompactingHandler } from "./compacting/pre-stream";
+import { resolveCompactingModel } from "./compacting/summarizer-model";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
   estimateLatestUserMessageTokens,
@@ -104,6 +110,7 @@ import {
   StreamErrorType,
 } from "./core/constants";
 import type { SetupCreditRefusal } from "./core/credit-validator-handler";
+import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
 import {
@@ -112,7 +119,11 @@ import {
   setStreamingStateWaiting,
 } from "./core/stream";
 import { estimateModelMessageTokens } from "./core/token-estimator";
-import { findLatestThreadMessage, walkToLeafMessage } from "./core/tree-walk";
+import {
+  fetchAncestorBranch,
+  findLatestThreadMessage,
+  walkToLeafMessage,
+} from "./core/tree-walk";
 import { TurnTiming } from "./core/turn-timing";
 import {
   emitSetupError,
@@ -354,6 +365,9 @@ export class AiStreamRepository {
       user,
       resolvedRelayContext,
     } = params;
+    if (rootFolderId === DefaultFolderId.INCOGNITO) {
+      return;
+    }
     const now = new Date();
     createThreadsPostEmitter(logger, user, { resolvedRelayContext })(
       "thread-created",
@@ -361,10 +375,7 @@ export class AiStreamRepository {
         requestData: {
           id: threadId,
           title,
-          rootFolderId: rootFolderId as Exclude<
-            DefaultFolderId,
-            typeof DefaultFolderId.INCOGNITO
-          >,
+          rootFolderId,
           // SAME-id placement for cross-instance mirrors: the peer hangs its
           // mirror off this exact folder id once the chain has synced.
           subFolderId: subFolderId ?? undefined,
@@ -638,7 +649,10 @@ export class AiStreamRepository {
       }
 
       if (parentAbortSignal.aborted) {
-        const reason = parentAbortSignal.reason;
+        const reason =
+          parentAbortSignal.reason instanceof Error
+            ? parentAbortSignal.reason
+            : null;
         const taskLimit =
           reason instanceof Error &&
           isStreamAbort(reason) &&
@@ -1102,10 +1116,7 @@ export class AiStreamRepository {
       headlessIntake ?? (needsIntakeDerivation ? {} : undefined);
     // Preserve lead-owned threads created by server-side agent runs.
     const allowGuestBackgroundCreation =
-      request === undefined &&
-      awaitResult === true &&
-      !isRevival &&
-      !relayReceiver;
+      request === undefined && awaitResult && !isRevival && !relayReceiver;
     if (effectiveHeadlessIntake) {
       const intakeResult = await runHeadlessIntakePhase({
         data,
@@ -1231,7 +1242,10 @@ export class AiStreamRepository {
 
     // Incognito history is client-supplied: drop storage files it names that
     // this caller may not read before setup or compaction reads them.
-    if (data.rootFolderId === "incognito" && data.messageHistory?.length) {
+    if (
+      data.rootFolderId === DefaultFolderId.INCOGNITO &&
+      data.messageHistory?.length
+    ) {
       data = {
         ...data,
         messageHistory: await restrictIncognitoHistoryStorage(
@@ -1301,24 +1315,24 @@ export class AiStreamRepository {
       // non-402 failures and 5xx errors at warn/error.
       const isHeadlessCreditRefusal =
         isCreditRefusal &&
-        Boolean(awaitResult) &&
+        awaitResult &&
         !cronTaskId &&
         !relayReceiver &&
         !isRevival;
-      const logFn =
+      const logLevel =
         errorCode >= 500
-          ? logger.error
+          ? "error"
           : isCronCreditSkip
-            ? logger.debug
+            ? "debug"
             : (isCreditRefusal && isPersonTurn && !cronTaskId) ||
                 isHeadlessCreditRefusal
-              ? logger.info
-              : logger.warn;
+              ? "info"
+              : "warn";
       const occurrence = {
         message: setupResult.message,
         actorContext: {
           isPersonTurn,
-          headless: Boolean(awaitResult),
+          headless: awaitResult,
           relayReceiver: Boolean(relayReceiver),
           revival: Boolean(isRevival),
           subAgentDepth: subAgentDepth ?? 0,
@@ -1340,7 +1354,7 @@ export class AiStreamRepository {
       // thread and translated amounts go under refusalDetail (outside the
       // fingerprint). 2026-11-27: 47 rows for one refusal class. The gate's
       // own row ("[PublicCap] <kind>", same requestId) carries the pool math.
-      logFn(
+      logger[logLevel](
         isHeadlessCreditRefusal
           ? OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED
           : "[AiStream] Setup failed",
@@ -1442,6 +1456,7 @@ export class AiStreamRepository {
       skipAiTurn,
       bridgeContext,
       systemPromptParams,
+      nativeMeter,
     } = setupResult.data;
     let trailingSystemMessage = initialTrailingSystemMessage;
 
@@ -1519,6 +1534,7 @@ export class AiStreamRepository {
     // Set to true when prepareStep injects a queued message mid-stream.
     // Used by the interactive finally block to skip processNextQueuedMessage.
     let capturedQueueInjected = false;
+    let nativeSession: NativeTurnSession | undefined;
     // Captured wakeUp payloads - queue written by the signal handler, processed in finally for deferred insertion + revival.
     // Array supports parallel wakeUp tools: each completion pushes its payload; all are processed sequentially.
     const capturedWakeUpPayloads: WakeUpPayload[] = [];
@@ -1702,37 +1718,28 @@ export class AiStreamRepository {
           // loop never paused, the model re-polled forever). Accessor-bridge
           // them so the tools context is a live view onto the loop's
           // stream context.
-          const bridgeField = <
-            K extends
-              | "waitingForRemoteResult"
-              | "pendingTimeoutMs"
-              | "stepHasToolsAwaitingConfirmation"
-              | "suppressedWakeUpToolMessageIds"
-              | "callerCallbackMode"
-              | "currentToolMessageId"
-              | "aiMessageId"
-              | "leafMessageId",
-          >(
+          const bridgeField = <K extends keyof ToolExecutionContext>(
             field: K,
-          ): void => {
-            Object.defineProperty(toolsContext, field, {
-              configurable: true,
-              enumerable: true,
-              get: (): (typeof toolExecutionContext)[K] =>
-                toolExecutionContext[field],
-              set: (value: (typeof toolExecutionContext)[K]): void => {
-                toolExecutionContext[field] = value;
-              },
-            });
-          };
-          bridgeField("waitingForRemoteResult");
-          bridgeField("pendingTimeoutMs");
-          bridgeField("stepHasToolsAwaitingConfirmation");
-          bridgeField("suppressedWakeUpToolMessageIds");
-          bridgeField("callerCallbackMode");
-          bridgeField("currentToolMessageId");
-          bridgeField("aiMessageId");
-          bridgeField("leafMessageId");
+          ): TypedPropertyDescriptor<ToolExecutionContext[K]> => ({
+            configurable: true,
+            enumerable: true,
+            get: () => toolExecutionContext[field],
+            set: (value) => {
+              toolExecutionContext[field] = value;
+            },
+          });
+          for (const field of [
+            "waitingForRemoteResult",
+            "pendingTimeoutMs",
+            "stepHasToolsAwaitingConfirmation",
+            "suppressedWakeUpToolMessageIds",
+            "callerCallbackMode",
+            "currentToolMessageId",
+            "aiMessageId",
+            "leafMessageId",
+          ] as const) {
+            Object.defineProperty(toolsContext, field, bridgeField(field));
+          }
         }
 
         // Wire emitPartialToolResult so long-running tools (e.g. ai-run) can
@@ -1958,6 +1965,15 @@ export class AiStreamRepository {
               userMessageCreatedAt.getTime() - 1,
             );
             const endCompaction = timing.phase("compaction");
+            const compactingModel = resolveCompactingModel({
+              modelConfig,
+              threadProviderModel: () =>
+                provider.chat(modelConfig.providerModel),
+              user,
+              availability: streamAvailability,
+              logger,
+              toolExecutionContext,
+            });
             const compactingResult = await CompactingHandler.executeCompacting({
               messagesToCompact: compactingCheck.messagesToCompact,
               branchMessages: compactingCheck.branchMessages,
@@ -1970,10 +1986,10 @@ export class AiStreamRepository {
               userId,
               user,
               model: data.model,
-              modelConfig,
+              modelConfig: compactingModel.modelConfig,
               creditBalance,
               skill: data.skill,
-              providerModel: provider.chat(modelConfig.providerModel),
+              providerModel: compactingModel.providerModel,
               abortSignal: streamAbortController.signal,
               logger,
               timezone: data.timezone,
@@ -1986,7 +2002,10 @@ export class AiStreamRepository {
 
             // Check if compacting failed
             if (!compactingResult.success) {
-              const abortCause = streamAbortController.signal.reason;
+              const abortCause =
+                streamAbortController.signal.reason instanceof Error
+                  ? streamAbortController.signal.reason
+                  : null;
               const parentAbortReason =
                 abortCause instanceof Error && isStreamAbort(abortCause)
                   ? abortCause.reason
@@ -2026,9 +2045,7 @@ export class AiStreamRepository {
               // provider failure as an error and the user read until when.
               const routePaused =
                 compactingResult.failureCause === "route-paused";
-              (unaffordable || routePaused ? logger.info : logger.error).bind(
-                logger,
-              )(
+              logger[unaffordable || routePaused ? "info" : "error"](
                 unaffordable
                   ? "[AI Stream] Compacting refused for credits, stopping stream"
                   : routePaused
@@ -2271,8 +2288,52 @@ export class AiStreamRepository {
             modelId: data.model,
           });
 
+          const nativeModel =
+            modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
+            modelConfig.apiProvider === ApiProvider.CLAUDE_CODE;
+          let streamProvider = provider;
+          const streamRunId = toolExecutionContext.streamRunId;
+          if (nativeModel && streamRunId) {
+            // Read the final branch after compaction and confirmed tool writes.
+            const chain = await fetchAncestorBranch(
+              threadResultThreadId,
+              ctx.currentParentId,
+              logger,
+            );
+            nativeSession = new NativeTurnSession({
+              threadId: threadResultThreadId,
+              instanceId:
+                RemoteConnectionRepository.deriveDefaultSelfInstanceId(),
+              runId: streamRunId,
+              chain,
+              compactionGeneration:
+                chain.findLast(
+                  (message) =>
+                    message.metadata?.isCompacting &&
+                    !message.metadata.compactingFailed,
+                )?.id ?? null,
+            });
+            streamProvider = ProviderFactory.getProviderForModel(
+              modelConfig,
+              logger,
+              toolExecutionContext,
+              undefined,
+              "chat-stream",
+              timing,
+              undefined,
+              nativeMeter,
+              nativeSession,
+              resolveNativeRepository({
+                scopes: agentEnv.NATIVE_AGENT_REPO_SCOPES,
+                threadId: threadResultThreadId,
+                skillId: data.skill,
+              }),
+            );
+          }
+
           const refusal = await new StreamLoop({
-            provider,
+            provider: streamProvider,
+            nativeSession,
             modelConfig,
             messages,
             streamAbortController,
@@ -2297,6 +2358,7 @@ export class AiStreamRepository {
             toolExecutionContext,
             creditBalance,
             freeTierReservationId,
+            nativeMeter,
             dailyLimitMessage,
             modelCost,
             maxToolCalls,
@@ -2306,7 +2368,10 @@ export class AiStreamRepository {
             imageQuality: data.imageQuality ?? undefined,
             musicDuration: data.musicDuration ?? undefined,
             systemPromptParams,
-            midStreamCompactingThreshold: tools ? effectiveCompactTrigger : 0,
+            // A native turn is one step: mid-stream compaction would call the
+            // native model for a summary, so it stays off.
+            midStreamCompactingThreshold:
+              tools && !nativeModel ? effectiveCompactTrigger : 0,
             midStreamCompactingParams: {
               model: data.model,
               skill: data.skill,
@@ -2337,7 +2402,10 @@ export class AiStreamRepository {
             if (lastCommitted) {
               capturedLastAiMessageId = lastCommitted.id;
             }
-            const reason = streamAbortController.signal.reason;
+            const reason =
+              streamAbortController.signal.reason instanceof Error
+                ? streamAbortController.signal.reason
+                : null;
             const streamAbort =
               reason instanceof Error && isStreamAbort(reason) ? reason : null;
             const abortReason = streamAbort?.reason ?? null;
@@ -2412,7 +2480,10 @@ export class AiStreamRepository {
           } else {
             capturedProviderErrorText = parseError(error).message;
             await StreamErrorCatchHandler.handleError({
-              error: error as Error | JSONValue,
+              error:
+                error instanceof Error
+                  ? error
+                  : (z.json().safeParse(error).data ?? parseError(error)),
               ctx,
               model: data.model,
               modelConfig,
@@ -2491,16 +2562,11 @@ export class AiStreamRepository {
         // the batch → the wakeUp phase-2 revival never fired (120s test timeout).
         // Filter out payloads intercepted by await-task or already delivered
         // inline by the prepareStep injection (both mark suppressed).
-        const abortReason = streamAbortController.signal.aborted
-          ? streamAbortController.signal.reason
+        const abortReasonName = streamAbortController.signal.aborted
+          ? z
+              .object({ reason: z.enum(AbortReason) })
+              .safeParse(streamAbortController.signal.reason).data?.reason
           : null;
-        const abortReasonName =
-          abortReason &&
-          typeof abortReason === "object" &&
-          "reason" in abortReason &&
-          typeof abortReason.reason === "string"
-            ? abortReason.reason
-            : null;
         // Park-aborts are the loop's own "stop this turn, revival continues"
         // signals — never a cancellation. Anything else aborted (user cancel,
         // unexpected error) suppresses the revival as before.

@@ -1,21 +1,33 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, it } from "node:test";
 
+import { z } from "zod";
+
 import {
   AntigravityRun,
+  type AntigravitySessionOptions,
   DEFAULT_ANTIGRAVITY_MODEL,
 } from "../providers/antigravity/run";
 import type { RunInput } from "../providers/codex/run";
+import type { NativeEventSink } from "../runtime/native-events";
 import { agentDir, transcriptTail } from "../runtime/paths";
-import { removeTestDirs, testDir } from "./test-paths.fixture";
 
 const FIXTURE = join(import.meta.dirname, "fake-agy.fixture.mjs");
 const originalPath = process.env.PATH;
 const originalAgyBin = process.env.PCV_AGY_BIN;
 const originalProbe = process.env.AGY_FIXTURE_ENV;
 const originalProbeFile = process.env.AGY_PROBE_FILE;
+const testDirs: string[] = [];
 
 after(() => {
   for (const [key, value] of [
@@ -30,41 +42,62 @@ after(() => {
       process.env[key] = value;
     }
   }
-  removeTestDirs();
+  for (const dir of testDirs) {
+    assert.equal(spawnSync("find", [dir, "-delete"]).status, 0);
+  }
 });
 
-interface ProbeEntry {
-  kind: string;
-  cwd?: string;
-  argv?: string[];
-  envProbe?: string | null;
-  message?: {
-    method?: string;
-    params?: {
-      sessionId?: string;
-      modelId?: string;
-      configId?: string;
-      value?: string;
-      prompt?: Array<{ text?: string }>;
-    };
-  };
-}
+const probeSchema = z.object({
+  kind: z.string(),
+  cwd: z.string().optional(),
+  argv: z.array(z.string()).optional(),
+  envProbe: z.string().nullish(),
+  message: z
+    .object({
+      id: z.union([z.number(), z.string()]).optional(),
+      method: z.string().optional(),
+      params: z
+        .object({
+          sessionId: z.string().optional(),
+          modelId: z.string().optional(),
+          configId: z.string().optional(),
+          value: z.string().optional(),
+          _meta: z
+            .object({
+              antigravity: z.object({
+                systemPrompt: z.object({ append: z.string() }),
+              }),
+            })
+            .optional(),
+          mcpServers: z.array(z.json()).optional(),
+          prompt: z.array(z.object({ text: z.string().optional() })).optional(),
+        })
+        .optional(),
+      result: z.json().optional(),
+    })
+    .optional(),
+});
 
-function readProbe(file: string): ProbeEntry[] {
+function readProbe(file: string): z.infer<typeof probeSchema>[] {
   return readFileSync(file, "utf8")
     .trim()
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as ProbeEntry);
+    .map((line) => probeSchema.parse(JSON.parse(line)));
 }
 
-function fixture(options: Partial<RunInput> = {}): {
+function fixture(
+  options: Partial<RunInput> = {},
+  sessionOptions?: AntigravitySessionOptions,
+  onEvent?: NativeEventSink,
+): {
   dir: string;
   probeFile: string;
   run: AntigravityRun;
   threads: string[];
 } {
-  const dir = testDir("agy-");
+  const dir = mkdtempSync(join(tmpdir(), "vibe-agy-run-"));
+  testDirs.push(dir);
   const bin = join(dir, "agy");
   writeFileSync(bin, `#!/bin/sh\nexec node "${FIXTURE}" "$@"\n`);
   chmodSync(bin, 0o755);
@@ -88,6 +121,9 @@ function fixture(options: Partial<RunInput> = {}): {
       threads.push(value);
     },
     "Standard brief instructions.",
+    undefined,
+    onEvent,
+    sessionOptions,
   );
   return { dir, probeFile, run, threads };
 }
@@ -110,15 +146,24 @@ describe(
         );
         assert.match(transcriptTail(dir, "test", 20), /hello[\s\S]+new:/);
 
-        const usage: { usage: { total_tokens: number; input_tokens: number } } =
-          JSON.parse(
-            readFileSync(
-              join(agentDir(dir, "test"), "agy-usage.jsonl"),
-              "utf8",
+        const usage = z
+          .object({
+            usage: z.object({
+              total_tokens: z.number(),
+              input_tokens: z.number(),
+            }),
+          })
+          .safeParse(
+            JSON.parse(
+              readFileSync(
+                join(agentDir(dir, "test"), "agy-usage.jsonl"),
+                "utf8",
+              ),
             ),
           );
-        assert.equal(usage.usage.total_tokens, 25);
-        assert.equal(usage.usage.input_tokens, 10);
+        assert.ok(usage.success);
+        assert.equal(usage.data.usage.total_tokens, 25);
+        assert.equal(usage.data.usage.input_tokens, 10);
 
         const probe = readProbe(probeFile);
         const boot = probe.find((entry) => entry.kind === "boot");
@@ -178,6 +223,67 @@ describe(
         await run.close();
       }
     });
+
+    for (const append of [true, false]) {
+      it(`resumes with ${append ? "appended system instructions" : "a tagged fallback"} and sends only the delta`, async () => {
+        const mcpServers = [
+          { name: "vibe", command: "/bin/bridge", args: [], env: [] },
+        ];
+        const seen: string[] = [];
+        const { run, probeFile } = fixture(
+          { resume: "saved", prompt: "only the new message" },
+          {
+            sandboxed: true,
+            get env() {
+              return {
+                ...process.env,
+                AGY_FIXTURE_APPEND: append ? "1" : "0",
+                AGY_FIXTURE_RESTORE: "1",
+              };
+            },
+            systemContext: "Updated context.",
+            mcpServers,
+          },
+          (event) => {
+            if (event.type === "text-delta") {
+              seen.push(event.text);
+            }
+          },
+        );
+        try {
+          await run.start();
+          assert.equal((await run.result()).status, "completed");
+          const probe = readProbe(probeFile);
+          assert.ok(probe[0]?.argv?.includes("--sandbox"));
+          assert.ok(
+            !probe[0]?.argv?.includes("--dangerously-skip-permissions"),
+          );
+          const open = probe.find(
+            (entry) => entry.message?.method === "session/resume",
+          )?.message?.params;
+          assert.deepEqual(open?.mcpServers, mcpServers);
+          assert.equal(
+            open?._meta?.antigravity.systemPrompt.append,
+            append ? "Updated context." : undefined,
+          );
+          const prompt = probe.find(
+            (entry) => entry.message?.method === "session/prompt",
+          )?.message?.params?.prompt;
+          assert.deepEqual(
+            prompt?.map(({ text }) => text),
+            append
+              ? ["only the new message"]
+              : [
+                  "<vibe-context-update>\nUpdated context.\n</vibe-context-update>",
+                  "only the new message",
+                ],
+          );
+          assert.doesNotMatch(seen.join(""), /restored history/);
+        } finally {
+          await run.close();
+        }
+      });
+    }
 
     it("steers a running turn mid-flight via concurrent session/prompt", async () => {
       const { dir, probeFile, run } = fixture({ prompt: "HOLD" });
@@ -264,6 +370,58 @@ describe(
         const result = await run.result();
         assert.equal(result.status, "completed");
         assert.equal(result.message, "perm:allow-all");
+      } finally {
+        await run.close();
+      }
+    });
+
+    it("grants one permission only for this turn's attributed gateway call in sandbox mode", async () => {
+      const gatewayName = "vibe012345abcdef";
+      const { run, probeFile } = fixture(
+        { prompt: "GATEWAY_PERM" },
+        {
+          sandboxed: true,
+          gatewayName,
+          mcpServers: [
+            { name: gatewayName, command: "/bin/unused", args: [], env: [] },
+          ],
+          get env() {
+            return { ...process.env, AGY_FIXTURE_TRANSPORT_ONLY: "1" };
+          },
+        },
+      );
+      try {
+        await run.start();
+        const result = await run.result();
+        assert.equal(
+          result.status,
+          "completed",
+          result.error ?? "Antigravity run failed",
+        );
+        assert.equal(result.message, "Gateway transport permitted");
+        const probe = readProbe(probeFile);
+        const reply = (id: string) =>
+          probe.find(({ message }) => message?.id === id)?.message?.result;
+        const cancelled = { outcome: { outcome: "cancelled" } };
+        assert.deepEqual(reply("native-tool"), cancelled);
+        assert.deepEqual(reply("foreign-server"), cancelled);
+        assert.deepEqual(reply("foreign-session"), cancelled);
+        assert.deepEqual(reply("allow-always-only"), cancelled);
+        assert.deepEqual(reply("gateway-tool"), {
+          outcome: { outcome: "selected", optionId: "once" },
+        });
+      } finally {
+        await run.close();
+      }
+    });
+
+    it("reports a refused ACP turn as failed", async () => {
+      const { run } = fixture({ prompt: "REFUSAL" });
+      try {
+        await run.start();
+        const result = await run.result();
+        assert.equal(result.status, "failed");
+        assert.match(result.error ?? "", /refusal/);
       } finally {
         await run.close();
       }

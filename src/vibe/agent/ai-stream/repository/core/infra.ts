@@ -9,17 +9,19 @@ import "server-only";
 
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import type { JSONValue } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { createDbGenerationAttemptRecorder } from "../../provider-costs/recorder";
-import { createClaudeCode } from "../../providers/claude-code";
 import { createFreedomGPT } from "../../providers/freedomgpt";
 import { createGabAI } from "../../providers/gab-ai";
 import { createNanoGPT } from "../../providers/nano-gpt";
+import { createNativeAgent } from "../../providers/native-agent/provider";
+import type { NativeTurnSession } from "../../providers/native-agent/session";
+import { nativeWorkspaceRoot } from "../../providers/native-agent/workspace";
 import {
   fetchWithGarbledGuard,
   GARBLED_REPLACE_HEADER,
@@ -45,6 +47,7 @@ import { createUncensoredAI } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
+import type { NativeRunMeterPort } from "./native-run-meter";
 import type { TurnTiming } from "./turn-timing";
 
 export class ProviderFactory {
@@ -65,6 +68,10 @@ export class ProviderFactory {
      * first route drops the stream before any answer (route-failover.ts).
      */
     failoverRoute?: ModelOptionBase,
+    /** Native agent turn: the loop's usage meter (grant, billing, stop). */
+    nativeMeter: NativeRunMeterPort | null = null,
+    nativeSession?: NativeTurnSession,
+    nativeRepository?: string,
   ):
     | ReturnType<
         | typeof createUncensoredAI
@@ -73,7 +80,7 @@ export class ProviderFactory {
         | typeof createVeniceAI
         | typeof createNanoGPT
         | typeof createOpenUncensored
-        | typeof createClaudeCode
+        | typeof createNativeAgent
       >
     | {
         chat: (modelId: string) => LanguageModelV4;
@@ -87,7 +94,15 @@ export class ProviderFactory {
         : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
-        return createClaudeCode(logger, undefined, toolExecutionContext);
+      case ApiProvider.NATIVE_AGENT:
+        return createNativeAgent(logger, toolExecutionContext, {
+          meter: nativeMeter,
+          session: nativeSession,
+          repository: nativeRepository,
+          workspaceRoot: nativeWorkspaceRoot(
+            agentEnv.NATIVE_AGENT_WORKSPACE_ROOT,
+          ),
+        });
 
       case ApiProvider.UNCENSORED_AI:
         return createUncensoredAI(logger, fetchImpl, modelOption);
@@ -138,78 +153,36 @@ export class ProviderFactory {
           // Sort all object keys in request body for stable caching
           let normalizedBody = options?.body;
           if (options?.body && typeof options.body === "string") {
-            const parsed = JSON.parse(options.body) as JSONValue;
+            const parsed = z.json().safeParse(JSON.parse(options.body)).data;
 
-            // 1. Inject cache_control to last tool for Anthropic prompt caching
-            // AI SDK doesn't support tool-level cache_control, so we inject it here
-            if (
-              parsed &&
-              typeof parsed === "object" &&
-              !Array.isArray(parsed) &&
-              !clientCache &&
-              "tools" in parsed &&
-              Array.isArray(parsed.tools) &&
-              parsed.tools.length > 0
-            ) {
-              const tools = parsed.tools as Array<Record<string, JSONValue>>;
-              const lastTool = tools[tools.length - 1];
-
-              if (lastTool && typeof lastTool === "object") {
-                lastTool.cache_control = {
-                  type: "ephemeral",
-                  ttl: "1h",
-                };
+            if (isJsonRecord(parsed) && !clientCache) {
+              // The SDK handles the system marker. Keep one marker on the last
+              // tool, with up to two message markers for Anthropic's lookback.
+              const cacheControl = { type: "ephemeral", ttl: "1h" };
+              const tools = parsed["tools"];
+              const lastTool = Array.isArray(tools) ? tools.at(-1) : undefined;
+              if (isJsonRecord(lastTool)) {
+                lastTool["cache_control"] = cacheControl;
               }
-            }
 
-            // 2. Inject cache_control with strategic breakpoints for 20-block lookback
-            // Strategy: 3 fixed markers every ~20 messages + 1 moving marker on last message
-            // This handles Anthropic's 20-block lookback limit (max 4 markers total)
-            if (
-              parsed &&
-              typeof parsed === "object" &&
-              !Array.isArray(parsed) &&
-              !clientCache &&
-              "messages" in parsed &&
-              Array.isArray(parsed.messages) &&
-              parsed.messages.length > 0
-            ) {
-              const messages = parsed.messages as Array<
-                Record<string, JSONValue>
-              >;
-
-              // Remove ALL cache_control from messages (clean slate)
-              for (const msg of messages) {
-                if (msg && typeof msg === "object" && "cache_control" in msg) {
-                  delete msg.cache_control;
+              const messages = parsed["messages"];
+              if (Array.isArray(messages)) {
+                for (const message of messages) {
+                  if (isJsonRecord(message)) {
+                    delete message["cache_control"];
+                  }
                 }
-              }
-
-              const cacheControl = {
-                type: "ephemeral" as const,
-                ttl: "1h" as const,
-              };
-
-              // Anthropic allows max 4 cache_control blocks total.
-              // The system prompt already gets one via providerOptions (loop.ts).
-              // Plus the last tool gets one above. That's 2 already.
-              // We add at most 2 more on messages here.
-
-              // Marker 1: Position ~20 (bridge for 20-block lookback)
-              // Only add if we have 30+ messages
-              if (
-                messages.length > 30 &&
-                messages[20] &&
-                typeof messages[20] === "object"
-              ) {
-                messages[20].cache_control = cacheControl;
-              }
-
-              // Marker 2: LAST message (moving marker) - ALWAYS
-              const lastIdx = messages.length - 1;
-              const lastMessage = messages[lastIdx];
-              if (lastMessage && typeof lastMessage === "object") {
-                lastMessage.cache_control = cacheControl;
+                // A fixed lookback marker for long prompts and a moving marker
+                // at the end keep the count within Anthropic's four-marker limit.
+                const lookback =
+                  messages.length > 30 ? messages[20] : undefined;
+                if (isJsonRecord(lookback)) {
+                  lookback["cache_control"] = cacheControl;
+                }
+                const lastMessage = messages.at(-1);
+                if (isJsonRecord(lastMessage)) {
+                  lastMessage["cache_control"] = cacheControl;
+                }
               }
             }
 
@@ -274,13 +247,15 @@ export class ProviderFactory {
               });
             }
 
-            const sorted = sortObjectKeysPreservingStrings(parsed);
-            normalizedBody = JSON.stringify(sorted);
+            if (parsed !== undefined) {
+              const sorted = sortObjectKeysPreservingStrings(parsed);
+              normalizedBody = JSON.stringify(sorted);
+            }
           }
 
           logProviderRequest(
             "openrouter",
-            (normalizedBody as string) ?? "null",
+            typeof normalizedBody === "string" ? normalizedBody : "null",
           );
 
           return requestFetch(url, { ...options, body: normalizedBody });
@@ -288,8 +263,9 @@ export class ProviderFactory {
 
         const provider = createOpenRouter({
           apiKey: agentEnv.OPENROUTER_API_KEY,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- OpenRouter expects typeof fetch but we need custom wrapper
-          fetch: customFetch as any,
+          fetch: Object.assign(customFetch, {
+            preconnect: fetchImpl.preconnect,
+          }),
           headers: {
             "HTTP-Referer": "https://unbottled.ai",
             "X-Title": "Unbottled AI",

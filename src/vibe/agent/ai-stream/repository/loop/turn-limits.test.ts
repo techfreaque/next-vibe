@@ -39,7 +39,7 @@ import { getEnvAvailability } from "../../../env-availability";
 import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import { ModelSelectionType } from "../../../skills/enum";
 import { scopedTranslation as ttsTranslation } from "../../../text-to-speech/i18n";
-import { TtsModelId } from "../../../text-to-speech/models";
+import { TtsModelId, ttsModelDefinitions } from "../../../text-to-speech/models";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import {
   ChatModelId,
@@ -529,6 +529,7 @@ it("reports the streaming speech resolution failure and the matching localized e
   const { p } = loop;
   const synthesis = spyOn(TtsSynthesis, "run");
   const errors = spyOn(p.logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(p.logger, "info").mockImplementation(() => undefined);
   const availability = {
     ...(await getEnvAvailability()),
     edenAiTts: false,
@@ -542,16 +543,23 @@ it("reports the streaming speech resolution failure and the matching localized e
   const cases = [
     {
       nanoGPT: false,
-      reason: "no-available-model",
+      log: errors,
+      outcome: "[Streaming TTS] No TTS provider available",
+      details: { failureReason: "no-available-model" },
       message: ttsT("post.errors.noTtsProviderConfigured"),
     },
     {
       nanoGPT: true,
-      reason: "unsupported-language",
-      message: ttsT("post.errors.unsupportedLanguage"),
+      log: info,
+      outcome: OperationalOutcome.TTS_VOICE_LANGUAGE_UNSUPPORTED,
+      details: {},
+      message: ttsT("post.errors.voiceLanguageMismatch", {
+        voice: ttsModelDefinitions[TtsModelId.KOKORO_BELLA].name,
+        language: "de",
+      }),
     },
   ];
-  for (const { nanoGPT, reason, message } of cases) {
+  for (const { nanoGPT, log, outcome, details, message } of cases) {
     const emitted: string[] = [];
     const voice = new StreamingTTSHandler({
       wsEmit: (slug, event): EmitResult => {
@@ -583,13 +591,13 @@ it("reports the streaming speech resolution failure and the matching localized e
     await voice.flush();
     expect(emitted).toEqual([message]);
     expect(voice.enabled).toBe(false);
-    expect(errors).toHaveBeenLastCalledWith(
-      "[Streaming TTS] No TTS provider available",
+    expect(log).toHaveBeenLastCalledWith(
+      outcome,
       expect.objectContaining({
         voiceId: TtsModelId.KOKORO_BELLA,
         requestedLanguage: "de",
         languageSource: "request",
-        failureReason: reason,
+        ...details,
       }),
     );
   }

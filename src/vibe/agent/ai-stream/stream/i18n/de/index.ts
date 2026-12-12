@@ -513,6 +513,10 @@ export const translations: typeof enTranslations = {
     errors: {
       invalidJson: "Ungültiges JSON im Anforderungstext",
       invalidRequestData: "Ungültige Anforderungsdaten ({{issue}})",
+      nativeAgentLocalOnly:
+        "{{model}} läuft nur auf diesem Rechner und nur in normalen Chats. Im Inkognito-Modus und über eine Remote-Verbindung ist es gesperrt.",
+      nativeAgentQuotaExhausted:
+        "Das Abo-Kontingent für {{model}} ist bis {{resetsAt}} aufgebraucht. Wählen Sie ein anderes Modell oder warten Sie, bis es zurückgesetzt wird.",
       modelAdminOnly:
         "{{model}} ist für dein Konto nicht freigeschaltet. Wähle ein anderes Modell.",
       threadPostForbidden:

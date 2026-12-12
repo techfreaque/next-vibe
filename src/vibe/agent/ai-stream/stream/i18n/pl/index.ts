@@ -506,6 +506,10 @@ export const translations: typeof enTranslations = {
     errors: {
       invalidJson: "Nieprawidłowy JSON w treści żądania",
       invalidRequestData: "Nieprawidłowe dane żądania ({{issue}})",
+      nativeAgentLocalOnly:
+        "{{model}} działa tylko na tym komputerze, w zwykłym czacie. Nie zadziała w trybie incognito ani przez połączenie zdalne.",
+      nativeAgentQuotaExhausted:
+        "Limit subskrypcji dla {{model}} wyczerpał się do {{resetsAt}}. Wybierz inny model albo poczekaj na odnowienie.",
       modelAdminOnly:
         "{{model}} nie jest dostępny na Twoim koncie. Wybierz inny model.",
       threadPostForbidden:

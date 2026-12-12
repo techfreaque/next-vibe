@@ -6,17 +6,12 @@
 import "server-only";
 
 import type { ProviderOptions, ToolResultOutput } from "@ai-sdk/provider-utils";
-import type {
-  AssistantContent,
-  JSONValue,
-  ModelMessage,
-  ToolCallPart,
-} from "ai";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import type { AssistantContent, JSONValue, ModelMessage } from "ai";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
@@ -50,6 +45,7 @@ import {
   formatBridgedAttachmentText,
 } from "./bridged-attachment";
 import { resolveImageMediaType } from "./image-media-type";
+import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { buildToolResultOutput } from "./tool-output";
 import {
   boundToolResultForModel,
@@ -65,7 +61,19 @@ import {
  * Repositories store the translated `message`, so no re-translation is needed;
  * this just appends nested causes.
  */
-function buildErrorChainMessage(error: ErrorResponseType): string {
+interface StoredErrorMessage {
+  message: string;
+  cause?: StoredErrorMessage | null;
+}
+
+const storedErrorMessage: z.ZodType<StoredErrorMessage> = z.lazy(() =>
+  z.object({
+    message: z.string(),
+    cause: storedErrorMessage.nullish(),
+  }),
+);
+
+function buildErrorChainMessage(error: StoredErrorMessage): string {
   if (error.cause) {
     const causeMessage = buildErrorChainMessage(error.cause);
     return `${error.message}\n\nCause: ${causeMessage}`;
@@ -729,10 +737,15 @@ export async function toAiSdkMessage(
       }
 
       try {
-        const errorData = JSON.parse(message.content) as ErrorResponseType;
+        const errorData = storedErrorMessage.safeParse(
+          JSON.parse(message.content),
+        );
+        if (!errorData.success) {
+          return { content: message.content, role: "assistant" };
+        }
 
         return {
-          content: buildErrorChainMessage(errorData),
+          content: buildErrorChainMessage(errorData.data),
           role: "assistant",
         };
       } catch (error) {
@@ -747,6 +760,7 @@ export async function toAiSdkMessage(
       }
     }
   }
+  return null;
 }
 
 /**
@@ -826,6 +840,21 @@ export async function toAiSdkMessages(
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i];
 
+    // A native agent's built-in tool (its own Bash, Edit...): bounded text,
+    // never a tool pair the next model would try to call.
+    if (
+      msg?.role === ChatMessageRole.TOOL &&
+      "metadata" in msg &&
+      msg.metadata?.toolCall &&
+      isNativeToolCall(msg.metadata.toolCall)
+    ) {
+      result.push({
+        role: "assistant",
+        content: nativeToolCallText(msg.metadata.toolCall),
+      });
+      continue;
+    }
+
     // Check if this is the start of a TOOL message sequence (multiple consecutive tool calls)
     if (
       msg.role === ChatMessageRole.TOOL &&
@@ -846,7 +875,8 @@ export async function toAiSdkMessages(
         if (
           next?.role === ChatMessageRole.TOOL &&
           "metadata" in next &&
-          next.metadata?.toolCall
+          next.metadata?.toolCall &&
+          !isNativeToolCall(next.metadata.toolCall)
         ) {
           // Another tool message - add to group
           toolMessages.push(next);
@@ -1184,7 +1214,7 @@ export async function toAiSdkMessages(
         if (!part || part.type !== "tool-call") {
           return part;
         }
-        const toolPart = part as ToolCallPart;
+        const toolPart = part;
         if (globalSeenToolCallIds.has(toolPart.toolCallId)) {
           const newId = `${toolPart.toolCallId}#h${String(k)}-${String(p)}`;
           pendingRemap.set(toolPart.toolCallId, newId);

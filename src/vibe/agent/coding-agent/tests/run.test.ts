@@ -4,8 +4,13 @@ import { after, describe, it } from "node:test";
 import { z } from "zod";
 
 import { incomingSchema, type JsonObject } from "../providers/codex/protocol";
-import type { RpcTransport } from "../providers/codex/rpc";
-import { AgentRun } from "../providers/codex/run";
+import { RpcError, type RpcTransport } from "../providers/codex/rpc";
+import {
+  AgentRun,
+  CodexResumeMismatchError,
+  type RunInput,
+  type RunPorts,
+} from "../providers/codex/run";
 import {
   callAgent,
   findRunning,
@@ -18,13 +23,13 @@ after(removeTestDirs);
 
 /** A `codex app-server` stand-in: answers requests, records them and lets a test push notifications. */
 function fakeServer(
-  handlers: Record<string, (params: JsonObject) => JsonObject> = {},
+  handlers: Record<string, (params: JsonObject) => JsonObject | Error> = {},
 ) {
   const lineListeners: ((line: string) => void)[] = [];
   const closeListeners: ((reason: string) => void)[] = [];
   const requests: { method: string; params: JsonObject }[] = [];
   const replies: JsonObject[] = [];
-  const defaults: Record<string, (params: JsonObject) => JsonObject> = {
+  const defaults: Record<string, (params: JsonObject) => JsonObject | Error> = {
     initialize: () => ({}),
     "thread/start": () => ({ thread: { id: "thread-1" } }),
     "thread/resume": (params) => ({ thread: { id: params.threadId } }),
@@ -45,19 +50,15 @@ function fakeServer(
       }
       const params = message.params ?? {};
       requests.push({ method: message.method, params });
-      try {
-        const result = (defaults[message.method] ?? (() => ({})))(params);
-        queueMicrotask(() => push({ id: message.id, result }));
-      } catch (error) {
-        queueMicrotask(() =>
-          push({
-            id: message.id,
-            error: {
-              message: error instanceof Error ? error.message : String(error),
-            },
-          }),
-        );
-      }
+      const reply = (defaults[message.method] ?? (() => ({})))(params);
+      queueMicrotask(() =>
+        push(reply instanceof Error
+          ? { id: message.id, error: {
+              code: reply instanceof RpcError ? reply.code : undefined,
+              message: reply.message,
+            } }
+          : { id: message.id, result: reply }),
+      );
     },
     close: () => closeListeners.forEach((listener) => listener("closed")),
     onLine: (listener) => void lineListeners.push(listener),
@@ -77,22 +78,26 @@ function fakeServer(
 
 function makeRun(
   server = fakeServer(),
-  extra: { resume?: string; config?: () => JsonObject } = {},
+  extra: Pick<RunInput, "resume" | "resumeCursor" | "history"> &
+    Partial<Pick<RunPorts, "config" | "isolateMcp" | "onEvent">> = {},
 ) {
+  const { resume, resumeCursor, history, ...ports } = extra;
   const dir = testDir("coding-agent-test-");
   const run = new AgentRun(
     {
       dir,
       connect: () => server.transport,
       preamble: () => "PREAMBLE",
-      ...(extra.config ? { config: extra.config } : {}),
+      ...ports,
     },
     {
       name: "a",
       prompt: "do it",
       cwd: testRoot(),
       sandbox: "danger-full-access",
-      resume: extra.resume,
+      resume,
+      resumeCursor,
+      history,
     },
   );
   return { run, dir, server };
@@ -258,8 +263,37 @@ describe("AgentRun", () => {
     assert.equal(crashedResult.error, "app-server exited: exit 1");
   });
 
-  it("resumes a thread instead of starting one", async () => {
-    const { run, server } = makeRun(fakeServer(), { resume: "old-thread" });
+  it("resumes a thread with current instructions, run MCP configuration and only the new prompt", async () => {
+    const restored = fakeServer({
+      "config/read": () => ({
+        config: { mcp_servers: { inherited: { command: "/bin/example" } } },
+      }),
+      "thread/read": () => ({
+        thread: { id: "old-thread", historyMode: "paginated" },
+      }),
+      "thread/turns/list": () => ({
+        data: [{ id: "saved-turn", status: "completed" }],
+      }),
+      "thread/resume": (params) => {
+        restored.notify("item/agentMessage/delta", {
+          threadId: "old-thread",
+          itemId: "past",
+          delta: "past text",
+        });
+        return { thread: { id: params.threadId } };
+      },
+    });
+    const events: string[] = [];
+    const { run, server } = makeRun(restored, {
+      resume: "old-thread",
+      resumeCursor: "saved-turn",
+      history: [
+        { role: "assistant", content: "An answer from another model." },
+      ],
+      isolateMcp: true,
+      config: () => ({ mcp_servers: { vibe: { command: "/bin/bridge" } } }),
+      onEvent: (event) => void events.push(event.type),
+    });
     await run.start();
     assert.ok(
       server.requests
@@ -272,14 +306,141 @@ describe("AgentRun", () => {
         .includes("thread/start"),
     );
     assert.equal(run.thread, "old-thread");
+    assert.deepEqual(
+      server.requests.map(({ method }) => method),
+      [
+        "initialize",
+        "thread/read",
+        "thread/turns/list",
+        "config/read",
+        "thread/resume",
+        "thread/inject_items",
+        "turn/start",
+      ],
+    );
+    const resume = server.requests.find(
+      (request) => request.method === "thread/resume",
+    )?.params;
+    assert.equal(resume?.developerInstructions, "PREAMBLE");
+    assert.equal(resume?.excludeTurns, true);
+    assert.deepEqual(resume?.config, {
+      mcp_servers: {
+        inherited: { enabled: false },
+        vibe: { command: "/bin/bridge" },
+      },
+    });
+    assert.deepEqual(server.requests.at(-1)?.params.input, [
+      { type: "text", text: "do it", text_elements: [] },
+    ]);
+    assert.deepEqual(server.requests.at(-2)?.params, {
+      threadId: "old-thread",
+      items: [
+        {
+          type: "message",
+          role: "assistant",
+          content: [
+            { type: "output_text", text: "An answer from another model." },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(events, ["session"]);
+    await run.close();
+  });
+
+  it("injects role-preserving history in a fresh thread before its first turn", async () => {
+    const { run, server } = makeRun(fakeServer(), {
+      history: [
+        { role: "user", content: "First message." },
+        { role: "assistant", content: "The first answer." },
+      ],
+    });
+    await run.start();
+    assert.deepEqual(server.requests.at(-2), {
+      method: "thread/inject_items",
+      params: {
+        threadId: "thread-1",
+        items: [
+          {
+            type: "message",
+            role: "user",
+            content: [{ type: "input_text", text: "First message." }],
+          },
+          {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "output_text", text: "The first answer." }],
+          },
+        ],
+      },
+    });
+    assert.equal(server.requests.at(-1)?.method, "turn/start");
+    await run.close();
+  });
+
+  it("rejects a stale checkpoint before resuming the thread or starting a turn", async () => {
+    const events: string[] = [];
+    const { run, server } = makeRun(
+      fakeServer({
+        "thread/read": (params) => ({
+          thread: {
+            id: "old-thread",
+            ...(params.includeTurns && {
+              turns: [
+                { id: "saved-turn", status: "completed" },
+                { id: "newer-turn", status: "interrupted" },
+              ],
+            }),
+          },
+        }),
+      }),
+      {
+        resume: "old-thread",
+        resumeCursor: "saved-turn",
+        onEvent: (event) => void events.push(event.type),
+      },
+    );
+    await assert.rejects(run.start(), CodexResumeMismatchError);
+    assert.deepEqual(
+      server.requests.map(({ method }) => method),
+      ["initialize", "thread/read", "thread/read"],
+    );
+    assert.equal((await run.result()).status, "failed");
+    assert.deepEqual(events, []);
+  });
+
+  it("only treats the missing-thread RPC response as a verified mismatch", async () => {
+    for (const [message, mismatch] of [
+      ["thread not loaded: old-thread", true],
+      ["Permission denied: could not read saved thread", false],
+    ] as const) {
+      const events: string[] = [];
+      const { run, server } = makeRun(
+        fakeServer({
+          "thread/read": () => new RpcError(message, -32600),
+        }),
+        {
+          resume: "old-thread",
+          resumeCursor: "saved-turn",
+          onEvent: (event) => void events.push(event.type),
+        },
+      );
+      await assert.rejects(run.start(), (error) =>
+        mismatch
+          ? error instanceof CodexResumeMismatchError
+          : error instanceof Error && error.message.includes(message),
+      );
+      assert.deepEqual(
+        server.requests.map(({ method }) => method),
+        ["initialize", "thread/read"],
+      );
+      assert.deepEqual(events, mismatch ? [] : ["turn-end"]);
+    }
   });
 
   it("names --fresh when the thread to continue cannot be resumed", async () => {
     const server = fakeServer({
-      "thread/resume": () => {
-        // oxlint-disable-next-line restricted-syntax -- intentional mock rpc error
-        throw new Error("no rollout found");
-      },
+      "thread/resume": () => new Error("no rollout found"),
     });
     const { run } = makeRun(server, { resume: "gone-thread" });
     await assert.rejects(run.start(), /no rollout found.*gone-thread.*--fresh/);

@@ -9,8 +9,10 @@ import { z } from "zod";
 
 import { AgentStatus, CodingAgentProvider } from "../enum";
 import { AgentEventType, type AgentProgress } from "../follow/schema";
+import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
 import type { RunInput } from "../providers/codex/run";
 import { AgentError, type RunResult } from "../types";
+import type { NativeEventSink } from "./native-events";
 import { agentDir } from "./paths";
 
 const blockSchema = z.object({
@@ -41,6 +43,11 @@ interface StructuredPorts {
   progress: AgentProgress;
   dir?: string;
   onThread?(threadId: string): void;
+  /** Receives Claude Code turns as typed native events. Needs `--output-format stream-json`. */
+  onEvent?: NativeEventSink;
+  /** Written to the CLI's stdin, then closed (prompts too long for argv). */
+  stdin?: string;
+  env?: NodeJS.ProcessEnv;
 }
 
 /** One headless Claude Code or OpenCode turn. Only normalized tool names enter the feed. */
@@ -55,6 +62,7 @@ export class StructuredRun {
   private ended = false;
   private killTimer?: ReturnType<typeof setTimeout>;
   private onExit = (): void => this.signal("SIGKILL");
+  private mapper?: ClaudeNativeMapper;
 
   constructor(
     private readonly ports: StructuredPorts,
@@ -73,21 +81,43 @@ export class StructuredRun {
     if (this.ports.dir) {
       this.transcript(`## orchestrator\n\n${this.input.prompt}\n`);
     }
+    if (
+      this.ports.onEvent &&
+      this.ports.provider === CodingAgentProvider.CLAUDE_CODE
+    ) {
+      this.mapper = new ClaudeNativeMapper();
+    }
     const child = spawn(this.ports.bin, this.ports.args, {
       cwd: this.input.cwd,
       // The marker tells tools (e.g. `vibe check`) a coding agent is calling.
       env: {
-        ...externalProcessEnv(process.env),
+        ...externalProcessEnv(this.ports.env ?? process.env),
         CLAUDECODE: undefined,
         ...CODING_AGENT_CHILD_ENV,
       },
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: [
+        this.ports.stdin === undefined ? "ignore" : "pipe",
+        "pipe",
+        "ignore",
+      ],
       detached: process.platform !== "win32",
     });
     this.child = child;
+    if (this.ports.stdin !== undefined && child.stdin) {
+      // The CLI may exit before reading everything; its exit code tells why.
+      child.stdin.on("error", () => undefined);
+      child.stdin.end(this.ports.stdin);
+    }
     process.once("exit", this.onExit);
 
-    const reader = createInterface({ input: child.stdout });
+    const stdout = child.stdout;
+    if (!stdout) {
+      this.failure ??= "Cannot read the agent's output.";
+      child.once("close", (code) => this.end(code));
+      this.stop();
+      return;
+    }
+    const reader = createInterface({ input: stdout });
     reader.on("line", (line) => {
       try {
         this.receive(line);
@@ -147,6 +177,9 @@ export class StructuredRun {
   }
 
   private receive(line: string): void {
+    if (this.mapper && this.ports.onEvent) {
+      this.mapper.push(line).forEach(this.ports.onEvent);
+    }
     let frame: z.ZodSafeParseResult<z.infer<typeof frameSchema>>;
     try {
       frame = frameSchema.safeParse(JSON.parse(line));
@@ -242,6 +275,17 @@ export class StructuredRun {
       : code === 0 && !this.failure
         ? AgentStatus.COMPLETED
         : AgentStatus.FAILED;
+    if (this.mapper && this.ports.onEvent) {
+      this.mapper
+        .close(
+          status,
+          status === AgentStatus.FAILED
+            ? (this.failure ??
+                `${this.ports.bin} exited with code ${code ?? "unknown"}.`)
+            : undefined,
+        )
+        .forEach(this.ports.onEvent);
+    }
     const message =
       this.ports.provider === CodingAgentProvider.CLAUDE_CODE
         ? this.final || this.messages.at(-1) || ""

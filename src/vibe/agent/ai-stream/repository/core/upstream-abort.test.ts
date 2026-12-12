@@ -87,7 +87,10 @@ function fakeUpstream(calls: UpstreamCall[]): typeof globalThis.fetch {
 const providerModels = [
   ...new Map(
     chatModelOptionsPool
-      .filter((model) => model.apiProvider !== ApiProvider.CLAUDE_CODE)
+      .filter((model) =>
+        model.apiProvider !== ApiProvider.CLAUDE_CODE &&
+        model.apiProvider !== ApiProvider.NATIVE_AGENT
+      )
       .map((model) => [model.apiProvider, model] as const),
   ).values(),
 ];

@@ -1,20 +1,57 @@
+/// <reference types="node" />
+// @ts-check
 // A stand-in for `agy acp` (ACP JSON-RPC 2.0 over stdio) for coding-agent runner and verb tests.
 // Directives in the prompt text control behavior:
 //   HOLD         waits for a mid-turn `session/prompt` steer or `session/cancel`
 //   HOLD_DOUBLE  waits for two mid-turn steers (first steer holds too, second finishes)
 //   TOOL_THEN    emits a tool_call/tool_call_update before final answer
 //   PERM         sends a `session/request_permission` server request before replying
+//   GATEWAY_PERM requests transport permission and calls the registered MCP tool
 //   FAIL         returns a JSON-RPC error from `session/prompt`
 //   AUTH_FAIL    returns an OAuth error from `session/prompt`
+//   REFUSAL      returns ACP's refusal stop reason
 //   CRASH        exits with code 2 before responding to `session/prompt`
 //   anything else streams chunks and finishes with `stopReason: "end_turn"`.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, writeSync } from "node:fs";
+import process from "node:process";
 import { createInterface } from "node:readline";
 
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+
+/** @typedef {import("../providers/codex/protocol").JsonObject} JsonObject */
+/** @typedef {number | string} RequestId */
+
+const serverSchema = z.object({
+  name: z.string(),
+  command: z.string(),
+  args: z.array(z.string()),
+});
+const permissionSchema = z.object({
+  outcome: z.object({ optionId: z.string().optional() }).optional(),
+});
+const frameSchema = z.object({
+  id: z.union([z.number(), z.string()]).optional(),
+  method: z.string().optional(),
+  params: z
+    .object({
+      sessionId: z.string().optional(),
+      mcpServers: z.array(serverSchema).optional(),
+      prompt: z
+        .array(z.object({ type: z.string(), text: z.string().optional() }))
+        .optional(),
+    })
+    .optional(),
+  result: z.json().optional(),
+});
+const jsonObjectSchema = z.record(z.string(), z.json());
+
+/** @param {JsonObject} message */
 const send = (message) =>
-  process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  writeSync(1, `${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
 
 const probeFile = process.env.AGY_PROBE_FILE;
+/** @param {JsonObject} entry */
 const record = (entry) => {
   if (probeFile) {
     appendFileSync(probeFile, `${JSON.stringify(entry)}\n`);
@@ -30,11 +67,16 @@ record({
 
 let sessionId = "";
 let resumed = false;
+/** @type {RequestId | null} */
 let activePromptId = null;
+/** @type {z.infer<typeof serverSchema>[]} */
+let mcpServers = [];
 let holdAfterFirstSteer = false;
 let steerCount = 0;
+/** @type {((result: z.infer<typeof permissionSchema> | undefined) => void) | null} */
 let pendingPermissionResolve = null;
 
+/** @param {string} text */
 function emitChunk(text) {
   send({
     method: "session/update",
@@ -48,6 +90,10 @@ function emitChunk(text) {
   });
 }
 
+/**
+ * @param {RequestId} id
+ * @param {string | undefined} text
+ */
 function finishPrompt(
   id,
   text,
@@ -72,24 +118,152 @@ function finishPrompt(
   }
 }
 
+/** @param {RequestId} promptId */
+function requestGatewayPermissions(promptId) {
+  const server = mcpServers.find(({ name }) => /^vibe[0-9a-f]{12}$/.test(name));
+  const toolName = `mcp_${server?.name ?? "vibe"}_echo`;
+  const cases = [
+    { id: "native-tool", name: "run_command", title: toolName },
+    { id: "foreign-server", name: "mcp_other_echo" },
+    { id: "foreign-session", name: toolName, sessionId: "another-session" },
+    { id: "allow-always-only", name: toolName, onlyAlways: true },
+    { id: "gateway-tool", name: toolName },
+  ];
+  const next = () => {
+    const request = cases.shift();
+    if (!request) {
+      return;
+    }
+    const toolCall = {
+      toolCallId: request.id,
+      name: request.name,
+      ...(request.title && { title: request.title }),
+    };
+    if (request.id === "gateway-tool") {
+      send({
+        method: "session/update",
+        params: {
+          sessionId,
+          update: {
+            sessionUpdate: "tool_call",
+            ...toolCall,
+            status: "pending",
+          },
+        },
+      });
+    }
+    pendingPermissionResolve = (result) => {
+      if (request.id !== "gateway-tool") {
+        next();
+        return;
+      }
+      if (result?.outcome?.optionId !== "once" || !server) {
+        finishPrompt(promptId, "Gateway permission declined");
+        return;
+      }
+      if (process.env.AGY_FIXTURE_TRANSPORT_ONLY === "1") {
+        finishPrompt(promptId, "Gateway transport permitted");
+        return;
+      }
+      void callGateway(server).then(
+        (text) => {
+          send({
+            method: "session/update",
+            params: {
+              sessionId,
+              update: {
+                sessionUpdate: "tool_call_update",
+                toolCallId: request.id,
+                status: "completed",
+              },
+            },
+          });
+          finishPrompt(promptId, text);
+          return undefined;
+        },
+        (error) => {
+          send({
+            id: promptId,
+            error: {
+              code: -32603,
+              message: error instanceof Error ? error.message : String(error),
+            },
+          });
+          return undefined;
+        },
+      );
+    };
+    send({
+      id: request.id,
+      method: "session/request_permission",
+      params: {
+        sessionId: request.sessionId ?? sessionId,
+        toolCall,
+        options: [
+          { optionId: "always", kind: "allow_always" },
+          ...(request.onlyAlways
+            ? []
+            : [{ optionId: "once", kind: "allow_once" }]),
+          { optionId: "deny", kind: "reject_once" },
+        ],
+      },
+    });
+  };
+  next();
+}
+
+/** @param {z.infer<typeof serverSchema>} server */
+async function callGateway(server) {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { StdioClientTransport } =
+    await import("@modelcontextprotocol/sdk/client/stdio.js");
+  const client = new Client({ name: "fake-agy", version: "1.0.0" });
+  try {
+    await client.connect(
+      new StdioClientTransport({ command: server.command, args: server.args }),
+    );
+    const result = await client.callTool(
+      { name: "echo", arguments: { message: "through ACP" } },
+      CallToolResultSchema,
+    );
+    const first = CallToolResultSchema.safeParse(result).data?.content[0];
+    return first?.type === "text" ? first.text : undefined;
+  } finally {
+    await client.close();
+  }
+}
+
 createInterface({ input: process.stdin }).on("line", (raw) => {
   const trimmed = raw.trim();
   if (!trimmed) {
     return;
   }
-  const message = JSON.parse(trimmed);
-  record({ kind: "in", message });
+  let wire;
+  try {
+    wire = jsonObjectSchema.safeParse(JSON.parse(trimmed));
+  } catch {
+    return;
+  }
+  if (!wire.success) {
+    return;
+  }
+  record({ kind: "in", message: wire.data });
+  const message = frameSchema.safeParse(wire.data).data;
+  if (!message) {
+    return;
+  }
+  const { id, method, params } = message;
 
-  if (message.method === undefined && message.id !== undefined) {
+  if (method === undefined && id !== undefined) {
     if (pendingPermissionResolve) {
       const done = pendingPermissionResolve;
       pendingPermissionResolve = null;
-      done(message.result);
+      done(permissionSchema.safeParse(message.result).data);
     }
     return;
   }
 
-  if (message.method === "session/cancel") {
+  if (method === "session/cancel") {
     if (activePromptId !== null) {
       const cancelledId = activePromptId;
       activePromptId = null;
@@ -101,32 +275,48 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
     return;
   }
 
-  if (message.id === undefined) {
+  if (id === undefined) {
     return;
   }
 
-  const reply = (result) => send({ id: message.id, result });
-  const fail = (code, msg) =>
-    send({ id: message.id, error: { code, message: msg } });
+  /** @param {JsonObject} result */
+  const reply = (result) => send({ id, result });
+  /** @param {number} code @param {string} msg */
+  const fail = (code, msg) => send({ id, error: { code, message: msg } });
 
-  switch (message.method) {
+  switch (method) {
     case "initialize":
       reply({
         protocolVersion: 1,
         agentCapabilities: {
           loadSession: true,
           sessionCapabilities: { resume: {} },
+          promptCapabilities: {
+            embeddedContext: process.env.AGY_FIXTURE_EMBEDDED !== "0",
+          },
+          ...(process.env.AGY_FIXTURE_APPEND === "1" && {
+            _meta: { antigravity: { systemPrompt: { append: true } } },
+          }),
         },
       });
       break;
     case "session/new":
+      mcpServers = params?.mcpServers ?? [];
       sessionId = `agy-session-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       resumed = false;
       reply({ sessionId });
       break;
     case "session/resume":
-      sessionId = message.params.sessionId;
+      if (params?.sessionId === undefined) {
+        fail(-32602, "Session ID is required.");
+        return;
+      }
+      mcpServers = params.mcpServers ?? [];
+      sessionId = params.sessionId;
       resumed = true;
+      if (process.env.AGY_FIXTURE_RESTORE === "1") {
+        emitChunk("restored history");
+      }
       reply({ sessionId });
       break;
     case "session/set_model":
@@ -136,10 +326,15 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       reply({ configOptions: [] });
       break;
     case "session/prompt": {
-      const text = message.params?.prompt?.[0]?.text ?? "";
+      const text =
+        params?.prompt?.reduce(
+          (latest, block) =>
+            block.type === "text" ? (block.text ?? "") : latest,
+          "",
+        ) ?? "";
       if (activePromptId !== null) {
         const previousId = activePromptId;
-        activePromptId = message.id;
+        activePromptId = id;
         steerCount += 1;
         send({
           id: previousId,
@@ -160,13 +355,13 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
           });
           return;
         }
-        finishPrompt(message.id, `steered:${text}`);
+        finishPrompt(id, `steered:${text}`);
         return;
       }
 
-      activePromptId = message.id;
+      activePromptId = id;
       if (text.includes("CRASH")) {
-        process.stderr.write("fatal acp crash\n");
+        writeSync(2, "fatal acp crash\n");
         process.exit(2);
       }
       if (text.includes("AUTH_FAIL")) {
@@ -179,10 +374,19 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
         fail(-32603, "model execution failed");
         return;
       }
+      if (text.includes("REFUSAL")) {
+        activePromptId = null;
+        reply({ stopReason: "refusal" });
+        return;
+      }
+      if (text.includes("GATEWAY_PERM")) {
+        requestGatewayPermissions(id);
+        return;
+      }
       if (text.includes("PERM")) {
         pendingPermissionResolve = (permResult) => {
           const chosen = permResult?.outcome?.optionId ?? "none";
-          finishPrompt(message.id, `perm:${chosen}`);
+          finishPrompt(id, `perm:${chosen}`);
         };
         send({
           id: "perm-1",
@@ -221,7 +425,7 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
             },
           },
         });
-        finishPrompt(message.id, "Final after tool");
+        finishPrompt(id, "Final after tool");
         return;
       }
       if (text.includes("HOLD_DOUBLE")) {
@@ -231,10 +435,7 @@ createInterface({ input: process.stdin }).on("line", (raw) => {
       if (text.includes("HOLD")) {
         return;
       }
-      finishPrompt(
-        message.id,
-        `${resumed ? "resumed" : "new"}:${sessionId}:${text}`,
-      );
+      finishPrompt(id, `${resumed ? "resumed" : "new"}:${sessionId}:${text}`);
       break;
     }
     default:

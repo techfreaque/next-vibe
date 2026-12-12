@@ -96,7 +96,8 @@ export function getMissingProviderKeyMessage(
     case ApiProvider.FAL_AI:
       return agentEnv.FAL_AI_API_KEY ? null : buildMissingKeyMessage("falAi");
     case ApiProvider.CLAUDE_CODE:
-      // Agent SDK authenticates via OAuth login, no separate API key needed.
+    case ApiProvider.NATIVE_AGENT:
+      // Both providers use the instance owner's CLI login.
       return null;
     default:
       return null;
@@ -115,6 +116,8 @@ export async function runModelCreditPhase(params: {
   leadId: string;
   ipAddress: string | undefined;
   isIncognito: boolean;
+  /** The loop runs here for a remote caller (ws relay receiver). */
+  relayReceiver: boolean;
   locale: CountryLanguage;
   logger: EndpointLogger;
   aiStreamT: AiStreamT;
@@ -132,6 +135,7 @@ export async function runModelCreditPhase(params: {
     leadId,
     ipAddress,
     isIncognito,
+    relayReceiver,
     locale,
     logger,
     aiStreamT,
@@ -220,9 +224,10 @@ export async function runModelCreditPhase(params: {
   // Guard: check that the required API key for this model's provider is configured.
   const providerKeyMissing = getMissingProviderKeyMessage(modelConfig);
 
-  // Guard: Agent SDK models are admin-only.
+  // Guard: Agent SDK and native agent models are admin-only.
   if (
-    modelConfig.apiProvider === ApiProvider.CLAUDE_CODE &&
+    (modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+      modelConfig.apiProvider === ApiProvider.NATIVE_AGENT) &&
     (user.isPublic || !user.roles.includes(UserPermissionRole.ADMIN))
   ) {
     logger.warn("[Setup] Non-admin user attempted to use Agent SDK model", {
@@ -231,6 +236,27 @@ export async function runModelCreditPhase(params: {
     });
     return fail({
       message: aiStreamT("route.errors.modelAdminOnly", {
+        model: modelConfig.name,
+      }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+
+  // Guard: a native agent runs tools on THIS machine. Never for a remote
+  // caller's loop, and not in incognito (session files and the scratch folder
+  // would outlive the chat).
+  if (
+    (modelConfig.apiProvider === ApiProvider.NATIVE_AGENT ||
+      modelConfig.apiProvider === ApiProvider.CLAUDE_CODE) &&
+    (isIncognito || relayReceiver)
+  ) {
+    logger.warn("[Setup] Native agent refused outside a local private chat", {
+      model: data.model,
+      isIncognito,
+      relayReceiver,
+    });
+    return fail({
+      message: aiStreamT("route.errors.nativeAgentLocalOnly", {
         model: modelConfig.name,
       }),
       errorType: ErrorResponseTypes.FORBIDDEN,

@@ -103,6 +103,7 @@ export type EmbeddingModelId =
 export enum ApiProvider {
   OPENROUTER = "openrouter",
   CLAUDE_CODE = "claude-code",
+  NATIVE_AGENT = "native-agent",
   GAB_AI = "gab-ai",
   FREEDOMGPT = "freedomgpt",
   UNCENSORED_AI = "uncensored-ai",
@@ -229,6 +230,7 @@ export function getRouteFailedJobFactor(route: {
 export const apiProviderDisplayNames: Record<ApiProvider, string> = {
   [ApiProvider.OPENROUTER]: "OpenRouter",
   [ApiProvider.CLAUDE_CODE]: "Claude Code",
+  [ApiProvider.NATIVE_AGENT]: "Native agent",
   [ApiProvider.GAB_AI]: "Gab AI",
   [ApiProvider.FREEDOMGPT]: "FreedomGPT",
   [ApiProvider.UNCENSORED_AI]: "Uncensored.ai",
@@ -1040,6 +1042,8 @@ export function isApiProviderAvailable(
       return env.openRouter;
     case ApiProvider.CLAUDE_CODE:
       return env.claudeCode;
+    case ApiProvider.NATIVE_AGENT:
+      return true;
     case ApiProvider.UNCENSORED_AI:
       return env.uncensoredAI;
     case ApiProvider.FREEDOMGPT:
@@ -1777,22 +1781,22 @@ export function modelMeetsFilterRanges(
  * Generic pool filter for any model role.
  * Handles: null → all available, MANUAL → lookup by id (fallback to FILTERS on unavailable), FILTERS → range constraints + sort.
  */
-export function filterRoleModels<
-  TOption extends ModelOptionBase,
-  TSelection extends {
-    selectionType: string;
-    manualModelId?: string;
-    intelligenceRange?: { min?: string; max?: string };
-    contentRange?: { min?: string; max?: string };
-    priceRange?: { min?: string; max?: string };
-    sortBy?: string;
-    sortDirection?: string;
-    sortBy2?: string;
-    sortDirection2?: string;
-  },
->(
+export function filterRoleModels<TOption extends ModelOptionBase>(
   pool: TOption[],
-  selection: TSelection | null | undefined,
+  selection:
+    | {
+        selectionType: string;
+        manualModelId?: string;
+        intelligenceRange?: { min?: string; max?: string };
+        contentRange?: { min?: string; max?: string };
+        priceRange?: { min?: string; max?: string };
+        sortBy?: string;
+        sortDirection?: string;
+        sortBy2?: string;
+        sortDirection2?: string;
+      }
+    | null
+    | undefined,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): TOption[] {
@@ -1824,7 +1828,7 @@ export function filterRoleModels<
         isModelProviderAvailable(m, availability),
       );
       if (availableCandidates.length > 0) {
-        return isAdmin ? availableCandidates : [availableCandidates[0]!];
+        return isAdmin ? availableCandidates : [availableCandidates[0]];
       }
       // No provider available for this specific model - fall through to filter fallback.
     }

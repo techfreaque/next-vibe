@@ -8,6 +8,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   statSync,
   writeFileSync,
@@ -16,12 +17,11 @@ import type { Server as NodeHttpServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 
-import type { tanstackStart as tanstackStartFactory } from "@tanstack/react-start/plugin/vite";
 import type { Subprocess, SyncSubprocess } from "bun";
-import type { nitro as nitroFactory } from "nitro/vite";
-import type { OutputBundle, OutputOptions, RolldownOptions } from "rolldown";
+import type { OutputOptions, RolldownOptions } from "rolldown";
 import {
   type BuildOptions,
+  type Connect,
   type EnvironmentModuleNode,
   type InlineConfig,
   isRunnableDevEnvironment,
@@ -30,6 +30,7 @@ import {
   type ViteDevServer,
 } from "vite";
 import type { EvaluatedModules } from "vite/module-runner";
+import { z } from "zod";
 
 import { getSrcDir, ROOT_LAYOUT_DIR } from "@/env/paths";
 
@@ -40,6 +41,7 @@ import {
   fail,
   success,
 } from "../../../core/route/response.schema";
+import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { maybeColorize, semantic } from "../../../logger/colors";
 import { serverFileLog } from "../../../logger/file";
@@ -48,6 +50,7 @@ import type { EndpointLogger } from "../../../logger/types";
 import { applyResponseIdentityCookies } from "../../../platforms/web/middleware/utils";
 import { readLeadFailureTimingHeader } from "../../../realtime/core/proxy-timing";
 import type { BuildProfile, FileToCompile } from "../definition";
+import { ViteBuildTypeEnum } from "../enum";
 import type { scopedTranslation } from "../i18n";
 import { PROFILE_DEFAULTS, ROOT_DIR } from "./constants";
 import { withDevClientEntryRecovery } from "./dev-client-entry-recovery";
@@ -76,7 +79,92 @@ import {
   transformTanstackProductionLocales,
 } from "./tanstack-production";
 
+/** Roots Vite may load from: the project plus node_modules' real location. */
+function devFsAllowRoots(): string[] {
+  const nodeModules = join(ROOT_DIR, "node_modules");
+  const realNodeModules = existsSync(nodeModules)
+    ? realpathSync(nodeModules)
+    : nodeModules;
+  return realNodeModules === nodeModules
+    ? [ROOT_DIR]
+    : [ROOT_DIR, realNodeModules];
+}
+
 type ModuleT = ReturnType<typeof scopedTranslation.scopedT>["t"];
+
+const pluginOptionSchema: z.ZodType<PluginOption> = z.custom<PluginOption>(
+  (value) =>
+    value === null ||
+    value === undefined ||
+    value === false ||
+    value instanceof Promise ||
+    (Array.isArray(value) &&
+      value.every((item) => pluginOptionSchema.safeParse(item).success)) ||
+    (typeof value === "object" &&
+      "name" in value &&
+      typeof value.name === "string"),
+);
+const pluginOverridesSchema = z.custom<PluginOption[]>(
+  (value) =>
+    Array.isArray(value) &&
+    value.every((item) => pluginOptionSchema.safeParse(item).success),
+);
+
+interface OptionalPluginOptions {
+  include?: string[] | undefined;
+  entryRoot?: string | undefined;
+}
+
+const handleStyles: Connect.NextHandleFunction = (req, res, next): void => {
+  if ((req.url ?? "").startsWith("/@tanstack-start/styles.css")) {
+    res.setHeader("content-type", "text/css");
+    res.setHeader("cache-control", "no-store");
+    res.statusCode = 200;
+    res.end();
+    return;
+  }
+  next();
+};
+
+const optionalPluginModuleSchema = z.object({
+  default: z.custom<(options?: OptionalPluginOptions) => void>(
+    (value) => typeof value === "function",
+  ),
+});
+
+async function loadOptionalVitePlugin(
+  name: "vite-plugin-css-injected-by-js" | "vite-plugin-dts",
+  options?: OptionalPluginOptions,
+): Promise<{ plugin: PluginOption }> {
+  const pluginModule = optionalPluginModuleSchema.safeParse(
+    await import(/* webpackIgnore: true */ /* @vite-ignore */ name),
+  );
+  if (!pluginModule.success) {
+    return Promise.reject(new Error(`Invalid Vite plugin factory: ${name}`));
+  }
+  const factory = pluginModule.data.default;
+  const plugin = pluginOptionSchema.safeParse(
+    options === undefined ? factory() : factory(options),
+  );
+  if (!plugin.success) {
+    return Promise.reject(new Error(`Invalid Vite plugin from ${name}`));
+  }
+  return { plugin: plugin.data };
+}
+
+function configRecord(
+  value: WidgetData,
+): Record<string, WidgetData> | undefined {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !(value instanceof Date)
+  ) {
+    return value;
+  }
+  return undefined;
+}
 
 // Package paths for the install-time patches below, resolved from the project
 // package.json. Webpack flags both import.meta.resolve and a statically imported
@@ -253,7 +341,7 @@ function restoreNitroWorkerEntryErrors(): void {
 function resolveTsconfigProjects(fileConfig: FileToCompile): string[] {
   const configured = fileConfig.viteOptions?.tsconfigPath;
   if (configured !== undefined) {
-    return [resolve(ROOT_DIR, String(configured))];
+    return [resolve(ROOT_DIR, configured)];
   }
   const rootConfig = resolve(ROOT_DIR, "tsconfig.json");
   return existsSync(rootConfig) ? [rootConfig] : [];
@@ -359,7 +447,8 @@ function nodeAsyncHooksClientShimPlugin(): Plugin {
  * from swallowing code.
  */
 function blankStringsAndComments(code: string): string {
-  const out = [...code];
+  // Keep the same UTF-16 offsets as code[index] and code.length below.
+  const out = code.split("");
   let index = 0;
   let lastMeaningful = "";
 
@@ -774,7 +863,7 @@ class ViteCompiler {
     // Run Vite build - dynamic import prevents Turbopack from tracing vite's
     // entire dependency graph (caniuse-lite, postcss, browserslist, etc.) into
     // every route that touches the builder.
-    if (fileConfig.type === "tanstack-start") {
+    if (fileConfig.type === ViteBuildTypeEnum.TANSTACK_START) {
       // TanStack Start uses the multi-environment builder API so that Nitro's
       // `buildApp` hook runs - this triggers the server (Nitro) build in
       // addition to the client build.  The simple `build()` only builds the
@@ -839,24 +928,23 @@ class ViteCompiler {
     buildEnv: NodeJS.ProcessEnv = process.env,
   ): Promise<InlineConfig> {
     const profileSettings = PROFILE_DEFAULTS[profile];
-    const viteOpts = fileConfig.viteOptions || {};
-
-    // Extract plugins (typed as unknown[] in schema for API compatibility)
-    const pluginsOverride = viteOpts.plugins as PluginOption[] | undefined;
-
-    // Extract build options with proper typing
-    const buildOpts = (viteOpts.build || {}) as BuildOptions & {
-      rollupOptions?: RolldownOptions;
-    };
-    const { rollupOptions: rollupOpts = {}, ...buildOptionsOverride } =
-      buildOpts;
-    const { output: outputOverride, ...rollupOptionsOverride } = rollupOpts;
-
-    // Collect other vite options (excluding plugins and build which we handled separately)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Destructuring to exclude handled fields
-    const { plugins: _, build: __, ...otherOptions } = viteOpts;
-
-    const plugins: PluginOption[] = pluginsOverride || [];
+    const {
+      plugins: configuredPlugins,
+      build: configuredBuild,
+      ...otherOptions
+    } = fileConfig.viteOptions ?? {};
+    const parsedPlugins = pluginOverridesSchema.safeParse(
+      configuredPlugins ?? [],
+    );
+    if (!parsedPlugins.success) {
+      return Promise.reject(new Error("Invalid Vite plugin configuration."));
+    }
+    const plugins = parsedPlugins.data;
+    const { rollupOptions: configuredRollup, ...buildOptionsOverride } =
+      configuredBuild ?? {};
+    const { output: outputOverride, ...rollupOptionsOverride } =
+      configRecord(configuredRollup) ?? {};
+    const outputOptionsOverride = configRecord(outputOverride);
     const buildOptions: BuildOptions = {
       target: "es2020",
       outDir: outputDir,
@@ -872,24 +960,25 @@ class ViteCompiler {
     const outputOptions: OutputOptions = {};
 
     // Configure plugins based on build type
-    // Use string variables to prevent Turbopack static analysis of CLI-only packages
-    if (fileConfig.type === "react-tailwind") {
-      const tailwindPkg = "@tailwindcss/vite";
-      const tailwindcss = (
-        await import(/* webpackIgnore: true */ /* @vite-ignore */ tailwindPkg)
-      ).default;
-      plugins.push(tailwindcss() as PluginOption);
+    if (fileConfig.type === ViteBuildTypeEnum.REACT_TAILWIND) {
+      const { default: tailwindcss } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "@tailwindcss/vite"
+      );
+      plugins.push(tailwindcss());
 
       if (fileConfig.inlineCss !== false) {
-        const cssPkg = "vite-plugin-css-injected-by-js";
-        const cssInjectedByJsPlugin = (
-          await import(/* webpackIgnore: true */ /* @vite-ignore */ cssPkg)
-        ).default;
-        plugins.push(cssInjectedByJsPlugin() as PluginOption);
+        const { plugin } = await loadOptionalVitePlugin(
+          "vite-plugin-css-injected-by-js",
+        );
+        plugins.push(plugin);
       }
     }
 
-    if (fileConfig.type.includes("react") || fileConfig.type === "spa") {
+    if (
+      fileConfig.type.includes("react") ||
+      fileConfig.type === ViteBuildTypeEnum.SPA
+    ) {
       outputOptions.globals = { react: "React", "react-dom": "ReactDOM" };
       const react = (await import("@vitejs/plugin-react")).default;
       plugins.push(react());
@@ -897,16 +986,14 @@ class ViteCompiler {
 
     // SPA mode: full Vite app build (index.html entry, no lib/IIFE)
     // input is the directory containing index.html; output is the dist dir
-    if (fileConfig.type === "spa") {
+    if (fileConfig.type === ViteBuildTypeEnum.SPA) {
       const spaRoot = resolve(ROOT_DIR, fileConfig.input);
       // For SPA, output is the dist directory itself (not a file path)
       const spaOutDir = resolve(ROOT_DIR, fileConfig.output);
-      const tsconfigPathsPkg = "vite-tsconfig-paths";
-      const tsconfigPaths = (
-        await import(
-          /* webpackIgnore: true */ /* @vite-ignore */ tsconfigPathsPkg
-        )
-      ).default;
+      const { default: tsconfigPaths } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "vite-tsconfig-paths"
+      );
       const tsconfigProjects = resolveTsconfigProjects(fileConfig);
       plugins.push(
         tsconfigPaths({
@@ -914,7 +1001,7 @@ class ViteCompiler {
             ? { projects: tsconfigProjects }
             : {}),
           loose: true,
-        }) as PluginOption,
+        }),
       );
 
       // Explicit alias fallbacks for multi-path tsconfig aliases that
@@ -944,7 +1031,7 @@ class ViteCompiler {
           }
           return null;
         },
-      } as PluginOption);
+      });
 
       return {
         root: spaRoot,
@@ -979,14 +1066,19 @@ class ViteCompiler {
               id.startsWith("node:") ||
               id === "server-only" ||
               id === "client-only",
-            output: { ...outputOverride },
+            output: {
+              // Preserve the SPA override's enumerable keys, including indices of arrays.
+              ...(Array.isArray(outputOverride)
+                ? Object.fromEntries(Object.entries(outputOverride))
+                : outputOptionsOverride),
+            },
           },
         },
       };
     }
 
     // TanStack Start SSR build: uses @tanstack/react-start plugin + nitro
-    if (fileConfig.type === "tanstack-start") {
+    if (fileConfig.type === ViteBuildTypeEnum.TANSTACK_START) {
       return this.buildTanstackStartConfig(
         fileConfig,
         verbose,
@@ -998,16 +1090,11 @@ class ViteCompiler {
     // Package mode with TypeScript declarations
     const packageConfig = fileConfig.packageConfig;
     if (packageConfig?.isPackage) {
-      const dtsPkg = "vite-plugin-dts";
-      const dts = (
-        await import(/* webpackIgnore: true */ /* @vite-ignore */ dtsPkg)
-      ).default;
-      plugins.push(
-        dts({
-          include: packageConfig.dtsInclude,
-          entryRoot: packageConfig.dtsEntryRoot,
-        }) as PluginOption,
-      );
+      const { plugin } = await loadOptionalVitePlugin("vite-plugin-dts", {
+        include: packageConfig.dtsInclude,
+        entryRoot: packageConfig.dtsEntryRoot,
+      });
+      plugins.push(plugin);
 
       const outputFileName =
         basename(fileConfig.output).split(".")[0] || "index";
@@ -1054,7 +1141,7 @@ class ViteCompiler {
           ...rollupOptionsOverride,
           output: {
             ...outputOptions,
-            ...(Array.isArray(outputOverride) ? {} : outputOverride),
+            ...outputOptionsOverride,
           } satisfies OutputOptions,
         },
       },
@@ -1076,14 +1163,12 @@ class ViteCompiler {
       const react = (await import("@vitejs/plugin-react")).default;
 
       const spaRoot = resolve(ROOT_DIR, fileConfig.input);
-      const plugins = [react()];
+      const plugins: PluginOption[] = [react()];
 
-      const tsconfigPathsPkg = "vite-tsconfig-paths";
-      const tsconfigPaths = (
-        await import(
-          /* webpackIgnore: true */ /* @vite-ignore */ tsconfigPathsPkg
-        )
-      ).default;
+      const { default: tsconfigPaths } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "vite-tsconfig-paths"
+      );
       const tsconfigProjects = resolveTsconfigProjects(fileConfig);
       plugins.push(
         tsconfigPaths(
@@ -1132,14 +1217,12 @@ class ViteCompiler {
 
       const spaRoot = resolve(ROOT_DIR, fileConfig.input);
       const outputDir = resolve(ROOT_DIR, fileConfig.output);
-      const plugins = [react()];
+      const plugins: PluginOption[] = [react()];
 
-      const tsconfigPathsPkg = "vite-tsconfig-paths";
-      const tsconfigPaths = (
-        await import(
-          /* webpackIgnore: true */ /* @vite-ignore */ tsconfigPathsPkg
-        )
-      ).default;
+      const { default: tsconfigPaths } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "vite-tsconfig-paths"
+      );
       const tsconfigProjects = resolveTsconfigProjects(fileConfig);
       plugins.push(
         tsconfigPaths(
@@ -1185,15 +1268,13 @@ class ViteCompiler {
   ): Promise<InlineConfig> {
     const profileSettings = PROFILE_DEFAULTS[profile];
 
-    const tanstackStartPkg = "@tanstack/react-start/plugin/vite";
-    const { tanstackStart }: { tanstackStart: typeof tanstackStartFactory } =
-      await import(
-        /* webpackIgnore: true */ /* @vite-ignore */ tanstackStartPkg
-      );
-
-    const nitroPkg = "nitro/vite";
-    const { nitro }: { nitro: typeof nitroFactory } = await import(
-      /* webpackIgnore: true */ /* @vite-ignore */ nitroPkg
+    const { tanstackStart } = await import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+      "@tanstack/react-start/plugin/vite"
+    );
+    const { nitro } = await import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+      "nitro/vite"
     );
 
     const tailwindVite = (await import("@tailwindcss/vite")).default;
@@ -1426,7 +1507,7 @@ class ViteCompiler {
             }
             return null;
           },
-        } as Plugin,
+        } satisfies Plugin,
         // Log bundle size summary after client build so large chunks are visible.
         {
           name: "bundle-size-reporter",
@@ -1435,7 +1516,7 @@ class ViteCompiler {
             return env.name === "client";
           },
           // eslint-disable-next-line @typescript-eslint/no-unused-vars -- required positional param
-          generateBundle(_opts: OutputOptions, bundle: OutputBundle) {
+          generateBundle(_opts, bundle) {
             const chunks: Array<{ name: string; size: number }> = [];
             for (const [name, chunk] of Object.entries(bundle)) {
               const size =
@@ -1462,7 +1543,7 @@ class ViteCompiler {
               );
             }
           },
-        } as Plugin,
+        } satisfies Plugin,
       ],
       resolve: {
         tsconfigPaths: true,
@@ -1647,25 +1728,14 @@ class ViteCompiler {
       restoreNitroWorkerEntryErrors();
 
       const { createServer } = await import("vite");
-      const tanstackStartPkg = "@tanstack/react-start/plugin/vite";
-      const { tanstackStart } = (await import(
-        /* webpackIgnore: true */ /* @vite-ignore */ tanstackStartPkg
-      )) as {
-        tanstackStart: (opts: {
-          srcDirectory: string;
-          router?: { enableRouteTreeFormatting?: boolean };
-          importProtection?: {
-            client?: { specifiers?: string[] };
-          };
-        }) => PluginOption;
-      };
-
-      const nitroPkg = "nitro/vite";
-      const { nitro } = (await import(
-        /* webpackIgnore: true */ /* @vite-ignore */ nitroPkg
-      )) as {
-        nitro: () => PluginOption;
-      };
+      const { tanstackStart } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "@tanstack/react-start/plugin/vite"
+      );
+      const { nitro } = await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */
+        "nitro/vite"
+      );
 
       const tailwindVite = (await import("@tailwindcss/vite")).default;
       const react = (await import("@vitejs/plugin-react")).default;
@@ -1808,6 +1878,12 @@ class ViteCompiler {
       // import above.)
       process.env["NITRO_DEV_RUNNER"] ??= "bun-process";
 
+      const build: NonNullable<InlineConfig["build"]> &
+        Pick<NonNullable<InlineConfig["server"]>, "sourcemapIgnoreList"> = {
+        // Keep the build's drizzle-zod filter while serving its maps in dev.
+        sourcemapIgnoreList: (sourcePath) => sourcePath.includes("drizzle-zod"),
+      };
+
       const server = await createServer({
         root: ROOT_DIR,
         customLogger: viteLogger,
@@ -1835,7 +1911,7 @@ class ViteCompiler {
                   id.split("?", 1)[0] !==
                   "\0virtual:tanstack-start-dev-client-entry"
                 ) {
-                  return;
+                  return undefined;
                 }
                 const recoveredCode = withDevClientEntryRecovery(code);
                 return recoveredCode === undefined
@@ -1906,18 +1982,11 @@ class ViteCompiler {
               },
             },
             configureServer(srv) {
-              type ConnectHandle = (
-                req: { url?: string },
-                res: {
-                  headersSent: boolean;
-                  end: (s: string) => void;
-                  setHeader: (k: string, v: string) => void;
-                  statusCode: number;
-                },
-                next: () => void,
-              ) => void;
-
-              const handle: ConnectHandle = (req, res, next) => {
+              const handle: Connect.NextHandleFunction = (
+                req,
+                res,
+                next,
+              ): void => {
                 const url = req.url ?? "";
                 if (!url.includes("[")) {
                   next();
@@ -1967,7 +2036,7 @@ class ViteCompiler {
               srv.middlewares.stack.unshift({
                 route: "",
                 handle,
-              } as never);
+              });
             },
           } as Plugin,
 
@@ -2289,27 +2358,8 @@ class ViteCompiler {
               // unshift so we run before all other middleware.
               srv.middlewares.stack.unshift({
                 route: "",
-                handle: (
-                  req: { url?: string },
-                  res: {
-                    setHeader: (k: string, v: string) => void;
-                    statusCode: number;
-                    end: () => void;
-                  },
-                  next: () => void,
-                ) => {
-                  if (
-                    (req.url ?? "").startsWith("/@tanstack-start/styles.css")
-                  ) {
-                    res.setHeader("content-type", "text/css");
-                    res.setHeader("cache-control", "no-store");
-                    res.statusCode = 200;
-                    res.end();
-                    return;
-                  }
-                  next();
-                },
-              } as never);
+                handle: handleStyles,
+              });
             },
             hotUpdate: {
               order: "post",
@@ -2424,7 +2474,7 @@ class ViteCompiler {
                     "[env-reload] .env unchanged, skipping server restart",
                   );
                   restart = undefined;
-                  return;
+                  return undefined;
                 }
                 const address = srv.httpServer?.address();
                 const boundPort =
@@ -2462,7 +2512,7 @@ class ViteCompiler {
                 });
                 if (outcome.status === "aborted") {
                   restart = undefined;
-                  return;
+                  return undefined;
                 }
                 if (outcome.status === "failed") {
                   restart = undefined;
@@ -2477,6 +2527,7 @@ class ViteCompiler {
                 // readiness itself. Closing the original cleared its URLs.
                 srv.resolvedUrls = boundUrls;
                 outcome.reportReady();
+                return undefined;
               };
               srv.restart = (): Promise<void> => (restart ??= replaceServer());
             },
@@ -2649,6 +2700,10 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           port: port ?? 3001,
           strictPort: fixedPort || publicPort === undefined,
           host: "127.0.0.1",
+          // A git worktree symlinks node_modules to the main checkout; Vite
+          // refuses to load files outside the allowed roots, so allow the
+          // symlink's real target too (no-op when node_modules is a folder).
+          fs: { allow: devFsAllowRoots() },
           watch: {
             // Ignore .tmp dir - build artifacts, not user source.
             // Watch generated route, category and endpoint data used by both SSR
@@ -2744,13 +2799,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           `node_modules/.vite-tanstack-${String(publicPort ?? port ?? 3001)}`,
         ),
         logLevel: "info",
-        build: {
-          // drizzle-zod sourcemaps reference paths outside their package (packaging bug).
-          // Exclude from build output only — dev sourcemaps are still served via
-          // server.sourcemapIgnoreList: false above.
-          sourcemapIgnoreList: (relativeSourcePath: string) =>
-            relativeSourcePath.includes("drizzle-zod"),
-        } as InlineConfig["build"],
+        build,
         // Disable auto-discovery: scanning src/_pages/** pulls in server-only deps
         // (ssh2, react-native, lightningcss, .node binaries) into the client
         // optimizeDeps scan and causes esbuild errors. Instead, list only the
@@ -2924,13 +2973,16 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
       // on the first request after any brief idle period. Leave at a generous value
       // so keep-alive connections outlive typical SSR render gaps.
       if (server.httpServer) {
-        const httpServer = server.httpServer as NodeHttpServer;
-        httpServer.keepAliveTimeout = 65_000; // longer than proxy idle gaps
-        httpServer.headersTimeout = 255_000;
-        httpServer.timeout = 255_000;
-        (
-          httpServer as NodeHttpServer & { requestTimeout?: number }
-        ).requestTimeout = 255_000;
+        const timeouts: Pick<
+          NodeHttpServer,
+          "keepAliveTimeout" | "headersTimeout" | "timeout" | "requestTimeout"
+        > = {
+          keepAliveTimeout: 65_000, // longer than proxy idle gaps
+          headersTimeout: 255_000,
+          timeout: 255_000,
+          requestTimeout: 255_000,
+        };
+        Object.assign(server.httpServer, timeouts);
       }
       const address = server.httpServer?.address();
       const resolvedPort =

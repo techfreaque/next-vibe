@@ -788,10 +788,7 @@ export interface ModelSelectorProps {
   /**
    * Skill's model selection (optional, for CHARACTER_BASED mode)
    */
-  characterModelSelection?:
-    | AnyRoleSelection
-    | AnyRoleModelSelection
-    | undefined;
+  characterModelSelection?: AnyRoleSelection | undefined;
 
   /**
    * Read-only mode - disables all interactions
@@ -894,6 +891,8 @@ function getSetupRequiredMessage(
       return availability.claudeCode
         ? null
         : `${t("selector.addEnvKey")}: CLAUDE_CODE_ENABLED=true (install claude CLI)`;
+    case ApiProvider.NATIVE_AGENT:
+      return null;
     case ApiProvider.OPENAI_IMAGES:
       return availability.openAiImages
         ? null
@@ -1411,7 +1410,7 @@ export function ModelSelector({
     setUseSkillBased(false);
     const selected = buildManualSelection(modelId);
     updateValue(selected);
-    onSelect?.(selected);
+    void onSelect?.(selected);
   };
 
   // Type tab change handler
@@ -2372,9 +2371,9 @@ export function ModelSelector({
 
 export interface ModelSelectorTriggerProps {
   /** Current model selection (the chosen value) */
-  modelSelection: AnyRoleSelection | AnyRoleModelSelection | null | undefined;
+  modelSelection: AnyRoleSelection | null | undefined;
   /** Character/skill's model selection (for CHARACTER_BASED fallback display) */
-  characterModelSelection?: AnyRoleSelection | AnyRoleModelSelection;
+  characterModelSelection?: AnyRoleSelection;
   /** When set, resolve best model from this role set instead of LLM models */
   allowedRoles?: ModelRole[];
   /**
@@ -2388,7 +2387,7 @@ export interface ModelSelectorTriggerProps {
    * When `modelSelection` is null and this is provided, shows the default model
    * with a "Default" badge instead of showing `placeholder`.
    */
-  defaultModelSelection?: AnyRoleSelection | AnyRoleModelSelection;
+  defaultModelSelection?: AnyRoleSelection;
   /** Placeholder text shown when no model is selected (e.g. "Inherit from skill", "System default") */
   placeholder: string;
   /** Click handler - opens the inline panel. Omit for read-only. */

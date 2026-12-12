@@ -1,5 +1,11 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
-import { accessSync, appendFileSync, constants, statSync } from "node:fs";
+import {
+  accessSync,
+  appendFileSync,
+  constants,
+  mkdirSync,
+  statSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -10,6 +16,7 @@ import { z } from "zod";
 
 import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import { saveQuotaSnapshot } from "../../runtime/journal";
+import type { NativeEventSink } from "../../runtime/native-events";
 import { agentDir, stateDir } from "../../runtime/paths";
 import { AgentError, type RunResult } from "../../types";
 import {
@@ -19,6 +26,7 @@ import {
 import { oneLine } from "../codex/events";
 import { type Json, type JsonObject, jsonSchema } from "../codex/protocol";
 import type { RunInput } from "../codex/run";
+import { AntigravityNativeMapper } from "./native-mapper";
 
 export const DEFAULT_ANTIGRAVITY_MODEL = "gemini-4-neon-high";
 
@@ -41,6 +49,76 @@ const acpIncomingSchema = z.object({
 const sessionOpenedSchema = z.object({
   sessionId: z.string(),
 });
+
+const initializeSchema = z.object({
+  agentCapabilities: z
+    .object({
+      promptCapabilities: z
+        .object({ embeddedContext: z.boolean().optional() })
+        .optional(),
+      sessionCapabilities: z
+        .object({ systemPrompt: z.object({}).optional() })
+        .optional(),
+      _meta: z
+        .object({
+          antigravity: z
+            .object({
+              systemPrompt: z
+                .object({ append: z.boolean().optional() })
+                .optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+});
+type AcpAgentCapabilities = z.infer<
+  typeof initializeSchema
+>["agentCapabilities"];
+
+export type StdioMcpServer = {
+  name: string;
+  command: string;
+  args: string[];
+  env: { name: string; value: string }[];
+};
+
+/** ACP could not load a saved session. No model turn started. */
+export class AntigravityResumeMismatchError extends AgentError {
+  constructor() {
+    super("conflict", "Antigravity could not load its saved session.");
+  }
+}
+
+export interface AntigravitySessionOptions {
+  systemContext?: string;
+  mcpServers?: readonly StdioMcpServer[];
+  /** Name of the MCP registration for this run's verified Vibe gateway. */
+  gatewayName?: string | undefined;
+  /** Use terminal sandboxing and reserve permission grants for the Vibe gateway. */
+  sandboxed?: boolean;
+  bin?: string;
+  env?: Readonly<Record<string, string | undefined>>;
+}
+
+function systemPromptParams(
+  capabilities: AcpAgentCapabilities,
+  text: string,
+): JsonObject {
+  if (!text) {
+    return {};
+  }
+  if (capabilities?.sessionCapabilities?.systemPrompt) {
+    return {
+      systemPrompt: { mode: "append", content: [{ type: "text", text }] },
+    };
+  }
+  if (capabilities?._meta?.antigravity?.systemPrompt?.append) {
+    return { _meta: { antigravity: { systemPrompt: { append: text } } } };
+  }
+  return {};
+}
 
 const usageSchema = z.object({
   inputTokens: z.number().int().nonnegative().optional(),
@@ -73,6 +151,7 @@ const sessionUpdateSchema = z.object({
         })
         .optional(),
       title: z.string().optional(),
+      name: z.string().nullish(),
       status: z.string().optional(),
       toolCallId: z.string().optional(),
     })
@@ -80,6 +159,10 @@ const sessionUpdateSchema = z.object({
 });
 
 const permissionRequestSchema = z.object({
+  sessionId: z.string().optional(),
+  toolCall: z
+    .object({ toolCallId: z.string().min(1), name: z.string() })
+    .optional(),
   options: z
     .array(
       z.object({
@@ -227,6 +310,8 @@ export class AntigravityRun {
   private readonly finished = Promise.withResolvers<RunResult>();
   private readonly transcript: string;
   private readonly usageFile: string;
+  private readonly mapper = new AntigravityNativeMapper();
+  private readonly gatewayCalls = new Set<string>();
 
   constructor(
     dir: string,
@@ -234,8 +319,12 @@ export class AntigravityRun {
     private readonly onThread: (thread: string) => void,
     private readonly preamble = "",
     private readonly progress?: AgentProgress,
+    /** Receives the turn as typed native events. */
+    private readonly onEvent?: NativeEventSink,
+    private readonly options: AntigravitySessionOptions = {},
   ) {
     const folder = agentDir(dir, input.name);
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
     this.transcript = join(folder, "transcript.md");
     this.usageFile = join(folder, "agy-usage.jsonl");
   }
@@ -247,17 +336,28 @@ export class AntigravityRun {
   async start(): Promise<void> {
     if (this.interrupted || this.ended) {
       this.end("interrupted");
-      return;
+      return undefined;
     }
-    const binary = resolveAgyBinary();
+    const binary = this.options.bin ?? resolveAgyBinary();
     if (binary instanceof AgentError) {
       return Promise.reject(binary);
     }
 
-    const child = spawn(binary, ["acp", "--dangerously-skip-permissions"], {
+    const args = this.options.sandboxed
+      ? [
+          "acp",
+          "--sandbox",
+          "--disable-telemetry",
+          "--include-default-customizations=false",
+        ]
+      : ["acp", "--dangerously-skip-permissions"];
+    const child = spawn(binary, args, {
       cwd: this.input.cwd,
       // Marks every command the agent runs as coming from a coding agent.
-      env: { ...externalProcessEnv(process.env), ...CODING_AGENT_CHILD_ENV },
+      env: {
+        ...externalProcessEnv(this.options.env ?? process.env),
+        ...CODING_AGENT_CHILD_ENV,
+      },
       stdio: "pipe",
       detached: process.platform !== "win32",
     });
@@ -304,25 +404,49 @@ export class AntigravityRun {
       .on("line", (line) => this.onLine(line));
 
     try {
-      await this.rpcRequest(
+      const initialized = await this.rpcRequest(
         "initialize",
         {
           protocolVersion: 1,
           clientCapabilities: {},
           clientInfo: { name: "vibe-coding-agent", version: "0.2.0" },
         },
-        INIT_TIMEOUT_MS,
+        this.options.sandboxed ? undefined : INIT_TIMEOUT_MS,
       );
+
+      const history = this.input.history ?? [];
+      const capabilities =
+        initializeSchema.safeParse(initialized).data?.agentCapabilities;
+      if (
+        history.length > 0 &&
+        !capabilities?.promptCapabilities?.embeddedContext
+      ) {
+        this.end(
+          "failed",
+          "Antigravity does not support embedded conversation context.",
+        );
+        await this.close();
+        return undefined;
+      }
+      const systemContext = this.options.systemContext?.trim() ?? "";
+      const systemPrompt = systemPromptParams(capabilities, systemContext);
+      const sessionParams: JsonObject = {
+        cwd: this.input.cwd,
+        mcpServers: [...(this.options.mcpServers ?? [])],
+        ...systemPrompt,
+      };
+      const openTimeout = this.options.sandboxed
+        ? undefined
+        : SESSION_OPEN_TIMEOUT_MS;
 
       if (this.input.resume) {
         const resumed = await this.rpcRequest(
           "session/resume",
           {
             sessionId: this.input.resume,
-            cwd: this.input.cwd,
-            mcpServers: [],
+            ...sessionParams,
           },
-          SESSION_OPEN_TIMEOUT_MS,
+          openTimeout,
         );
         const parsed = sessionOpenedSchema.safeParse(resumed);
         this.threadId = parsed.success
@@ -330,19 +454,13 @@ export class AntigravityRun {
           : this.input.resume;
       } else {
         const opened = sessionOpenedSchema.parse(
-          await this.rpcRequest(
-            "session/new",
-            {
-              cwd: this.input.cwd,
-              mcpServers: [],
-            },
-            SESSION_OPEN_TIMEOUT_MS,
-          ),
+          await this.rpcRequest("session/new", sessionParams, openTimeout),
         );
         this.threadId = opened.sessionId;
       }
 
       this.onThread(this.threadId);
+      this.emit(this.mapper.session(this.threadId));
 
       await this.rpcRequest(
         "session/set_model",
@@ -350,7 +468,7 @@ export class AntigravityRun {
           sessionId: this.threadId,
           modelId: this.input.model ?? DEFAULT_ANTIGRAVITY_MODEL,
         },
-        CONFIG_TIMEOUT_MS,
+        this.options.sandboxed ? undefined : CONFIG_TIMEOUT_MS,
       );
 
       if (this.input.effort) {
@@ -361,13 +479,13 @@ export class AntigravityRun {
             configId: "thought_level",
             value: this.input.effort,
           },
-          CONFIG_TIMEOUT_MS,
+          this.options.sandboxed ? undefined : CONFIG_TIMEOUT_MS,
         );
       }
 
       if (this.interrupted || this.ended) {
         this.end("interrupted");
-        return;
+        return undefined;
       }
 
       this.append(
@@ -375,17 +493,30 @@ export class AntigravityRun {
       );
       this.needsResponseHeading = false;
 
-      const content =
-        this.input.resume || !this.preamble.trim()
-          ? this.input.prompt
-          : `${this.preamble.trimEnd()}\n\n## Task\n\n${this.input.prompt}`;
-      this.launchPrompt(content);
+      this.launchPrompt(
+        this.promptContent(
+          Object.keys(systemPrompt).length === 0 ? systemContext : "",
+          history,
+        ),
+      );
     } catch (error) {
       if (this.ended) {
-        return;
+        return undefined;
+      }
+      const raw = error instanceof Error ? error.message : String(error);
+      if (
+        this.options.sandboxed &&
+        !this.threadId &&
+        this.input.resume &&
+        raw ===
+          `Failed to read session ${this.input.resume}; retry, or load it with session/load`
+      ) {
+        const mismatch = new AntigravityResumeMismatchError();
+        this.end("failed", mismatch.message, false);
+        await this.close();
+        return Promise.reject(mismatch);
       }
       await this.close();
-      const raw = error instanceof Error ? error.message : String(error);
       const hint =
         this.input.resume && !this.threadId
           ? ` (continuing session ${this.input.resume}; --fresh starts a new conversation)`
@@ -394,10 +525,41 @@ export class AntigravityRun {
         new AgentError("unavailable", `${this.formatDiagnostic(raw)}${hint}`),
       );
     }
+    return undefined;
   }
 
   result(): Promise<RunResult> {
     return this.finished.promise;
+  }
+
+  private promptContent(
+    systemFallback: string,
+    history: NonNullable<RunInput["history"]>,
+  ): JsonObject[] {
+    const blocks: JsonObject[] = [];
+    if (systemFallback) {
+      const tag = this.input.resume ? "vibe-context-update" : "vibe-context";
+      blocks.push({
+        type: "text",
+        text: `<${tag}>\n${systemFallback}\n</${tag}>`,
+      });
+    }
+    if (history.length > 0) {
+      blocks.push({
+        type: "resource",
+        resource: {
+          uri: "vibe://history/previous-turns.json",
+          mimeType: "application/json",
+          text: JSON.stringify(history),
+        },
+      });
+    }
+    const text =
+      this.input.resume || !this.preamble.trim() || this.options.systemContext
+        ? this.input.prompt
+        : `${this.preamble.trimEnd()}\n\n## Task\n\n${this.input.prompt}`;
+    blocks.push({ type: "text", text });
+    return blocks;
   }
 
   /**
@@ -428,7 +590,7 @@ export class AntigravityRun {
     );
     this.needsResponseHeading = false;
     this.sawToolSinceText = true;
-    const next = this.launchPrompt(message);
+    const next = this.launchPrompt([{ type: "text", text: message }]);
 
     let ackTimer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -457,6 +619,7 @@ export class AntigravityRun {
         ),
       );
     }
+    return undefined;
   }
 
   async interrupt(): Promise<boolean> {
@@ -507,7 +670,7 @@ export class AntigravityRun {
     await this.closing;
   }
 
-  private launchPrompt(content: string): ActivePrompt {
+  private launchPrompt(prompt: JsonObject[]): ActivePrompt {
     const seq = ++this.promptSeq;
     const settled = Promise.withResolvers<void>();
     const failed = Promise.withResolvers<never>();
@@ -516,10 +679,7 @@ export class AntigravityRun {
 
     const request = this.rpcRequest(
       "session/prompt",
-      {
-        sessionId: this.threadId,
-        prompt: [{ type: "text", text: content }],
-      },
+      { sessionId: this.threadId, prompt },
       undefined,
     );
 
@@ -558,11 +718,17 @@ export class AntigravityRun {
     }
     // Superseded by a newer mid-turn `say()` prompt: keep the run alive for the newer turn.
     if (seq !== this.promptSeq || this.ended) {
+      this.emit(this.mapper.usage(rawResult));
       return;
     }
+    this.emit(this.mapper.finish(rawResult, this.interrupted));
     const stopReason = parsed.success ? parsed.data.stopReason : undefined;
     if (this.interrupted || stopReason === "cancelled") {
       this.end("interrupted");
+      return;
+    }
+    if (stopReason === "refusal") {
+      this.end("failed", "Antigravity stopped: refusal.");
       return;
     }
     this.end("completed");
@@ -637,13 +803,12 @@ export class AntigravityRun {
     if (!trimmed) {
       return;
     }
-    let json: Json;
+    let parsed: ReturnType<typeof acpIncomingSchema.safeParse>;
     try {
-      json = JSON.parse(trimmed);
+      parsed = acpIncomingSchema.safeParse(JSON.parse(trimmed));
     } catch {
       return;
     }
-    const parsed = acpIncomingSchema.safeParse(json);
     if (!parsed.success) {
       return;
     }
@@ -684,7 +849,7 @@ export class AntigravityRun {
   }
 
   private onNotification(method: string, params: JsonObject): void {
-    if (this.ended || method !== "session/update") {
+    if (this.ended || !this.activePrompt || method !== "session/update") {
       return;
     }
     const parsed = sessionUpdateSchema.safeParse(params);
@@ -695,6 +860,20 @@ export class AntigravityRun {
     if (sessionId && this.threadId && sessionId !== this.threadId) {
       return;
     }
+    if (
+      update?.toolCallId &&
+      (update.sessionUpdate === "tool_call" ||
+        update.sessionUpdate === "tool_call_update")
+    ) {
+      if (sessionId === this.threadId && this.isGatewayTool(update.name)) {
+        this.gatewayCalls.add(update.toolCallId);
+      }
+      if (this.gatewayCalls.has(update.toolCallId)) {
+        // The MCP gateway reports these calls through the usual Vibe tool rows.
+        return;
+      }
+    }
+    this.emit(this.mapper.push(method, params));
     if (!update) {
       return;
     }
@@ -761,7 +940,9 @@ export class AntigravityRun {
       this.writeJson({
         jsonrpc: "2.0",
         id,
-        result: selectPermissionOption(params),
+        result: this.options.sandboxed
+          ? this.gatewayPermission(params)
+          : selectPermissionOption(params),
       });
       return;
     }
@@ -775,6 +956,42 @@ export class AntigravityRun {
     });
   }
 
+  private isGatewayTool(name: string | null | undefined): boolean {
+    const gateway = this.options.gatewayName;
+    if (
+      !gateway ||
+      !name ||
+      !this.options.mcpServers?.some((server) => server.name === gateway)
+    ) {
+      return false;
+    }
+    // agy reports MCP tool names as mcp_<server>_<tool> in ACP.
+    const prefix = `mcp_${gateway}_`;
+    return (
+      name.startsWith(prefix) &&
+      /^[a-z0-9._-]+$/i.test(name.slice(prefix.length))
+    );
+  }
+
+  private gatewayPermission(params: JsonObject): JsonObject {
+    const request = permissionRequestSchema.safeParse(params).data;
+    const call = request?.toolCall;
+    if (
+      this.activePrompt &&
+      !this.interrupted &&
+      request?.sessionId === this.threadId &&
+      call &&
+      this.isGatewayTool(call.name)
+    ) {
+      const option = request.options?.find(({ kind }) => kind === "allow_once");
+      if (option) {
+        this.gatewayCalls.add(call.toolCallId);
+        return { outcome: { outcome: "selected", optionId: option.optionId } };
+      }
+    }
+    return { outcome: { outcome: "cancelled" } };
+  }
+
   private rejectPending(reason: string): void {
     for (const waiter of this.pending.values()) {
       clearTimeout(waiter.timer);
@@ -783,11 +1000,21 @@ export class AntigravityRun {
     this.pending.clear();
   }
 
+  private emit(events: ReturnType<AntigravityNativeMapper["close"]>): void {
+    if (this.onEvent) {
+      events.forEach(this.onEvent);
+    }
+  }
+
   private append(text: string): void {
     appendFileSync(this.transcript, text, { mode: 0o600 });
   }
 
-  private end(status: RunResult["status"], error?: string): void {
+  private end(
+    status: RunResult["status"],
+    error?: string,
+    emitTerminal = true,
+  ): void {
     if (this.ended) {
       return;
     }
@@ -799,6 +1026,9 @@ export class AntigravityRun {
       );
     }
     this.activePrompt = undefined;
+    if (emitTerminal) {
+      this.emit(this.mapper.close(error ?? `Turn ended: ${status}.`, status));
+    }
     this.finished.resolve({
       name: this.input.name,
       threadId: this.threadId,

@@ -55,7 +55,6 @@ import {
 } from "../../../image-generation/models";
 import { IMAGE_PROMPT_LIMITS } from "../../../image-generation/prompt-limits";
 import { StudioDefaultsRepository } from "../../../media-studio/defaults/repository";
-import { ApiProvider } from "../../../models/models";
 import {
   getBestMusicGenModel,
   type MusicGenModelSelection,
@@ -105,6 +104,10 @@ import {
   type BridgeContext,
   ModalityResolver,
 } from "../core/modality-resolver";
+import {
+  createNativeRunMeter,
+  type NativeRunMeter,
+} from "../core/native-run-meter";
 import { canFundCompaction, computeOutputCap } from "../core/output-cost-cap";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
@@ -557,6 +560,8 @@ export interface StreamSetupResult {
   effectiveCompactTrigger: number;
   /** Provider for AI streaming */
   provider: ReturnType<typeof ProviderFactoryClass.getProviderForModel>;
+  /** Native agent turns: the usage meter shared by provider and loop. */
+  nativeMeter: NativeRunMeter | null;
   /** Abort controller for stream timeout and cancellation */
   streamAbortController: AbortController;
   /** Tear down the stream-control pub/sub subscription — called on cleanup. */
@@ -622,7 +627,7 @@ async function withResolvableSkill(
   // script; prod 2026-12-11 03:54: guest, skill "general", a made-up
   // 3333... thread id) named a skill we never had; the run uses the default
   // skill and that is the answer, counted.
-  (reportedPageBuildId === null ? logger.info : logger.warn).bind(logger)(
+  logger[reportedPageBuildId === null ? "info" : "warn"](
     reportedPageBuildId === null
       ? OperationalOutcome.AI_STREAM_UNKNOWN_SKILL_DEFAULTED
       : "[Setup] Unknown skill id - running with the default skill",
@@ -796,7 +801,7 @@ async function prepareAiStream(
     params.request,
   );
   const availability = await getEnvAvailability();
-  const isIncognito = data.rootFolderId === "incognito";
+  const isIncognito = data.rootFolderId === DefaultFolderId.INCOGNITO;
 
   // Server threads read their history from the database; only incognito
   // chats carry it in the request. The real client never sends it for a
@@ -1050,6 +1055,7 @@ async function prepareAiStream(
     leadId,
     ipAddress,
     isIncognito,
+    relayReceiver: params.relayReceiver === true,
     locale,
     logger,
     aiStreamT,
@@ -1587,7 +1593,7 @@ async function prepareAiStream(
     activeToolNames,
     systemPrompt: updatedSystemPrompt,
   } = params.toolsOverride
-    ? modelConfig.supportsTools === false
+    ? !modelConfig.supportsTools
       ? {
           // Toolless models (native image gen) can NEVER receive tool schemas —
           // even relayed overrides. Same gate as setupStreamingTools: sending
@@ -1702,7 +1708,7 @@ async function prepareAiStream(
           .catch((error: Error) => {
             logger.error("[Setup] Refused turn could not drop its new thread", {
               threadId: deletedThreadId,
-              ...parseError(error),
+              error: parseError(error),
             });
           });
       } else if (
@@ -1726,6 +1732,9 @@ async function prepareAiStream(
     });
   }
 
+  // A native turn is one SDK request with many hidden model requests: the
+  // meter measures them (billing) and the loop's turn-wide grant bounds them.
+  const nativeMeter = createNativeRunMeter(modelConfig);
   const provider = ProviderFactoryClass.getProviderForModel(
     modelConfig,
     logger,
@@ -1734,16 +1743,8 @@ async function prepareAiStream(
     "chat-stream",
     timing,
     midStreamFailoverRoute,
+    nativeMeter,
   );
-
-  // Register tool executors for Agent SDK provider (uses CoreTool execute functions)
-  if (
-    modelConfig.apiProvider === ApiProvider.CLAUDE_CODE &&
-    tools &&
-    "toolExecutors" in provider
-  ) {
-    provider.toolExecutors.registerTools(tools, logger);
-  }
 
   logger.debug("[AI Stream] Starting stream", {
     model: data.model,
@@ -1771,8 +1772,12 @@ async function prepareAiStream(
   streamAbortController.signal.addEventListener(
     "abort",
     () => {
-      const abortErr = streamAbortController.signal.reason;
+      const abortErr =
+        streamAbortController.signal.reason instanceof Error
+          ? streamAbortController.signal.reason
+          : null;
       if (
+        abortErr &&
         isStreamAbort(abortErr) &&
         abortErr.reason === AbortReason.USER_CANCELLED &&
         toolExecutionContext.onEscalatedTaskCancel
@@ -1834,6 +1839,7 @@ async function prepareAiStream(
       toolsConfig,
       activeToolNames,
       provider,
+      nativeMeter,
       streamAbortController,
       cancelStreamControlSub: releaseStreamControl ?? (() => undefined),
       effectiveCompactTrigger,

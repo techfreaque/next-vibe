@@ -19,11 +19,12 @@
 "use client";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { Methods } from "next-vibe/core/definition/enums";
 import { definitionLoader } from "next-vibe/core/definition/loader";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import type { WidgetData } from "next-vibe/core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { endpoints as cancelCallEndpoints } from "next-vibe/execute-tool/call-control/cancel/definition";
 import { endpoints as detachCallEndpoints } from "next-vibe/execute-tool/call-control/detach/definition";
@@ -61,15 +62,22 @@ import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { NavigationStackProvider } from "next-vibe/unified-ui/hooks/use-navigation-stack";
 import { EndpointRenderer } from "next-vibe/unified-ui/renderers/web/EndpointRenderer";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
+import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/projection";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { type IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FieldValues } from "react-hook-form";
+import type { FieldValues, UseFormProps } from "react-hook-form";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
+import {
+  isNativeToolName,
+  type NativeCli,
+  parseNativeToolName,
+} from "../../../../../ai-stream/providers/native-agent/tool-name";
 import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { ToolCall } from "../../../../db";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
@@ -78,6 +86,30 @@ import { isDeletedMediaResult } from "../../../../storage/deleted-media";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
 import { getDefinitionOpenState } from "./tool-open-state";
+
+const NATIVE_CLI_LABELS: Record<NativeCli, string> = {
+  claude: "Claude",
+  codex: "Codex",
+  agy: "Antigravity",
+};
+
+const toolAliases = new Map<string, string>(Object.entries(pathToAliasMap));
+const confirmationArgumentSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+/** Older tool messages can store a serialized result instead of a JSON value. */
+function parseStoredToolResult(result: string): WidgetData {
+  try {
+    const parsed = WidgetDataSchema.safeParse(JSON.parse(result));
+    return parsed.success ? parsed.data : result;
+  } catch {
+    return result;
+  }
+}
 
 type ToolDecision =
   | { type: "pending" }
@@ -150,6 +182,9 @@ export function ToolCallRenderer({
 }: ToolCallRendererProps): JSX.Element {
   const { t } = reactScopedTranslation.scopedT(locale);
   const loadPlatform = platformOverride ?? Platform.NEXT_PAGE;
+  const nativeTool = toolCall.native ?? parseNativeToolName(toolCall.toolName);
+  const isNativeTool =
+    Boolean(nativeTool) || isNativeToolName(toolCall.toolName);
 
   // Determine if tool is waiting for user confirmation
   const isWaitingForConfirmation = Boolean(toolCall.waitingForConfirmation);
@@ -164,13 +199,10 @@ export function ToolCallRenderer({
       return true;
     }
     if (collapseState && messageId !== undefined) {
-      const key = {
-        messageId,
-        sectionType: "tool" as const,
-        sectionIndex: toolIndex,
-      };
-      const autoCollapsed = !defaultOpen;
-      return !collapseState.isCollapsed(key, autoCollapsed);
+      return !collapseState.isCollapsed(
+        { messageId, sectionType: "tool", sectionIndex: toolIndex },
+        !defaultOpen,
+      );
     }
     return defaultOpen;
   };
@@ -188,10 +220,12 @@ export function ToolCallRenderer({
   } | null>(null);
 
   // Create a form for managing the tool parameters when waiting for confirmation
-  const confirmationForm = useForm<FieldValues>({
-    defaultValues:
-      toolCall.args && typeof toolCall.args === "object" ? toolCall.args : {},
-  });
+  const toolArgs = readResourceRecord(toolCall.args);
+  // The definition is loaded at runtime, so the form has dynamic field names.
+  const confirmationFormOptions: UseFormProps = {
+    defaultValues: toolArgs ?? {},
+  };
+  const confirmationForm = useForm(confirmationFormOptions);
 
   // Validate tool args against definition schema and show field-level errors
   // Only run validation when the tool is expanded (not collapsed)
@@ -211,51 +245,37 @@ export function ToolCallRenderer({
       return;
     }
 
-    // Get the request data schema from the definition
-    const requestDataSchema = definition.requestSchema;
-    const requestUrlParamsSchema = definition.requestUrlPathParamsSchema;
-
-    if (!requestDataSchema && !requestUrlParamsSchema) {
-      return;
-    }
-
-    try {
-      // Validate the args against the definition schema
-      // This will throw a ZodError if validation fails
-      if (requestDataSchema) {
-        requestDataSchema.parse(toolCall.args);
+    const schemas = [
+      definition.requestSchema,
+      toolArgs ? definition.requestUrlPathParamsSchema : undefined,
+    ];
+    confirmationForm.clearErrors();
+    for (const schema of schemas) {
+      if (!schema || schema instanceof z.ZodNever) {
+        continue;
       }
-      if (requestUrlParamsSchema && typeof toolCall.args === "object") {
-        requestUrlParamsSchema.parse(toolCall.args);
-      }
-
-      // If validation passes, clear any errors
-      confirmationForm.clearErrors();
-      hasValidatedRef.current = true;
-    } catch (error) {
-      // ZodError contains validation errors
-      if (error && typeof error === "object" && "issues" in error) {
-        const zodError = error as {
-          issues: Array<{ path: string[]; message: string; code: string }>;
-        };
-
-        // Clear existing errors first
-        confirmationForm.clearErrors();
-
-        // Set errors for each field
-        zodError.issues.forEach((issue) => {
-          if (issue.path && issue.path.length > 0) {
-            const fieldName = issue.path.join(".");
-            confirmationForm.setError(fieldName, {
-              type: issue.code || "validation",
+      const result = schema.safeParse(toolCall.args);
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          if (issue.path.length > 0) {
+            confirmationForm.setError(issue.path.join("."), {
+              type: issue.code,
               message: issue.message,
             });
           }
-        });
-        hasValidatedRef.current = true;
+        }
+        break;
       }
     }
-  }, [isOpen, toolCall.error, toolCall.args, definition, confirmationForm]);
+    hasValidatedRef.current = true;
+  }, [
+    isOpen,
+    toolCall.error,
+    toolCall.args,
+    toolArgs,
+    definition,
+    confirmationForm,
+  ]);
 
   /**
    * Resolve a tool name (possibly with remote instanceId__ prefix) to a canonical
@@ -276,9 +296,7 @@ export function ToolCallRenderer({
 
       // Resolve via alias-map (may map to itself or to a short alias)
       const canonical =
-        (pathToAliasMap as Record<string, string>)[stripped] ??
-        (pathToAliasMap as Record<string, string>)[identifier] ??
-        stripped;
+        toolAliases.get(stripped) ?? toolAliases.get(identifier) ?? stripped;
 
       // Try canonical alias first, then stripped, then original
       const candidates = [...new Set([canonical, stripped, identifier])];
@@ -309,8 +327,9 @@ export function ToolCallRenderer({
   );
 
   useEffect(() => {
-    // Skip if definition is already loaded
-    if (definition) {
+    // Skip if definition is already loaded. Native agent built-in tools
+    // (native:<cli>:<tool>) have no endpoint definition to load.
+    if (definition || isNativeTool) {
       return;
     }
 
@@ -353,6 +372,7 @@ export function ToolCallRenderer({
     toolCall.waitingForConfirmation,
     toolCall.status,
     toolCall.callbackMode,
+    isNativeTool,
     definition,
     tryLoadIdentifier,
     collapseState,
@@ -368,48 +388,25 @@ export function ToolCallRenderer({
     definition?.aliases?.includes(AWAIT_TASK_ALIAS),
   );
 
-  const executeToolArgs =
-    isExecuteTool &&
-    toolCall.args &&
-    typeof toolCall.args === "object" &&
-    !Array.isArray(toolCall.args)
-      ? (toolCall.args as { [key: string]: WidgetData })
-      : null;
-  const executeToolResult =
-    isExecuteTool &&
-    toolCall.result &&
-    typeof toolCall.result === "object" &&
-    !Array.isArray(toolCall.result)
-      ? (toolCall.result as { [key: string]: WidgetData })
-      : null;
+  const executeToolArgs = isExecuteTool ? toolArgs : undefined;
+  const executeToolResult = isExecuteTool
+    ? readResourceRecord(toolCall.result)
+    : undefined;
 
-  // When the outer tool is await-task, the inner tool name comes from the response
-  const awaitTaskResult =
-    isAwaitTaskOuter &&
-    toolCall.result &&
-    typeof toolCall.result === "object" &&
-    !Array.isArray(toolCall.result)
-      ? (toolCall.result as { [key: string]: WidgetData })
-      : null;
+  // When the outer tool is await-task, the inner tool name comes from the response.
+  const awaitTaskResult = isAwaitTaskOuter
+    ? readResourceRecord(toolCall.result)
+    : undefined;
 
-  // When execute-tool wraps await-task, look through to the real inner tool via result.originalToolName
-  const executeWrapsAwaitTask =
-    typeof executeToolArgs?.toolName === "string" &&
-    executeToolArgs.toolName === AWAIT_TASK_ALIAS &&
-    executeToolResult?.result &&
-    typeof executeToolResult.result === "object" &&
-    !Array.isArray(executeToolResult.result);
-  const executeAwaitTaskInner = executeWrapsAwaitTask
-    ? (executeToolResult?.result as { [key: string]: WidgetData } | null)
-    : null;
-
+  // For execute-tool wrapping await-task, inspect the task's result envelope.
+  const executeAwaitTaskInner =
+    executeToolArgs?.toolName === AWAIT_TASK_ALIAS
+      ? readResourceRecord(executeToolResult?.result)
+      : undefined;
   // Resolve final inner tool name, preferring the deepest real tool
   const innerToolName: string | undefined = (() => {
     // execute-tool wrapping await-task: use the original tool from await-task's result
-    if (
-      executeWrapsAwaitTask &&
-      typeof executeAwaitTaskInner?.originalToolName === "string"
-    ) {
+    if (typeof executeAwaitTaskInner?.originalToolName === "string") {
       return executeAwaitTaskInner.originalToolName;
     }
     // execute-tool directly: use toolName from args (may still be await-task if no result yet)
@@ -426,35 +423,35 @@ export function ToolCallRenderer({
   // Compute the request/response to pass to inner tool's dynamicTitle
   // so it receives the actual tool's args/result, not the wrapper's
   const innerToolRequest: WidgetData | undefined = (() => {
-    if (executeWrapsAwaitTask) {
+    if (executeAwaitTaskInner) {
       // execute-tool → await-task → real tool: inner args are in result.originalArgs
       const inner = executeAwaitTaskInner;
       return inner?.originalArgs && typeof inner.originalArgs === "object"
-        ? (inner.originalArgs as WidgetData)
+        ? inner.originalArgs
         : undefined;
     }
     if (isExecuteTool) {
       // execute-tool directly: inner args are in args.input
       return executeToolArgs?.input && typeof executeToolArgs.input === "object"
-        ? (executeToolArgs.input as WidgetData)
+        ? executeToolArgs.input
         : undefined;
     }
     if (isAwaitTaskOuter) {
       // await-task outer: inner args are in result.originalArgs
       return awaitTaskResult?.originalArgs &&
         typeof awaitTaskResult.originalArgs === "object"
-        ? (awaitTaskResult.originalArgs as WidgetData)
+        ? awaitTaskResult.originalArgs
         : undefined;
     }
     return undefined;
   })();
 
   const innerToolResponse: WidgetData | undefined = (() => {
-    if (executeWrapsAwaitTask) {
+    if (executeAwaitTaskInner) {
       // execute-tool → await-task → real tool: inner result is in result.result
       const inner = executeAwaitTaskInner;
       return inner?.result && typeof inner.result === "object"
-        ? (inner.result as WidgetData)
+        ? inner.result
         : undefined;
     }
     if (isExecuteTool) {
@@ -470,7 +467,7 @@ export function ToolCallRenderer({
       // await-task outer: inner result is in result.result
       return awaitTaskResult?.result &&
         typeof awaitTaskResult.result === "object"
-        ? (awaitTaskResult.result as WidgetData)
+        ? awaitTaskResult.result
         : undefined;
     }
     return undefined;
@@ -575,7 +572,7 @@ export function ToolCallRenderer({
       collapseState.isCollapsed(
         { messageId, sectionType: "tool", sectionIndex: toolIndex },
         false,
-      ) !== false;
+      );
     if (shouldAutoExpand && !hasUserOverride) {
       setIsOpen(true);
     }
@@ -784,15 +781,10 @@ export function ToolCallRenderer({
       ...(toolCall.remoteTaskId && { remoteTaskId: toolCall.remoteTaskId }),
     };
     if (toolCall.result) {
-      if (typeof toolCall.result === "string") {
-        try {
-          payload.response = JSON.parse(toolCall.result) as ToolCall["result"];
-        } catch {
-          payload.response = toolCall.result;
-        }
-      } else {
-        payload.response = toolCall.result;
-      }
+      payload.response =
+        typeof toolCall.result === "string"
+          ? parseStoredToolResult(toolCall.result)
+          : toolCall.result;
     }
     if (toolCall.error) {
       payload.error = toolCall.error;
@@ -818,28 +810,24 @@ export function ToolCallRenderer({
 
   const handleToggle = (newState: boolean): void => {
     if (collapseState && messageId !== undefined) {
-      const key = {
-        messageId,
-        sectionType: "tool" as const,
-        sectionIndex: toolIndex,
-      };
-      const autoCollapsed = !defaultOpen;
-      const currentState = !collapseState.isCollapsed(key, autoCollapsed);
-      collapseState.toggleCollapse(key, currentState);
+      const currentState = !collapseState.isCollapsed(
+        { messageId, sectionType: "tool", sectionIndex: toolIndex },
+        !defaultOpen,
+      );
+      collapseState.toggleCollapse(
+        { messageId, sectionType: "tool", sectionIndex: toolIndex },
+        currentState,
+      );
       setIsOpen(newState);
     } else {
       setIsOpen(newState);
     }
   };
 
-  // dynamicTitle is fully typed at each definition site; here we call it via CreateApiEndpointAny
-  // which erases the concrete field types - cast the function to accept ToolCall data
-  type DynamicTitleFn = (data: {
-    request?: ToolCall["args"];
-    response?: ToolCall["result"];
-  }) =>
-    | { message: string; messageParams?: Record<string, string | number> }
-    | undefined;
+  const innerDisplayData = {
+    request: innerToolRequest ?? undefined,
+    response: innerToolResponse ?? undefined,
+  };
 
   // Resolve display title: use this definition's own title/dynamicTitle.
   // When outer tool is execute-tool and the inner tool definition is loaded,
@@ -848,6 +836,13 @@ export function ToolCallRenderer({
     displayName: string;
     icon: IconKey | undefined;
   } => {
+    if (nativeTool) {
+      return {
+        displayName: `${NATIVE_CLI_LABELS[nativeTool.cli]}: ${nativeTool.tool}`,
+        icon: "terminal",
+      };
+    }
+
     // If we have the inner tool resolved, use its title as the display name
     if (innerToolDefinition) {
       const innerScopedT =
@@ -855,13 +850,7 @@ export function ToolCallRenderer({
       const innerStaticTitle = innerToolDefinition.title
         ? (innerScopedT?.t(innerToolDefinition.title) ?? toolCall.toolName)
         : toolCall.toolName;
-      const innerDynamicFn = innerToolDefinition.dynamicTitle as
-        | DynamicTitleFn
-        | undefined;
-      const innerDynamic = innerDynamicFn?.({
-        request: innerToolRequest,
-        response: innerToolResponse,
-      });
+      const innerDynamic = innerToolDefinition.dynamicTitle?.(innerDisplayData);
       const innerTitle = innerDynamic
         ? (innerScopedT?.t(innerDynamic.message, innerDynamic.messageParams) ??
           innerStaticTitle)
@@ -877,38 +866,19 @@ export function ToolCallRenderer({
       ? scopedT?.t(definition.title)
       : toolCall.toolName;
 
-    const dynamicTitleFn = definition?.dynamicTitle as
-      | DynamicTitleFn
-      | undefined;
-    const dynamicResult = dynamicTitleFn
-      ? dynamicTitleFn({
-          request:
-            toolCall.args && typeof toolCall.args === "object"
-              ? toolCall.args
-              : undefined,
-          response:
-            toolCall.result && typeof toolCall.result === "object"
-              ? toolCall.result
-              : undefined,
-        })
-      : undefined;
-
-    type DynamicIconFn = (data: {
-      request?: ToolCall["args"];
-      response?: ToolCall["result"];
-    }) => IconKey | undefined;
-    const dynamicIconFn = definition?.dynamicIcon as DynamicIconFn | undefined;
+    const displayData = {
+      request:
+        toolCall.args && typeof toolCall.args === "object"
+          ? toolCall.args
+          : undefined,
+      response:
+        toolCall.result && typeof toolCall.result === "object"
+          ? toolCall.result
+          : undefined,
+    };
+    const dynamicResult = definition?.dynamicTitle?.(displayData);
     const resolvedIcon =
-      dynamicIconFn?.({
-        request:
-          toolCall.args && typeof toolCall.args === "object"
-            ? toolCall.args
-            : undefined,
-        response:
-          toolCall.result && typeof toolCall.result === "object"
-            ? toolCall.result
-            : undefined,
-      }) ?? definition?.icon;
+      definition?.dynamicIcon?.(displayData) ?? definition?.icon;
 
     return {
       displayName: dynamicResult
@@ -922,27 +892,11 @@ export function ToolCallRenderer({
 
   const { displayName, icon } = resolveDisplay();
 
-  // dynamicCredits is fully typed at each definition site; here we call it via CreateApiEndpointAny
-  // which erases the concrete field types - use the same erased-fn pattern as dynamicTitle
-  type DynamicCreditsFn = (data: {
-    request?: ToolCall["args"];
-    response?: ToolCall["result"];
-  }) => number | undefined;
-
-  const innerDynamicCredits = innerToolDefinition?.dynamicCredits as
-    | DynamicCreditsFn
-    | undefined;
-  const dynamicCreditsFn = definition?.dynamicCredits as
-    | DynamicCreditsFn
-    | undefined;
   const dynamicCost =
-    innerDynamicCredits?.({
-      request: innerToolRequest,
-      response: innerToolResponse,
-    }) ??
-    dynamicCreditsFn?.({
-      request: toolCall.args,
-      response: toolCall.result,
+    innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??
+    definition?.dynamicCredits?.({
+      request: toolCall.args ?? undefined,
+      response: toolCall.result ?? undefined,
     });
   const isVideoTool =
     wrappedVideoDefinition !== null ||
@@ -981,14 +935,10 @@ export function ToolCallRenderer({
       return;
     }
     const argsRecord: Record<string, string | number | boolean | null> = {};
-    for (const [key, value] of Object.entries(formData)) {
-      if (
-        typeof value === "string" ||
-        typeof value === "number" ||
-        typeof value === "boolean" ||
-        value === null
-      ) {
-        argsRecord[key] = value;
+    for (const key of Object.keys(formData)) {
+      const parsed = confirmationArgumentSchema.safeParse(formData[key]);
+      if (parsed.success) {
+        argsRecord[key] = parsed.data;
       }
     }
     sendMessage({
@@ -1409,6 +1359,36 @@ export function ToolCallRenderer({
                 </Div>
               )}
 
+              {/* Native agent built-in tool: plain input and result */}
+              {!isLoading && isNativeTool && (
+                <Div className="p-4 space-y-3">
+                  <Div className="space-y-1">
+                    <Span className="text-xs font-medium text-muted-foreground">
+                      {t("widgets.toolCall.messages.nativeInput")}
+                    </Span>
+                    <Pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 text-xs">
+                      {JSON.stringify(
+                        toolCall.rawArgs ?? toolCall.args ?? {},
+                        null,
+                        2,
+                      )}
+                    </Pre>
+                  </Div>
+                  {toolCall.result !== undefined && (
+                    <Div className="space-y-1">
+                      <Span className="text-xs font-medium text-muted-foreground">
+                        {t("widgets.toolCall.messages.nativeResult")}
+                      </Span>
+                      <Pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-2 text-xs">
+                        {typeof toolCall.result === "string"
+                          ? toolCall.result
+                          : JSON.stringify(toolCall.result, null, 2)}
+                      </Pre>
+                    </Div>
+                  )}
+                </Div>
+              )}
+
               {/* Definition-Driven Rendering - handles waiting, completed, partial, and declined states */}
               {(!isLoading || isPartial) &&
                 definition &&
@@ -1420,40 +1400,13 @@ export function ToolCallRenderer({
                   : // Normal states - waiting or completed
                     !hasError) &&
                 (() => {
-                  // Safely merge args and result - only spread if they're objects
-                  const argsObj =
-                    toolCall.args &&
-                    typeof toolCall.args === "object" &&
-                    !Array.isArray(toolCall.args)
-                      ? toolCall.args
-                      : {};
-                  // Parse string results (backwards compat: old DB rows may have stringified results)
-                  let resultObj: { [key: string]: WidgetData } = {};
-                  if (toolCall.result) {
-                    if (
-                      typeof toolCall.result === "object" &&
-                      !Array.isArray(toolCall.result) &&
-                      !(toolCall.result instanceof Date)
-                    ) {
-                      resultObj = toolCall.result;
-                    } else if (typeof toolCall.result === "string") {
-                      try {
-                        const parsed = JSON.parse(
-                          toolCall.result,
-                        ) as WidgetData;
-                        if (
-                          parsed &&
-                          typeof parsed === "object" &&
-                          !Array.isArray(parsed) &&
-                          !(parsed instanceof Date)
-                        ) {
-                          resultObj = parsed;
-                        }
-                      } catch {
-                        // Not valid JSON string - leave empty
-                      }
-                    }
-                  }
+                  const argsObj = toolArgs ?? {};
+                  const storedResult = toolCall.result;
+                  const resultObj = readResourceRecord(
+                    typeof storedResult === "string"
+                      ? parseStoredToolResult(storedResult)
+                      : storedResult,
+                  );
                   const mergedData = { ...argsObj, ...resultObj };
 
                   // Determine state:
@@ -1475,7 +1428,16 @@ export function ToolCallRenderer({
                   // We render our own Confirm/Cancel buttons - do NOT pass them to EndpointsPage
                   // to avoid triggering an actual API mutation on confirm.
                   const isGetConfirmation =
-                    needsConfirmation && definition.method === "GET";
+                    needsConfirmation && definition.method === Methods.GET;
+                  const parsedPath = isGetConfirmation
+                    ? definition.requestUrlPathParamsSchema.safeParse(argsObj)
+                    : undefined;
+                  const urlPathParams = parsedPath?.success
+                    ? readResourceRecord(
+                        WidgetDataSchema.safeParse(parsedPath.data).data,
+                      )
+                    : undefined;
+                  const nestedRequest = readResourceRecord(innerToolRequest);
 
                   // Build confirm handler from current confirmationForm values
                   const handleConfirmFromForm = (): void => {
@@ -1556,18 +1518,14 @@ export function ToolCallRenderer({
                       {/* GET endpoints: use EndpointsPage so auto-fetch works.
                         Widget submit is also wired to handleConfirmFromForm via onSubmit override.
                         Real API is NOT called - confirm goes through sendMessage. */}
-                      {wrappedVideoDefinition &&
-                      innerToolRequest &&
-                      typeof innerToolRequest === "object" &&
-                      !Array.isArray(innerToolRequest) &&
-                      !(innerToolRequest instanceof Date) ? (
+                      {wrappedVideoDefinition && nestedRequest ? (
                         <NavigationStackProvider>
                           <EndpointRenderer
                             key={wrappedVideoDefinition.path.join("/")}
                             user={user}
                             endpoint={wrappedVideoDefinition}
                             locale={locale}
-                            data={innerToolRequest}
+                            data={nestedRequest}
                             logger={logger}
                             platform={loadPlatform}
                             disabled
@@ -1587,7 +1545,8 @@ export function ToolCallRenderer({
                           platform={loadPlatform}
                           endpointOptions={{
                             read: {
-                              urlPathParams: argsObj as never,
+                              urlPathParams,
+                              initialState: toolArgs,
                             },
                           }}
                         />
@@ -1639,7 +1598,7 @@ export function ToolCallRenderer({
                             }
                             response={
                               resultObj && Object.keys(resultObj).length > 0
-                                ? { success: true as const, data: resultObj }
+                                ? { success: true, data: resultObj }
                                 : undefined
                             }
                           />

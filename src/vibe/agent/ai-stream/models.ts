@@ -269,8 +269,8 @@ function buildChatOption(
   return null;
 }
 
-function buildChatModelOptions(): Record<ChatModelId, ChatModelOption> {
-  const result = {} as Record<ChatModelId, ChatModelOption>;
+function buildChatModelOptions(): Record<string, ChatModelOption> {
+  const result: Record<string, ChatModelOption> = {};
   for (const modelId of Object.values(ChatModelId)) {
     const def = chatModelDefinitions[modelId];
     if (!def) {
@@ -367,13 +367,14 @@ function buildChatModelOptionsPool(): ChatModelOption[] {
 export const chatModelOptionsPool: ChatModelOption[] =
   buildChatModelOptionsPool();
 
-export const ChatModelIdOptions = (
-  Object.entries(ChatModelId) as [keyof typeof ChatModelId, ChatModelId][]
-)
-  .filter(([, id]) => !isRetiredChatModel(id))
-  .map(([key, id]) => ({
-    value: id,
-    label: `models.names.${key}` as `models.names.${keyof typeof ChatModelId}`,
+export const ChatModelIdOptions = Object.keys(ChatModelId)
+  .filter((key): key is keyof typeof ChatModelId =>
+    Object.hasOwn(ChatModelId, key),
+  )
+  .filter((key) => !isRetiredChatModel(ChatModelId[key]))
+  .map((key) => ({
+    value: ChatModelId[key],
+    label: `models.names.${key}` as const,
   }));
 
 export function getChatModelById(modelId: ChatModelId): ChatModelOption;
@@ -388,7 +389,7 @@ export function getChatModelById(
   }
   return (
     chatModelOptionsIndex[modelId] ??
-    chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO]!
+    chatModelOptionsIndex[ChatModelId.KIMI_K3_1_PRO]
   );
 }
 
@@ -613,12 +614,9 @@ type RoleModelSelection = NonNullable<Parameters<typeof filterRoleModels>[1]>;
  * is in this pool and servable; otherwise the original pick resolves as before
  * (legacy model itself, then the filter fallback).
  */
-export function filterRoleModelsWithSuccessor<
-  TOption extends ModelOptionBase,
-  TSelection extends RoleModelSelection,
->(
+export function filterRoleModelsWithSuccessor<TOption extends ModelOptionBase>(
   pool: TOption[],
-  selection: TSelection | null | undefined,
+  selection: RoleModelSelection | null | undefined,
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): TOption[] {
@@ -627,18 +625,19 @@ export function filterRoleModelsWithSuccessor<
       ? selection.manualModelId
       : undefined;
   const chatId = manualId
-    ? Object.values(ChatModelId).find((id) => id === manualId)
+    ? z.enum(ChatModelId).safeParse(manualId).data
     : undefined;
   if (selection && chatId) {
     const successorId = resolveChatModelSuccessor(chatId);
-    if (successorId !== chatId && pool.some((m) => m.id === successorId)) {
+    const targetId: string = successorId;
+    if (successorId !== chatId && pool.some((m) => m.id === targetId)) {
       const viaSuccessor = filterRoleModels(
         pool,
         { ...selection, manualModelId: successorId },
         user,
         availability,
       );
-      if (viaSuccessor[0]?.id === successorId) {
+      if (viaSuccessor[0]?.id === targetId) {
         return viaSuccessor;
       }
     }
@@ -661,7 +660,19 @@ export function filterChatModels(
         (m) => m.apiProvider === ApiProvider.UNBOTTLED,
       )
     : chatModelOptionsPool;
-  return filterRoleModelsWithSuccessor(pool, selection, user, availability);
+  // Native agents run tools on the host: only an explicit pick selects one,
+  // never a filter or the fallback of an unavailable manual pick.
+  return filterRoleModelsWithSuccessor(
+    pool,
+    selection,
+    user,
+    availability,
+  ).filter(
+    (model) =>
+      model.apiProvider !== ApiProvider.NATIVE_AGENT ||
+      (selection.selectionType === ModelSelectionType.MANUAL &&
+        model.id === selection.manualModelId),
+  );
 }
 
 /** Get best chat model from a selection. */

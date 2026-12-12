@@ -116,9 +116,9 @@ export function createToolFromEndpoint(
     routeModelArgs?: RouteModelArgs;
   },
 ): CoreTool {
-  const { t } = endpoint.scopedTranslation.scopedT(context.locale);
+  const translation = endpoint.scopedTranslation.scopedT(context.locale);
   // Generate description
-  const description = t(endpoint.description || endpoint.title);
+  const description = translation.t(endpoint.description || endpoint.title);
 
   // Generate Zod schema from fields (with transforms)
   // Pass caller roles so `visibleFor`-gated fields are excluded from the AI tool schema
@@ -368,7 +368,12 @@ export function createToolFromEndpoint(
 
       // Race tool execution against the abort signal so cancellation
       // kills even long-running tool calls immediately.
-      const abortSignal = context.toolExecutionContext.abortSignal;
+      const streamSignal = context.toolExecutionContext.abortSignal;
+      const callSignal = options?.abortSignal;
+      const abortSignal =
+        streamSignal && callSignal
+          ? AbortSignal.any([streamSignal, callSignal])
+          : (streamSignal ?? callSignal);
       const executeToolInline = async (): Promise<WidgetData> => {
         // Detach and wakeUp need task creation + backfill + resume-stream scheduling.
         // Route through RouteExecuteRepository which handles both modes.
@@ -508,6 +513,7 @@ export function createToolFromEndpoint(
         const perCalltoolExecutionContext = context.toolExecutionContext
           ? {
               ...context.toolExecutionContext,
+              abortSignal,
               waitingForRemoteResult: false as boolean | undefined,
               // Effective (possibly de-duplicated) id, not the raw SDK id -
               // nested lookups (local.ts, remote.ts, guards.ts) read this
@@ -672,19 +678,19 @@ export function generateInputSchema(
   try {
     // Combine request data and URL params
     // Pass Platform.AI so fields with hiddenForPlatforms including AI are excluded
-    const requestDataSchema = generateSchemaForUsage<
-      typeof endpoint.fields,
-      FieldUsage.RequestData
-    >(endpoint.fields, FieldUsage.RequestData, userRoles, Platform.AI) as
-      | z.ZodObject<Record<string, z.ZodTypeAny>>
-      | z.ZodNever;
+    const requestDataSchema: z.ZodType = generateSchemaForUsage(
+      endpoint.fields,
+      FieldUsage.RequestData,
+      userRoles,
+      Platform.AI,
+    );
 
-    const urlPathParamsSchema = generateSchemaForUsage<
-      typeof endpoint.fields,
-      FieldUsage.RequestUrlParams
-    >(endpoint.fields, FieldUsage.RequestUrlParams, userRoles, Platform.AI) as
-      | z.ZodObject<Record<string, z.ZodTypeAny>>
-      | z.ZodNever;
+    const urlPathParamsSchema: z.ZodType = generateSchemaForUsage(
+      endpoint.fields,
+      FieldUsage.RequestUrlParams,
+      userRoles,
+      Platform.AI,
+    );
 
     const combinedShape: { [key: string]: z.ZodTypeAny } = {};
 
@@ -1141,11 +1147,11 @@ export async function loadTools(params: {
           endpoint.requiresConfirmation ??
           false;
 
-        const { t: tEndpoint } = endpoint.scopedTranslation.scopedT(
-          params.locale,
+        const translation = endpoint.scopedTranslation.scopedT(params.locale);
+        const label = translation.t(endpoint.title);
+        const description = translation.t(
+          endpoint.description ?? endpoint.title,
         );
-        const label = tEndpoint(endpoint.title);
-        const description = tEndpoint(endpoint.description ?? endpoint.title);
 
         toolsMeta.set(preferredToolName, {
           requiresConfirmation,

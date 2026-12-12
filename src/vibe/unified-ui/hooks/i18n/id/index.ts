@@ -123,6 +123,8 @@ export const translations: typeof enTranslations = {
         deferredResult: "Hasil ditunda",
         errorLabel: "Kesalahan",
         executingTool: "Menjalankan alat...",
+        nativeInput: "Masukan",
+        nativeResult: "Hasil",
       },
     },
     formFields: {

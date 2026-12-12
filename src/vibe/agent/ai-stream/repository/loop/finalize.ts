@@ -23,7 +23,7 @@ import {
 } from "../../../models/models";
 import { mergeProviderJobIds } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
-import { StreamErrorType } from "../core/constants";
+import { AbortReason, isStreamAbort, StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
 import {
   explicitUpstreamHttpStatus,
@@ -121,9 +121,15 @@ export async function finalizeAssistant(
 export function abortReasonAsError(
   reason: JSONValue | Error | undefined,
 ): Error {
-  return reason instanceof Error
-    ? reason
-    : new Error(String(reason ?? "Stream aborted"));
+  if (reason instanceof Error) {
+    return reason;
+  }
+  if (reason === undefined || reason === null) {
+    return new Error("Stream aborted");
+  }
+  return new Error(
+    typeof reason === "object" ? JSON.stringify(reason) : String(reason),
+  );
 }
 
 /** Credits of the requests a mid-stream route failover sent to the next route. */
@@ -189,12 +195,14 @@ export async function billCompletedSteps(
   if (!steps && !wireCharge?.credits && !failoverCredits) {
     return null;
   }
-  const tokens = steps ?? {
-    inputTokens: 0,
-    outputTokens: 0,
-    cachedInputTokens: 0,
-    cacheWriteTokens: 0,
-  };
+  const metered = state.p.nativeMeter?.reading();
+  const tokens = metered ??
+    steps ?? {
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+    };
   const { credits: creditCost, upstreamCost } =
     wireCharge ?? TokenAccumulator.resolveCharge(ctx, modelConfig, tokens);
   logger.info("[AI Stream] Billing finished steps of a turn ended early", {
@@ -241,7 +249,7 @@ export async function billCompletedSteps(
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
     const metadata = {
-      promptTokens: ctx.tokenLastInput,
+      promptTokens: metered?.inputTokens ?? ctx.tokenLastInput,
       completionTokens: tokens.outputTokens,
       finishReason: null,
       cachedInputTokens: tokens.cachedInputTokens,
@@ -277,6 +285,18 @@ export async function runAbortHandler(
     inFlightGenerationId(state.p.provider, state.p.ctx.stepPricingStartedAt) ??
     state.p.ctx.activeProviderRequestId;
   const completedCharge = await billCompletedSteps(state);
+  if (state.p.nativeSession && state.p.streamAbortController.signal.aborted) {
+    await state.p.ctx.dbWriter.flushAll();
+    const park =
+      isStreamAbort(error) &&
+      (error.reason === AbortReason.TOOL_CONFIRMATION ||
+        error.reason === AbortReason.LOOP_STOP ||
+        error.reason === AbortReason.REMOTE_TOOL_WAIT);
+    await state.p.nativeSession.finalize(
+      park ? state.p.ctx.lastParentId : null,
+      state.p.logger,
+    );
+  }
   const { AbortErrorHandler } = await import("../errors/errors");
   return AbortErrorHandler.handleAbortError({
     error,
@@ -334,7 +354,8 @@ export async function complete(
     usageData,
     providerMeta,
     modelConfig.providerModel.startsWith("anthropic/") ||
-      modelConfig.apiProvider === ApiProvider.CLAUDE_CODE,
+      modelConfig.apiProvider === ApiProvider.CLAUDE_CODE ||
+      modelConfig.apiProvider === ApiProvider.NATIVE_AGENT,
   );
   const sdkTotals = {
     inputTokens: usageData.inputTokens ?? 0,
@@ -588,30 +609,31 @@ export async function complete(
     const rawFinishReason = completion
       ? completion.rawFinishReason
       : await Promise.resolve(streamResult.rawFinishReason).catch(() => null);
-    (providerErrorText === null ? logger.error : logger.info).bind(logger)(
-      "[AI Stream] Provider returned finishReason=error",
-      {
-        model,
-        threadId,
-        providerError: providerErrorText,
-        providerNativeFinishReason:
-          rawFinishReason && /^[A-Za-z0-9_.-]{1,80}$/.test(rawFinishReason)
-            ? rawFinishReason
-            : null,
-        providerErrorPartReceived: providerErrorText !== null,
-        providerFailureKey: providerKey,
-        providerStepEvidence,
-        apiProvider: modelConfig.apiProvider,
-        providerModel: modelConfig.providerModel,
-        offeredToolCount: Object.keys(state.p.tools ?? {}).length,
-        partialOutputChars: state.p.ctx.currentAssistantContent.length,
-        totalTokens: finalTotalTokens,
-        warnings: JSON.stringify(streamWarnings ?? []),
-        messageCount: messages.length,
-        messageRoles: messages.map((m) => m.role).join(","),
-        lastMessageRole: messages[messages.length - 1]?.role,
-      },
-    );
+    const logFinishError =
+      providerErrorText === null
+        ? logger.error.bind(logger)
+        : logger.info.bind(logger);
+    logFinishError("[AI Stream] Provider returned finishReason=error", {
+      model,
+      threadId,
+      providerError: providerErrorText,
+      providerNativeFinishReason:
+        rawFinishReason && /^[A-Za-z0-9_.-]{1,80}$/.test(rawFinishReason)
+          ? rawFinishReason
+          : null,
+      providerErrorPartReceived: providerErrorText !== null,
+      providerFailureKey: providerKey,
+      providerStepEvidence,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      offeredToolCount: Object.keys(state.p.tools ?? {}).length,
+      partialOutputChars: state.p.ctx.currentAssistantContent.length,
+      totalTokens: finalTotalTokens,
+      warnings: JSON.stringify(streamWarnings ?? []),
+      messageCount: messages.length,
+      messageRoles: messages.map((m) => m.role).join(","),
+      lastMessageRole: messages[messages.length - 1]?.role,
+    });
   }
 
   if (finishReason === "error" || finishReason === "content-filter") {
@@ -653,7 +675,10 @@ export async function complete(
       finalInputTokens === 0 &&
       finalOutputTokens === 0 &&
       reasoningTokens === 0;
-    (unbilledRefusal ? logger.info : logger.warn).bind(logger)(
+    const logContentFilter = unbilledRefusal
+      ? logger.info.bind(logger)
+      : logger.warn.bind(logger);
+    logContentFilter(
       unbilledRefusal
         ? OperationalOutcome.UNBILLED_CONTENT_FILTER_REFUSAL
         : "[AI Stream] Provider content filter triggered",
@@ -928,34 +953,35 @@ export async function complete(
         // provider, model and failure (prod 12-11: grok-4.7 "Stream ended
         // before a terminal response event" logged both). One event, one
         // row: the turn-level detail stays as info next to it.
-        (providerErrorText === null ? logger.warn : logger.info).bind(logger)(
-          "[AI Stream] Turn ended without answer text",
-          {
-            threadId,
-            model,
-            apiProvider: modelConfig.apiProvider,
-            providerModel: modelConfig.providerModel,
-            finishReason: finishReason ?? null,
-            rawFinishReason: rawFinishReason ?? null,
-            offeredToolCount: Object.keys(state.p.tools ?? {}).length,
-            finalStepToolCallCount: toolCalls.length,
-            steps: ctx.tokenStepCount,
-            outputTokens: usage.outputTokens,
-            reasoningTokens,
-            creditCost: actualCreditCost,
-            creditCostBeforeMarkupWaiver: fullCreditCost,
-            providerStepEvidence,
-            streamFailureEvidence: {
-              errorMessageId,
-              presentedErrorKey: errorKey,
-              providerFailureKey: providerKey,
-              sawProviderErrorPart: providerErrorText !== null,
-              assistantContentChars: ctx.currentAssistantContent.length,
-            },
-            stepLimitReached: ctx.reachedTurnStepLimit,
-            forcedAnswerStep: ctx.forcedAnswerStepUsed,
+        const logEmptyAnswer =
+          providerErrorText === null
+            ? logger.warn.bind(logger)
+            : logger.info.bind(logger);
+        logEmptyAnswer("[AI Stream] Turn ended without answer text", {
+          threadId,
+          model,
+          apiProvider: modelConfig.apiProvider,
+          providerModel: modelConfig.providerModel,
+          finishReason: finishReason ?? null,
+          rawFinishReason: rawFinishReason ?? null,
+          offeredToolCount: Object.keys(state.p.tools ?? {}).length,
+          finalStepToolCallCount: toolCalls.length,
+          steps: ctx.tokenStepCount,
+          outputTokens: usage.outputTokens,
+          reasoningTokens,
+          creditCost: actualCreditCost,
+          creditCostBeforeMarkupWaiver: fullCreditCost,
+          providerStepEvidence,
+          streamFailureEvidence: {
+            errorMessageId,
+            presentedErrorKey: errorKey,
+            providerFailureKey: providerKey,
+            sawProviderErrorPart: providerErrorText !== null,
+            assistantContentChars: ctx.currentAssistantContent.length,
           },
-        );
+          stepLimitReached: ctx.reachedTurnStepLimit,
+          forcedAnswerStep: ctx.forcedAnswerStepUsed,
+        });
       }
       await ctx.dbWriter.emitErrorMessage({
         threadId,
@@ -1185,6 +1211,7 @@ export async function complete(
   // flush is too late and left the tip message uncommitted ("parent not
   // committed" on the next turn).
   await ctx.dbWriter.flushAll();
+  await state.p.nativeSession?.finalize(ctx.lastParentId, logger);
 
   // Clear streaming state in DB + registry — owned clear: no-ops if a newer
   // stream (queued turn, revival) has taken over the claim.

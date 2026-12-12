@@ -74,8 +74,10 @@ async function buildRelayToolSchemas(
           return;
         }
 
-        const { t } = endpoint.scopedTranslation.scopedT(locale);
-        const description = t(endpoint.description ?? endpoint.title);
+        const translation = endpoint.scopedTranslation.scopedT(locale);
+        const description = translation.t(
+          endpoint.description ?? endpoint.title,
+        );
         const name = getPreferredToolName(endpoint);
 
         const { generateInputSchema } =
@@ -250,7 +252,13 @@ export async function runRelayBranch(
   const modelIsUnbottled =
     relayModelInfo?.apiProvider === ApiProvider.UNBOTTLED;
 
-  if (!remoteTarget && (modelIsUnbottled || !isIncognito)) {
+  // A native agent runs on the machine that has the CLI: never hand it to the
+  // inference-provider fallback.
+  const modelIsNative =
+    relayModelInfo?.apiProvider === ApiProvider.NATIVE_AGENT ||
+    relayModelInfo?.apiProvider === ApiProvider.CLAUDE_CODE;
+
+  if (!remoteTarget && !modelIsNative && (modelIsUnbottled || !isIncognito)) {
     const inferenceTarget = await ExecuteToolRouting.resolveInferenceProvider({
       userId,
       modelProvider: relayModelInfo?.apiProvider,
@@ -607,7 +615,10 @@ export async function runRelayBranch(
       const localUserDeleteCompleted = await db
         .delete(chatMessages)
         .where(eq(chatMessages.id, localUserMessageId))
-        .then(() => true, () => false);
+        .then(
+          () => true,
+          () => false,
+        );
       const localThreadResetCompleted = await db
         .update(chatThreads)
         .set({
@@ -615,7 +626,10 @@ export async function runRelayBranch(
           streamingState: ThreadStreamingState.IDLE,
         })
         .where(eq(chatThreads.id, localThreadId))
-        .then(() => true, () => false);
+        .then(
+          () => true,
+          () => false,
+        );
       logger.warn(
         "[Relay] remote host has no provider key — running the loop locally",
         {
