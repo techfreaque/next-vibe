@@ -10,6 +10,7 @@ import pulseStatusEndpoint from "./definition";
 export const { GET, tools } = endpointsHandler({
   endpoint: pulseStatusEndpoint,
   [Methods.GET]: {
-    handler: ({ locale }) => PulseHealthRepository.getHealthStatus(locale),
+    handler: ({ locale, logger }) =>
+      PulseHealthRepository.getHealthStatus(locale, logger),
   },
 });

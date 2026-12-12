@@ -14,10 +14,16 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { createEndpointLogger } from "../../logger/server";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
-import { CronTaskPriority, CronTaskStatus, TaskCategory, TaskOutputMode } from "../enum";
+import {
+  CronTaskPriority,
+  CronTaskStatus,
+  PulseHealthStatus,
+  TaskCategory,
+  TaskOutputMode,
+} from "../enum";
 import { TASK_WATCHDOG_SELF_ID } from "../watchdog/config";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
-import { pulseHealth } from "./db";
+import { pulseExecutions, pulseHealth } from "./db";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -68,6 +74,14 @@ beforeAll(async () => {
       last_alert_at timestamp, is_maintenance_mode boolean DEFAULT false,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    CREATE TABLE pulse_executions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), pulse_id text, execution_id text,
+      status text, health_status text, started_at timestamp, completed_at timestamp,
+      duration_ms integer, total_tasks_discovered integer, tasks_due jsonb,
+      tasks_executed jsonb, tasks_succeeded jsonb, tasks_failed jsonb, tasks_skipped jsonb,
+      total_execution_time_ms integer, result jsonb, errors jsonb, environment text,
+      triggered_by text, created_at timestamp DEFAULT now()
+    );
     CREATE TABLE task_incidents (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), task_id text, task_name text, type text,
       reason text, metadata jsonb, created_at timestamp DEFAULT now(), resolved_at timestamp
@@ -114,6 +128,38 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+test("pulse status logs a database failure but keeps a missing health row quiet", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const error = mock<typeof logger.error>();
+  const getStatus = () =>
+    PulseHealthRepository.getHealthStatus(defaultLocale, { ...logger, error });
+  const unknownStatus = success({
+    status: "UNKNOWN",
+    lastPulseAt: null,
+    successRate: null,
+    totalExecutions: 0,
+  });
+
+  expect(await getStatus()).toEqual(unknownStatus);
+  expect(error).not.toHaveBeenCalled();
+
+  await pg.exec(
+    "ALTER TABLE pulse_health RENAME TO unavailable_pulse_health",
+  );
+  try {
+    expect(await getStatus()).toEqual(unknownStatus);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "Failed to read pulse health record",
+      expect.objectContaining({ databaseCode: "42P01" }),
+    );
+  } finally {
+    await pg.exec(
+      "ALTER TABLE unavailable_pulse_health RENAME TO pulse_health",
+    );
+  }
 });
 
 test("pulse leaves a live watchdog claim alone and completes a replacement for an abandoned claim", async () => {
@@ -367,4 +413,67 @@ test("scheduled ai-run records an empty provider error and notifies the owner on
   const silent = await pulse();
   expect(silent.success && silent.data.summary.tasksFailed).toEqual([taskId]);
   expect(await db.select().from(notifications).where(eq(notifications.userId, admin.id))).toHaveLength(2);
+});
+
+test("pulse logs rejected history and health writes while preserving the task result", async () => {
+  const { PulseHealthRepository } = await import("./repository");
+  const taskId = "pulse-write-failure-fixture";
+  await db.insert(cronTasks).values({
+    id: taskId,
+    shortId: taskId,
+    routeId: taskId,
+    displayName: "Pulse write failure fixture",
+    category: TaskCategory.MONITORING,
+    priority: CronTaskPriority.LOW,
+    schedule: "* * * * *",
+    userId: admin.id,
+    outputMode: TaskOutputMode.STORE_ONLY,
+  });
+  const error = mock<typeof logger.error>();
+  const healthFixtureId = crypto.randomUUID();
+  await db.insert(pulseHealth).values({
+    id: healthFixtureId,
+    status: PulseHealthStatus.WARNING,
+    totalExecutions: 1,
+    totalFailures: 1,
+  });
+  const historyBefore = await db.select().from(pulseExecutions);
+  const healthBefore = await db.select().from(pulseHealth);
+  await pg.exec(`
+    ALTER TABLE pulse_executions ADD CONSTRAINT fixture_reject_execution CHECK (false) NOT VALID;
+    ALTER TABLE pulse_health ADD CONSTRAINT fixture_reject_health CHECK (false) NOT VALID;
+  `);
+  try {
+    const result = await PulseHealthRepository.executePulse(
+      { force: true, taskNames: [taskId], systemLocale: defaultLocale },
+      { ...logger, error },
+      defaultLocale,
+    );
+
+    expect(result.success && result.data.summary.tasksFailed).toEqual([taskId]);
+    const writeErrors = error.mock.calls.filter(
+      ([message]) =>
+        message === "Failed to persist pulse execution history" ||
+        message === "Failed to update pulse health record",
+    );
+    expect(writeErrors).toHaveLength(2);
+    expect(writeErrors).toContainEqual([
+      "Failed to persist pulse execution history",
+      expect.objectContaining({ databaseCode: "23514" }),
+    ]);
+    expect(writeErrors).toContainEqual([
+      "Failed to update pulse health record",
+      expect.objectContaining({ databaseCode: "23514" }),
+    ]);
+    expect(JSON.stringify(writeErrors)).not.toContain(taskId);
+    expect(await db.select().from(pulseExecutions)).toEqual(historyBefore);
+    expect(await db.select().from(pulseHealth)).toEqual(healthBefore);
+  } finally {
+    await pg.exec(`
+      ALTER TABLE pulse_executions DROP CONSTRAINT fixture_reject_execution;
+      ALTER TABLE pulse_health DROP CONSTRAINT fixture_reject_health;
+    `);
+    await db.delete(pulseHealth).where(eq(pulseHealth.id, healthFixtureId));
+    await db.delete(cronTasks).where(eq(cronTasks.id, taskId));
+  }
 });

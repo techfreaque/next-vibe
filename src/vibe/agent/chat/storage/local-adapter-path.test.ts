@@ -1,9 +1,15 @@
 import fs from "node:fs/promises";
+import path from "node:path";
 
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
 void mock.module("../../env", () => ({ agentEnv: fixtureEnv }));
+const logError = mock<EndpointLogger["error"]>();
+void mock.module("next-vibe/logger/server", () => ({
+  createEndpointLogger: () => ({ error: logError }),
+}));
 
 const ownThread = "0b6f2f4e-2f53-4c39-9b1d-6f0f6c1f0a01";
 const otherThread = "7c1d9a52-8e7b-4f0e-a4c2-3d5b9e2f7b02";
@@ -39,6 +45,33 @@ test("reads a file of the addressed thread", async () => {
   expect(await storage.getFileSize(otherThread, otherFilename)).toBe(6);
   const file = await storage.readFileContent(otherThread, otherFilename);
   expect(file?.length).toBe(6);
+});
+
+test("object reads log filesystem failure codes and leave missing files quiet", async () => {
+  const { LocalStorageAdapter } = await import("./local-adapter");
+  const storage = new LocalStorageAdapter();
+  logError.mockClear();
+  expect(await storage.getFileSize(ownThread, "missing.png")).toBeNull();
+  expect(await storage.readFileContent(ownThread, "missing.png")).toBeNull();
+  expect(logError).not.toHaveBeenCalled();
+
+  const filename = "loop.png";
+  await fs.symlink(
+    filename,
+    path.join(fixtureEnv.CHAT_STORAGE_PATH, ownThread, filename),
+  );
+  expect(await storage.getFileSize(ownThread, filename)).toBeNull();
+  expect(await storage.readFileContent(ownThread, filename)).toBeNull();
+  expect(logError.mock.calls).toEqual([
+    [
+      "Chat storage read failed",
+      { operation: "local-stat-file", errorCode: "ELOOP" },
+    ],
+    [
+      "Chat storage read failed",
+      { operation: "local-open-file", errorCode: "ELOOP" },
+    ],
+  ]);
 });
 
 test("a filename never reaches into another thread's folder", async () => {

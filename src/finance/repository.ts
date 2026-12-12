@@ -1544,6 +1544,7 @@ export class FinanceRepository {
   private static async pullSource(
     source: (typeof RevenueSources)[number],
     since: Date,
+    logger: EndpointLogger,
   ): Promise<RevenuePull> {
     const deps = FinanceRepository.deps;
     if (source === FinanceSource.STRIPE) {
@@ -1574,11 +1575,22 @@ export class FinanceRepository {
     }
     try {
       return pullNowPayments(await port.load(since));
-    } catch {
-      // The local IPN ledger remains usable if the optional provider API fails.
-      return pullNowPayments(
-        await loadLocalLedger(since, "NOWPayments API request failed"),
-      );
+    } catch (error) {
+      let recovered = false;
+      try {
+        const pull = pullNowPayments(
+          await loadLocalLedger(since, "NOWPayments API request failed"),
+        );
+        recovered = true;
+        return pull;
+      } finally {
+        logger.error("[Finance] NOWPayments revenue load failed", {
+          source,
+          fallback: "local-ipn-ledger",
+          recovered,
+          timedOut: error instanceof Error && error.name === "TimeoutError",
+        });
+      }
     }
   }
 
@@ -1601,7 +1613,7 @@ export class FinanceRepository {
       events: 0,
     };
     try {
-      const pull = await FinanceRepository.pullSource(source, since);
+      const pull = await FinanceRepository.pullSource(source, since, logger);
       const events = pull.events.filter(
         (event) =>
           event.occurredAt >= since && (!until || event.occurredAt < until),

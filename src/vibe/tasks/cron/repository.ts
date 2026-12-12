@@ -18,6 +18,7 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
@@ -329,8 +330,11 @@ export class CronTasksRepository {
               logger,
             );
           })
-          .catch(() => {
-            // Best-effort embedding sync
+          .catch((error: Error) => {
+            logger.error(
+              "Cron task embedding synchronization failed",
+              databaseFailureDiagnostics(error),
+            );
           });
       }
 
@@ -438,8 +442,11 @@ export class CronTasksRepository {
           const { removeVirtualNode } =
             await import("../../agent/cortex/embeddings/sync-virtual");
           await removeVirtualNode(userId, `/tasks/${canonicalId}.md`);
-        })().catch(() => {
-          // Best-effort cortex cleanup
+        })().catch((error: Error) => {
+          logger.error(
+            "Deleted cron task could not be removed from Cortex",
+            databaseFailureDiagnostics(error),
+          );
         });
       }
 

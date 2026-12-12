@@ -26,6 +26,7 @@ import type {
   StorageAdapter,
   StoredFileContent,
 } from "./index";
+import { logChatStorageReadFailure } from "./read-error";
 import { streamS3NodeBody } from "./s3-body-stream";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
@@ -434,8 +435,11 @@ export class S3StorageAdapter implements StorageAdapter {
         ),
         metadata,
       };
-    } catch {
-      // File doesn't exist or couldn't be read
+    } catch (error) {
+      this.logObjectReadFailure(
+        "s3-get-object-bytes",
+        error instanceof Error ? error : undefined,
+      );
       return null;
     }
   }
@@ -459,7 +463,11 @@ export class S3StorageAdapter implements StorageAdapter {
         }),
       );
       return result.ContentLength ?? null;
-    } catch {
+    } catch (error) {
+      this.logObjectReadFailure(
+        "s3-head-object",
+        error instanceof Error ? error : undefined,
+      );
       return null;
     }
   }
@@ -503,9 +511,52 @@ export class S3StorageAdapter implements StorageAdapter {
         return null;
       }
       return { body, length: result.ContentLength };
-    } catch {
+    } catch (error) {
+      this.logObjectReadFailure(
+        "s3-get-object",
+        error instanceof Error ? error : undefined,
+      );
       return null;
     }
+  }
+
+  private logObjectReadFailure(
+    operation: string,
+    error: Error | undefined,
+  ): void {
+    let errorCode = "UNKNOWN";
+    if (error instanceof S3ServiceException) {
+      const { name, $metadata } = error;
+      if (name === "NoSuchKey" || name === "NotFound" || name === "404") {
+        return;
+      }
+      const status = $metadata.httpStatusCode;
+      if (
+        /^(?:AccessDenied|ExpiredToken|InternalError|InvalidAccessKeyId|InvalidObjectState|InvalidRange|NoSuchBucket|RequestTimeout|ServiceUnavailable|SignatureDoesNotMatch|SlowDown)$/.test(
+          name,
+        )
+      ) {
+        errorCode = name;
+      } else if (
+        status &&
+        Number.isInteger(status) &&
+        status >= 400 &&
+        status < 600
+      ) {
+        errorCode = `HTTP_${status}`;
+      }
+    } else if (error instanceof Error && "code" in error) {
+      const code = error.code;
+      if (
+        typeof code === "string" &&
+        /^(?:EAI_AGAIN|ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|ENOTFOUND|EPIPE|ETIMEDOUT)$/.test(
+          code,
+        )
+      ) {
+        errorCode = code;
+      }
+    }
+    logChatStorageReadFailure(operation, errorCode);
   }
 
   async listFilesByThread(

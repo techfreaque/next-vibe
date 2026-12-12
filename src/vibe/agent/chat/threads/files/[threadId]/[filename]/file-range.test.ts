@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
@@ -30,6 +31,7 @@ const filteredThreads = { where: (): typeof noThread => noThread };
 const threadQuery = { from: (): typeof filteredThreads => filteredThreads };
 void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
 void mock.module("next-vibe/database", () => ({
+  ...database,
   retryPgliteOperation: async <T>(operation: () => PromiseLike<T>): Promise<T> =>
     operation(),
   db: {
@@ -244,6 +246,70 @@ test("an owner mismatch records browser context without the referring URL", asyn
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain("private-query");
     expect(JSON.stringify(error.mock.calls)).not.toContain("redacted-thread");
+  } finally {
+    error.mockRestore();
+  }
+});
+
+test.each([
+  {
+    fileId: "corrupt-metadata",
+    errorCode: "INVALID_JSON",
+    operation: "local-parse-attachment-metadata",
+  },
+  {
+    fileId: "unreadable-metadata",
+    errorCode: "EISDIR",
+    operation: "local-read-attachment-metadata",
+  },
+])("logs $errorCode for a failed metadata lookup while keeping the fallback", async ({
+  fileId,
+  errorCode,
+  operation,
+}) => {
+  const metadataPath = path.join(
+    fixtureEnv.CHAT_STORAGE_PATH,
+    threadId,
+    ".metadata",
+    `${fileId}.json`,
+  );
+  if (fileId === "corrupt-metadata") {
+    await fs.writeFile(metadataPath, "private fixture metadata");
+  } else {
+    await fs.mkdir(metadataPath);
+  }
+  const { ChatFileRepository } = await import("./repository");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const missing = await ChatFileRepository.getFile(
+      { threadId, filename: "missing-metadata.png" },
+      user,
+      logger,
+      defaultLocale,
+    );
+    expect(missing.failure).toBe("attachment-no-thread-or-metadata");
+    expect(error.mock.calls.map(([message]) => message)).toEqual([
+      "Chat file not found: no thread row and no file metadata",
+    ]);
+    error.mockClear();
+    const failed = await ChatFileRepository.getFile(
+      { threadId, filename: `${fileId}.png` },
+      user,
+      logger,
+      defaultLocale,
+    );
+    expect(failed).toEqual(missing);
+    expect(error.mock.calls[0]).toEqual([
+      "Chat storage read failed",
+      { operation, errorCode },
+    ]);
+    expect(error.mock.calls).toHaveLength(2);
   } finally {
     error.mockRestore();
   }

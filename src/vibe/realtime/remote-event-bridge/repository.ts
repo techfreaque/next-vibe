@@ -35,10 +35,12 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "../../identity/auth/types";
+import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { remoteConnections } from "../../remote-connection/db";
@@ -214,7 +216,7 @@ export class RemoteEventBridgeRepository {
    */
   static async resolveRemoteEventContext(
     userId: string,
-  ): Promise<ResolvedRelayContext> {
+  ): Promise<ResolvedRelayContext | undefined> {
     const originInstanceId =
       await RemoteConnectionRepository.getLocalInstanceId(userId);
     let connections: ResolvedRelayContext["connections"] = [];
@@ -248,8 +250,13 @@ export class RemoteEventBridgeRepository {
           remoteTransportMode: r.remoteTransportMode ?? null,
           syncScope: r.syncScope,
         }));
-    } catch {
-      // Non-fatal: falls back to per-event queries inside pushRemoteEvent.
+    } catch (error) {
+      createEndpointLogger(false, defaultLocale).error(
+        "[RemoteEventBridge] Could not load active connections for the stream",
+        databaseFailureDiagnostics(parseError(error)),
+      );
+      // An empty context would suppress all relays for this stream.
+      return undefined;
     }
     return {
       originInstanceId,
@@ -404,6 +411,7 @@ export class RemoteEventBridgeRepository {
           userId,
           conn.instanceId,
           "reverse-ws",
+          logger,
         );
         continue;
       }
@@ -455,6 +463,7 @@ export class RemoteEventBridgeRepository {
               userId,
               relayInstanceId,
               "direct-http",
+              logger,
             );
           } else if (
             result.errorType === ErrorResponseTypes.UNAUTHORIZED ||

@@ -48,6 +48,10 @@ import {
 import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
+import {
+  logChatFilesystemReadFailure,
+  logChatStorageReadFailure,
+} from "../../../../storage/read-error";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
 import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
@@ -247,6 +251,7 @@ export class ChatFileRepository {
   private static async readFileMetadata(
     threadId: string,
     filename: string,
+    logger: EndpointLogger,
   ): Promise<FileMetadata | null> {
     const basePath = agentEnv.CHAT_STORAGE_PATH;
     if (
@@ -279,7 +284,20 @@ export class ChatFileRepository {
     try {
       const metadataContent = await fs.readFile(metadataPath, "utf-8");
       return JSON.parse(metadataContent) as FileMetadata;
-    } catch {
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        logChatStorageReadFailure(
+          "local-parse-attachment-metadata",
+          "INVALID_JSON",
+          logger,
+        );
+      } else {
+        logChatFilesystemReadFailure(
+          "local-read-attachment-metadata",
+          error instanceof Error ? error : undefined,
+          logger,
+        );
+      }
       return null;
     }
   }
@@ -300,7 +318,7 @@ export class ChatFileRepository {
     authorizedThread: boolean,
   ): Promise<FileMetadata | null | undefined> {
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
-      return ChatFileRepository.readFileMetadata(threadId, filename);
+      return ChatFileRepository.readFileMetadata(threadId, filename, logger);
     }
     const fileId = filename.split(".")[0];
     if (!fileId) {

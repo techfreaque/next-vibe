@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import type Imap from "imap";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
@@ -22,7 +23,7 @@ export interface BillMailbox {
   uidValidity: string;
   uids: readonly number[];
   read: (uid: number) => Promise<BillMailboxMessage | null>;
-  markProcessed: (uid: number) => Promise<boolean>;
+  markProcessed: (uid: number, logger: EndpointLogger) => Promise<boolean>;
   close: () => void;
 }
 
@@ -200,13 +201,30 @@ export async function openBillMailbox(
     uidValidity,
     uids,
     read: (uid) => readMail(imap, uid),
-    markProcessed: (uid) => {
+    markProcessed: async (uid, logger) => {
       if (dryRun || !supportsFlag || box.readOnly) {
-        return Promise.resolve(false);
+        return false;
       }
-      return new Promise((resolve) => {
-        imap.addFlags(uid, processedFlag, (error) => resolve(!error));
-      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          imap.addFlags(uid, processedFlag, (error) => {
+            if (error) {
+              reject(error);
+            } else {
+              resolve();
+            }
+          });
+        });
+        return true;
+      } catch (error) {
+        const reply =
+          error instanceof Error && "type" in error ? error.type : undefined;
+        logger.error("Bill mailbox processed flag write failed", {
+          protocol: "imap",
+          reply: reply === "no" || reply === "bad" ? reply : undefined,
+        });
+        return false;
+      }
     },
     close: () => imap.end(),
   };

@@ -26,6 +26,7 @@ import {
 } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -1922,6 +1923,28 @@ async function upsertRemoteToolCallMetadata(
 }
 
 export class MessagesRemoteRepository {
+  private static logWriteFailure(
+    logger: EndpointLogger,
+    operation: string,
+    error: Error,
+  ): void {
+    logger.error(
+      "[MessagesRemote] Mirror database write failed",
+      MessagesRemoteRepository.writeFailureEvidence(operation, error),
+    );
+  }
+
+  private static writeFailureEvidence(
+    operation: string,
+    error: Error,
+  ): { operation: string; errorCode: string } {
+    const errorCode =
+      error instanceof Error
+        ? databaseFailureDiagnostics(error).databaseCode
+        : undefined;
+    return { operation, errorCode: errorCode ?? "UNKNOWN" };
+  }
+
   /**
    * Local re-emit channel for a relayed event. The messages channel is keyed
    * by threadId + rootFolderId, so the re-emit must bind the mirror thread's
@@ -2017,7 +2040,14 @@ export class MessagesRemoteRepository {
       })
       .onConflictDoNothing()
       .returning({ id: chatThreads.id })
-      .catch((): Array<{ id: string }> => []);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "insert-thread-stub",
+          error,
+        );
+        return [];
+      });
     if (createdStub) {
       // Brand-new mirror thread: surface it in open sidebars immediately —
       // thread-updated later delivers title + folder placement.
@@ -2072,7 +2102,13 @@ export class MessagesRemoteRepository {
           updatedAt: STUB_CREATED_AT,
         })
         .onConflictDoNothing()
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "insert-parent-stub",
+            error,
+          );
+        });
     }
     // A content-done / tool-result for this message may have landed FIRST and
     // upserted a stub row. On conflict, backfill the structural fields the
@@ -2154,7 +2190,7 @@ export class MessagesRemoteRepository {
       .catch((err: Error) => {
         logger.warn(
           "[MessagesRemote] message-created upsert failed — mirror row incomplete",
-          { messageId: msgId, threadId: msgThreadId, error: err.message },
+          MessagesRemoteRepository.writeFailureEvidence("upsert-message", err),
         );
       });
     const state = responseData.streamingState;
@@ -2175,7 +2211,13 @@ export class MessagesRemoteRepository {
             ne(chatThreads.streamingState, ThreadStreamingState.IDLE),
           ),
         )
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "update-message-created-streaming-state",
+            error,
+          );
+        });
     } else if (state) {
       await db
         .update(chatThreads)
@@ -2183,7 +2225,13 @@ export class MessagesRemoteRepository {
         .where(
           and(eq(chatThreads.id, msgThreadId), eq(chatThreads.userId, ownerId)),
         )
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "update-message-created-streaming-state",
+            error,
+          );
+        });
     }
     (
       await MessagesRemoteRepository.mirrorEmitter(
@@ -2641,13 +2689,25 @@ export class MessagesRemoteRepository {
           set: { metadata: mergedTokenMetadata },
           setWhere: eq(chatMessages.threadId, threadId),
         })
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "upsert-message-token-metadata",
+            error,
+          );
+        });
     } else {
       await db
         .update(chatMessages)
         .set({ metadata: mergedTokenMetadata })
         .where(eq(chatMessages.id, msg.id))
-        .catch(() => undefined);
+        .catch((error: Error) => {
+          MessagesRemoteRepository.logWriteFailure(
+            logger,
+            "update-message-token-metadata",
+            error,
+          );
+        });
     }
     (
       await MessagesRemoteRepository.mirrorEmitter(
@@ -2684,7 +2744,10 @@ export class MessagesRemoteRepository {
       .catch((err: Error) => {
         logger.warn(
           "[messages/repository] stream-finished: failed to mark thread idle",
-          { threadId, error: err.message },
+          MessagesRemoteRepository.writeFailureEvidence(
+            "mark-stream-finished",
+            err,
+          ),
         );
       });
     (
@@ -2738,7 +2801,13 @@ export class MessagesRemoteRepository {
               ne(chatThreads.streamingState, ThreadStreamingState.IDLE),
             ),
       )
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        MessagesRemoteRepository.logWriteFailure(
+          logger,
+          "update-streaming-state",
+          error,
+        );
+      });
     (
       await MessagesRemoteRepository.mirrorEmitter(
         urlPathParams.threadId,

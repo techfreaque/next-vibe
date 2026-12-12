@@ -6,6 +6,8 @@
 
 import "server-only";
 
+import type { EndpointLogger } from "../../logger/types";
+
 export async function hashPassword(password: string): Promise<string> {
   // JWT verification also imports the user repository. Load the native
   // password implementation only when a request uses a password.
@@ -21,11 +23,23 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(
   password: string,
   hashedPassword: string,
+  logger?: Pick<EndpointLogger, "error">,
 ): Promise<boolean> {
   const { verify } = await import("@node-rs/argon2");
   try {
     return await verify(hashedPassword, password);
-  } catch {
+  } catch (error) {
+    const sink =
+      logger ??
+      (await import("../../logger/server")).createEndpointLogger(
+        false,
+        (await import("../../core/i18n/core/config")).defaultLocale,
+      );
+    // Only the failure class is safe here. A verifier exception may quote its inputs.
+    sink.error("Stored password verification failed", {
+      verifier: "argon2",
+      errorType: error instanceof Error ? error.name : "VerifierError",
+    });
     return false;
   }
 }

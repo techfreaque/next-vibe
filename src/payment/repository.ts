@@ -13,7 +13,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 
 /** Extracted from Stripe.Checkout.SessionCreateParams - TS6 can't resolve merged class/namespace */
 type StripeCheckoutSessionCreateParams = NonNullable<
@@ -61,6 +61,7 @@ import {
   CurrenciesArr,
 } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { VibeMode } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
@@ -242,16 +243,39 @@ export class PaymentRepository {
         });
       } catch (dbError) {
         // If DB insert fails, expire the Stripe session
+        const parsedError = parseError(dbError);
+        const { databaseCode, driverFailure } =
+          databaseFailureDiagnostics(parsedError);
         logger.error("Failed to store transaction, expiring Stripe session", {
-          sessionId: session.id,
-          error: parseError(dbError),
+          databaseCode,
+          driverFailure,
         });
-        await stripe.checkout.sessions.expire(session.id).catch(() => {
-          // Ignore expiration errors
-        });
+        try {
+          await stripe.checkout.sessions.expire(session.id);
+        } catch (error) {
+          const status =
+            error instanceof Stripe.errors.StripeError
+              ? error.statusCode
+              : undefined;
+          const validStatus =
+            status !== undefined &&
+            Number.isInteger(status) &&
+            status >= 100 &&
+            status <= 599;
+          logger.error(
+            "Stripe checkout session could not be expired after transaction failure",
+            {
+              provider: PaymentProvider.STRIPE,
+              status: validStatus ? status : undefined,
+              connectionFailed:
+                error instanceof Stripe.errors.StripeConnectionError,
+              recovered: false,
+            },
+          );
+        }
         return fail({
           message: t("create.errors.server.detail", {
-            error: parseError(dbError).message,
+            error: parsedError.message,
           }),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });

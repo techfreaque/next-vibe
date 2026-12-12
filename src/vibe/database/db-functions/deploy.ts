@@ -51,7 +51,7 @@ export async function deployDbFunctions(logger: EndpointLogger): Promise<void> {
   try {
     await ensurePlv8Extension(logger);
 
-    const dbFunctionFiles = discoverDbFunctionFiles();
+    const dbFunctionFiles = discoverDbFunctionFiles(logger);
     if (dbFunctionFiles.length === 0) {
       logger.debug("No db-functions files found");
       return;
@@ -111,7 +111,7 @@ async function ensurePlv8Extension(logger: EndpointLogger): Promise<void> {
 /**
  * Recursively scan for db-functions.ts files under src/.
  */
-function discoverDbFunctionFiles(): string[] {
+function discoverDbFunctionFiles(logger: EndpointLogger): string[] {
   const apiDir = getApiDir();
   const files: string[] = [];
 
@@ -119,7 +119,12 @@ function discoverDbFunctionFiles(): string[] {
     let entries: string[];
     try {
       entries = readdirSync(dir);
-    } catch {
+    } catch (error) {
+      logger.error(
+        "DB function discovery could not read a directory",
+        parseError(error),
+        { directory: relative(apiDir, dir) || "." },
+      );
       return;
     }
     for (const entry of entries) {
@@ -131,8 +136,12 @@ function discoverDbFunctionFiles(): string[] {
           if (statSync(fullPath).isDirectory()) {
             scan(fullPath);
           }
-        } catch {
-          // Skip inaccessible entries
+        } catch (error) {
+          logger.error(
+            "DB function discovery could not inspect an entry",
+            parseError(error),
+            { entry: relative(apiDir, fullPath) },
+          );
         }
       }
     }

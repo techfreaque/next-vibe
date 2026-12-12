@@ -19,6 +19,7 @@ import { coreEnv } from "../core/env";
 import { coreClientEnv as envClient } from "../core/env-client";
 import { type ResponseType, success } from "../core/route/response.schema";
 import { db } from "../database";
+import { databaseFailureDiagnostics } from "../database/error-diagnostics";
 import { identityEnv } from "../identity/env";
 import type { EndpointLogger } from "../logger/types";
 import type {
@@ -220,6 +221,7 @@ export class RemoteConnectionRepository {
     userId: string,
     instanceId: string,
     transport: "direct-http" | "reverse-ws",
+    logger: EndpointLogger,
   ): Promise<void> {
     await db
       .update(remoteConnections)
@@ -230,7 +232,12 @@ export class RemoteConnectionRepository {
           eq(remoteConnections.instanceId, instanceId),
         ),
       )
-      .catch(() => undefined);
+      .catch((error: Error) => {
+        logger.error("Could not record the transport used for a remote event", {
+          transport,
+          ...databaseFailureDiagnostics(error),
+        });
+      });
   }
 
   static async getLocalInstanceId(userId: string): Promise<string> {

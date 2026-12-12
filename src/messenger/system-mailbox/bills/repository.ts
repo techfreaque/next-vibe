@@ -854,7 +854,7 @@ export class BillMailboxRepository {
         if (saved.existing) {
           result.existing++;
         }
-        if (await mailbox.markProcessed(uid).catch(() => false)) {
+        if (await mailbox.markProcessed(uid, logger).catch(() => false)) {
           result.flagged++;
         }
       } else {

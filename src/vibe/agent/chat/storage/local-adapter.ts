@@ -19,6 +19,7 @@ import type {
   StorageAdapter,
   StoredFileContent,
 } from "./index";
+import { logChatFilesystemReadFailure } from "./read-error";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
 export { isSinglePathSegment };
@@ -341,8 +342,11 @@ export class LocalStorageAdapter implements StorageAdapter {
     try {
       const bytes = await fs.readFile(filePath);
       return { bytes, metadata };
-    } catch {
-      // File doesn't exist or couldn't be read
+    } catch (error) {
+      logChatFilesystemReadFailure(
+        "local-read-file",
+        error instanceof Error ? error : undefined,
+      );
       return null;
     }
   }
@@ -374,7 +378,11 @@ export class LocalStorageAdapter implements StorageAdapter {
     try {
       const stat = await fs.stat(filePath);
       return stat.isFile() ? stat.size : null;
-    } catch {
+    } catch (error) {
+      logChatFilesystemReadFailure(
+        "local-stat-file",
+        error instanceof Error ? error : undefined,
+      );
       return null;
     }
   }
@@ -396,7 +404,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     if (filePath === null) {
       return null;
     }
-    const handle = await fs.open(filePath, "r").catch(() => null);
+    const handle = await fs.open(filePath, "r").catch((error: Error) => {
+      logChatFilesystemReadFailure("local-open-file", error);
+      return null;
+    });
     if (!handle) {
       return null;
     }
@@ -415,8 +426,11 @@ export class LocalStorageAdapter implements StorageAdapter {
         stream.destroy();
         return null;
       }
-    } catch {
-      // File couldn't be read.
+    } catch (error) {
+      logChatFilesystemReadFailure(
+        "local-read-open-file",
+        error instanceof Error ? error : undefined,
+      );
     }
     await handle.close();
     return null;

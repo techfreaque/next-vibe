@@ -24,7 +24,13 @@ describe("Password utilities", () => {
     const wrongPassword = "wrong-password";
     const hash = await hashPassword(password);
 
-    const result = await verifyPassword(wrongPassword, hash);
+    const messages: string[] = [];
+    const result = await verifyPassword(wrongPassword, hash, {
+      error: (message) => {
+        messages.push(message);
+      },
+    });
+    expect(messages).toEqual([]);
     expect(result).toBe(false);
   });
 
@@ -32,7 +38,15 @@ describe("Password utilities", () => {
     const password = "test-password";
     const invalidHash = "invalid-hash-format";
 
-    const result = await verifyPassword(password, invalidHash);
+    const messages: string[] = [];
+    const result = await verifyPassword(password, invalidHash, {
+      error: (message, detail) => {
+        messages.push(JSON.stringify([message, detail]));
+      },
+    });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).not.toContain(password);
+    expect(messages[0]).not.toContain(invalidHash);
     expect(result).toBe(false);
   });
 });

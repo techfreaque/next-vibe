@@ -886,6 +886,7 @@ export async function resolveEnableBankingAccount(
   if (!row) {
     return invalidAccount(locale);
   }
+  let stage: "decrypt" | "decode" | "read-expiry" = "decrypt";
   try {
     const identifiers = decryptConsentValue(row.identifiers, [
       "account",
@@ -893,19 +894,26 @@ export async function resolveEnableBankingAccount(
       row.consentId,
       localAccountId,
     ]);
-    const parsed = accountIdentifiers.safeParse(
-      identifiers ? JSON.parse(identifiers) : undefined,
-    );
-    return parsed.success
-      ? success({
+    if (identifiers) {
+      stage = "decode";
+      const parsed = accountIdentifiers.safeParse(JSON.parse(identifiers));
+      if (parsed.success) {
+        stage = "read-expiry";
+        return success({
           accountReference: parsed.data.uid,
           consentUntil: row.expiry.toISOString(),
           actorId,
-        })
-      : invalidAccount(locale);
+        });
+      }
+    }
   } catch {
-    return invalidAccount(locale);
+    // The operation stage is safe to report for decoding and crypto errors.
   }
+  logger.error("Stored Enable Banking consent account could not be read", {
+    provider: "enable-banking",
+    stage,
+  });
+  return invalidAccount(locale);
 }
 
 async function listExpiringEnableBankingConsents(

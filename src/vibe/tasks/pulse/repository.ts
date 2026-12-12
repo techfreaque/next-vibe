@@ -24,6 +24,7 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import { AuthRepository } from "../../identity/auth/repository";
 import { identityEnv } from "../../identity/env";
 import type { EndpointLogger } from "../../logger/types";
@@ -122,6 +123,7 @@ function canClaimTask(task: CronTaskRow, now: Date): boolean {
 export class PulseHealthRepository {
   private static async getCurrentHealth(
     locale: CountryLanguage,
+    logger: EndpointLogger,
   ): Promise<ResponseType<PulseHealth | null>> {
     try {
       const health = await db
@@ -131,7 +133,11 @@ export class PulseHealthRepository {
         .limit(1);
 
       return success<PulseHealth | null>(health[0] ?? null);
-    } catch {
+    } catch (error) {
+      logger.error(
+        "Failed to read pulse health record",
+        databaseFailureDiagnostics(parseError(error)),
+      );
       const { t } = tasksScopedTranslation.scopedT(locale);
       return fail({
         message: t("errors.repositoryInternalError"),
@@ -143,11 +149,12 @@ export class PulseHealthRepository {
   private static async updateHealth(
     updates: Partial<PulseHealth>,
     locale: CountryLanguage,
+    logger: EndpointLogger,
   ): Promise<ResponseType<PulseHealth>> {
     try {
       // Get the current health record
       const currentHealthResponse =
-        await PulseHealthRepository.getCurrentHealth(locale);
+        await PulseHealthRepository.getCurrentHealth(locale, logger);
       if (!currentHealthResponse.success || !currentHealthResponse.data) {
         // If no health record exists, cannot update - require a full create
         const { t } = tasksScopedTranslation.scopedT(locale);
@@ -164,7 +171,11 @@ export class PulseHealthRepository {
         .returning();
 
       return success<PulseHealth>(updatedHealth);
-    } catch {
+    } catch (error) {
+      logger.error(
+        "Failed to update pulse health record",
+        databaseFailureDiagnostics(parseError(error)),
+      );
       const { t } = tasksScopedTranslation.scopedT(locale);
       return fail({
         message: t("errors.repositoryInternalError"),
@@ -197,6 +208,7 @@ export class PulseHealthRepository {
   private static async createExecution(
     execution: NewPulseExecution,
     locale: CountryLanguage,
+    logger: EndpointLogger,
   ): Promise<ResponseType<PulseExecution>> {
     try {
       const [newExecution] = await db
@@ -204,7 +216,11 @@ export class PulseHealthRepository {
         .values(execution)
         .returning();
       return success(newExecution);
-    } catch {
+    } catch (error) {
+      logger.error(
+        "Failed to persist pulse execution history",
+        databaseFailureDiagnostics(parseError(error)),
+      );
       const { t } = tasksScopedTranslation.scopedT(locale);
       return fail({
         message: t("errors.repositoryInternalError"),
@@ -1239,11 +1255,12 @@ export class PulseHealthRepository {
             triggeredBy: "schedule",
           },
           locale,
+          logger,
         );
       }
 
       const currentHealthResponse =
-        await PulseHealthRepository.getCurrentHealth(locale);
+        await PulseHealthRepository.getCurrentHealth(locale, logger);
 
       if (!currentHealthResponse.success || !currentHealthResponse.data) {
         // Create initial health record
@@ -1296,6 +1313,7 @@ export class PulseHealthRepository {
               : PulseHealthStatus.WARNING,
           },
           locale,
+          logger,
         );
       }
 
@@ -1314,8 +1332,12 @@ export class PulseHealthRepository {
    */
   static async getHealthStatus(
     locale: CountryLanguage,
+    logger: EndpointLogger,
   ): Promise<ResponseType<PulseStatusResponseOutput>> {
-    const healthResponse = await PulseHealthRepository.getCurrentHealth(locale);
+    const healthResponse = await PulseHealthRepository.getCurrentHealth(
+      locale,
+      logger,
+    );
 
     if (!healthResponse.success || !healthResponse.data) {
       return success<PulseStatusResponseOutput>({

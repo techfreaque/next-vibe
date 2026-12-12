@@ -1,7 +1,10 @@
 import "server-only";
 
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { z } from "zod";
 
 import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
@@ -119,7 +122,20 @@ export async function captureVerifiedAccountingEvidence(
               eq(paymentAccountingEvidence.currency, link.currency),
               eq(paymentAccountingEvidence.grossMinor, link.grossMinor),
             ),
-          );
+          )
+          .catch(async (error) => {
+            const { createEndpointLogger } = await import(
+              "next-vibe/logger/server"
+            );
+            const { databaseCode, driverFailure } = databaseFailureDiagnostics(
+              parseError(error),
+            );
+            createEndpointLogger(false, defaultLocale).error(
+              "Stripe invoice accounting evidence lookup failed",
+              { provider: PaymentProvider.STRIPE, databaseCode, driverFailure },
+            );
+            return [];
+          });
         return invoiceSale?.id;
       } catch {
         return undefined;
