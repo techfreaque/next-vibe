@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       descriptionShort:
         "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, finestra di contesto {{context}}. {{hook}}",
       descriptionUncensoredShort:
-        "Chat IA senza censura con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto di {{context}}. {{hook}}",
+        "Chat senza censura con {{model}} via web o API. Circa {{credits}} crediti a messaggio, contesto {{context}}. {{hook}}",
       descriptionUncensoredNamed:
         "Chatta con {{model}} online, senza installare nulla, o via API: {{input}} in ingresso e {{output}} in uscita per 1M di token, contesto di {{context}}. {{hook}}",
       descriptionUncensoredNamedFlat:

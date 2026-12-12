@@ -1844,6 +1844,32 @@ export const translations: typeof enTranslations = {
           "Najmocniejsze Kimi od Moonshot AI. Rozumowanie, kod, pisanie kreatywne i długie zadania agentowe na najwyższym poziomie, czyta obrazy i wideo, wywołuje narzędzia, 1M kontekstu. Luźniejsze filtry niż u amerykańskich laboratoriów. Kosztuje tyle co Claude Sonnet 5.5. Kimi K3 jest blisko za nieco ponad połowę ceny.",
         gpt62Sol:
           "Sol analizuje tekst i obrazy, pisze kod i korzysta z narzędzi.",
+        gpt63Astra:
+          "Flagowy model OpenAI do pracy z dużymi projektami, analiz inżynierskich i zadań ze zrzutami ekranu lub diagramami.",
+        qwen4DealignAI:
+          "DealignAI osłabiło mechanizmy odmowy w tej wersji Qwen4. Model nadaje się do rozmowy, pisania i programowania. Obsługuje narzędzia i opcjonalne rozumowanie.",
+        qwen4Creekside:
+          "Creekside udostępnia osobną wersję Heretic do długich rozmów, szkiców tekstu i zadań wymagających narzędzi.",
+        deepSeekV41FlashCoralBricks:
+          "Wersja DeepSeek Flash od CoralBricks ma osłabione mechanizmy odmowy. Analizuje obrazy, używa kilku narzędzi naraz i zwraca dane w formacie JSON.",
+        ling32FlashUncensored:
+          "Wariant Ling Flash od Lybera ma osłabione mechanizmy odmowy. Analizuje obrazy, wywołuje narzędzia i zwraca dane w określonym formacie. Rozumowanie można wyłączyć.",
+        qwen4UncensoredTee:
+          "Wersja Qwen4 dostrojona przez Phalę działa w środowisku izolowanym z atestacją. Analizuje obrazy i filmy oraz używa narzędzi.",
+        glm53FlashRoleplay:
+          "RouterHub dostroił GLM Flash do dialogów postaci i pisania fikcji. Model zawsze korzysta z rozumowania i obsługuje narzędzia.",
+        gemma4RouterHub:
+          "Tekstowa wersja Gemmy od RouterHub do kreatywnego pisania i opowieści, które rozwijają się przez wiele scen.",
+        qwen4Roleplay:
+          "Wariant Qwen od RouterHub do dłuższych sesji z odgrywaniem ról i dialogów postaci. Obsługuje narzędzia, a rozumowanie jest opcjonalne.",
+        inkling2Small:
+          "Model o otwartych wagach od Thinking Machines Lab. Programuje z użyciem narzędzi i rozwiązuje zadania na podstawie obrazów i tekstu.",
+        qwenFlash:
+          "Niedrogi Qwen do długich dokumentów, szybkich odpowiedzi i wywoływania narzędzi. W trudniejszych zadaniach możesz włączyć rozumowanie.",
+        happywanPrime:
+          "Szybszy tryb HappyWan tworzy klip z opisu lub obrazu początkowego i synchronizuje dźwięk z ruchem.",
+        flux31VideoFast:
+          "Szybsza i tańsza wersja FLUX 3.1 animuje zdjęcie lub tworzy klip z opisu, z dźwiękiem dopasowanym do obrazu.",
         gpt62Astra:
           "Astra wykorzystuje tekst, obrazy i narzędzia do złożonych zadań inżynierskich i analitycznych.",
         superGemma426b:

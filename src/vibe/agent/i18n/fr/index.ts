@@ -1875,6 +1875,32 @@ export const translations: typeof enTranslations = {
           "Le Kimi le plus fort de Moonshot AI. Raisonnement, code, écriture créative et longues exécutions d'agent au plus haut niveau, lit images et vidéos, appelle des outils, contexte de 1M. Filtres plus légers que les laboratoires américains. Au même prix que Claude Sonnet 5.5. Kimi K3 s'en approche pour un peu plus de la moitié du prix.",
         gpt62Sol:
           "Sol analyse textes et images, écrit du code et utilise des outils.",
+        gpt63Astra:
+          "Le modèle phare d’OpenAI pour coder sur de gros projets, mener des analyses techniques et interpréter des captures d’écran ou des schémas.",
+        qwen4DealignAI:
+          "DealignAI a atténué les mécanismes de refus de ce Qwen4. Il sert à discuter, écrire et coder, avec des appels d’outils et un raisonnement facultatif.",
+        qwen4Creekside:
+          "Creekside héberge une variante Heretic distincte pour les longues conversations, la rédaction et les tâches textuelles avec des outils.",
+        deepSeekV41FlashCoralBricks:
+          "La variante ablatée de DeepSeek Flash par CoralBricks analyse les images, appelle des outils en parallèle et produit du JSON structuré.",
+        ling32FlashUncensored:
+          "Le Ling Flash ablaté de Lyber analyse les images, appelle des outils et produit des réponses structurées. Le raisonnement peut être désactivé.",
+        qwen4UncensoredTee:
+          "Le Qwen4 adapté par Phala s’exécute dans une enclave attestée. Il analyse des images et des vidéos et peut appeler des outils.",
+        glm53FlashRoleplay:
+          "RouterHub a adapté ce GLM Flash aux dialogues de personnages et à la fiction. Le raisonnement reste actif et le modèle peut appeler des outils.",
+        gemma4RouterHub:
+          "Le Gemma de RouterHub fonctionne en mode texte et convient à l’écriture créative et aux récits qui se développent sur plusieurs scènes.",
+        qwen4Roleplay:
+          "Le Qwen de RouterHub est conçu pour les jeux de rôle au long cours et les dialogues de personnages. Il propose des outils et un raisonnement facultatif.",
+        inkling2Small:
+          "Le modèle à poids ouverts de Thinking Machines Lab sait coder avec des outils et raisonner à partir d’images ou de texte.",
+        qwenFlash:
+          "Un Qwen économique pour lire de longs documents, répondre vite et appeler des outils. Activez le raisonnement pour les tâches difficiles.",
+        happywanPrime:
+          "Le mode rapide de HappyWan crée un clip à partir d’une consigne ou d’une image de départ, avec le son synchronisé.",
+        flux31VideoFast:
+          "Cette variante de FLUX 3.1 produit des vidéos plus vite et à moindre coût. Elle anime une image ou part d’un texte, avec le son synchronisé.",
         gpt62Astra:
           "Astra combine textes, images et outils pour les études techniques et les analyses complexes.",
         superGemma426b:

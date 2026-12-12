@@ -38,12 +38,14 @@ describe("audited media prices", () => {
   });
 
   it("HappyWan on Venice bills omitted resolution at the 1080p rate", () => {
-    const venice = videoGenModelDefinitions[VideoGenModelId.HAPPYWAN].providers.find(
-      (p) => p.apiProvider === ApiProvider.VENICE_AI,
-    );
+    const venice = videoGenModelDefinitions[
+      VideoGenModelId.HAPPYWAN
+    ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
     // Venice's live quote for 40 seconds without a resolution is $7.28.
     expect(venice?.creditCostPerSecond).toBe(18.2);
-    expect(venice?.pricingByResolution).toEqual({
+    expect(
+      venice && "pricingByResolution" in venice && venice.pricingByResolution,
+    ).toEqual({
       "480p": 4.55,
       "720p": 9.1,
       "1080p": 18.2,

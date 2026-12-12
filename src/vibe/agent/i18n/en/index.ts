@@ -1864,6 +1864,32 @@ export const translations = {
         kimiK31Pro:
           "Moonshot AI's strongest Kimi. Top-tier reasoning, code, creative writing and long agent runs, reads images and video, calls tools, 1M context. Lighter filters than the US labs. Priced level with Claude Sonnet 5.5. Kimi K3 gets close for a little over half the price.",
         gpt62Sol: "Sol reads text and images, writes code and calls tools.",
+        gpt63Astra:
+          "OpenAI's flagship for coding across large projects, engineering analysis, and reasoning from screenshots and diagrams.",
+        qwen4DealignAI:
+          "DealignAI’s abliterated Qwen4 build for everyday chat, writing, coding, and tool calls with optional reasoning.",
+        qwen4Creekside:
+          "Creekside serves a separate Heretic checkpoint for long conversations, drafting, and text tasks that call tools.",
+        deepSeekV41FlashCoralBricks:
+          "CoralBricks’ abliterated DeepSeek Flash can read images, call tools in parallel, and return structured JSON.",
+        ling32FlashUncensored:
+          "Lyber’s abliterated Ling Flash reads images and can call tools or return structured output. You can turn reasoning off.",
+        qwen4UncensoredTee:
+          "Phala’s Qwen4 fine-tune runs in an attested enclave. It can read images and video, reason over them, and call tools.",
+        glm53FlashRoleplay:
+          "RouterHub tuned this GLM Flash variant for character dialogue and fiction. It always reasons and can call tools.",
+        gemma4RouterHub:
+          "RouterHub’s text-only Gemma for creative writing and stories that need room to develop.",
+        qwen4Roleplay:
+          "RouterHub’s Qwen variant for sustained roleplay and character dialogue, with optional reasoning and tool calls.",
+        inkling2Small:
+          "Thinking Machines Lab’s open-weight model for coding with tools and reasoning from images as well as text.",
+        qwenFlash:
+          "A low-cost Qwen for long documents, quick answers, and tool calls. Turn reasoning on when a task needs it.",
+        happywanPrime:
+          "HappyWan’s faster mode turns a prompt or a starting image into a clip with its own synchronized audio.",
+        flux31VideoFast:
+          "The faster, lower-cost FLUX 3.1 video mode animates a still image or turns a prompt into a clip with synchronized audio.",
         gpt62Astra:
           "Astra handles complex engineering and analysis with text, images and tools.",
         superGemma426b:

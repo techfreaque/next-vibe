@@ -1860,6 +1860,32 @@ export const translations: typeof enTranslations = {
           "Das stärkste Kimi von Moonshot AI. Reasoning, Code, kreatives Schreiben und lange Agentenläufe auf Spitzenniveau, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Lockerere Filter als die US-Anbieter. Preisgleich mit Claude Sonnet 5.5. Kimi K3 kommt für gut die Hälfte des Preises nah heran.",
         gpt62Sol:
           "Sol verarbeitet Text und Bilder, schreibt Code und ruft Werkzeuge auf.",
+        gpt63Astra:
+          "OpenAIs Spitzenmodell für große Codeprojekte, technische Analysen und Aufgaben mit Screenshots oder Diagrammen.",
+        qwen4DealignAI:
+          "DealignAI hat die Ablehnungsmechanismen dieses Qwen4-Modells gezielt abgeschwächt. Es eignet sich für Chats, Texte und Code, kann Werkzeuge aufrufen und bei Bedarf gründlicher nachdenken.",
+        qwen4Creekside:
+          "Creekside betreibt eine eigene Heretic-Variante für lange Gespräche, Textentwürfe und Aufgaben mit Werkzeugaufrufen.",
+        deepSeekV41FlashCoralBricks:
+          "Die abliterierte DeepSeek-Flash-Variante von CoralBricks versteht Bilder, ruft mehrere Werkzeuge gleichzeitig auf und liefert strukturiertes JSON.",
+        ling32FlashUncensored:
+          "Lybers abliteriertes Ling Flash versteht Bilder, ruft Werkzeuge auf und liefert strukturierte Ausgaben. Der Denkmodus lässt sich abschalten.",
+        qwen4UncensoredTee:
+          "Phalas Qwen4-Variante läuft in einer überprüfbaren geschützten Umgebung. Sie analysiert Bilder und Videos und kann Werkzeuge aufrufen.",
+        glm53FlashRoleplay:
+          "RouterHub hat diese GLM-Flash-Variante auf Figurendialoge und Geschichten abgestimmt. Der Denkmodus ist immer aktiv. Werkzeugaufrufe sind möglich.",
+        gemma4RouterHub:
+          "RouterHubs Gemma verarbeitet Texte und eignet sich für kreatives Schreiben und Geschichten, die Platz zur Entfaltung brauchen.",
+        qwen4Roleplay:
+          "RouterHubs Qwen-Variante für längere Rollenspiele und lebendige Figurendialoge. Der Denkmodus ist optional, Werkzeugaufrufe sind möglich.",
+        inkling2Small:
+          "Das Modell von Thinking Machines Lab hat offene Gewichte. Es kann beim Programmieren Werkzeuge aufrufen und Aufgaben mit Bildern oder Text lösen.",
+        qwenFlash:
+          "Ein günstiges Qwen für lange Dokumente, kurze Antworten und Werkzeugaufrufe. Bei kniffligen Aufgaben lässt sich der Denkmodus zuschalten.",
+        happywanPrime:
+          "Der schnelle HappyWan-Modus erstellt aus einer Beschreibung oder einem Startbild einen Clip mit synchronem Ton.",
+        flux31VideoFast:
+          "Die schnellere und günstigere FLUX-3.1-Videovariante animiert Standbilder oder erzeugt Clips aus Text. Der Ton läuft synchron zum Bild.",
         gpt62Astra:
           "Astra nutzt Text, Bilder und Werkzeuge für anspruchsvolle Entwicklungs- und Analyseaufgaben.",
         superGemma426b:

@@ -1871,6 +1871,32 @@ export const translations: typeof enTranslations = {
         kimiK31Pro:
           "Najvýkonnejší Kimi od Moonshot AI. Vyniká v uvažovaní, programovaní, tvorivom písaní a dlhej práci agentov. Spracúva obrázky a video, volá nástroje a má kontext 1 milión tokenov. Má miernejšie filtre než americkí poskytovatelia. Stojí rovnako ako Claude Sonnet 5.5. Kimi K3 sa mu výkonom približuje za o niečo viac ako polovicu ceny.",
         gpt62Sol: "Sol pracuje s textom a obrázkami, píše kód a volá nástroje.",
+        gpt63Astra:
+          "Vlajkový model OpenAI na programovanie vo veľkých projektoch, technické analýzy a prácu so snímkami obrazovky či diagramami.",
+        qwen4DealignAI:
+          "DealignAI v tejto verzii Qwen4 oslabilo mechanizmy odmietania. Model zvládne rozhovor, písanie aj kódovanie, podporuje nástroje a voliteľné uvažovanie.",
+        qwen4Creekside:
+          "Creekside prevádzkuje samostatnú verziu Heretic na dlhé rozhovory, tvorbu konceptov a textové úlohy s nástrojmi.",
+        deepSeekV41FlashCoralBricks:
+          "Ablovaná verzia DeepSeek Flash od CoralBricks rozumie obrázkom, používa nástroje súbežne a vracia štruktúrovaný JSON.",
+        ling32FlashUncensored:
+          "Ablovaná verzia Ling Flash od Lyberu rozumie obrázkom, používa nástroje a vracia štruktúrované výstupy. Uvažovanie sa dá vypnúť.",
+        qwen4UncensoredTee:
+          "Verzia Qwen4 doladená spoločnosťou Phala beží v izolovanom prostredí s atestáciou. Analyzuje obrázky aj videá a dokáže používať nástroje.",
+        glm53FlashRoleplay:
+          "RouterHub doladil tento GLM Flash na dialógy postáv a beletriu. Model má stále zapnuté uvažovanie a podporuje nástroje.",
+        gemma4RouterHub:
+          "Textová Gemma od RouterHubu sa hodí na tvorivé písanie aj príbehy, ktoré sa rozvíjajú počas viacerých scén.",
+        qwen4Roleplay:
+          "Qwen od RouterHubu je určený na dlhšie hranie rolí a dialógy postáv. Podporuje nástroje aj voliteľné uvažovanie.",
+        inkling2Small:
+          "Model s otvorenými váhami od Thinking Machines Lab. Pri programovaní používa nástroje a dokáže uvažovať na základe obrázkov aj textu.",
+        qwenFlash:
+          "Cenovo dostupný Qwen na dlhé dokumenty, rýchle odpovede a prácu s nástrojmi. Pri náročnejších úlohách môžete zapnúť uvažovanie.",
+        happywanPrime:
+          "Rýchlejší režim HappyWan vytvorí klip z opisu alebo úvodného obrázka so synchronizovaným zvukom.",
+        flux31VideoFast:
+          "Rýchlejší a lacnejší režim FLUX 3.1 rozhýbe fotografiu alebo vytvorí klip z textu so synchronizovaným zvukom.",
         gpt62Astra:
           "Astra zvláda zložitý vývoj a analýzu. Pracuje s textom a obrázkami a volá nástroje.",
         superGemma426b:

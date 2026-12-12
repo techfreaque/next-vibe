@@ -1879,6 +1879,32 @@ export const translations: typeof enTranslations = {
           "Kimi paling andal dari Moonshot AI. Penalaran, pemrograman, penulisan kreatif, dan eksekusi agen jangka panjang kelas atas. Bisa membaca gambar serta video dan memanggil alat, dengan konteks 1M. Penyaringan kontennya lebih ringan dari model pengembang AS. Harganya setara Claude Sonnet 5.5. Kimi K3 menawarkan kemampuan yang hampir sama dengan harga sedikit di atas separuhnya.",
         gpt62Sol:
           "Sol membaca teks dan gambar, menulis kode, serta memanggil alat.",
+        gpt63Astra:
+          "Model andalan OpenAI untuk mengerjakan proyek kode besar, analisis teknik, serta menalar dari tangkapan layar dan diagram.",
+        qwen4DealignAI:
+          "DealignAI mengurangi mekanisme penolakan pada versi Qwen4 ini. Cocok untuk obrolan, tulisan, dan kode, dengan pemanggilan alat dan penalaran opsional.",
+        qwen4Creekside:
+          "Creekside menjalankan varian Heretic tersendiri untuk percakapan panjang, penyusunan draf, dan tugas teks yang memakai alat.",
+        deepSeekV41FlashCoralBricks:
+          "Versi DeepSeek Flash dari CoralBricks dengan mekanisme penolakan yang dikurangi ini bisa membaca gambar, memakai beberapa alat sekaligus, dan menghasilkan JSON terstruktur.",
+        ling32FlashUncensored:
+          "Versi Ling Flash dari Lyber ini mengurangi mekanisme penolakan. Model dapat membaca gambar, memakai alat, dan menghasilkan jawaban terstruktur. Penalaran bisa dimatikan.",
+        qwen4UncensoredTee:
+          "Qwen4 yang disetel Phala berjalan di lingkungan terisolasi yang bisa diverifikasi. Model dapat menganalisis gambar dan video serta memakai alat.",
+        glm53FlashRoleplay:
+          "RouterHub menyetel GLM Flash ini untuk dialog antartokoh dan cerita fiksi. Penalaran selalu aktif dan model bisa memakai alat.",
+        gemma4RouterHub:
+          "Gemma versi RouterHub khusus untuk teks, cocok untuk tulisan kreatif dan cerita yang berkembang lewat banyak adegan.",
+        qwen4Roleplay:
+          "Varian Qwen dari RouterHub untuk sesi bermain peran yang panjang dan dialog antartokoh. Mendukung alat dan penalaran opsional.",
+        inkling2Small:
+          "Model berbobot terbuka dari Thinking Machines Lab ini bisa menulis kode dengan alat dan menalar dari gambar serta teks.",
+        qwenFlash:
+          "Qwen hemat biaya untuk dokumen panjang, jawaban cepat, dan tugas yang memakai alat. Aktifkan penalaran saat diperlukan.",
+        happywanPrime:
+          "Mode HappyWan yang lebih cepat mengubah perintah teks atau gambar awal menjadi klip dengan audio yang selaras.",
+        flux31VideoFast:
+          "Mode FLUX 3.1 yang lebih cepat dan hemat ini menghidupkan gambar diam atau membuat klip dari teks, dengan audio yang selaras.",
         gpt62Astra:
           "Astra menangani tugas rekayasa dan analisis rumit dengan teks, gambar, dan alat.",
         superGemma426b:

@@ -1878,6 +1878,32 @@ export const translations: typeof enTranslations = {
           "Kimi de maior capacidade da Moonshot AI. Tem desempenho de ponta em raciocínio, programação, escrita criativa e execuções longas com agentes. Lê imagens e vídeos, aciona ferramentas e tem 1M de contexto. Usa filtros mais leves que os laboratórios dos EUA. Custa o mesmo que Claude Sonnet 5.5. O Kimi K3 chega perto por pouco mais da metade do preço.",
         gpt62Sol:
           "Sol lê textos e imagens, escreve código e aciona ferramentas.",
+        gpt63Astra:
+          "O modelo mais avançado da OpenAI para programar em projetos grandes, fazer análises de engenharia e interpretar capturas de tela e diagramas.",
+        qwen4DealignAI:
+          "A DealignAI reduziu os mecanismos de recusa nesta versão do Qwen4. O modelo serve para conversar, escrever e programar, com ferramentas e raciocínio opcional.",
+        qwen4Creekside:
+          "A Creekside oferece uma versão Heretic própria para conversas longas, rascunhos e tarefas de texto que usam ferramentas.",
+        deepSeekV41FlashCoralBricks:
+          "A versão do DeepSeek Flash da CoralBricks tem mecanismos de recusa reduzidos. Ela interpreta imagens, usa ferramentas em paralelo e retorna JSON estruturado.",
+        ling32FlashUncensored:
+          "O Ling Flash da Lyber tem mecanismos de recusa reduzidos. Ele interpreta imagens, usa ferramentas e retorna resultados estruturados. Você pode desligar o raciocínio.",
+        qwen4UncensoredTee:
+          "O Qwen4 ajustado pela Phala roda em um ambiente isolado com atestação. Ele analisa imagens e vídeos e pode usar ferramentas.",
+        glm53FlashRoleplay:
+          "A RouterHub ajustou esta versão do GLM Flash para diálogos de personagens e ficção. O raciocínio fica sempre ativo e o modelo aceita ferramentas.",
+        gemma4RouterHub:
+          "O Gemma da RouterHub trabalha só com texto e serve para escrita criativa e histórias que se desenvolvem ao longo de várias cenas.",
+        qwen4Roleplay:
+          "O Qwen da RouterHub foi feito para sessões longas de interpretação e diálogos de personagens. Ele aceita ferramentas e tem raciocínio opcional.",
+        inkling2Small:
+          "O modelo de pesos abertos da Thinking Machines Lab programa com ferramentas e raciocina a partir de imagens e texto.",
+        qwenFlash:
+          "Um Qwen de baixo custo para documentos longos, respostas rápidas e tarefas com ferramentas. Ative o raciocínio quando precisar.",
+        happywanPrime:
+          "O modo rápido do HappyWan transforma uma descrição ou imagem inicial em um clipe com áudio sincronizado.",
+        flux31VideoFast:
+          "Esta versão do FLUX 3.1 cria vídeos com mais rapidez e a um custo menor. Ela anima uma imagem ou gera um clipe a partir de texto, com áudio sincronizado.",
         gpt62Astra:
           "Astra resolve problemas complexos de engenharia e análise com texto, imagens e ferramentas.",
         superGemma426b:

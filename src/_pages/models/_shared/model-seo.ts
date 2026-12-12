@@ -380,10 +380,17 @@ export function mediaModelMeta(
   return { title, description };
 }
 
-/** Shorten verbose variant suffixes only when a full "A vs B" title exceeds 60 chars. */
-function compactCompareModelName(name: string): string {
-  return name
-    .replace(/\bRole Play\b/g, "RP")
+const SHORT_COMPARE_NAMES: Partial<Record<ChatModelId, string>> = {
+  [ChatModelId.QWEN4_CREEKSIDE]: "Qwen4 35B (Creekside)",
+  [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]: "CoralBricks V4.1 Flash",
+};
+
+/** Keep model variants distinct when full names do not fit in search results. */
+function compactCompareModelName(model: ModelFacts): string {
+  return (SHORT_COMPARE_NAMES[model.id] ?? model.name)
+    .replace(/\bRole ?Play\b/gi, "RP")
+    .replace(/\bUncensored\b/g, "Unc.")
+    .replace(/(\b\d+B) A\d+B\b/g, "$1")
     .replace(/\bAbliterated CSF\b/g, "Ablit.")
     .replace(/\bAbliterated\b/g, "Ablit.");
 }
@@ -406,22 +413,31 @@ export function compareMeta(
     contextA: formatTokenCount(left.contextWindow),
     contextB: formatTokenCount(right.contextWindow),
   };
+  const compact = {
+    ...vars,
+    a: compactCompareModelName(left),
+    b: compactCompareModelName(right),
+  };
+  const description = fitDescription(
+    t("meta.compare.description", vars),
+    t("meta.compare.descriptionMedium", vars),
+    t("meta.compare.descriptionShort", vars),
+  );
   return {
     title: fitTitle(
       t("meta.compare.title", vars),
       t("meta.compare.titleShort", vars),
       t("meta.compare.titleMin", vars),
-      t("meta.compare.titleMin", {
-        ...vars,
-        a: compactCompareModelName(left.name),
-        b: compactCompareModelName(right.name),
-      }),
+      t("meta.compare.titleMin", compact),
     ),
-    description: fitDescription(
-      t("meta.compare.description", vars),
-      t("meta.compare.descriptionMedium", vars),
-      t("meta.compare.descriptionShort", vars),
-    ),
+    description:
+      description.length <= DESCRIPTION_MAX_CHARS
+        ? description
+        : fitDescription(
+            t("meta.compare.description", compact),
+            t("meta.compare.descriptionMedium", compact),
+            t("meta.compare.descriptionShort", compact),
+          ),
   };
 }
 

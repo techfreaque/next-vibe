@@ -471,17 +471,16 @@ export const musicGenModelOptions: MusicGenModelOption[] = Object.values(
   musicGenModelOptionsIndex,
 ).filter((m): m is MusicGenModelOption => m !== undefined);
 
-export const MusicGenModelIdOptions = (
-  Object.entries(MusicGenModelId) as [
-    keyof typeof MusicGenModelId,
-    MusicGenModelId,
-  ][]
-)
-  .filter(([, id]) => musicGenModelOptionsIndex[id] !== undefined)
-  .map(([key, id]) => ({
-    value: id,
-    label:
-      `models.names.${key}` as `models.names.${keyof typeof MusicGenModelId}`,
+export const MusicGenModelIdOptions = Object.keys(MusicGenModelId)
+  .filter((key): key is keyof typeof MusicGenModelId =>
+    Object.hasOwn(MusicGenModelId, key),
+  )
+  .filter(
+    (key) => musicGenModelOptionsIndex[MusicGenModelId[key]] !== undefined,
+  )
+  .map((key) => ({
+    value: MusicGenModelId[key],
+    label: `models.names.${key}`,
   }));
 
 export function getMusicGenModelById(

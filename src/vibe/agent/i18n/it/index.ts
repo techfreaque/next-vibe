@@ -1886,6 +1886,32 @@ export const translations: typeof enTranslations = {
         kimiK31Pro:
           "Il Kimi più forte di Moonshot AI. Ragionamento, codice, scrittura creativa e lunghe sessioni da agente ai massimi livelli, legge immagini e video, usa strumenti, contesto da 1M. Filtri più leggeri dei laboratori americani. Costa quanto Claude Sonnet 5.5. Kimi K3 ci va vicino a poco più della metà del prezzo.",
         gpt62Sol: "Sol legge testi e immagini, scrive codice e usa strumenti.",
+        gpt63Astra:
+          "Il modello di punta di OpenAI per programmare su progetti grandi, fare analisi ingegneristiche e ragionare su schermate e diagrammi.",
+        qwen4DealignAI:
+          "DealignAI ha attenuato i meccanismi di rifiuto di questo Qwen4. Può conversare, scrivere e programmare, con strumenti e ragionamento facoltativo.",
+        qwen4Creekside:
+          "Creekside ospita una versione Heretic distinta per conversazioni lunghe, bozze e attività testuali che richiedono strumenti.",
+        deepSeekV41FlashCoralBricks:
+          "La versione ablata di DeepSeek Flash di CoralBricks analizza immagini, usa più strumenti in parallelo e restituisce JSON strutturato.",
+        ling32FlashUncensored:
+          "La versione ablata di Ling Flash di Lyber analizza immagini, usa strumenti e restituisce risultati strutturati. Il ragionamento si può disattivare.",
+        qwen4UncensoredTee:
+          "Il Qwen4 adattato da Phala gira in un’enclave con attestazione. Può analizzare immagini e video e richiamare strumenti.",
+        glm53FlashRoleplay:
+          "RouterHub ha adattato questa variante di GLM Flash per i dialoghi dei personaggi e la narrativa. Il ragionamento è sempre attivo e il modello può usare strumenti.",
+        gemma4RouterHub:
+          "Il Gemma testuale di RouterHub è pensato per la scrittura creativa e per le storie che si sviluppano in più scene.",
+        qwen4Roleplay:
+          "Il Qwen di RouterHub è pensato per sessioni lunghe di gioco di ruolo e dialoghi tra personaggi. Supporta gli strumenti e il ragionamento facoltativo.",
+        inkling2Small:
+          "Il modello a pesi aperti di Thinking Machines Lab programma con gli strumenti e ragiona a partire da immagini e testo.",
+        qwenFlash:
+          "Un Qwen economico per documenti lunghi, risposte rapide e uso degli strumenti. Puoi attivare il ragionamento quando serve.",
+        happywanPrime:
+          "La modalità veloce di HappyWan crea clip da una descrizione o da un fotogramma iniziale, con audio sincronizzato.",
+        flux31VideoFast:
+          "La versione più veloce e meno costosa di FLUX 3.1 anima una foto oppure genera una clip da un testo, con audio sincronizzato.",
         gpt62Astra:
           "Astra usa testi, immagini e strumenti per affrontare problemi complessi di ingegneria e analisi.",
         superGemma426b:
