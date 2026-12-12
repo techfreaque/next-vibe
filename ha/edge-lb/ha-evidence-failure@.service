@@ -1,0 +1,6 @@
+[Unit]
+Description=Email operations when host evidence collection fails
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ha-mail "HA monitoring service failed" "%i failed. Inspect its systemd journal on this host."

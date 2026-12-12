@@ -29,8 +29,11 @@ Config: /etc/ha-failover/ha.env (HA_NODE, HA_SELF_WG), overridable via env:
 Usage: edge-503-report.py [--dry-run]   (--dry-run prints the reports only)
 """
 import datetime
+import http.client
 import json
 import os
+import socket
+import sqlite3
 import subprocess
 import sys
 import urllib.error
@@ -83,6 +86,9 @@ def settings(env: dict[str, str]) -> dict[str, str]:
     s1 = node == "s1"
     return {
         "node": node,
+        "domain": env.get("HA_DOMAIN", ""),
+        "peer": env.get("HA_PEER_PUBLIC", ""),
+        "mailer": env.get("HA_MAIL_BIN", "/usr/local/sbin/ha-mail"),
         "caddy": env.get("HA_CADDY_CONTAINER") or ("caddy-caddy-1" if s1 else "caddy"),
         "app_url": env.get("HA_APP_LOCAL_URL")
         or ("http://127.0.0.1:3000" if s1 else f"http://{env.get('HA_SELF_WG', '127.0.0.1')}:3100"),
@@ -242,97 +248,138 @@ USER_AGENT = "unbottled-ha-edge-report/1"
 LEAD_PAGE = "/en-US/story"
 
 
-def lead_cookie(cfg: dict[str, str]) -> str | None:
-    """One guest identity for this reporter, kept in the state file.
-
-    Only the lead cookie is kept: without a CSRF cookie the API skips the
-    double-submit check, as for any non-browser client.
-    """
-    request = urllib.request.Request(
-        cfg["app_url"].rstrip("/") + LEAD_PAGE,
-        headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
-    )
+def request(cfg, peer, path, body=None, cookie=None):
+    """The peer connection pins the IP while Host, SNI and verification use its public name."""
+    headers = {"User-Agent": USER_AGENT}
+    if cookie:
+        headers["Cookie"] = cookie
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    method = "POST" if body is not None else "GET"
     try:
-        # Local app address, not a third-party API.
-        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
-            cookies = response.headers.get_all("Set-Cookie") or []
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
-        print(f"lead cookie request failed: {error}", file=sys.stderr)
-        return None
-    for cookie in cookies:
-        pair = cookie.split(";", 1)[0].strip()
-        if pair.startswith("lead_id") and "=" in pair:
-            return pair
-    print("lead cookie request returned no lead cookie", file=sys.stderr)
-    return None
-
-
-def post(cfg: dict[str, str], report: dict, cookie: str) -> int:
-    """HTTP status of the report POST (0 when the app was unreachable)."""
-    url = cfg["app_url"].rstrip("/") + "/api/en-GLOBAL/vibe/logger/error-monitor/client-log"
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(report).encode(),
-        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT, "Cookie": cookie},
-        method="POST",
-    )
-    try:
-        # Local app address, not a third-party API.
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
-            return response.status
+        if peer:
+            conn = http.client.HTTPSConnection(cfg["domain"], timeout=8)
+            conn._create_connection = lambda addr, timeout, source: socket.create_connection(
+                (cfg["peer"], addr[1]), timeout, source
+            )
+            try:
+                conn.request(method, path, body=body, headers=headers)
+                response = conn.getresponse()
+                return response.status, response.headers
+            finally:
+                conn.close()
+        req = urllib.request.Request(cfg["app_url"].rstrip("/") + path, data=body,
+                                     headers=headers, method=method)
+        with urllib.request.urlopen(req, timeout=8) as response:
+            return response.status, response.headers
     except urllib.error.HTTPError as error:
-        print(f"post failed: HTTP {error.code}", file=sys.stderr)
-        return error.code
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
-        print(f"post failed: {error}", file=sys.stderr)
-        return 0
+        return error.code, error.headers
+    except (OSError, http.client.HTTPException, urllib.error.URLError) as error:
+        print(f"{'peer' if peer else 'local'} report request failed: {type(error).__name__}", file=sys.stderr)
+        return 0, {}
+
+
+def deliver(cfg, report, cookies, unavailable):
+    for target in ("local", "peer"):
+        peer = target == "peer"
+        if target in unavailable or (peer and not (cfg["domain"] and cfg["peer"])):
+            continue
+        if not cookies.get(target):
+            status, headers = request(cfg, peer, LEAD_PAGE)
+            values = headers.get_all("Set-Cookie", []) if 200 <= status < 300 else []
+            cookies[target] = next((v.split(";", 1)[0] for v in values
+                                    if v.startswith("lead_id") and "=" in v), None)
+        if cookies[target]:
+            status, _ = request(cfg, peer, "/api/en-GLOBAL/vibe/logger/error-monitor/client-log",
+                                json.dumps(report).encode(), cookies[target])
+            if 200 <= status < 300:
+                return True
+            if status == 401:
+                cookies[target] = None
+            print(f"{target} report POST status={status}", file=sys.stderr)
+        unavailable.add(target)
+    return False
+
+
+def spool(db):
+    db.execute("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+
+
+def load_setting(db, key, fallback):
+    row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return json.loads(row[0]) if row else fallback
+
+
+def save_setting(db, key, value):
+    db.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (key, json.dumps(value)))
+
+
+def store_reports(db, reports):
+    db.executemany("INSERT INTO reports(payload) VALUES (?)", ((json.dumps(r),) for r in reports))
+
+
+def drain(db, cfg):
+    unavailable = set()
+    cookies = load_setting(db, "cookies", {})
+    sent = 0
+    for rid, payload in db.execute("SELECT id,payload FROM reports ORDER BY id LIMIT ?", (MAX_PENDING,)).fetchall():
+        if not deliver(cfg, json.loads(payload), cookies, unavailable):
+            break
+        with db:
+            db.execute("DELETE FROM reports WHERE id=?", (rid,))
+        sent += 1
+    count, = db.execute("SELECT count(*) FROM reports").fetchone()
+    warned = load_setting(db, "overflow_alerted", False)
+    if count > MAX_PENDING and not warned:
+        message = f"{count} pending host reports on {cfg['node']}. Both delivery paths need inspection. All reports remain queued."
+        result = subprocess.run([cfg["mailer"], "HA reporting backlog", message], check=False)
+        warned = result.returncode == 0
+        if not warned:
+            print("Spool overflow alert delivery failed", file=sys.stderr)
+    with db:
+        save_setting(db, "cookies", cookies)
+        save_setting(db, "overflow_alerted", count > MAX_PENDING and warned)
+    return sent, count
 
 
 def main() -> None:
     dry_run = "--dry-run" in sys.argv[1:]
     cfg = settings(load_env())
     state_path = Path(cfg["state"])
-    state: dict = {}
-    if state_path.is_file():
-        try:
-            state = json.loads(state_path.read_text())
-        except ValueError:
-            state = {}
-    now = datetime.datetime.now(datetime.UTC)
-    since = state.get("since") or (now - FIRST_RUN_LOOKBACK).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    reports, newest, failure_lines, app_counted = collect(cfg, since)
-    pending = state.get("pending", []) + reports
-    if dry_run:
-        print(json.dumps(pending, indent=2))
-        print(f"{len(failure_lines)} failure-log line(s) would be archived to {cfg['archive']}", file=sys.stderr)
-        print(f"{app_counted} app-counted shed 503(s) left out", file=sys.stderr)
-        return
-    if failure_lines:
-        archive(cfg, failure_lines)
-    cookie = state.get("cookie") or (lead_cookie(cfg) if pending else None)
-    left = []
-    for report in pending:
-        status = post(cfg, report, cookie) if cookie else 0
-        if status == 401:
-            cookie = None  # identity expired or unknown: fetch a new one next run
-        if not 200 <= status < 300:
-            left.append(report)
-    if len(left) > MAX_PENDING:
-        print(f"dropping {len(left) - MAX_PENDING} oldest unsent edge reports", file=sys.stderr)
-        left = left[-MAX_PENDING:]
-    # `docker logs --since` is inclusive: move just past the newest line read.
-    next_since = iso(newest + 0.000001) if newest is not None else since
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = state_path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"since": next_since, "pending": left, "cookie": cookie}))
-    os.chmod(tmp, 0o600)
-    tmp.replace(state_path)
-    sent = len(pending) - len(left)
+    # Keep the previous JSON state until the SQLite import and cursor commit together.
+    path = state_path.with_suffix(".sqlite3")
+    os.umask(0o077)
+    if not dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if dry_run and path.exists():
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    else:
+        db = sqlite3.connect(":memory:" if dry_run else path, timeout=30)
+        spool(db)
+    with db:
+        initialized = load_setting(db, "initialized", False)
+        legacy = json.loads(state_path.read_text()) if not initialized and state_path.is_file() else {}
+        now = datetime.datetime.now(datetime.UTC)
+        since = load_setting(db, "since", legacy.get("since") or iso((now - FIRST_RUN_LOOKBACK).timestamp()))
+        reports, newest, failure_lines, app_counted = collect(cfg, since)
+        if dry_run:
+            queued = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports ORDER BY id LIMIT ?", (MAX_PENDING,))]
+            print(json.dumps(queued + ([] if initialized else legacy.get("pending", [])) + reports, indent=2))
+            print(f"{len(failure_lines)} failure-log line(s) would be archived", file=sys.stderr)
+            return
+        if not initialized:
+            store_reports(db, legacy.get("pending", []))
+            save_setting(db, "cookies", {"local": legacy.get("cookie")})
+            save_setting(db, "initialized", True)
+        if failure_lines:
+            archive(cfg, failure_lines)
+        store_reports(db, reports)
+        save_setting(db, "since", iso(newest + 0.000001) if newest is not None else since)
+    sent, left = drain(db, cfg)
+    db.close()
     if sent or left or app_counted:
-        print(
-            f"edge 503 report: {sent} group(s) sent, {len(left)} pending, "
-            f"{app_counted} anonymous-render shed(s) counted by the app"
-        )
+        print(f"edge report: {sent} groups sent, {left} pending, {app_counted} sheds counted by the app")
 
 
 if __name__ == "__main__":
