@@ -2,9 +2,11 @@ import "server-only";
 
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
   createFileResponse,
   createStreamingResponse,
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   fileResponseSecurityHeaders,
@@ -20,7 +22,10 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  * Reads files from both the document workspace and virtual mounts
  */
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
-import { markHttpRefusalReported } from "next-vibe/logger/security-event";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
@@ -55,6 +60,26 @@ import {
 } from "./missing-download-page";
 
 export class CortexReadRepository {
+  private static notFound(
+    logger: EndpointLogger,
+    message: TranslatedKeyType,
+    reason:
+      | "removed-template"
+      | "resolved-file-missing"
+      | "no-filename-match"
+      | "candidate-paths"
+      | "virtual-target-missing",
+    candidateCount?: number,
+  ): ErrorResponseType {
+    return withHttpFailureSource(
+      logger,
+      fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
+      "handler-result",
+      "cortex-read-target-not-found",
+      { reason, ...(candidateCount !== undefined ? { candidateCount } : {}) },
+    );
+  }
+
   /**
    * GET handler: the read result with its stable `downloadUrl`, or with
    * `download: true` the whole file itself (owner-only like every read).
@@ -225,10 +250,11 @@ export class CortexReadRepository {
       // A tombstone at a template path means the user deleted or moved it.
       const removed = await getRemovedTemplatePaths(userId);
       if (removed.has(path)) {
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return CortexReadRepository.notFound(
+          logger,
+          t("get.errors.notFound.title"),
+          "removed-template",
+        );
       }
       if (path.startsWith("/memories/")) {
         const templates = getAllTemplates(locale);
@@ -276,10 +302,11 @@ export class CortexReadRepository {
           t,
         });
       }
-      return fail({
-        message: t("get.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+      return CortexReadRepository.notFound(
+        logger,
+        t("get.errors.notFound.title"),
+        "resolved-file-missing",
+      );
     }
 
     if (node.nodeType === CortexNodeType.DIR) {
@@ -334,10 +361,6 @@ export class CortexReadRepository {
     logger: EndpointLogger;
     t: CortexReadT;
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
-    const notFound = fail({
-      message: t("get.errors.notFound.title"),
-      errorType: ErrorResponseTypes.NOT_FOUND,
-    });
     const roots =
       mountPrefix === null
         ? [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
@@ -347,12 +370,24 @@ export class CortexReadRepository {
     const name = basename(path);
     const candidates = await findFilesByName(userId, locale, name, roots).catch(
       (error: Error) => {
-        logger.warn("Cortex read filename lookup failed", parseError(error), {
+        logger.error("Cortex read filename lookup failed", {
           endpoint: "cortex-read",
+          errorName: error instanceof Error ? error.name : "unclassified",
         });
-        return [];
+        return null;
       },
     );
+    if (candidates === null) {
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: t("get.errors.server.title"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        }),
+        "handler-result",
+        "cortex-read-filename-lookup-failed",
+      );
+    }
     // Only a bare name, or a name right under the mount root, is a call by
     // filename. A wrong folder deeper down gets the candidates, not a pick.
     const byName = parentPath(path) === (mountPrefix ?? "/");
@@ -386,16 +421,23 @@ export class CortexReadRepository {
       });
     }
     if (candidates.length === 0) {
-      return notFound;
+      return CortexReadRepository.notFound(
+        logger,
+        t("get.errors.notFound.title"),
+        "no-filename-match",
+        0,
+      );
     }
-    return fail({
-      message: t("get.errors.notFound.candidates", {
+    return CortexReadRepository.notFound(
+      logger,
+      t("get.errors.notFound.candidates", {
         path,
         name,
         candidates: candidates.join(", "),
       }),
-      errorType: ErrorResponseTypes.NOT_FOUND,
-    });
+      "candidate-paths",
+      candidates.length,
+    );
   }
 
   /**
@@ -455,10 +497,11 @@ export class CortexReadRepository {
             updatedAt: new Date(),
           });
         }
-        return fail({
-          message: t("get.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return CortexReadRepository.notFound(
+          logger,
+          t("get.errors.notFound.title"),
+          "virtual-target-missing",
+        );
       }
 
       return success({

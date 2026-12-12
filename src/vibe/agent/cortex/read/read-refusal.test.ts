@@ -4,7 +4,12 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CortexNodeType } from "../enum";
 import * as cortexRepository from "../repository";
@@ -197,5 +202,58 @@ it("reads a one-based excerpt and keeps the full document size", async () => {
     });
   } finally {
     getNode.mockRestore();
+  }
+});
+
+it("distinguishes an absent file from an unavailable lookup in the HTTP log", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const request = new NextRequest("https://example.test/fixture");
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const read = () =>
+    CortexReadRepository.readFile({
+      userId: user.id,
+      user,
+      locale: defaultLocale,
+      path: "/documents/absent.md",
+      logger,
+      t,
+    });
+  const node = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
+  const removed = spyOn(cortexRepository, "getRemovedTemplatePaths")
+    .mockResolvedValue(new Set());
+  const lookup = spyOn(cortexRepository, "findFilesByName")
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(new Error("private diagnostic"));
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  try {
+    const missing = await read();
+    expect(missing.success).toBe(false);
+    if (!missing.success) {
+      expect(missing.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
+      expect(httpFailureSource(missing)?.evidence).toEqual({
+        reason: "no-filename-match",
+        candidateCount: 0,
+      });
+    }
+    const failed = await read();
+    expect(failed.success).toBe(false);
+    if (!failed.success) {
+      expect(failed.errorType).toBe(ErrorResponseTypes.DATABASE_ERROR);
+      expect(httpFailureSource(failed)?.denialCode).toBe(
+        "cortex-read-filename-lookup-failed",
+      );
+    }
+    expect(logged.mock.calls).toEqual([
+      [
+        "Cortex read filename lookup failed",
+        { endpoint: "cortex-read", errorName: "Error" },
+      ],
+    ]);
+  } finally {
+    logged.mockRestore();
+    lookup.mockRestore();
+    removed.mockRestore();
+    node.mockRestore();
   }
 });
