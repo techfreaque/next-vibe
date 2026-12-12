@@ -1,0 +1,8 @@
+[Unit]
+Description=Archive daily edge and application failure evidence
+OnFailure=ha-local-failure@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -I %h/.local/lib/ha-monitoring/workstation.py archive

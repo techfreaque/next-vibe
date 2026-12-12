@@ -1,0 +1,9 @@
+[Unit]
+Description=Pull the previous UTC day's failure evidence
+
+[Timer]
+OnCalendar=*-*-* 04:53:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -39,6 +39,12 @@ if [[ -n "$supplier_documents" ]]; then
 else
   [[ -z "$reviewer" && ( -z "$prepare_sales" || -z "$supplier_bills" ) ]] || usage
 fi
+# Run on the backup workstation. Docker streams stdout over its SSH transport.
+# A local Docker socket on a production host would leave the dump on that host.
+if [[ -n "$approved_digest" && ( ${DOCKER_HOST:-} != ssh://* || -n ${DOCKER_CONTEXT:-} ) ]]; then
+  printf 'Apply from the backup workstation with DOCKER_HOST=ssh://<production-alias> and DOCKER_CONTEXT unset.\n' >&2
+  exit 2
+fi
 backfill=(bun scripts/erp-accounting-backfill.ts)
 if [[ -n "$prepare_sales" ]]; then
   backfill+=("$prepare_sales")
@@ -110,22 +116,35 @@ fi
 if [[ -n "$approved_digest" ]]; then
   fingerprint=$(verify_primary)
   umask 077
-  backup_dir=${ERP_BACKUP_DIR:-/root/erp-accounting-backups}
+  backup_dir=${ERP_BACKUP_DIR:-"$HOME/backups/from-servers"}
   install -d -m 0700 -- "$backup_dir"
-  backup=$(mktemp --suffix=.dump "$backup_dir/pre-backfill-XXXXXXXXXX")
+  partial=$(mktemp --suffix=.partial "$backup_dir/pre-backfill-XXXXXXXXXX")
+  trap 'find "$partial" -type f -delete' EXIT
+  backup=${partial%.partial}.dump
   docker exec "${pg_args[@]}" "$pg_container" sh -ec '
     user=${ERP_PG_USER:-${POSTGRES_USER:-postgres}}
     database=${ERP_PG_DATABASE:-${POSTGRES_DB:-$user}}
     exec pg_dump -U "$user" -d "$database" --format=custom
-  ' > "$backup"
-  test -s "$backup"
-  docker exec -i "$pg_container" pg_restore --file=/dev/null < "$backup"
+  ' > "$partial"
+  test -s "$partial"
+  if command -v pg_restore >/dev/null; then
+    pg_restore --file=/dev/null "$partial"
+  else
+    # Match the server's archive format with its installed PostgreSQL tools.
+    docker exec -i "$pg_container" pg_restore --file=/dev/null < "$partial"
+  fi
+  mv -- "$partial" "$backup"
+  trap - EXIT
   sha256sum -- "$backup" > "$backup.sha256"
   sha256sum --check --status "$backup.sha256"
   if [[ $(verify_primary) != "$fingerprint" ]]; then
     printf 'The primary database changed while taking the backup.\n' >&2
     exit 2
   fi
+  # Match only this wrapper's files, and expire them only after a new verified dump.
+  find "$backup_dir" -maxdepth 1 -type f \
+    \( -name 'pre-backfill-*.dump' -o -name 'pre-backfill-*.dump.sha256' \) \
+    -mmin +4320 -delete
   printf 'Verified pre-backfill archive %s\n' "$backup"
   app_args+=(-e ERP_BACKFILL_BACKUP_VERIFIED=true -e "ERP_SUPPLIER_BACKUP_FINGERPRINT=$fingerprint")
   backfill+=("$approved_digest")

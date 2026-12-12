@@ -1,0 +1,7 @@
+[Unit]
+Description=Email operations when a workstation timer job fails
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -I %h/.local/lib/ha-monitoring/workstation.py failure %i
