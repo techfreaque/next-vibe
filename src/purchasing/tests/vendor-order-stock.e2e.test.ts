@@ -339,9 +339,11 @@ describe("E2E: vendor, purchase order and warehouse stock", () => {
         const { t: stockT } = inventoryTranslation.scopedT(locale);
         const orderReady = async (): Promise<void> => {
           await visibleText(draft.poNumber).waitFor();
-          const badge = visibleText(localized("enums.poStatus.received"));
-          await badge.waitFor();
-          expect(await badge.getAttribute("class")).toContain("bg-emerald-50");
+          const currentStage = page
+            .locator('[aria-current="step"]')
+            .filter({ hasText: localized("enums.poStatus.received"), visible: true })
+            .first();
+          await currentStage.waitFor();
           await visibleText(localized("orderGet.get.widget.precision")).waitFor();
           await visibleText(formatMoney(orderGross, "EUR", locale)).waitFor();
         };
