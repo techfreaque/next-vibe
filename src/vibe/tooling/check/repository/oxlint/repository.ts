@@ -4,8 +4,11 @@
  */
 
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { availableParallelism } from "node:os";
-import { relative, resolve as resolvePath } from "node:path";
+import { dirname, relative, resolve as resolvePath } from "node:path";
+
+import { z } from "zod";
 
 import { buildPackageRunnerCommand, coreEnv } from "../../../../core/env";
 import type { ResponseType as ApiResponseType } from "../../../../core/route/response.schema";
@@ -25,6 +28,7 @@ import {
   filterIssues,
   matchesAnyGlob,
 } from "../filter-utils";
+import { acquireTypedLintSlot } from "./typed-lint-slot";
 // ── Inline types (definition removed) ───────────────────────
 
 export interface OxlintIssue {
@@ -69,32 +73,23 @@ export interface OxlintResponseOutput {
   totalPages?: number;
 }
 
-/**
- * Run Oxlint Repository
- */
-/**
- * The JSON document in oxlint's stdout, or null when there is none.
- *
- * oxlint can print a plain-text notice before the JSON (e.g. "No files found to
- * lint" when every path is ignored, exit 1), so the document starts at the
- * first line that opens an object, not necessarily at byte 0.
- */
-function extractOxlintJson(output: string): string | null {
-  const lines = output.split("\n");
-  const start = lines.findIndex((line) => line.trimStart().startsWith("{"));
-  if (start === -1) {
-    return null;
-  }
-  const candidate = lines.slice(start).join("\n");
-  try {
-    JSON.parse(candidate);
-    return candidate;
-  } catch {
-    return null;
-  }
-}
-
 export class OxlintRepository {
+  private static readonly outputSchema = z.object({
+    diagnostics: z.array(
+      z.object({
+        message: z.string(),
+        code: z.string().nullish(),
+        severity: z.enum(["error", "warning", "advice"]),
+        filename: z.string(),
+        labels: z
+          .array(
+            z.object({ span: z.object({ line: z.int(), column: z.int() }) }),
+          )
+          .optional(),
+      }),
+    ),
+  });
+
   static async execute(
     data: OxlintRequestOutput,
     logger: EndpointLogger,
@@ -105,7 +100,7 @@ export class OxlintRepository {
     const isMCP = platform === Platform.MCP;
     try {
       logger.debug(
-        `[OXLINT] Starting execution (path: ${data.path || "./"}, fix: ${data.fix})`,
+        `[OXLINT] Starting execution (path: ${String(data.path ?? "./")}, fix: ${String(data.fix)})`,
       );
 
       // Use provided config or load it
@@ -253,6 +248,17 @@ export class OxlintRepository {
       });
     }
     const oxlintConfigPath = resolvePath(config.oxlint.configPath);
+    const typeAware = config.oxlint.typeAware === true;
+    const tsrsLintPath = typeAware
+      ? OxlintRepository.resolveTsrsLint()
+      : undefined;
+    if (typeAware && !tsrsLintPath) {
+      return failInline({
+        message:
+          "Type-aware Oxlint requires tsrs-lint. Install tsrs or set OXLINT_TSGOLINT_PATH.",
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
 
     // Check if config exists, if not use default settings
     const configExists = existsSync(oxlintConfigPath);
@@ -270,92 +276,91 @@ export class OxlintRepository {
 
     const threadArgs = OxlintRepository.threadArgs(config);
 
-    const baseArgs = configExists
-      ? [
-          "--format=json",
-          "--config",
-          oxlintConfigPath,
-          "--tsconfig",
-          "./tsconfig.json",
-          ...threadArgs,
-          ...ignorePatternArgs,
-          ...paths,
-        ]
-      : [
-          "--format=json",
-          // Fallback: Enable plugins manually if no config
-          "--tsconfig",
-          "./tsconfig.json",
-          ...threadArgs,
-          "--react-plugin",
-          "--jsx-a11y-plugin",
-          "--nextjs-plugin",
-          "-D",
-          "all",
-          ...ignorePatternArgs,
-          ...paths,
-        ];
-
-    // `--fix` applies only oxlint's safe rule fixes; the oxfmt formatting pass
-    // rides along only with `fix: true` — `"lint-only"` skips it so a fix run
-    // never reformats files it did not need to touch.
+    const configArgs = configExists
+      ? ["--config", oxlintConfigPath]
+      : ["--react-plugin", "--jsx-a11y-plugin", "--nextjs-plugin", "-D", "all"];
+    // Let Oxlint and tsrs-lint find the owning tsconfig for each file, as the
+    // editor does. The positional paths limit which files produce diagnostics.
     const prettier = config.prettier;
-    if (fix === "lint-only" || (fix === true && prettier.enabled)) {
-      const fixArgs = [...baseArgs, "--fix"];
+    const shouldFormat = fix === true && prettier.enabled;
+    const args = [
+      "--format=json",
+      ...configArgs,
+      ...(typeAware ? ["--type-aware"] : []),
+      ...(fix === "lint-only" || shouldFormat ? ["--fix"] : []),
+      ...threadArgs,
+      ...ignorePatternArgs,
+      ...paths,
+    ];
 
-      const [oxlintResult, oxfmtResult] = await Promise.allSettled([
-        OxlintRepository.runOxlintCommand(fixArgs, timeout, logger, signal),
-        fix === true && prettier.enabled
-          ? OxlintRepository.runOxfmt(
-              paths,
-              logger,
-              prettier.configPath,
-              prettier.ignoreFilePath,
-              extraIgnorePatterns,
-            )
-          : Promise.resolve(),
-      ]);
-
-      // Handle oxlint result
-      if (oxlintResult.status === "fulfilled") {
-        // Log oxfmt result if it failed
-        if (oxfmtResult.status === "rejected") {
+    const slot = typeAware
+      ? await acquireTypedLintSlot(timeout, signal, () =>
+          logger.debug("[OXLINT] Waiting for another type-aware Oxlint run"),
+        )
+      : undefined;
+    if (slot && !slot.success) {
+      return slot;
+    }
+    try {
+      const checkResult = await OxlintRepository.runOxlintCommand(
+        args,
+        timeout,
+        logger,
+        signal,
+        tsrsLintPath,
+      );
+      // Both tools can write the same files. Hold the slot while formatting
+      // so another typed check cannot start reading them mid-rewrite.
+      if (shouldFormat && !signal?.aborted) {
+        try {
+          await OxlintRepository.runOxfmt(
+            paths,
+            logger,
+            prettier.configPath,
+            prettier.ignoreFilePath,
+            extraIgnorePatterns,
+          );
+        } catch (error) {
           logger.warn(
-            `[OXLINT] Oxfmt formatting failed: ${String(oxfmtResult.reason)}`,
+            `[OXLINT] Oxfmt formatting failed: ${parseError(error).message}`,
           );
         }
-        return success({
-          issues: OxlintRepository.scopeStrictIssues(
-            oxlintResult.value.issues,
-            config,
-            strict,
-            logger,
-          ),
-        });
-      } else {
-        logger.error(`[OXLINT] Fix failed: ${String(oxlintResult.reason)}`);
-        return failInline({
-          message: `Oxlint check failed: ${parseError(oxlintResult.reason).message}`,
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
       }
+      return success({
+        issues: OxlintRepository.scopeStrictIssues(
+          checkResult.issues,
+          config,
+          strict,
+          logger,
+        ),
+      });
+    } finally {
+      slot?.data.release();
+    }
+  }
+
+  private static resolveTsrsLint(): string | undefined {
+    if (process.env.OXLINT_TSGOLINT_PATH) {
+      return process.env.OXLINT_TSGOLINT_PATH;
     }
 
-    // Just run normal check
-    const checkResult = await OxlintRepository.runOxlintCommand(
-      baseArgs,
-      timeout,
-      logger,
-      signal,
-    );
-    return success({
-      issues: OxlintRepository.scopeStrictIssues(
-        checkResult.issues,
-        config,
-        strict,
-        logger,
-      ),
-    });
+    const projectRequire = createRequire(resolvePath("package.json"));
+    if (process.platform === "win32") {
+      return projectRequire.resolve
+        .paths("tsrs")
+        ?.flatMap((modules) => [
+          resolvePath(modules, ".bin/tsrs-lint.exe"),
+          resolvePath(modules, ".bin/tsrs-lint.cmd"),
+        ])
+        .find(existsSync);
+    }
+    try {
+      const tsrsPackage = projectRequire.resolve("tsrs/package.json");
+      const launcher = resolvePath(dirname(tsrsPackage), "bin/tsrs-lint");
+      return existsSync(launcher) ? launcher : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -413,7 +418,9 @@ export class OxlintRepository {
    * own; from here the question is only "is this rule scoped or repo-wide".
    */
   private static bareNames(rules: string[] | undefined): Set<string> {
-    return new Set((rules ?? []).map(OxlintRepository.bareRuleName));
+    return new Set(
+      (rules ?? []).map((rule) => OxlintRepository.bareRuleName(rule)),
+    );
   }
 
   /** True when a file is inside a tier's include list and not opted back out. */
@@ -722,6 +729,7 @@ export class OxlintRepository {
     timeout: number,
     logger: EndpointLogger,
     signal?: AbortSignal,
+    tsrsLintPath?: string,
   ): Promise<{
     issues: OxlintIssue[];
   }> {
@@ -737,20 +745,27 @@ export class OxlintRepository {
 
     // Use spawn for execution
     const { spawn } = await import("node:child_process");
-    const stdout = await new Promise<string>((resolve, reject) => {
+    const issues = await new Promise<OxlintIssue[]>((resolve, reject) => {
       if (signal?.aborted) {
         reject(new Error("Aborted"));
         return;
       }
+      const processGroup =
+        tsrsLintPath !== undefined && process.platform !== "win32";
       const child = spawn(runner.command, runner.args, {
         cwd: process.cwd(),
         stdio: ["ignore", "pipe", "pipe"],
         shell: runner.shell,
-        signal,
+        detached: processGroup,
+        ...(tsrsLintPath && {
+          env: { ...process.env, OXLINT_TSGOLINT_PATH: tsrsLintPath },
+        }),
       });
 
       let output = "";
       let stderrOutput = "";
+      let failure: Error | undefined;
+      let killTimer: ReturnType<typeof setTimeout> | undefined;
 
       child.stdout?.on("data", (data: Buffer) => {
         output += data.toString();
@@ -760,7 +775,47 @@ export class OxlintRepository {
         stderrOutput += data.toString();
       });
 
-      child.on("close", (code, killedBySignal) => {
+      const sendSignal = (name: NodeJS.Signals): void => {
+        if (processGroup && child.pid !== undefined) {
+          try {
+            process.kill(-child.pid, name);
+            return;
+          } catch {
+            // The process group can exit before the signal is sent.
+          }
+        }
+        child.kill(name);
+      };
+      const stop = (error: Error): void => {
+        if (failure) {
+          return;
+        }
+        failure = error;
+        sendSignal("SIGTERM");
+        killTimer = setTimeout(() => sendSignal("SIGKILL"), 5000);
+      };
+      const abort = (): void => stop(new Error("Aborted"));
+      signal?.addEventListener("abort", abort, { once: true });
+      const timeoutId = setTimeout(() => {
+        stop(new Error(`Oxlint timed out after ${timeout}s`));
+      }, timeout * 1000);
+
+      child.once("error", (error) => {
+        failure ??= error;
+      });
+      child.once("close", (code, killedBySignal) => {
+        clearTimeout(timeoutId);
+        clearTimeout(killTimer);
+        signal?.removeEventListener("abort", abort);
+        if (failure) {
+          // A package runner can exit before its tsrs-lint descendant. Finish
+          // cancelling its group before letting another typed run start.
+          if (processGroup) {
+            sendSignal("SIGKILL");
+          }
+          reject(failure);
+          return;
+        }
         // Oxlint exit codes: 0=no issues, 1=lint issues found, 2=fatal/config error
         // Unlike ESLint, oxlint doesn't output valid results on fatal errors
         // So we only accept 0 and 1, reject on code >= 2
@@ -801,149 +856,61 @@ export class OxlintRepository {
         // `--format=json` always prints a JSON document, even for zero files.
         // No JSON means oxlint never got as far as linting (a JS plugin that
         // failed to load, a bad config): that is a failed run, never "0 issues".
-        const json = extractOxlintJson(output);
-        if (json === null) {
+        const diagnostics = OxlintRepository.parseOxlintOutput(output);
+        if (diagnostics === undefined) {
           reject(
             new Error(
-              `Oxlint produced no JSON result (exit ${code}), so nothing was checked: ${stderrOutput.trim() || output.trim().slice(0, 300) || "empty output"}`,
+              `Oxlint produced no valid JSON result (exit ${code}), so nothing was checked: ${stderrOutput.trim() || output.trim().slice(0, 300) || "empty output"}`,
             ),
           );
           return;
         }
-        resolve(json);
-      });
-
-      child.on("error", (error) => {
-        reject(error);
-      });
-
-      // Set timeout
-      const timeoutId = setTimeout(() => {
-        child.kill("SIGTERM");
-        setTimeout(() => {
-          child.kill("SIGKILL");
-        }, 5000);
-        reject(new Error(`Oxlint timed out after ${timeout}s`));
-      }, timeout * 1000);
-
-      // Clear timeout when process completes
-      child.on("close", () => {
-        clearTimeout(timeoutId);
+        resolve(diagnostics);
       });
     });
 
-    // Parse oxlint output
-    const result = await OxlintRepository.parseOxlintOutput(stdout, logger);
-
-    logger.debug(`[OXLINT] Completed with ${result.issues.length} issues`);
-
-    return result;
+    logger.debug(`[OXLINT] Completed with ${issues.length} issues`);
+    return { issues };
   }
 
   /**
    * Parse oxlint JSON output
    */
-  private static async parseOxlintOutput(
-    stdout: string,
-    logger: EndpointLogger,
-  ): Promise<{
-    issues: OxlintIssue[];
-  }> {
-    const issues: OxlintIssue[] = [];
-
-    if (!stdout.trim()) {
-      return { issues };
+  private static parseOxlintOutput(stdout: string): OxlintIssue[] | undefined {
+    // Ignored-only path selections can print a notice before the JSON.
+    const lines = stdout.split("\n");
+    const start = lines.findIndex((line) => line.trimStart().startsWith("{"));
+    if (start === -1) {
+      return undefined;
     }
-
-    // Oxlint JSON output structure
-    interface OxlintLabel {
-      span: {
-        offset: number;
-        length: number;
-        line: number;
-        column: number;
-      };
-      message?: string;
-    }
-
-    interface OxlintDiagnostic {
-      message: string;
-      code: string; // Rule ID like "eslint(func-style)"
-      severity: "error" | "warning" | "advice";
-      filename: string;
-      labels?: OxlintLabel[];
-      help?: string;
-      url?: string;
-    }
-
-    interface OxlintOutput {
-      diagnostics: OxlintDiagnostic[];
-      number_of_files: number;
-      number_of_rules: number;
-      threads_count: number;
-      start_time: number;
-    }
-
     try {
-      let parsedOutput: OxlintOutput;
-      try {
-        parsedOutput = JSON.parse(stdout) as OxlintOutput;
-      } catch (parseJsonError) {
-        // JSON parse failed - log the error and return empty results
-        logger.warn(
-          `[OXLINT] Failed to parse JSON output: ${parseJsonError instanceof Error ? parseJsonError.message : String(parseJsonError)} (preview: ${stdout.slice(0, 100)}...)`,
-        );
-        return { issues };
+      const result = OxlintRepository.outputSchema.safeParse(
+        JSON.parse(lines.slice(start).join("\n")),
+      );
+      if (!result.success) {
+        return undefined;
       }
 
-      // Convert oxlint diagnostics to our issue format
-      for (const diagnostic of parsedOutput.diagnostics) {
-        // Map oxlint severity to our format
-        let severity: "error" | "warning" | "info" = "error";
-        if (diagnostic.severity === "warning") {
-          severity = "warning";
-        } else if (diagnostic.severity === "advice") {
-          severity = "info";
-        }
-
-        // Extract file path
-        const relativePath = relative(process.cwd(), diagnostic.filename);
-
-        // Extract line and column from labels if available
-        let line: number | undefined;
-        let column: number | undefined;
-
-        if (diagnostic.labels && diagnostic.labels.length > 0) {
-          const label = diagnostic.labels[0];
-          line = label.span.line;
-          column = label.span.column;
-        }
-
-        // Custom message for no-unused-vars
+      return result.data.diagnostics.map((diagnostic): OxlintIssue => {
         let message = diagnostic.message;
         if (diagnostic.code?.includes("no-unused-vars")) {
           const match = diagnostic.message.match(/'([^']+)'/);
           const name = match ? match[1] : "Variable";
           message = `'${name}' is unused. Either use it or remove it.`;
         }
-
-        const ruleCode = diagnostic.code;
-        issues.push({
-          file: relativePath,
-          line,
-          column,
-          ...(ruleCode && { rule: ruleCode }),
-          severity,
+        const span = diagnostic.labels?.[0]?.span;
+        return {
+          file: relative(process.cwd(), diagnostic.filename),
+          line: span?.line,
+          column: span?.column,
+          ...(diagnostic.code && { rule: diagnostic.code }),
+          severity:
+            diagnostic.severity === "advice" ? "info" : diagnostic.severity,
           message,
-        });
-      }
-    } catch (error) {
-      // Unexpected error during processing
-      logger.error(
-        `[OXLINT] Unexpected error processing results: ${error instanceof Error ? error.message : String(error)}`,
-      );
+        };
+      });
+    } catch {
+      return undefined;
     }
-
-    return { issues };
   }
 }

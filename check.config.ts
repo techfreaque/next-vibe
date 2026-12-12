@@ -187,6 +187,7 @@ const typecheck = {
 // --------------------------------------------------------
 const oxlint: CheckConfig["oxlint"] = {
   enabled: true,
+  typeAware: true,
   configPath: ".tmp/.oxlintrc.json",
   cachePath: ".tmp/oxlint-cache",
   lintableExtensions: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
@@ -829,7 +830,7 @@ const vscode: CheckConfig["vscode"] = {
       configPath: ".tmp/.oxlintrc.json",
       fmtConfigPath: ".tmp/.oxfmtrc.json",
       fmtExperimental: true,
-      typeAware: true,
+      typeAware: oxlint.typeAware,
       traceServer: "verbose",
     },
     editor: {
@@ -1042,7 +1043,7 @@ const config = (): CheckConfig => {
         },
       ];
 
-      return cachedEslintFlatConfig!;
+      return cachedEslintFlatConfig;
     },
   };
 

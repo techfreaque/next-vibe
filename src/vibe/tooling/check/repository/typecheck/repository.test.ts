@@ -1,5 +1,18 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "bun:test";
 
+import type { EndpointLogger } from "../../../../logger/types";
+import { Platform } from "../../../../platforms/platforms";
+import type { CheckConfig } from "../../config/types";
 import { diagnoseCrash, TypecheckRepository } from "./repository";
 
 // Recorded with tsrs 7.1.0-rc.1 using --noEmit --skipLibCheck --pretty false.
@@ -12,6 +25,111 @@ const GLOBAL_DIAGNOSTIC = [
   "  The file is in the program because:",
   "    Entry point of type library 'missing-fixture-package' specified in compilerOptions",
 ].join("\n");
+
+const discard = (): void => undefined;
+const logger: EndpointLogger = {
+  info: discard,
+  error: discard,
+  warn: discard,
+  vibe: discard,
+  debug: discard,
+  isDebugEnabled: false,
+};
+
+it("checks supported explicit roots and directories in mixed selections", async () => {
+  const project = mkdtempSync(join(tmpdir(), "vibe-typecheck-roots-"));
+  const previousDirectory = process.cwd();
+  const cachePath = ".tmp/typecheck";
+  const config: CheckConfig = {
+    oxlint: { enabled: false },
+    eslint: { enabled: false },
+    prettier: { enabled: false },
+    vscode: { enabled: false },
+    typecheck: { enabled: true, cachePath },
+  };
+  const check = (
+    path: string[],
+  ): ReturnType<typeof TypecheckRepository.execute> =>
+    TypecheckRepository.execute(
+      { path, timeout: 15, page: 1, limit: 10, summaryOnly: false },
+      logger,
+      Platform.CLI,
+      config,
+      new AbortController().signal,
+    );
+
+  try {
+    process.chdir(project);
+    writeFileSync(
+      "tsconfig.base.json",
+      JSON.stringify({
+        compilerOptions: {
+          module: "esnext",
+          moduleResolution: "node",
+        },
+      }),
+    );
+    writeFileSync(
+      "tsconfig.tooling.json",
+      JSON.stringify({
+        compilerOptions: {
+          target: "ES2022",
+          maxNodeModuleJsDepth: 0,
+          plugins: [{ name: "fixture-plugin" }],
+        },
+      }),
+    );
+    writeFileSync(
+      "tsconfig.json",
+      JSON.stringify({
+        extends: ["./tsconfig.base", "./tsconfig.tooling.json"],
+        compilerOptions: {
+          types: [],
+          strict: true,
+        },
+        include: ["**/*.ts", "**/*.mts"],
+      }),
+    );
+    writeFileSync("README.md", "# Example");
+    writeFileSync("Dockerfile", "FROM scratch");
+    writeFileSync(".dockerignore", "node_modules");
+    writeFileSync("source.mts", 'export const value: number = "text";');
+    mkdirSync("directory.md");
+    writeFileSync(
+      "directory.md/nested.ts",
+      'export const nested: number = "text";',
+    );
+
+    const docs = await check(["README.md", "Dockerfile", ".dockerignore"]);
+    expect(docs.success && docs.data.totalIssues).toBe(0);
+    expect(existsSync(cachePath)).toBe(false);
+
+    const mixed = await check(["README.md", "source.mts", "Dockerfile"]);
+    expect(
+      mixed.success &&
+        mixed.data.items?.map(({ file, rule }) => ({ file, rule })),
+    ).toEqual([{ file: "source.mts", rule: "TS2322" }]);
+
+    const directory = await check([".dockerignore", "directory.md"]);
+    expect(
+      directory.success &&
+        directory.data.items?.map(({ file, rule }) => ({ file, rule })),
+    ).toEqual([{ file: join("directory.md", "nested.ts"), rule: "TS2322" }]);
+
+    writeFileSync(
+      "tsconfig.json",
+      JSON.stringify({ compilerOptions: { types: ["fixture", 42] } }),
+    );
+    const invalid = await check(["source.mts"]);
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.message).toContain("compilerOptions.types.1");
+    }
+  } finally {
+    process.chdir(previousDirectory);
+    rmSync(project, { recursive: true, force: true });
+  }
+});
 
 describe("tsrs diagnostics", () => {
   it("preserves source positions, rule codes, and messages with CRLF output", () => {
@@ -59,7 +177,8 @@ describe("tsrs diagnostics", () => {
           file: "packages/example/tsconfig.json",
           severity: "error",
           rule: "TS2688",
-          message: "Cannot find type definition file for 'missing-fixture-package'.",
+          message:
+            "Cannot find type definition file for 'missing-fixture-package'.",
         },
       ],
       warnings: [],
@@ -81,7 +200,8 @@ describe("tsrs diagnostics", () => {
         column: 104,
         severity: "error",
         rule: "TS5108",
-        message: "Option 'target=ES5' has been removed. Please remove it from your configuration.",
+        message:
+          "Option 'target=ES5' has been removed. Please remove it from your configuration.",
       },
     ]);
   });
@@ -90,7 +210,8 @@ describe("tsrs diagnostics", () => {
     expect(
       diagnoseCrash({
         stdout: "",
-        stderr: "thread 'main' (123) panicked at crates/tsrs_cli/src/main.rs:1:1:",
+        stderr:
+          "thread 'main' (123) panicked at crates/tsrs_cli/src/main.rs:1:1:",
         code: 101,
         signal: null,
       }),

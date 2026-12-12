@@ -13,6 +13,8 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { z } from "zod";
+
 import { coreEnv, getPackageDlxRunner } from "../../../core/env";
 import {
   ErrorResponseTypes,
@@ -20,7 +22,7 @@ import {
   type ResponseType,
   success,
 } from "../../../core/route/response.schema";
-import type { WidgetData } from "../../../core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
 import type { Platform } from "../../../platforms/platforms";
@@ -196,8 +198,14 @@ export class ConfigRepositoryImpl {
       if (existsSync(packageJsonPath)) {
         try {
           const content = await fs.readFile(packageJsonPath, "utf8");
-          const pkg = JSON.parse(content) as { name?: string };
-          if (pkg.name === "@next-vibe/checker" || pkg.name === "next-vibe") {
+          const pkg = z
+            .object({ name: z.string() })
+            .safeParse(JSON.parse(content));
+          if (
+            pkg.success &&
+            (pkg.data.name === "@next-vibe/checker" ||
+              pkg.data.name === "next-vibe")
+          ) {
             return currentDir;
           }
         } catch {
@@ -374,7 +382,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
     }
     if (files.exclude) {
       settings["files.exclude"] = {
-        ...(existing["files.exclude"] as Record<string, boolean> | undefined),
+        ...ConfigRepositoryImpl.settingRecord(existing["files.exclude"]),
         ...files.exclude,
       };
     }
@@ -391,7 +399,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       return;
     }
     settings["search.exclude"] = {
-      ...(existing["search.exclude"] as Record<string, boolean> | undefined),
+      ...ConfigRepositoryImpl.settingRecord(existing["search.exclude"]),
       ...search.exclude,
     };
   }
@@ -415,11 +423,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
       "javascriptreact",
     ]) {
       const langKey = `[${lang}]`;
-      const existingLang = existing[langKey] as
-        | Record<string, WidgetData>
-        | undefined;
       settings[langKey] = {
-        ...existingLang,
+        ...ConfigRepositoryImpl.settingRecord(existing[langKey]),
         "editor.defaultFormatter": formatter,
         "editor.formatOnSave": vscodeSettings?.editor?.formatOnSave ?? true,
         ...(lang.includes("typescript")
@@ -431,6 +436,18 @@ export default checkConfig.eslint?.buildFlatConfig?.(
           : {}),
       };
     }
+  }
+
+  private static settingRecord(value: WidgetData): Record<string, WidgetData> {
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      !(value instanceof Date)
+    ) {
+      return value;
+    }
+    return {};
   }
 
   // --------------------------------------------------------
@@ -928,18 +945,19 @@ export default checkConfig.eslint?.buildFlatConfig?.(
         const oxlintConfigPath = `${process.cwd()}/${config.oxlint.configPath}`;
         try {
           const rawConfig = await fs.readFile(oxlintConfigPath, "utf8");
-          const parsed = JSON.parse(rawConfig) as {
-            jsPlugins?: string[];
-          };
-          if (parsed.jsPlugins?.length) {
-            for (const pluginPath of parsed.jsPlugins) {
-              if (!existsSync(pluginPath)) {
-                logger.debug(
-                  "Stale jsPlugin path detected, forcing regeneration",
-                  { path: pluginPath },
-                );
-                return { needsRegeneration: true };
-              }
+          const parsed = z
+            .object({ jsPlugins: z.array(z.string()).optional() })
+            .safeParse(JSON.parse(rawConfig));
+          if (!parsed.success) {
+            return { needsRegeneration: true };
+          }
+          for (const pluginPath of parsed.data.jsPlugins ?? []) {
+            if (!existsSync(pluginPath)) {
+              logger.debug(
+                "Stale jsPlugin path detected, forcing regeneration",
+                { path: pluginPath },
+              );
+              return { needsRegeneration: true };
             }
           }
         } catch {
@@ -966,8 +984,8 @@ export default checkConfig.eslint?.buildFlatConfig?.(
     try {
       const content = await fs.readFile(settingsPath, "utf8");
       const parseResult = parseJsonWithComments(content);
-      if (parseResult.success && typeof parseResult.data === "object") {
-        return parseResult.data as Record<string, WidgetData>;
+      if (parseResult.success) {
+        return ConfigRepositoryImpl.settingRecord(parseResult.data);
       }
     } catch {
       // Return empty object if parsing fails
@@ -1097,6 +1115,15 @@ export default checkConfig.eslint?.buildFlatConfig?.(
 // ============================================================
 
 export class ConfigCreateRepository {
+  private static readonly packageJsonSchema = z
+    .object({
+      scripts: z
+        .record(z.string(), WidgetDataSchema)
+        .optional()
+        .catch(undefined),
+    })
+    .catchall(WidgetDataSchema);
+
   static async execute(
     data: ConfigCreateRequestOutput,
     logger: EndpointLogger,
@@ -1233,16 +1260,28 @@ export class ConfigCreateRepository {
         const pkgPath = resolve(process.cwd(), "package.json");
         if (existsSync(pkgPath)) {
           try {
-            const packageJson = JSON.parse(readFileSync(pkgPath, "utf-8"));
-            const checkCommand = standalone ? "vibe-check" : "v c";
-            packageJson.scripts = {
-              ...packageJson.scripts,
-              check: checkCommand,
-              lint: checkCommand,
-              typecheck: checkCommand,
-            };
-            writeFileSync(pkgPath, `${JSON.stringify(packageJson, null, 2)}\n`);
-            packageJsonPath = pkgPath;
+            const parsed = ConfigCreateRepository.packageJsonSchema.safeParse(
+              JSON.parse(readFileSync(pkgPath, "utf-8")),
+            );
+            if (parsed.success) {
+              const packageJson = parsed.data;
+              const checkCommand = standalone ? "vibe-check" : "v c";
+              packageJson.scripts = {
+                ...packageJson.scripts,
+                check: checkCommand,
+                lint: checkCommand,
+                typecheck: checkCommand,
+              };
+              writeFileSync(
+                pkgPath,
+                `${JSON.stringify(packageJson, null, 2)}\n`,
+              );
+              packageJsonPath = pkgPath;
+            } else {
+              logger.warn(
+                "Failed to update package.json: Expected a JSON object",
+              );
+            }
           } catch (error) {
             logger.warn("Failed to update package.json", {
               error: parseError(error).message,

@@ -103,6 +103,7 @@ interface TsConfig {
     paths?: Record<string, string[]>;
     baseUrl?: string;
     typeRoots?: string[];
+    types?: string[];
     [key: string]:
       | string
       | string[]
@@ -373,6 +374,9 @@ function findSharedOwningTsconfig(targets: string[]): string | null {
  * Run TypeScript type checking Repository
  */
 export class TypecheckRepository {
+  private static readonly COMPILER_ROOT_EXTENSION =
+    /\.(?:[cm]?[jt]s|[jt]sx|json)$/;
+
   private static readonly PROJECT_SCAN_IGNORES = new Set([
     ".git",
     ".tmp",
@@ -436,7 +440,8 @@ export class TypecheckRepository {
     };
   }
 
-  /** TypeScript configuration Zod schema for runtime validation */
+  // Only read options the checker uses. The temporary config inherits the
+  // owner's other options through extends.
   private static readonly TsConfigSchema = z.object({
     extends: z.union([z.string(), z.array(z.string())]).optional(),
     files: z.array(z.string()).optional(),
@@ -446,11 +451,20 @@ export class TypecheckRepository {
         paths: z.record(z.string(), z.array(z.string())).optional(),
         baseUrl: z.string().optional(),
         typeRoots: z.array(z.string()).optional(),
+        types: z.array(z.string()).optional(),
+        module: z.string().optional(),
+        moduleResolution: z.string().optional(),
+        target: z.string().optional(),
       })
-      .catchall(z.unknown())
       .optional(),
     include: z.array(z.string()).optional(),
     exclude: z.array(z.string()).optional(),
+  });
+
+  private static readonly CompilerErrorOutputSchema = z.object({
+    stderr: z.string().optional().catch(undefined),
+    stdout: z.string().optional().catch(undefined),
+    code: z.number().optional().catch(undefined),
   });
 
   /**
@@ -705,15 +719,11 @@ export class TypecheckRepository {
    * paths must stay relative to the original project root.
    */
   private static adjustTypes(
-    types: string[] | undefined,
+    types: string[],
     prefix: string,
     cachePath: string,
     rootPrefix: string,
-  ): string[] | undefined {
-    if (!types) {
-      return undefined;
-    }
-
+  ): string[] {
     // Whether `basePrefix + node_modules/<typeName>` ships declarations for
     // the entry. Existence of the directory is not enough: `types: ["mocha"]`
     // with a local node_modules/mocha (no index.d.ts, no `types` field)
@@ -743,17 +753,9 @@ export class TypecheckRepository {
         cachePath,
         `${basePrefix}node_modules/${packageName}/package.json`,
       );
-      if (!existsSync(packageJsonPath)) {
-        return false;
-      }
-      const parsed = parseJsonWithComments(
-        readFileSync(packageJsonPath, "utf8"),
+      return (
+        TypecheckRepository.readDeclarationEntry(packageJsonPath) !== undefined
       );
-      if (!parsed.success) {
-        return false;
-      }
-      const pkg = parsed.data as { types?: string; typings?: string };
-      return Boolean(pkg.types ?? pkg.typings);
     };
 
     return types.map((typeName) => {
@@ -792,6 +794,23 @@ export class TypecheckRepository {
     });
   }
 
+  private static readDeclarationEntry(
+    packageJsonPath: string,
+  ): string | undefined {
+    if (!existsSync(packageJsonPath)) {
+      return undefined;
+    }
+    const parsed = parseJsonWithComments(readFileSync(packageJsonPath, "utf8"));
+    if (!parsed.success) {
+      return undefined;
+    }
+    const { types, typings } = parsed.data;
+    if (typeof types === "string" && types) {
+      return types;
+    }
+    return typeof typings === "string" && typings ? typings : undefined;
+  }
+
   /**
    * Whether an @types-style package directory ships a usable declaration:
    * either an `index.d.ts`, or a package.json `types`/`typings` field
@@ -805,17 +824,10 @@ export class TypecheckRepository {
     if (existsSync(join(entryDir, "index.d.ts"))) {
       return true;
     }
-    const packageJsonPath = join(entryDir, "package.json");
-    if (!existsSync(packageJsonPath)) {
-      return false;
-    }
-    const parsed = parseJsonWithComments(readFileSync(packageJsonPath, "utf8"));
-    if (!parsed.success) {
-      return false;
-    }
-    const pkg = parsed.data as { types?: string; typings?: string };
-    const entry = pkg.types ?? pkg.typings;
-    return Boolean(entry) && existsSync(join(entryDir, entry as string));
+    const entry = TypecheckRepository.readDeclarationEntry(
+      join(entryDir, "package.json"),
+    );
+    return entry !== undefined && existsSync(join(entryDir, entry));
   }
 
   /**
@@ -1107,7 +1119,10 @@ export class TypecheckRepository {
       if (!parsed.success) {
         return null;
       }
-      return TypecheckRepository.TsConfigSchema.parse(parsed.data) as TsConfig;
+      const validated = TypecheckRepository.TsConfigSchema.safeParse(
+        parsed.data,
+      );
+      return validated.success ? validated.data : null;
     } catch {
       return null;
     }
@@ -1408,9 +1423,19 @@ export class TypecheckRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
-    const mainTsConfig = TypecheckRepository.TsConfigSchema.parse(
+    const validatedTsConfig = TypecheckRepository.TsConfigSchema.safeParse(
       parsedJsonResult.data,
-    ) as TsConfig;
+    );
+    if (!validatedTsConfig.success) {
+      const details = validatedTsConfig.error.issues
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join("; ");
+      return failInline({
+        message: `Invalid tsconfig ${getDisplayPath(owningTsconfig)}. ${details}`,
+        errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+      });
+    }
+    const mainTsConfig = validatedTsConfig.data;
 
     // Strip source-sweeping patterns only when we have explicit targets.
     // When filesToCheck is empty (full-project NO_PATH case), we must keep
@@ -1516,10 +1541,11 @@ export class TypecheckRepository {
     // excluded from the root sweep (see `resolvesFrom` above; this repeats
     // the same "does this actually ship a .d.ts" check against typeRoots
     // directory listings instead of a `types` array).
+    const declaredTypes = mainTsConfig.compilerOptions?.types;
     const adjustedTypes =
-      mainTsConfig.compilerOptions?.types !== undefined
+      declaredTypes !== undefined
         ? TypecheckRepository.adjustTypes(
-            mainTsConfig.compilerOptions.types as string[] | undefined,
+            declaredTypes,
             prefix,
             cachePath,
             rootPrefix,
@@ -1802,6 +1828,25 @@ export class TypecheckRepository {
 
       const typecheckConfig = checkConfig.typecheck;
 
+      const requestedPaths =
+        typeof data.path === "string" ? [data.path] : data.path;
+      const compilerPaths = requestedPaths?.filter(
+        (path) =>
+          TypecheckRepository.COMPILER_ROOT_EXTENSION.test(path) ||
+          !statSync(path, { throwIfNoEntry: false })?.isFile(),
+      );
+      // Explicit files become tsconfig `files` entries. The compiler expands
+      // directories itself, but rejects unsupported files added as roots.
+      // An empty filtered selection must never become an unscoped check.
+      if (requestedPaths?.length && !compilerPaths?.length) {
+        logger.debug("[TYPESCRIPT] No selected files are compiler inputs");
+        return success(
+          TypecheckRepository.buildResponse([], effectiveData, isMCP),
+        );
+      }
+      const compilerPath =
+        compilerPaths?.length === 1 ? compilerPaths[0] : compilerPaths;
+
       // ── LSP daemon fast-path ─────────────────────────────────────────
       if (typecheckConfig.useLspDaemon) {
         const projectRoot = findProjectRoot();
@@ -1811,10 +1856,8 @@ export class TypecheckRepository {
 
         logger.debug("[TYPESCRIPT] Using LSP daemon for diagnostics");
 
-        const filterTarget = Array.isArray(data.path) ? data.path : data.path;
-
         const lspIssues = await daemon.getDiagnostics(
-          filterTarget,
+          compilerPath,
           activeIgnorePatterns,
           onProgress,
         );
@@ -1836,7 +1879,7 @@ export class TypecheckRepository {
       // ── end LSP daemon fast-path ─────────────────────────────────────
 
       // Create TypeScript checking configuration
-      config = createTypecheckConfig(data.path, typecheckConfig.cachePath);
+      config = createTypecheckConfig(compilerPath, typecheckConfig.cachePath);
 
       // Full workspace checks run each nested tsconfig independently. Targeted
       // checks continue to use a single temporary config. Neither takes a
@@ -2055,8 +2098,11 @@ export class TypecheckRepository {
         TypecheckRepository.buildResponse(issues, effectiveData, isMCP),
       );
     } catch (error) {
+      const compilerOutput =
+        TypecheckRepository.CompilerErrorOutputSchema.safeParse(error);
       return TypecheckRepository.handleError(
-        error as Error,
+        parseError(error),
+        compilerOutput.success ? compilerOutput.data : undefined,
         output,
         config,
         data,
@@ -2646,7 +2692,10 @@ export class TypecheckRepository {
    * Handle errors during execution.
    */
   private static handleError(
-    error: Error,
+    parsedError: Error,
+    compilerOutput:
+      | z.infer<typeof TypecheckRepository.CompilerErrorOutputSchema>
+      | undefined,
     output: string,
     config: TypecheckConfig | undefined,
     data: TypecheckRequestOutput,
@@ -2655,17 +2704,11 @@ export class TypecheckRepository {
     skipFiles = false,
   ): ApiResponseType<TypecheckResponseOutput> {
     const duration = Date.now() - startTime;
-    const parsedError = parseError(error);
     const targetPath = config?.targetPaths ?? config?.targetPath ?? data.path;
 
     logger.warn(
       `[TYPESCRIPT] Execution error: ${parsedError.message} (duration: ${duration}ms)`,
     );
-
-    // Try to extract issues from error output
-    const hasStderr = error && typeof error === "object" && "stderr" in error;
-    const hasStdout = error && typeof error === "object" && "stdout" in error;
-    const hasCode = error && typeof error === "object" && "code" in error;
 
     const issues: Array<{
       file: string;
@@ -2676,21 +2719,21 @@ export class TypecheckRepository {
       message: string;
     }> = [];
 
-    if (hasStderr && typeof error.stderr === "string") {
-      output += error.stderr;
+    if (compilerOutput?.stderr !== undefined) {
+      output += compilerOutput.stderr;
       issues.push({
         file: "unknown",
         severity: "error",
-        message: error.stderr.trim(),
+        message: compilerOutput.stderr.trim(),
       });
     }
 
-    if (hasStdout && typeof error.stdout === "string") {
-      output += error.stdout;
+    if (compilerOutput?.stdout !== undefined) {
+      output += compilerOutput.stdout;
 
       // Parse TypeScript errors from stdout
       const { errors } = TypecheckRepository.parseTypecheckOutput(
-        error.stdout,
+        compilerOutput.stdout,
         targetPath,
         data.disableFilter ?? false,
       );
@@ -2711,8 +2754,7 @@ export class TypecheckRepository {
 
     // For TypeScript errors (exit code 2) or when we have parsed errors,
     // return success with error details for UI display
-    const errorCode =
-      hasCode && typeof error.code === "number" ? error.code : 0;
+    const errorCode = compilerOutput?.code ?? 0;
     if (errorCode === 2 || issues.length > 0) {
       return success(
         TypecheckRepository.buildResponse(issues, data, skipFiles),

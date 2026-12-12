@@ -186,6 +186,8 @@ export interface StrictPathsConfig {
 /** Oxlint enabled - required paths */
 interface OxlintConfigEnabled extends OxlintConfigOptions {
   enabled: true;
+  /** Run type-aware rules for the selected paths using tsrs-lint. */
+  typeAware?: boolean;
   /** Path to generated oxlint config file */
   configPath: string;
   /** Path to cache directory for oxlint */
