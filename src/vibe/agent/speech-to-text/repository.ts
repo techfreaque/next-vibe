@@ -260,10 +260,11 @@ export class SpeechToTextRepository {
    * and duration checks and that other routes transcribe (prod 2026-12-09: a
    * 78 KB audio/mp4; Atlas thread 2f316757: 1.4-3 s Firefox Ogg Opus clips
    * with a valid OpusHead). That is the supplier, not the recording, so the
-   * next route gets the file. Other input errors stay on the first route.
+   * next route gets the file. The same applies to a supplier that cannot
+   * accept the submitted file type (another provider may support it).
    */
   private static readonly SUPPLIER_AUDIO_VALIDATOR_PATTERN =
-    /audio_validation_failed|audio validation failed/i;
+    /audio_validation_failed|audio validation failed|unsupported[_ ]file[_ ]type/i;
 
   /**
    * The provider's own error text without the JSON envelope: users see
@@ -1051,15 +1052,26 @@ export class SpeechToTextRepository {
           : baseType === "video/mp4"
             ? "audio/mp4"
             : baseType;
-    const normalizedFile =
-      normalizedMime === file.type
+    // Audio-only MP4 recordings use the same container as M4A. NanoGPT's
+    // upload allowlist rejects .mp4 but accepts .m4a. Bun may label the
+    // incoming multipart part video/mp4 based on the original extension.
+    const useM4a =
+      target === "nanoGPT" &&
+      (normalizedMime === "audio/mp4" ||
+        normalizedMime === "audio/m4a" ||
+        normalizedMime === "audio/x-m4a");
+    const uploadMime = useM4a ? "audio/x-m4a" : normalizedMime;
+    const uploadName = useM4a ? "audio.m4a" : file.name;
+    // Give Bun a new byte source so the multipart part uses the new name.
+    const upload =
+      uploadMime === file.type && uploadName === file.name
         ? file
-        : new File([await file.arrayBuffer()], file.name, {
-            type: normalizedMime,
+        : new File([await file.arrayBuffer()], uploadName, {
+            type: uploadMime,
           });
 
     const formData = new FormData();
-    formData.append("file", normalizedFile, normalizedFile.name);
+    formData.append("file", upload);
     formData.append("model", providerModel);
     // Translations always produce English; the endpoint takes no language.
     if (task !== "translate" && language) {
@@ -1076,7 +1088,8 @@ export class SpeechToTextRepository {
       model: providerModel,
       language,
       originalMime: file.type,
-      normalizedMime,
+      normalizedMime: uploadMime,
+      uploadExtension: useM4a ? "m4a" : undefined,
       originalFileName: file.name,
       fileSize: file.size,
     });
@@ -1127,21 +1140,20 @@ export class SpeechToTextRepository {
             ...rejection,
             keyFullySpent,
             retryAfter: response.headers.get("retry-after"),
-            normalizedMime,
+            normalizedMime: uploadMime,
             fileSize: file.size,
           },
         });
       } else {
         // What the bytes really are, so a provider rejecting the audio can be
         // told apart from a truncated or mislabelled recording.
-        const rejectedBytes = new Uint8Array(
-          await normalizedFile.arrayBuffer(),
-        );
+        const rejectedBytes = new Uint8Array(await file.arrayBuffer());
         const container = describeAudioContainer(rejectedBytes);
         logger.error("[STT] Transcription API error", {
           ...evidence,
           error: errorText,
-          normalizedMime,
+          normalizedMime: uploadMime,
+          uploadExtension: useM4a ? "m4a" : undefined,
           fileSize: file.size,
           audioContainer: { ...container },
           audioDurationMs: readOggOpusDurationMs(rejectedBytes),

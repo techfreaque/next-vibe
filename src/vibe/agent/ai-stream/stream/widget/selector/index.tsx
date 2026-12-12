@@ -11,9 +11,7 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import { useMemo, useSyncExternalStore } from "react";
 
-// Returns false on server (SSR), true on client after hydration.
-// Used to prevent skill content from rendering during SSR, avoiding hydration mismatches
-// when React Query fetches data server-side but the client starts with no cache.
+// The server and first client render use the same prefetched skill.
 function useIsClient(): boolean {
   return useSyncExternalStore(
     (cb) => cb,
@@ -29,6 +27,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
+import { useChatBootContext } from "../../../../chat/hooks/context";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
@@ -75,24 +74,28 @@ export function Selector({
 
   const isClient = useIsClient();
   const isModelOnly = skillId === NO_SKILL_ID;
+  const { initialSettingsData } = useChatBootContext();
+  const bootSkill =
+    skillId === (initialSettingsData?.selectedSkill ?? "thea")
+      ? initialSkillData
+      : null;
   // Saved tool cards can carry a model-invented skill reference (display name
   // or path). Those can never match GET /skills/[id], so show the stored text
   // instead of issuing a lookup that 404s on every page load.
   const shouldLookupSkill =
     !isModelOnly && !skipSkillLookup && isValidSkillLookupId(skillId);
-  const currentCharaterHook = useSkill(
+  const skill = useSkill(
     shouldLookupSkill ? skillId : undefined,
     user,
     logger,
-    initialSkillData,
+    bootSkill,
   );
-  const currentSkill = currentCharaterHook.read?.data ?? null;
+  const currentSkill = isClient ? (skill.read?.data ?? bootSkill) : bootSkill;
   const currentModel = useMemo(() => getChatModelById(modelId), [modelId]);
-  const displaySkillName =
-    !isModelOnly && isClient
-      ? (currentSkill?.name ??
-        (!shouldLookupSkill && skillId.trim() ? skillId : null))
-      : null;
+  const displaySkillName = !isModelOnly
+    ? (currentSkill?.name ??
+      (!shouldLookupSkill && skillId.trim() ? skillId : null))
+    : null;
 
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -106,12 +109,10 @@ export function Selector({
             buttonClassName,
           )}
           data-tour={TOUR_DATA_ATTRS.MODEL_SELECTOR}
-          suppressHydrationWarning
         >
-          {/* Avatar: the character if one is active, otherwise the model.
-              Skill data is client-only (see useIsClient) to avoid hydration mismatch. */}
+          {/* Avatar: the character if one is active, otherwise the model. */}
           <Span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-            {!isModelOnly && isClient && currentSkill?.icon ? (
+            {!isModelOnly && currentSkill?.icon ? (
               <Icon icon={currentSkill.icon} className="h-3.5 w-3.5" />
             ) : currentModel?.icon ? (
               <Icon icon={currentModel.icon} className="h-3.5 w-3.5" />
@@ -119,10 +120,7 @@ export function Selector({
           </Span>
 
           {/* Who + which brain - truncates, never disappears */}
-          <Span
-            className="flex min-w-0 items-center gap-2"
-            suppressHydrationWarning
-          >
+          <Span className="flex min-w-0 items-center gap-2">
             {displaySkillName ? (
               <>
                 <Span className="truncate font-medium leading-5">

@@ -91,7 +91,10 @@ interface SttFixture {
   submit: (file?: File) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
 }
 
-function setup(nanoResponse = limited): SttFixture {
+function setup(
+  nanoResponse: (upload: FormDataEntryValue | null) => Response | Promise<Response> =
+    () => limited(),
+): SttFixture {
   agentEnv.NANO_GPT_API_KEY = "fixture-only";
   const providerAvailability = spyOn(
     providers,
@@ -138,7 +141,9 @@ function setup(nanoResponse = limited): SttFixture {
       if (init?.body instanceof FormData) {
         expect(init.body.get("model")).toBe("Whisper-Large-V3");
       }
-      return nanoResponse();
+      return nanoResponse(
+        init?.body instanceof FormData ? init.body.get("file") : null,
+      );
     }
     if (url === EDEN_AI_URLS.upload) {
       return Response.json({
@@ -246,6 +251,59 @@ describe("STT provider audio rejection failover", () => {
       },
       { status: 400 },
     );
+
+  it.each(["audio/mp4;codecs=mp4a.40.2", "video/mp4"])(
+    "uploads %s voice recordings under NanoGPT's supported M4A name",
+    async (type) => {
+      const bytes = new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES);
+      bytes.set([0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+      const { calls, submit } = setup(async (upload) => {
+        expect(upload).toBeInstanceOf(File);
+        if (upload instanceof File) {
+          expect(upload.type).toBe("audio/x-m4a");
+          expect(upload.name).toBe("audio.m4a");
+          expect(new Uint8Array(await upload.arrayBuffer())).toEqual(bytes);
+        }
+        return Response.json({ text: "Test transcript.", duration: 1 });
+      });
+
+      expect(
+        await submit(new File([bytes], "recording.mp4", { type })),
+      ).toMatchObject({
+        success: true,
+        data: { response: { text: "Test transcript." } },
+      });
+      expect(calls).toEqual([nanoUrl]);
+    },
+  );
+
+  it("uses the configured alternate route after an unsupported file type", async () => {
+    const { calls, submit, error } = setup(() =>
+      Response.json(
+        { error: { message: "Unsupported file type: audio/mp4 (.mp4)." } },
+        { status: 400 },
+      ),
+    );
+    const file = new File(
+      [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+      "recording.mp4",
+      { type: "audio/mp4" },
+    );
+
+    expect(await submit(file)).toMatchObject({
+      success: true,
+      data: { response: { provider: ApiProvider.EDEN_AI_STT } },
+    });
+    expect(calls).toEqual([
+      nanoUrl,
+      EDEN_AI_URLS.upload,
+      EDEN_AI_URLS.universalAiAsync,
+    ]);
+    expect(error).toHaveBeenCalledWith(
+      "[STT] Transcription API error",
+      expect.objectContaining({ normalizedMime: "audio/x-m4a", status: 400 }),
+    );
+  });
 
   it("tries the next route when NanoGPT rejects audio that passed our checks", async () => {
     // Atlas thread 2f316757 (2026-12-09): three 1.4-3 s Firefox Ogg Opus
