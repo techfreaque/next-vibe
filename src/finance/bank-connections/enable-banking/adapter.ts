@@ -4,12 +4,13 @@ import { z } from "zod";
 
 import { statementAmount } from "../../bank/statement-format";
 import type {
+  BankBalanceResult,
   BankFeedAdapter,
   BankFeedPage,
   BankFeedResult,
   BankFeedRow,
 } from "../adapter";
-import { type BankFeedBalance, pickBankBalance } from "../balances/balance";
+import { pickBankBalance } from "../balances/balance";
 import { type BankTransport, createEnableBankingTransport } from "./http";
 
 const cash = z.object({
@@ -54,7 +55,7 @@ export function enableBankingBalance(
   data: z.input<typeof balancesSchema>,
   currency: string | null,
   today: string,
-): BankFeedResult<BankFeedBalance> {
+): BankBalanceResult {
   const balance = pickBankBalance(
     data.balances.map((entry) => ({
       type: entry.balance_type,
@@ -69,9 +70,20 @@ export function enableBankingBalance(
     currency,
     today,
   );
-  return balance
-    ? { success: true, data: balance }
-    : { success: false, reason: "invalidResponse" };
+  if (balance) {
+    return { success: true, data: balance };
+  }
+  return {
+    success: false,
+    reason: "invalidResponse",
+    evidence: {
+      kind: "no-eligible-balance",
+      returned: data.balances.length,
+      inCurrency: data.balances.filter(
+        (row) => !currency || row.balance_amount.currency === currency,
+      ).length,
+    },
+  };
 }
 
 function signedAmount(value: string, debit: boolean): string | undefined {
@@ -149,7 +161,11 @@ export function createEnableBankingAdapter(
         const result = balancesSchema.safeParse(await response.json());
         return result.success
           ? enableBankingBalance(result.data, currency, today)
-          : { success: false, reason: "invalidResponse" };
+          : {
+              success: false,
+              reason: "invalidResponse",
+              evidence: { kind: "invalid-balance-schema" },
+            };
       } catch {
         return { success: false, reason: "unavailable" };
       }

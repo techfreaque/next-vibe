@@ -215,7 +215,7 @@ export class PaymentClawbackRepository {
       const unrecovered = roundCredits(credit.revoked - credit.recovered);
       if (unrecovered > 0) {
         logger.error(
-          "Payment reversal: credits already spent — unrecovered, review manually",
+          "Payment reversal left credits unrecovered and needs manual review",
           {
             kind: reversal.kind,
             sourceRef: reversal.sourceRef,
@@ -229,6 +229,10 @@ export class PaymentClawbackRepository {
               grantedCredits: target.grantedCredits,
               reversedFraction: fraction,
               matchedPackCount: target.packIds.length,
+              recoveryEvidence:
+                target.packIds.length === 0
+                  ? "no-matching-live-pack"
+                  : "insufficient-pack-balance",
               paymentTransactionMatched: target.transactionId !== null,
             },
           },

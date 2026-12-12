@@ -8,6 +8,7 @@
 
 import "server-only";
 
+import { mock } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -194,9 +195,16 @@ describe("PaymentClawbackRepository", () => {
       .where(eq(creditWallets.id, wallet.id));
     const before = await walletBalance(buyer.user.id);
 
+    const error = mock();
     const result = await PaymentClawbackRepository.reverseCharge(
       { ...refundOf(paymentIntentId, 1), kind: "dispute" },
-      logger,
+      { ...logger, error },
+    );
+    expect(error).toHaveBeenCalledWith(
+      "Payment reversal left credits unrecovered and needs manual review",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({ recoveryEvidence: "insufficient-pack-balance" }),
+      }),
     );
     expect(result.success).toBe(true);
     if (!result.success) {

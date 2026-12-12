@@ -30,6 +30,16 @@ export type BankFeedResult<T> =
   | { success: true; data: T }
   | { success: false; reason: BankFeedError };
 
+export type BankBalanceResult =
+  | { success: true; data: BankFeedBalance }
+  | {
+      success: false;
+      reason: BankFeedError;
+      evidence?:
+        | { kind: "invalid-balance-schema" }
+        | { kind: "no-eligible-balance"; returned: number; inCurrency: number };
+    };
+
 /** Read-only access. Provider-specific account and consent credentials stay inside the adapter. */
 export interface BankFeedAdapter {
   readPage(
@@ -43,7 +53,7 @@ export interface BankFeedAdapter {
   readBalance?(
     currency: string | null,
     today: string,
-  ): Promise<BankFeedResult<BankFeedBalance>>;
+  ): Promise<BankBalanceResult>;
 }
 
 const day = z.iso.date();

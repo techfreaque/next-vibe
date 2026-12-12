@@ -90,7 +90,10 @@ describe("Enable Banking read access",()=>{
     });
     expect(await adapter.readBalance?.("EUR","2026-01-10")).toEqual({success:true,data:{day:"2026-01-09",amount:"-12.0000",currency:"EUR",type:"CLBD"}});
     expect(paths).toEqual([`/accounts/${app}/balances`]);
-    expect(await adapter.readBalance?.("USD","2026-01-10")).toEqual({success:false,reason:"invalidResponse"});
+    expect(await adapter.readBalance?.("USD","2026-01-10")).toEqual({
+      success:false, reason:"invalidResponse",
+      evidence: {kind:"no-eligible-balance", returned:3, inCurrency:0},
+    });
     status=429;
     expect(await adapter.readBalance?.("EUR","2026-01-10")).toEqual({success:false,reason:"rateLimit"});
     status=401;

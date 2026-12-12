@@ -214,6 +214,7 @@ async function readFeedBalance(
       provider: "enable-banking",
       stage: "balance",
       reason: balance.reason,
+      ...(balance.evidence && { balanceEvidence: balance.evidence }),
     });
     return;
   }
