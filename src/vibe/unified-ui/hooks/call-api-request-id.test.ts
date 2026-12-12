@@ -3596,10 +3596,22 @@ describe("request id propagation", () => {
       );
       return { rows, asked, issued, reported, success: result.success };
     };
+    const previousDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const page = { visibilityState: "visible" };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: page,
+    });
     try {
       // The browser lost the response and the server holds the write.
       fetchFailures = 1;
-      const stored = await send(() => Promise.resolve(true));
+      const stored = await send(() => {
+        page.visibilityState = "hidden";
+        return Promise.resolve(true);
+      });
       expect(stored.success).toBe(false);
       expect(stored.asked).toEqual(stored.issued);
       expect(stored.issued).toHaveLength(1);
@@ -3615,15 +3627,27 @@ describe("request id propagation", () => {
             expect.objectContaining({
               requestId: stored.issued[0],
               responseReceived: false,
+              visibilityAtFailure: "visible",
+              lostWriteConfirmation: {
+                outcome: "confirmed",
+                durationMs: expect.any(Number),
+              },
             }),
           ]),
         }),
       );
 
       // No proof (write not found, or the proof read failed): still an error.
-      for (const confirm of [
-        (): Promise<boolean> => Promise.resolve(false),
-        (): Promise<boolean> => Promise.reject(new Error("proof read failed")),
+      for (const { confirm, outcome } of [
+        {
+          confirm: (): Promise<boolean> => Promise.resolve(false),
+          outcome: "unconfirmed",
+        },
+        {
+          confirm: (): Promise<boolean> =>
+            Promise.reject(new Error("proof read failed")),
+          outcome: "check-rejected",
+        },
       ]) {
         fetchFailures = 1;
         const lost = await send(confirm);
@@ -3633,6 +3657,14 @@ describe("request id propagation", () => {
           expect.objectContaining({
             level: "error",
             message: "Endpoint transport failed: PATCH request",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                lostWriteConfirmation: {
+                  outcome,
+                  durationMs: expect.any(Number),
+                },
+              }),
+            ]),
           }),
         );
         expect(
@@ -3653,6 +3685,11 @@ describe("request id propagation", () => {
         }),
       );
     } finally {
+      if (previousDocument) {
+        Object.defineProperty(globalThis, "document", previousDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
       fetchFailures = 0;
       queuedResponses.length = 0;
     }

@@ -167,6 +167,52 @@ describe("restrictIncognitoHistoryStorage", () => {
     }
   });
 
+  it("distinguishes a metadata read failure from a missing file", async () => {
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const history = [
+        message({
+          attachments: [
+            {
+              id: "attachment",
+              url: ownUrl,
+              filename: "x.png",
+              mimeType: "image/png",
+              size: 1,
+            },
+          ],
+        }),
+      ];
+      const [result] = await restrictIncognitoHistoryStorage(
+        history,
+        user,
+        logger,
+        () => Promise.reject(new Error("metadata read failed")),
+      );
+      expect(result?.metadata?.attachments).toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[Setup] Could not verify storage references in incognito history",
+        {
+          refusalDetail: {
+            removed: 1,
+            historyLength: 1,
+            deniedFiles: 0,
+            missingFiles: 0,
+            unavailableFiles: 1,
+            sources: ["attachment"],
+            callerIsPublic: true,
+          },
+        },
+      );
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   it("keeps a history with only owned files unchanged", async () => {
     const history = [
       message({

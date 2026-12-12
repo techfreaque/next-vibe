@@ -444,7 +444,16 @@ interface CallDiagnostics {
   callerAborted?: boolean;
   /** A write whose response was lost, and the caller proved the server stored it. */
   lostResponseAdmitted?: boolean;
+  lostWriteConfirmation?: {
+    outcome: LostWriteConfirmationOutcome;
+    durationMs: number;
+  };
 }
+
+type LostWriteConfirmationOutcome =
+  | "confirmed"
+  | "unconfirmed"
+  | "check-rejected";
 
 let devFullReloadAt = 0;
 if (typeof window !== "undefined" && import.meta.hot) {
@@ -1153,6 +1162,9 @@ function reportApiFailure(
           waitedForVisibleMs: diag.hiddenRecovery.waitedForVisibleMs,
         }
       : {}),
+    ...(diag.lostWriteConfirmation
+      ? { lostWriteConfirmation: diag.lostWriteConfirmation }
+      : {}),
     ...failureEvidence,
   };
   if (diag.retryOutcome?.outcome === "succeeded") {
@@ -1764,13 +1776,20 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // A write the server answered while the browser lost the response (iOS
     // app switch, prod a_YdKZQAtIFQSIjI 2026-12-07: handler 200, message and
     // reply stored, client "Load failed" 41 s later) is not a failed send.
-    if (
-      confirmLostWrite &&
-      !isIdempotentRead &&
-      interruptedResponse &&
-      (await confirmLostWriteSafely(confirmLostWrite, requestId))
-    ) {
-      diag.lostResponseAdmitted = true;
+    if (confirmLostWrite && !isIdempotentRead && interruptedResponse) {
+      // The proof may fetch its own endpoint and finish after the page resumes.
+      // Keep the original write's network and visibility evidence separate.
+      diag.deferredFailureContext ??= {
+        ...requestProgress(diag),
+        ...networkFailureContext(diag, durationMs),
+      };
+      const confirmationStartedAt = Date.now();
+      const outcome = await confirmLostWriteSafely(confirmLostWrite, requestId);
+      diag.lostWriteConfirmation = {
+        outcome,
+        durationMs: Math.max(0, Date.now() - confirmationStartedAt),
+      };
+      diag.lostResponseAdmitted = outcome === "confirmed";
     }
     // A telemetry beacon whose 2xx headers came back from our app (its own
     // request id echoed) was stored; only the body read broke (prod
@@ -1807,12 +1826,12 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
 async function confirmLostWriteSafely(
   confirmLostWrite: (requestId: string) => Promise<boolean>,
   requestId: string,
-): Promise<boolean> {
+): Promise<LostWriteConfirmationOutcome> {
   try {
-    return await confirmLostWrite(requestId);
+    return (await confirmLostWrite(requestId)) ? "confirmed" : "unconfirmed";
   } catch {
     // An unanswered proof keeps the original transport failure.
-    return false;
+    return "check-rejected";
   }
 }
 

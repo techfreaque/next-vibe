@@ -18,7 +18,9 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 type StorageRef = { threadId: string; fileId: string };
-type AccessVerdict = Awaited<ReturnType<typeof checkStorageFileAccess>>;
+type AccessVerdict =
+  | Awaited<ReturnType<typeof checkStorageFileAccess>>
+  | "storage-metadata-unavailable";
 type AccessCheck = (
   ref: StorageRef,
   user: JwtPayloadType,
@@ -53,7 +55,8 @@ export async function restrictIncognitoHistoryStorage(
   history: ChatMessage[],
   user: JwtPayloadType,
   logger: EndpointLogger,
-  canRead: AccessCheck = checkStorageFileAccess,
+  canRead: AccessCheck = (ref, caller) =>
+    checkStorageFileAccess(ref, caller, { strict: true }),
 ): Promise<ChatMessage[]> {
   const verdicts = new Map<string, Promise<AccessVerdict>>();
   // Per refused reference: why (file gone vs owned by someone else) and where.
@@ -69,7 +72,11 @@ export async function restrictIncognitoHistoryStorage(
     if (known) {
       return known;
     }
-    const verdict = canRead(ref, user);
+    // Keep unavailable metadata fail-closed and distinguish it from a file
+    // the adapter confirmed is gone. Storage errors can contain object keys.
+    const verdict = canRead(ref, user).catch(
+      (): AccessVerdict => "storage-metadata-unavailable",
+    );
     verdicts.set(key, verdict);
     return verdict;
   };
@@ -163,24 +170,31 @@ export async function restrictIncognitoHistoryStorage(
     const filesOf = (verdict: Exclude<AccessVerdict, "allowed">): number =>
       refused.filter((refusal) => refusal.verdict === verdict).length;
     const deniedFiles = filesOf("storage-access-denied");
+    const missingFiles = filesOf("storage-metadata-missing");
+    const unavailableFiles = filesOf("storage-metadata-unavailable");
     const refusalDetail = {
       removed,
       historyLength: history.length,
       deniedFiles,
-      missingFiles: filesOf("storage-metadata-missing"),
+      missingFiles,
+      unavailableFiles,
       sources: [
         ...new Set(refused.flatMap((refusal) => [...refusal.sources])),
       ].toSorted(),
       callerIsPublic: user.isPublic,
     };
+    if (unavailableFiles > 0) {
+      logger.error(
+        "[Setup] Could not verify storage references in incognito history",
+        { refusalDetail },
+      );
+    }
     if (deniedFiles > 0) {
       logger.warn(
         "[Setup] Removed storage references the caller may not read from incognito history",
         { refusalDetail },
       );
-    } else {
-      // Every refused file is gone from storage (purged or never stored):
-      // nothing was withheld from the caller, the model just cannot see it.
+    } else if (missingFiles > 0) {
       logger.warn(
         "[Setup] Removed references to storage files that no longer exist from incognito history",
         { refusalDetail },

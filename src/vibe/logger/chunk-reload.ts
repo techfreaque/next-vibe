@@ -681,16 +681,30 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const docStartedAfterFailureMs = Math.round(
     performance.timeOrigin - previous.at,
   );
-  if (
-    previous.outcome !== null ||
-    performance.timeOrigin - incidentWindowStart(previous) >=
-      CHUNK_RELOAD_WINDOW_MS ||
-    !matchesReloadPath(previous.path) ||
-    navigationType === null
-  ) {
-    if (!previous.reported && failedUnseen(previous)) {
+  const observationReason =
+    previous.outcome !== null
+      ? "previously-settled"
+      : performance.timeOrigin - incidentWindowStart(previous) >=
+          CHUNK_RELOAD_WINDOW_MS
+        ? "window-expired"
+        : !matchesReloadPath(previous.path)
+          ? "route-changed"
+          : navigationType === null
+            ? "no-navigation-timing"
+            : null;
+  if (observationReason !== null) {
+    if (previous.reported) {
+      return;
+    }
+    observedReloadAt = previous.at;
+    const navigationEvidence = navigationTimingEvidence();
+    const outcomeDocument = {
+      outcomeDocumentEdgeRequestId: navigationEvidence.documentEdgeRequestId,
+      outcomeDocumentEdgeTimingNode: navigationEvidence.documentEdgeTimingNode,
+      outcomeDocumentStartedAfterFailureMs: docStartedAfterFailureMs,
+    };
+    if (failedUnseen(previous)) {
       // Nobody saw the failed document: count it, with its evidence.
-      observedReloadAt = previous.at;
       setSessionItem(
         CHUNK_RELOAD_KEY,
         JSON.stringify({ ...previous, reported: true }),
@@ -698,34 +712,30 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       );
       logger.info(OperationalOutcome.CHUNK_LEFT_UNSEEN, {
         ...parseStoredReport(previous),
-        ...navigationTimingEvidence(),
+        ...outcomeDocument,
         recoveredByReload: null,
         recoveryEvidence: "background-tab-unseen",
         sinceFailureMs: Date.now() - previous.at,
-        outcomeDocumentStartedAfterFailureMs: docStartedAfterFailureMs,
         buildIdAfter: currentBuildId(),
       });
       return;
     }
-    if (!previous.reported) {
-      // The outcome cannot be attributed to this document: never lose the
-      // failure itself.
-      observedReloadAt = previous.at;
-      reportStoredFailure(
-        logger,
-        previous,
-        "[chunk] Load failed, reload outcome not observed",
-        {
-          ...navigationTimingEvidence(),
-          recoveredByReload: null,
-          recoveryEvidence: "not-observed",
-          sinceFailureMs: Date.now() - previous.at,
-          outcomeDocumentStartedAfterFailureMs: docStartedAfterFailureMs,
-          reloadRequestedAt: previous.reloadRequestedAt,
-          buildIdAfter: currentBuildId(),
-        },
-      );
-    }
+    // The outcome cannot be attributed to this document. Keep the failure.
+    reportStoredFailure(
+      logger,
+      previous,
+      "[chunk] Load failed, reload outcome not observed",
+      {
+        ...outcomeDocument,
+        recoveredByReload: null,
+        recoveryEvidence: "not-observed",
+        reloadObservationReason: observationReason,
+        observedNavigationType: navigationType,
+        sinceFailureMs: Date.now() - previous.at,
+        reloadRequestedAt: previous.reloadRequestedAt,
+        buildIdAfter: currentBuildId(),
+      },
+    );
     return;
   }
   const reloaded = isObservedAutomaticReload(previous, navigationType);
@@ -965,12 +975,26 @@ export function handleChunkLoadFailure(
     // at most one fresh reload attempt on this document so a browser that
     // blocks reloadPage() can never loop.
     const staleAt = pendingReload.at;
+    const stored = readRecord(logger);
+    if (stored?.at === staleAt && !stored.reported) {
+      reportStoredFailure(
+        logger,
+        stored,
+        "[chunk] Load failed, reload outcome not observed",
+        {
+          recoveredByReload: null,
+          recoveryEvidence: "not-observed",
+          reloadObservationReason: "document-still-active",
+          reloadRequestedAt,
+          sinceFailureMs: now - stored.at,
+        },
+      );
+    }
     pendingReload = null;
     pendingReloadBrowserEntry = null;
     reloadRequestedAt = null;
     if (staleReloadClears === 0) {
       staleReloadClears++;
-      const stored = readRecord(logger);
       if (stored?.at === staleAt && !stored.reported) {
         removeSessionItem(CHUNK_RELOAD_KEY, logger);
       }

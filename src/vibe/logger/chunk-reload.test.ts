@@ -932,6 +932,22 @@ describe("handleChunkLoadFailure", () => {
     const now = spyOn(Date, "now").mockReturnValue(
       Math.floor(performance.timeOrigin) - 1,
     );
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceNavigationTiming",
+    );
+    Object.defineProperty(globalThis, "PerformanceNavigationTiming", {
+      configurable: true,
+      value: StubNavigationTiming,
+    });
+    const firstRequestId = "20000000-0000-4000-8000-000000000001";
+    const outcomeRequestId = "20000000-0000-4000-8000-000000000002";
+    const navigation = spyOn(performance, "getEntriesByType").mockReturnValue([
+      Object.assign(new StubNavigationTiming(), {
+        name: "https://example.com/en-US/chat",
+        serverTiming: [serverTimingEntry("vibe-edge-request", firstRequestId)],
+      }),
+    ]);
     try {
       handleChunkLoadFailure(logger, {
         source: "test",
@@ -942,6 +958,14 @@ describe("handleChunkLoadFailure", () => {
       resetChunkReloadForTests();
       // The next document of this tab opened another route.
       pagePath = "/en-US/story";
+      navigation.mockReturnValue([
+        Object.assign(new StubNavigationTiming(), {
+          name: "https://example.com/en-US/story",
+          serverTiming: [
+            serverTimingEntry("vibe-edge-request", outcomeRequestId),
+          ],
+        }),
+      ]);
       observeChunkReloadOutcome(logger);
       observeChunkReloadOutcome(logger);
       expect(calls).toMatchObject([
@@ -951,12 +975,25 @@ describe("handleChunkLoadFailure", () => {
           context: {
             chunkId: "4521",
             recoveryEvidence: "not-observed",
+            reloadObservationReason: "route-changed",
+            documentEdgeRequestId: firstRequestId,
+            outcomeDocumentEdgeRequestId: outcomeRequestId,
             errorName: "ChunkLoadError",
             transport: { attempts: ["initial"] },
           },
         },
       ]);
     } finally {
+      navigation.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceNavigationTiming",
+          original,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceNavigationTiming");
+      }
       now.mockRestore();
     }
   });
@@ -1744,7 +1781,19 @@ describe("handleChunkLoadFailure", () => {
           error: chunkError("641516"),
         }),
       ).toBe(true);
-      expect(calls).toHaveLength(0);
+      expect(calls).toMatchObject([
+        {
+          level: "error",
+          message: "[chunk] Load failed, reload outcome not observed",
+          context: {
+            chunkId: "641516",
+            recoveredByReload: null,
+            reloadObservationReason: "document-still-active",
+            reloadRequestedAt: started + 2_000,
+            sinceFailureMs: 368_000,
+          },
+        },
+      ]);
       await waitForReload();
       expect(reloads).toBe(2);
     } finally {

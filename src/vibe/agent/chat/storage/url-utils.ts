@@ -108,10 +108,12 @@ export function isStorageFileOwner(
 /**
  * May `user` read this stored file? Admins read any file; everyone else only
  * files they own (`isStorageFileOwner`).
+ * Strict metadata reads surface storage errors separately from missing files.
  */
 export async function checkStorageFileAccess(
   parsed: { threadId: string; fileId: string },
   user: JwtPayloadType,
+  metadataOptions?: { strict: boolean },
 ): Promise<"allowed" | "storage-metadata-missing" | "storage-access-denied"> {
   if (!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)) {
     return "allowed";
@@ -121,6 +123,7 @@ export async function checkStorageFileAccess(
   const meta = await getStorageAdapter().getFileMetadata(
     parsed.fileId,
     parsed.threadId,
+    metadataOptions,
   );
   if (!meta) {
     return "storage-metadata-missing";
