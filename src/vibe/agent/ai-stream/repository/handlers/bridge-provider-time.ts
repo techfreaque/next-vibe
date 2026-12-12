@@ -13,6 +13,8 @@ export interface BridgeProviderTimeMeter {
   ms: number;
   /** Measured model attempts; 0 means no model call was made. */
   attempts: number;
+  /** Request time by the provider actually attempted, including fallbacks. */
+  byProvider: Map<string, number>;
 }
 
 const meters = new AsyncLocalStorage<BridgeProviderTimeMeter>();
@@ -24,13 +26,19 @@ export function measureBridgeProviderTime<T>(
   return meters.run(meter, call);
 }
 
-export function addBridgeProviderTime(durations: readonly number[]): void {
+export function addBridgeProviderTime(
+  attempts: readonly { apiProvider: string; durationMs: number }[],
+): void {
   const meter = meters.getStore();
   if (!meter) {
     return;
   }
-  for (const ms of durations) {
-    meter.ms += ms;
+  for (const { apiProvider, durationMs } of attempts) {
+    meter.ms += durationMs;
     meter.attempts += 1;
+    meter.byProvider.set(
+      apiProvider,
+      (meter.byProvider.get(apiProvider) ?? 0) + durationMs,
+    );
   }
 }

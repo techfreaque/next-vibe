@@ -214,24 +214,27 @@ it("counts a system prompt build that waited on the embedding API, with its stag
     );
     // Prod 2026-12-08 (mtBg6t): 24.5 of 24.6 s were the OpenRouter embedding
     // call; our own prompt reads took milliseconds.
-    expect(warn).toHaveBeenCalledWith("[AI Stream] Slow upstream wait: embedding-api", {
-      vendor: "embedding-api",
-      model: ChatModelId.GLM_5_3_UNCENSORED,
-      provider: "openuncensored",
-      slowPhase: "systemPrompt",
-      slowCause: "message-embed-wait",
-      upstreamMs: 33_950,
-      slowTurnTiming: expect.objectContaining({
-        slowPhaseMs: 35_007,
-        systemPromptStages: {
-          fragments: 34_900,
-          "cortex:vector-search": 34_100,
-          "cortex:message-embed-wait": 33_950,
-          "cortex:memory-context": 40,
-          "agent-context": 12,
-        },
-      }),
-    });
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: openrouter",
+      {
+        vendor: "openrouter",
+        model: ChatModelId.GLM_5_3_UNCENSORED,
+        provider: "openuncensored",
+        slowPhase: "systemPrompt",
+        slowCause: "message-embed-wait",
+        upstreamMs: 33_950,
+        slowTurnTiming: expect.objectContaining({
+          slowPhaseMs: 35_007,
+          systemPromptStages: {
+            fragments: 34_900,
+            "cortex:vector-search": 34_100,
+            "cortex:message-embed-wait": 33_950,
+            "cortex:memory-context": 40,
+            "agent-context": 12,
+          },
+        }),
+      },
+    );
     // Longest stage first.
     expect(JSON.stringify(warn.mock.calls.at(-1))).toMatch(
       /"fragments":34900,"cortex:vector-search":34100,"cortex:message-embed-wait":33950/,
@@ -504,9 +507,9 @@ it("counts a slow provider first byte, and an own slow phase in the same turn st
     "[AI Stream] Slow turn phase",
     expect.objectContaining({ slowPhase: "step-finalization" }),
   );
-  expect(own.warn).not.toHaveBeenCalledWith(
-    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
-    expect.anything(),
+  expect(own.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openuncensored",
+    expect.objectContaining({ slowPhase: "provider-first-byte" }),
   );
 });
 
@@ -527,6 +530,7 @@ it("counts a bridge phase spent in the bridge model's request", () => {
         bridgeModel: "video-model",
         elapsedMs: 25_901,
         providerMs,
+        providerMsByVendor: providerMs ? { "nano-gpt": providerMs } : undefined,
         outcome: "described",
       });
       now = 25_911;
@@ -546,7 +550,7 @@ it("counts a bridge phase spent in the bridge model's request", () => {
   };
   const measured = run(25_640);
   expect(measured.warn).toHaveBeenCalledWith(
-    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
+    "[AI Stream] Slow upstream wait: nano-gpt",
     expect.objectContaining({
       slowPhase: "attachmentBridge",
       slowCause: "video",
@@ -563,7 +567,10 @@ it("counts a bridge phase spent in the bridge model's request", () => {
 it("counts a fetch-url call spent at the scraping supplier", () => {
   // Prod 2026-12-11 08:32 (ppUNMV): 20.6 s tool, 19.7 s of it the supplier's
   // browser lane after its request lane failed; 108 ms of our own work.
-  const run = (ownMs: number): {
+  const run = (
+    ownMs: number,
+    directLaneMs?: number,
+  ): {
     warn: ReturnType<typeof mock>;
     info: ReturnType<typeof mock>;
   } => {
@@ -577,6 +584,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       waitBeforeWinningLaneMs: 1,
       supplierMs: 17_094,
       supplierTransitMs: 2_642,
+      directLaneMs,
       otherLane: { mode: "request", outcome: "failed" },
     });
     timing.sdkStepEnded(0, 23_497, 2_892, { slow: 20_597 }, {
@@ -611,7 +619,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
   };
   const supplier = run(108);
   expect(supplier.warn).toHaveBeenCalledWith(
-    expect.stringMatching(/^\[AI Stream\] Slow upstream wait: /),
+    "[AI Stream] Slow upstream wait: scrappey",
     expect.objectContaining({
       slowPhase: "tool-execution",
       slowCause: "fetch-url",
@@ -621,7 +629,14 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
   // Our own HTML conversion taking most of the fetch stays a warning.
   expect(run(19_500).warn).toHaveBeenCalledWith(
     "[AI Stream] Slow turn phase",
-    expect.objectContaining({ slowPhase: "tool-execution", slowCause: "fetch-url" }),
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowCause: "fetch-url",
+    }),
+  );
+  expect(run(108, 19_500).warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: scrappey",
+    expect.anything(),
   );
 });
 

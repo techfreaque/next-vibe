@@ -127,7 +127,11 @@ export class GapFillExecutor {
           return call();
         }
         const startedAt = performance.now();
-        const meter: BridgeProviderTimeMeter = { ms: 0, attempts: 0 };
+        const meter: BridgeProviderTimeMeter = {
+          ms: 0,
+          attempts: 0,
+          byProvider: new Map(),
+        };
         const result = await measureBridgeProviderTime(meter, call);
         const bridgeModel =
           modality === "video"
@@ -149,6 +153,10 @@ export class GapFillExecutor {
           bridgeModel: bridgeModel?.id ?? null,
           elapsedMs: Math.round(performance.now() - startedAt),
           providerMs: meter.attempts > 0 ? Math.round(meter.ms) : undefined,
+          providerMsByVendor:
+            meter.attempts > 0
+              ? Object.fromEntries(meter.byProvider)
+              : undefined,
           outcome:
             result === null
               ? "cancelled"

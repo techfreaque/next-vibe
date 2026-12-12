@@ -723,9 +723,7 @@ export async function runBridgeChain(params: {
     }
     const attemptsBefore = attempts.length;
     const outcome = await params.attempt(current, attempts);
-    addBridgeProviderTime(
-      attempts.slice(attemptsBefore).map((attempt) => attempt.durationMs),
-    );
+    addBridgeProviderTime(attempts.slice(attemptsBefore));
     if (outcome.kind === "aborted") {
       const lastAttempt = attempts.at(-1);
       const abortReason = lastAttempt?.abortReason ?? "unknown";
