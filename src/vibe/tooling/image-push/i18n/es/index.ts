@@ -87,12 +87,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Limpiar en local",
         description:
-          "Activado por defecto. Tras una subida correcta, conserva la imagen recién cargada y las imágenes en uso por contenedores. Elimina otras etiquetas locales de ghcr.io/techfreaque/next-vibe-app. Mueve el resto de exportaciones de commits y sus marcadores a .tmp/todelete/image-build/. Purga la caché de compilación de Docker sin usar durante al menos 24 horas con un objetivo de 30 GB. Si hay menos de 40 GB libres en el sistema de archivos de Docker, la limpieza también se ejecuta antes de compilar. Usa remoteCleanup para los servidores de producción.",
+          "Tras subir la imagen, conserva las dos últimas compilaciones y sus exportaciones de commits. También conserva las etiquetas de reversión y las imágenes que usan los contenedores. Elimina las etiquetas antiguas de image-push y limita su caché de compilación a 30 GB. Si Docker tiene menos de 40 GB libres, la limpieza empieza antes de compilar.",
       },
       remoteCleanup: {
         title: "Limpiar servidores de producción",
         description:
-          "Activado por defecto. Después de que un nodo se despliegue y supere su comprobación de salud, conserva en ese servidor únicamente: la imagen que usa cada contenedor, sus etiquetas de rollback (Servidor 1 :latest, :rollback, :prod-current-good; Servidor 2 :unbottled, :unbottled-rollback, :unbottled-prev y el :latest del sitio cohospedado) y las 3 compilaciones más recientes de ghcr.io/techfreaque/next-vibe-app. Las etiquetas antiguas se eliminan con docker rmi normal (nunca -f; Docker rechaza imágenes en uso) y luego se purgan las imágenes huérfanas. Antes de cada carga, si quedan menos de 30 GB libres, aplica la misma retención. Solo afecta a los servidores HA configurados, nunca a un --sshTarget explícito. Desactivado = solo avisar.",
+          "Conserva la imagen actual, las etiquetas de reversión y las imágenes que usan los contenedores. Tras un despliegue correcto, image-push borra sus etiquetas antiguas en los servidores HA configurados. Si quedan menos de 30 GB libres antes de cargar una imagen, también borra etiquetas y conserva tres compilaciones recientes. Desactiva esta opción para recibir solo un aviso.",
       },
       skipCheck: {
         title: "Omitir puerta de seguridad",
@@ -278,7 +278,7 @@ export const translations: typeof enTranslations = {
           "Retención de imágenes omitida en {{target}}, no se eliminó nada: {{error}}",
         remoteTagFailed: "{{target}}: no se pudo eliminar {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: eliminadas {{count}} referencia(s) de imagen antiguas; se conservaron las {{keep}} compilaciones más recientes, las etiquetas de rollback y las imágenes en uso: {{tags}}. Purga de huérfanas: {{pruned}}",
+          "{{target}} ha borrado {{count}} etiquetas antiguas de imágenes de la aplicación: {{tags}}",
         gateSkipped:
           "⚠️ Puerta de seguridad OMITIDA para el commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

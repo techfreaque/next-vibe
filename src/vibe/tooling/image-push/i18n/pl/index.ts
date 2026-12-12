@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Sprzątanie lokalne",
         description:
-          "Domyślnie włączone. Po udanym wysłaniu obrazu lokalnie zostają tylko właśnie zbudowany i załadowany obraz oraz obrazy używane przez kontenery. Pozostałe lokalne tagi ghcr.io/techfreaque/next-vibe-app są usuwane. Starsze eksporty commitów wraz z plikami znaczników trafiają do .tmp/todelete/image-build/. Docker usuwa cache buildów nieużywany od 24 godzin i dąży do 30 GB. Gdy na dysku Dockera jest mniej niż 40 GB wolnego miejsca, sprzątanie rusza jeszcze przed buildem. Za serwery produkcyjne odpowiada remoteCleanup.",
+          "Po wysłaniu zachowuje bieżącą i poprzednią kompilację obrazu oraz ich eksporty commitów. Zostawia też tagi do wycofania wdrożenia i obrazy używane przez kontenery. Usuwa stare tagi image-push i ogranicza jego pamięć podręczną do 30 GB. Gdy Docker ma mniej niż 40 GB wolnego miejsca, sprząta przed kompilacją.",
       },
       remoteCleanup: {
         title: "Sprzątanie serwerów produkcyjnych",
         description:
-          "Domyślnie włączone. Gdy node się wdroży i przejdzie health check, na tym serwerze zostaje tylko: obraz używany przez dowolny kontener, jego tagi rollback (Server 1 :latest, :rollback, :prod-current-good; Server 2 :unbottled, :unbottled-rollback, :unbottled-prev oraz :latest współhostowanej strony) i 3 najnowsze buildy ghcr.io/techfreaque/next-vibe-app. Starsze tagi usuwa zwykłe docker rmi (nigdy -f, Docker odmawia dla używanych obrazów), potem znikają osierocone obrazy. Przed każdym ładowaniem ta sama retencja rusza poniżej 30 GB wolnego miejsca. Tylko skonfigurowane serwery HA, nigdy jawny --sshTarget. Wyłączone = tylko ostrzeżenie.",
+          "Zachowuje bieżący obraz, tagi do wycofania wdrożenia i obrazy używane przez kontenery. Po udanym wdrożeniu image-push usuwa swoje stare tagi ze skonfigurowanych serwerów HA. Gdy przed wczytaniem obrazu jest mniej niż 30 GB wolnego miejsca, usuwa stare tagi z zachowaniem trzech ostatnich kompilacji. Wyłącz tę opcję, aby otrzymać samo ostrzeżenie.",
       },
       skipCheck: {
         title: "Pomiń bramkę bezpieczeństwa",
@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
           "Retencja obrazów na {{target}} pominięta, nic nie usunięto: {{error}}",
         remoteTagFailed: "{{target}}: nie udało się usunąć {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: usunięto {{count}} starych refów, zostaje {{keep}} najnowszych buildów, tagi rollback i używane obrazy: {{tags}}. Osierocone: {{pruned}}",
+          "{{target}} usunięto {{count}} starych tagów obrazów aplikacji: {{tags}}",
         gateSkipped:
           "⚠️ Bramka bezpieczeństwa wdrożenia POMINIĘTA dla commita {{sha}} (--skipCheck): {{reason}}",
         gateCached:

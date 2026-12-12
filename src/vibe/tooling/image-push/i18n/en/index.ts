@@ -84,12 +84,12 @@ export const translations = {
       cleanup: {
         title: "Clean up locally",
         description:
-          "On by default. After a successful push, keep the newly loaded image and images used by containers. Remove other local ghcr.io/techfreaque/next-vibe-app tags. Move all other commit exports and their markers to .tmp/todelete/image-build/. Prune Docker build cache unused for at least 24 hours and target 30 GB. Below 40 GB free on the Docker filesystem, cleanup also runs before the build. Use remoteCleanup for the production servers.",
+          "Keep the current and previous image builds and commit exports after a push. Cleanup also preserves rollback tags and images used by containers. It removes older tags owned by image-push and trims the dedicated build cache to 30 GB. Cleanup starts before the build if the Docker filesystem has less than 40 GB free.",
       },
       remoteCleanup: {
         title: "Clean up prod servers",
         description:
-          "Default on. After a node deployed and passed its health check, keep on that server only: the image any container runs, its rollback tags (Server 1 :latest, :rollback, :prod-current-good; Server 2 :unbottled, :unbottled-rollback, :unbottled-prev and the co-hosted site's :latest) and the newest 3 builds of ghcr.io/techfreaque/next-vibe-app. Older tags go with plain docker rmi (never -f, docker refuses images in use), then dangling images are pruned. Before each load, under 30 GB free runs the same retention. Only the configured HA servers, never an explicit --sshTarget. Off = warn only.",
+          "Keep the current image, rollback tags and images used by containers. On the configured HA servers, remove old tags recorded by image-push after a healthy deploy. With less than 30 GB free before a load, also remove old tags while keeping three recent builds. Turn this off to report low disk space without removing tags.",
       },
       skipCheck: {
         title: "Skip safety gate",
@@ -261,7 +261,7 @@ export const translations = {
           "Image retention on {{target}} skipped, nothing removed: {{error}}",
         remoteTagFailed: "{{target}}: could not remove {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: removed {{count}} old image ref(s), kept the newest {{keep}} builds plus rollback tags and images in use: {{tags}}. Dangling prune: {{pruned}}",
+          "{{target}} removed {{count}} old app image tags: {{tags}}",
         gateSkipped:
           "⚠️ Deploy safety gate SKIPPED for commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

@@ -87,12 +87,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Pulizia locale",
         description:
-          "Attivo di default. Dopo un push riuscito, conserva l'immagine appena caricata e le immagini in uso dai container. Rimuove gli altri tag locali di ghcr.io/techfreaque/next-vibe-app. Sposta tutte le altre esportazioni di commit e i relativi marcatori in .tmp/todelete/image-build/. Pulisce la cache di build Docker inutilizzata da almeno 24 ore con obiettivo 30 GB. Sotto i 40 GB liberi sul filesystem Docker, la pulizia viene eseguita anche prima della build. Usa remoteCleanup per i server di produzione.",
+          "Dopo il push, conserva la build attuale e quella precedente con i relativi export dei commit. Conserva anche i tag di rollback e le immagini in uso dai container. Rimuove i vecchi tag di image-push e riduce la sua cache di build a 30 GB. Sotto i 40 GB liberi sul disco di Docker, la pulizia parte prima della build.",
       },
       remoteCleanup: {
         title: "Pulizia server di produzione",
         description:
-          "Attivo di default. Dopo che un nodo è stato aggiornato e ha superato il controllo di salute, mantiene su quel server solo: l'immagine usata da ogni container, i suoi tag di rollback (Server 1 :latest, :rollback, :prod-current-good; Server 2 :unbottled, :unbottled-rollback, :unbottled-prev e il :latest del sito co-ospitato) e le 3 build più recenti di ghcr.io/techfreaque/next-vibe-app. I tag più vecchi vengono rimossi con un normale docker rmi (mai -f, Docker rifiuta le immagini in uso), poi vengono eliminate le immagini dangling. Prima di ogni caricamento, se restano meno di 30 GB liberi, applica la stessa policy di conservazione. Vale solo per i server HA configurati, mai per un --sshTarget esplicito. Disattivo = solo avviso.",
+          "Conserva l’immagine attiva, i tag di rollback e le immagini in uso dai container. Dopo un deploy riuscito, image-push rimuove i suoi vecchi tag dai server HA configurati. Se prima del caricamento rimangono meno di 30 GB, rimuove i vecchi tag conservando tre build recenti. Disattiva l’opzione per ricevere solo un avviso.",
       },
       skipCheck: {
         title: "Salta controllo di sicurezza",
@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
           "Conservazione delle immagini saltata su {{target}}, nulla è stato rimosso: {{error}}",
         remoteTagFailed: "{{target}}: impossibile rimuovere {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: rimosse {{count}} vecchie ref immagine, conservate le {{keep}} build più recenti più i tag di rollback e le immagini in uso: {{tags}}. Pulizia dangling: {{pruned}}",
+          "{{target}} ha rimosso {{count}} vecchi tag delle immagini dell’app: {{tags}}",
         gateSkipped:
           "⚠️ Controllo di sicurezza SALTATO per il commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

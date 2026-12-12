@@ -22,6 +22,9 @@ ASSET = re.compile(
     r"\.(?:woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico))"
 )
 RETENTION_SECONDS = 7 * 24 * 60 * 60
+RELEASE_KEEP = 10
+RELEASE_MAX_AGE = 3 * 24 * 60 * 60
+REVISION = re.compile(r"[a-f0-9]{40}")
 
 
 def is_asset(name):
@@ -112,7 +115,7 @@ def running_deployment(app):
         text=True, capture_output=True, check=True,
     )
     revision = result.stdout.strip()
-    if revision and not re.fullmatch(r"[a-f0-9]{40}", revision):
+    if revision and not REVISION.fullmatch(revision):
         raise ValueError("invalid Next deployment ID")
     return revision
 
@@ -124,6 +127,30 @@ def expire_assets(cache, cutoff):
                 file.unlink()
 
 
+def expire_releases(releases, now, protected):
+    """Keep the newest releases and every release staged in the last three days."""
+    staged = []
+    for release in releases.iterdir():
+        if not REVISION.fullmatch(release.name) or release.is_symlink() or not release.is_dir():
+            continue
+        static = release / "_next" / "static"
+        if static.parent.is_symlink() or static.is_symlink() or not static.is_dir():
+            continue
+        staged.append((release.stat().st_mtime, release))
+    staged.sort(reverse=True)
+    for mtime, release in staged[RELEASE_KEEP:]:
+        if release.name not in protected and mtime < now - RELEASE_MAX_AGE:
+            shutil.rmtree(release)
+
+
+def release_cache(releases, revision):
+    release = releases / revision
+    static = release / "_next" / "static"
+    if any(path.is_symlink() for path in (release, static.parent, static)):
+        raise ValueError("release cache must use regular directories")
+    return static
+
+
 def main(app, image, edge_dir):
     public = Path(edge_dir) / "ha-public"
     cache = public / "_next" / "static"
@@ -133,8 +160,10 @@ def main(app, image, edge_dir):
         args = ["-C", "/app/.next-prod/static", "-cf", "-", "."]
         revision = running_deployment(app)
         releases = public / "releases"
+        if releases.is_symlink():
+            raise ValueError("release cache must be a directory")
         releases.mkdir(exist_ok=True)
-        running_cache = releases / revision / "_next" / "static" if revision else cache
+        running_cache = release_cache(releases, revision) if revision else cache
         outgoing = stage_release(
             ["docker", "exec", app, "tar", *args], running_cache,
             shared_media=cache if revision else None,
@@ -142,6 +171,12 @@ def main(app, image, edge_dir):
         if image == "--running":
             # The replacement app has patched its runtime environment and
             # passed its health check. Publish those bytes before rejoining.
+            if revision:
+                os.utime(releases / revision, None)
+            try:
+                expire_releases(releases, time.time(), {revision})
+            except OSError as error:
+                print(f"Release asset retention failed: {error.strerror}", file=sys.stderr)
             print(f"Staged {len(outgoing)} running immutable assets")
             return
         candidate = subprocess.check_output(
@@ -149,23 +184,22 @@ def main(app, image, edge_dir):
              '{{index .Config.Labels "org.opencontainers.image.revision"}}', image],
             text=True,
         ).strip()
-        if not re.fullmatch(r"[a-f0-9]{40}", candidate):
+        if not REVISION.fullmatch(candidate):
             raise ValueError("candidate image is missing its OCI revision")
         # Prestage immutable image bytes on both edges. Files patched inside
         # the container are published by --running, after health succeeds.
         incoming = stage_release(
             ["docker", "run", "--rm", "--network", "none", "--read-only",
              "--pull", "never", "--entrypoint", "tar", image, *args],
-            releases / candidate / "_next" / "static",
+            release_cache(releases, candidate),
             patched=False,
             authoritative=frozenset(outgoing) if revision == candidate else frozenset(),
             shared_media=cache,
         )
-        cutoff = time.time() - RETENTION_SECONDS
-        expire_assets(cache, cutoff)
-        for release in releases.iterdir():
-            if re.fullmatch(r"[a-f0-9]{40}", release.name):
-                expire_assets(release / "_next" / "static", cutoff)
+        if revision:
+            os.utime(releases / revision, None)
+        os.utime(releases / candidate, None)
+        expire_assets(cache, time.time() - RETENTION_SECONDS)
         print(f"Staged {len(outgoing)} outgoing and {len(incoming)} incoming immutable assets")
 
 

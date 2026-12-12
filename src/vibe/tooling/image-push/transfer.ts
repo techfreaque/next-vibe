@@ -4,8 +4,8 @@
  * Cuts both transfer hops without mutating server infrastructure or sending
  * bulk traffic over WireGuard:
  *  - Computes exact Docker/OCI ChainID prefixes of images already anchored on
- *    the receiver (excluding the incoming ref itself, which `docker rmi` drops
- *    before `docker load`). On containerd-backed daemons (`Driver=overlayfs`),
+ *    the receiver (excluding images whose only tag will move during load).
+ *    On containerd-backed daemons (`Driver=overlayfs`),
  *    also verifies each omitted layer blob exists in `ctr -n moby content ls`.
  *  - Filters `docker save` as a pure streaming pipe (zero temp files) to omit
  *    only verified reusable `blobs/sha256/<diffID>` layers while keeping OCI
@@ -131,9 +131,8 @@ export function selectReusableLayerBlobs(params: {
   source: SourceImageMetadata;
   target: RemoteTransferCapabilities;
   /**
-   * Incoming ref that the remote load command removes with `docker rmi` before
-   * `docker load`. Any target image anchored ONLY by this ref (or untagged) is
-   * ignored so `docker rmi` can never delete a layer we planned to reuse.
+   * Incoming ref that `docker load` can retag. An image anchored only by that
+   * ref does not count as a stable source of reusable layers.
    */
   excludeRef?: string;
 }): ReusableLayerSelection {
@@ -489,7 +488,7 @@ export function buildPrimaryLoadCmd(params: {
   decompressCmd: string;
 }): string {
   const { shaRef, refs, decompressCmd } = params;
-  const imageName = shaRef.split(":")[0] ?? "";
+  const imageName = shaRef.slice(0, shaRef.lastIndexOf(":"));
   const latestRef =
     refs.find((ref) => ref.endsWith(":latest")) ?? `${imageName}:latest`;
   const rollbackRef = `${imageName}:rollback`;
@@ -498,20 +497,18 @@ export function buildPrimaryLoadCmd(params: {
   ];
   return (
     `${REMOTE_LOW_CPU_PRIORITY} ` +
-    `docker tag ${shellQuote(latestRef)} ${shellQuote(rollbackRef)} 2>/dev/null; ` +
-    `docker rmi ${shellQuote(shaRef)} 2>/dev/null; ` +
-    `${decompressCmd} | docker load && ${extraRefs
+    `previous=$(docker image inspect -f '{{.Id}}' ${shellQuote(latestRef)} 2>/dev/null) || previous=; ` +
+    `${decompressCmd} | docker load && ` +
+    `next=$(docker image inspect -f '{{.Id}}' ${shellQuote(shaRef)}) && ` +
+    `{ if [ -n "$previous" ] && [ "$previous" != "$next" ]; then docker tag "$previous" ${shellQuote(rollbackRef)}; fi; } && ${extraRefs
       .map((ref) => `docker tag ${shellQuote(shaRef)} ${shellQuote(ref)}`)
       .join(" && ")}`
   );
 }
 
 /** Remote load command for Server 2 (never touches `:latest` / `:rollback`). */
-export function buildSecondaryLoadCmd(params: {
-  shaRef: string;
-  decompressCmd: string;
-}): string {
-  return `${REMOTE_LOW_CPU_PRIORITY} docker rmi ${shellQuote(params.shaRef)} 2>/dev/null; ${params.decompressCmd} | docker load`;
+export function buildSecondaryLoadCmd(decompressCmd: string): string {
+  return `${REMOTE_LOW_CPU_PRIORITY} ${decompressCmd} | docker load`;
 }
 
 /**

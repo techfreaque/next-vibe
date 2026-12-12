@@ -41,9 +41,14 @@ yarn-error.log*
 
 # Local env files
 .env
-.env*.local
-.env.development
-.env.production
+.env.*
+!.env.example
+AGENTS.local.md
+CLAUDE.local.md
+.aws
+.ssh
+.agents
+.codex
 ha/ha.local.env
 ha/failover/ha.env.*.local
 ha/edge-dns/zone.records.local

@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Vyčistiť lokálne zdroje",
         description:
-          "Predvolene zapnuté. Po úspešnom odoslaní ponechá nový obraz a obrazy používané kontajnermi. Ostatné miestne značky ghcr.io/techfreaque/next-vibe-app odstráni. Ďalšie exporty commitov a ich značky presunie do .tmp/todelete/image-build/. Vyčistí vyrovnávaciu pamäť zostáv Dockeru nepoužívanú aspoň 24 hodín s cieľom 30 GB. Ak je v súborovom systéme Dockeru menej ako 40 GB voľného miesta, vyčistí ho aj pred zostavením. Na produkčných serveroch použite remoteCleanup.",
+          "Po odoslaní ponechá aktuálnu a predošlú zostavu obrazu aj exporty ich commitov. Zachová značky na návrat k predošlej verzii a obrazy používané kontajnermi. Odstráni staré značky image-push a obmedzí jeho vyrovnávaciu pamäť na 30 GB. Pri menej než 40 GB voľného miesta pre Docker začne čistenie pred zostavením.",
       },
       remoteCleanup: {
         title: "Vyčistiť produkčné servery",
         description:
-          "Predvolene zapnuté. Po nasadení a úspešnej kontrole stavu ponechá na serveri obrazy používané kontajnermi, značky na návrat (server 1: :latest, :rollback a :prod-current-good; server 2: :unbottled, :unbottled-rollback, :unbottled-prev a :latest druhej hostovanej stránky) a 3 najnovšie zostavy ghcr.io/techfreaque/next-vibe-app. Staršie značky odstráni príkazom docker rmi bez -f. Docker odmietne odstrániť používané obrazy. Nakoniec sa odstránia nepoužívané obrazy bez značky. Ak pred načítaním zostáva menej ako 30 GB, použijú sa rovnaké pravidlá. Čistenie platí len pre nakonfigurované servery HA. Pri zadaní --sshTarget sa nepoužíva. Po vypnutí sa zobrazí iba upozornenie.",
+          "Ponechá aktuálny obraz, značky na návrat k predošlej verzii a obrazy používané kontajnermi. Po úspešnom nasadení image-push odstráni svoje staré značky na nakonfigurovaných HA serveroch. Ak pred načítaním ostáva menej než 30 GB miesta, odstráni staré značky a ponechá tri najnovšie zostavy. Vypnutím voľby zostane iba upozornenie.",
       },
       skipCheck: {
         title: "Preskočiť bezpečnostnú kontrolu",
@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
           "Čistenie starých obrazov na {{target}} sa preskočilo. Nič nebolo odstránené: {{error}}",
         remoteTagFailed: "{{target}}: nemohol odstrániť {{ref}} : {{error}}",
         remoteRetained:
-          "🧹 {{target}}: odstránené staré odkazy na obrazy ({{count}}). Zachované nové zostavy ({{keep}}), značky na návrat a používané obrazy: {{tags}}. Odstránené nepoužívané vrstvy: {{pruned}}",
+          "{{target}} odstránil {{count}} starých značiek obrazov aplikácie: {{tags}}",
         gateSkipped:
           "⚠️ Bezpečnostná kontrola nasadenia PRESKOČENÁ pre commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

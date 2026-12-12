@@ -9,6 +9,7 @@ import {
   type ExportEntry,
   KEEP_BUILDS,
   type LocalImageEntry,
+  markManagedImageTags,
   parseDockerCreatedAt,
   parseRemoteInventory,
   PINNED_TAGS,
@@ -18,9 +19,12 @@ import {
   selectExportEntriesToRemove,
   selectImageRefsToRemove,
   selectLocalImageRefsToRemove,
+  selectRemoteDeployedImageRefsToRemove,
 } from "./cleanup-selection";
+import { RELEASE_SOURCE_URL } from "./constants";
 
 const REPO = CLEANUP_IMAGE_REPO;
+const SCOPE = "fixture-edge";
 
 /** Build `n` (1-based) is created on day `n`: higher n = newer. */
 function build(n: number, tags: string[]): LocalImageEntry[] {
@@ -30,6 +34,7 @@ function build(n: number, tags: string[]): LocalImageEntry[] {
     tag,
     id: id(n),
     createdAt: `2026-11-${day} 04:37:44 +0100 CET`,
+    managed: true,
   }));
 }
 
@@ -152,14 +157,19 @@ describe("selectImageRefsToRemove", () => {
     ).toEqual([]);
   });
 
-  it("removes an old untagged build by image id", () => {
+  it("leaves untagged images and unrelated aliases alone", () => {
     const entries = [
       ...build(5, ["e5"]),
       ...build(4, ["d4"]),
       ...build(3, ["c3"]),
       ...build(1, ["<none>"]),
+      ...build(2, ["b2"]),
+      ...build(2, ["some-other-service"]).map((entry) => ({
+        ...entry,
+        managed: false,
+      })),
     ];
-    expect(select(entries)).toEqual([id(1)]);
+    expect(select(entries)).toEqual([`${REPO}:b2`]);
   });
 
   it("keeps builds whose creation time cannot be parsed", () => {
@@ -195,11 +205,7 @@ describe("selectLocalImageRefsToRemove", () => {
         currentTag: "current-sha",
         containerImageIds: [id(2)],
       }),
-    ).toEqual(
-      ["rollback", "old-custom", "prod-current-good", "unreadable-date"].map(
-        (tag) => `${REPO}:${tag}`,
-      ),
-    );
+    ).toEqual([]);
   });
 
   it("keeps the two newest builds after a registry-only push and scopes cleanup to the repository", () => {
@@ -211,27 +217,36 @@ describe("selectLocalImageRefsToRemove", () => {
     ];
     expect(
       selectLocalImageRefsToRemove({
-        entries,
+        entries: [...entries, ...build(2, ["old-tag"])],
         currentTag: undefined,
         containerImageIds: [],
+        keepBuilds: 1,
       }),
-    ).toEqual([`${REPO}:a`, `${REPO}:latest`]);
+    ).toEqual([`${REPO}:b`, `${REPO}:old-tag`]);
   });
 
-  it("trims other repositories independently", () => {
+  it("leaves the proof repository alone", () => {
     const entries = [
-      ...build(3, ["c"]).map((e) => ({ ...e, repository: "next-vibe-commit-proof" })),
-      ...build(2, ["b"]).map((e) => ({ ...e, repository: "next-vibe-commit-proof" })),
-      ...build(1, ["a"]).map((e) => ({ ...e, repository: "next-vibe-commit-proof" })),
+      ...build(3, ["c"]).map((e) => ({
+        ...e,
+        repository: "next-vibe-commit-proof",
+      })),
+      ...build(2, ["b"]).map((e) => ({
+        ...e,
+        repository: "next-vibe-commit-proof",
+      })),
+      ...build(1, ["a"]).map((e) => ({
+        ...e,
+        repository: "next-vibe-commit-proof",
+      })),
     ];
     expect(
       selectLocalImageRefsToRemove({
-        repository: "next-vibe-commit-proof",
         entries,
         currentTag: undefined,
         containerImageIds: [],
       }),
-    ).toEqual(["next-vibe-commit-proof:a"]);
+    ).toEqual([]);
   });
 
   it("skips image cleanup if the expected local commit tag is missing", () => {
@@ -327,6 +342,8 @@ describe("remotePinnedTags", () => {
     expect(remotePinnedTags("s2", "unbottled").toSorted()).toEqual(
       [
         "latest",
+        "prod-current-good",
+        "rollback",
         "unbottled",
         "unbottled-prev",
         "unbottled-rollback",
@@ -349,39 +366,52 @@ function id(n: number): string {
   return `sha256:${String(n).padStart(64, "0")}`;
 }
 
+function container(n: number, tag: string, state = "running"): string {
+  return `VIBE_CTR|${id(n)}|${REPO}:${tag}|${state}`;
+}
+
 describe("parseRemoteInventory", () => {
-  it("parses free space, images and container image ids", () => {
+  it("parses free space, images, and the running container's configured image ref", () => {
     const stdout = [
       "VIBE_FREE_KB 97517568",
-      img("unbottled", 1, "2026-11-16 12:23:14"),
-      "VIBE_CTR|sha256:abc",
+      img(SCOPE, 1, "2026-11-16 12:23:14"),
+      container(1, SCOPE),
+      container(2, "previous", "exited"),
       "VIBE_INVENTORY_END",
     ].join("\n");
-    expect(parseRemoteInventory(stdout)).toEqual({
+    expect(parseRemoteInventory(stdout, SCOPE)).toEqual({
       freeGb: 93,
       entries: [
         {
           repository: REPO,
-          tag: "unbottled",
+          tag: SCOPE,
           id: id(1),
           createdAt: "2026-11-16 12:23:14 +0000 UTC",
         },
       ],
-      containerImageIds: ["sha256:abc"],
+      containerImageIds: [id(1), id(2)],
+      runningContainers: [{ imageId: id(1), imageRef: `${REPO}:${SCOPE}` }],
     });
+  });
+
+  it("returns undefined for unreadable container identities", () => {
+    expect(
+      parseRemoteInventory("VIBE_CTR|invalid\nVIBE_INVENTORY_END", SCOPE),
+    ).toBeUndefined();
   });
 
   it("returns undefined without the end marker (failed or cut-off listing)", () => {
     expect(
       parseRemoteInventory(
         ["VIBE_FREE_KB 1", img("a", 1, "2026-11-16 12:23:14")].join("\n"),
+        SCOPE,
       ),
     ).toBeUndefined();
   });
 
   it("leaves freeGb undefined when df printed nothing", () => {
     expect(
-      parseRemoteInventory("VIBE_FREE_KB \nVIBE_INVENTORY_END")?.freeGb,
+      parseRemoteInventory("VIBE_FREE_KB \nVIBE_INVENTORY_END", SCOPE)?.freeGb,
     ).toBeUndefined();
   });
 
@@ -389,138 +419,228 @@ describe("parseRemoteInventory", () => {
     expect(remoteInventoryScript(REPO)).toContain(
       `--format 'VIBE_IMG|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${REPO}`,
     );
+    expect(remoteInventoryScript(REPO)).toContain(
+      "docker container inspect -f 'VIBE_CTR|{{.Image}}|{{.Config.Image}}|{{.State.Status}}'",
+    );
     expect(remoteInventoryScript("ghcr.io/x/y; rm -rf /")).toBe("exit 2");
   });
 });
 
 describe("remoteRetentionScript", () => {
-  it("uses plain docker rmi (never -f) and prunes dangling only", () => {
-    const script = remoteRetentionScript([`${REPO}:old`, id(7)]);
-    expect(script).toContain(`docker rmi '${REPO}:old'`);
-    expect(script).toContain(`docker rmi '${id(7)}'`);
-    expect(script).toContain("docker image prune -f");
+  it("checks the expected ID and removes only the managed tag", () => {
+    const script = remoteRetentionScript(
+      [`${REPO}:old`, id(7)],
+      build(7, ["old"]),
+    );
+    expect(script).toContain(`docker image inspect -f '{{.Id}}' '${REPO}:old'`);
+    expect(script).toContain(`!= '${id(7)}'`);
+    expect(script).toContain(`docker image rm --no-prune '${REPO}:old'`);
     expect(script).not.toMatch(
-      /rmi -f|rmi --force|prune -a|prune --all|system prune/,
+      /image rm.*--force|image rm.*sha256:|(?:image|system) prune/,
     );
   });
 
   it("drops refs outside the app repository or with shell metacharacters", () => {
-    const script = remoteRetentionScript([
-      "postgres:16",
-      `${REPO}:x'; rm -rf / #`,
-      "heilpraktiker-brandstaetter-postgres:latest",
-      "sha256:short",
+    const script = remoteRetentionScript(
+      [
+        "postgres:16",
+        `${REPO}:x'; rm -rf / #`,
+        "other-site-postgres:latest",
+        "sha256:short",
+      ],
+      build(7, ["x'; rm -rf / #"]),
+    );
+    expect(script).toBe("");
+  });
+
+  it("leaves a tag alone when it moved after the inventory", () => {
+    const ref = `${REPO}:old`;
+    const script = remoteRetentionScript([ref], build(7, ["old"]));
+    const result = Bun.spawnSync([
+      "bash",
+      "-c",
+      `docker() { if [ "$2" = inspect ]; then printf '%s\\n' '${id(8)}'; else printf '%s\\n' 'unexpected removal'; fi; }\n${script}`,
     ]);
-    expect(script).not.toContain("docker rmi");
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.toString().trim()).toBe(
+      `VIBE_RMI_FAIL ${ref} image reference changed`,
+    );
   });
 });
 
-/** Mirrors ImagePushRemoteRetention.afterDeploy's selection. */
+describe("image ownership", () => {
+  it("marks only recorded releases with the matching HA scope", () => {
+    const revision = "f".repeat(40);
+    const short = revision.slice(0, 7);
+    const legacy = "e".repeat(40);
+    const entries = [
+      ...build(1, ["release", "alias", short]),
+      ...build(2, ["cohost-release"]),
+      ...build(3, [legacy.slice(0, 7)]),
+    ].map(({ managed: _managed, ...entry }) => entry);
+    const metadata = [
+      `VIBE_RELEASE|${id(1)}|${RELEASE_SOURCE_URL}|${revision}|${REPO}:release|${SCOPE}`,
+      `VIBE_RELEASE|${id(2)}|${RELEASE_SOURCE_URL}|${revision}|${REPO}:cohost-release|other-edge`,
+      `VIBE_RELEASE|${id(3)}|${RELEASE_SOURCE_URL}|${legacy}||`,
+    ].join("\n");
+    markManagedImageTags(entries, metadata, SCOPE);
+    expect(
+      entries
+        .filter((entry) => "managed" in entry && entry.managed)
+        .map(({ tag }) => tag),
+    ).toEqual(["release", short]);
+  });
+});
+
+function deployedImage(
+  n: number,
+  ownedTags: string[],
+  aliases: string[] = [],
+  scope = SCOPE,
+): string[] {
+  const created = `2026-11-${String(n).padStart(2, "0")} 12:00:00`;
+  const revision = String(n).padStart(40, "0");
+  const refs = ownedTags.map((tag) => `${REPO}:${tag}`).join(",");
+  return [
+    ...[...ownedTags, ...aliases].map((tag) => img(tag, n, created)),
+    `VIBE_RELEASE|${id(n)}|${RELEASE_SOURCE_URL}|${revision}|${refs}|${scope}`,
+  ];
+}
+
 function selectRemote(
   node: "s1" | "s2",
-  stdout: string,
-  currentTags: string[],
-): string[] {
-  const inventory = parseRemoteInventory(stdout);
+  rows: string[],
+  currentTags = ["current"],
+  secondaryTag = SCOPE,
+): string[] | undefined {
+  const inventory = parseRemoteInventory(
+    [...rows, "VIBE_INVENTORY_END"].join("\n"),
+    SCOPE,
+  );
+  expect(inventory).toBeDefined();
   if (!inventory) {
-    expect(inventory).toBeDefined();
-    return [];
+    return undefined;
   }
-  return selectImageRefsToRemove({
-    repository: REPO,
-    entries: inventory.entries,
-    keepBuilds: KEEP_BUILDS,
-    keepTags: [...remotePinnedTags(node, "unbottled"), ...currentTags],
-    containerImageIds: inventory.containerImageIds,
+  return selectRemoteDeployedImageRefsToRemove({
+    node,
+    secondaryTag,
+    currentTags,
+    inventory,
   });
 }
 
-describe("prod retention scenarios (inventories of 2026-11-16)", () => {
-  it("Server 2: keeps heilpraktiker's old :latest, the node tags and the newest 3", () => {
-    // After a deploy of build 20: :unbottled moved to 20, :unbottled-rollback
-    // to 19 (funnel-1116). Build 1 is heilpraktiker's :latest from October,
-    // run by its next-vibe-app container.
-    const stdout = [
-      "VIBE_FREE_KB 50000000",
-      img("new-1116", 20, "2026-11-16 15:00:00"),
-      img("unbottled", 20, "2026-11-16 15:00:00"),
-      img("funnel-1116", 19, "2026-11-16 12:23:14"),
-      img("unbottled-rollback", 19, "2026-11-16 12:23:14"),
-      img("proxyhdr-1116", 18, "2026-11-16 11:41:38"),
-      img("auth-locale-1116", 17, "2026-11-16 10:45:37"),
-      img("seo-lag-1116", 16, "2026-11-16 10:08:38"),
-      img("suite-fix-1113", 15, "2026-11-13 21:59:21"),
-      img("1f4b1ceb47", 14, "2026-11-13 13:02:26"),
-      img("ca158da240", 13, "2026-11-12 21:53:12"),
-      img("envfix-variants", 13, "2026-11-12 21:53:12"),
-      img("unbottled-prev", 12, "2026-11-09 18:08:53"),
-      img("latest", 1, "2026-10-05 18:26:23"),
-      `VIBE_CTR|${id(20)}`,
-      `VIBE_CTR|${id(1)}`,
-      "VIBE_CTR|sha256:postgres",
-      "VIBE_INVENTORY_END",
-    ].join("\n");
-    const removed = selectRemote("s2", stdout, ["new-1116"]);
-    expect(removed.toSorted()).toEqual(
-      [
-        `${REPO}:auth-locale-1116`,
-        `${REPO}:seo-lag-1116`,
-        `${REPO}:suite-fix-1113`,
-        `${REPO}:1f4b1ceb47`,
-        `${REPO}:ca158da240`,
-        `${REPO}:envfix-variants`,
-      ].toSorted(),
-    );
-    expect(removed).not.toContain(`${REPO}:latest`);
-    expect(removed).not.toContain(`${REPO}:unbottled-prev`);
-  });
-
-  it("Server 2: heilpraktiker's :latest survives even when no container runs it", () => {
-    const stdout = [
-      img("unbottled", 5, "2026-11-16 15:00:00"),
-      img("a", 4, "2026-11-16 14:00:00"),
-      img("b", 3, "2026-11-16 13:00:00"),
-      img("latest", 1, "2026-10-05 18:26:23"),
-      "VIBE_INVENTORY_END",
-    ].join("\n");
-    expect(selectRemote("s2", stdout, [])).toEqual([]);
-  });
-
-  it("Server 1: keeps :latest/:rollback/:prod-current-good, the new build and the newest 3", () => {
-    const stdout = [
-      img("abc1234567", 30, "2026-11-16 15:00:00"),
-      img("latest", 30, "2026-11-16 15:00:00"),
-      img("216df376ac", 29, "2026-11-16 12:23:14"),
-      img("rollback", 29, "2026-11-16 12:23:14"),
-      img("prod-current-good", 29, "2026-11-16 12:23:14"),
-      img("bf746e1185", 28, "2026-11-16 11:41:38"),
-      img("proxyhdr-1116", 28, "2026-11-16 11:41:38"),
-      img("1d134bed45", 27, "2026-11-16 11:14:11"),
-      img("rollback-pre-ha", 10, "2026-11-12 20:24:40"),
-      img("940e3325-good", 2, "2026-11-10 12:03:50"),
-      `VIBE_CTR|${id(30)}`,
-      "VIBE_INVENTORY_END",
-    ].join("\n");
+describe("selectRemoteDeployedImageRefsToRemove", () => {
+  it("keeps the active and canonical rollback builds on the primary", () => {
+    const rows = [
+      ...deployedImage(9, ["current"], ["latest"]),
+      ...deployedImage(6, ["canonical"], ["rollback"]),
+      ...deployedImage(8, ["stale-good"], ["prod-current-good"]),
+      ...deployedImage(10, ["unused-newer"]),
+      ...deployedImage(7, ["stale-tag"], ["manual-alias"]),
+      ...deployedImage(5, ["used-by-stopped-container"]),
+      container(9, "latest"),
+      container(5, "used-by-stopped-container", "exited"),
+    ];
     expect(
-      selectRemote("s1", stdout, ["abc1234567", "latest"]).toSorted(),
-    ).toEqual(
-      [
-        `${REPO}:1d134bed45`,
-        `${REPO}:rollback-pre-ha`,
-        `${REPO}:940e3325-good`,
-      ].toSorted(),
-    );
+      selectRemote("s1", rows, ["current", "latest"])?.toSorted(),
+    ).toEqual([
+      `${REPO}:stale-good`,
+      `${REPO}:stale-tag`,
+      `${REPO}:unused-newer`,
+    ]);
   });
 
-  it("Server 1: a stopped container's image is never selected", () => {
-    const stdout = [
-      img("n4", 4, "2026-11-16 15:00:00"),
-      img("n3", 3, "2026-11-16 14:00:00"),
-      img("n2", 2, "2026-11-16 13:00:00"),
-      img("old", 1, "2026-11-01 13:00:00"),
-      `VIBE_CTR|${id(1)}`,
-      "VIBE_INVENTORY_END",
-    ].join("\n");
-    expect(selectRemote("s1", stdout, [])).toEqual([]);
+  it("protects cohost and legacy tags on the secondary without pinning a third managed build", () => {
+    const rows = [
+      ...deployedImage(9, ["current"], [SCOPE]),
+      ...deployedImage(8, ["canonical"], [`${SCOPE}-rollback`]),
+      ...deployedImage(7, ["stale-prev"], [`${SCOPE}-prev`]),
+      ...deployedImage(6, ["stale-tag"]),
+      ...deployedImage(5, ["cohost-labeled"], ["cohost-alias"], "other-edge"),
+      ...deployedImage(4, ["latest", "stale-cohost-tag"]),
+      ...deployedImage(3, ["cohost-in-use"]),
+      container(9, SCOPE),
+      container(3, "cohost-in-use"),
+    ];
+    expect(selectRemote("s2", rows)?.toSorted()).toEqual([
+      `${REPO}:stale-cohost-tag`,
+      `${REPO}:stale-prev`,
+      `${REPO}:stale-tag`,
+    ]);
+  });
+
+  it("keeps just the newest distinct attributable release when the active image is older", () => {
+    const rows = [
+      ...deployedImage(3, ["current"], ["latest"]),
+      ...deployedImage(8, ["candidate", "candidate-alias"]),
+      ...deployedImage(7, ["unused-two"]),
+      ...deployedImage(6, ["unused-three"]),
+      ...deployedImage(9, [], ["prod-current-good", "manual-alias"]),
+      ...deployedImage(10, ["other-service"], [], "other-edge"),
+      container(3, "latest"),
+    ];
+    expect(selectRemote("s1", rows)?.toSorted()).toEqual([
+      `${REPO}:unused-three`,
+      `${REPO}:unused-two`,
+    ]);
+  });
+
+  it("uses an attributable previous alias for the single fallback if rollback matches the running image", () => {
+    const rows = [
+      ...deployedImage(9, ["current"], [SCOPE, `${SCOPE}-rollback`]),
+      ...deployedImage(6, ["previous"], [`${SCOPE}-prev`]),
+      ...deployedImage(8, ["unused-newer"]),
+      ...deployedImage(7, ["unused-older"]),
+      container(9, SCOPE),
+    ];
+    expect(selectRemote("s2", rows)?.toSorted()).toEqual([
+      `${REPO}:unused-newer`,
+      `${REPO}:unused-older`,
+    ]);
+  });
+
+  it("uses a distinct canonical rollback even when it predates ownership labels", () => {
+    const rows = [
+      ...deployedImage(9, ["current"], ["latest"]),
+      img("rollback", 6, "2026-11-06 12:00:00"),
+      ...deployedImage(8, ["unused-newer"]),
+      container(9, "latest"),
+    ];
+    expect(selectRemote("s1", rows)).toEqual([`${REPO}:unused-newer`]);
+  });
+
+  it("skips cleanup when the running app is absent, ambiguous, or disagrees with a tag", () => {
+    const rows = [
+      ...deployedImage(9, ["current"], ["latest"]),
+      ...deployedImage(8, ["unused-newer"]),
+      ...deployedImage(7, ["unused-older"]),
+    ];
+    expect(selectRemote("s1", rows)).toBeUndefined();
+    expect(
+      selectRemote("s1", [...rows, container(9, "latest", "exited")]),
+    ).toBeUndefined();
+    expect(
+      selectRemote("s1", [
+        ...rows,
+        container(9, "latest"),
+        container(9, "latest"),
+      ]),
+    ).toBeUndefined();
+    expect(
+      selectRemote("s1", [...rows, container(8, "latest")]),
+    ).toBeUndefined();
+    expect(
+      selectRemote("s1", [...rows, container(9, "latest")], ["unused-newer"]),
+    ).toBeUndefined();
+    expect(
+      selectRemote("s1", [
+        ...rows,
+        img("latest", 8, "2026-11-08 12:00:00"),
+        container(9, "latest"),
+      ]),
+    ).toBeUndefined();
+    expect(
+      selectRemote("s2", [...rows, container(9, "latest")], ["current"], "latest"),
+    ).toBeUndefined();
   });
 });

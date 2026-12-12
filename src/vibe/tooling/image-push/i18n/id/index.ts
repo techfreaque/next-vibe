@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Bersihkan penyimpanan lokal",
         description:
-          "Aktif secara bawaan. Setelah pengiriman berhasil, simpan image yang baru dimuat dan image yang dipakai kontainer. Hapus tag lokal lain untuk ghcr.io/techfreaque/next-vibe-app. Pindahkan semua ekspor commit lain beserta penandanya ke .tmp/todelete/image-build/. Pangkas cache build Docker yang tidak dipakai selama minimal 24 jam, dengan target 30 GB. Jika ruang kosong pada sistem berkas Docker di bawah 40 GB, pembersihan juga berjalan sebelum build. Gunakan remoteCleanup untuk server produksi.",
+          "Setelah push, simpan build image saat ini dan sebelumnya beserta hasil ekspor commit. Tag untuk rollback dan image yang dipakai kontainer juga tetap tersimpan. Hapus tag lama milik image-push dan batasi cache build-nya hingga 30 GB. Jika ruang Docker tersisa kurang dari 40 GB, pembersihan dimulai sebelum build.",
       },
       remoteCleanup: {
         title: "Bersihkan server produksi",
         description:
-          "Aktif secara bawaan. Setelah penerapan berhasil dan node lolos pemeriksaan, server menyimpan image yang dipakai kontainer, tag pemulihannya (Server 1 :latest, :rollback, :prod-current-good; Server 2 :unbottled, :unbottled-rollback, :unbottled-prev dan :latest situs lain di server yang sama), serta 3 build terbaru ghcr.io/techfreaque/next-vibe-app. Tag lama dihapus dengan docker rmi tanpa -f, karena Docker menolak menghapus image yang masih dipakai. Image yang tersisa tanpa tag kemudian dipangkas. Aturan yang sama berlaku sebelum pemuatan jika ruang kosong di bawah 30 GB. Hanya berlaku untuk server HA yang sudah dikonfigurasi, dengan --sshTarget dikecualikan. Jika nonaktif, hanya peringatan yang ditampilkan.",
+          "Menyimpan image aktif, tag untuk rollback, dan image yang dipakai kontainer. Setelah deploy berhasil, image-push menghapus tag lamanya di server HA yang dikonfigurasi. Jika ruang kosong kurang dari 30 GB sebelum memuat image, tag lama juga dihapus dengan tetap menyimpan tiga build terbaru. Nonaktifkan opsi ini jika hanya ingin menerima peringatan.",
       },
       skipCheck: {
         title: "Lewati pemeriksaan awal",
@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
           "Pembersihan image di {{target}} dilewati. Tidak ada image yang dihapus: {{error}}",
         remoteTagFailed: "{{target}} gagal menghapus {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}} menghapus {{count}} referensi image lama dan menyimpan {{keep}} build terbaru, tag pemulihan, serta image yang dipakai: {{tags}}. Image tanpa tag yang dipangkas: {{pruned}}",
+          "{{target}} menghapus {{count}} tag image aplikasi lama: {{tags}}",
         gateSkipped:
           "⚠️ Pemeriksaan sebelum penerapan dilewati untuk commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

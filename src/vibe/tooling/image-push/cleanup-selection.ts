@@ -3,6 +3,12 @@
  * cleanup.ts and remote-retention.ts run the commands.
  */
 
+import {
+  RELEASE_REFS_LABEL,
+  RELEASE_SCOPE_LABEL,
+  RELEASE_SOURCE_URL,
+} from "./constants";
+
 /** The only image repository local cleanup ever touches. */
 export const CLEANUP_IMAGE_REPO = "ghcr.io/techfreaque/next-vibe-app";
 
@@ -13,7 +19,7 @@ export const PINNED_TAGS: readonly string[] = [
   "prod-current-good",
 ];
 
-/** Recent builds kept on prod servers and during the local pre-build check. */
+/** Recent builds kept during the pre-load and local pre-build checks. */
 export const KEEP_BUILDS = 3;
 
 /** Age and size targets for unused local Docker build cache. */
@@ -31,6 +37,7 @@ export interface LocalImageEntry {
   id: string;
   /** docker's CreatedAt, e.g. `2026-11-16 04:37:44 +0100 CET`. */
   createdAt: string;
+  managed?: boolean;
 }
 
 /** One entry of `.tmp/image-build/`. */
@@ -42,8 +49,46 @@ export interface ExportEntry {
   mtimeMs?: number;
 }
 
-const DANGLING_TAG = "<none>";
 const FULL_SHA = /^[0-9a-f]{40}$/;
+const IMAGE_ID = /^sha256:[0-9a-f]{64}$/;
+const SAFE_REF = new RegExp(
+  `^${CLEANUP_IMAGE_REPO.replace(/[.]/g, "\\.")}:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$`,
+);
+
+const INVENTORY_RELEASE = "VIBE_RELEASE";
+export const RELEASE_INSPECT_FORMAT = `${INVENTORY_RELEASE}|{{.Id}}|{{index .Config.Labels "org.opencontainers.image.source"}}|{{index .Config.Labels "org.opencontainers.image.revision"}}|{{index .Config.Labels "${RELEASE_REFS_LABEL}"}}|{{index .Config.Labels "${RELEASE_SCOPE_LABEL}"}}`;
+
+/** Image-push records the refs it owns. Earlier builds only prove their SHA tag. */
+export function markManagedImageTags(
+  entries: LocalImageEntry[],
+  stdout: string,
+  scope?: string,
+): void {
+  const releases = new Map<string, { revision: string; refs: string[] }>();
+  for (const line of stdout.split("\n")) {
+    const [kind, id = "", source, revision = "", refs = "", recordedScope] =
+      line.trimEnd().split("|");
+    if (
+      kind === INVENTORY_RELEASE &&
+      IMAGE_ID.test(id) &&
+      source === RELEASE_SOURCE_URL &&
+      FULL_SHA.test(revision) &&
+      (scope === undefined || (scope !== "" && scope === recordedScope))
+    ) {
+      releases.set(id, { revision, refs: refs.split(",") });
+    }
+  }
+  for (const entry of entries) {
+    const ref = `${entry.repository}:${entry.tag}`;
+    const release = releases.get(entry.id);
+    if (release && SAFE_REF.test(ref)) {
+      entry.managed =
+        release.refs.includes(ref) ||
+        (/^[0-9a-f]{7,40}$/.test(entry.tag) &&
+          release.revision.startsWith(entry.tag));
+    }
+  }
+}
 
 /**
  * Parses docker's `CreatedAt` (`YYYY-MM-DD HH:MM:SS +ZZZZ NAME`) to epoch ms.
@@ -63,8 +108,8 @@ export function parseDockerCreatedAt(value: string): number {
 
 /**
  * Picks refs for prod retention and the pre-build disk check: every tag of
- * a build older than the newest `keepBuilds`, unless it has a protected
- * tag or a container uses it. A build tagged only `<none>` is returned by id.
+ * a build older than the newest `keepBuilds` that image-push can attribute
+ * to itself, unless it has a protected tag or a container uses it.
  * Rows of any other repository are ignored, and so is every build whose
  * creation time cannot be read.
  */
@@ -83,7 +128,10 @@ export function selectImageRefsToRemove(params: {
     return [];
   }
 
-  const builds = new Map<string, { tags: string[]; createdMs: number }>();
+  const builds = new Map<
+    string,
+    { tags: LocalImageEntry[]; createdMs: number }
+  >();
   for (const entry of entries) {
     if (entry.repository !== repository || !entry.id) {
       continue;
@@ -92,14 +140,17 @@ export function selectImageRefsToRemove(params: {
       tags: [],
       createdMs: parseDockerCreatedAt(entry.createdAt),
     };
-    build.tags.push(entry.tag);
+    build.tags.push(entry);
     builds.set(entry.id, build);
   }
 
   // Builds with an unreadable creation time are kept below, but never take
   // one of the `keepBuilds` slots from a real recent build.
   const newestFirst = [...builds.entries()]
-    .filter(([, b]) => !Number.isNaN(b.createdMs))
+    .filter(
+      ([, b]) =>
+        !Number.isNaN(b.createdMs) && b.tags.some((entry) => entry.managed),
+    )
     .toSorted(([, a], [, b]) => b.createdMs - a.createdMs);
   const keptIds = new Set(
     newestFirst.slice(0, Math.max(0, keepBuilds)).map(([id]) => id),
@@ -110,17 +161,15 @@ export function selectImageRefsToRemove(params: {
     const protectedBuild =
       keptIds.has(id) ||
       containerImageIds.includes(id) ||
-      build.tags.some((tag) => keepTags.includes(tag));
+      build.tags.some(({ tag }) => keepTags.includes(tag));
     if (protectedBuild) {
       continue;
     }
-    const named = build.tags.filter((tag) => tag !== DANGLING_TAG);
-    if (named.length === 0) {
-      refs.push(id);
-      continue;
-    }
-    for (const tag of named) {
-      refs.push(`${repository}:${tag}`);
+    for (const entry of build.tags) {
+      const ref = `${repository}:${entry.tag}`;
+      if (entry.managed && SAFE_REF.test(ref)) {
+        refs.push(ref);
+      }
     }
   }
   return refs;
@@ -132,12 +181,6 @@ export const LOCAL_KEEP_BUILDS = 2;
 /** Local export dirs (`.tmp/image-build/<sha>/`) kept (current + previous). */
 export const KEEP_EXPORTS = 2;
 
-/** Extra local repositories trimmed to LOCAL_KEEP_BUILDS after a push. */
-export const LOCAL_TRIMMED_REPOS: readonly string[] = [
-  CLEANUP_IMAGE_REPO,
-  "next-vibe-commit-proof",
-];
-
 /**
  * After a successful push, pick the local tags of every build except the
  * newest `keepBuilds` (which always include the just-built image) and images
@@ -146,21 +189,19 @@ export const LOCAL_TRIMMED_REPOS: readonly string[] = [
  * identified safely.
  */
 export function selectLocalImageRefsToRemove(params: {
-  repository?: string;
   entries: LocalImageEntry[];
   currentTag: string | undefined;
   containerImageIds: readonly string[];
   keepBuilds?: number;
 }): string[] | undefined {
   const {
-    repository = CLEANUP_IMAGE_REPO,
     entries,
     currentTag,
     containerImageIds,
     keepBuilds = LOCAL_KEEP_BUILDS,
   } = params;
   const appEntries = entries.filter(
-    (entry) => entry.repository === repository && entry.id,
+    (entry) => entry.repository === CLEANUP_IMAGE_REPO && entry.id,
   );
   const currentImageId = appEntries.find(({ tag }) => tag === currentTag)?.id;
   if (currentTag !== undefined && currentImageId === undefined) {
@@ -172,7 +213,9 @@ export function selectLocalImageRefsToRemove(params: {
   }
   const created = new Map<string, number>();
   for (const entry of appEntries) {
-    created.set(entry.id, parseDockerCreatedAt(entry.createdAt));
+    if (entry.managed) {
+      created.set(entry.id, parseDockerCreatedAt(entry.createdAt));
+    }
   }
   const newestFirst = [...created.entries()]
     .filter(([, ms]) => !Number.isNaN(ms))
@@ -185,10 +228,21 @@ export function selectLocalImageRefsToRemove(params: {
     }
     keptIds.add(id);
   }
-  const protectedIds = new Set([...keptIds, ...containerImageIds]);
+  const pinnedIds = appEntries
+    .filter(({ tag }) => PINNED_TAGS.includes(tag))
+    .map(({ id }) => id);
+  const protectedIds = new Set([
+    ...keptIds,
+    ...containerImageIds,
+    ...pinnedIds,
+  ]);
   return appEntries
     .filter(
-      ({ tag, id }) => tag && tag !== DANGLING_TAG && !protectedIds.has(id),
+      ({ repository, tag, id, managed }) =>
+        managed &&
+        Number.isFinite(created.get(id) ?? Number.NaN) &&
+        SAFE_REF.test(`${repository}:${tag}`) &&
+        !protectedIds.has(id),
     )
     .map((entry) => `${entry.repository}:${entry.tag}`);
 }
@@ -249,23 +303,18 @@ export type RemoteNode = "s1" | "s2";
 /**
  * Tags that are never removed on a prod server.
  * - s1: `latest` (the running image), `rollback`, `prod-current-good`.
- * - s2: the node's own tag (`unbottled`), `<tag>-rollback`, `<tag>-prev`,
- *   and ALWAYS `latest`: Server 2 co-hosts heilpraktiker, whose container
- *   runs ghcr.io/techfreaque/next-vibe-app:latest. That tag is never ours
- *   to drop, whatever SSH_SERVER2_IMAGE_TAG is set to.
+ * - s2: the node's own tag, `<tag>-rollback`, `<tag>-prev`, and the default
+ *   tags. A co-host can use any of the default tags in the same repository.
  */
 export function remotePinnedTags(
   node: RemoteNode,
   secondaryTag: string,
 ): string[] {
   if (node === "s1") {
-    return ["latest", "rollback", "prod-current-good"];
+    return [...PINNED_TAGS];
   }
-  const own = secondaryTag.trim();
-  const ownTags = own
-    ? [own, `${own}-rollback`, `${own}-prev`]
-    : ["unbottled", "unbottled-rollback", "unbottled-prev"];
-  return [...new Set(["latest", ...ownTags])];
+  const own = secondaryTag.trim() || "ha";
+  return [...new Set([...PINNED_TAGS, own, `${own}-rollback`, `${own}-prev`])];
 }
 
 /** Marker lines of the remote inventory script (see remoteInventoryScript). */
@@ -276,8 +325,8 @@ const INVENTORY_END = "VIBE_INVENTORY_END";
 
 /**
  * Shell script that prints, in one SSH round trip: free KB on the docker
- * root, every local image of `repository`, and the image id of every
- * container (running or stopped). The end marker is printed only when every
+ * root, every local image of `repository`, and the image ID, configured ref
+ * and state of every container. The end marker is printed only when every
  * listing succeeded, so a partial answer is never acted on.
  * `repository` must be CLEANUP_IMAGE_REPO (no shell metacharacters).
  */
@@ -288,9 +337,12 @@ export function remoteInventoryScript(repository: string): string {
   return [
     `root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null); [ -n "$root" ] || root=/var/lib/docker`,
     `echo "${INVENTORY_FREE} $(df -Pk "$root" | awk 'NR==2{print $4}')"`,
-    `docker images --no-trunc --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${repository} || exit 3`,
+    `images=$(docker images --no-trunc --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${repository}) || exit 3`,
+    `printf '%s\\n' "$images"`,
+    `image_ids=$(printf '%s\\n' "$images" | cut -d '|' -f 4 | sort -u)`,
+    `if [ -n "$image_ids" ]; then docker image inspect -f '${RELEASE_INSPECT_FORMAT}' $image_ids || exit 3; fi`,
     `ids=$(docker ps -aq --no-trunc) || exit 4`,
-    `if [ -n "$ids" ]; then docker inspect -f '${INVENTORY_CONTAINER}|{{.Image}}' $ids || exit 4; fi`,
+    `if [ -n "$ids" ]; then docker container inspect -f '${INVENTORY_CONTAINER}|{{.Image}}|{{.Config.Image}}|{{.State.Status}}' $ids || exit 4; fi`,
     `echo ${INVENTORY_END}`,
   ].join("\n");
 }
@@ -301,15 +353,16 @@ export interface RemoteInventory {
   freeGb: number | undefined;
   entries: LocalImageEntry[];
   containerImageIds: string[];
+  runningContainers: { imageId: string; imageRef: string }[];
 }
 
 /**
- * Parses the inventory script's stdout. Returns undefined when the end
- * marker is missing (a listing failed or the output was cut off): the caller
- * then removes nothing.
+ * Parses the inventory script's stdout. Incomplete inventories or unreadable
+ * container identities prevent cleanup.
  */
 export function parseRemoteInventory(
   stdout: string,
+  scope: string,
 ): RemoteInventory | undefined {
   const lines = stdout.split("\n").map((line) => line.trim());
   if (!lines.includes(INVENTORY_END)) {
@@ -318,6 +371,7 @@ export function parseRemoteInventory(
   let freeGb: number | undefined;
   const entries: LocalImageEntry[] = [];
   const containerImageIds: string[] = [];
+  const runningContainers: RemoteInventory["runningContainers"] = [];
   for (const line of lines) {
     if (line.startsWith(`${INVENTORY_FREE} `)) {
       const kb = Number(line.slice(INVENTORY_FREE.length + 1));
@@ -331,38 +385,124 @@ export function parseRemoteInventory(
     if (kind === INVENTORY_IMAGE) {
       const [repository = "", tag = "", id = "", ...created] = rest;
       entries.push({ repository, tag, id, createdAt: created.join("|") });
-    } else if (kind === INVENTORY_CONTAINER && rest[0]) {
-      containerImageIds.push(rest[0]);
+    } else if (kind === INVENTORY_CONTAINER) {
+      const [imageId = "", imageRef, state] = rest;
+      if (!IMAGE_ID.test(imageId) || !imageRef || !state) {
+        return undefined;
+      }
+      containerImageIds.push(imageId);
+      if (state === "running") {
+        runningContainers.push({ imageId, imageRef });
+      }
     }
   }
-  return { freeGb, entries, containerImageIds };
+  markManagedImageTags(entries, stdout, scope);
+  return { freeGb, entries, containerImageIds, runningContainers };
 }
 
-/** A ref the retention script may pass to `docker rmi`. */
-const SAFE_REF = new RegExp(
-  `^(${CLEANUP_IMAGE_REPO.replace(/[.]/g, "\\.")}:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}|sha256:[0-9a-f]{64})$`,
-);
+/** After a healthy roll, select stale owned tags once the running release is verified. */
+export function selectRemoteDeployedImageRefsToRemove(params: {
+  node: RemoteNode;
+  secondaryTag: string;
+  currentTags: readonly string[];
+  inventory: RemoteInventory;
+}): string[] | undefined {
+  const { node, secondaryTag, currentTags, inventory } = params;
+  if (node === "s2" && PINNED_TAGS.includes(secondaryTag)) {
+    return undefined;
+  }
+  const [activeTag, rollbackTag, previousTag] =
+    node === "s1"
+      ? ["latest", "rollback", "prod-current-good"]
+      : [secondaryTag, `${secondaryTag}-rollback`, `${secondaryTag}-prev`];
+  const entries = inventory.entries.filter(({ repository, tag }) =>
+    SAFE_REF.test(`${repository}:${tag}`),
+  );
+  const idsByTag = new Map<string, string>();
+  for (const { tag, id } of entries) {
+    const listedId = idsByTag.get(tag);
+    if (listedId !== undefined && listedId !== id) {
+      return undefined;
+    }
+    idsByTag.set(tag, id);
+  }
+  const activeRef = `${CLEANUP_IMAGE_REPO}:${activeTag}`;
+  const running = inventory.runningContainers.filter(
+    ({ imageRef }) => imageRef === activeRef,
+  );
+  const activeId = running[0]?.imageId;
+  if (
+    running.length !== 1 ||
+    !activeId ||
+    !IMAGE_ID.test(activeId) ||
+    idsByTag.get(activeTag) !== activeId ||
+    currentTags.length === 0 ||
+    currentTags.some((tag) => idsByTag.get(tag) !== activeId)
+  ) {
+    return undefined;
+  }
+
+  // Protect operational aliases themselves. An alias alone supplies neither
+  // tag ownership nor a reason to keep every release tag on its image.
+  const pinned = new Set(remotePinnedTags(node, secondaryTag));
+  const owned = entries.filter(
+    ({ managed, tag, id }) => managed && !pinned.has(tag) && IMAGE_ID.test(id),
+  );
+  let rollbackId = idsByTag.get(rollbackTag);
+  if (!rollbackId || rollbackId === activeId || !IMAGE_ID.test(rollbackId)) {
+    const previousId = idsByTag.get(previousTag);
+    if (previousId !== activeId && owned.some(({ id }) => id === previousId)) {
+      rollbackId = previousId;
+    } else {
+      rollbackId = owned
+        .filter(({ id }) => id !== activeId)
+        .map(({ id, createdAt }) => ({
+          id,
+          created: parseDockerCreatedAt(createdAt),
+        }))
+        .filter(({ created }) => Number.isFinite(created))
+        .toSorted((a, b) => b.created - a.created || a.id.localeCompare(b.id))
+        .at(0)?.id;
+    }
+  }
+
+  return owned
+    .filter(
+      ({ id }) =>
+        id !== activeId &&
+        id !== rollbackId &&
+        !inventory.containerImageIds.includes(id),
+    )
+    .map(({ repository, tag }) => `${repository}:${tag}`);
+}
 
 /** Result line prefixes of remoteRetentionScript. */
 export const RETENTION_OK = "VIBE_RMI_OK";
 export const RETENTION_FAIL = "VIBE_RMI_FAIL";
-export const RETENTION_PRUNED = "VIBE_PRUNED";
 
 /**
- * Shell script that untags `refs` one by one with plain `docker rmi` (never
- * `-f`: docker refuses an image any container uses) and then prunes DANGLING
- * images only (`docker image prune -f`, never `-a`). Refs that are not a tag
- * of CLEANUP_IMAGE_REPO or a full image id are dropped, so nothing else on
- * the box can be named. Prints one OK/FAIL line per ref and the prune total.
+ * Revalidate each ref against the inventory and remove only that tag. Docker
+ * skips untagged parent cleanup and refuses to force an image removal.
  */
-export function remoteRetentionScript(refs: readonly string[]): string {
-  const safe = refs.filter((ref) => SAFE_REF.test(ref));
-  const lines = safe.map(
-    (ref) =>
-      `if err=$(docker rmi '${ref}' 2>&1 >/dev/null); then echo "${RETENTION_OK} ${ref}"; else echo "${RETENTION_FAIL} ${ref} $(printf '%s' "$err" | head -1)"; fi`,
+export function remoteRetentionScript(
+  refs: readonly string[],
+  entries: readonly LocalImageEntry[],
+): string {
+  const imageIds = new Map(
+    entries
+      .filter(({ managed }) => managed)
+      .map(({ repository, tag, id }) => [`${repository}:${tag}`, id]),
   );
-  lines.push(
-    `echo "${RETENTION_PRUNED} $(docker image prune -f 2>&1 | tail -1)"`,
-  );
-  return lines.join("\n");
+  return refs
+    .flatMap((ref) => {
+      const id = imageIds.get(ref) ?? "";
+      if (!SAFE_REF.test(ref) || !IMAGE_ID.test(id)) {
+        return [];
+      }
+      return [
+        `if [ "$(docker image inspect -f '{{.Id}}' '${ref}' 2>/dev/null)" != '${id}' ]; then echo '${RETENTION_FAIL} ${ref} image reference changed'; ` +
+          `elif err=$(docker image rm --no-prune '${ref}' 2>&1 >/dev/null); then echo '${RETENTION_OK} ${ref}'; else echo "${RETENTION_FAIL} ${ref} $(printf '%s' "$err" | head -1)"; fi`,
+      ];
+    })
+    .join("\n");
 }

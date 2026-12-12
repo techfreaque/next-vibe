@@ -155,7 +155,8 @@ export class ImagePushRepository {
           primaryScript: imagePushEnv.SSH_DEPLOY_SCRIPT,
           secondaryScript: imagePushEnv.SSH_SERVER2_DEPLOY_SCRIPT,
           secondaryTag: raw.SSH_SERVER2_IMAGE_TAG,
-          candidateTag: deploySecondary ? data.tag : undefined,
+          candidateTag:
+            !deploySecondary && data.tag === "latest" ? undefined : data.tag,
           copyPrimaryEnv: Boolean(data.primary && deploySecondary),
           primaryEnvPath: raw.SSH_SERVER_ENV_PATH,
         },
@@ -375,6 +376,10 @@ export class ImagePushRepository {
         platform: data.platform,
         framework: data.framework,
         refs,
+        retentionScope:
+          data.push && !data.sshTarget && (transferTarget || !data.primary)
+            ? imagePushEnv.SSH_SERVER2_IMAGE_TAG
+            : undefined,
         pushToRegistry: data.push && !transferTarget,
         revision: sha,
         created: new Date(),
@@ -723,7 +728,7 @@ export class ImagePushRepository {
     const shaRef = refs[0] ?? "";
     const buildLoadCmd = (decompressCmd: string): string =>
       targetMode === "secondary"
-        ? buildSecondaryLoadCmd({ shaRef, decompressCmd })
+        ? buildSecondaryLoadCmd(decompressCmd)
         : buildPrimaryLoadCmd({ shaRef, refs, decompressCmd });
 
     // Only the shell pipeline survives a large unattended upload (see doc above).
@@ -849,10 +854,6 @@ export class ImagePushRepository {
   }
 
   /** Single-quotes a value for safe embedding in a POSIX `sh -c` string. */
-  private static shellQuote(value: string): string {
-    return shellQuote(value);
-  }
-
   /**
    * Runs the transfer as one OS-level shell pipeline with layer reuse and the
    * fastest mutually supported compression (`zstd` -> `pigz` -> `gzip`):
@@ -873,7 +874,7 @@ export class ImagePushRepository {
     const transferStarted = Date.now();
     const { username, host, port } =
       ImagePushRepository.parseSshTarget(sshTarget);
-    const q = ImagePushRepository.shellQuote;
+    const q = shellQuote;
 
     const sshOpts = [
       "-oStrictHostKeyChecking=no",
@@ -1026,29 +1027,6 @@ export class ImagePushRepository {
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
     const relayStarted = Date.now();
-    const q = ImagePushRepository.shellQuote;
-    // Drop a stale image under the same ref first so `docker load` re-tags it,
-    // and so our probe below only sees layers anchored by surviving tags.
-    const cleared = await ImagePushRepository.runRemote(
-      secondaryTarget,
-      `docker rmi ${q(shaRef)} >/dev/null 2>&1; true`,
-      undefined,
-      imagePushEnv.SSH_SERVER2_PWD,
-    );
-    if (cleared.error !== undefined || cleared.exitCode !== 0) {
-      return fail({
-        message: t("post.repository.messages.sshTransferFailed", {
-          target: secondaryTarget,
-          error:
-            cleared.error ??
-            t("post.repository.messages.scriptRemoteExit", {
-              code: cleared.exitCode,
-            }),
-        }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-
     const [senderProbe, receiverProbe] = await Promise.all([
       ImagePushRepository.runRemote(
         primaryTarget,
@@ -1079,6 +1057,7 @@ export class ImagePushRepository {
         ? selectReusableLayerBlobs({
             source: senderInfo.source,
             target: receiverCaps,
+            excludeRef: shaRef,
           })
         : {
             omittableBlobHexes: [],
@@ -1344,7 +1323,7 @@ export class ImagePushRepository {
         settings,
         script,
         password: imagePushEnv.SSH_SERVER2_PWD,
-        envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${ImagePushRepository.shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${ImagePushRepository.shellQuote(shaRef)}${drainPlan ? ` ${ImagePushRepository.drainEnv(drainPlan)}` : ""}`,
+        envPrefix: `NO_GIT_RESET=1 HA_IMAGE_TAG=${shellQuote(imagePushEnv.SSH_SERVER2_IMAGE_TAG)} HA_NEW_IMAGE_REF=${shellQuote(shaRef)}${drainPlan ? ` ${ImagePushRepository.drainEnv(drainPlan)}` : ""}`,
       },
     );
     if (!drainPlan) {
@@ -1605,7 +1584,7 @@ export class ImagePushRepository {
       for (const box of [plan.s1, plan.s2]) {
         const staged = await ImagePushRepository.drainStep(
           box,
-          `stage-assets ${ImagePushRepository.shellQuote(candidateImage)}`,
+          `stage-assets ${shellQuote(candidateImage)}`,
           t,
         );
         if (!staged.success) {
@@ -1795,7 +1774,7 @@ export class ImagePushRepository {
     secondaryScript: string,
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
-    const q = ImagePushRepository.shellQuote;
+    const q = shellQuote;
     const scriptDir = secondaryScript.split("/").slice(0, -1).join("/") || "/";
     const projectDir = scriptDir.endsWith("/scripts")
       ? scriptDir.slice(0, -"/scripts".length)
@@ -1818,10 +1797,12 @@ export class ImagePushRepository {
     };
     const p1 = imagePushEnv.SSH_SERVER_PWD;
     const p2 = imagePushEnv.SSH_SERVER2_PWD;
-    const pipeline =
-      `set -o pipefail; ` +
-      `${sshPart(primaryTarget, "HA_P1", Boolean(p1), `cat ${q(imagePushEnv.SSH_SERVER_ENV_PATH)}`)} | ` +
-      `${sshPart(secondaryTarget, "HA_P2", Boolean(p2), `umask 077 && cat > ${q(`${projectDir}/.env.from-s1`)}`)}`;
+    const pipeline = `set -o pipefail; ${sshPart(primaryTarget, "HA_P1", Boolean(p1), `cat ${q(imagePushEnv.SSH_SERVER_ENV_PATH)}`)} | ${sshPart(
+      secondaryTarget,
+      "HA_P2",
+      Boolean(p2),
+      `umask 077 && cat > ${q(`${projectDir}/.env.from-s1`)}`,
+    )}`;
 
     const exitCode = await new Promise<number>((resolve) => {
       const child = spawn("bash", ["-c", pipeline], {
@@ -1889,7 +1870,7 @@ export class ImagePushRepository {
     password: string | undefined,
     t: ImagePushT,
   ): Promise<ResponseType<void>> {
-    const q = ImagePushRepository.shellQuote;
+    const q = shellQuote;
     for (const file of files) {
       const localPath = join(contextDir, file.from);
       if (!existsSync(localPath)) {
@@ -2166,9 +2147,8 @@ export class ImagePushRepository {
 
     // Run the deploy script. The image is the deploy unit, not the checkout, so
     // we must NOT let the script git-reset the checkout: that reset reverts any
-    // locally-patched scripts/install-docker.sh (e.g. the rollback-safe prune)
-    // back to origin, which silently reintroduced the `docker system prune -a`
-    // footgun that deletes the :rollback image on every deploy. The script
+    // scripts/install-docker.sh back to origin and run a different deploy
+    // script than the one synced from the exported commit. The script
     // supports NO_GIT_RESET=1 to skip its whole git-fetch/reset `if` block, so we
     // set that env var. We do NOT grep the git lines out: they sit INSIDE an
     // `if ...; then ... fi` block, and deleting the body lines leaves a dangling

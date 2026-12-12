@@ -32,6 +32,8 @@ describe("dockerBuildArgs", () => {
       "org.opencontainers.image.created=2026-11-24T03:15:00.000Z",
       "--label",
       "org.opencontainers.image.source=https://github.com/techfreaque/next-vibe.git",
+      "--label",
+      "io.next-vibe.image-push.refs=next-vibe:0123456,next-vibe:latest",
       "--build-arg",
       `VIBE_IMAGE_REVISION=${revision}`,
       "--load",
@@ -46,6 +48,19 @@ describe("dockerBuildArgs", () => {
       "--push",
       contextDir,
     ]);
+  });
+
+  it("records the HA scope only for a managed deployment build", () => {
+    expect(
+      dockerBuildArgs({
+        ...options,
+        pushToRegistry: false,
+        retentionScope: "fixture-edge",
+      }),
+    ).toContain("io.next-vibe.image-push.ha-scope=fixture-edge");
+    expect(
+      dockerBuildArgs({ ...options, pushToRegistry: false }).join(" "),
+    ).not.toContain("io.next-vibe.image-push.ha-scope");
   });
 
   it("selects the TanStack stage only on opt-in", () => {

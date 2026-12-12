@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Fazer limpeza local",
         description:
-          "Ativado por padrão. Depois de publicar, mantenha a imagem recém-carregada e as imagens usadas por contêineres. Remova as outras tags locais de ghcr.io/techfreaque/next-vibe-app. Mova as demais exportações de commits e seus marcadores para .tmp/todelete/image-build/. Limpe o cache de build do Docker sem uso há pelo menos 24 horas, com meta de 30 GB. Se o sistema de arquivos do Docker tiver menos de 40 GB livres, faça a limpeza também antes do build. Use remoteCleanup nos servidores de produção.",
+          "Após o push, mantém o build atual e o anterior com as exportações dos commits. Preserva as tags de rollback e as imagens usadas por contêineres. Remove as tags antigas do image-push e limita o cache de build a 30 GB. A limpeza começa antes do build quando o Docker tem menos de 40 GB livres.",
       },
       remoteCleanup: {
         title: "Limpar servidores de produção",
         description:
-          "Ativado por padrão. Depois que um nó receber a implantação e passar na verificação de integridade, mantenha nele só as imagens usadas por contêineres, as tags de rollback (no servidor 1, :latest, :rollback e :prod-current-good. No servidor 2, :unbottled, :unbottled-rollback, :unbottled-prev e a :latest do outro site hospedado nele) e os 3 builds mais recentes de ghcr.io/techfreaque/next-vibe-app. Remova tags antigas com docker rmi sem -f, para que o Docker proteja imagens em uso, e depois limpe as imagens sem tag. Antes de carregar uma imagem, aplique a mesma regra se houver menos de 30 GB livres. Vale apenas para os servidores de alta disponibilidade configurados, nunca para um --sshTarget explícito. Se desativar, o sistema só avisa.",
+          "Mantém a imagem atual, as tags de rollback e as imagens usadas por contêineres. Após um deploy bem-sucedido, o image-push remove suas tags antigas nos servidores HA configurados. Se houver menos de 30 GB livres antes de carregar a imagem, também remove tags antigas e preserva três builds recentes. Desative a opção para receber apenas um aviso.",
       },
       skipCheck: {
         title: "Pular verificações de segurança",
@@ -279,7 +279,7 @@ export const translations: typeof enTranslations = {
         remoteTagFailed:
           "{{target}}: não foi possível remover {{ref}}: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: {{count}} referências antigas de imagens removidas. Os {{keep}} builds mais recentes, as tags de rollback e as imagens em uso foram mantidos: {{tags}}. Limpeza de imagens sem tag: {{pruned}}",
+          "{{target}} removeu {{count}} tags antigas de imagens do aplicativo: {{tags}}",
         gateSkipped:
           "⚠️ Verificações de segurança IGNORADAS para o commit {{sha}} (--skipCheck): {{reason}}",
         gateCached:

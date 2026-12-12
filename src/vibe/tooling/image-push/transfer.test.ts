@@ -67,10 +67,13 @@ describe("selectReusableLayerBlobs", () => {
     // D0 and D1 share exact ChainID prefix; D2 appears after diverged D3 vs D4 so must NOT be omitted.
     expect(selection.reusableLayerCount).toBe(2);
     expect(selection.totalLayerCount).toBe(4);
-    expect(selection.omittableBlobHexes).toEqual(["0".repeat(64), "1".repeat(64)]);
+    expect(selection.omittableBlobHexes).toEqual([
+      "0".repeat(64),
+      "1".repeat(64),
+    ]);
   });
 
-  it("ignores target images anchored only by excludeRef (removed before docker load)", () => {
+  it("ignores target images anchored only by the candidate ref that can move during load", () => {
     const selection = selectReusableLayerBlobs({
       source: { configDigest: CFG, layers: [D0, D1, D2] },
       target: {
@@ -186,7 +189,9 @@ describe("probe parsers", () => {
     expect(parsed.contentBlobs?.has(D0)).toBe(true);
     expect(parsed.contentBlobs?.has(D1)).toBe(true);
     expect(parsed.contentBlobs?.size).toBe(2);
-    expect(buildRemoteTransferProbeCmd()).toContain("ctr -n moby content ls -q");
+    expect(buildRemoteTransferProbeCmd()).toContain(
+      "ctr -n moby content ls -q",
+    );
   });
 
   it("parses sender inspect output and standalone source inspect", () => {
@@ -208,7 +213,12 @@ describe("probe parsers", () => {
 
 describe("compression & pipeline builders", () => {
   it("prefers zstd when both ends support it, and forces gzip-compatible pigz/gzip on S1->S2 relay", () => {
-    const allTools = new Set<TransferTool>(["zstd", "pigz", "gunzip", "python3"]);
+    const allTools = new Set<TransferTool>([
+      "zstd",
+      "pigz",
+      "gunzip",
+      "python3",
+    ]);
     expect(
       chooseCompression({
         senderTools: allTools,
@@ -260,16 +270,15 @@ describe("compression & pipeline builders", () => {
     expect(primary).toContain(":rollback");
     expect(primary).toContain(":latest");
 
-    const secondary = buildSecondaryLoadCmd({
-      shaRef: "ghcr.io/techfreaque/next-vibe-app:r1206p",
-      decompressCmd: "zstd -dc",
-    });
+    const secondary = buildSecondaryLoadCmd("zstd -dc");
     expect(secondary).toContain("zstd -dc | docker load");
     // Deploy work on the servers never competes with the live app's CPU.
     expect(primary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
     expect(secondary.startsWith(REMOTE_LOW_CPU_PRIORITY)).toBe(true);
     expect(secondary).not.toContain(":latest");
     expect(secondary).not.toContain(":rollback");
+    expect(primary).not.toContain("rmi");
+    expect(secondary).not.toContain("rmi");
   });
 
   it("builds a public SSH relay pipeline compatible with S2's restricted gunzip|docker load key", () => {
@@ -380,7 +389,14 @@ print(json.dumps({"rawBytes": len(raw_tar), "deltaBytes": len(out_tar)}))
 
     const res = spawnSync(
       "python3",
-      ["-c", harness, TAR_FILTER_PYTHON_SCRIPT, sharedHex, changedHex, configHex],
+      [
+        "-c",
+        harness,
+        TAR_FILTER_PYTHON_SCRIPT,
+        sharedHex,
+        changedHex,
+        configHex,
+      ],
       { encoding: "utf-8", timeout: 10_000 },
     );
     expect(res.stderr).toBe("");

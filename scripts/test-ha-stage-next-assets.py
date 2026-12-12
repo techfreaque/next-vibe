@@ -141,8 +141,10 @@ class ReleaseAssetsTest(unittest.TestCase):
                                     root, patched, authoritative, shared_media)
 
             with (patch.object(assets, "stage_release", staged),
-                  patch.object(assets, "running_deployment", return_value=NEW_RELEASE)):
+                  patch.object(assets, "running_deployment", return_value=NEW_RELEASE),
+                  patch.object(assets, "expire_releases", wraps=assets.expire_releases) as expire):
                 assets.main("fixture-app", "--running", folder)
+            self.assertEqual(expire.call_args.args[2], {NEW_RELEASE})
             self.assertEqual((current / NEW_CHUNK).read_bytes(), b"new-runtime-env")
             self.assertEqual((previous / NEW_CHUNK).read_bytes(), b"old-runtime-env")
             self.assertEqual((public / "_next/static" / MEDIA[0]).read_bytes(), b"font")
@@ -150,6 +152,35 @@ class ReleaseAssetsTest(unittest.TestCase):
     def test_unrecognized_release_fails_preflight(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):
             assets.stage(bundle({"server/private.js": b"fixture"}), Path(folder))
+
+    def test_release_retention_keeps_ten_newest_recent_and_protected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            releases = root / "releases"
+            releases.mkdir()
+            now = time.time()
+            names = [f"{index:040x}" for index in range(15)]
+            for index, name in enumerate(names):
+                static = releases / name / "_next" / "static"
+                assets.stage(bundle({NEW_CHUNK: b"asset"}), static)
+                mtime = now - (index + 1) * 86400
+                os.utime(releases / name, (mtime, mtime))
+            outside = root / "outside"
+            outside.mkdir()
+            (outside / "keep").touch()
+            (releases / ("f" * 40)).symlink_to(outside, target_is_directory=True)
+            (releases / "unmanaged").mkdir()
+            for index, name in enumerate(names[:11]):
+                os.utime(releases / name, (now - index, now - index))
+            assets.expire_releases(releases, now, {names[13]})
+            kept = set(names[:11] + [names[13]]) | {"unmanaged", "f" * 40}
+            self.assertEqual({entry.name for entry in releases.iterdir()}, kept)
+            self.assertTrue((outside / "keep").is_file())
+            for name in kept & set(names):
+                self.assertTrue((releases / name / "_next" / "static" / NEW_CHUNK).is_file())
+            assets.expire_releases(releases, now + 4 * 86400, {names[13]})
+            self.assertFalse((releases / names[10]).exists())
+            self.assertTrue((releases / names[13]).is_dir())
 
 
 if __name__ == "__main__":

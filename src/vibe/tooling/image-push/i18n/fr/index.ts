@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Nettoyer en local",
         description:
-          "Activé par défaut. Après l’envoi réussi d’une image, seuls restent en local le build qui vient d’être chargé et les images utilisées par des conteneurs. Les autres tags locaux de ghcr.io/techfreaque/next-vibe-app sont retirés. Les anciens exports de commits et leurs fichiers témoins sont déplacés dans .tmp/todelete/image-build/. Docker purge le cache de build inutilisé depuis 24 heures et vise 30 Go. S’il reste moins de 40 Go sur le disque de Docker, le nettoyage démarre avant le build. L’option remoteCleanup s’applique aux serveurs de production.",
+          "Après l’envoi, conserve le build actuel et le précédent ainsi que leurs exports de commits. Garde aussi les tags de retour arrière et les images utilisées par les conteneurs. Supprime les anciens tags d’image-push et limite son cache de build à 30 Go. Sous 40 Go libres sur le disque Docker, le nettoyage commence avant le build.",
       },
       remoteCleanup: {
         title: "Nettoyer les serveurs de prod",
         description:
-          "Activé par défaut. Une fois un nœud déployé et son health check passé, ne garde sur ce serveur que : l'image utilisée par chaque conteneur, ses tags de rollback (serveur 1 :latest, :rollback, :prod-current-good ; serveur 2 :unbottled, :unbottled-rollback, :unbottled-prev et le :latest du site co-hébergé) et les 3 builds les plus récents de ghcr.io/techfreaque/next-vibe-app. Les tags plus anciens partent avec un simple docker rmi (jamais -f, docker refuse les images utilisées), puis les images orphelines sont purgées. Avant chaque chargement, sous 30 Go libres, la même rétention s'applique. Uniquement les serveurs HA configurés, jamais un --sshTarget explicite. Désactivé = avertissement uniquement.",
+          "Conserve l’image actuelle, les tags de retour arrière et les images utilisées par les conteneurs. Après un déploiement réussi, image-push supprime ses anciens tags sur les serveurs HA configurés. S’il reste moins de 30 Go avant le chargement, il supprime aussi les anciens tags en gardant trois builds récents. Désactivez cette option pour recevoir uniquement un avertissement.",
       },
       skipCheck: {
         title: "Ignorer la vérification",
@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
         remoteTagFailed:
           "{{target}} : impossible de supprimer {{ref}} : {{error}}",
         remoteRetained:
-          "🧹 {{target}} : {{count}} ancienne(s) référence(s) d'image supprimée(s), {{keep}} builds les plus récents conservés ainsi que les tags de rollback et les images utilisées : {{tags}}. Purge des orphelines : {{pruned}}",
+          "{{target}} a supprimé {{count}} anciens tags d’images de l’application : {{tags}}",
         gateSkipped:
           "⚠️ Barrière de sécurité IGNORÉE pour le commit {{sha}} (--skipCheck) : {{reason}}",
         gateCached:

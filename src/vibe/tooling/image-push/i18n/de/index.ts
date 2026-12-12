@@ -86,12 +86,12 @@ export const translations: typeof enTranslations = {
       cleanup: {
         title: "Lokal aufräumen",
         description:
-          "Standardmäßig aktiv. Nach einem erfolgreichen Push bleiben lokal nur der gerade gebaute und geladene Build sowie Images, die Container nutzen. Die übrigen Tags von ghcr.io/techfreaque/next-vibe-app werden entfernt. Ältere Commit-Exporte samt Markierungsdateien wandern nach .tmp/todelete/image-build/. Docker räumt seit 24 Stunden ungenutzten Build-Cache auf und peilt 30 GB an. Unter 40 GB freiem Speicher auf dem Docker-Dateisystem greift die Bereinigung schon vor dem Build. Für die Produktivserver gilt remoteCleanup.",
+          "Behält nach dem Push den aktuellen und den vorherigen Image-Build samt Commit-Exporten. Rollback-Tags und von Containern genutzte Images bleiben erhalten. Die Bereinigung entfernt ältere Tags von image-push und begrenzt dessen Build-Cache auf 30 GB. Unter 40 GB freiem Docker-Speicher beginnt die Bereinigung schon vor dem Build.",
       },
       remoteCleanup: {
         title: "Prod-Server aufräumen",
         description:
-          "Standardmäßig an. Nachdem ein Node deployt und den Health-Check bestanden hat, bleibt auf diesem Server nur: das Image, das ein Container nutzt, seine Rollback-Tags (Server 1 :latest, :rollback, :prod-current-good; Server 2 :unbottled, :unbottled-rollback, :unbottled-prev und :latest der mitgehosteten Seite) und die neuesten 3 Builds von ghcr.io/techfreaque/next-vibe-app. Ältere Tags entfernt ein einfaches docker rmi (nie -f, Docker verweigert genutzte Images), danach werden verwaiste Images gelöscht. Vor jedem Laden greift dieselbe Bereinigung unter 30 GB frei. Nur die konfigurierten HA-Server, nie ein explizites --sshTarget. Aus = nur warnen.",
+          "Behält das aktuelle Image, Rollback-Tags und alle Images, die Container verwenden. Nach einem erfolgreichen Deploy entfernt image-push auf den konfigurierten HA-Servern seine veralteten Tags. Sind vor dem Laden weniger als 30 GB frei, räumt es ebenfalls auf und behält drei aktuelle Builds. Bei ausgeschalteter Bereinigung meldet es nur den Platzmangel.",
       },
       skipCheck: {
         title: "Sicherheitsprüfung überspringen",
@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
         remoteTagFailed:
           "{{target}}: {{ref}} konnte nicht entfernt werden: {{error}}",
         remoteRetained:
-          "🧹 {{target}}: {{count}} alte Image-Refs entfernt, behalten: die neuesten {{keep}} Builds, Rollback-Tags und genutzte Images: {{tags}}. Verwaiste gelöscht: {{pruned}}",
+          "{{target}} hat {{count}} alte Image-Tags der App entfernt: {{tags}}",
         gateSkipped:
           "⚠️ Deploy-Sicherheitsprüfung für Commit {{sha}} ÜBERSPRUNGEN (--skipCheck): {{reason}}",
         gateCached:

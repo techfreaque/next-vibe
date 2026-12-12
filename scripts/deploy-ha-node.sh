@@ -4,9 +4,7 @@
 #
 # Called by `vibe image-push` AFTER Server 1 (primary: migrations + task runner)
 # deployed healthy. image-push has already:
-#   - loaded the new image on this box and tagged it :${IMAGE_TAG} (never
-#     :latest, which belongs to the co-hosted the co-hosted site site), moving the
-#     previous one to :${IMAGE_TAG}-rollback;
+#   - loaded the candidate image on this box without moving its active tag;
 #   - optionally dropped Server 1's current .env at .env.from-s1.
 #
 # Steps: merge .env (S1 identity + this node's infra overrides) -> [drain wait,
@@ -71,20 +69,19 @@ fi
 #    :${IMAGE_TAG}, keeping the current one as :${ROLLBACK_TAG}. Tags move only
 #    here, so a primary deploy that failed after the transfer leaves this node's
 #    tags (and its next restart) on the old image.
-if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
-  docker image inspect "$HA_NEW_IMAGE_REF" >/dev/null || { log "ERROR: $HA_NEW_IMAGE_REF not loaded"; exit 1; }
-  if docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" >/dev/null 2>&1; then
-    docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${IMAGE_NAME}:${ROLLBACK_TAG}"
-  fi
-  docker tag "$HA_NEW_IMAGE_REF" "${IMAGE_NAME}:${IMAGE_TAG}"
-  log "tagged $HA_NEW_IMAGE_REF as :${IMAGE_TAG} (previous kept as :${ROLLBACK_TAG})"
-fi
-
-# 3. Sanity: the stack renders and points at the expected image.
 # Read the app service image from the rendered config: `config --images app`
-# also lists depends_on images in random order (incident 2026-11-28).
+# also lists depends_on images in random order.
 REF="$(compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["app"].get("image", ""))')"
 [ "$REF" = "${IMAGE_NAME}:${IMAGE_TAG}" ] || { log "ERROR: compose resolves app image to '$REF', expected ${IMAGE_NAME}:${IMAGE_TAG}"; exit 1; }
+if [ -n "${HA_NEW_IMAGE_REF:-}" ]; then
+  [ "$IMAGE_TAG" != latest ] || { log "ERROR: secondary deploy requires a dedicated image tag"; exit 1; }
+  next_image=$(docker image inspect -f '{{.Id}}' "$HA_NEW_IMAGE_REF") || { log "ERROR: $HA_NEW_IMAGE_REF not loaded"; exit 1; }
+  if [ -n "$previous_image" ] && [ "$previous_image" != "$next_image" ]; then
+    docker tag "$previous_image" "${IMAGE_NAME}:${ROLLBACK_TAG}"
+  fi
+  docker tag "$HA_NEW_IMAGE_REF" "${IMAGE_NAME}:${IMAGE_TAG}"
+  log "tagged $HA_NEW_IMAGE_REF as :${IMAGE_TAG}"
+fi
 docker image inspect "$REF" >/dev/null
 
 archive_logs() {
@@ -128,7 +125,6 @@ log "recreating $APP on ${IMAGE_NAME}:${IMAGE_TAG} (Server 1 covers traffic mean
 compose up -d --no-deps --force-recreate app
 if health_wait; then
   log "OK: $APP healthy on $(docker inspect -f '{{.Image}}' "$APP" | cut -c8-19)"
-  docker image prune -f >/dev/null 2>&1 || true
   exit 0
 fi
 

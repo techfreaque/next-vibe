@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 
+import { PINNED_TAGS, remotePinnedTags } from "./cleanup-selection";
 import { shellQuote } from "./transfer";
 
 export interface HaDeployConfig {
@@ -28,17 +29,19 @@ export function loadHaDeployConfig(
         "Set SSH_SERVER_ENV_PATH to the primary application environment file",
     };
   }
-  if (!secondaryTag || secondaryTag === "latest") {
+  if (!secondaryTag || PINNED_TAGS.includes(secondaryTag)) {
     return {
       ok: false,
       error: "Set SSH_SERVER2_IMAGE_TAG to a dedicated secondary tag",
     };
   }
-  if (candidateTag === "latest") {
+  if (
+    candidateTag &&
+    remotePinnedTags("s2", secondaryTag).includes(candidateTag)
+  ) {
     return {
       ok: false,
-      error:
-        "Use a candidate tag distinct from the secondary host’s latest tag",
+      error: "Use a candidate tag distinct from the active and rollback tags",
     };
   }
   const config = { s1: "", s2: "" };

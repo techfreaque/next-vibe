@@ -125,6 +125,10 @@ Parallel agents share one working tree full of uncommitted WIP. Whole-file stagi
 6. **Re-check ~65 minutes later** (post-deploy smoke job), and keep a synthetic browser check running on prod that alerts on failure.
 7. **Rollback** = retag rollback -> current and recreate the app container. Record the deployed SHA.
 
+The production Dockerfile packages the Next output, runtime dependencies, and the source needed by Bun for the CLI, tasks, and migrations. Compare image sizes using `docker image inspect --format '{{.Size}}'` on builds of the same revision and platform. Check that the smaller image starts, serves compiled assets, and runs migrations against a disposable database before deploying it.
+
+After a healthy roll, image-push verifies the running app's image ID against the deployment tags and skips cleanup if it cannot verify that ID. It keeps the running image and the canonical rollback image. If the rollback is missing or points to the running image, it keeps up to one attributable candidate. It prefers the image behind `prod-current-good` on the primary or `<tag>-prev` on the secondary when that image has a release tag owned by the deployment. Otherwise it keeps the newest other attributable build. Legacy aliases, cohost tags, and every image used by a running or stopped container remain protected. The relay reuses layers it verifies on the receiving node. Each edge keeps the ten most recently staged browser releases and all releases staged in the last three days.
+
 ---
 
 ## 7. Error-log policy

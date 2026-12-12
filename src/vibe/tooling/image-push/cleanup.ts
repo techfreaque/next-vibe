@@ -25,10 +25,11 @@ import {
   CLEANUP_IMAGE_REPO,
   KEEP_BUILDS,
   KEEP_EXPORTS,
-  LOCAL_TRIMMED_REPOS,
   type LocalImageEntry,
+  markManagedImageTags,
   MIN_FREE_GB,
   PINNED_TAGS,
+  RELEASE_INSPECT_FORMAT,
   selectExportEntriesToRemove,
   selectImageRefsToRemove,
   selectLocalImageRefsToRemove,
@@ -182,28 +183,12 @@ export class ImagePushCleanup {
       return;
     }
 
-    const repositories =
-      policy.phase === "afterPush" ? LOCAL_TRIMMED_REPOS : [CLEANUP_IMAGE_REPO];
-    for (const repository of repositories) {
-      ImagePushCleanup.removeOldTagsOf(repository, image, policy, logger, t);
-    }
-  }
-
-  private static removeOldTagsOf(
-    repository: string,
-    image: string,
-    policy:
-      | { phase: "beforeBuild" }
-      | { phase: "afterPush"; currentTag: string | undefined },
-    logger: EndpointLogger,
-    t: ImagePushT,
-  ): void {
     const listed = ImagePushCleanup.docker([
       "images",
       "--no-trunc",
       "--format",
       "{{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedAt}}",
-      repository,
+      image,
     ]);
     const containers = ImagePushCleanup.containerImageIds();
     if (!listed.ok || containers === undefined) {
@@ -223,6 +208,26 @@ export class ImagePushCleanup {
         const [repo = "", tag = "", id = "", createdAt = ""] = line.split("\t");
         return { repository: repo, tag, id, createdAt };
       });
+    if (entries.length === 0) {
+      return;
+    }
+    const metadata = ImagePushCleanup.docker([
+      "image",
+      "inspect",
+      "--format",
+      RELEASE_INSPECT_FORMAT,
+      ...new Set(entries.map(({ id }) => id)),
+    ]);
+    if (!metadata.ok) {
+      logger.warn(
+        t("post.repository.messages.cleanupListFailed", {
+          image,
+          error: metadata.stderr,
+        }),
+      );
+      return;
+    }
+    markManagedImageTags(entries, metadata.stdout);
     const refs =
       policy.phase === "beforeBuild"
         ? selectImageRefsToRemove({
@@ -233,10 +238,8 @@ export class ImagePushCleanup {
             containerImageIds: containers,
           })
         : selectLocalImageRefsToRemove({
-            repository,
             entries,
-            currentTag:
-              repository === CLEANUP_IMAGE_REPO ? policy.currentTag : undefined,
+            currentTag: policy.currentTag,
             containerImageIds: containers,
           });
     if (refs === undefined) {
@@ -248,7 +251,12 @@ export class ImagePushCleanup {
 
     const removed: string[] = [];
     for (const ref of refs) {
-      const result = ImagePushCleanup.docker(["rmi", ref]);
+      const result = ImagePushCleanup.docker([
+        "image",
+        "rm",
+        "--no-prune",
+        ref,
+      ]);
       if (result.ok) {
         removed.push(ref);
       } else {
@@ -264,7 +272,7 @@ export class ImagePushCleanup {
       logger.info(
         t("post.repository.messages.cleanupTagsRemoved", {
           count: removed.length,
-          image: repository,
+          image,
           tags: removed.join(", "),
         }),
       );

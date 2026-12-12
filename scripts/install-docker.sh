@@ -151,6 +151,17 @@ archive_app_logs
 # running old container) while silently shipping nothing.
 # --no-deps: never recreate the shared postgres/redis/minio with the app.
 echo "Starting new app container..."
+IMAGE_REF=$(app_image_ref)
+if [ -n "$previous_image" ] && [ -n "$IMAGE_REF" ]; then
+  next_image=$(docker image inspect -f '{{.Id}}' "$IMAGE_REF")
+  if [ "$previous_image" != "$next_image" ]; then
+    if is_pg_image "$previous_image" || is_pg_image "$IMAGE_REF"; then
+      echo "ERROR: refusing to tag a postgres image as the app rollback."
+      exit 1
+    fi
+    docker tag "$previous_image" "${IMAGE_REF%:*}:rollback"
+  fi
+fi
 $COMPOSE up -d --no-deps --force-recreate app
 
 # Wait for the new container to be healthy (up to 180s)
@@ -202,15 +213,4 @@ if ! wait_app_healthy; then
 fi
 
 echo "Deployment successful - new app is responding."
-echo "Cleaning up docker resources..."
-# Reclaim disk WITHOUT destroying the rollback image. `docker system prune -a`
-# would delete every image not attached to a running container - including the
-# `:rollback` tag image-push just set to the previous release, leaving no way
-# back. So prune only build cache and DANGLING (untagged <none>) images, which
-# never includes the tagged :rollback or :latest images.
-docker builder prune -a -f
-docker image prune -f
-# Only dangling (anonymous, unreferenced) volumes - NEVER `-a`, which would also
-# target named volumes like the Postgres data volume. The DB volume survives.
-docker volume prune -f
 

@@ -133,9 +133,16 @@ describe("workstation HA deployment config", () => {
     expect(
       loadHaDeployConfig(root, { ...options, secondaryTag: "latest" }).ok,
     ).toBe(false);
-    expect(
-      loadHaDeployConfig(root, { ...options, candidateTag: "latest" }).ok,
-    ).toBe(false);
+    for (const candidateTag of [
+      "latest",
+      "rollback",
+      "candidate-lane",
+      "candidate-lane-rollback",
+    ]) {
+      expect(loadHaDeployConfig(root, { ...options, candidateTag }).ok).toBe(
+        false,
+      );
+    }
     expect(
       loadHaDeployConfig(root, { ...options, copyPrimaryEnv: true }).ok,
     ).toBe(false);

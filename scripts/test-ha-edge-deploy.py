@@ -17,20 +17,24 @@ def verify(driver, outcome):
         root = Path(tmp)
         (root / "scripts").mkdir()
         (root / "bin").mkdir()
-        (root / "running").write_text("prior")
+        running = "candidate" if outcome == "same" else "prior"
+        (root / "running").write_text(running)
         (root / "tag").write_text("candidate")
+        (root / "rollback").write_text("older")
         write(root / "bin/docker", """
 case "$*" in
   *'{{.State.Running}}'*) echo true ;;
   *'{{.Image}}'*) cat running ;;
   *'{{.State.Status}}'*) echo running ;;
+  *'{{.Id}}'*' fixture/app:candidate') printf candidate ;;
+  *'{{.Id}}'*) cat tag ;;
+  'tag '*-rollback|'tag '*:rollback) printf '%s' "$2" > rollback ;;
   'tag prior '*) printf prior > tag ;;
-  'tag '*) : ;;
+  'tag fixture/app:candidate '*) printf candidate > tag ;;
   'compose '*'config --format json') printf '{"services":{"app":{"image":"fixture/app:%s"}}}\n' "$TAG" ;;
   'compose '*'up -d --no-deps --force-recreate app') cp tag running; cat running >> rolls; echo >> rolls ;;
   'inspect '*|'image inspect '*|'logs '*|'compose '*'pull app'|'compose '*' pg_isready '*|\
-  'compose '*'run --rm --no-deps app '*|'compose '*'logs --tail=60 app'|\
-  'builder prune '*|'image prune '*|'volume prune '*) : ;;
+  'compose '*'run --rm --no-deps app '*|'compose '*'logs --tail=60 app') : ;;
   *) echo "unexpected fixture Docker call" >&2; exit 5 ;;
 esac
 """)
@@ -46,17 +50,21 @@ esac
             **os.environ, "PATH": str(root / "bin") + ":" + os.environ["PATH"],
             "NO_GIT_RESET": "1", "HA_DRAIN_WAIT": "0", "HA_NO_ROLLBACK": "0",
             "HA_EDGE_CANARY_REQUIRED": "1", "DOCKER_IMAGE_NAME": "fixture/app",
-            "TAG": "latest" if driver == "install-docker.sh" else "unbottled",
-            "HA_IMAGE_TAG": "unbottled", "HA_NEW_IMAGE_REF": "fixture/app:candidate",
+            "TAG": "latest" if driver == "install-docker.sh" or outcome == "shared-tag" else "fixture-edge",
+            "HA_IMAGE_TAG": "latest" if outcome == "shared-tag" else "fixture-edge",
+            "HA_NEW_IMAGE_REF": "fixture/app:candidate",
             "LOG_ARCHIVE_DIR": str(root / "logs"), "OUTCOME": outcome,
         }
         proc = subprocess.run(["bash", SCRIPTS / driver], cwd=root, env=env, timeout=10,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         rolls = (root / "rolls").read_text().splitlines() if (root / "rolls").exists() else []
-        expected = {"baseline": [], "success": ["candidate"], "reject": ["candidate", "prior"]}[outcome]
-        assert rolls == expected and (proc.returncode == 0) == (outcome == "success"), (driver, outcome, proc.stdout)
-        assert (root / "canaries").read_text().splitlines() == ["prior", *expected]
-        assert (root / "running").read_text() == ("candidate" if outcome == "success" else "prior")
+        healthy = outcome in ("success", "same")
+        expected = {"baseline": [], "shared-tag": [], "success": ["candidate"], "reject": ["candidate", "prior"],
+                    "same": ["candidate"]}[outcome]
+        assert rolls == expected and (proc.returncode == 0) == healthy, (driver, outcome, proc.stdout)
+        assert (root / "canaries").read_text().splitlines() == [running, *expected]
+        assert (root / "running").read_text() == ("candidate" if healthy else "prior")
+        assert (root / "rollback").read_text() == ("older" if outcome in ("baseline", "same", "shared-tag") else "prior")
 
 
 def verify_canary():
@@ -102,6 +110,7 @@ printf 'X-HA-Readiness: %s\\r\\n\\r\\n%s\\n%s' "$reason" "$body" "$status"
 
 verify_canary()
 for driver in ("install-docker.sh", "deploy-ha-node.sh"):
-    for outcome in ("baseline", "success", "reject"):
+    for outcome in ("baseline", "success", "reject", "same"):
         verify(driver, outcome)
-print("PASS both release drivers: refused baseline, healthy candidate, rejected candidate restored and rechecked")
+verify("deploy-ha-node.sh", "shared-tag")
+print("PASS release drivers: healthy roll, rollback, redeploy and rejection of unsafe starting states")

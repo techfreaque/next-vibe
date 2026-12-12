@@ -1,6 +1,11 @@
 import { join } from "node:path";
 
 import { ServerFramework } from "../../platforms/web/enum";
+import {
+  RELEASE_REFS_LABEL,
+  RELEASE_SCOPE_LABEL,
+  RELEASE_SOURCE_URL,
+} from "./constants";
 
 export function productionImageTags(
   framework: ServerFramework,
@@ -23,6 +28,7 @@ export function dockerBuildArgs(options: {
   platform: string;
   framework?: ServerFramework;
   refs: string[];
+  retentionScope?: string;
   pushToRegistry: boolean;
   revision: string;
   created: Date;
@@ -42,7 +48,12 @@ export function dockerBuildArgs(options: {
     "--label",
     `org.opencontainers.image.created=${options.created.toISOString()}`,
     "--label",
-    "org.opencontainers.image.source=https://github.com/techfreaque/next-vibe.git",
+    `org.opencontainers.image.source=${RELEASE_SOURCE_URL}`,
+    "--label",
+    `${RELEASE_REFS_LABEL}=${options.refs.join(",")}`,
+    ...(options.retentionScope
+      ? ["--label", `${RELEASE_SCOPE_LABEL}=${options.retentionScope}`]
+      : []),
     "--build-arg",
     `VIBE_IMAGE_REVISION=${options.revision}`,
     options.pushToRegistry ? "--push" : "--load",

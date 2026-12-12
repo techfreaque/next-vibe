@@ -1,13 +1,9 @@
 /**
  * Prod server image retention for `vibe image-push` (Server 1 + Server 2).
- * Every deploy leaves its tags on the boxes (~13.7 GB per build on Server 2,
- * layers shared) and nothing removed them: Server 2 hit 98% disk on
- * 2026-11-16. After a node deployed healthy, image-push keeps on that node:
- * the image any container runs, the node's pinned rollback tags
- * (remotePinnedTags) and the newest KEEP_BUILDS builds of CLEANUP_IMAGE_REPO;
- * everything else of that repository is untagged with plain `docker rmi`
- * (never -f) and dangling images are pruned (never -a). Before a load it
- * checks free space and runs the same retention below REMOTE_MIN_FREE_GB.
+ * After a healthy deploy, verify the running release and keep one rollback
+ * image, protected aliases and images used by containers. Remove only tags
+ * attributable to image-push.
+ * Before a load, the low-disk cleanup retains several recent builds too.
  * Selection is pure (cleanup-selection.ts); this file only runs it over SSH.
  * Best effort: a failed step warns, never fails the deploy.
  */
@@ -27,8 +23,8 @@ import {
   remoteRetentionScript,
   RETENTION_FAIL,
   RETENTION_OK,
-  RETENTION_PRUNED,
   selectImageRefsToRemove,
+  selectRemoteDeployedImageRefsToRemove,
 } from "./cleanup-selection";
 import type { ImagePushT } from "./i18n";
 
@@ -48,7 +44,7 @@ export interface RetentionBox {
 export class ImagePushRemoteRetention {
   /**
    * Before an image is loaded on `box`: below REMOTE_MIN_FREE_GB free, warn
-   * and (unless `cleanup` is off) run retention with the pinned tags only.
+   * and (unless `cleanup` is off) keep recent builds and pinned images.
    */
   static async beforeLoad(
     box: RetentionBox,
@@ -59,7 +55,12 @@ export class ImagePushRemoteRetention {
     if (params.image !== CLEANUP_IMAGE_REPO) {
       return;
     }
-    const inventory = await ImagePushRemoteRetention.inventory(box, logger, t);
+    const inventory = await ImagePushRemoteRetention.inventory(
+      box,
+      params.secondaryTag,
+      logger,
+      t,
+    );
     if (!inventory || inventory.freeGb === undefined) {
       return;
     }
@@ -90,14 +91,20 @@ export class ImagePushRemoteRetention {
         min: REMOTE_MIN_FREE_GB,
       }),
     );
-    await ImagePushRemoteRetention.retain(
+    const refs = selectImageRefsToRemove({
+      repository: CLEANUP_IMAGE_REPO,
+      entries: inventory.entries,
+      keepBuilds: KEEP_BUILDS,
+      keepTags: remotePinnedTags(box.node, params.secondaryTag),
+      containerImageIds: inventory.containerImageIds,
+    });
+    await ImagePushRemoteRetention.retain(box, inventory, refs, logger, t);
+    const after = await ImagePushRemoteRetention.inventory(
       box,
-      inventory,
-      remotePinnedTags(box.node, params.secondaryTag),
+      params.secondaryTag,
       logger,
       t,
     );
-    const after = await ImagePushRemoteRetention.inventory(box, logger, t);
     if (after?.freeGb !== undefined) {
       logger.info(
         t("post.repository.messages.remoteDiskAfter", {
@@ -109,9 +116,8 @@ export class ImagePushRemoteRetention {
   }
 
   /**
-   * After `box` deployed and passed its health check: keep the pinned tags,
-   * the build just deployed (`currentTags`), any image a container uses and
-   * the newest KEEP_BUILDS builds; untag the rest, prune dangling.
+   * After a healthy deploy: keep the verified running image and at most one
+   * rollback build, along with protected aliases and images containers use.
    */
   static async afterDeploy(
     box: RetentionBox,
@@ -122,32 +128,42 @@ export class ImagePushRemoteRetention {
     if (params.image !== CLEANUP_IMAGE_REPO) {
       return;
     }
-    const inventory = await ImagePushRemoteRetention.inventory(box, logger, t);
-    if (!inventory) {
-      return;
-    }
-    await ImagePushRemoteRetention.retain(
+    const inventory = await ImagePushRemoteRetention.inventory(
       box,
-      inventory,
-      [
-        ...remotePinnedTags(box.node, params.secondaryTag),
-        ...params.currentTags,
-      ],
+      params.secondaryTag,
       logger,
       t,
     );
+    if (!inventory) {
+      return;
+    }
+    const refs = selectRemoteDeployedImageRefsToRemove({
+      node: box.node,
+      secondaryTag: params.secondaryTag,
+      currentTags: params.currentTags,
+      inventory,
+    });
+    if (refs === undefined) {
+      logger.warn(
+        "Post-deploy image retention skipped because the active image could not be verified",
+        { target: box.target, node: box.node },
+      );
+      return;
+    }
+    await ImagePushRemoteRetention.retain(box, inventory, refs, logger, t);
   }
 
   /** Lists images, containers and free space; undefined = do nothing. */
   private static async inventory(
     box: RetentionBox,
+    scope: string,
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<RemoteInventory | undefined> {
     const result = await box.run(remoteInventoryScript(CLEANUP_IMAGE_REPO));
     const inventory =
       result.error === undefined && result.exitCode === 0
-        ? parseRemoteInventory(result.stdout)
+        ? parseRemoteInventory(result.stdout, scope)
         : undefined;
     if (!inventory) {
       logger.warn(
@@ -167,29 +183,30 @@ export class ImagePushRemoteRetention {
   private static async retain(
     box: RetentionBox,
     inventory: RemoteInventory,
-    keepTags: string[],
+    refs: readonly string[],
     logger: EndpointLogger,
     t: ImagePushT,
   ): Promise<void> {
-    const refs = selectImageRefsToRemove({
-      repository: CLEANUP_IMAGE_REPO,
-      entries: inventory.entries,
-      keepBuilds: KEEP_BUILDS,
-      keepTags,
-      containerImageIds: inventory.containerImageIds,
-    });
-    const result = await box.run(remoteRetentionScript(refs));
-    if (result.error !== undefined) {
+    if (refs.length === 0) {
+      return;
+    }
+    const result = await box.run(
+      remoteRetentionScript(refs, inventory.entries),
+    );
+    if (result.error !== undefined || result.exitCode !== 0) {
       logger.warn(
         t("post.repository.messages.remoteListFailed", {
           target: box.target,
-          error: result.error,
+          error:
+            result.error ??
+            t("post.repository.messages.scriptRemoteExit", {
+              code: result.exitCode,
+            }),
         }),
       );
       return;
     }
     const removed: string[] = [];
-    let pruned = "";
     for (const line of result.stdout.split("\n")) {
       if (line.startsWith(`${RETENTION_OK} `)) {
         removed.push(line.slice(RETENTION_OK.length + 1).trim());
@@ -204,17 +221,13 @@ export class ImagePushRemoteRetention {
             error: error.join(" "),
           }),
         );
-      } else if (line.startsWith(`${RETENTION_PRUNED} `)) {
-        pruned = line.slice(RETENTION_PRUNED.length + 1).trim();
       }
     }
     logger.info(
       t("post.repository.messages.remoteRetained", {
         target: box.target,
         count: removed.length,
-        keep: KEEP_BUILDS,
-        tags: removed.length > 0 ? removed.join(", ") : "-",
-        pruned: pruned || "-",
+        tags: removed.join(", "),
       }),
     );
   }
