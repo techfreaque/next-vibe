@@ -8,6 +8,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { createStorageFileId } from "./file-id";
@@ -23,6 +24,31 @@ import { logChatFilesystemReadFailure } from "./read-error";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
 export { isSinglePathSegment };
+
+export const storedFileMetadataSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  originalFilename: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+  uploadedAt: z
+    .union([z.string(), z.number()])
+    .transform((value) => new Date(value))
+    .pipe(z.date()),
+  uploadedBy: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  leadId: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  threadId: z.string(),
+  messageId: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+});
 
 export class LocalStorageAdapter implements StorageAdapter {
   async uploadFile(
@@ -67,9 +93,9 @@ export class LocalStorageAdapter implements StorageAdapter {
       size = buffer.length;
     } else {
       // File type - convert to Buffer
-      const arrayBuffer = await (file as File).arrayBuffer();
+      const arrayBuffer = await file.arrayBuffer();
       buffer = Buffer.from(arrayBuffer);
-      size = (file as File).size;
+      size = file.size;
     }
 
     // Write file to disk
@@ -173,9 +199,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         ),
         "utf-8",
       );
-      const metadata = JSON.parse(raw) as FileMetadata;
-      metadata.uploadedAt = new Date(metadata.uploadedAt);
-      return metadata;
+      return storedFileMetadataSchema.parse(JSON.parse(raw));
     } catch (error) {
       if (
         options?.strict &&
@@ -260,22 +284,9 @@ export class LocalStorageAdapter implements StorageAdapter {
       const threads = await fs.readdir(agentEnv.CHAT_STORAGE_PATH);
 
       for (const threadDir of threads) {
-        const metadataPath = path.join(
-          agentEnv.CHAT_STORAGE_PATH,
-          threadDir,
-          ".metadata",
-          `${fileId}.json`,
-        );
-
-        try {
-          const metadataContent = await fs.readFile(metadataPath, "utf-8");
-          const metadata = JSON.parse(metadataContent) as FileMetadata;
-          // Convert uploadedAt string back to Date
-          metadata.uploadedAt = new Date(metadata.uploadedAt);
+        const metadata = await this.readThreadMetadata(threadDir, fileId);
+        if (metadata) {
           return metadata;
-        } catch {
-          // Metadata file doesn't exist in this thread, continue searching
-          continue;
         }
       }
     } catch {
@@ -469,8 +480,7 @@ export class LocalStorageAdapter implements StorageAdapter {
             encoding: "utf-8",
             signal: options?.signal,
           });
-          const metadata = JSON.parse(raw) as FileMetadata;
-          metadata.uploadedAt = new Date(metadata.uploadedAt);
+          const metadata = storedFileMetadataSchema.parse(JSON.parse(raw));
           if (
             !options?.uploadedAfter ||
             metadata.uploadedAt > options.uploadedAfter

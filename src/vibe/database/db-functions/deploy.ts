@@ -15,6 +15,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { getApiDir } from "@/env/paths";
 
@@ -27,14 +28,16 @@ import {
 } from "../../logger/formatters";
 import type { EndpointLogger } from "../../logger/types";
 import { db, supportsAdvancedSql } from "..";
-import type { DbFunction } from "./define";
-import type { PgType } from "./types";
 
-/** Shape we check for at runtime to identify db function exports */
-type DbFunctionLike = DbFunction<
-  Record<string, PgType>,
-  Record<string, PgType>
->;
+const moduleExportsSchema = z.record(z.string(), z.unknown());
+const dbFunctionExportSchema = z.object({
+  call: z.unknown(),
+  toSQL: z.unknown(),
+});
+const dbFunctionMetadataSchema = z.object({
+  name: z.string(),
+  tableNames: z.array(z.string()),
+});
 
 /**
  * Deploy all database functions found in the codebase.
@@ -162,18 +165,33 @@ async function deployFile(
   const relativePath = relative(projectRoot, filePath);
 
   try {
-    const mod = (await import(
-      /* webpackIgnore: true */ /* turbopackIgnore: true */ toImportUrl(
-        filePath,
-      )
-    )) as Record<string, DbFunctionLike | undefined>;
+    const mod = moduleExportsSchema.parse(
+      await import(
+        /* webpackIgnore: true */ /* turbopackIgnore: true */ toImportUrl(
+          filePath,
+        )
+      ),
+    );
     let count = 0;
 
     for (const [exportName, value] of Object.entries(mod)) {
-      if (value && isDbFunction(value)) {
-        await deploySingleFunction(value, relativePath, exportName, logger);
-        count++;
+      const parsed = dbFunctionExportSchema.safeParse(value);
+      if (!parsed.success) {
+        continue;
       }
+      const { call, toSQL } = parsed.data;
+      if (typeof call !== "function" || typeof toSQL !== "function") {
+        continue;
+      }
+      const { name, tableNames } = dbFunctionMetadataSchema.parse(value);
+      const sqlStatement = z.string().parse(Reflect.apply(toSQL, value, []));
+      await deploySingleFunction(
+        { name, tableNames, sqlStatement },
+        relativePath,
+        exportName,
+        logger,
+      );
+      count++;
     }
 
     return count;
@@ -192,15 +210,21 @@ async function deployFile(
  * we detect this, DROP the old function, and retry.
  */
 async function deploySingleFunction(
-  fn: DbFunctionLike,
+  {
+    name,
+    tableNames,
+    sqlStatement,
+  }: {
+    name: string;
+    tableNames: readonly string[];
+    sqlStatement: string;
+  },
   filePath: string,
   exportName: string,
   logger: EndpointLogger,
 ): Promise<void> {
-  const sqlStatement = fn.toSQL();
-
   logger.debug(
-    `Deploying db function: ${fn.name} (from ${filePath}:${exportName})`,
+    `Deploying db function: ${name} (from ${filePath}:${exportName})`,
   );
 
   try {
@@ -208,10 +232,8 @@ async function deploySingleFunction(
   } catch (error) {
     const message = parseError(error).message;
     if (message.includes("cannot change return type of existing function")) {
-      logger.debug(
-        `Return type changed for ${fn.name}, dropping and recreating`,
-      );
-      await db.execute(sql.raw(`DROP FUNCTION IF EXISTS ${fn.name} CASCADE`));
+      logger.debug(`Return type changed for ${name}, dropping and recreating`);
+      await db.execute(sql.raw(`DROP FUNCTION IF EXISTS ${name} CASCADE`));
       await db.execute(sql.raw(sqlStatement));
     } else {
       // eslint-disable-next-line restricted/restricted-syntax -- Re-throw non-return-type errors
@@ -220,21 +242,6 @@ async function deploySingleFunction(
   }
 
   logger.debug(
-    `Deployed db function: ${fn.name} (tables: ${fn.tableNames.join(", ")})`,
-  );
-}
-
-/**
- * Type guard for DbFunction objects.
- */
-function isDbFunction(value: DbFunctionLike): value is DbFunctionLike {
-  return (
-    typeof value === "object" &&
-    "name" in value &&
-    "tableNames" in value &&
-    "call" in value &&
-    "toSQL" in value &&
-    typeof value.call === "function" &&
-    typeof value.toSQL === "function"
+    `Deployed db function: ${name} (tables: ${tableNames.join(", ")})`,
   );
 }

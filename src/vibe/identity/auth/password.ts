@@ -12,8 +12,8 @@ export async function hashPassword(password: string): Promise<string> {
   // JWT verification also imports the user repository. Load the native
   // password implementation only when a request uses a password.
   const { hash } = await import("@node-rs/argon2");
+  // The binding defaults to Argon2id.
   return hash(password, {
-    algorithm: 2, // Argon2id
     memoryCost: 65_536,
     timeCost: 3,
     parallelism: 4,

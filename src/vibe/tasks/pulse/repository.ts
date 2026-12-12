@@ -921,14 +921,17 @@ export class PulseHealthRepository {
                   // empty-wallet streak; the next due run after a top-up
                   // simply succeeds.
                   skippedForCredits = true;
-                  (wasSkippedBefore ? logger.debug : logger.info).bind(logger)(
-                    `Pulse: task "${resolvedTaskName}" skipped - insufficient credits or budget cap reached`,
-                    {
-                      message: logMessage,
-                      taskId: dbTask.id,
-                      routeId: dbTask.routeId,
-                    },
-                  );
+                  const creditSkipMessage = `Pulse: task "${resolvedTaskName}" skipped - insufficient credits or budget cap reached`;
+                  const creditSkipDetails = {
+                    message: logMessage,
+                    taskId: dbTask.id,
+                    routeId: dbTask.routeId,
+                  };
+                  if (wasSkippedBefore) {
+                    logger.debug(creditSkipMessage, creditSkipDetails);
+                  } else {
+                    logger.info(creditSkipMessage, creditSkipDetails);
+                  }
                   break;
                 }
 

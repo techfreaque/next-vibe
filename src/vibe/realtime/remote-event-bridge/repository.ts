@@ -22,6 +22,7 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 
 import {
   type CountryLanguage,
@@ -126,18 +127,27 @@ function getDeltaRelayQueues(): Map<string, DeltaRelayState> {
   g.__nvDeltaRelayQ ??= new Map<string, DeltaRelayState>();
   return g.__nvDeltaRelayQ;
 }
+
+const relayMessageResponseSchema = z.looseObject({
+  messages: z.tuple([z.looseObject({})], z.unknown()),
+});
+
 /** Concat a follow-up delta's increment onto a pending merged wire. */
 function mergeDeltaWire(
   base: RemoteEventWirePayload,
   next: RemoteEventWirePayload,
 ): RemoteEventWirePayload {
-  const b = base.envelope?.responseData?.["messages"]?.[0];
-  const n = next.envelope?.responseData?.["messages"]?.[0];
+  const baseResponse = relayMessageResponseSchema.safeParse(
+    base.envelope?.responseData,
+  ).data;
+  const nextResponse = relayMessageResponseSchema.safeParse(
+    next.envelope?.responseData,
+  ).data;
+  const previousMessage = baseResponse?.messages[0];
+  const nextMessage = nextResponse?.messages[0];
   if (
-    !b ||
-    !n ||
-    typeof b.content !== "string" ||
-    typeof n.content !== "string"
+    typeof previousMessage?.content !== "string" ||
+    typeof nextMessage?.content !== "string"
   ) {
     return next;
   }
@@ -146,8 +156,13 @@ function mergeDeltaWire(
     envelope: {
       ...next.envelope,
       responseData: {
-        ...next.envelope?.responseData,
-        messages: [{ ...n, content: b.content + n.content }],
+        ...nextResponse,
+        messages: [
+          {
+            ...nextMessage,
+            content: previousMessage.content + nextMessage.content,
+          },
+        ],
       },
     },
   };
@@ -167,8 +182,14 @@ function deltaCoalesceKey(envelope: AnyEndpointEventEnvelope): string | null {
   if (name !== "content-delta" && name !== "reasoning-delta") {
     return null;
   }
-  const id = envelope.responseData?.["messages"]?.[0]?.id;
-  return typeof id === "string" ? `${name}:${id}` : null;
+  const id = relayedMessageId(envelope);
+  return id === null ? null : `${name}:${id}`;
+}
+
+function relayedMessageId(envelope: AnyEndpointEventEnvelope): string | null {
+  const response = relayMessageResponseSchema.safeParse(envelope.responseData);
+  const id = response.data?.messages[0].id;
+  return typeof id === "string" ? id : null;
 }
 
 /**
@@ -184,8 +205,7 @@ function doneMessageId(envelope: AnyEndpointEventEnvelope): string | null {
   if (envelope.eventName !== "content-done") {
     return null;
   }
-  const id = envelope.responseData?.["messages"]?.[0]?.id;
-  return typeof id === "string" ? id : null;
+  return relayedMessageId(envelope);
 }
 
 export class RemoteEventBridgeRepository {

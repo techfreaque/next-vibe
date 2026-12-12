@@ -104,16 +104,13 @@ export async function recordErrorLogDaily(
 ): Promise<void> {
   if (!writer) {
     try {
-      return await recordErrorLogDaily(
-        input,
-        (await import("../../database")).db,
-      );
+      await recordErrorLogDaily(input, (await import("../../database")).db);
     } catch (error) {
       process.stderr.write(
         `[ERROR] Daily error log persistence failed: ${error instanceof Error ? error.name : "database error"}\n`,
       );
-      return;
     }
+    return;
   }
   const db = writer;
   const { sql } = await import("drizzle-orm");

@@ -7,8 +7,7 @@ describe("Password utilities", () => {
     const password = "test-password";
     const hash = await hashPassword(password);
 
-    // Argon2 hashes start with $argon2
-    expect(hash).toMatch(/^\$argon2/);
+    expect(hash).toStartWith("$argon2id$");
   });
 
   it("should verify a correct password", async () => {

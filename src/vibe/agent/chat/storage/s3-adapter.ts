@@ -14,6 +14,7 @@ import {
   S3Client,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
+import { z } from "zod";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
@@ -26,6 +27,7 @@ import type {
   StorageAdapter,
   StoredFileContent,
 } from "./index";
+import { storedFileMetadataSchema } from "./local-adapter";
 import { logChatStorageReadFailure } from "./read-error";
 import { streamS3NodeBody } from "./s3-body-stream";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
@@ -35,6 +37,34 @@ import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 const ATTACHMENT_LIST_PAGE_SIZE = 25;
 /** Version listing pages read per permanent delete (1000 entries each). */
 const MAX_VERSION_LIST_PAGES = 10;
+const storedObjectReferenceSchema = z.looseObject({ filename: z.string() });
+const webByteChunkSchema = z.instanceof(Uint8Array);
+
+/** The SDK's Web stream has no declared chunk type. */
+function streamS3WebBody(
+  source: ReadableStream,
+): ReadableStream<Uint8Array<ArrayBuffer>> {
+  return source.pipeThrough(
+    new TransformStream({
+      transform(
+        chunk,
+        controller: TransformStreamDefaultController<Uint8Array<ArrayBuffer>>,
+      ) {
+        const parsed = webByteChunkSchema.safeParse(chunk);
+        if (!parsed.success) {
+          controller.error(new TypeError("S3 body emitted a non-byte chunk"));
+          return;
+        }
+        const { buffer, byteOffset, byteLength } = parsed.data;
+        controller.enqueue(
+          buffer instanceof ArrayBuffer
+            ? new Uint8Array(buffer, byteOffset, byteLength)
+            : new Uint8Array(parsed.data),
+        );
+      },
+    }),
+  );
+}
 
 /**
  * Yield a full macrotask timer turn so event-loop lag tickers and HTTP
@@ -134,9 +164,9 @@ export class S3StorageAdapter implements StorageAdapter {
       size = buffer.length;
     } else {
       // File type - convert to Buffer
-      const arrayBuffer = await (file as File).arrayBuffer();
+      const arrayBuffer = await file.arrayBuffer();
       buffer = Buffer.from(arrayBuffer);
-      size = (file as File).size;
+      size = file.size;
     }
 
     // Upload the file to S3
@@ -185,6 +215,7 @@ export class S3StorageAdapter implements StorageAdapter {
     const metadata = threadId
       ? await this.readMetadataObject(
           `chat-attachments/${threadId}/.metadata/${fileId}.json`,
+          storedFileMetadataSchema,
         )
       : await this.getFileMetadata(fileId);
     if (!metadata) {
@@ -337,6 +368,7 @@ export class S3StorageAdapter implements StorageAdapter {
     if (threadId) {
       return this.readMetadataObject(
         `chat-attachments/${threadId}/.metadata/${fileId}.json`,
+        storedFileMetadataSchema,
         options,
       );
     }
@@ -350,7 +382,10 @@ export class S3StorageAdapter implements StorageAdapter {
       for (const key of keys) {
         // Check if this is a metadata file for our fileId
         if (key.includes("/.metadata/") && key.endsWith(`/${fileId}.json`)) {
-          const metadata = await this.readMetadataObject(key);
+          const metadata = await this.readMetadataObject(
+            key,
+            storedFileMetadataSchema,
+          );
           if (metadata) {
             return metadata;
           }
@@ -408,10 +443,13 @@ export class S3StorageAdapter implements StorageAdapter {
       return null;
     }
 
-    const metadata = await this.readMetadataObject(
+    // The lookup only needs the stored filename. Validate the rest before
+    // returning metadata so an object read failure still has its own evidence.
+    const reference = await this.readMetadataObject(
       `chat-attachments/${threadId}/.metadata/${fileId}.json`,
+      storedObjectReferenceSchema,
     );
-    if (!metadata || !isSinglePathSegment(metadata.filename)) {
+    if (!reference || !isSinglePathSegment(reference.filename)) {
       return null;
     }
 
@@ -419,11 +457,19 @@ export class S3StorageAdapter implements StorageAdapter {
       const fileResult = await this.client.send(
         new GetObjectCommand({
           Bucket: this.bucket,
-          Key: `chat-attachments/${threadId}/${metadata.filename}`,
+          Key: `chat-attachments/${threadId}/${reference.filename}`,
         }),
       );
       const fileBytes = await fileResult.Body?.transformToByteArray();
       if (!fileBytes) {
+        return null;
+      }
+      const metadata = storedFileMetadataSchema.safeParse(reference);
+      if (!metadata.success) {
+        logChatStorageReadFailure(
+          "s3-parse-object-metadata",
+          "INVALID_METADATA",
+        );
         return null;
       }
       // Wrap the received bytes without copying them.
@@ -433,7 +479,7 @@ export class S3StorageAdapter implements StorageAdapter {
           fileBytes.byteOffset,
           fileBytes.byteLength,
         ),
-        metadata,
+        metadata: metadata.data,
       };
     } catch (error) {
       this.logObjectReadFailure(
@@ -498,7 +544,7 @@ export class S3StorageAdapter implements StorageAdapter {
       const body =
         result.Body instanceof Readable
           ? streamS3NodeBody(result.Body)
-          : result.Body.transformToWebStream();
+          : streamS3WebBody(result.Body.transformToWebStream());
       if (
         result.ContentLength === undefined ||
         (range &&
@@ -585,7 +631,11 @@ export class S3StorageAdapter implements StorageAdapter {
         if (!key.endsWith(".json")) {
           continue;
         }
-        const metadata = await this.readMetadataObject(key, options);
+        const metadata = await this.readMetadataObject(
+          key,
+          storedFileMetadataSchema,
+          options,
+        );
         if (
           metadata &&
           (!options?.uploadedAfter ||
@@ -675,10 +725,11 @@ export class S3StorageAdapter implements StorageAdapter {
     return { keys, prefixes };
   }
 
-  private async readMetadataObject(
+  private async readMetadataObject<TSchema extends z.ZodType>(
     key: string,
+    schema: TSchema,
     options?: { strict?: boolean; signal?: AbortSignal },
-  ): Promise<FileMetadata | null> {
+  ): Promise<z.output<TSchema> | null> {
     try {
       const result = await this.client.send(
         new GetObjectCommand({ Bucket: this.bucket, Key: key }),
@@ -688,10 +739,7 @@ export class S3StorageAdapter implements StorageAdapter {
       if (!body) {
         return null;
       }
-      const metadata = JSON.parse(body) as FileMetadata;
-      // Convert uploadedAt string back to Date
-      metadata.uploadedAt = new Date(metadata.uploadedAt);
-      return metadata;
+      return z.parse(schema, JSON.parse(body));
     } catch (error) {
       if (
         options?.strict &&

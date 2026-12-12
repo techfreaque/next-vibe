@@ -27,6 +27,7 @@ import {
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { ZodError } from "zod";
 
 import { agentEnv } from "../../../../../env";
 import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants";
@@ -48,6 +49,7 @@ import {
 import type { FileMetadata } from "../../../../storage/index";
 import { getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
+import { storedFileMetadataSchema } from "../../../../storage/local-adapter";
 import {
   logChatFilesystemReadFailure,
   logChatStorageReadFailure,
@@ -283,12 +285,12 @@ export class ChatFileRepository {
     }
     try {
       const metadataContent = await fs.readFile(metadataPath, "utf-8");
-      return JSON.parse(metadataContent) as FileMetadata;
+      return storedFileMetadataSchema.parse(JSON.parse(metadataContent));
     } catch (error) {
-      if (error instanceof SyntaxError) {
+      if (error instanceof SyntaxError || error instanceof ZodError) {
         logChatStorageReadFailure(
           "local-parse-attachment-metadata",
-          "INVALID_JSON",
+          error instanceof SyntaxError ? "INVALID_JSON" : "INVALID_METADATA",
           logger,
         );
       } else {
@@ -337,7 +339,9 @@ export class ChatFileRepository {
             ? "service"
             : error instanceof SyntaxError
               ? "invalid-json"
-              : "read",
+              : error instanceof ZodError
+                ? "invalid-metadata"
+                : "read",
         refusalDetail: {
           storageHttpStatus:
             error instanceof S3ServiceException

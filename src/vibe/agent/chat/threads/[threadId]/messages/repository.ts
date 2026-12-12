@@ -43,6 +43,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
+import { z } from "zod";
 
 import type { ChatModelId } from "../../../../ai-stream/models";
 import { fetchAncestorBranch } from "../../../../ai-stream/repository/core/tree-walk";
@@ -102,6 +103,12 @@ import {
  * chain (assertParentTimeOrder).
  */
 const STUB_CREATED_AT = new Date(0);
+const pgErrorDetailsSchema = z.object({
+  code: z.string().optional().catch(undefined),
+  detail: z.string().optional().catch(undefined),
+  constraint: z.string().optional().catch(undefined),
+  constraint_name: z.string().optional().catch(undefined),
+});
 
 /**
  * What the AI run knows about the parent it asked for (db-writer
@@ -423,7 +430,7 @@ export class MessagesRepository {
     // all so the model sees the complete parallel batch. Fetch only their IDs first,
     // then their full rows — avoids loading unrelated messages.
     const parentMsg = branchMessages.find((m) => m.id === parentMessageId);
-    if (parentMsg?.role === "tool" && parentMsg.parentId) {
+    if (parentMsg?.role === ChatMessageRole.TOOL && parentMsg.parentId) {
       const siblingAssistantParentId = parentMsg.parentId;
       // Check if any siblings exist that aren't already in the branch
       const branchIds = new Set(branchMessages.map((m) => m.id));
@@ -970,18 +977,15 @@ export class MessagesRepository {
       // Postgres driver errors carry code/constraint/detail on the raw
       // cause - surface them explicitly instead of only the flattened
       // message, so a NOT NULL vs FK vs unique violation is unambiguous.
-      const pgCause =
-        error instanceof Error && error.cause instanceof Object
-          ? error.cause
-          : undefined;
+      const pgCause = pgErrorDetailsSchema.safeParse(
+        error instanceof Error ? error.cause : undefined,
+      ).data;
       params.logger.error("Failed to insert chat message", {
         error: parsed.message,
         errorStack: parsed.stack,
-        pgCode: pgCause ? Reflect.get(pgCause, "code") : undefined,
-        pgDetail: pgCause ? Reflect.get(pgCause, "detail") : undefined,
-        pgConstraint: pgCause
-          ? Reflect.get(pgCause, "constraint_name")
-          : undefined,
+        pgCode: pgCause?.code,
+        pgDetail: pgCause?.detail,
+        pgConstraint: pgCause?.constraint_name ?? pgCause?.constraint,
         messageId: params.messageId,
         threadId: params.threadId,
         parentId: params.parentId,
@@ -1291,7 +1295,7 @@ export class MessagesRepository {
       }
 
       // Reject incognito threads - they should never be accessed on server
-      if (thread.rootFolderId === "incognito") {
+      if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("get.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
@@ -1511,7 +1515,7 @@ export class MessagesRepository {
       }
 
       // Reject incognito threads - they should never be accessed on server
-      if (thread.rootFolderId === "incognito") {
+      if (thread.rootFolderId === DefaultFolderId.INCOGNITO) {
         return fail({
           message: t("post.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,

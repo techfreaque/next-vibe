@@ -263,7 +263,10 @@ export const defaultFinanceDeps: FinanceDeps = {
       // credits) sharing a messageId: count the call once.
       const [row] = await db
         .select({
-          calls: sql<number>`count(distinct coalesce(${creditTransactions.messageId}::text, ${creditTransactions.metadata}->>'messageId', ${creditTransactions.id}::text))`,
+          calls:
+            sql<number>`count(distinct coalesce(${creditTransactions.messageId}::text, ${creditTransactions.metadata}->>'messageId', ${creditTransactions.id}::text))`.mapWith(
+              Number,
+            ),
         })
         .from(creditTransactions)
         .where(
@@ -278,7 +281,7 @@ export const defaultFinanceDeps: FinanceDeps = {
               : undefined,
           ),
         );
-      return Number(row?.calls ?? 0);
+      return row?.calls ?? 0;
     },
     async usageBreakdown(apiProviders, from, to) {
       const stampedProvider = sql<string>`nullif(${creditTransactions.metadata}->>'apiProvider', '')`;
@@ -303,17 +306,20 @@ export const defaultFinanceDeps: FinanceDeps = {
       );
       const [totals] = await db
         .select({
-          calls: sql<number>`count(distinct coalesce(${creditTransactions.messageId}::text, ${creditTransactions.metadata}->>'messageId', ${creditTransactions.id}::text))`,
+          calls:
+            sql<number>`count(distinct coalesce(${creditTransactions.messageId}::text, ${creditTransactions.metadata}->>'messageId', ${creditTransactions.id}::text))`.mapWith(
+              Number,
+            ),
           upstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
               then coalesce(${upstream}, 0) + coalesce(${fallback}, 0)
             else ${fromBilledCredits}
-          end), 0)`,
+          end), 0)`.mapWith(Number),
           estimatedUpstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
               then coalesce(${estimate}, ${fallback}, 0)
             else ${fromBilledCredits}
-          end), 0)`,
+          end), 0)`.mapWith(Number),
         })
         .from(creditTransactions)
         .where(where);
@@ -325,8 +331,14 @@ export const defaultFinanceDeps: FinanceDeps = {
           walletId: creditTransactions.walletId,
           userId: creditWallets.userId,
           leadId: creditWallets.leadId,
-          credits: sql<number>`coalesce(-sum(${creditTransactions.amount}), 0)`,
-          freeCredits: sql<number>`coalesce(-sum(case when coalesce((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric, 0) > 0 then ${creditTransactions.amount} else 0 end), 0)`,
+          credits:
+            sql<number>`coalesce(-sum(${creditTransactions.amount}), 0)`.mapWith(
+              Number,
+            ),
+          freeCredits:
+            sql<number>`coalesce(-sum(case when coalesce((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric, 0) > 0 then ${creditTransactions.amount} else 0 end), 0)`.mapWith(
+              Number,
+            ),
         })
         .from(creditTransactions)
         .innerJoin(
@@ -340,17 +352,14 @@ export const defaultFinanceDeps: FinanceDeps = {
           creditWallets.leadId,
         )
         .orderBy(desc(sql`coalesce(-sum(${creditTransactions.amount}), 0)`));
-      const billedCredits = wallets.reduce((t, w) => t + Number(w.credits), 0);
-      const freeCredits = wallets.reduce(
-        (t, w) => t + Number(w.freeCredits),
-        0,
-      );
+      const billedCredits = wallets.reduce((t, w) => t + w.credits, 0);
+      const freeCredits = wallets.reduce((t, w) => t + w.freeCredits, 0);
       // Billed by the provider, charged to no user: explains wallet vs ledger.
       const absorbedUsd = await absorbedCostUsd({ from, to, apiProviders });
       return {
-        calls: Number(totals?.calls ?? 0),
-        upstreamCostUsd: Number(totals?.upstreamCostUsd ?? 0),
-        estimatedUpstreamCostUsd: Number(totals?.estimatedUpstreamCostUsd ?? 0),
+        calls: totals?.calls ?? 0,
+        upstreamCostUsd: totals?.upstreamCostUsd ?? 0,
+        estimatedUpstreamCostUsd: totals?.estimatedUpstreamCostUsd ?? 0,
         absorbedCostUsd: absorbedUsd,
         billedCredits: round2(billedCredits),
         packCredits: round2(billedCredits - freeCredits),
@@ -364,7 +373,7 @@ export const defaultFinanceDeps: FinanceDeps = {
               : w.leadId
                 ? `lead ${w.leadId}`
                 : `wallet ${w.walletId}`,
-            credits: round2(Number(w.credits)),
+            credits: round2(w.credits),
           })),
       };
     },
@@ -1207,8 +1216,14 @@ export class FinanceRepository {
     const gapCutHours = 1 + FINANCE_CONFIG.costGapToleranceHours;
     const [row] = await db
       .select({
-        spend: sql<number>`coalesce(sum(${financeProviderSnapshots.spendUsd}), 0)`,
-        coveredHours: sql<number>`coalesce(sum(case when ${financeProviderSnapshots.elapsedHours} <= ${gapCutHours} then ${financeProviderSnapshots.elapsedHours} else 0 end), 0)`,
+        spend:
+          sql<number>`coalesce(sum(${financeProviderSnapshots.spendUsd}), 0)`.mapWith(
+            Number,
+          ),
+        coveredHours:
+          sql<number>`coalesce(sum(case when ${financeProviderSnapshots.elapsedHours} <= ${gapCutHours} then ${financeProviderSnapshots.elapsedHours} else 0 end), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(financeProviderSnapshots)
       .where(
@@ -1219,8 +1234,8 @@ export class FinanceRepository {
         ),
       );
     return trailingSpendRate({
-      windowSpendUsd: Number(row?.spend ?? 0),
-      coveredHours: Number(row?.coveredHours ?? 0),
+      windowSpendUsd: row?.spend ?? 0,
+      coveredHours: row?.coveredHours ?? 0,
     });
   }
 
@@ -1864,7 +1879,10 @@ export class FinanceRepository {
     const spendRows = await db
       .select({
         provider: financeProviderSnapshots.provider,
-        spend: sql<number>`coalesce(sum(${financeProviderSnapshots.spendUsd}), 0)`,
+        spend:
+          sql<number>`coalesce(sum(${financeProviderSnapshots.spendUsd}), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(financeProviderSnapshots)
       .where(
@@ -1876,11 +1894,14 @@ export class FinanceRepository {
       .groupBy(financeProviderSnapshots.provider);
     const perProvider: Record<string, number> = {};
     for (const row of spendRows) {
-      perProvider[row.provider] = round2(Number(row.spend));
+      perProvider[row.provider] = round2(row.spend);
     }
     const [hours] = await db
       .select({
-        hours: sql<number>`count(distinct date_trunc('hour', ${financeProviderSnapshots.bucketAt}))`,
+        hours:
+          sql<number>`count(distinct date_trunc('hour', ${financeProviderSnapshots.bucketAt}))`.mapWith(
+            Number,
+          ),
       })
       .from(financeProviderSnapshots)
       .where(
@@ -1889,7 +1910,7 @@ export class FinanceRepository {
           lt(financeProviderSnapshots.bucketAt, next),
         ),
       );
-    return { perProvider, snapshotHours: Number(hours?.hours ?? 0) };
+    return { perProvider, snapshotHours: hours?.hours ?? 0 };
   }
 
   /** Read stored revenue snapshots for one UTC day into a DayRevenue total. */
@@ -2238,7 +2259,10 @@ export class FinanceRepository {
   static async internalBilled(from: Date, to: Date): Promise<number> {
     const [row] = await db
       .select({
-        total: sql<number>`coalesce(sum(${creditTransactions.amount}), 0)`,
+        total:
+          sql<number>`coalesce(sum(${creditTransactions.amount}), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(creditTransactions)
       .where(
@@ -2249,7 +2273,7 @@ export class FinanceRepository {
           lt(creditTransactions.createdAt, to),
         ),
       );
-    return Math.abs(Number(row?.total ?? 0)) * FINANCE_CONFIG.creditValueUsd;
+    return Math.abs(row?.total ?? 0) * FINANCE_CONFIG.creditValueUsd;
   }
 
   /** Average daily cancellations over the baseline window before `day`. */
@@ -2257,7 +2281,10 @@ export class FinanceRepository {
     const from = new Date(day.getTime() - FINANCE_CONFIG.baselineDays * DAY_MS);
     const [row] = await db
       .select({
-        total: sql<number>`coalesce(sum(${financeRevenueSnapshots.cancellationCount}), 0)`,
+        total:
+          sql<number>`coalesce(sum(${financeRevenueSnapshots.cancellationCount}), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(financeRevenueSnapshots)
       .where(
@@ -2266,7 +2293,7 @@ export class FinanceRepository {
           lt(financeRevenueSnapshots.day, day),
         ),
       );
-    return Number(row?.total ?? 0) / FINANCE_CONFIG.baselineDays;
+    return (row?.total ?? 0) / FINANCE_CONFIG.baselineDays;
   }
 
   private static async recordSourceStatus(

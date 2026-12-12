@@ -6,7 +6,7 @@
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -15,7 +15,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
-import type { WidgetData } from "../../core/utils/json";
+import { type WidgetData, WidgetDataSchema } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
 import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
@@ -40,6 +40,8 @@ import type {
   CronTaskItem,
   CronTaskResponseType as CronTaskResponse,
 } from "./tasks/definition";
+
+const cronTaskInputSchema = z.record(z.string(), WidgetDataSchema);
 
 /**
  * Implementation of Cron Tasks Repository
@@ -76,22 +78,11 @@ export class CronTasksRepository {
       } // first = latest
       if (row.status === CronTaskStatus.FAILED && row.error?.message) {
         map.set(row.taskId, row.error.message);
-      } else if (row.result) {
-        const entries = Object.entries(row.result);
-        if (entries.length > 0) {
-          const snippet = entries
-            .slice(0, 4)
-            .map(([k, v]) => `${k}:${String(v)}`)
-            .join(", ");
-          map.set(
-            row.taskId,
-            snippet.length > 120 ? `${snippet.slice(0, 117)}...` : snippet,
-          );
-        } else {
-          map.set(row.taskId, null);
-        }
       } else {
-        map.set(row.taskId, null);
+        map.set(
+          row.taskId,
+          CronTasksRepository.summariseResult(row.result, 120),
+        );
       }
     }
     return map;
@@ -490,6 +481,7 @@ export class CronTasksRepository {
    */
   private static summariseResult(
     result: Record<string, WidgetData> | null,
+    maxLength = 80,
   ): string | null {
     if (!result) {
       return null;
@@ -501,9 +493,15 @@ export class CronTasksRepository {
     // Compact key:value pairs
     const snippet = entries
       .slice(0, 4)
-      .map(([k, v]) => `${k}:${String(v)}`)
+      .map(([key, value]) => {
+        const formatted =
+          value !== null && typeof value === "object"
+            ? JSON.stringify(value)
+            : String(value);
+        return `${key}:${formatted}`;
+      })
       .join(", ");
-    return CronTasksRepository.truncate(snippet, 80);
+    return CronTasksRepository.truncate(snippet, maxLength);
   }
 
   /**
@@ -668,7 +666,7 @@ export class CronTasksRepository {
         // Safe: key and value come from Object.entries(data) where data is Partial<CronTaskRow>
         (updates as Partial<Record<string, CronTaskRow[keyof CronTaskRow]>>)[
           key
-        ] = value as CronTaskRow[keyof CronTaskRow];
+        ] = value;
       }
     }
     return CronTasksRepository.updateTask(id, updates, user, locale, logger);
@@ -684,12 +682,10 @@ export class CronTasksRepository {
       taskInput: z.input<TSchema>;
     },
   ): Promise<z.output<TSchema>> {
-    const parsed = definition.requestSchema.parse(
-      values.taskInput,
-    ) as z.output<TSchema>;
+    const parsed = z.parse(definition.requestSchema, values.taskInput);
     const row: typeof cronTasks.$inferInsert = {
       ...values,
-      taskInput: parsed as Record<string, WidgetData>,
+      taskInput: cronTaskInputSchema.parse(parsed),
     };
     await db.insert(cronTasks).values(row);
     return parsed;
@@ -705,12 +701,10 @@ export class CronTasksRepository {
       taskInput: z.input<TSchema>;
     },
   ): Promise<z.output<TSchema>> {
-    const parsed = definition.requestSchema.parse(
-      values.taskInput,
-    ) as z.output<TSchema>;
+    const parsed = z.parse(definition.requestSchema, values.taskInput);
     const row: typeof cronTasks.$inferInsert = {
       ...values,
-      taskInput: parsed as Record<string, WidgetData>,
+      taskInput: cronTaskInputSchema.parse(parsed),
     };
     await db.insert(cronTasks).values(row).onConflictDoNothing();
     return parsed;
@@ -734,9 +728,7 @@ export class CronTasksRepository {
     if (!row) {
       return null;
     }
-    const parsed = definition.requestSchema.parse(
-      row.taskInput,
-    ) as z.output<TSchema>;
+    const parsed = definition.requestSchema.parse(row.taskInput);
     return { ...row, taskInput: parsed };
   }
 

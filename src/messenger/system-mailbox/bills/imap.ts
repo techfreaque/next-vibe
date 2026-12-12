@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import type Imap from "imap";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { createImap } from "@/messenger/providers/email/imap-client/safe-imap";
 
@@ -12,6 +13,10 @@ import { maxMessageBytes } from "./attachments";
 import { pickBillMailboxUids, type RecordedBillUids } from "./uid-order";
 
 const processedFlag = "$VibeBillProcessed";
+const messageAttributesSchema = z.object({
+  uid: z.number().int().positive(),
+  size: z.number().nonnegative().optional(),
+});
 
 export interface BillMailboxMessage {
   uid: number;
@@ -101,8 +106,9 @@ function readMail(imap: Imap, uid: number): Promise<BillMailboxMessage | null> {
       const parts: Buffer[] = [];
       let selectedUid: number | undefined;
       message.once("attributes", (attributes) => {
-        selectedUid = attributes.uid;
-        if ((attributes.size ?? 0) > maxMessageBytes) {
+        const parsed = messageAttributesSchema.safeParse(attributes);
+        selectedUid = parsed.data?.uid;
+        if ((parsed.data?.size ?? 0) > maxMessageBytes) {
           total = maxMessageBytes + 1;
         }
       });

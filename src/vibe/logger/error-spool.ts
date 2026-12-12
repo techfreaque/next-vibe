@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { closeSync, mkdirSync, openSync } from "node:fs";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 
@@ -14,9 +13,6 @@ interface LoadSqliteBuiltin {
   (name: "node:sqlite"): typeof NodeSqlite;
 }
 
-const loadBuiltin: LoadSqliteBuiltin = createRequire(
-  join(process.cwd(), "package.json"),
-);
 const storedRow = z.object({
   fingerprint: z.string(),
   message: z.string(),
@@ -55,6 +51,10 @@ export function openErrorSpool(directory: string): ErrorSpool {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const path = join(directory, "events.sqlite");
   closeSync(openSync(path, "a", 0o600));
+  // Resolve the runtime's SQLite driver without webpack treating it as an app import.
+  const loadBuiltin: LoadSqliteBuiltin = process
+    .getBuiltinModule("node:module")
+    .createRequire(join(process.cwd(), "package.json"));
   const open = (): NodeSqlite.DatabaseSync | BunSqlite.Database => {
     if (process.versions.bun) {
       const { Database }: typeof BunSqlite = loadBuiltin("bun:sqlite");

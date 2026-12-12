@@ -124,9 +124,8 @@ export async function captureVerifiedAccountingEvidence(
             ),
           )
           .catch(async (error) => {
-            const { createEndpointLogger } = await import(
-              "next-vibe/logger/server"
-            );
+            const { createEndpointLogger } =
+              await import("next-vibe/logger/server");
             const { databaseCode, driverFailure } = databaseFailureDiagnostics(
               parseError(error),
             );
