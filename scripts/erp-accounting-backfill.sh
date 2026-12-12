@@ -142,9 +142,11 @@ if [[ -n "$approved_digest" ]]; then
     exit 2
   fi
   # Match only this wrapper's files, and expire them only after a new verified dump.
-  find "$backup_dir" -maxdepth 1 -type f \
-    \( -name 'pre-backfill-*.dump' -o -name 'pre-backfill-*.dump.sha256' \) \
-    -mmin +4320 -delete
+  find "$backup_dir" -maxdepth 1 -type f -name 'pre-backfill-*.dump' -mmin +4320 -print0 |
+    while IFS= read -r -d '' expired; do
+      unlink -- "$expired"
+      if [[ -f $expired.sha256 ]]; then unlink -- "$expired.sha256"; fi
+    done
   printf 'Verified pre-backfill archive %s\n' "$backup"
   app_args+=(-e ERP_BACKFILL_BACKUP_VERIFIED=true -e "ERP_SUPPLIER_BACKUP_FINGERPRINT=$fingerprint")
   backfill+=("$approved_digest")
