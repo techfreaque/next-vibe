@@ -1,24 +1,23 @@
 /**
- * Where the time of one fetch-url call that reached the site went (the page
- * or the site's own refusal), for the AI turn's
+ * Where the time of one fetch-url call went, for the AI turn's
  * "Slow turn phase" warning. The tool result the model sees stays unchanged;
  * the turn timing reads this by the AI SDK tool call id once the step ends.
  */
 import type { FetchLaneMemory } from "./repository";
 
 export interface FetchUrlTurnTiming {
-  winningLane: "browser" | "request";
+  winningLane?: "browser" | "request" | "direct";
   /** Remembered lane decision that shaped the lane order of this fetch. */
   laneMemory: FetchLaneMemory;
   /** Whole fetch measured in our process. */
   fetchMs: number;
   /** Our own work: cache lookup, HTML conversion and content selection. */
   ownMs: number;
-  /** Waiting before the winning lane started (quiet mark or failed lane). */
+  /** Waiting before the scraper lane that determined the final timing started. */
   waitBeforeWinningLaneMs: number;
-  /** Processing time the scraping supplier reported for the winning call. */
+  /** Processing time the scraping supplier reported for that call. */
   supplierMs?: number;
-  /** Winning call round trip beyond the supplier's own processing time. */
+  /** That call's round trip beyond the supplier's own processing time. */
   supplierTransitMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;

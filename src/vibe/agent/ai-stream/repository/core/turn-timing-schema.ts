@@ -86,7 +86,7 @@ export const turnTimingSchema = z.object({
           /** Where the fetch time went: supplier vs our own processing. */
           lanes: z
             .object({
-              winningLane: z.enum(["browser", "request"]),
+              winningLane: z.enum(["browser", "request", "direct"]).optional(),
               laneMemory: z.enum([
                 "none",
                 "request-url",

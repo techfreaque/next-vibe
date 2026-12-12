@@ -120,7 +120,8 @@ export const MODELSLAB_IMAGE_MODELS: ReadonlyMap<string, ModelsLabImageModel> =
   ]);
 
 const POLL_INTERVAL_MS = coreEnv.NODE_ENV === Environment.TEST ? 50 : 3000;
-const MAX_POLL_ATTEMPTS = 40;
+const SLOW_JOB_POLL = 40;
+const MAX_FAILED_POLLS = 40;
 /** Pause before the single resubmit after a provider-side job failure. */
 const RESUBMIT_DELAY_MS = coreEnv.NODE_ENV === Environment.TEST ? 10 : 2000;
 
@@ -408,7 +409,8 @@ export async function generateImageWithModelsLab(params: {
       let lastResponse: Response = submitResponse;
       let failedPolls = 0;
       let lastEta = result.eta ?? null;
-      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+      let reportedSlowJob = false;
+      for (let attempt = 1; ; attempt++) {
         await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
         if (signal?.aborted) {
           return {
@@ -441,7 +443,28 @@ export async function generateImageWithModelsLab(params: {
               modelId,
               submittedJobId: submittedJobId ?? null,
               httpStatus: status,
-              attempt: attempt + 1,
+              attempt,
+              elapsedMs: Math.round(performance.now() - startedAt),
+            });
+            return {
+              kind: "done",
+              result: fail({
+                message: t("post.errors.externalServiceError", {
+                  message: `HTTP ${status}`,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              }),
+            };
+          }
+          if (failedPolls >= MAX_FAILED_POLLS) {
+            logger.error("[ModelsLab Image] Could not confirm the job status", {
+              providerModel,
+              modelId,
+              submittedJobId: submittedJobId ?? null,
+              pollAttempts: attempt,
+              failedPolls,
+              lastPollHttpStatus: status,
+              lastEtaSeconds: lastEta,
               elapsedMs: Math.round(performance.now() - startedAt),
             });
             return {
@@ -456,7 +479,7 @@ export async function generateImageWithModelsLab(params: {
           }
           logger.debug("[ModelsLab Image] Poll request failed, retrying", {
             status,
-            attempt: attempt + 1,
+            attempt,
           });
           continue;
         }
@@ -490,7 +513,7 @@ export async function generateImageWithModelsLab(params: {
             message: pollResult.message ?? null,
             jobId:
               extractModelsLabJobId(pollResult.id) ?? submittedJobId ?? null,
-            pollAttempt: attempt + 1,
+            pollAttempt: attempt,
             elapsedMs: Math.round(performance.now() - startedAt),
           };
           if (isProviderSideFailure(pollResult)) {
@@ -507,48 +530,31 @@ export async function generateImageWithModelsLab(params: {
             },
             code: pollResult.code ?? null,
             message: pollResult.message ?? null,
-            attempt: attempt + 1,
+            attempt,
           });
           return { kind: "done", result: failed };
         }
-      }
 
-      const evidence = {
-        providerModel,
-        modelId,
-        submittedJobId: submittedJobId ?? null,
-        pollAttempts: MAX_POLL_ATTEMPTS,
-        failedPolls,
-        lastPollHttpStatus: lastResponse.status,
-        lastEtaSeconds: lastEta,
-        elapsedMs: Math.round(performance.now() - startedAt),
-      };
-      if (!lastResponse.ok) {
-        logger.error(
-          "[ModelsLab Image] Could not confirm the job status",
-          evidence,
-        );
-        return {
-          kind: "done",
-          result: fail({
-            message: t("post.errors.externalServiceError", {
-              message: `HTTP ${lastResponse.status}`,
-            }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-        };
+        // A processing response confirms the same job is still pending.
+        // The former cap only marks when to report slowness.
+        if (attempt >= SLOW_JOB_POLL && !reportedSlowJob) {
+          reportedSlowJob = true;
+          logger.warn(
+            "[ModelsLab Image] Job still processing after the poll window",
+            {
+              providerModel,
+              modelId,
+              submittedJobId: submittedJobId ?? null,
+              pollAttempts: attempt,
+              failedPolls,
+              lastPollHttpStatus: pollResponse.status,
+              lastEtaSeconds: lastEta,
+              elapsedMs: Math.round(performance.now() - startedAt),
+              pollingContinues: true,
+            },
+          );
+        }
       }
-      logger.warn(
-        "[ModelsLab Image] Job still processing after the poll window",
-        evidence,
-      );
-      return {
-        kind: "done",
-        result: fail({
-          message: t("post.errors.requestTimedOut"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-      };
     }
 
     const rejected = fail({

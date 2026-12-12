@@ -33,7 +33,11 @@ afterEach(() => {
 function run(
   providerModel: string,
   responses: Response[],
-  options: { aspectRatio?: string; inputMediaUrl?: string } = {},
+  options: {
+    aspectRatio?: string;
+    inputMediaUrl?: string;
+    signal?: AbortSignal;
+  } = {},
 ): {
   result: ReturnType<typeof generateImageWithModelsLab>;
   calls: Array<{ url: string; body: z.infer<typeof requestBody> }>;
@@ -297,25 +301,58 @@ test("reports a rejected poll request without polling again or resubmitting", as
   );
 });
 
-test("records provider ETA when a job is still processing at the poll limit", async () => {
+test("warns about a slow job and delivers it when ModelsLab finishes", async () => {
   using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { result, calls } = run("z-image-base", [
     mockResponse({ status: "processing", id: 123, eta: 30 }),
     ...Array.from({ length: 40 }, () =>
-      mockResponse({ status: "processing", id: 123, eta: "45" }),
+      mockResponse({ status: "processing", id: 123, eta: "80" }),
     ),
+    mockResponse({ status: "success", id: 123, output: [IMAGE] }),
   ]);
-  expect((await result).success).toBe(false);
-  expect(calls).toHaveLength(41);
+  expect(await result).toMatchObject({
+    success: true,
+    data: { imageUrl: IMAGE, providerJobId: "123" },
+  });
+  expect(calls.map(({ url }) => url)).toEqual([
+    `${API}/v6/images/text2img`,
+    ...Array.from({ length: 41 }, () => `${API}/v6/images/fetch/123`),
+  ]);
+  expect(warning).toHaveBeenCalledTimes(1);
   expect(warning).toHaveBeenCalledWith(
     "[ModelsLab Image] Job still processing after the poll window",
     expect.objectContaining({
       submittedJobId: "123",
+      pollAttempts: 40,
       failedPolls: 0,
       lastPollHttpStatus: 200,
-      lastEtaSeconds: 45,
+      lastEtaSeconds: 80,
+      pollingContinues: true,
     }),
   );
+});
+
+test("stops a slow pending job when the caller disconnects", async () => {
+  const controller = new AbortController();
+  using warning = spyOn(logger, "warn").mockImplementation(() => {
+    controller.abort();
+  });
+  const { result, calls } = run(
+    "z-image-base",
+    [
+      mockResponse({ status: "processing", id: 123 }),
+      ...Array.from({ length: 40 }, () =>
+        mockResponse({ status: "processing", id: 123 }),
+      ),
+    ],
+    { signal: controller.signal },
+  );
+  expect(await result).toMatchObject({
+    success: false,
+    message: expect.stringMatching(/aborted|cancelled/i),
+  });
+  expect(calls).toHaveLength(41);
+  expect(warning).toHaveBeenCalledTimes(1);
 });
 
 test("reports a poll outage when no fetch confirms the job is processing", async () => {

@@ -1816,13 +1816,15 @@ describe("Scrappey proxy failures", () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
+    const context = rootlessToolExecutionContext();
+    context.callerToolCallId = "direct-recovery";
     try {
       const result = await FetchUrlContentRepository.fetchUrl(
         url,
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        context,
       );
       expect(result).toMatchObject({
         success: true,
@@ -1840,7 +1842,24 @@ describe("Scrappey proxy failures", () => {
         expect(call.headers.get("authorization")).toBeNull();
         expect(call.credentials).toBe("omit");
       }
-      expect(error).not.toHaveBeenCalled();
+      expect(takeFetchUrlTurnTiming("direct-recovery")).toMatchObject({
+        winningLane: "direct",
+        fetchMs: expect.any(Number),
+        directLaneMs: expect.any(Number),
+      });
+      expect(error).toHaveBeenCalledTimes(2);
+      for (const scraperMode of ["browser", "request"]) {
+        expect(error).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({
+            provider: "scrappey",
+            recovered: true,
+            failureStage: "proxy-status",
+            failureKind: "http-500-CODE-0031",
+            scraperMode,
+          }),
+        );
+      }
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.FETCH_DIRECT,
         expect.objectContaining({
@@ -1863,12 +1882,13 @@ describe("Scrappey proxy failures", () => {
       // and error row stand, the page is never requested.
       calls.length = 0;
       error.mockClear();
+      context.callerToolCallId = "no-recovery";
       const disallowed = await FetchUrlContentRepository.fetchUrl(
         `${origin}/private/report`,
         undefined,
         logger,
         t,
-        rootlessToolExecutionContext(),
+        context,
       );
       expect(disallowed).toMatchObject({
         success: false,
@@ -1886,6 +1906,9 @@ describe("Scrappey proxy failures", () => {
           directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
         }),
       );
+      const failedTiming = takeFetchUrlTurnTiming("no-recovery");
+      expect(failedTiming?.winningLane).toBeUndefined();
+      expect(failedTiming?.fetchMs).toBeGreaterThanOrEqual(0);
     } finally {
       error.mockRestore();
       info.mockRestore();
@@ -2213,6 +2236,15 @@ describe("Scrappey proxy failures", () => {
               assistantTurnTag: expect.stringMatching(/^[0-9a-f]{16}$/),
               toolMessageTag: expect.stringMatching(/^[0-9a-f]{16}$/),
             }),
+          }),
+        ],
+        [
+          "Fetch URL error",
+          expect.objectContaining({
+            requestedPathTag,
+            recovered: true,
+            failureStage: "proxy-headers",
+            failureKind: "deadline",
           }),
         ],
       ]);

@@ -556,6 +556,7 @@ export class ImageGenerationRepository {
             onProviderJobId,
             logger,
             locale,
+            signal: toolExecutionContext.abortSignal,
             fetchImpl,
           });
           break;
@@ -1391,7 +1392,9 @@ export class ImageGenerationRepository {
   ): Promise<ImageGenModelId | undefined> {
     if (
       keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
-        imageGenModelOptions.some((option) => option.id === model),
+        imageGenModelOptions.some(
+          (option: { id: string }) => option.id === model,
+        ),
       )
     ) {
       return undefined;

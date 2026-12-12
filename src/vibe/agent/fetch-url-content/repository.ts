@@ -49,7 +49,10 @@ import {
   targetNetworkFailure,
 } from "./scrappey-envelope";
 import { decodeScrappeyBody } from "./scrappey-response";
-import { recordFetchUrlTurnTiming } from "./turn-timing-evidence";
+import {
+  type FetchUrlTurnTiming,
+  recordFetchUrlTurnTiming,
+} from "./turn-timing-evidence";
 
 interface FetchUrlResult {
   url: string;
@@ -978,7 +981,7 @@ class FetchUrlService {
     if (
       preference !== undefined &&
       (!preferRequest ||
-        (firstAttempt?.ok === false &&
+        (!firstAttempt?.ok &&
           !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
       this.requestModeUntil.get(urlKey) === preference
     ) {
@@ -2015,12 +2018,11 @@ export class FetchUrlContentRepository {
       relayReceiver: toolExecutionContext.relayReceiver === true,
       subAgent: toolExecutionContext.subAgentDepth > 0,
     };
-    // Split a slow call into supplier time and our own time for the turn's
-    // slow-phase warning (orchestrator 2026-12-07: never hide the latency,
-    // make it attributable). `lane` is the scraper call whose answer the
-    // caller got: the page, or the site's own refusal.
+    // Split supplier and local time. If the scraper never serves a response,
+    // measure through its last completion and keep direct site time separate.
     const recordLaneTiming = (
       lane: ScrapeAttempt,
+      winningLane: FetchUrlTurnTiming["winningLane"],
       siteRefusalStatus?: number,
     ): void => {
       if (!toolExecutionContext.callerToolCallId) {
@@ -2034,7 +2036,7 @@ export class FetchUrlContentRepository {
       const directLaneMs = result.directLane?.elapsedMs;
       const loser = phases.find((attempt) => attempt !== lane);
       recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
-        winningLane: lane.mode,
+        winningLane,
         laneMemory: result.laneMemory ?? "none",
         fetchMs,
         ownMs: Math.max(
@@ -2063,6 +2065,16 @@ export class FetchUrlContentRepository {
         },
       });
     };
+    const lastCompletedLane = phases.reduce<ScrapeAttempt | undefined>(
+      (last, lane) => {
+        const endedAt = Date.parse(lane.startedAt) + lane.elapsedMs;
+        if (!last || endedAt > Date.parse(last.startedAt) + last.elapsedMs) {
+          return lane;
+        }
+        return last;
+      },
+      undefined,
+    );
 
     if (!result.ok) {
       const firstAttempt = phases[0];
@@ -2260,14 +2272,22 @@ export class FetchUrlContentRepository {
         // was spent at the supplier and the site (prod ppUNMVzo 12-11 16:41:
         // two 50 s fetches answered 504 and 403 were reported as our own slow
         // tool execution because only page answers carried lane timing).
-        const answeringLane =
-          phases.findLast(
-            (attempt) =>
-              targetStatusCode !== undefined &&
-              attempt.targetStatusCode === targetStatusCode,
-          ) ?? phases.at(-1);
-        if (answeringLane) {
-          recordLaneTiming(answeringLane, presentedStatusCode);
+        const answeringLane = phases.findLast(
+          (attempt) =>
+            targetStatusCode !== undefined &&
+            attempt.targetStatusCode === targetStatusCode &&
+            attempt.solutionVerified === true,
+        );
+        const timingLane = answeringLane ?? lastCompletedLane;
+        if (timingLane) {
+          recordLaneTiming(
+            timingLane,
+            answeringLane?.mode ??
+              (result.directLane?.outcome === "http-status"
+                ? "direct"
+                : undefined),
+            presentedStatusCode,
+          );
         }
         return success(
           {
@@ -2288,15 +2308,15 @@ export class FetchUrlContentRepository {
       const scriptedOutcome = isWarn
         ? foreignScriptRejectionOutcome(httpCallerForLogger(logger))
         : null;
+      const logMessage = result.urlRejection
+        ? "[Fetch URL] Target rejected"
+        : "Fetch URL error";
       if (scriptedOutcome !== null) {
         logger.info(scriptedOutcome, evidence);
+      } else if (isWarn) {
+        logger.warn(logMessage, evidence);
       } else {
-        (isWarn ? logger.warn : logger.error).bind(logger)(
-          result.urlRejection
-            ? "[Fetch URL] Target rejected"
-            : "Fetch URL error",
-          evidence,
-        );
+        logger.error(logMessage, evidence);
       }
 
       if (result.isCallerError) {
@@ -2314,6 +2334,9 @@ export class FetchUrlContentRepository {
         result.isTimeout === true ||
         (result.failureStage !== undefined &&
           result.failureStage !== "target-status");
+      if (lastCompletedLane) {
+        recordLaneTiming(lastCompletedLane, undefined);
+      }
       const failure = supplierFailed
         ? fail({
             message: t("get.errors.scraperUnavailable"),
@@ -2337,9 +2360,46 @@ export class FetchUrlContentRepository {
     const selectionStartedAt = performance.now();
     const processed = selectFetchUrlContent(rawContent, query);
     const selectionMs = Math.round(performance.now() - selectionStartedAt);
-    const winner = phases.find((attempt) => attempt.ok);
+    const winner = phases.find(
+      (attempt) => attempt.ok || attempt.mode === result.statuslessPageMode,
+    );
     if (winner) {
-      recordLaneTiming(winner);
+      recordLaneTiming(winner, winner.mode);
+    } else if (
+      result.directLane?.outcome === "recovered" &&
+      lastCompletedLane
+    ) {
+      recordLaneTiming(lastCompletedLane, "direct");
+    }
+
+    for (const attempt of phases) {
+      if (
+        attempt.ok ||
+        attempt.cancelledByHedge ||
+        !attempt.failureStage?.startsWith("proxy-") ||
+        firstLaneCarriedSiteAnswer(attempt, statusCode)
+      ) {
+        continue;
+      }
+      const isTimeout =
+        attempt.deadlineFired || attempt.transportErrorName === "TimeoutError";
+      logger.error("Fetch URL error", {
+        provider: "scrappey",
+        recovered: true,
+        scraperMode: attempt.mode,
+        failureStage: attempt.failureStage,
+        failureKind: scraperFailureKind(attempt, isTimeout),
+        upstreamStatus: attempt.upstreamStatus,
+        proxyErrorCode: attempt.proxyErrorCode,
+        proxyRequestId: attempt.proxyRequestId,
+        proxyEdgeRequestId: attempt.proxyEdgeRequestId,
+        elapsedMs: attempt.elapsedMs,
+        isTimeout,
+        targetHost,
+        requestedPathTag,
+        requestedUrlTag,
+        scrapeCallerContext,
+      });
     }
 
     if (result.directLane?.outcome === "recovered") {
