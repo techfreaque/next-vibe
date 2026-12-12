@@ -674,9 +674,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "glm-5.3-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.39, // updated: 2026-11-26 from openuncensored-api
-        outputTokenCost: 1.32, // updated: 2026-11-26 from openuncensored-api
-        cacheReadTokenCost: 0.15, // updated: 2026-11-26 from openuncensored-api
+        inputTokenCost: 1, // updated: 2026-12-12 from openuncensored-api
+        outputTokenCost: 2, // updated: 2026-12-12 from openuncensored-api
+        cacheReadTokenCost: 0.25, // updated: 2026-12-12 from openuncensored-api
       },
       {
         id: ChatModelId.GLM_5_3_UNCENSORED,
@@ -1097,7 +1097,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "anthropic",
     description: "chat.models.descriptions.claudeSonnet45",
     parameterCount: undefined,
-    contextWindow: 1000000,
+    contextWindow: 200000, // updated: 2026-12-12 from nano-gpt-api
+    contextWindowProvider: ApiProvider.NANO_GPT,
     icon: "si-anthropic",
     inputs: ["text", "image"], // updated: 2026-04-03 from openrouter-api
     outputs: ["text"], // updated: 2026-04-03 from openrouter-api
@@ -2403,7 +2404,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.25, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 2, // updated: 2026-03-31 from openrouter-api
-        cacheReadTokenCost: 0.025, // updated: 2026-11-26 from openrouter-api
+        cacheReadTokenCost: 0.03, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -2454,7 +2455,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.05, // updated: 2026-03-31 from openrouter-api
         outputTokenCost: 0.4, // updated: 2026-03-31 from openrouter-api
-        cacheReadTokenCost: 0.005, // updated: 2026-11-26 from openrouter-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 128000, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -2535,9 +2536,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "moonshotai/kimi-k2.6",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.39, // updated: 2026-12-06 from openrouter-api
-        outputTokenCost: 1.8, // updated: 2026-12-06 from openrouter-api
-        cacheReadTokenCost: 0.039, // updated: 2026-12-06 from openrouter-api
+        inputTokenCost: 0.57, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 2.4, // updated: 2026-12-12 from openrouter-endpoints
+        cacheReadTokenCost: 0.114, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 235929, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -2713,9 +2714,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.1",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.4, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 4.4, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.26, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.9394, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 2.9524, // updated: 2026-12-12 from openrouter-endpoints
+        cacheReadTokenCost: 0.17446, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -3562,8 +3563,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4-pro",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.33818, // updated: 2026-12-11 from openrouter-api (lowest-input endpoint)
-        outputTokenCost: 1.5227, // updated: 2026-12-11 from openrouter-api
+        // Input covers Baidu and StreamLake. Output also covers Relace.
+        inputTokenCost: 0.24987, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 1.5791, // updated: 2026-12-12 from openrouter-endpoints
         cacheReadTokenCost: 0.24, // updated: 2026-12-11 from openrouter-api
         maxOutputTokens: 393216, // updated: 2026-12-09 from openrouter-api
       },
@@ -3770,8 +3772,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // "qwen/qwen3-235b-a22b" id is gone from OpenRouter. Same model.
         providerModel: "qwen/qwen3-235b-a22b-2507",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.14, // updated: 2026-11-11 from openrouter-api
-        outputTokenCost: 0.8, // updated: 2026-11-11 from openrouter-api
+        inputTokenCost: 0.09, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 0.55, // updated: 2026-12-12 from openrouter-endpoints
         cacheReadTokenCost: 0.05, // updated: 2026-11-11 from openrouter-api
         maxOutputTokens: 16384, // updated: 2026-12-09 from openrouter-api
       },
@@ -7216,9 +7218,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "qwen/qwen3.8-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.113, // updated: 2026-12-11 from openrouter-api
-        outputTokenCost: 0.382, // updated: 2026-12-11 from openrouter-api
-        cacheReadTokenCost: 0.014, // updated: 2026-12-11 from openrouter-api
+        inputTokenCost: 0.15, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 0.5, // updated: 2026-12-12 from openrouter-endpoints
+        cacheReadTokenCost: 0.03, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 131072, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -7686,11 +7688,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "minimax/minimax-m3.1-flash",
         creditCost: calculateCreditCost,
-        // Inferact's standard tariff is flat. The timed discount is specific
-        // to the MiniMax-hosted endpoint, which this route does not pin.
-        inputTokenCost: 0.135, // updated: 2026-12-07 from openrouter-endpoints
-        outputTokenCost: 0.54, // updated: 2026-12-07 from openrouter-endpoints
-        cacheReadTokenCost: 0.0135, // updated: 2026-12-07 from openrouter-endpoints
+        // Doubleword's standard tariff. MiniMax's timed discount is separate.
+        inputTokenCost: 0.05, // updated: 2026-12-12 from openrouter-endpoints
+        outputTokenCost: 0.12, // updated: 2026-12-12 from openrouter-endpoints
+        cacheReadTokenCost: 0.04, // updated: 2026-12-12 from openrouter-endpoints
         maxOutputTokens: 524288, // updated: 2026-12-09 from openrouter-api
       },
     ],
@@ -7955,7 +7956,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "openAI",
     description: "chat.models.descriptions.gpt62Sol",
     parameterCount: undefined,
-    contextWindow: 1050000,
+    contextWindow: 922000, // updated: 2026-12-12 from nano-gpt-api
+    contextWindowProvider: ApiProvider.NANO_GPT,
     icon: "si-openai",
     inputs: ["text", "image"],
     outputs: ["text"],
@@ -8057,7 +8059,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "openAI",
     description: "chat.models.descriptions.gpt62Astra",
     parameterCount: undefined,
-    contextWindow: 1050000,
+    contextWindow: 922000, // updated: 2026-12-12 from nano-gpt-api
+    contextWindowProvider: ApiProvider.NANO_GPT,
     icon: "si-openai",
     inputs: ["text", "image"],
     outputs: ["text"],

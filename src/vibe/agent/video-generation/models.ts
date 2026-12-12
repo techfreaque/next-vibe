@@ -2842,9 +2842,8 @@ export const videoGenModelDefinitions: Record<
   },
   [VideoGenModelId.HAPPYWAN]: {
     // Alibaba's HappyWan (2026-12-07), the all-in-one successor of Wan 3.0:
-    // same per-second price on OpenRouter, clips up to 45 s, first and last
-    // frame. Venice is cheaper (quotes 2026-12-11: 480p $0.0455/s, 720p
-    // $0.091/s, 1080p $0.182/s) and sorts first; OpenRouter is the failover.
+    // clips up to 45 s, with text-to-video and image-to-video routes on both
+    // Venice and OpenRouter.
     name: "HappyWan",
     commercialUse: commercialUse.unclear(CommercialUseReason.TERMS_UNCONFIRMED),
     by: "alibaba",
@@ -2861,10 +2860,9 @@ export const videoGenModelDefinitions: Record<
         // Text-to-video id; the provider swaps in happywan-image-to-video
         // when a seed image is sent.
         providerModel: "happywan-text-to-video",
-        // Source: POST https://api.venice.ai/api/v1/video/quote (2026-12-11):
-        // 10 s at 480p $0.45, 720p $0.91, 1080p $1.82; 720p is the default.
-        creditCostPerSecond: 9.1, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
-        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-11 from https://api.venice.ai/api/v1/video/quote
+        // Venice quotes 1080p when the request omits resolution, for both modes.
+        creditCostPerSecond: 18.2, // updated: 2026-12-12 from https://api.venice.ai/api/v1/video/quote
+        pricingByResolution: { "480p": 4.55, "720p": 9.1, "1080p": 18.2 }, // updated: 2026-12-12 from https://api.venice.ai/api/v1/video/quote
         generateAudio: true, // updated: 2026-12-11 from venice.ai
         supportedFrameImages: ["first_frame"], // updated: 2026-12-11 from venice.ai
         supportedResolutions: ["480p", "720p", "1080p"], // updated: 2026-12-11 from venice.ai
