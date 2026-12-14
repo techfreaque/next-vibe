@@ -50,7 +50,7 @@ import {
 } from "./attachment-text";
 import {
   supportsAttachmentNatively,
-  videoAttachmentsOverNativeCap,
+  attachmentsOverNativeCap,
 } from "./attachments";
 import {
   attachmentPartOptions,
@@ -300,7 +300,7 @@ export async function toAiSdkMessage(
   fetchImpl: typeof globalThis.fetch = fetch,
   /**
    * Attachments the model takes natively but the request cannot carry
-   * natively (route cap, videoAttachmentsOverNativeCap): they reach it as
+   * natively (route cap, attachmentsOverNativeCap): they reach it as
    * bridged text like an unsupported modality.
    */
   overNativeCapIds: ReadonlySet<string> = new Set(),
@@ -915,8 +915,8 @@ export async function toAiSdkMessages(
   // re-dispatches the tool. Marking the original as resolved lets us render a
   // terminal "completed, result delivered below" status instead.
   const resolvedDispatchToolCallIds = new Set<string>();
-  // Videos beyond the route's per-request cap go in as bridged text.
-  const overNativeCapIds = videoAttachmentsOverNativeCap(messages, modelConfig);
+  // Media beyond the route's per-request caps go in as bridged text.
+  const overNativeCapIds = attachmentsOverNativeCap(messages, modelConfig);
   // taskId each async dispatch returned, keyed by its toolCallId - named in
   // the note that marks the deferred delivery (see deferredDeliveryNote).
   const dispatchTaskIds = new Map<string, string>();

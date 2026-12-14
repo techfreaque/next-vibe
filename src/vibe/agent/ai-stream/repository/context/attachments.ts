@@ -20,32 +20,62 @@ const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
 > = { [ApiProvider.NANO_GPT]: 2 };
 
 /**
- * Video attachment ids that must reach the model as bridged text because the
- * request would exceed its route's native video cap. The newest videos stay
- * native; older ones (in message order) are bridged.
+ * Most image parts a route accepts in a request that also carries a native
+ * video, keyed `${apiProvider}:${providerModel}`. NanoGPT's Gemini 4 Argon
+ * answers 400 "Invalid request parameters" once such a request holds more
+ * than 10 images (probe 2026-12-14: 10 images + 1 video 200, 11 + 1 400,
+ * 39 images without a video 200; Gemini 4 Hydrogen takes 11 + 1). Prod
+ * 2026-12-14: a thread with 39 images and 1 video failed 3 turns in a row.
  */
-export function videoAttachmentsOverNativeCap(
+const NATIVE_IMAGE_PARTS_WITH_VIDEO: Readonly<Partial<Record<string, number>>> =
+  { [`${ApiProvider.NANO_GPT}:google/gemini-4-argon`]: 10 };
+
+/**
+ * Attachment ids that must reach the model as bridged text because the
+ * request would exceed its route's native media caps (videos per request,
+ * images next to a video). The newest attachments stay native; older ones
+ * (in message order) are bridged.
+ */
+export function attachmentsOverNativeCap(
   messages: readonly ChatMessage[],
   model: ChatModelOption | undefined,
 ): ReadonlySet<string> {
-  const limit = model
-    ? NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider]
-    : undefined;
-  if (model === undefined || limit === undefined) {
+  if (model === undefined) {
+    return new Set();
+  }
+  const videoLimit = NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider];
+  const imageLimit =
+    NATIVE_IMAGE_PARTS_WITH_VIDEO[
+      `${model.apiProvider}:${model.providerModel}`
+    ];
+  if (videoLimit === undefined && imageLimit === undefined) {
     return new Set();
   }
   const videoIds: string[] = [];
+  const imageIds: string[] = [];
   for (const message of messages) {
     for (const attachment of message.metadata?.attachments ?? []) {
-      if (
-        attachment.mimeType.toLowerCase().startsWith("video/") &&
-        supportsAttachmentNatively(attachment, model)
-      ) {
+      if (!supportsAttachmentNatively(attachment, model)) {
+        continue;
+      }
+      const mimeType = attachment.mimeType.toLowerCase();
+      if (mimeType.startsWith("video/")) {
         videoIds.push(attachment.id);
+      } else if (mimeType.startsWith("image/")) {
+        imageIds.push(attachment.id);
       }
     }
   }
-  return new Set(videoIds.slice(0, Math.max(0, videoIds.length - limit)));
+  const overVideos =
+    videoLimit === undefined
+      ? []
+      : videoIds.slice(0, Math.max(0, videoIds.length - videoLimit));
+  const nativeVideos = videoIds.length - overVideos.length;
+  const overImages =
+    imageLimit === undefined || nativeVideos === 0
+      ? []
+      : imageIds.slice(0, Math.max(0, imageIds.length - imageLimit));
+  return new Set([...overVideos, ...overImages]);
 }
 
 // ─── Stage: filter (attachment strip / variant injection, native-support) ───

@@ -30,7 +30,7 @@ import {
 } from "./bridged-attachment";
 import {
   supportsAttachmentNatively,
-  videoAttachmentsOverNativeCap,
+  attachmentsOverNativeCap,
 } from "./attachments";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
@@ -321,13 +321,13 @@ describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
     if (!nanoVideoModel) {
       return;
     }
-    const over = videoAttachmentsOverNativeCap(
+    const over = attachmentsOverNativeCap(
       [userMessage([clip(1)], []), userMessage([clip(2), clip(3)], [])],
       nanoVideoModel,
     );
     expect([...over]).toEqual(["att-video-1"]);
     expect(
-      videoAttachmentsOverNativeCap(
+      attachmentsOverNativeCap(
         [userMessage([clip(1), clip(2)], [])],
         nanoVideoModel,
       ).size,
@@ -366,5 +366,70 @@ describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
     expect(
       isOverNativeCapPart({ providerOptions: attachmentPartOptions("a") }),
     ).toBe(false);
+  });
+});
+
+describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 2026-12-14)", () => {
+  const argon = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.NANO_GPT &&
+      option.providerModel === "google/gemini-4-argon",
+  );
+  const media = (
+    kind: "image" | "video",
+    n: number,
+  ): NonNullable<
+    NonNullable<ChatMessage["metadata"]>["attachments"]
+  >[number] => ({
+    ...video,
+    id: `att-${kind}-${n}`,
+    url: "",
+    mimeType: kind === "image" ? "image/png" : "video/mp4",
+    filename: `${kind}-${n}`,
+    data: Buffer.from(`${kind}-${n}`).toString("base64"),
+  });
+  const images = (from: number, to: number): ReturnType<typeof media>[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => media("image", from + i));
+
+  it("bridges the oldest images beyond 10 while a video is native", () => {
+    expect(argon).toBeDefined();
+    if (!argon) {
+      return;
+    }
+    const over = attachmentsOverNativeCap(
+      [
+        userMessage([...images(1, 5), media("video", 1)], []),
+        userMessage(images(6, 13), []),
+      ],
+      argon,
+    );
+    expect([...over]).toEqual(["att-image-1", "att-image-2", "att-image-3"]);
+  });
+
+  it("keeps every image native without a video", () => {
+    if (!argon) {
+      return;
+    }
+    expect(
+      attachmentsOverNativeCap([userMessage(images(1, 39), [])], argon).size,
+    ).toBe(0);
+  });
+
+  it("leaves other NanoGPT video routes uncapped for images", () => {
+    const other = chatModelOptionsPool.find(
+      (option) =>
+        option.apiProvider === ApiProvider.NANO_GPT &&
+        option.inputs.includes("video") &&
+        option.providerModel !== "google/gemini-4-argon",
+    );
+    if (!other) {
+      return;
+    }
+    expect(
+      attachmentsOverNativeCap(
+        [userMessage([...images(1, 20), media("video", 1)], [])],
+        other,
+      ).size,
+    ).toBe(0);
   });
 });
