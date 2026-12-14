@@ -237,6 +237,20 @@ describe("isHydrationTextMismatch", () => {
     });
   });
 
+  it("applies the streamed $RC boundary swap to the parsed server HTML before comparing", () => {
+    const server = new JSDOM(
+      '<!doctype html><body><main><div><!--$?--><template id="B:0"></template><p>Loading</p><!--/$--></div></main><div hidden id="S:0"><p>Send a message</p></div><script>$RC("B:0","S:0")</script></body>',
+    ).window.document;
+    const client = new JSDOM(
+      "<!doctype html><body><main><div><!--$--><p>Send a message</p><!--/$--></div></main></body>",
+    ).window.document;
+    expect(compareHydratedText(server, client)).toMatchObject({
+      serverTextNodes: 1,
+      clientTextNodes: 1,
+      differenceCount: 0,
+    });
+  });
+
   it("detects in-place UI chrome script translation on Latin locale routes without matching user body text (prod vwQuTVwTfb0VBGKG / wJ-6yOLJb0BF4Ncy)", () => {
     const translatedChrome = new JSDOM(
       "<!doctype html><html lang='en'><body><main><div><a>返回首页</a></div><form><label>电子邮件</label><label>密码</label></form></main></body></html>",

@@ -164,7 +164,10 @@ export function hasTranslatedScriptChanges(
 ): boolean {
   let scriptChanges = 0;
   for (const difference of evidence.differences) {
-    if (difference.kind === "changed" && difference.scriptChange !== undefined) {
+    if (
+      difference.kind === "changed" &&
+      difference.scriptChange !== undefined
+    ) {
       scriptChanges += 1;
       if (scriptChanges >= 2) {
         return true;
@@ -233,6 +236,56 @@ function isNextStreamingFlightTemplate(element: Element): boolean {
   return false;
 }
 
+/**
+ * A server document parsed with DOMParser never runs Next's inline `$RC`
+ * swaps, so streamed Suspense content stays in a hidden `S:n` container while
+ * the fallback sits at its place. The hydrated page has the swap applied.
+ * Apply it to the parsed copy so both sides compare the same tree (prod
+ * incognito/new: every streamed text node showed up as client-only).
+ */
+function applyStreamedBoundarySwaps(doc: Document): void {
+  const swaps: Array<[string, string]> = [];
+  for (const script of doc.querySelectorAll("script")) {
+    for (const match of (script.textContent ?? "").matchAll(
+      /\$RC\("(B:\d+)","(S:\d+)"\)/g,
+    )) {
+      if (match[1] && match[2]) {
+        swaps.push([match[1], match[2]]);
+      }
+    }
+  }
+  for (const [boundaryId, segmentId] of swaps) {
+    const marker = doc.getElementById(boundaryId);
+    const segment = doc.getElementById(segmentId);
+    const parent = marker?.parentNode;
+    if (!marker || !segment || !parent) {
+      continue;
+    }
+    // Remove the fallback between the opening comment and `/$`.
+    let node = marker.previousSibling;
+    while (node && !(node.nodeType === 8 && node.nodeValue?.startsWith("$"))) {
+      node = node.previousSibling;
+    }
+    const closing = ((): ChildNode | null => {
+      let next = marker.nextSibling;
+      while (next && !(next.nodeType === 8 && next.nodeValue === "/$")) {
+        next = next.nextSibling;
+      }
+      return next;
+    })();
+    if (!node || !closing) {
+      continue;
+    }
+    while (node.nextSibling && node.nextSibling !== closing) {
+      node.nextSibling.remove();
+    }
+    while (segment.firstChild) {
+      closing.before(segment.firstChild);
+    }
+    segment.remove();
+  }
+}
+
 /** Non-empty text nodes keyed by structural path plus ordinal in that parent. */
 function collectText(root: Element, doc: Document): Map<string, string> {
   const result = new Map<string, string>();
@@ -263,6 +316,7 @@ export function compareHydratedText(
   server: Document,
   client: Document,
 ): HydrationMismatchEvidence {
+  applyStreamedBoundarySwaps(server);
   return compareTextSnapshots(
     collectText(server.body, server),
     collectText(client.body, client),
@@ -409,6 +463,7 @@ export async function locateHydrationMismatch(
       "text/html",
     );
     const timing = response.headers.get("server-timing");
+    applyStreamedBoundarySwaps(server);
     report(
       compareTextSnapshots(collectText(server.body, server), clientText),
       {
