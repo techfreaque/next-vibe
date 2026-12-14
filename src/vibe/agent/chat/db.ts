@@ -67,6 +67,7 @@ import type {
   ErrorResponseType,
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
+import { stripNulEscapes } from "next-vibe/database/json-text";
 import { createRelationalDb } from "next-vibe/database/relational";
 import type { CallbackModeValue } from "next-vibe/execute-tool/constants";
 import { leads } from "next-vibe/identity/lead/db";
@@ -668,6 +669,25 @@ export const chatThreads = pgTable(
  * Chat Messages Table
  * Individual messages within threads, supporting branching/threading
  */
+/**
+ * jsonb column for message metadata that drops NUL before the write: Postgres
+ * rejects `\u0000` in jsonb and the whole update would fail (prod 2026-12-14).
+ */
+const messageMetadataJsonb = customType<{
+  data: MessageMetadata;
+  driverData: string | MessageMetadata;
+}>({
+  dataType() {
+    return "jsonb";
+  },
+  toDriver(value: MessageMetadata): string {
+    return stripNulEscapes(JSON.stringify(value));
+  },
+  fromDriver(value: string | MessageMetadata): MessageMetadata {
+    return typeof value === "string" ? JSON.parse(value) : value;
+  },
+});
+
 export const chatMessages = pgTable(
   "chat_messages",
   {
@@ -704,7 +724,7 @@ export const chatMessages = pgTable(
     errorCode: text("error_code"),
 
     // Metadata
-    metadata: jsonb("metadata").$type<MessageMetadata>().default({}),
+    metadata: messageMetadataJsonb("metadata").default({}),
 
     // Voting
     upvotes: integer("upvotes").default(0).notNull(),
