@@ -101,6 +101,47 @@ async function getItem<T>(
 }
 
 /**
+ * The message blob inlines attachments as base64. Browsers without a usable
+ * IndexedDB keep it in localStorage (~5M chars per origin) and a full origin
+ * made every later write fail (prod `JZ8j0-rtXjqNRUGr`: iOS Chrome, blob at
+ * 4.69M chars, 3.1M-char attachment draft refused). Stay below this size by
+ * dropping the inline bytes of the OLDEST attachments first; message text,
+ * filename and type stay, so the thread still reads and the AI history is
+ * untouched.
+ */
+export const INCOGNITO_MESSAGES_BUDGET_CHARS = 3_500_000;
+
+export function trimOldestAttachmentData(
+  messages: Record<string, ChatMessage>,
+  budgetChars: number,
+): { trimmedAttachments: number; freedChars: number } {
+  let total = JSON.stringify(messages).length;
+  let trimmedAttachments = 0;
+  let freedChars = 0;
+  if (total <= budgetChars) {
+    return { trimmedAttachments, freedChars };
+  }
+  const oldestFirst = Object.values(messages).toSorted(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+  );
+  for (const message of oldestFirst) {
+    for (const attachment of message.metadata?.attachments ?? []) {
+      if (total <= budgetChars) {
+        return { trimmedAttachments, freedChars };
+      }
+      if (attachment.data) {
+        const bytes = attachment.data.length;
+        delete attachment.data;
+        total -= bytes;
+        freedChars += bytes;
+        trimmedAttachments++;
+      }
+    }
+  }
+  return { trimmedAttachments, freedChars };
+}
+
+/**
  * Set item in storage with error handling
  */
 async function setItem(
@@ -207,6 +248,16 @@ function writeMessages<T>(
     );
     const { result, changed } = update(messages);
     if (changed) {
+      const trimmed = trimOldestAttachmentData(
+        messages,
+        INCOGNITO_MESSAGES_BUDGET_CHARS,
+      );
+      if (trimmed.trimmedAttachments > 0) {
+        logger.info("[incognito] dropped inline bytes of oldest attachments", {
+          ...trimmed,
+          budgetChars: INCOGNITO_MESSAGES_BUDGET_CHARS,
+        });
+      }
       await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
     }
     return result;

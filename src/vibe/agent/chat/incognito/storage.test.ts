@@ -134,3 +134,58 @@ it("reads a stored message stuck on uploading as not uploading", async () => {
   expect(row?.metadata?.isUploadingAttachments).toBe(false);
   expect(row?.metadata?.attachments).toEqual([]);
 });
+
+it("drops the inline bytes of the oldest attachments first when the blob outgrows the budget", async () => {
+  const attachment = (id: string, size: number) => ({
+    id,
+    url: "",
+    filename: `${id}.png`,
+    mimeType: "image/png",
+    size,
+    data: "A".repeat(size),
+  });
+  const old = {
+    ...message("old"),
+    createdAt: new Date(1_000),
+    metadata: { attachments: [attachment("a1", 2_000_000)] },
+  };
+  const recent = {
+    ...message("recent"),
+    createdAt: new Date(2_000),
+    metadata: { attachments: [attachment("a2", 2_000_000)] },
+  };
+  const messages = { old, recent };
+  const result = storage.trimOldestAttachmentData(messages, 3_000_000);
+  expect(result.trimmedAttachments).toBe(1);
+  expect(messages.old.metadata.attachments[0]?.data).toBeUndefined();
+  expect(messages.old.metadata.attachments[0]?.filename).toBe("a1.png");
+  expect(messages.recent.metadata.attachments[0]?.data?.length).toBe(2_000_000);
+  expect(storage.trimOldestAttachmentData(messages, 3_000_000)).toEqual({
+    trimmedAttachments: 0,
+    freedChars: 0,
+  });
+});
+
+it("trims on write so the stored blob stays under the budget", async () => {
+  const big = {
+    ...message("big"),
+    createdAt: new Date(1_000),
+    metadata: {
+      attachments: [
+        {
+          id: "a",
+          url: "",
+          filename: "a.png",
+          mimeType: "image/png",
+          size: 4_000_000,
+          data: "A".repeat(4_000_000),
+        },
+      ],
+    },
+  };
+  await storage.saveMessage(big, logger);
+  await storage.saveMessage({ ...message("next"), createdAt: new Date(2_000) }, logger);
+  const raw = stored.get("incognito_messages") ?? "";
+  expect(raw.length).toBeLessThan(storage.INCOGNITO_MESSAGES_BUDGET_CHARS);
+  expect(raw).toContain("a.png");
+});

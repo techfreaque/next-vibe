@@ -243,7 +243,10 @@ function isNextStreamingFlightTemplate(element: Element): boolean {
  * Apply it to the parsed copy so both sides compare the same tree (prod
  * incognito/new: every streamed text node showed up as client-only).
  */
-function applyStreamedBoundarySwaps(doc: Document): void {
+function applyStreamedBoundarySwaps(doc: Document): {
+  matched: number;
+  applied: number;
+} {
   const swaps: Array<[string, string]> = [];
   for (const script of doc.querySelectorAll("script")) {
     for (const match of (script.textContent ?? "").matchAll(
@@ -254,6 +257,7 @@ function applyStreamedBoundarySwaps(doc: Document): void {
       }
     }
   }
+  let applied = 0;
   for (const [boundaryId, segmentId] of swaps) {
     const marker = doc.getElementById(boundaryId);
     const segment = doc.getElementById(segmentId);
@@ -283,7 +287,9 @@ function applyStreamedBoundarySwaps(doc: Document): void {
       closing.before(segment.firstChild);
     }
     segment.remove();
+    applied++;
   }
+  return { matched: swaps.length, applied };
 }
 
 /** Non-empty text nodes keyed by structural path plus ordinal in that parent. */
@@ -432,6 +438,23 @@ export async function locateHydrationMismatch(
       clientVisibility: DocumentVisibilityState;
       comparisonEdgeNode: ReturnType<typeof readEdgeTimingHeader>;
       comparisonEdgeRequestId: ReturnType<typeof readEdgeRequestTimingHeader>;
+      /** Why the compared server document has the text nodes it has. */
+      serverDocument: {
+        htmlLength: number;
+        bodyChildren: number;
+        textNodesBeforeSwaps: number;
+        swapsMatched: number;
+        swapsApplied: number;
+        hiddenSegmentsLeft: number;
+        bailoutTemplates: number;
+      };
+      /** Translator evidence on the live document. */
+      clientDocument: {
+        htmlClass: string;
+        translateAttr: string | null;
+        fontWrapperPresent: boolean;
+        htmlLang: string | null;
+      };
     },
   ) => void,
 ): Promise<void> {
@@ -449,6 +472,14 @@ export async function locateHydrationMismatch(
       querySelector("html")?.getAttribute("lang")?.slice(0, 35) || null;
     const clientReadyState = getReadyState();
     const clientVisibility = getVisibilityState();
+    // Translator evidence is read with the client text, before navigation.
+    const root = querySelector("html");
+    const clientDocument = {
+      htmlClass: root?.className.slice(0, 80) ?? "",
+      translateAttr: root?.getAttribute("translate") ?? null,
+      fontWrapperPresent: querySelector("font") !== null,
+      htmlLang: clientLang,
+    };
     // oxlint-disable-next-line restricted/no-raw-fetch -- own HTML document, not an endpoint
     const response = await fetch(url, {
       credentials: "same-origin",
@@ -458,12 +489,11 @@ export async function locateHydrationMismatch(
     if (!response.ok || response.redirected) {
       return;
     }
-    const server = new DOMParser().parseFromString(
-      await response.text(),
-      "text/html",
-    );
+    const html = await response.text();
+    const server = new DOMParser().parseFromString(html, "text/html");
     const timing = response.headers.get("server-timing");
-    applyStreamedBoundarySwaps(server);
+    const textNodesBeforeSwaps = collectText(server.body, server).size;
+    const swaps = applyStreamedBoundarySwaps(server);
     report(
       compareTextSnapshots(collectText(server.body, server), clientText),
       {
@@ -475,6 +505,19 @@ export async function locateHydrationMismatch(
         clientVisibility,
         comparisonEdgeNode: readEdgeTimingHeader(timing),
         comparisonEdgeRequestId: readEdgeRequestTimingHeader(timing),
+        serverDocument: {
+          htmlLength: html.length,
+          bodyChildren: server.body.childElementCount,
+          textNodesBeforeSwaps,
+          swapsMatched: swaps.matched,
+          swapsApplied: swaps.applied,
+          hiddenSegmentsLeft: server.querySelectorAll('div[hidden][id^="S:"]')
+            .length,
+          bailoutTemplates: server.querySelectorAll(
+            'template[data-dgst^="BAILOUT"]',
+          ).length,
+        },
+        clientDocument,
       },
     );
   } catch {

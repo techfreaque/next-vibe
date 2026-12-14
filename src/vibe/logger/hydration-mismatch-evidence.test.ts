@@ -162,6 +162,21 @@ describe("locateHydrationMismatch", () => {
             clientVisibility: "hidden",
             comparisonEdgeNode: "s2",
             comparisonEdgeRequestId: requestId,
+            serverDocument: {
+              htmlLength: expect.any(Number),
+              bodyChildren: 1,
+              textNodesBeforeSwaps: 1,
+              swapsMatched: 0,
+              swapsApplied: 0,
+              hiddenSegmentsLeft: 0,
+              bailoutTemplates: 0,
+            },
+            clientDocument: {
+              htmlClass: "",
+              translateAttr: null,
+              fontWrapperPresent: false,
+              htmlLang: "fr",
+            },
           },
         ],
       ]);
