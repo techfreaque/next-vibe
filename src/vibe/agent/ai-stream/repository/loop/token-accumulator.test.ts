@@ -628,7 +628,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       const credits = TokenAccumulator.recordUpstreamCost(
         ctx,
         {
-          id: ChatModelId.GLM_5_3_UNCENSORED,
+          ...getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
           apiProvider: ApiProvider.NANO_GPT,
           providerModel: "z-ai/glm-5.3-uncensored",
           creditCost: calculateCreditCost,

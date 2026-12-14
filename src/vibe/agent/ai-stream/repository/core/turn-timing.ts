@@ -78,6 +78,24 @@ const STEADY_OUTPUT_TOKENS_PER_SECOND = 10;
 /** Streamed chars per output token, for a dropped stream without usage. */
 const CHARS_PER_OUTPUT_TOKEN = 4;
 
+function dominantSlowVendors(
+  entries: ReadonlyArray<readonly [string, number]>,
+  thresholdMs: number,
+): ReadonlyArray<readonly [string, number]> {
+  const positive = entries.filter(([, waitMs]) => waitMs > 0);
+  const overThreshold = positive.filter(([, waitMs]) => waitMs >= thresholdMs);
+  if (overThreshold.length > 0) {
+    return overThreshold;
+  }
+  let dominant: readonly [string, number] | undefined;
+  for (const entry of positive) {
+    if (!dominant || entry[1] > dominant[1]) {
+      dominant = entry;
+    }
+  }
+  return dominant ? [dominant] : [];
+}
+
 /** Stage name the cortex prompt build reports for the embedding wait. */
 const MESSAGE_EMBED_WAIT_STAGE = "cortex:message-embed-wait";
 
@@ -1041,25 +1059,6 @@ export class TurnTiming {
       ) {
         ownSlow = { ...candidate, ms: ownWarningMs, thresholdMs: ownThreshold };
       }
-    };
-    const dominantSlowVendors = (
-      entries: ReadonlyArray<readonly [string, number]>,
-      thresholdMs: number,
-    ): ReadonlyArray<readonly [string, number]> => {
-      const positive = entries.filter(([, waitMs]) => waitMs > 0);
-      const overThreshold = positive.filter(
-        ([, waitMs]) => waitMs >= thresholdMs,
-      );
-      if (overThreshold.length > 0) {
-        return overThreshold;
-      }
-      let dominant: readonly [string, number] | undefined;
-      for (const entry of positive) {
-        if (!dominant || entry[1] > dominant[1]) {
-          dominant = entry;
-        }
-      }
-      return dominant ? [dominant] : [];
     };
     const considerSequentialMedia = (
       phase: string,
