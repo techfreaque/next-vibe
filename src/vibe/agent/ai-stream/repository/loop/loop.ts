@@ -105,7 +105,10 @@ import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { takeNativeWireCharge } from "../core/native-run-meter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
-import { stepOutputTokenLimit } from "../core/output-token-limit";
+import {
+  estimatedContextOutputRoom,
+  stepOutputTokenLimit,
+} from "../core/output-token-limit";
 import { withRouteRefusalFailover } from "../core/route-refusal-failover";
 import {
   claimResultToolCallId,
@@ -480,6 +483,15 @@ export class StreamLoop implements StreamLoopState {
     inferenceLimit?: number,
   ): number | undefined {
     const modelLimit = stepOutputTokenLimit(this.p.modelConfig, inputTokens);
+    this.p.ctx.outputBudgetSource = {
+      inputTokensEstimate: inputTokens,
+      routeLimit: this.p.modelConfig.maxOutputTokens ?? null,
+      contextRoom: estimatedContextOutputRoom(
+        this.p.modelConfig.contextWindow,
+        inputTokens,
+      ),
+      inferenceLimit: inferenceLimit ?? null,
+    };
     if (inferenceLimit === undefined) {
       return modelLimit;
     }

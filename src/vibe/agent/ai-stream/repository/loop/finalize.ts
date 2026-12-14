@@ -622,6 +622,7 @@ export async function complete(
     outputTokens: finalOutputTokens,
     cachedInputTokens: finalCachedInputTokens,
     maxOutputTokens: state.p.ctx.creditBudgetOutputTokens,
+    outputBudgetSource: state.p.ctx.outputBudgetSource,
     completedTokenSteps: state.p.ctx.tokenStepCount,
     waitingToolResults: state.p.ctx.pendingToolMessages.size,
     warningCount: streamWarnings?.length ?? 0,

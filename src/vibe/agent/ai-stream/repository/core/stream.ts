@@ -157,6 +157,18 @@ export class ToolExecutionContextImpl {
   renameRepairsExhausted = false;
   /** Output budget (the route's limit) sent for the most recent model request. */
   creditBudgetOutputTokens: number | null = null;
+  /**
+   * Why the most recent request got that budget (prod 12-14 yOGZU_: a
+   * 156k-token prompt on a 128k-output route ran with 4,096 and reasoned
+   * past it): the route limit, the context room left by the prompt
+   * ESTIMATE, the floor, or a limited pool's wallet cap.
+   */
+  outputBudgetSource: {
+    inputTokensEstimate: number;
+    routeLimit: number | null;
+    contextRoom: number;
+    inferenceLimit: number | null;
+  } | null = null;
   /** stopWhen ended the tool loop: the wallet cannot pay another step. */
   creditBudgetStopped = false;
   /** The SDK would have started another tool round at this limit. */
