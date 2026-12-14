@@ -508469,6 +508469,337 @@
     "credits": 0
   },
   {
+    "toolName": "whop-payment-rules",
+    "title": "Whop-Prüfregeln für Zahlungen",
+    "titleShort": "Whop-Prüfregeln für Zahlungen",
+    "description": "Riskante Kartenzahlungen bei Whop zurückhalten, damit unsere Risikoprüfung entscheidet, bevor Geld fließt.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "apply": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Bei Whop anwenden",
+          "description": "Aus: nur zeigen, was sich ändert. An: Regeln anlegen oder aktualisieren.",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "submit": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "submit",
+          "loadingText": "submit",
+          "variant": "default",
+          "size": "default"
+        },
+        "environment": {
+          "type": "text",
+          "label": "Whop-Umgebung",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "production": "production",
+                "sandbox": "sandbox"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "production": "production",
+              "sandbox": "sandbox"
+            },
+            "options": ["production", "sandbox"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "applied": {
+          "type": "text",
+          "label": "Angewendet",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "watchedEmails": {
+          "type": "text",
+          "label": "Konten unter Beobachtung (gespeicherte Karte)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rules": {
+          "type": "text",
+          "label": "Regeln",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "key": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "avs-review": "avs-review",
+                          "saved-card-watch": "saved-card-watch"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "avs-review": "avs-review",
+                        "saved-card-watch": "saved-card-watch"
+                      },
+                      "options": ["avs-review", "saved-card-watch"]
+                    },
+                    "name": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "action": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "change": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "change.create": "change.create",
+                          "change.replace": "change.replace",
+                          "change.unchanged": "change.unchanged"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "change.create": "change.create",
+                        "change.replace": "change.replace",
+                        "change.unchanged": "change.unchanged"
+                      },
+                      "options": [
+                        "change.create",
+                        "change.replace",
+                        "change.unchanged"
+                      ]
+                    },
+                    "ruleId": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "status": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    },
+                    "error": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "key": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "avs-review": "avs-review",
+                        "saved-card-watch": "saved-card-watch"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "avs-review": "avs-review",
+                      "saved-card-watch": "saved-card-watch"
+                    },
+                    "options": ["avs-review", "saved-card-watch"]
+                  },
+                  "name": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "action": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "conditions": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "change": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "change.create": "change.create",
+                        "change.replace": "change.replace",
+                        "change.unchanged": "change.unchanged"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "change.create": "change.create",
+                      "change.replace": "change.replace",
+                      "change.unchanged": "change.unchanged"
+                    },
+                    "options": [
+                      "change.create",
+                      "change.replace",
+                      "change.unchanged"
+                    ]
+                  },
+                  "ruleId": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "status": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  },
+                  "error": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "nullable"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "payments",
+    "tags": ["Zahlungsrisiko"],
+    "aliases": ["whop-payment-rules"],
+    "credits": 0
+  },
+  {
     "toolName": "require-api-id-check",
     "title": "Identitätsprüfung verlangen",
     "titleShort": "Identitätsprüfung verlangen",
@@ -508990,6 +509321,7 @@
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                     "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                     "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                    "CARD_TESTING": "signal.cardTesting",
                                     "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                     "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                     "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -509015,6 +509347,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -509038,6 +509371,7 @@
                                   "signal.repeatedPayments",
                                   "signal.paymentIdentities",
                                   "signal.cardNameChurn",
+                                  "signal.cardTesting",
                                   "signal.whopProfileNames",
                                   "signal.processorBlocks",
                                   "signal.relatedAccounts",
@@ -509248,6 +509582,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -509273,6 +509608,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -509296,6 +509632,7 @@
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
+                                "signal.cardTesting",
                                 "signal.whopProfileNames",
                                 "signal.processorBlocks",
                                 "signal.relatedAccounts",
@@ -509698,6 +510035,58 @@
                                   }
                                 },
                                 "type": "optional"
+                              },
+                              "failedAttempts24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
+                              },
+                              "cardholderNames24h": {
+                                "def": {
+                                  "type": "optional",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": [
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "check": "number_format",
+                                            "abort": false,
+                                            "format": "safeint"
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        },
+                                        {}
+                                      ]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                },
+                                "type": "optional"
                               }
                             }
                           },
@@ -509827,6 +510216,205 @@
                         },
                         "type": "transform"
                       }
+                    },
+                    "hold": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "decision": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "decision.capture": "decision.capture",
+                                    "decision.void": "decision.void"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "decision.capture": "decision.capture",
+                                  "decision.void": "decision.void"
+                                },
+                                "options": ["decision.capture", "decision.void"]
+                              },
+                              "reason": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "reason.score": "reason.score",
+                                    "reason.scoringFailed": "reason.scoringFailed",
+                                    "reason.noCheckout": "reason.noCheckout"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "reason.score": "reason.score",
+                                  "reason.scoringFailed": "reason.scoringFailed",
+                                  "reason.noCheckout": "reason.noCheckout"
+                                },
+                                "options": [
+                                  "reason.score",
+                                  "reason.scoringFailed",
+                                  "reason.noCheckout"
+                                ]
+                              },
+                              "outcome": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "outcome.pending": "outcome.pending",
+                                    "outcome.captured": "outcome.captured",
+                                    "outcome.voided": "outcome.voided",
+                                    "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
+                                    "outcome.releasedBeforeCapture": "outcome.releasedBeforeCapture"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "outcome.pending": "outcome.pending",
+                                  "outcome.captured": "outcome.captured",
+                                  "outcome.voided": "outcome.voided",
+                                  "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
+                                  "outcome.releasedBeforeCapture": "outcome.releasedBeforeCapture"
+                                },
+                                "options": [
+                                  "outcome.pending",
+                                  "outcome.captured",
+                                  "outcome.voided",
+                                  "outcome.capturedBeforeVoid",
+                                  "outcome.releasedBeforeCapture"
+                                ]
+                              },
+                              "decidedAt": {
+                                "def": {
+                                  "type": "pipe",
+                                  "in": {
+                                    "def": {
+                                      "type": "union",
+                                      "options": [
+                                        {
+                                          "def": {
+                                            "type": "string"
+                                          },
+                                          "type": "string"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "date"
+                                          },
+                                          "type": "date"
+                                        },
+                                        {
+                                          "def": {
+                                            "type": "number",
+                                            "coerce": true,
+                                            "checks": []
+                                          },
+                                          "type": "number",
+                                          "isFinite": true
+                                        }
+                                      ]
+                                    },
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "date"
+                                        },
+                                        "type": "date"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "coerce": true,
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    ]
+                                  },
+                                  "out": {
+                                    "def": {
+                                      "type": "transform"
+                                    },
+                                    "type": "transform"
+                                  }
+                                },
+                                "type": "pipe",
+                                "in": {
+                                  "def": {
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "date"
+                                        },
+                                        "type": "date"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "coerce": true,
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    ]
+                                  },
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "date"
+                                      },
+                                      "type": "date"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "coerce": true,
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "out": {
+                                  "def": {
+                                    "type": "transform"
+                                  },
+                                  "type": "transform"
+                                }
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
                     }
                   }
                 },
@@ -509985,6 +510573,7 @@
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                  "CARD_TESTING": "signal.cardTesting",
                                   "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                   "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                   "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -510010,6 +510599,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -510033,6 +510623,7 @@
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
+                                "signal.cardTesting",
                                 "signal.whopProfileNames",
                                 "signal.processorBlocks",
                                 "signal.relatedAccounts",
@@ -510243,6 +510834,7 @@
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
+                                "CARD_TESTING": "signal.cardTesting",
                                 "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                                 "PROCESSOR_BLOCKS": "signal.processorBlocks",
                                 "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -510268,6 +510860,7 @@
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                               "CARD_NAME_CHURN": "signal.cardNameChurn",
+                              "CARD_TESTING": "signal.cardTesting",
                               "WHOP_PROFILE_NAMES": "signal.whopProfileNames",
                               "PROCESSOR_BLOCKS": "signal.processorBlocks",
                               "RELATED_ACCOUNTS": "signal.relatedAccounts",
@@ -510291,6 +510884,7 @@
                               "signal.repeatedPayments",
                               "signal.paymentIdentities",
                               "signal.cardNameChurn",
+                              "signal.cardTesting",
                               "signal.whopProfileNames",
                               "signal.processorBlocks",
                               "signal.relatedAccounts",
@@ -510693,6 +511287,58 @@
                                 }
                               },
                               "type": "optional"
+                            },
+                            "failedAttempts24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
+                            },
+                            "cardholderNames24h": {
+                              "def": {
+                                "type": "optional",
+                                "innerType": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "check": "number_format",
+                                          "abort": false,
+                                          "format": "safeint"
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      },
+                                      {}
+                                    ]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              },
+                              "type": "optional"
                             }
                           }
                         },
@@ -510822,6 +511468,205 @@
                       },
                       "type": "transform"
                     }
+                  },
+                  "hold": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "decision": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "decision.capture": "decision.capture",
+                                  "decision.void": "decision.void"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "decision.capture": "decision.capture",
+                                "decision.void": "decision.void"
+                              },
+                              "options": ["decision.capture", "decision.void"]
+                            },
+                            "reason": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "reason.score": "reason.score",
+                                  "reason.scoringFailed": "reason.scoringFailed",
+                                  "reason.noCheckout": "reason.noCheckout"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "reason.score": "reason.score",
+                                "reason.scoringFailed": "reason.scoringFailed",
+                                "reason.noCheckout": "reason.noCheckout"
+                              },
+                              "options": [
+                                "reason.score",
+                                "reason.scoringFailed",
+                                "reason.noCheckout"
+                              ]
+                            },
+                            "outcome": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "outcome.pending": "outcome.pending",
+                                  "outcome.captured": "outcome.captured",
+                                  "outcome.voided": "outcome.voided",
+                                  "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
+                                  "outcome.releasedBeforeCapture": "outcome.releasedBeforeCapture"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "outcome.pending": "outcome.pending",
+                                "outcome.captured": "outcome.captured",
+                                "outcome.voided": "outcome.voided",
+                                "outcome.capturedBeforeVoid": "outcome.capturedBeforeVoid",
+                                "outcome.releasedBeforeCapture": "outcome.releasedBeforeCapture"
+                              },
+                              "options": [
+                                "outcome.pending",
+                                "outcome.captured",
+                                "outcome.voided",
+                                "outcome.capturedBeforeVoid",
+                                "outcome.releasedBeforeCapture"
+                              ]
+                            },
+                            "decidedAt": {
+                              "def": {
+                                "type": "pipe",
+                                "in": {
+                                  "def": {
+                                    "type": "union",
+                                    "options": [
+                                      {
+                                        "def": {
+                                          "type": "string"
+                                        },
+                                        "type": "string"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "date"
+                                        },
+                                        "type": "date"
+                                      },
+                                      {
+                                        "def": {
+                                          "type": "number",
+                                          "coerce": true,
+                                          "checks": []
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    ]
+                                  },
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "date"
+                                      },
+                                      "type": "date"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "coerce": true,
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "out": {
+                                  "def": {
+                                    "type": "transform"
+                                  },
+                                  "type": "transform"
+                                }
+                              },
+                              "type": "pipe",
+                              "in": {
+                                "def": {
+                                  "type": "union",
+                                  "options": [
+                                    {
+                                      "def": {
+                                        "type": "string"
+                                      },
+                                      "type": "string"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "date"
+                                      },
+                                      "type": "date"
+                                    },
+                                    {
+                                      "def": {
+                                        "type": "number",
+                                        "coerce": true,
+                                        "checks": []
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  ]
+                                },
+                                "type": "union",
+                                "options": [
+                                  {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "date"
+                                    },
+                                    "type": "date"
+                                  },
+                                  {
+                                    "def": {
+                                      "type": "number",
+                                      "coerce": true,
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                ]
+                              },
+                              "out": {
+                                "def": {
+                                  "type": "transform"
+                                },
+                                "type": "transform"
+                              }
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
                   }
                 }
               },
@@ -606666,15 +607511,17 @@
                         "type": "enum",
                         "entries": {
                           "pending": "pending",
-                          "failed": "failed"
+                          "failed": "failed",
+                          "confirming": "confirming"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
-                        "failed": "failed"
+                        "failed": "failed",
+                        "confirming": "confirming"
                       },
-                      "options": ["pending", "failed"]
+                      "options": ["pending", "failed", "confirming"]
                     },
                     "kind": {
                       "def": {
@@ -606781,6 +607628,18 @@
                       "type": "optional"
                     },
                     "failureCode": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "paymentId": {
                       "def": {
                         "type": "optional",
                         "innerType": {

@@ -309689,15 +309689,17 @@
                         "type": "enum",
                         "entries": {
                           "pending": "pending",
-                          "failed": "failed"
+                          "failed": "failed",
+                          "confirming": "confirming"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "pending": "pending",
-                        "failed": "failed"
+                        "failed": "failed",
+                        "confirming": "confirming"
                       },
-                      "options": ["pending", "failed"]
+                      "options": ["pending", "failed", "confirming"]
                     },
                     "kind": {
                       "def": {
@@ -309804,6 +309806,18 @@
                       "type": "optional"
                     },
                     "failureCode": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "paymentId": {
                       "def": {
                         "type": "optional",
                         "innerType": {
