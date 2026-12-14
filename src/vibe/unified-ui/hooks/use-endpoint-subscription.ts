@@ -55,8 +55,10 @@ import {
   type ChannelResyncRequest,
   getChannelCursor,
   onChannelResync,
+  registerWsTicketProvider,
   subscribeToChannel,
 } from "../../realtime/client/client";
+import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider";
 import {
   buildUserWsChannel,
   buildWsChannel,
@@ -329,6 +331,17 @@ export function useEndpointSubscription(
   // Stable user id key - avoid re-subscribing when the user object is recreated.
   const userId = user ? (user.isPublic ? user.leadId : user.id) : undefined;
   const isGuest = user?.isPublic === true;
+
+  // The socket asks this provider for an upgrade ticket when the browser's
+  // upgrade requests reach the server without cookies.
+  useEffect((): (() => void) | undefined => {
+    if (!user) {
+      return undefined;
+    }
+    return registerWsTicketProvider(
+      createWsTicketProvider(user, locale, logger),
+    );
+  }, [user, locale, logger]);
 
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);

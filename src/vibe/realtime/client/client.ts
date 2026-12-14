@@ -302,6 +302,42 @@ const resyncHandlers = new Map<
 >();
 const guestIdentityChangeHandlers = new Set<() => void>();
 
+// A browser whose WebSocket upgrade reaches the server without our cookies
+// (iOS Chrome WKWebView, data-saver proxies) is refused with a 401 within a
+// few ms on every retry, and the lead cookie is httpOnly, so the page cannot
+// name itself. After two such fast refusals the socket opens with a
+// single-use ticket the HTTP API hands out (the HTTP request carries cookies).
+const COOKIELESS_REFUSAL_MAX_MS = 3_000;
+const COOKIELESS_REFUSALS_BEFORE_TICKET = 2;
+export type WsTicketProvider = () => Promise<string | null>;
+let wsTicketProvider: WsTicketProvider | null = null;
+let consecutiveFastRefusals = 0;
+let upgradeTicketMode = false;
+let ticketFetchInFlight = false;
+
+/** Registered by the page (it owns the user and locale the HTTP call needs). */
+export function registerWsTicketProvider(
+  provider: WsTicketProvider,
+): () => void {
+  wsTicketProvider = provider;
+  return (): void => {
+    if (wsTicketProvider === provider) {
+      wsTicketProvider = null;
+    }
+  };
+}
+
+/** Test seam: the ticket state that outlives a socket. */
+export function describeWsTicketState(): {
+  ticketMode: boolean;
+  fastRefusals: number;
+} {
+  return {
+    ticketMode: upgradeTicketMode,
+    fastRefusals: consecutiveFastRefusals,
+  };
+}
+
 // Last real logger handed to connect(): the visibility-restore reconnect has
 // no caller of its own, and a no-op logger there hid every failure after it.
 let lastLogger: EndpointLogger | null = null;
@@ -1129,6 +1165,7 @@ function handleOpen(
   connectStartedAt: number,
 ): void {
   openedAt = Date.now();
+  consecutiveFastRefusals = 0;
   lastFrameAt = null;
   lastApplicationEventAt = null;
   if (disconnectedAt !== null) {
@@ -1465,6 +1502,7 @@ function connect(logger: EndpointLogger): void {
   if (
     pageUnloading ||
     typeof WebSocket === "undefined" ||
+    ticketFetchInFlight ||
     sharedWs?.readyState === WS_OPEN ||
     sharedWs?.readyState === WS_CONNECTING
   ) {
@@ -1473,7 +1511,38 @@ function connect(logger: EndpointLogger): void {
 
   clearReconnectTimer();
   clearVisibilityResumeTimer();
+  if (upgradeTicketMode && wsTicketProvider !== null) {
+    // Tickets are single-use: every upgrade asks for its own.
+    ticketFetchInFlight = true;
+    lastLogger = logger;
+    const provider = wsTicketProvider;
+    void (async (): Promise<void> => {
+      let ticket: string | null = null;
+      try {
+        ticket = await provider();
+      } catch {
+        ticket = null;
+      }
+      ticketFetchInFlight = false;
+      if (
+        channels.size === 0 ||
+        pageUnloading ||
+        sharedWs?.readyState === WS_OPEN ||
+        sharedWs?.readyState === WS_CONNECTING
+      ) {
+        return;
+      }
+      if (ticket === null) {
+        logger.info("[WS Client] Upgrade ticket unavailable, opening without");
+      }
+      openSocket(logger, ticket);
+    })();
+    return;
+  }
+  openSocket(logger, null);
+}
 
+function openSocket(logger: EndpointLogger, ticket: string | null): void {
   const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
   const requestId = mintRequestId();
   // Let the hub link each retry even when the browser never reports the drop.
@@ -1488,7 +1557,7 @@ function connect(logger: EndpointLogger): void {
   const documentBuild = documentBuildId
     ? `&${WS_DOCUMENT_BUILD_PARAM}=${encodeURIComponent(documentBuildId)}`
     : "";
-  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}`;
+  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}${documentBuild}${ticket === null ? "" : `&ticket=${encodeURIComponent(ticket)}`}`;
 
   lastLogger = logger;
   ensureLivenessTimer();
@@ -1622,6 +1691,28 @@ function connect(logger: EndpointLogger): void {
         ? null
         : closedAt - lastApplicationEventAt;
     lastApplicationEventAt = null;
+    if (
+      socketOpenedAt === null &&
+      event.code === WS_ABNORMAL_CLOSE_CODE &&
+      onlineAtClose &&
+      closedAt - connectStartedAt < COOKIELESS_REFUSAL_MAX_MS
+    ) {
+      consecutiveFastRefusals++;
+      if (
+        consecutiveFastRefusals >= COOKIELESS_REFUSALS_BEFORE_TICKET &&
+        !upgradeTicketMode &&
+        wsTicketProvider !== null
+      ) {
+        upgradeTicketMode = true;
+        logger.info(
+          "[WS Client] Fast handshake refusals, using upgrade tickets",
+          {
+            requestId,
+            refusals: consecutiveFastRefusals,
+          },
+        );
+      }
+    }
     if (channels.size === 0) {
       return;
     }
