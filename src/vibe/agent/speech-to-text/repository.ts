@@ -20,7 +20,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
+  hasReportedHttpRefusal,
   httpCallerForLogger,
+  httpFailureSource,
   markHttpRefusalReported,
   withHttpFailureSource,
 } from "next-vibe/logger/security-event";
@@ -182,9 +184,7 @@ function describeSttNetworkError(error: Error): {
   const cause = error.cause instanceof Error ? error.cause : undefined;
   const causeName = cause?.name.trim() || undefined;
   const causeMessage = cause?.message.trim() || undefined;
-  const parsedCauseCode = cause
-    ? errorCodeSchema.safeParse(cause)
-    : undefined;
+  const parsedCauseCode = cause ? errorCodeSchema.safeParse(cause) : undefined;
   const causeCode = parsedCauseCode?.success
     ? parsedCauseCode.data.code.trim() || undefined
     : undefined;
@@ -844,12 +844,25 @@ export class SpeechToTextRepository {
                 errorName,
                 elapsedMs,
               });
-              return fail({
-                message: t("post.errors.transcriptionFailed", {
-                  error: detail,
+              const cancelled = withHttpFailureSource(
+                logger,
+                fail({
+                  message: t("post.errors.transcriptionFailed", {
+                    error: detail,
+                  }),
+                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
                 }),
-                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-              });
+                "handler-result",
+                "stt-request-aborted",
+                {
+                  provider: model.apiProvider,
+                  model: model.id,
+                  errorName,
+                  elapsedMs,
+                },
+              );
+              markHttpRefusalReported(cancelled);
+              return cancelled;
             }
             const timedOut =
               errorName === "TimeoutError" || errorName === "AbortError";
@@ -868,17 +881,36 @@ export class SpeechToTextRepository {
               retryable,
               elapsedMs,
             });
-            return {
-              ...fail({
+            const networkFailure: SttChunkResponse = withHttpFailureSource(
+              logger,
+              fail({
                 message: t("post.errors.transcriptionFailed", {
                   error: detail,
                 }),
                 errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
               }),
-              availabilityFailure: retryable
-                ? { kind: "retryable-network" }
-                : undefined,
-            };
+              "handler-result",
+              "stt-network-failure",
+              {
+                provider: model.apiProvider,
+                model: model.id,
+                errorName,
+                ...(errorCode ? { errorCode } : {}),
+                ...(causeCode ? { causeCode } : {}),
+                timedOut,
+                retryable,
+                elapsedMs,
+              },
+            );
+            if (retryable) {
+              networkFailure.availabilityFailure = {
+                kind: "retryable-network",
+              };
+            }
+            // The primary "[STT] Transcription route network failure" warn row
+            // already recorded this failure; avoid a duplicate generic API Error row.
+            markHttpRefusalReported(networkFailure);
+            return networkFailure;
           });
           results[i] = result;
           failed ||= !result.success;
@@ -933,14 +965,31 @@ export class SpeechToTextRepository {
       }
       const failed = results.find((result) => !result.success);
       if (failed) {
-        return language &&
+        if (
+          language &&
           failed.availabilityFailure &&
           failed.availabilityFailure.kind !== "audio-rejected"
-          ? fail({
-              message: t("post.errors.providerUnavailable"),
-              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-            })
-          : failed;
+        ) {
+          const source = httpFailureSource(failed);
+          const baseUnavailable = fail({
+            message: t("post.errors.providerUnavailable"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+          const unavailable = source
+            ? withHttpFailureSource(
+                logger,
+                baseUnavailable,
+                source.stage,
+                source.denialCode,
+                source.evidence,
+              )
+            : baseUnavailable;
+          if (hasReportedHttpRefusal(failed)) {
+            markHttpRefusalReported(unavailable);
+          }
+          return unavailable;
+        }
+        return failed;
       }
 
       // Aggregate results

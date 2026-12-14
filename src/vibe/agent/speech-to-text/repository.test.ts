@@ -705,5 +705,97 @@ describe("STT network failure diagnostics and failover", () => {
       "[STT] Transcription route network failure",
       expect.anything(),
     );
+    const { hasReportedHttpRefusal } =
+      await import("next-vibe/logger/security-event");
+    expect(!result.success && hasReportedHttpRefusal(result)).toBe(true);
+  });
+
+  it("fails over on empty-message socket codes and marks exhaustive network failures as already reported", async () => {
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const { hasReportedHttpRefusal, httpFailureSource, setHttpSecurityContext } =
+      await import("next-vibe/logger/security-event");
+    const { NextRequest } = await import("next-vibe/ui/lib/request");
+
+    // Primary fails with empty-message ECONNRESET -> alternate Eden succeeds.
+    const failoverFixture = setup(() =>
+      Promise.reject(Object.assign(new Error(""), { code: "ECONNRESET" })),
+    );
+    const failoverLogger = createEndpointLogger(false, locale);
+    spyOn(failoverLogger, "warn").mockImplementation(() => undefined);
+    const failoverResult = await SpeechToTextRepository.submit(
+      sttEndpoints.POST.requestSchema.parse({
+        fileUpload: {
+          files: [
+            new File(
+              [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+              "speech.webm",
+              { type: "audio/webm" },
+            ),
+          ],
+        },
+        modelId: SttModelId.WHISPER_LARGE_V3,
+        language: "en",
+      }),
+      user,
+      locale,
+      failoverLogger,
+      rootlessToolExecutionContext(),
+    );
+    expect(failoverResult.success).toBe(true);
+    expect(failoverFixture.calls[0]).toBe(nanoUrl);
+    expect(failoverFixture.calls).toContain(EDEN_AI_URLS.upload);
+
+    // When every route hits a network error, the primary warn already logged it,
+    // so the returned error carries failure source + reported flag (no duplicate API Error).
+    const allFailLogger = createEndpointLogger(false, locale);
+    const req = new NextRequest(
+      "https://example.test/api/en-GLOBAL/vibe/agent/speech-to-text",
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(allFailLogger, req.headers, undefined, req);
+    const allFailWarn = spyOn(allFailLogger, "warn").mockImplementation(
+      () => undefined,
+    );
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        () =>
+          Promise.reject(Object.assign(new Error(""), { code: "ECONNRESET" })),
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    const exhausted = await SpeechToTextRepository.submit(
+      sttEndpoints.POST.requestSchema.parse({
+        fileUpload: {
+          files: [
+            new File(
+              [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+              "speech.webm",
+              { type: "audio/webm" },
+            ),
+          ],
+        },
+        modelId: SttModelId.WHISPER_LARGE_V3,
+        language: "en",
+      }),
+      user,
+      locale,
+      allFailLogger,
+      rootlessToolExecutionContext(),
+    );
+    expect(exhausted.success).toBe(false);
+    if (!exhausted.success) {
+      expect(hasReportedHttpRefusal(exhausted)).toBe(true);
+      expect(httpFailureSource(exhausted)?.denialCode).toBe(
+        "stt-network-failure",
+      );
+    }
+    expect(allFailWarn).toHaveBeenCalledWith(
+      "[STT] Transcription route network failure",
+      expect.objectContaining({
+        error: "ECONNRESET",
+        errorCode: "ECONNRESET",
+        retryable: true,
+      }),
+    );
   });
 });

@@ -76,6 +76,7 @@ const providerRejectionSchema = z.object({
 const nativeErrorSchema = z.object({
   name: z.string().optional().catch(undefined),
   code: z.string().optional().catch(undefined),
+  message: z.string().optional().catch(undefined),
 });
 
 export function ttsProviderHttpFailureClass(
@@ -99,7 +100,7 @@ export function isRetryableTtsStatus(status: number): boolean {
 }
 
 export function isRetryableTtsNetworkError(
-  error: Error | { name?: string; message?: string } | string,
+  error: Error | { name?: string; message?: string; code?: string } | string,
 ): boolean {
   if (typeof error === "string") {
     return RETRYABLE_NETWORK_PATTERNS.some((pattern) => pattern.test(error));
@@ -107,8 +108,30 @@ export function isRetryableTtsNetworkError(
   if (error.name === "AbortError") {
     return false;
   }
-  const message = error.message ?? "";
-  return RETRYABLE_NETWORK_PATTERNS.some((pattern) => pattern.test(message));
+  if (error.name === "TimeoutError") {
+    return true;
+  }
+  const native = nativeErrorSchema.safeParse(error);
+  const cause = nativeErrorSchema.safeParse(
+    error instanceof Error ? error.cause : undefined,
+  );
+  if (cause.data?.name === "AbortError") {
+    return false;
+  }
+  if (cause.data?.name === "TimeoutError") {
+    return true;
+  }
+  const candidates = [
+    error.message,
+    native.data?.code,
+    cause.data?.code,
+    cause.data?.message,
+  ].filter((value): value is string =>
+    Boolean(value && value.trim().length > 0),
+  );
+  return candidates.some((candidate) =>
+    RETRYABLE_NETWORK_PATTERNS.some((pattern) => pattern.test(candidate)),
+  );
 }
 
 function diagnosticToken(value: string | null | undefined): string | null {

@@ -561,8 +561,21 @@ describe("TTS provider error sanitization", () => {
     expect(isRetryableTtsNetworkError(new Error("Connect Timeout Error"))).toBe(
       true,
     );
+    expect(
+      isRetryableTtsNetworkError(new DOMException("", "TimeoutError")),
+    ).toBe(true);
+    const codedError = Object.assign(new Error(""), { code: "ECONNRESET" });
+    expect(isRetryableTtsNetworkError(codedError)).toBe(true);
+    const wrappedError = new Error("", {
+      cause: Object.assign(new Error(""), { code: "ETIMEDOUT" }),
+    });
+    expect(isRetryableTtsNetworkError(wrappedError)).toBe(true);
     const abort = new Error("Aborted");
     abort.name = "AbortError";
     expect(isRetryableTtsNetworkError(abort)).toBe(false);
+    const abortedCause = new Error("", {
+      cause: new DOMException("", "AbortError"),
+    });
+    expect(isRetryableTtsNetworkError(abortedCause)).toBe(false);
   });
 });
