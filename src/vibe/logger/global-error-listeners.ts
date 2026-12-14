@@ -74,6 +74,7 @@ import {
 } from "./client-context";
 import type { ErrorSourceInput, ErrorSourceResult } from "./error-source";
 import {
+  BRAVE_IOS_READER_INJECTOR,
   browserExtensionFailureKind,
   classifyErrorSource,
   errorSourceTag,
@@ -598,7 +599,7 @@ export function isBraveWalletInjectionException(params: {
 const WEBKIT_MESSAGE_HANDLER_POST =
   /\bwebkit\.messageHandlers\.[A-Za-z0-9_]+\.postMessage\b/;
 const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =
-  /^(?:[A-Za-z0-9_$.]*@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
+  /^(?:(?:global code|[A-Za-z0-9_$.]*)@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
 
 function isDocumentOnlyWebKitInjectedStack(
   stack: string | null | undefined,
@@ -677,6 +678,25 @@ export function isHostWebViewBridgeException(params: {
     params.errorName === "ReferenceError" &&
     params.attributed.injectedGlobal === "CONFIG" &&
     params.attributed.injectedBy === X_IOS_CONFIG_INJECTOR &&
+    isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
+  ) {
+    return true;
+  }
+  // Brave for iOS injects a WKUserScript reading `window.__firefox__.reader`
+  // on back/forward and initial navigations (prod _gwY5d082o2dCh37, 183x).
+  // Require Brave for iOS attribution and a document-only WebKit stack so any
+  // app-bundle or extension frame stays an error.
+  if (
+    (params.errorName === "TypeError" ||
+      params.errorName === "ReferenceError") &&
+    params.attributed.injectedGlobal === "__firefox__" &&
+    (params.attributed.injectedBy === BRAVE_IOS_READER_INJECTOR ||
+      params.attributed.injectedBy ===
+        "Brave for iOS (Firefox-compatible reader global)") &&
+    typeof params.errorMessage === "string" &&
+    (params.errorMessage ===
+      "undefined is not an object (evaluating 'window.__firefox__.reader')" ||
+      params.errorMessage === "Can't find variable: __firefox__") &&
     isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
   ) {
     return true;

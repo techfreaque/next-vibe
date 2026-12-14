@@ -1522,14 +1522,20 @@ export function createLargeStorage(
           }
         } else if (
           !removed.ok &&
-          removed.stage === "write-request" &&
-          typeof removed.error !== "string" &&
-          removed.error.name === "AbortError" &&
-          removed.transaction?.connectionState === "closed" &&
-          writeVersions.get(key) === version
+          writeVersions.get(key) === version &&
+          ((removed.stage === "write-request" &&
+            typeof removed.error !== "string" &&
+            removed.error.name === "AbortError" &&
+            removed.transaction?.connectionState === "closed") ||
+            (removed.stage === "transaction-abort" &&
+              typeof removed.error !== "string" &&
+              removed.error.name === "UnknownError" &&
+              /transaction aborted/i.test(removed.error.message)))
         ) {
           // Idle Chromium Android tabs close the cached IDB connection mid-delete
-          // (prod XxLMNN3pUUrq6QGt). Retry once on a fresh connection while this
+          // (prod XxLMNN3pUUrq6QGt), and iOS WebKit can abort the delete
+          // transaction with UnknownError("transaction aborted") even after the
+          // request succeeded (prod zQ4g6C_WSbDu5V5A). Retry once while this
           // remove is still the latest mutation for the key.
           const retried = await backend.delete(key);
           if (retried.ok) {

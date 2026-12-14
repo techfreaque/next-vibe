@@ -1557,4 +1557,56 @@ describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)"
     ]);
     expect(calls).toEqual([]);
   });
+
+  it("retries removeItem once on WebKit transaction-abort UnknownError (prod zQ4g6C_WSbDu5V5A)", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const { backend, data } = createMemoryBackend();
+    data.set("chat-draft:attachments", "[old]");
+    const originalDelete = backend.delete;
+    let deleteAttempts = 0;
+    backend.delete = async (key): ReturnType<LargeStoreBackend["delete"]> => {
+      deleteAttempts += 1;
+      if (deleteAttempts === 1) {
+        return {
+          ok: false,
+          stage: "transaction-abort",
+          error: new DOMException("transaction aborted", "UnknownError"),
+          transaction: {
+            requestSucceeded: true,
+            connectionState: "open",
+            connectionAgeMs: 103_860,
+            elapsedMs: 4_428,
+            durability: "default",
+            databaseVersion: 1,
+            pageVisibility: "visible",
+          },
+        };
+      }
+      return originalDelete(key);
+    };
+    const outcomes: string[] = [];
+    const calls: Array<{ level: string; message: string }> = [];
+    const logger: EndpointLogger = {
+      debug: () => undefined,
+      info: (message) => {
+        outcomes.push(message);
+      },
+      warn: (message) => {
+        calls.push({ level: "warn", message });
+      },
+      error: (message) => {
+        calls.push({ level: "error", message });
+      },
+      vibe: () => undefined,
+      isDebugEnabled: false,
+    };
+    const store = createLargeStorage(() => backend);
+
+    await store.removeItem("chat-draft:attachments", logger);
+    expect(deleteAttempts).toBe(2);
+    expect(data.has("chat-draft:attachments")).toBe(false);
+    expect(outcomes).toEqual([OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED]);
+    expect(calls).toEqual([]);
+  });
 });

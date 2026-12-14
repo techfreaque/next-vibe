@@ -332,6 +332,41 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
           "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1",
       }),
     ).toBe(false);
+
+    const braveMessage =
+      "undefined is not an object (evaluating 'window.__firefox__.reader')";
+    const braveStack = `global code@${storyUrl}:1:19`;
+    const braveAttributed = classifyErrorSource({
+      message: braveMessage,
+      filename: storyUrl,
+      lineno: 1,
+      stack: braveStack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+      iosBrave: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: braveMessage,
+        attributed: braveAttributed,
+        stack: braveStack,
+        documentUrls: [storyUrl],
+      }),
+    ).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: braveMessage,
+        attributed: braveAttributed,
+        stack: `${braveStack}\nf@${origin}${asset}:1:10`,
+        documentUrls: [storyUrl],
+      }),
+    ).toBe(false);
   });
 });
 
