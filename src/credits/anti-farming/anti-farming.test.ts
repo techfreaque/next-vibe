@@ -576,6 +576,50 @@ describe("guest leads without a client IP", () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    "production: a deleted account's scrubbed lead gets no pool and no missing-IP warning",
+    async () => {
+      // What account deletion leaves behind: IP and UA cleared, hadAccount kept
+      const [lead] = await db
+        .insert(leads)
+        .values({
+          email: null,
+          businessName: "",
+          status: LeadStatus.NEW,
+          source: LeadSource.WEBSITE,
+          country: "GLOBAL",
+          language: "en",
+          metadata: { hadAccount: true },
+        })
+        .returning({ id: leads.id });
+      const leadId = lead.id;
+      createdLeadIds.push(leadId);
+      const warnings: string[] = [];
+      const infos: string[] = [];
+      const recordingLogger = {
+        ...logger,
+        warn: (message: string): void => {
+          warnings.push(message);
+        },
+        info: (message: string): void => {
+          infos.push(message);
+        },
+      };
+
+      expect(await claimGuestPool(leadId, recordingLogger, true)).toBe(false);
+      expect(warnings).toHaveLength(0);
+      expect(infos).toContain(
+        "Guest pool of a deleted account's scrubbed lead gets no free credits",
+      );
+      const claims = await db
+        .select({ id: freePoolClaims.id })
+        .from(freePoolClaims)
+        .where(eq(freePoolClaims.poolKey, `lead:${leadId}`));
+      expect(claims).toHaveLength(0);
+    },
+    TIMEOUT_MS,
+  );
 });
 
 describe("related signup and guest pools", () => {

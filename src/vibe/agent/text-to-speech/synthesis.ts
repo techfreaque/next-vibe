@@ -164,10 +164,15 @@ export class TtsSynthesis {
     return (this.streamingAttempts.get(signal) ?? []).flatMap(
       ({ completedAt, attempt }) =>
         completedAt > startedAt
-          ? [{
-              ...attempt,
-              elapsedMs: Math.min(attempt.elapsedMs, Math.round(completedAt - startedAt)),
-            }]
+          ? [
+              {
+                ...attempt,
+                elapsedMs: Math.min(
+                  attempt.elapsedMs,
+                  Math.round(completedAt - startedAt),
+                ),
+              },
+            ]
           : [],
     );
   }
@@ -1153,7 +1158,11 @@ export class TtsSynthesis {
                 signal.aborted && signal.reason === callerSignal.reason,
             )?.source ?? null)
           : null;
-      logger.error("[TTS] Eden AI TTS API network error", {
+      // Our own caller aborting (user stopped the turn, audio closed) is no
+      // vendor failure: info receipt, like a caller-aborted ModelsLab job
+      // (prod 2026-12-14 ivx3WcQeVATtinl7: "user_cancelled" on chunk 2).
+      // Every abort we did not cause stays an error naming the vendor.
+      const evidence = {
         provider: edenLabel,
         providerFailureClass: callerAborted
           ? "caller-cancelled"
@@ -1177,7 +1186,15 @@ export class TtsSynthesis {
                 hasToolCall: caller.hasToolCall,
               }),
         },
-      });
+      };
+      if (callerAborted) {
+        logger.info(
+          "[TTS] Eden AI TTS request cancelled by its caller",
+          evidence,
+        );
+      } else {
+        logger.error("[TTS] Eden AI TTS API network error", evidence);
+      }
       return fetchResult.retryable
         ? unavailableTtsProvider(t)
         : fail({

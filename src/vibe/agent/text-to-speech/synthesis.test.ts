@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -291,18 +299,25 @@ describe("shared TTS synthesis fallback", () => {
     const { signal: turnSignal } = new AbortController();
     const { signal: audioSignal } = new AbortController();
     try {
-      const generated = await run(async () => {
-        now = 160;
-        return audio();
-      }, {
-        caller: { kind: "streaming", turnSignal, audioSignal, chunkIndex: 0 },
-      });
+      const generated = await run(
+        async () => {
+          now = 160;
+          return audio();
+        },
+        {
+          caller: { kind: "streaming", turnSignal, audioSignal, chunkIndex: 0 },
+        },
+      );
       expect(generated.success).toBe(true);
-      expect(TtsSynthesis.streamingAttemptsSince(turnSignal, 150)).toMatchObject([{
-        provider: ApiProvider.NANO_GPT,
-        requestId: "tts_fixture_id",
-        elapsedMs: 10,
-      }]);
+      expect(
+        TtsSynthesis.streamingAttemptsSince(turnSignal, 150),
+      ).toMatchObject([
+        {
+          provider: ApiProvider.NANO_GPT,
+          requestId: "tts_fixture_id",
+          elapsedMs: 10,
+        },
+      ]);
       expect(TtsSynthesis.streamingAttemptsSince(turnSignal, 160)).toEqual([]);
       expect(TtsSynthesis.streamingAttemptsSince(audioSignal, 150)).toEqual([]);
     } finally {
@@ -316,29 +331,32 @@ describe("shared TTS synthesis fallback", () => {
     let sentAudio = false;
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
-      const result = await run((url) => {
-        calls.push(url);
-        if (url === nanoSpeech) {
-          return Promise.resolve(
-            new Response(
-              new ReadableStream({
-                pull(controller): void {
-                  if (!sentAudio) {
-                    sentAudio = true;
-                    controller.enqueue(new Uint8Array([0x49, 0x44, 0x33]));
-                    return;
-                  }
-                  controller.error(
-                    new DOMException("body timeout", "TimeoutError"),
-                  );
-                },
-              }),
-              { headers: { "x-request-id": "interrupted-audio-fixture" } },
-            ),
-          );
-        }
-        return Promise.resolve(audio());
-      }, { onAttempt });
+      const result = await run(
+        (url) => {
+          calls.push(url);
+          if (url === nanoSpeech) {
+            return Promise.resolve(
+              new Response(
+                new ReadableStream({
+                  pull(controller): void {
+                    if (!sentAudio) {
+                      sentAudio = true;
+                      controller.enqueue(new Uint8Array([0x49, 0x44, 0x33]));
+                      return;
+                    }
+                    controller.error(
+                      new DOMException("body timeout", "TimeoutError"),
+                    );
+                  },
+                }),
+                { headers: { "x-request-id": "interrupted-audio-fixture" } },
+              ),
+            );
+          }
+          return Promise.resolve(audio());
+        },
+        { onAttempt },
+      );
 
       expect(calls).toEqual([nanoSpeech, openAiSpeech]);
       expect(result).toMatchObject({
@@ -630,6 +648,7 @@ describe("shared TTS synthesis fallback", () => {
     const calls: string[] = [];
     const controller = new AbortController();
     const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       await run(
         (url) => {
@@ -650,8 +669,13 @@ describe("shared TTS synthesis fallback", () => {
       );
 
       expect(calls).toEqual([edenSpeech]);
-      expect(logError).toHaveBeenCalledWith(
+      // Our caller's abort is no vendor failure: info receipt, no error row
+      expect(logError).not.toHaveBeenCalledWith(
         "[TTS] Eden AI TTS API network error",
+        expect.anything(),
+      );
+      expect(logInfo).toHaveBeenCalledWith(
+        "[TTS] Eden AI TTS request cancelled by its caller",
         expect.objectContaining({
           attempts: 1,
           ttsRequestEvidence: expect.objectContaining({
@@ -664,11 +688,12 @@ describe("shared TTS synthesis fallback", () => {
           }),
         }),
       );
-      expect(JSON.stringify(logError.mock.calls)).not.toContain(
+      expect(JSON.stringify(logInfo.mock.calls)).not.toContain(
         "fixture-only-reason",
       );
     } finally {
       logError.mockRestore();
+      logInfo.mockRestore();
     }
   });
 
@@ -676,7 +701,7 @@ describe("shared TTS synthesis fallback", () => {
     const turn = new AbortController();
     const audioAbort = new AbortController();
     const signal = AbortSignal.any([turn.signal, audioAbort.signal]);
-    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    const logInfo = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       await run(
         () => {
@@ -702,8 +727,8 @@ describe("shared TTS synthesis fallback", () => {
         TtsModelId.OPENAI_NOVA,
       );
 
-      expect(logError).toHaveBeenCalledWith(
-        "[TTS] Eden AI TTS API network error",
+      expect(logInfo).toHaveBeenCalledWith(
+        "[TTS] Eden AI TTS request cancelled by its caller",
         expect.objectContaining({
           ttsRequestEvidence: expect.objectContaining({
             abortSource: "caller",
@@ -713,12 +738,12 @@ describe("shared TTS synthesis fallback", () => {
           }),
         }),
       );
-      expect(JSON.stringify(logError.mock.calls)).not.toContain(
+      expect(JSON.stringify(logInfo.mock.calls)).not.toContain(
         "fixture-audio",
       );
-      expect(JSON.stringify(logError.mock.calls)).not.toContain("fixture-turn");
+      expect(JSON.stringify(logInfo.mock.calls)).not.toContain("fixture-turn");
     } finally {
-      logError.mockRestore();
+      logInfo.mockRestore();
     }
   });
 

@@ -228,6 +228,38 @@ export function classifyMicrophoneUnavailableLog({
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
     };
   }
+  // The device has no audio input at all (prod QWz5fuYpKvj1eg-g 2026-12-14:
+  // Windows Chrome, NotFoundError, zero audio inputs). The UI says "no
+  // microphone found"; nothing on our side can open a device that is absent.
+  if (
+    (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") &&
+    userActivationActive === true &&
+    diagnostics.isSecureContext &&
+    diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument &&
+    diagnostics.audioInputCount === 0
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_MISSING_HANDLED,
+    };
+  }
+  // A secure top-level page whose browser exposes no navigator.mediaDevices
+  // (prod Q7ug7FoPONh4eW-Y 2026-12-14: Chrome iOS in desktop-site mode). The
+  // UI says the browser does not support recording. An insecure or embedded
+  // page stays a warning: that one would be ours to fix.
+  if (
+    (errorName === "NotSupportedError" || errorName === "TypeError") &&
+    userActivationActive === true &&
+    diagnostics.isSecureContext &&
+    !diagnostics.hasMediaDevices &&
+    !diagnostics.isEmbeddedDocument
+  ) {
+    return {
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_API_MISSING_HANDLED,
+    };
+  }
   return {
     level: "warn",
     message: "STT: Microphone stream unavailable",

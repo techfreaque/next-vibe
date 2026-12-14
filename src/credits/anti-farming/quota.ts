@@ -393,7 +393,11 @@ export async function claimGuestPool(
     !coreEnv.IS_PREVIEW_MODE,
 ): Promise<boolean> {
   const [lead] = await db
-    .select({ ip: leadIp, isBot: leads.isBot })
+    .select({
+      ip: leadIp,
+      isBot: leads.isBot,
+      hadAccount: sql<boolean>`coalesce(${leads.metadata} @> '{"hadAccount":true}'::jsonb, false)`,
+    })
     .from(leads)
     .where(eq(leads.id, leadId))
     .limit(1);
@@ -401,6 +405,19 @@ export async function claimGuestPool(
     return false;
   }
   if (production && !ipSubnetKey(lead?.ip)) {
+    // Account deletion scrubs the linked leads (IP included) and keeps only
+    // `hadAccount`. A browser that keeps that lead cookie is the deleted
+    // account's own history, not a guest whose IP went missing: no fresh
+    // pool, by design (prod 2026-12-14 1lyRzkd2p6DAn5v0).
+    if (lead?.hadAccount) {
+      logger?.info(
+        "Guest pool of a deleted account's scrubbed lead gets no free credits",
+        {
+          leadId,
+        },
+      );
+      return false;
+    }
     logger?.warn("Guest pool without a client IP gets no free credits", {
       leadId,
     });

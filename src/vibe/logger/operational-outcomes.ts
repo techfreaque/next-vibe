@@ -281,6 +281,10 @@ export const OperationalOutcome = {
     "[analytics] Web vitals batch lost to the network, queued for the next send",
   MICROPHONE_PERMISSION_HANDLED:
     "STT: Browser microphone denial guidance shown",
+  MICROPHONE_MISSING_HANDLED:
+    "STT: No microphone on the device, guidance shown",
+  MICROPHONE_API_MISSING_HANDLED:
+    "STT: Browser without a microphone API, guidance shown",
   STT_CREDIT_REFUSAL_HANDLED: "STT: Recording kept after a credit refusal",
   STT_MIC_TAP_DISCARDED: "STT: Mic tap shorter than one second discarded",
   INDEXED_DB_BACKING_STORE_UNAVAILABLE:
@@ -429,6 +433,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.WEB_VITALS_BLOCKED,
   OperationalOutcome.WEB_VITALS_REQUEUED,
   OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+  OperationalOutcome.MICROPHONE_MISSING_HANDLED,
+  OperationalOutcome.MICROPHONE_API_MISSING_HANDLED,
   OperationalOutcome.STT_CREDIT_REFUSAL_HANDLED,
   OperationalOutcome.STT_MIC_TAP_DISCARDED,
   OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,

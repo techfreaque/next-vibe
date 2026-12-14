@@ -38,7 +38,9 @@ describe("STT logging and client fingerprint ignore keys", () => {
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
     });
     expect(
-      isClientOperationalOutcome(OperationalOutcome.MICROPHONE_PERMISSION_HANDLED),
+      isClientOperationalOutcome(
+        OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
+      ),
     ).toBe(true);
     expect(
       classifyMicrophoneUnavailableLog({ ...denied, promptDismissed: true }),
@@ -90,10 +92,16 @@ describe("STT logging and client fingerprint ignore keys", () => {
       ).toEqual(warning);
     }
     expect(
-      classifyMicrophoneUnavailableLog({ ...denied, errorName: "NotReadableError" }),
+      classifyMicrophoneUnavailableLog({
+        ...denied,
+        errorName: "NotReadableError",
+      }),
     ).toEqual(warning);
     expect(
-      classifyMicrophoneUnavailableLog({ ...denied, userActivationActive: false }),
+      classifyMicrophoneUnavailableLog({
+        ...denied,
+        userActivationActive: false,
+      }),
     ).toEqual(warning);
     // Explicit "Permission denied" while iOS WebKit still reports permissionState "prompt"
     // (prod Uqg4F87qebrkFw9t on iOS DuckDuckGo) is counted as handled permission guidance,
@@ -169,7 +177,10 @@ describe("STT logging and client fingerprint ignore keys", () => {
       },
     };
     expect(
-      classifyMicrophoneUnavailableLog({ ...iosPlatformRefusal, durationMs: 74 }),
+      classifyMicrophoneUnavailableLog({
+        ...iosPlatformRefusal,
+        durationMs: 74,
+      }),
     ).toEqual({
       level: "info",
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
@@ -332,10 +343,16 @@ describe("STT logging and client fingerprint ignore keys", () => {
       errorName: "NotReadableError",
       errorMessage: "Could not start audio source",
       devicePlatform: "android" as const,
-      diagnostics: { ...denied.diagnostics, permissionState: "prompt" as const },
+      diagnostics: {
+        ...denied.diagnostics,
+        permissionState: "prompt" as const,
+      },
     };
     expect(
-      classifyMicrophoneUnavailableLog({ ...notReadable, androidWebView: true }),
+      classifyMicrophoneUnavailableLog({
+        ...notReadable,
+        androidWebView: true,
+      }),
     ).toEqual({
       level: "info",
       message: OperationalOutcome.MICROPHONE_PERMISSION_HANDLED,
@@ -344,7 +361,9 @@ describe("STT logging and client fingerprint ignore keys", () => {
     expect(classifyMicrophoneUnavailableLog(notReadable).level).toBe("warn");
     const { t } = chatScopedTranslation.scopedT("en-US");
     expect(
-      getMicrophoneErrorMessage("NotReadableError", t, { androidWebView: true }),
+      getMicrophoneErrorMessage("NotReadableError", t, {
+        androidWebView: true,
+      }),
     ).toBe(t("hooks.stt.permission-denied-android-in-app"));
     expect(getMicrophoneErrorMessage("NotReadableError", t, {})).toBe(
       t("hooks.stt.microphone-in-use"),
@@ -356,5 +375,74 @@ describe("STT logging and client fingerprint ignore keys", () => {
     expect(CLIENT_LOG_FINGERPRINT_IGNORE_KEYS.has("requestDurationMs")).toBe(
       true,
     );
+  });
+});
+
+describe("STT handled device and browser outcomes (prod 2026-12-14)", () => {
+  const base: Parameters<typeof classifyMicrophoneUnavailableLog>[0] = {
+    promptDismissed: false,
+    errorName: "NotFoundError",
+    errorMessage: "Requested device not found",
+    userActivationActive: true,
+    diagnostics: {
+      permissionState: "prompt",
+      audioInputCount: 0,
+      isSecureContext: true,
+      hasMediaDevices: true,
+      isEmbeddedDocument: false,
+      microphoneAllowedByPolicy: true,
+      labelledAudioInputCount: 0,
+    },
+  };
+
+  it("counts a device without any audio input as handled guidance", () => {
+    expect(classifyMicrophoneUnavailableLog(base)).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_MISSING_HANDLED,
+    });
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.MICROPHONE_MISSING_HANDLED),
+    ).toBe(true);
+  });
+
+  it("keeps NotFoundError a warning while audio inputs exist", () => {
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...base,
+        diagnostics: { ...base.diagnostics, audioInputCount: 1 },
+      }),
+    ).toEqual({ level: "warn", message: "STT: Microphone stream unavailable" });
+  });
+
+  it("counts a secure browser without navigator.mediaDevices as handled guidance", () => {
+    const noApi = {
+      ...base,
+      errorName: "NotSupportedError",
+      errorMessage: "navigator.mediaDevices.getUserMedia unavailable",
+      devicePlatform: "ios" as const,
+      diagnostics: {
+        ...base.diagnostics,
+        audioInputCount: null,
+        hasMediaDevices: false,
+        microphoneAllowedByPolicy: null,
+        labelledAudioInputCount: null,
+      },
+    };
+    expect(classifyMicrophoneUnavailableLog(noApi)).toEqual({
+      level: "info",
+      message: OperationalOutcome.MICROPHONE_API_MISSING_HANDLED,
+    });
+    expect(
+      isClientOperationalOutcome(
+        OperationalOutcome.MICROPHONE_API_MISSING_HANDLED,
+      ),
+    ).toBe(true);
+    // An insecure page lacks the API because of us: stays a warning
+    expect(
+      classifyMicrophoneUnavailableLog({
+        ...noApi,
+        diagnostics: { ...noApi.diagnostics, isSecureContext: false },
+      }),
+    ).toEqual({ level: "warn", message: "STT: Microphone stream unavailable" });
   });
 });
