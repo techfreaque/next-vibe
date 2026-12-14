@@ -123,6 +123,32 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain("- Images: generate natively in your response");
   });
 
+  it("enforces a default skill's whitelist when skillId carries a variant suffix", async () => {
+    // Prod 2026-12-14 (f6ryVxv0g1PM6PFg / IY1NwDjdfc4BuNwo / ZgTUEMxFBq55s1q0):
+    // merged "slug__variant" ids missed DEFAULT_SKILLS lookup inside
+    // resolveAgentContext, so promptToolFilter advertised describe_image,
+    // concat_image and Cortex writes that execute-tool then refused.
+    const uncensoredPrompt = await buildSystemPrompt({
+      ...params,
+      skillId: "uncensored-agent__kimi",
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(uncensoredPrompt.systemPrompt).toContain("generate_image");
+    expect(uncensoredPrompt.systemPrompt).not.toContain("describe_image");
+    expect(uncensoredPrompt.systemPrompt).not.toContain("concat_image");
+    expect(uncensoredPrompt.systemPrompt).not.toContain("When writing to Cortex");
+
+    const gameMasterPrompt = await buildSystemPrompt({
+      ...params,
+      skillId: "game-master__kimi",
+      toolExecutionContext: rootlessToolExecutionContext(),
+    });
+    expect(gameMasterPrompt.systemPrompt).toContain("generate_image");
+    expect(gameMasterPrompt.systemPrompt).not.toContain("describe_image");
+    expect(gameMasterPrompt.systemPrompt).not.toContain("concat_image");
+    expect(gameMasterPrompt.systemPrompt).not.toContain("When writing to Cortex");
+  });
+
   it("keeps unsupported dispatch modes out of the guest rename prompt", async () => {
     const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt(params);
 

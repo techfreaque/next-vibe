@@ -27,6 +27,7 @@ import { DefaultFolderId } from "../../../core/execution-context";
 import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
+import { CORTEX_WRITE_ALIAS } from "../../cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "../../describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../describe-video/constants";
@@ -364,10 +365,16 @@ Respond in ${languageName} (${locale}) unless the task explicitly specifies othe
     const isIncognito = rootFolderId === DefaultFolderId.INCOGNITO;
     const isPublicFolder =
       rootFolderId === DefaultFolderId.PUBLIC || params.user.isPublic;
-    const cortexNote =
-      !isIncognito && !isPublicFolder
-        ? "\nWhen writing to Cortex (memories, documents, tasks), always use the user's language - not English - unless the content is inherently language-neutral (code, identifiers)."
-        : "";
+    // Only mention writing to Cortex when this turn may actually call cortex-write
+    // (prod 2026-12-14 ZgTUEMxFBq55s1q0: game-master followed the Cortex note and
+    // was refused by the permission cascade).
+    const mayWriteCortex =
+      !isIncognito &&
+      !isPublicFolder &&
+      (await promptToolFilter(params))(CORTEX_WRITE_ALIAS);
+    const cortexNote = mayWriteCortex
+      ? "\nWhen writing to Cortex (memories, documents, tasks), always use the user's language - not English - unless the content is inherently language-neutral (code, identifiers)."
+      : "";
 
     return `## User Language and Location
 

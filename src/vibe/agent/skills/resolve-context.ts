@@ -42,6 +42,7 @@ import {
 import type { ToolConfigItem } from "../chat/settings/definition";
 import type { ToolPreferences } from "../chat/settings/tool-preferences";
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
+import { parseSkillId } from "../chat/slugify";
 import type { AgentEnvAvailability } from "../env-availability";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
@@ -232,7 +233,14 @@ export async function resolveAgentContext(
       favorite: favoriteConfig,
     }));
 
-  const effectiveSkillId = ctx.favorite?.skillId ?? skillId ?? NO_SKILL_ID;
+  // Strip any merged "__variant" suffix (e.g. "uncensored-agent__kimi") before
+  // looking up default skills; otherwise DEFAULT_SKILLS.find misses and leaves
+  // availableTools unrestricted (prod 2026-12-14: promptToolFilter advertised
+  // describe_image/concat_image/cortex-write to restricted variant skills).
+  const rawSkillId = ctx.favorite?.skillId ?? skillId;
+  const effectiveSkillId = rawSkillId
+    ? parseSkillId(rawSkillId).skillId
+    : NO_SKILL_ID;
   const skillCfg = resolveSkillToolConfig(effectiveSkillId, ctx.customSkill);
 
   const personalDenies =
