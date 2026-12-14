@@ -600,6 +600,13 @@ const WEBKIT_MESSAGE_HANDLER_POST =
   /\bwebkit\.messageHandlers\.[A-Za-z0-9_]+\.postMessage\b/;
 const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =
   /^(?:(?:global code|[A-Za-z0-9_$.]*)@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
+// X for iOS 16 reports the page document URL instead of `@user-script:...`
+// on the outer frame of its gap-filler/inset WKUserScript (prod gjnYfA_NoA6mhhOH,
+// 8W0MHpD2z1hY3Zce).
+const X_IOS_GAP_FILLER_CONFIG_STACK =
+  /^updateGapFiller@(https?:\/\/[^\s@]+):\d+:\d+\r?\nupdateFooterPositions@\1:\d+:\d+\r?\n(?:@\1:\d+:\d+|@user-script:\d+:\d+:\d+)\s*$/;
+const X_IOS_INSET_INIT_STACK =
+  /^init@(https?:\/\/[^\s@]+):\d+:\d+\r?\nglobal code@\1:\d+:\d+\s*$/;
 
 function isDocumentOnlyWebKitInjectedStack(
   stack: string | null | undefined,
@@ -653,11 +660,28 @@ export function isHostWebViewBridgeException(params: {
   documentUrls: readonly (string | undefined)[];
   userAgent?: string;
 }): boolean {
+  if (!params.isTrusted || !params.fromDocument) {
+    return false;
+  }
+  // X for iOS 16 injects its gap-filler / inset WKUserScript (`CONFIG` via
+  // `updateGapFiller`/`updateFooterPositions`, `currentInset` via `init`/
+  // `global code`) with the document URL on every frame instead of
+  // `@user-script:...` (prod gjnYfA_NoA6mhhOH, 8W0MHpD2z1hY3Zce). Require
+  // Twitter for iPhone UA and exact document-only frames.
   if (
-    !params.isTrusted ||
-    !params.fromDocument ||
-    params.attributed.errorSource !== "injected-global"
+    params.errorName === "ReferenceError" &&
+    typeof params.userAgent === "string" &&
+    /\bTwitter for iPhone\//i.test(params.userAgent) &&
+    typeof params.stack === "string" &&
+    isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls) &&
+    ((params.errorMessage === "Can't find variable: CONFIG" &&
+      X_IOS_GAP_FILLER_CONFIG_STACK.test(params.stack.trim())) ||
+      (params.errorMessage === "Can't find variable: currentInset" &&
+        X_IOS_INSET_INIT_STACK.test(params.stack.trim())))
   ) {
+    return true;
+  }
+  if (params.attributed.errorSource !== "injected-global") {
     return false;
   }
   // Mobile in-app WebViews (HiBrowser/UWS, WKWebView hosts) evaluate injected
@@ -1547,6 +1571,8 @@ export function isHiddenAbortedEdgeImagePreload(details: {
   responseMediaType: string | null;
   encodedBodySize: number | null;
   decodedBodySize: number | null;
+  durationMs?: number | null;
+  hasNearbyHttpFailure?: boolean;
   nearbyAssetEdgeTransfers?: number | null;
   nearbyAssetHttpErrors?: number | null;
 }): boolean {
@@ -1568,13 +1594,30 @@ export function isHiddenAbortedEdgeImagePreload(details: {
     details.encodedBodySize === 0 &&
     details.decodedBodySize === 0 &&
     (details.nearbyAssetEdgeTransfers ?? 0) > 0;
+  // Android Chrome can also fire `<link rel="preload" as="image">` error on a
+  // long-suspended hidden tab right after our edge delivered the full 200 image
+  // body, simultaneously with an in-flight HTTP abort (prod D6PaR8mWSP2iLkmB).
+  const suspendedHiddenEdgeImagePreload =
+    details.linkDestination === "image" &&
+    details.responseSource === "edge" &&
+    details.responseStatus === 200 &&
+    details.responseMediaType === "image" &&
+    (details.encodedBodySize ?? 0) > 0 &&
+    details.encodedBodySize === details.decodedBodySize &&
+    (details.durationMs ?? 0) >= 15_000 &&
+    details.hasNearbyHttpFailure === true &&
+    (details.nearbyAssetEdgeTransfers ?? 0) > 0;
   // iOS WebKit cancels hidden `<link rel="preload" as="image">` hints without
   // publishing a Resource Timing entry (prod tsBGFJXJp1j-Mw4A).
   const cancelledUnansweredImagePreload =
     details.linkDestination === "image" &&
     (details.responseSource === null || details.responseSource === "never-sent") &&
     (details.responseStatus === null || details.responseStatus === 0);
-  return abortedEdgeImageBody || cancelledUnansweredImagePreload;
+  return (
+    abortedEdgeImageBody ||
+    suspendedHiddenEdgeImagePreload ||
+    cancelledUnansweredImagePreload
+  );
 }
 
 /**
@@ -1681,7 +1724,9 @@ export function shouldLogResourceFailureAsInfo(params: {
 }): boolean {
   return (
     params.observedRecovery &&
-    (!params.retryableBadgeBody || params.hiddenAbortedEdgeImage)
+    (!params.retryableBadgeBody ||
+      params.hiddenAbortedEdgeImage ||
+      !params.completed)
   );
 }
 
@@ -2055,6 +2100,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           );
           return;
         }
+        const hasNearbyHttpFailure =
+          resourceContext !== undefined &&
+          "nearbyHttpFailureAtFailure" in resourceContext &&
+          resourceContext.nearbyHttpFailureAtFailure !== null;
         const hiddenPreloadAbort =
           link !== null &&
           isHiddenAbortedEdgeImagePreload({
@@ -2070,6 +2119,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             responseMediaType: details.responseMediaType,
             encodedBodySize: details.encodedBodySize,
             decodedBodySize: details.decodedBodySize,
+            durationMs: details.durationMs,
+            hasNearbyHttpFailure,
             nearbyAssetEdgeTransfers: details.nearbyAssetEdgeTransfers,
             nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
           });
@@ -2521,10 +2572,18 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         userAgent: getUserAgent(),
       })
     ) {
+      const fallbackInjectedGlobal =
+        error.message === "Can't find variable: CONFIG"
+          ? "CONFIG"
+          : error.message === "Can't find variable: currentInset"
+            ? "currentInset"
+            : null;
       logger.info(OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION, {
         source: "window.onerror",
-        injectedGlobal: attributed.injectedGlobal,
-        injectedBy: attributed.injectedBy,
+        injectedGlobal: attributed.injectedGlobal ?? fallbackInjectedGlobal,
+        injectedBy:
+          attributed.injectedBy ??
+          (fallbackInjectedGlobal !== null ? X_IOS_CONFIG_INJECTOR : null),
       });
       return;
     }

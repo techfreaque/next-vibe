@@ -1070,6 +1070,25 @@ describe("external image preview fallback attribution", () => {
         hiddenAbortedEdgeImage: true,
       }),
     ).toBe(false);
+    // Pagehide interrupting a visible badge recheck before the retry could run
+    // (prod HS_w2b5NhUmnSmV8) logs at info when `isPagehideCancelledResource`
+    // proved observedRecovery, while non-recovered aborts stay warnings.
+    expect(
+      shouldLogResourceFailureAsInfo({
+        observedRecovery: true,
+        retryableBadgeBody: true,
+        completed: false,
+        hiddenAbortedEdgeImage: false,
+      }),
+    ).toBe(true);
+    expect(
+      shouldLogResourceFailureAsInfo({
+        observedRecovery: false,
+        retryableBadgeBody: true,
+        completed: false,
+        hiddenAbortedEdgeImage: false,
+      }),
+    ).toBe(false);
   });
 
   it("keeps shipped public badge filenames identifiable instead of collapsing them to :id (prod W02o2NYy06N3aZDj)", () => {
@@ -1423,6 +1442,39 @@ describe("429 from a proxy outside our edge", () => {
         decodedBodySize: null,
         nearbyAssetEdgeTransfers: null,
         nearbyAssetHttpErrors: null,
+      }),
+    ).toBe(false);
+    // Long-suspended hidden Android Chrome `<link rel="preload" as="image">`
+    // aborted right after edge 200 image delivery alongside an HTTP abort
+    // (prod D6PaR8mWSP2iLkmB).
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        linkDestination: "image",
+        encodedBodySize: 45_638,
+        decodedBodySize: 45_638,
+        durationMs: 65_739,
+        hasNearbyHttpFailure: true,
+      }),
+    ).toBe(true);
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        linkDestination: "image",
+        encodedBodySize: 45_638,
+        decodedBodySize: 45_638,
+        durationMs: 2_000,
+        hasNearbyHttpFailure: true,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        linkDestination: "image",
+        encodedBodySize: 45_638,
+        decodedBodySize: 45_638,
+        durationMs: 65_739,
+        hasNearbyHttpFailure: false,
       }),
     ).toBe(false);
   });

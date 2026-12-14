@@ -114,6 +114,18 @@ describe("isExtensionOnlyExceptionStack", () => {
     expect(isExtensionOnlyExceptionStack(rejection)).toBe(true);
     expect(isExtensionOnlyExceptionStack("read@moz-extension://extension-id/content.js:9:15")).toBe(true);
     expect(isExtensionOnlyExceptionStack("read@safari-web-extension://extension-id/content.js:9:15")).toBe(true);
+    // Minified custom Error subclasses in V8 (prod _qtcuGosDBxvzFpM: MetaMask `i: Failed to connect to MetaMask`).
+    expect(
+      isExtensionOnlyExceptionStack(
+        `i: Failed to connect to MetaMask\n    at Object.connect (${extension}:9:5362)`,
+      ),
+    ).toBe(true);
+    // A minified header followed by a non-extension frame stays false.
+    expect(
+      isExtensionOnlyExceptionStack(
+        `i: Failed to connect to MetaMask\n    at Object.connect (${origin}${asset}:9:5362)`,
+      ),
+    ).toBe(false);
   });
 
   it("accepts a leading builtin frame that only an extension frame called", () => {
@@ -330,6 +342,87 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
         documentUrls: [storyUrl],
         userAgent:
           "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1",
+      }),
+    ).toBe(false);
+
+    // X for iOS 16 reports the page document URL instead of `@user-script:...`
+    // on the 3rd frame of `CONFIG` and on `currentInset` (prod gjnYfA_NoA6mhhOH,
+    // 8W0MHpD2z1hY3Zce).
+    const ios16ConfigStack = [
+      `updateGapFiller@${storyUrl}:311:46`,
+      `updateFooterPositions@${storyUrl}:449:18`,
+      `@${storyUrl}:464:28`,
+    ].join("\n");
+    const ios16ConfigAttributed = classifyErrorSource({
+      message: "Can't find variable: CONFIG",
+      filename: storyUrl,
+      lineno: 311,
+      stack: ios16ConfigStack,
+      pageOrigin: origin,
+      pageUrl: `${origin}/en-GLOBAL/user/referral`,
+      xIosEmbeddedBrowser: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        errorMessage: "Can't find variable: CONFIG",
+        attributed: ios16ConfigAttributed,
+        stack: ios16ConfigStack,
+        documentUrls: [`${origin}/en-GLOBAL/user/referral`, storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        errorMessage: "Can't find variable: CONFIG",
+        attributed: ios16ConfigAttributed,
+        stack: ios16ConfigStack,
+        documentUrls: [storyUrl],
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7_16 like Mac OS X) AppleWebKit/605.1.15 Version/16.6 Mobile/15E148 Safari/604.1",
+      }),
+    ).toBe(false);
+
+    const ios16InsetStack = [
+      `init@${storyUrl}:486:29`,
+      `global code@${storyUrl}:503:7`,
+    ].join("\n");
+    const ios16InsetAttributed = classifyErrorSource({
+      message: "Can't find variable: currentInset",
+      filename: storyUrl,
+      lineno: 486,
+      stack: ios16InsetStack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+      xIosEmbeddedBrowser: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        errorMessage: "Can't find variable: currentInset",
+        attributed: ios16InsetAttributed,
+        stack: ios16InsetStack,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        errorMessage: "Can't find variable: currentInset",
+        attributed: ios16InsetAttributed,
+        stack: `${ios16InsetStack}\nf@${origin}${asset}:1:10`,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
       }),
     ).toBe(false);
 

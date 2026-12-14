@@ -13,6 +13,10 @@ const EXTENSION_STACK_FRAME = new RegExp(
   "i",
 );
 const ERROR_STACK_HEADER = /^(?:[\w.]*Error|DOMException)(?::.*)?$/;
+// Minified custom Error subclasses in V8 (e.g. MetaMask's `i: Failed to
+// connect to MetaMask`, prod _qtcuGosDBxvzFpM) emit `<Name>: <message>`
+// before `    at ...` frames without ending in "Error".
+const V8_MINIFIED_ERROR_HEADER = /^[A-Za-z_$][\w$.]*(?::.*)?$/;
 const ANONYMOUS_V8_FRAME =
   /^at (?:async )?(?:<anonymous>:\d{1,8}:\d{1,8}|[A-Za-z0-9_$.]+\s+\(<anonymous>:\d{1,8}:\d{1,8}\))$/;
 const WEBKIT_GLOBAL_CODE_FRAME =
@@ -127,7 +131,14 @@ export function isExtensionOnlyExceptionStack(
     return false;
   }
   const lines = stack.trimEnd().split("\n", MAX_STACK_LINES + 1);
-  if (lines[0] && ERROR_STACK_HEADER.test(lines[0])) {
+  if (
+    lines[0] &&
+    (ERROR_STACK_HEADER.test(lines[0]) ||
+      (lines.length > 1 &&
+        !lines[0].trimStart().startsWith("at ") &&
+        V8_MINIFIED_ERROR_HEADER.test(lines[0]) &&
+        (lines[1]?.trimStart().startsWith("at ") ?? false)))
+  ) {
     lines.shift();
   }
   // The throwing builtin itself (prod jSzXDz5R: Phantom's
@@ -165,7 +176,14 @@ export function isHostInjectedAnonymousExceptionStack(
     return false;
   }
   const lines = stack.trimEnd().split("\n", MAX_STACK_LINES + 1);
-  if (lines[0] && ERROR_STACK_HEADER.test(lines[0])) {
+  if (
+    lines[0] &&
+    (ERROR_STACK_HEADER.test(lines[0]) ||
+      (lines.length > 1 &&
+        !lines[0].trimStart().startsWith("at ") &&
+        V8_MINIFIED_ERROR_HEADER.test(lines[0]) &&
+        (lines[1]?.trimStart().startsWith("at ") ?? false)))
+  ) {
     lines.shift();
   }
   if (lines.length === 0 || lines.length >= MAX_STACK_LINES) {
