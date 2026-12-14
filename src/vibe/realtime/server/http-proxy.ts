@@ -246,7 +246,13 @@ export function summarizeRecentRequests(): string {
     largest.requestBodyBytes >= 262_144
       ? `; largest buffered request body: ${largest.method} ${sanitizeRoutePath(largest.path)} ${(largest.requestBodyBytes / 1_048_576).toFixed(1)}MB read in ${String(largest.requestBodyReadMs ?? 0)}ms (${String(now - largest.ts)}ms ago)`
       : "";
-  return `${older > 0 ? `+${String(older)} older, ` : ""}${parts.join(", ")}${bodyNote}`;
+  // A burst of proxied requests starts native fetches back to back on this
+  // thread; the count tells a lag row whether one occurred just before it.
+  const startedLastSecond = recentRequests.filter(
+    (r) => now - r.ts <= 1000,
+  ).length;
+  const burstNote = `; ${String(startedLastSecond)} requests started in the last 1s`;
+  return `${older > 0 ? `+${String(older)} older, ` : ""}${parts.join(", ")}${bodyNote}${burstNote}`;
 }
 
 /**

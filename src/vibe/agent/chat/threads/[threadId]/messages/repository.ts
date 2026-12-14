@@ -1279,6 +1279,13 @@ export class MessagesRepository {
           reportedPageBuildId: readPageBuildId(
             caller?.request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
           ),
+          // Who asks for a thread that never existed here (no tombstone): a
+          // browser, a CLI/relay caller or a model.
+          hasHttpRequest: caller?.request !== undefined,
+          userAgentFamily: userAgentFamily(
+            caller?.request?.headers.get("user-agent") ?? null,
+          ),
+          fetchSite: httpCallerForLogger(logger)?.requestContext?.fetchSite ?? null,
           ...deletionEvidence,
         };
         if (ownDeleted) {
