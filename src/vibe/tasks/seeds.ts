@@ -25,7 +25,10 @@ import type { EndpointLogger } from "../logger/types";
 import type { NewCronTask } from "./cron/db";
 import { cronTasks } from "./cron/db";
 import { CronTaskPriority } from "./enum";
-import { LEGACY_MINUTE_ZERO_SCHEDULES } from "./legacy-schedules";
+import {
+  LEGACY_MINUTE_ZERO_SCHEDULES,
+  LEGACY_TASK_INPUTS,
+} from "./legacy-schedules";
 
 /**
  * Upsert all cron tasks from the task registry into the DB.
@@ -99,6 +102,7 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
   // existing installs move off the top-of-hour burst without clobbering custom
   // operator or user schedules.
   await migrateLegacyMinuteZeroSchedules(taskRows, logger);
+  await migrateLegacyTaskInputs(taskRows, logger);
 
   // The renamed cleanup endpoint has its own seeded task. Retire the old
   // schedule while keeping its execution history and the replacement's settings.
@@ -152,6 +156,47 @@ async function upsertTaskDefinitions(logger: EndpointLogger): Promise<void> {
  * have already run so moving a schedule later in the hour (e.g. 06:00 -> 06:22)
  * does not trigger an immediate catch-up re-run on deploy.
  */
+/**
+ * Move system task rows whose stored taskInput still equals an earlier code
+ * default onto the current default. Customised inputs stay untouched.
+ */
+export async function migrateLegacyTaskInputs(
+  taskRows: ReadonlyArray<{
+    id: string;
+    taskInput?: Record<string, WidgetData>;
+  }>,
+  logger: EndpointLogger,
+  now: Date = new Date(),
+): Promise<number> {
+  let migrated = 0;
+  for (const row of taskRows) {
+    const legacyInputs = LEGACY_TASK_INPUTS[row.id];
+    if (!legacyInputs || !row.taskInput) {
+      continue;
+    }
+    for (const legacy of legacyInputs) {
+      const updated = await db
+        .update(cronTasks)
+        .set({ taskInput: row.taskInput, updatedAt: now })
+        .where(
+          and(
+            eq(cronTasks.id, row.id),
+            isNull(cronTasks.userId),
+            sql`${cronTasks.taskInput} = ${JSON.stringify(legacy)}::jsonb`,
+          ),
+        )
+        .returning({ id: cronTasks.id });
+      migrated += updated.length;
+    }
+  }
+  if (migrated > 0) {
+    logger.info("Moved system cron tasks off a legacy default input", {
+      migrated,
+    });
+  }
+  return migrated;
+}
+
 export async function migrateLegacyMinuteZeroSchedules(
   taskRows: ReadonlyArray<{ id: string; schedule: string }>,
   logger: EndpointLogger,

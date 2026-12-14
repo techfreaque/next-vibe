@@ -69,3 +69,19 @@ export const LEGACY_MINUTE_ZERO_SCHEDULES: Readonly<
   "refusal-index-weekly": ["0 3 * * 0"],
   "update-all-model-prices": ["0 6 * * 1"],
 };
+
+/**
+ * Earlier code defaults of a system task's input. Seeding never overwrites a
+ * stored taskInput (operators may customise it), so a changed code default
+ * only reaches rows that still hold one of these exact old values.
+ *
+ * provider-cost-settle: 50 rows per run became 500 on 2026-12-09 (def5b8127a),
+ * but prod kept the stored 50 (300 settles/h against 280-430 attempts/h): the
+ * due backlog grew 14 h behind and a NanoGPT receipt passed its 24 h window
+ * unlooked-up (prod 2026-12-14 Nd8iu5XZmNPC28qt).
+ */
+export const LEGACY_TASK_INPUTS: Readonly<
+  Record<string, readonly Readonly<Record<string, string | number | boolean>>[]>
+> = {
+  "provider-cost-settle": [{ batchSize: 50, dryRun: false }],
+};

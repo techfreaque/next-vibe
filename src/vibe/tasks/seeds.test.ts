@@ -223,7 +223,12 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
   // Watermark advanced to deployTime -> NOT due immediately after deploy!
   expect(guest?.lastExecutedAt?.getTime()).toBe(deployTime.getTime());
   expect(
-    isCronTaskDue(logger, guest?.schedule ?? "", deployTime, guest?.lastExecutedAt),
+    isCronTaskDue(
+      logger,
+      guest?.schedule ?? "",
+      deployTime,
+      guest?.lastExecutedAt,
+    ),
   ).toBe(false);
 
   const [indexnow] = await db
@@ -254,7 +259,12 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     .where(eq(cronTasks.id, `dream-${userA.slice(0, 8)}`));
   expect(dreamA?.schedule).toBe(defaultDreamerScheduleForUser(userA));
   expect(
-    isCronTaskDue(logger, dreamA?.schedule ?? "", deployTime, dreamA?.lastExecutedAt),
+    isCronTaskDue(
+      logger,
+      dreamA?.schedule ?? "",
+      deployTime,
+      dreamA?.lastExecutedAt,
+    ),
   ).toBe(false);
 
   const [autopilotA] = await db
@@ -290,4 +300,52 @@ test("migrateLegacyMinuteZeroSchedules migrates untouched defaults, preserves cu
     deployTime,
   );
   expect(second).toEqual({ systemMigrated: 0, userPulseMigrated: 0 });
+});
+
+test("migrateLegacyTaskInputs moves an untouched legacy default input and keeps a custom one", async () => {
+  const { migrateLegacyTaskInputs } = await import("./seeds");
+  const base = {
+    routeId: "provider-cost-settle",
+    displayName: "provider-cost-settle",
+    category: TaskCategory.MAINTENANCE,
+    schedule: "7/10 * * * *",
+    priority: CronTaskPriority.LOW,
+  };
+  await db.insert(cronTasks).values([
+    {
+      ...base,
+      id: "provider-cost-settle",
+      shortId: "provider-cost-settle",
+      taskInput: { dryRun: false, batchSize: 50 },
+      userId: null,
+    },
+  ]);
+  const current = { batchSize: 500, dryRun: false };
+
+  const first = await migrateLegacyTaskInputs(
+    [{ id: "provider-cost-settle", taskInput: current }],
+    logger,
+  );
+  expect(first).toBe(1);
+  const [row] = await db
+    .select()
+    .from(cronTasks)
+    .where(eq(cronTasks.id, "provider-cost-settle"));
+  expect(row?.taskInput).toEqual(current);
+
+  // A customised input is never overwritten.
+  await db
+    .update(cronTasks)
+    .set({ taskInput: { batchSize: 120, dryRun: false } })
+    .where(eq(cronTasks.id, "provider-cost-settle"));
+  const second = await migrateLegacyTaskInputs(
+    [{ id: "provider-cost-settle", taskInput: current }],
+    logger,
+  );
+  expect(second).toBe(0);
+  const [custom] = await db
+    .select()
+    .from(cronTasks)
+    .where(eq(cronTasks.id, "provider-cost-settle"));
+  expect(custom?.taskInput).toEqual({ batchSize: 120, dryRun: false });
 });
