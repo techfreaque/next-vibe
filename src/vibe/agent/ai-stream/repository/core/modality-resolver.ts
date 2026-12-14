@@ -17,7 +17,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 
-import { parseSkillId } from "../../../chat/slugify";
+import { isUuid, parseSkillId } from "../../../chat/slugify";
 import { type AgentEnvAvailability } from "../../../env-availability";
 import { getEnvAvailability } from "../../../env-availability";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
@@ -31,14 +31,17 @@ import {
 import type { Modality } from "../../../models/enum";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
 import type { MusicGenModelSelection } from "../../../music-generation/models";
-import type { SkillVariant } from "../../../skills/config";
+import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import type { ContentLevelValue } from "../../../skills/enum";
 import type {
   ChatFavorite,
   FavoriteConfig,
 } from "../../../skills/favorites/db";
-import { buildFavoriteConfig } from "../../../skills/favorites/repository";
+import {
+  buildFavoriteConfig,
+  resolveFavoriteConfig,
+} from "../../../skills/favorites/repository";
 import { resolveFavorite, resolveSkillVariant } from "../../../skills/resolver";
 import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
 import {
@@ -312,6 +315,33 @@ export async function resolveModelSkill(params: {
   // ── 2. Favorite → model (favorite modelSelection, skill-variant fallback) ─
   {
     if (favoriteId && !user.isPublic && user.id) {
+      // Built-in skill or skill__variant passed as favoriteId without an
+      // explicit skill (prod 2026-12-14 lBxFuSbES08I3irP: "thea__hacker"):
+      // check whether the user actually owns a matching favorite, and if not,
+      // route it through step 3 as a skill instead of failing with 404.
+      const builtInSkillInFavoriteId =
+        !skill &&
+        !isUuid(favoriteId) &&
+        DEFAULT_SKILLS.some(
+          (entry) => entry.id === parseSkillId(favoriteId).skillId,
+        );
+      if (
+        builtInSkillInFavoriteId &&
+        (await resolveFavoriteConfig(favoriteId, user.id)) === null
+      ) {
+        logger.info(
+          "[resolveModelSkill] Built-in skill passed as favoriteId, using it as the skill",
+          {
+            favoriteId,
+            isPublic: user.isPublic,
+          },
+        );
+        return resolveModelSkill({
+          ...params,
+          favoriteId: undefined,
+          skill: favoriteId,
+        });
+      }
       const resolved = await resolveFavorite(
         favoriteId,
         user.id,
