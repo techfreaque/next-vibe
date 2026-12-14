@@ -13,10 +13,13 @@ import { gunzip } from "node:zlib";
 
 import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
+import { parseIp } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { decodeGeoTable, type GeoTable, lookupCountry } from "./compact";
+import { UNKNOWN_COUNTRY } from "./constants";
 import { geoIpDatabases } from "./db";
 
 export const GEO_SOURCE_ID = "dbip-country-lite";
@@ -158,6 +161,13 @@ export async function geoCountryForIp(
 ): Promise<string | null> {
   if (!ip) {
     return null;
+  }
+  const parsed = parseIp(ip);
+  if (
+    !parsed ||
+    isPrivateAddress(parsed.v === 4 ? parsed.octets.join(".") : ip.trim())
+  ) {
+    return UNKNOWN_COUNTRY;
   }
   const cached = options?.allowStale ? cache().table : null;
   const loading = geoTableNow(logger);

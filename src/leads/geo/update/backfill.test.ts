@@ -1,13 +1,14 @@
 import { gzipSync } from "node:zlib";
 
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+const geoDb = drizzle(pg);
+void mock.module("next-vibe/database", () => ({ db: geoDb }));
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -35,6 +36,20 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("classifies loopback addresses without loading the geo table", async () => {
+  const { geoCountryForIp, invalidateGeoCache } = await import("../lookup");
+  invalidateGeoCache();
+  const select = spyOn(geoDb, "select");
+  try {
+    expect(await geoCountryForIp("127.0.0.1", logger)).toBe("ZZ");
+    expect(await geoCountryForIp("::ffff:7f00:1", logger)).toBe("ZZ");
+    expect(await geoCountryForIp("::1", logger)).toBe("ZZ");
+    expect(select).not.toHaveBeenCalled();
+  } finally {
+    select.mockRestore();
+  }
 });
 
 it("starts a new geo refresh when the current load is invalidated", async () => {
