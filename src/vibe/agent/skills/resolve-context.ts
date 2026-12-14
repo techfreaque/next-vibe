@@ -28,6 +28,8 @@ import "server-only";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -48,10 +50,17 @@ import type { CustomSkillConfig, SkillFavoriteContext } from "./resolver";
 import { resolveSkillFavoriteContext } from "./resolver";
 
 /**
- * Tools the platform's own system prompt tells the model to call (not the
- * user's tool choice) - always callable through an availableTools restriction.
+ * Tools the platform's own system prompt and runtime tell the model to call
+ * (not the user's tool choice) - always callable through an availableTools
+ * restriction unless explicitly denied (e.g. await-task in INCOGNITO).
+ * tool-help filters its output through resolveAgentContext, so it never
+ * exposes tools outside the caller's whitelist.
  */
-const HOUSEKEEPING_TOOL_IDS: readonly string[] = [THREAD_RENAME_ALIAS];
+const HOUSEKEEPING_TOOL_IDS: readonly string[] = [
+  THREAD_RENAME_ALIAS,
+  TOOL_HELP_ALIAS,
+  AWAIT_TASK_ALIAS,
+];
 
 /** A normalized tool config entry (requiresConfirmation always boolean). */
 type NormalizedTools = Array<{

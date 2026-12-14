@@ -12,6 +12,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { HelpRepository } from "next-vibe/help-tool/repository";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -206,7 +207,12 @@ describe("ai-run tool loading and execution enforcement", () => {
     expect(setup.systemPrompt).not.toMatch(/^fetch-url-content\s/m);
     expect(setup.systemPrompt).not.toMatch(/^ai-run\s/m);
     expect(setup.activeToolNames).toEqual(
-      new Set(["web-search", "fetch-url-content", THREAD_RENAME_ALIAS]),
+      new Set([
+        "web-search",
+        "fetch-url-content",
+        THREAD_RENAME_ALIAS,
+        TOOL_HELP_ALIAS,
+      ]),
     );
   });
 
@@ -249,7 +255,12 @@ describe("ai-run tool loading and execution enforcement", () => {
     expect(fetchMatches).toHaveLength(1);
     expect(setup.systemPrompt).not.toMatch(/^web-search\s/m);
     expect(setup.activeToolNames).toEqual(
-      new Set(["web-search", "fetch-url-content", THREAD_RENAME_ALIAS]),
+      new Set([
+        "web-search",
+        "fetch-url-content",
+        THREAD_RENAME_ALIAS,
+        TOOL_HELP_ALIAS,
+      ]),
     );
   });
 
@@ -413,7 +424,12 @@ describe("ai-run tool loading and execution enforcement", () => {
         expect(restricted.data.systemPrompt).not.toMatch(/^web-search\s/m);
         expect(restricted.data.systemPrompt).not.toMatch(/^ai-run\s/m);
         expect(restricted.data.activeToolNames).toEqual(
-          new Set(["web-search", "fetch-url-content", THREAD_RENAME_ALIAS]),
+          new Set([
+            "web-search",
+            "fetch-url-content",
+            THREAD_RENAME_ALIAS,
+            TOOL_HELP_ALIAS,
+          ]),
         );
         expect(
           restricted.data.toolExecutionContext.availableToolsOverride,
