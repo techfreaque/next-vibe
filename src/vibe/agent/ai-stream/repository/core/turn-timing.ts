@@ -1032,6 +1032,25 @@ export class TurnTiming {
         ownSlow = { ...candidate, ms: ownWarningMs, thresholdMs: ownThreshold };
       }
     };
+    const dominantSlowVendors = (
+      entries: ReadonlyArray<readonly [string, number]>,
+      thresholdMs: number,
+    ): ReadonlyArray<readonly [string, number]> => {
+      const positive = entries.filter(([, waitMs]) => waitMs > 0);
+      const overThreshold = positive.filter(
+        ([, waitMs]) => waitMs >= thresholdMs,
+      );
+      if (overThreshold.length > 0) {
+        return overThreshold;
+      }
+      let dominant: readonly [string, number] | undefined;
+      for (const entry of positive) {
+        if (!dominant || entry[1] > dominant[1]) {
+          dominant = entry;
+        }
+      }
+      return dominant ? [dominant] : [];
+    };
     const considerSequentialMedia = (
       phase: string,
       elapsed: number,
@@ -1050,7 +1069,10 @@ export class TurnTiming {
         }
       }
       consider(phase, elapsed - providerMs, stepIndex);
-      for (const [vendor, elapsedMs] of byVendor) {
+      for (const [vendor, elapsedMs] of dominantSlowVendors(
+        [...byVendor.entries()],
+        SLOW_PHASE_MS,
+      )) {
         consider(
           phase,
           elapsed,
@@ -1084,8 +1106,9 @@ export class TurnTiming {
           ms === undefined ? undefined : ms - (criticalCall?.providerMs ?? 0);
         consider(phase, bridgeOwnMs);
         for (const call of bridgeCalls) {
-          for (const [vendor, providerMs] of Object.entries(
-            call.providerMsByVendor ?? {},
+          for (const [vendor, providerMs] of dominantSlowVendors(
+            Object.entries(call.providerMsByVendor ?? {}),
+            SLOW_PHASE_MS,
           )) {
             consider(
               phase,

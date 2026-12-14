@@ -862,3 +862,47 @@ it("attributes slow video generation to the video provider with job timing", () 
   );
   expect(JSON.stringify(timing.snapshot())).not.toContain("fixture-video-receipt");
 });
+
+it("attributes a slow fallback attachment bridge to the dominant vendor, not the fast fallback", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const end = timing.phase("attachmentBridge");
+    timing.recordAttachmentBridgeCall({
+      source: "attachment",
+      modality: "image",
+      outcome: "described",
+      elapsedMs: 22_244,
+      providerMs: 21_860,
+      providerMsByVendor: {
+        "nano-gpt": 14_368,
+        "venice-ai": 7_492,
+      },
+      bridgeModel: "venice-deepseek-v4.1-flash-uncensored",
+      servingModel: "glm-5.3-flash-uncensored",
+    });
+    now = 22_248;
+    end();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.GLM_5_3_UNCENSORED,
+      "nano-gpt",
+      undefined,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      expect.objectContaining({
+        slowPhase: "attachmentBridge",
+        upstreamMs: 14_368,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: venice-ai",
+      expect.anything(),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
