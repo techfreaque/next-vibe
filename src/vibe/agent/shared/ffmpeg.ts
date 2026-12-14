@@ -122,6 +122,8 @@ const probeSchema = z.object({
         height: z.number().optional(),
         pix_fmt: z.string().optional(),
         r_frame_rate: z.string().optional(),
+        avg_frame_rate: z.string().optional(),
+        duration: z.string().optional(),
         sample_rate: z.string().optional(),
         channels: z.number().optional(),
       }),
@@ -144,11 +146,14 @@ export interface MediaProbe {
     height: number;
     pixelFormat: string;
     fps: number;
+    avgFps: number;
+    durationSeconds: number;
   } | null;
   audio: {
     codec: string;
     sampleRate: number;
     channels: number;
+    durationSeconds: number;
   } | null;
 }
 
@@ -161,6 +166,14 @@ function parseFrameRate(value: string | undefined): number {
     return 0;
   }
   return den && Number.isFinite(den) ? num / den : num;
+}
+
+function parseDuration(value: string | undefined): number {
+  if (!value) {
+    return 0;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
 /** Streams and length of a media file, or null when ffprobe cannot read it. */
@@ -217,6 +230,8 @@ export async function probeMedia(
               height: video.height,
               pixelFormat: video.pix_fmt ?? "",
               fps: parseFrameRate(video.r_frame_rate),
+              avgFps: parseFrameRate(video.avg_frame_rate),
+              durationSeconds: parseDuration(video.duration),
             }
           : null,
       audio: audio
@@ -224,6 +239,7 @@ export async function probeMedia(
             codec: audio.codec_name ?? "",
             sampleRate: Number(audio.sample_rate ?? "0"),
             channels: audio.channels ?? 0,
+            durationSeconds: parseDuration(audio.duration),
           }
         : null,
     },

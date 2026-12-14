@@ -26,11 +26,78 @@ import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/
 import { probeMedia } from "../shared/ffmpeg";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
+import { CONCAT_KEYFRAME_SECONDS } from "./plan";
 import { VideoConcatRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const work = mkdtempSync(path.join(tmpdir(), "video-concat-test-"));
+
+function findMp4BoxOffsets(bytes: Buffer): Record<string, number> {
+  const offsets: Record<string, number> = {};
+  let offset = 0;
+  while (offset + 8 <= bytes.length) {
+    const size = bytes.readUInt32BE(offset);
+    const type = bytes.subarray(offset + 4, offset + 8).toString("latin1");
+    if (offsets[type] === undefined) {
+      offsets[type] = offset;
+    }
+    if (size === 0) {
+      break;
+    }
+    const step =
+      size === 1 && offset + 16 <= bytes.length
+        ? Number(bytes.readBigUInt64BE(offset + 8))
+        : size;
+    if (step < 8) {
+      break;
+    }
+    offset += step;
+  }
+  return offsets;
+}
+
+function ffprobeLines(file: string, args: string[]): string[] {
+  const run = spawnSync("ffprobe", ["-v", "error", ...args, file], {
+    encoding: "utf8",
+  });
+  if (run.status !== 0) {
+    throw new Error(`ffprobe failed on ${file}: ${run.stderr}`);
+  }
+  return run.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+function probeKeyframeTimes(file: string): number[] {
+  return ffprobeLines(file, [
+    "-select_streams",
+    "v:0",
+    "-skip_frame",
+    "nokey",
+    "-show_entries",
+    "frame=pts_time",
+    "-of",
+    "csv=p=0",
+  ]).map((line) => Number(line.split(",")[0]));
+}
+
+function probeVideoPackets(
+  file: string,
+): Array<{ pts: number; duration: number }> {
+  return ffprobeLines(file, [
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "packet=pts_time,duration_time",
+    "-of",
+    "csv=p=0",
+  ]).map((line) => {
+    const [ptsRaw, durRaw] = line.split(",");
+    return { pts: Number(ptsRaw), duration: Number(durRaw) };
+  });
+}
 
 /** A short test-pattern MP4 made by ffmpeg (H.264, optional AAC tone). */
 function makeClip(name: string, size: string, withAudio: boolean): Buffer {
@@ -59,11 +126,87 @@ function makeClip(name: string, size: string, withAudio: boolean): Buffer {
   return readFileSync(file);
 }
 
+/** Simulates a legacy 1 fps still-image MP4 with slightly longer mono audio. */
+function makeLegacyStillClip(name: string): Buffer {
+  const file = path.join(work, name);
+  const run = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=320x240:rate=1:duration=5",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=330:sample_rate=44100:duration=5.4",
+      "-c:v",
+      "libx264",
+      "-g",
+      "250",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ac",
+      "1",
+      file,
+    ],
+    { stdio: "ignore" },
+  );
+  if (run.status !== 0) {
+    throw new Error(`ffmpeg could not make ${name}`);
+  }
+  return readFileSync(file);
+}
+
+/** Variable frame rate clip with irregular frame timestamps. */
+function makeVfrClip(name: string): Buffer {
+  const file = path.join(work, name);
+  const run = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=320x240:rate=30:duration=4.5",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=520:sample_rate=48000:duration=4.5",
+      "-vf",
+      "select='eq(mod(n,3),0)+eq(mod(n,5),0)',setpts=PTS-STARTPTS",
+      "-fps_mode",
+      "vfr",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ar",
+      "48000",
+      "-ac",
+      "2",
+      file,
+    ],
+    { stdio: "ignore" },
+  );
+  if (run.status !== 0) {
+    throw new Error(`ffmpeg could not make ${name}`);
+  }
+  return readFileSync(file);
+}
+
 describe("video concat (repository + storage + ffmpeg)", () => {
   let owner: E2ECreditUser | undefined;
   let stranger: E2ECreditUser | undefined;
   const threadId = crypto.randomUUID();
-  const urls = { a: "", b: "", wide: "", silent: "" };
+  const urls = { a: "", b: "", wide: "", silent: "", legacy1fps: "", vfr: "" };
   const stored: Array<{ fileId: string; threadId: string }> = [];
 
   async function upload(bytes: Buffer, userId: string): Promise<string> {
@@ -84,6 +227,8 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     urls.b = await upload(makeClip("b.mp4", "320x240", true), owner.user.id);
     urls.wide = await upload(makeClip("wide.mp4", "640x360", true), owner.user.id);
     urls.silent = await upload(makeClip("silent.mp4", "320x240", false), owner.user.id);
+    urls.legacy1fps = await upload(makeLegacyStillClip("legacy1fps.mp4"), owner.user.id);
+    urls.vfr = await upload(makeVfrClip("vfr.mp4"), owner.user.id);
   }, 60_000);
 
   afterAll(async () => {
@@ -110,10 +255,10 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     );
   }
 
-  async function probeResult(
+  async function fetchOutputFile(
     videoUrl: string,
     user: E2ECreditUser["user"],
-  ): ReturnType<typeof probeMedia> {
+  ): Promise<{ target: string; buffer: Buffer; probed: Awaited<ReturnType<typeof probeMedia>> }> {
     const ref = parseStorageFileRef(videoUrl);
     if (!ref) {
       throw new Error("result is not a storage URL");
@@ -122,7 +267,16 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     const file = await ChatFileRepository.getFile(ref, user, logger, defaultLocale);
     const target = path.join(work, `${ref.filename}`);
     writeFileSync(target, file.buffer);
-    return probeMedia(target, logger);
+    const probed = await probeMedia(target, logger);
+    return { target, buffer: file.buffer, probed };
+  }
+
+  async function probeResult(
+    videoUrl: string,
+    user: E2ECreditUser["user"],
+  ): ReturnType<typeof probeMedia> {
+    const { probed } = await fetchOutputFile(videoUrl, user);
+    return probed;
   }
 
   it("joins matching clips by stream copy", async () => {
@@ -200,6 +354,78 @@ describe("video concat (repository + storage + ffmpeg)", () => {
       }
     }
   }, 60_000);
+
+  it("normalizes 1 fps and VFR inputs to CFR, 2s keyframes, faststart and matching durations", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const fixedLegacy = await run([urls.legacy1fps], owner.user, { reencode: true });
+    expect(fixedLegacy.success, JSON.stringify(fixedLegacy).slice(0, 400)).toBe(true);
+    const joinedVfr = await run([urls.vfr, urls.a], owner.user);
+    expect(joinedVfr.success, JSON.stringify(joinedVfr).slice(0, 400)).toBe(true);
+
+    if (!fixedLegacy.success || !joinedVfr.success) {
+      return;
+    }
+    expect(fixedLegacy.data.reencoded).toBe(true);
+    expect(joinedVfr.data.reencoded).toBe(true);
+
+    for (const [label, videoUrl, minDuration] of [
+      ["legacy1fps", fixedLegacy.data.videoUrl, 5.2],
+      ["vfr+cfr", joinedVfr.data.videoUrl, 5.2],
+    ] as const) {
+      const { target, buffer, probed } = await fetchOutputFile(videoUrl, owner.user);
+      const video = probed.probe?.video;
+      const audio = probed.probe?.audio;
+      expect(video, `${label} video stream`).toMatchObject({
+        codec: "h264",
+        pixelFormat: "yuv420p",
+      });
+      expect(audio, `${label} audio stream`).toMatchObject({
+        codec: "aac",
+        sampleRate: 48000,
+        channels: 2,
+      });
+      if (!video || !audio) {
+        continue;
+      }
+      // CFR >= 24 fps with matching r_frame_rate and avg_frame_rate.
+      expect(video.fps, `${label} fps`).toBeGreaterThanOrEqual(24);
+      expect(Math.abs(video.fps - video.avgFps), `${label} CFR drift`).toBeLessThanOrEqual(0.05);
+
+      // Uniform packet durations (no irregular timing inherited).
+      const packets = probeVideoPackets(target);
+      const expectedStep = 1 / video.fps;
+      expect(packets.length).toBeGreaterThan(minDuration * video.fps - 5);
+      for (const packet of packets) {
+        expect(Math.abs(packet.duration - expectedStep)).toBeLessThan(0.002);
+      }
+
+      // Keyframes at least every 2 seconds starting at 0.
+      const keyframes = probeKeyframeTimes(target);
+      expect(keyframes.length, `${label} keyframes`).toBeGreaterThanOrEqual(3);
+      expect(keyframes[0]).toBeCloseTo(0, 2);
+      for (let i = 1; i < keyframes.length; i++) {
+        expect(keyframes[i] - keyframes[i - 1]).toBeLessThanOrEqual(
+          CONCAT_KEYFRAME_SECONDS + 0.05,
+        );
+      }
+      expect(video.durationSeconds - (keyframes.at(-1) ?? 0)).toBeLessThanOrEqual(
+        CONCAT_KEYFRAME_SECONDS + 0.05,
+      );
+
+      // Audio and video end together.
+      expect(video.durationSeconds).toBeGreaterThan(minDuration);
+      expect(audio.durationSeconds).toBeGreaterThan(minDuration);
+      expect(Math.abs(video.durationSeconds - audio.durationSeconds)).toBeLessThanOrEqual(0.1);
+
+      // Faststart: moov before mdat.
+      const boxes = findMp4BoxOffsets(buffer);
+      expect(boxes.moov).toBeDefined();
+      expect(boxes.mdat).toBeDefined();
+      expect(boxes.moov).toBeLessThan(boxes.mdat ?? -1);
+    }
+  }, 120_000);
 
   it("takes 1 to 20 clips and validates quality", () => {
     expect(definition.POST.requestSchema.safeParse({ videoUrls: [] }).success).toBe(false);

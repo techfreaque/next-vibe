@@ -27,8 +27,12 @@ export type VideoConcatPlan =
     };
 
 const FPS_TOLERANCE = 0.01;
+const VFR_TOLERANCE = 0.5;
+const MIN_FPS = 24;
 const DEFAULT_FPS = 30;
 const MAX_FPS = 60;
+export const CONCAT_KEYFRAME_SECONDS = 2;
+const STREAM_DURATION_PAD_THRESHOLD_SECONDS = 0.05;
 
 function even(value: number): number {
   return Math.max(2, Math.floor(value / 2) * 2);
@@ -43,6 +47,24 @@ function targetFrame(probe: MediaProbe): { width: number; height: number } {
     VIDEO_CONCAT_MAX_DIMENSION / Math.max(width, height),
   );
   return { width: even(width * scale), height: even(height * scale) };
+}
+
+/**
+ * Target constant frame rate for a re-encoded join. Prefers avgFps so VFR
+ * containers with inflated r_frame_rate values do not overshoot, and lifts
+ * low/still frame rates (< 24 fps) to DEFAULT_FPS so mobile decoders never
+ * inherit irregular or sparse timing.
+ */
+function targetFps(video: MediaProbe["video"]): number {
+  if (!video) {
+    return DEFAULT_FPS;
+  }
+  const candidate = video.avgFps > 0 ? video.avgFps : video.fps;
+  const rounded = Math.round(candidate);
+  if (rounded < MIN_FPS) {
+    return DEFAULT_FPS;
+  }
+  return Math.min(MAX_FPS, rounded);
 }
 
 function copyBlocker(clips: readonly ConcatClipProbe[]): string | null {
@@ -67,6 +89,15 @@ function copyBlocker(clips: readonly ConcatClipProbe[]): string | null {
     }
     if (probe.video.pixelFormat !== base.video.pixelFormat) {
       return `${at} pixel format differs`;
+    }
+    if (Math.round(probe.video.fps) < MIN_FPS) {
+      return `${at} frame rate is below ${String(MIN_FPS)} fps`;
+    }
+    if (
+      probe.video.avgFps <= 0 ||
+      Math.abs(probe.video.fps - probe.video.avgFps) > VFR_TOLERANCE
+    ) {
+      return `${at} has variable frame rate`;
     }
     if (Math.abs(probe.video.fps - base.video.fps) > FPS_TOLERANCE) {
       return `${at} frame rate differs`;
@@ -98,9 +129,7 @@ export function planVideoConcat(
   const { width, height } = first
     ? targetFrame(first)
     : { width: 1280, height: 720 };
-  const firstFps = first?.video?.fps ?? 0;
-  const fps =
-    firstFps > 0 ? Math.min(MAX_FPS, Math.round(firstFps)) : DEFAULT_FPS;
+  const fps = targetFps(first?.video ?? null);
   return {
     mode: "reencode",
     width,
@@ -137,9 +166,9 @@ export function buildCopyArgs(listFile: string, output: string): string[] {
 
 /**
  * ffmpeg arguments for the re-encoded join: every clip is fitted into the
- * target frame (letterboxed, never stretched), brought to one frame rate,
- * and clips without sound get silence of their own length so picture and
- * sound stay in step.
+ * target frame (letterboxed, never stretched), normalized to one constant
+ * frame rate and timebase before concat, and clips without sound get silence
+ * of their own length so picture and sound stay in step.
  */
 export function buildReencodeArgs(
   clips: readonly ConcatClipProbe[],
@@ -148,19 +177,41 @@ export function buildReencodeArgs(
   crf = 23,
 ): string[] {
   const { width, height, fps, withAudio } = plan;
+  const timescale = fps * 1000;
+  const gopFrames = fps * CONCAT_KEYFRAME_SECONDS;
   const inputs = clips.flatMap((clip) => ["-i", clip.file]);
   const filters: string[] = [];
   const labels: string[] = [];
   for (const [index, clip] of clips.entries()) {
+    const videoDur = clip.probe.video?.durationSeconds ?? 0;
+    const audioDur = clip.probe.audio?.durationSeconds ?? 0;
+    const videoPadSeconds =
+      withAudio &&
+      videoDur > 0 &&
+      audioDur - videoDur > STREAM_DURATION_PAD_THRESHOLD_SECONDS
+        ? audioDur - videoDur
+        : 0;
+    const audioWholeDur =
+      withAudio &&
+      audioDur > 0 &&
+      videoDur - audioDur > STREAM_DURATION_PAD_THRESHOLD_SECONDS
+        ? videoDur
+        : 0;
+    const videoPadFilter =
+      videoPadSeconds > 0
+        ? `,tpad=stop_mode=clone:stop_duration=${videoPadSeconds.toFixed(3)}`
+        : "";
     filters.push(
       `[${String(index)}:v:0]setpts=PTS-STARTPTS,scale=${String(width)}:${String(height)}:force_original_aspect_ratio=decrease,` +
-        `pad=${String(width)}:${String(height)}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${String(fps)},format=yuv420p[v${String(index)}]`,
+        `pad=${String(width)}:${String(height)}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${String(fps)}${videoPadFilter},settb=1/${String(timescale)},format=yuv420p[v${String(index)}]`,
     );
     labels.push(`[v${String(index)}]`);
     if (withAudio) {
+      const audioPadFilter =
+        audioWholeDur > 0 ? `,apad=whole_dur=${audioWholeDur.toFixed(3)}` : "";
       filters.push(
         clip.probe.audio
-          ? `[${String(index)}:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${String(index)}]`
+          ? `[${String(index)}:a:0]asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo${audioPadFilter}[a${String(index)}]`
           : `aevalsrc=0:c=stereo:s=48000:d=${clip.probe.durationSeconds.toFixed(3)},aformat=sample_fmts=fltp:channel_layouts=stereo[a${String(index)}]`,
       );
       labels.push(`[a${String(index)}]`);
@@ -184,7 +235,21 @@ export function buildReencodeArgs(
     String(crf),
     "-pix_fmt",
     "yuv420p",
-    ...(withAudio ? ["-c:a", "aac", "-b:a", "192k"] : []),
+    "-fps_mode",
+    "cfr",
+    "-r",
+    String(fps),
+    "-video_track_timescale",
+    String(timescale),
+    "-g",
+    String(gopFrames),
+    "-keyint_min",
+    String(fps),
+    "-x264-params",
+    "open-gop=0",
+    ...(withAudio
+      ? ["-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k"]
+      : []),
     "-movflags",
     "+faststart",
     output,
