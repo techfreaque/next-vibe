@@ -1272,6 +1272,9 @@ export function isPagehideCancelledResource(details: {
   responseSource: string | null;
   responseStatus: number | null;
   resourceTimingPhase: string;
+  encodedBodySize?: number | null;
+  decodedBodySize?: number | null;
+  nearbyAssetHttpErrors?: number | null;
 }): boolean {
   return (
     details.responseSource === "never-sent" ||
@@ -1279,7 +1282,12 @@ export function isPagehideCancelledResource(details: {
     (details.responseStatus === null &&
       (details.resourceTimingPhase === "no-request-start" ||
         details.resourceTimingPhase === "unavailable" ||
-        details.resourceTimingPhase === "cross-origin-timing-hidden"))
+        details.resourceTimingPhase === "cross-origin-timing-hidden")) ||
+    (details.responseStatus === 200 &&
+      details.resourceTimingPhase === "response" &&
+      details.encodedBodySize === 0 &&
+      details.decodedBodySize === 0 &&
+      (details.nearbyAssetHttpErrors ?? 0) === 0)
   );
 }
 
@@ -1464,6 +1472,46 @@ export function isHiddenAbortedEdgeImage(details: {
     details.responseSource === "edge" &&
     details.responseStatus === 200 &&
     details.responseMediaType === "image" &&
+    (details.nearbyAssetEdgeTransfers ?? 0) > 0 &&
+    details.nearbyAssetHttpErrors === 0
+  );
+}
+
+/**
+ * Next.js injects `<link rel="preload" as="image">` for priority images in
+ * `<head>`. Hidden mobile WebViews (e.g. TwitterAndroid background preloads,
+ * prod `VwY53zrv-aAQO9Cu`) abort that speculative preload body after our edge
+ * already answered HTTP 200 (`encodedBodySize: 0`, `decodedBodySize: 0`); the
+ * actual `<img>` loads normally once visible. Stylesheets, visible preloads,
+ * and non-200 HTTP errors stay warnings.
+ */
+export function isHiddenAbortedEdgeImagePreload(details: {
+  tag: string;
+  linkPreload: boolean;
+  linkStylesheet: boolean;
+  linkModulePreload: boolean;
+  visibilityAtFailure: DocumentVisibilityState | null;
+  resourceOrigin: string | null;
+  responseSource: string | null;
+  responseStatus: number | null;
+  responseMediaType: string | null;
+  encodedBodySize: number | null;
+  decodedBodySize: number | null;
+  nearbyAssetEdgeTransfers?: number | null;
+  nearbyAssetHttpErrors?: number | null;
+}): boolean {
+  return (
+    details.tag === "link" &&
+    details.linkPreload &&
+    !details.linkStylesheet &&
+    !details.linkModulePreload &&
+    details.visibilityAtFailure === "hidden" &&
+    details.resourceOrigin === "same-origin" &&
+    details.responseSource === "edge" &&
+    details.responseStatus === 200 &&
+    details.responseMediaType === "image" &&
+    details.encodedBodySize === 0 &&
+    details.decodedBodySize === 0 &&
     (details.nearbyAssetEdgeTransfers ?? 0) > 0 &&
     details.nearbyAssetHttpErrors === 0
   );
@@ -1743,6 +1791,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                   linkStylesheet,
                   linkDestination:
                     link.as === "font" ||
+                    link.as === "image" ||
                     link.as === "script" ||
                     link.as === "style"
                       ? link.as
@@ -1946,7 +1995,27 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           );
           return;
         }
-        logger.warn(`Resource failed to load: <${tag}>`, {
+        const hiddenPreloadAbort =
+          link !== null &&
+          isHiddenAbortedEdgeImagePreload({
+            tag,
+            linkPreload: link.relList.contains("preload"),
+            linkStylesheet,
+            linkModulePreload: link.relList.contains("modulepreload"),
+            visibilityAtFailure,
+            resourceOrigin: details.resourceOrigin,
+            responseSource: details.responseSource,
+            responseStatus: details.responseStatus,
+            responseMediaType: details.responseMediaType,
+            encodedBodySize: details.encodedBodySize,
+            decodedBodySize: details.decodedBodySize,
+            nearbyAssetEdgeTransfers: details.nearbyAssetEdgeTransfers,
+            nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
+          });
+        const logImmediate = hiddenPreloadAbort
+          ? logger.info.bind(logger)
+          : logger.warn.bind(logger);
+        logImmediate(`Resource failed to load: <${tag}>`, {
           ...details,
           ...scriptLifecycleMetadata(),
           resourceLoadContext: resourceContext,

@@ -23,6 +23,7 @@ import {
   isGoogleTranslateOpaqueScriptError,
   isHandledExternalImagePreviewFallback,
   isHiddenAbortedEdgeImage,
+  isHiddenAbortedEdgeImagePreload,
   isHiddenDecodedExternalImageFallback,
   isHiddenUnansweredSameOriginImage,
   isHostInjectedOpaqueScriptError,
@@ -1328,5 +1329,72 @@ describe("429 from a proxy outside our edge", () => {
       { digest: "NEXT_REDIRECT;replace;/en-GLOBAL/;307;" },
     );
     expect(parseNextRedirectFlightError(otherReactError)).toBeNull();
+  });
+
+  it("treats pagehide-aborted empty 200 edge bodies as pagehide cancellations (prod pjDooo7pwAvYtpTJ)", () => {
+    expect(
+      isPagehideCancelledResource({
+        responseSource: "edge",
+        responseStatus: 200,
+        resourceTimingPhase: "response",
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        nearbyAssetHttpErrors: 0,
+      }),
+    ).toBe(true);
+    expect(
+      isPagehideCancelledResource({
+        responseSource: "edge",
+        responseStatus: 200,
+        resourceTimingPhase: "response",
+        encodedBodySize: 120,
+        decodedBodySize: 240,
+        nearbyAssetHttpErrors: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideCancelledResource({
+        responseSource: "edge",
+        responseStatus: 502,
+        resourceTimingPhase: "response",
+        encodedBodySize: 0,
+        decodedBodySize: 0,
+        nearbyAssetHttpErrors: 0,
+      }),
+    ).toBe(false);
+  });
+
+  it("treats hidden-tab aborted same-origin image preload links as info without hiding stylesheets or visible preloads (prod VwY53zrv-aAQO9Cu)", () => {
+    const preload = {
+      tag: "link",
+      linkPreload: true,
+      linkStylesheet: false,
+      linkModulePreload: false,
+      visibilityAtFailure: "hidden" as const,
+      resourceOrigin: "same-origin",
+      responseSource: "edge",
+      responseStatus: 200,
+      responseMediaType: "image",
+      encodedBodySize: 0,
+      decodedBodySize: 0,
+      nearbyAssetEdgeTransfers: 1,
+      nearbyAssetHttpErrors: 0,
+    };
+    expect(isHiddenAbortedEdgeImagePreload(preload)).toBe(true);
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        visibilityAtFailure: "visible",
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImagePreload({ ...preload, linkStylesheet: true }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImagePreload({ ...preload, responseStatus: 404 }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImagePreload({ ...preload, encodedBodySize: 4096 }),
+    ).toBe(false);
   });
 });

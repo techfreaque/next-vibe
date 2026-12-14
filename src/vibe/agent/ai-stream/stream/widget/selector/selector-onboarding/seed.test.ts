@@ -162,6 +162,68 @@ describe("addSkillFavorites retry", () => {
       expect.objectContaining({ attempts: 1, retried: false }),
     );
   });
+
+  it("waits for the online event instead of firing a burst of offline requests (prod H--Lb9H34NFqWjdB / 5UCfx2NZgF6s3O6W)", async () => {
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const events = new EventTarget();
+    let online = false;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        addEventListener: events.addEventListener.bind(events),
+        removeEventListener: events.removeEventListener.bind(events),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => online,
+    });
+    try {
+      const mutate = spyOn(apiClient, "mutate")
+        .mockResolvedValueOnce(success({ id: "fav-1" }))
+        .mockResolvedValueOnce(success({ id: "fav-2" }));
+      const fetchSpy = spyOn(apiClient, "fetch");
+      const { logger, error } = captureLogger();
+
+      const pending = addSkillFavorites({
+        skillId: "uncensored",
+        icon: null,
+        variants: [variant, { ...variant, id: "open", isDefault: false }],
+        deps: { user, logger, locale: defaultLocale },
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(mutate).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      online = true;
+      events.dispatchEvent(new Event("online"));
+      const created = await pending;
+      expect(created).toEqual([
+        { id: "fav-1", skillId: "uncensored__conservative" },
+        { id: "fav-2", skillId: "uncensored__open" },
+      ]);
+      expect(mutate).toHaveBeenCalledTimes(2);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
 });
 
 describe("onboarding links to variantless skills", () => {

@@ -8,7 +8,7 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { UserPermissionRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { getReferrer } from "next-vibe/ui/lib/dom";
+import { addWindowListener, getReferrer } from "next-vibe/ui/lib/dom";
 import { getCurrentOrigin } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
@@ -75,6 +75,45 @@ function wait(ms: number): Promise<void> {
 }
 
 /**
+ * Wait until the browser reports connectivity again (or returns false if the
+ * page unloads while still offline). Prevents onboarding from firing a burst
+ * of doomed POST/GET requests across every variant when the user finishes
+ * onboarding offline (prod H--Lb9H34NFqWjdB / 5UCfx2NZgF6s3O6W).
+ */
+function waitUntilOnlineOrUnload(): Promise<boolean> {
+  if (isOnline() !== false) {
+    return Promise.resolve(true);
+  }
+  if (typeof window === "undefined") {
+    return Promise.resolve(false);
+  }
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let stopOnline: (() => void) | null = null;
+    let stopPageHide: (() => void) | null = null;
+    const done = (online: boolean): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      stopOnline?.();
+      stopPageHide?.();
+      resolve(online);
+    };
+    stopOnline = addWindowListener("online", () => {
+      if (isOnline() !== false) {
+        done(true);
+      }
+    });
+    stopPageHide = addWindowListener("pagehide", (event) => {
+      if (!("persisted" in event) || event.persisted !== true) {
+        done(false);
+      }
+    });
+  });
+}
+
+/**
  * Worth one more try: the request never got an answer ("Failed to fetch",
  * "Load failed") or the server/proxy failed with a 5xx. Validation and
  * permission refusals fail the same way again.
@@ -134,6 +173,9 @@ export async function addSkillFavorites({
   const { user, logger, locale } = deps;
   const created: SeededFavorite[] = [];
   for (const variant of variants) {
+    if (isOnline() === false && !(await waitUntilOnlineOrUnload())) {
+      break;
+    }
     const merged = formatSkillId(skillId, variant?.id);
     const createOnce = (): ReturnType<
       typeof apiClient.mutate<typeof favoriteCreateDefinitions.POST>
@@ -162,7 +204,16 @@ export async function addSkillFavorites({
       let result = await createOnce();
       const firstFailure = result.success ? null : result;
       if (firstFailure && isRetryableFavoriteFailure(firstFailure)) {
-        await wait(FAVORITE_RETRY_DELAY_MS);
+        if (isOnline() === false) {
+          if (!(await waitUntilOnlineOrUnload())) {
+            break;
+          }
+        } else {
+          await wait(FAVORITE_RETRY_DELAY_MS);
+          if (isOnline() === false && !(await waitUntilOnlineOrUnload())) {
+            break;
+          }
+        }
         const stored = await findStoredFavorite(merged, deps);
         if (stored) {
           logger.info(
