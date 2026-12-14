@@ -43,14 +43,14 @@ export interface CurrentPriceFactors {
 }
 
 /**
- * Proposal 2026-12-14 (scratchpad/finance/price-ramp-1214.md): +2.5% credit
+ * Proposal 2026-12-14: +2.5% credit
  * price per week until the markup covers the measured processor, dispute and
  * provider costs at the 30% net margin target. DISABLED until Max approves.
  */
 export const PRICE_RAMP: PriceRamp = {
   enabled: false,
   basis:
-    "30 days to 2026-12-13: Whop/Stripe processing fees 6.5% and dispute alert fees 3.2% of gross (5.5% assumed); 7-day paid inference cash cost 0.657 cents per credit",
+    "Measured processor, dispute and provider costs exceed the haircut the current markup assumes; target restores the 30% net margin on paid credits",
   steps: [
     {
       effectiveFrom: "2026-12-21",
