@@ -16,6 +16,7 @@ export const cardRiskSchema = z.object({
   countryMismatch: z.boolean(),
   addressMismatch: z.boolean(),
   avsFailed: z.boolean().optional(),
+  avsStreetFailed: z.boolean().optional(),
   crossContinent: z.boolean().optional(),
   billingNameAnomaly: z.boolean().optional(),
 });
@@ -135,6 +136,7 @@ export function cardRiskLabels(
         : "",
     card.addressMismatch ? t("addressMismatch") : "",
     card.avsFailed ? t("avsFailed") : "",
+    card.avsStreetFailed ? t("avsStreetFailed") : "",
     card.billingNameAnomaly ? t("signal.billingName") : "",
   ].filter(Boolean);
 }

@@ -497,3 +497,61 @@ describe("Card testing", () => {
     }
   });
 });
+
+describe("Address check parts", () => {
+  const base: PaymentRiskFacts = {
+    ...missingEvidence,
+    threeDsVerified: false,
+    billingCountry: "DE",
+    cardCountry: "DE",
+  };
+  const codes = (facts: PaymentRiskFacts) =>
+    scorePaymentRisk(facts).signals.map(({ code }) => code);
+
+  it("scores a failed postal code as the strong address signal", () => {
+    const result = scorePaymentRisk({ ...base, avsZipFailed: true });
+    expect(result.signals).toContainEqual({
+      code: PaymentRiskSignalCode.ADDRESS,
+      points: 30,
+      evidence: { country: "DE", avsZipFailed: true },
+    });
+    expect(codes({ ...base, avsZipFailed: true })).not.toContain(
+      PaymentRiskSignalCode.ADDRESS_STREET,
+    );
+  });
+
+  it("keeps ZIP plus street failing as strong, without a second street signal", () => {
+    const facts = { ...base, avsZipFailed: true, avsAddressFailed: true };
+    expect(scorePaymentRisk(facts).signals).toContainEqual({
+      code: PaymentRiskSignalCode.ADDRESS,
+      points: 30,
+      evidence: { country: "DE", avsAddressFailed: true, avsZipFailed: true },
+    });
+    expect(codes(facts)).not.toContain(PaymentRiskSignalCode.ADDRESS_STREET);
+  });
+
+  it("scores a street-only failure as a weak signal that cannot trigger review alone", () => {
+    const result = scorePaymentRisk({ ...base, avsAddressFailed: true });
+    expect(result.signals).toContainEqual({
+      code: PaymentRiskSignalCode.ADDRESS_STREET,
+      points: 6,
+      evidence: { avsAddressFailed: true },
+    });
+    expect(result.signals.map(({ code }) => code)).not.toContain(
+      PaymentRiskSignalCode.ADDRESS,
+    );
+    expect(result.score).toBeLessThan(50);
+    expect(result.level).not.toBe(PaymentRiskLevel.CLEAR);
+  });
+
+  it("ignores a street-only failure for the early upsell signal", () => {
+    expect(
+      codes({
+        ...base,
+        avsAddressFailed: true,
+        usageCredits: 635,
+        paymentDelayMinutes: 805,
+      }),
+    ).not.toContain(PaymentRiskSignalCode.EARLY_UPSELL);
+  });
+});

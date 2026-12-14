@@ -7,7 +7,10 @@ export const translations: typeof enTranslations = {
   countryMismatch: "Abweichendes Rechnungsland",
   crossContinent:
     "Rechnungsadresse und Käuferstandort liegen auf verschiedenen Kontinenten",
-  avsFailed: "Zahlungsdienstleister konnte die Rechnungsadresse nicht prüfen",
+  avsFailed:
+    "Zahlungsdienstleister konnte die Postleitzahl der Rechnungsadresse nicht bestätigen",
+  avsStreetFailed:
+    "Straße stimmt nicht mit der Rechnungsadresse überein (oft nur Schreibweise)",
   addressMismatch: "Widersprüchliche US-Rechnungsadresse",
   rapidLadder: "Schnelle Abfolge von Käufen nach der Anmeldung",
   lowUsage: "Kaum Nutzung vor Tarifwechsel ({{credits}} Credits)",
@@ -47,6 +50,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "E-Mail-Domain hier erstmals kürzlich gesehen",
     emailCountry: "E-Mail- und Kartenland weichen ab",
     address: "Auffälligkeit bei der Adressprüfung",
+    addressStreet: "Straße der Rechnungsadresse weicht ab",
     billingName: "Auffälliger Name auf der Rechnung",
     ladder: "Schnelle Abfolge von Käufen nach der Anmeldung",
     lowUsage: "Kaum Credits vor dem Kauf verbraucht",

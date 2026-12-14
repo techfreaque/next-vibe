@@ -6,7 +6,10 @@ export const translations: typeof enTranslations = {
   threeDsUnverified: "Brak potwierdzenia 3D Secure",
   countryMismatch: "Niezgodny kraj rozliczenia",
   crossContinent: "Adres rozliczeniowy i kupujący są na różnych kontynentach",
-  avsFailed: "Operator płatności nie potwierdził adresu rozliczeniowego",
+  avsFailed:
+    "Operator płatności nie potwierdził kodu pocztowego rozliczeniowego",
+  avsStreetFailed:
+    "Ulica nie zgadza się z adresem rozliczeniowym (często to tylko zapis)",
   addressMismatch: "Niespójny adres rozliczeniowy w USA",
   rapidLadder: "Seria zakupów tuż po rejestracji",
   lowUsage:
@@ -47,6 +50,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "Domena e-mail od niedawna w serwisie",
     emailCountry: "Inny kraj domeny e-mail i karty",
     address: "Problem z weryfikacją adresu rozliczeniowego",
+    addressStreet: "Ulica rozliczeniowa się nie zgadza",
     billingName: "Nietypowa nazwa w danych rozliczeniowych",
     ladder: "Seria zakupów tuż po rejestracji",
     lowUsage: "Niewielkie zużycie kredytów przed zakupem",

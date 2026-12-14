@@ -6,7 +6,9 @@ export const translations: typeof enTranslations = {
   threeDsUnverified: "3D Secure belum terverifikasi",
   countryMismatch: "Negara penagihan berbeda",
   crossContinent: "Alamat penagihan dan lokasi pembeli berbeda benua",
-  avsFailed: "Pemroses pembayaran tidak dapat memverifikasi alamat penagihan",
+  avsFailed: "Pemroses pembayaran tidak dapat memverifikasi kode pos penagihan",
+  avsStreetFailed:
+    "Baris jalan tidak cocok dengan alamat penagihan (sering hanya beda penulisan)",
   addressMismatch: "Alamat penagihan AS tidak konsisten",
   rapidLadder: "Pembelian beruntun setelah mendaftar",
   lowUsage: "Sedikit kredit terpakai sebelum naik paket ({{credits}} kredit)",
@@ -46,6 +48,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "Domain email baru terdeteksi di layanan ini",
     emailCountry: "Negara email dan kartu berbeda",
     address: "Masalah verifikasi alamat penagihan",
+    addressStreet: "Jalan penagihan tidak cocok",
     billingName: "Nama penagihan tidak lazim",
     ladder: "Pembelian beruntun setelah mendaftar",
     lowUsage: "Sedikit kredit terpakai sebelum pembelian",

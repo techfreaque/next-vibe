@@ -43,6 +43,7 @@ export const {
   NEW_EMAIL_DOMAIN: "signal.newEmailDomain",
   EMAIL_COUNTRY: "signal.emailCountry",
   ADDRESS: "signal.address",
+  ADDRESS_STREET: "signal.addressStreet",
   BILLING_NAME: "signal.billingName",
   LADDER: "signal.ladder",
   LOW_USAGE: "signal.lowUsage",

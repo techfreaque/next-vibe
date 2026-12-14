@@ -7,8 +7,9 @@ export const translations: typeof enTranslations = {
   countryMismatch: "Paese di fatturazione diverso",
   crossContinent:
     "Indirizzo di fatturazione e acquirente in continenti diversi",
-  avsFailed:
-    "Il gestore dei pagamenti non ha potuto verificare l’indirizzo di fatturazione",
+  avsFailed: "Il processore non ha potuto verificare il CAP di fatturazione",
+  avsStreetFailed:
+    "La via non corrisponde all’indirizzo di fatturazione (spesso solo una questione di grafia)",
   addressMismatch: "Indirizzo di fatturazione USA incoerente",
   rapidLadder: "Acquisti ravvicinati dopo la registrazione",
   lowUsage:
@@ -48,6 +49,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "Dominio email comparso da poco sul servizio",
     emailCountry: "Il dominio email e la carta indicano paesi diversi",
     address: "Problema nella verifica dell’indirizzo di fatturazione",
+    addressStreet: "La via di fatturazione non corrisponde",
     billingName: "Nome di fatturazione insolito",
     ladder: "Acquisti ravvicinati dopo la registrazione",
     lowUsage: "Pochi crediti usati prima dell’acquisto",

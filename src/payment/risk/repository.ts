@@ -94,8 +94,9 @@ export function cardRisk(
       leadCountry,
     ),
     addressMismatch: billingCountry === "US" && usAddressMismatch(evidence),
-    avsFailed:
-      evidence.avsAddressFailed === true || evidence.avsZipFailed === true,
+    avsFailed: evidence.avsZipFailed === true,
+    avsStreetFailed:
+      evidence.avsAddressFailed === true && evidence.avsZipFailed !== true,
     billingNameAnomaly: evidence.billingNameIssue !== undefined,
   };
 }

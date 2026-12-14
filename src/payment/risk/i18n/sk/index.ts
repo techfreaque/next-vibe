@@ -6,7 +6,9 @@ export const translations: typeof enTranslations = {
   threeDsUnverified: "3D Secure neoverené",
   countryMismatch: "Odlišná krajina fakturácie",
   crossContinent: "Fakturačná adresa a kupujúci sú na rôznych kontinentoch",
-  avsFailed: "Spracovateľ platby nedokázal overiť fakturačnú adresu",
+  avsFailed: "Spracovateľ platby nedokázal overiť PSČ fakturačnej adresy",
+  avsStreetFailed:
+    "Ulica sa nezhoduje s fakturačnou adresou (často len iný zápis)",
   addressMismatch: "Nesúlad vo fakturačnej adrese v USA",
   rapidLadder: "Nákupy v rýchlom slede po registrácii",
   lowUsage:
@@ -47,6 +49,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "E-mailová doména sa v službe objavila nedávno",
     emailCountry: "E-mail a karta uvádzajú rôzne krajiny",
     address: "Problém s overením fakturačnej adresy",
+    addressStreet: "Ulica fakturačnej adresy sa nezhoduje",
     billingName: "Nezvyčajné meno vo fakturačných údajoch",
     ladder: "Nákupy v rýchlom slede po registrácii",
     lowUsage: "Nízka spotreba kreditov pred nákupom",

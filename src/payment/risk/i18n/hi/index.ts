@@ -6,7 +6,9 @@ export const translations: typeof enTranslations = {
   threeDsUnverified: "3D Secure की पुष्टि नहीं हुई",
   countryMismatch: "बिलिंग देश अलग है",
   crossContinent: "बिलिंग पता और खरीदार अलग-अलग महाद्वीपों में हैं",
-  avsFailed: "भुगतान प्रोसेसर बिलिंग पते की पुष्टि नहीं कर सका",
+  avsFailed: "भुगतान प्रोसेसर बिलिंग पिन कोड की पुष्टि नहीं कर सका",
+  avsStreetFailed:
+    "सड़क की पंक्ति बिलिंग पते से नहीं मिली (अक्सर सिर्फ़ लिखने का तरीका अलग होता है)",
   addressMismatch: "अमेरिकी बिलिंग पते में बेमेल जानकारी",
   rapidLadder: "साइनअप के तुरंत बाद कई खरीदारी",
   lowUsage: "प्लान बढ़ाने से पहले कम इस्तेमाल ({{credits}} क्रेडिट)",
@@ -45,6 +47,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "इस सेवा पर नया ईमेल डोमेन",
     emailCountry: "ईमेल और कार्ड के देश अलग हैं",
     address: "बिलिंग पते की पुष्टि में समस्या",
+    addressStreet: "बिलिंग सड़क का पता नहीं मिला",
     billingName: "बिलिंग में असामान्य नाम",
     ladder: "साइनअप के तुरंत बाद कई खरीदारी",
     lowUsage: "खरीद से पहले कम क्रेडिट इस्तेमाल हुए",

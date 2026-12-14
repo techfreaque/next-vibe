@@ -7,7 +7,9 @@ export const translations: typeof enTranslations = {
   countryMismatch: "País de cobrança diferente",
   crossContinent:
     "O endereço de cobrança e o comprador estão em continentes diferentes",
-  avsFailed: "A processadora não conseguiu verificar o endereço de cobrança",
+  avsFailed: "A processadora não conseguiu verificar o CEP de cobrança",
+  avsStreetFailed:
+    "A rua não coincide com o endereço de cobrança (muitas vezes só a grafia)",
   addressMismatch: "Inconsistência no endereço de cobrança nos EUA",
   rapidLadder: "Compras em sequência logo após o cadastro",
   lowUsage: "Pouco uso antes de subir de plano ({{credits}} créditos)",
@@ -47,6 +49,7 @@ export const translations: typeof enTranslations = {
     newEmailDomain: "Domínio de e-mail recente no serviço",
     emailCountry: "E-mail e cartão indicam países diferentes",
     address: "Problema na verificação do endereço de cobrança",
+    addressStreet: "A rua de cobrança não coincide",
     billingName: "Nome de cobrança incomum",
     ladder: "Compras em sequência logo após o cadastro",
     lowUsage: "Poucos créditos usados antes da compra",

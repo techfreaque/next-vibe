@@ -236,7 +236,7 @@ export async function loadPaymentAttemptActivity({
           earlyWindow &&
           currentEvidence?.cardIdentity &&
           source.cardIdentity === currentEvidence.cardIdentity &&
-          (source.avsAddressFailed || source.avsZipFailed) &&
+          source.avsZipFailed &&
           attemptedAt >= earlyWindow.signedUpAt &&
           attemptedAt.getTime() <= earlyEnd
         ) {

@@ -12,6 +12,10 @@
  * 1. AVS_REVIEW: the bank's address check failed fully or partly on a card
  *    typed in at checkout. Whop runs card-check rules after the bank answered
  *    and allows only block / review on them, without other conditions.
+ *    PARTIAL merges "street failed, ZIP passed" with "ZIP failed, street
+ *    passed", and Whop cannot match the parts separately. The hold lasts
+ *    seconds; our score decides (a street-only failure scores 6, a failed
+ *    ZIP 30), so the broad rule stays.
  * 2. SAVED_CARD_WATCH: Whop runs no AVS or CVV check on a saved card, so a
  *    second purchase on the card of a fresh, failed-AVS, non-3DS first payment
  *    never matches rule 1. Those buyers' emails (signup inside the window) are

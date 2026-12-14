@@ -80,7 +80,7 @@ export interface PaymentRiskAssessment {
 
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
-export const PAYMENT_RISK_RULES_VERSION = 8;
+export const PAYMENT_RISK_RULES_VERSION = 9;
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
 export function scorePaymentRisk(
@@ -187,7 +187,11 @@ export function scorePaymentRisk(
     });
   }
   const { avsAddressFailed, avsZipFailed, billingNameIssue } = facts;
-  const avsFailed = avsAddressFailed === true || avsZipFailed === true;
+  // A postal code the bank rejects is a strong signal. A street-only failure
+  // is mostly spelling (Str./Straße, apartment number, abbreviations, issuers
+  // that compare digits only): 2026 backtest, 11 of 11 kept, so it stays weak.
+  const avsFailed = avsZipFailed === true;
+  const avsStreetOnlyFailed = avsAddressFailed === true && !avsFailed;
   const earlyAvsFailedPayments = facts.earlyAvsFailedPayments ?? 0;
   const addressMismatch = billingAddressMismatch || avsFailed;
   if (addressMismatch) {
@@ -201,6 +205,13 @@ export function scorePaymentRisk(
         ...(avsZipFailed && { avsZipFailed }),
         ...(earlyAvsFailedPayments >= 2 && { earlyAvsFailedPayments }),
       },
+    });
+  }
+  if (avsStreetOnlyFailed) {
+    signals.push({
+      code: PaymentRiskSignalCode.ADDRESS_STREET,
+      points: 6,
+      evidence: { avsAddressFailed: true },
     });
   }
   if (billingNameIssue) {

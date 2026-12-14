@@ -8,6 +8,8 @@
  * their own tests); every Whop API call goes to a local fetch stub.
  */
 
+import { z } from "zod";
+
 import { afterEach, beforeEach, expect, it, mock } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
@@ -284,10 +286,9 @@ async function packsFor(checkoutId: string): Promise<number[]> {
   return rows.map((row) => row.amount);
 }
 
-const holdState = (row: { metadata: Json | null } | undefined) =>
-  row?.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
-    ? row.metadata[RISK_HOLD_METADATA_KEY]
-    : undefined;
+const metadataSchema = z.record(z.string(), z.json());
+const holdState = (row: { metadata: typeof paymentTransactions.$inferSelect.metadata } | undefined) =>
+  metadataSchema.safeParse(row?.metadata).data?.[RISK_HOLD_METADATA_KEY];
 
 it("maps only a held payment.authorized to the hold event", () => {
   const base = {
@@ -368,6 +369,15 @@ it("watches only typed-in cards with a failed address check and no 3DS", () => {
   ).toBe(false);
   expect(
     whopPaymentNeedsWatch(body({ ...card, payment_method_type: "apple_pay" })),
+  ).toBe(false);
+  // A street-only failure is mostly spelling: not a reason to watch the buyer.
+  expect(
+    whopPaymentNeedsWatch(
+      body({
+        ...card,
+        verification_checks: { address_line1: "FAIL", zip_code: "PASS" },
+      }),
+    ),
   ).toBe(false);
   expect(whopPaymentNeedsWatch("not json")).toBe(false);
 });

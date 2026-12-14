@@ -4,7 +4,9 @@ export const translations = {
   threeDsUnverified: "3DS not verified",
   countryMismatch: "Billing country mismatch",
   crossContinent: "Billing and buyer locations are on different continents",
-  avsFailed: "Processor could not verify the billing address",
+  avsFailed: "Processor could not verify the billing postal code",
+  avsStreetFailed:
+    "Street line did not match the billing address (often only spelling)",
   addressMismatch: "US billing address mismatch",
   rapidLadder: "Rapid checkout sequence after signup",
   lowUsage: "Low usage before upgrade ({{credits}} credits)",
@@ -44,6 +46,7 @@ export const translations = {
     newEmailDomain: "Email domain first seen recently",
     emailCountry: "Email and card countries differ",
     address: "Billing address verification issue",
+    addressStreet: "Billing street did not match",
     billingName: "Unusual billing name",
     ladder: "Rapid checkout sequence after signup",
     lowUsage: "Low credit usage before purchase",
