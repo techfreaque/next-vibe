@@ -7,7 +7,10 @@ import {
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
 } from "./client-context";
-import { isRetryableUnansweredSameOriginMedia } from "./global-error-listeners";
+import {
+  isRetryableUnansweredSameOriginMedia,
+  reloadFailedResource,
+} from "./global-error-listeners";
 
 describe("isRetryableUnansweredSameOriginMedia", () => {
   const base = {
@@ -160,6 +163,51 @@ describe("external image fallback keyed by the failed element", () => {
           Reflect.deleteProperty(globalThis, key);
         }
       }
+    }
+  });
+});
+
+describe("reloadFailedResource (prod IgBex9hSYKNbZGQB)", () => {
+  it("removes and restores src on img so Blink does not no-op the retry", () => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>");
+    const win = dom.window;
+    const originalMedia = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "HTMLMediaElement",
+    );
+    Object.defineProperty(globalThis, "HTMLMediaElement", {
+      configurable: true,
+      writable: true,
+      value: win.HTMLMediaElement,
+    });
+    try {
+      const img = win.document.createElement("img");
+      img.setAttribute("src", "/images/unbottled-icon-white.png");
+      const ops: string[] = [];
+      const realRemove = img.removeAttribute.bind(img);
+      const realSet = img.setAttribute.bind(img);
+      img.removeAttribute = (name: string): void => {
+        ops.push(`remove:${name}`);
+        realRemove(name);
+      };
+      img.setAttribute = (name: string, value: string): void => {
+        ops.push(`set:${name}=${value}`);
+        realSet(name, value);
+      };
+
+      reloadFailedResource(img);
+      expect(ops).toEqual([
+        "remove:src",
+        "set:src=/images/unbottled-icon-white.png",
+      ]);
+      expect(img.getAttribute("src")).toBe("/images/unbottled-icon-white.png");
+    } finally {
+      if (originalMedia) {
+        Object.defineProperty(globalThis, "HTMLMediaElement", originalMedia);
+      } else {
+        Reflect.deleteProperty(globalThis, "HTMLMediaElement");
+      }
+      dom.window.close();
     }
   });
 });

@@ -1580,7 +1580,7 @@ function whenResourceRetryReady(
 const retriedResources = new WeakSet<HTMLElement>();
 
 /** Start a fresh load of a failed image or media element. */
-function reloadFailedResource(target: HTMLElement): void {
+export function reloadFailedResource(target: HTMLElement): void {
   retriedResources.add(target);
   if (target instanceof HTMLMediaElement) {
     target.load();
@@ -1588,7 +1588,11 @@ function reloadFailedResource(target: HTMLElement): void {
   }
   const src = target.getAttribute("src");
   if (src) {
-    // Setting src (even to the same value) starts a new load.
+    // Chromium/Blink short-circuits setAttribute("src", sameValue) as a no-op
+    // (prod IgBex9hSYKNbZGQB: retryAfterFailure="sent" with zero new requests).
+    // Removing and restoring `src` guarantees the HTML "update the image data"
+    // steps start a real fresh fetch without altering the URL.
+    target.removeAttribute("src");
     target.setAttribute("src", src);
   }
 }
