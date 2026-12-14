@@ -955,7 +955,7 @@ describe("external image preview fallback attribution", () => {
         ...base,
         visibilityAtFailure: "visible",
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isHiddenDecodedExternalImageFallback({ ...base, imageDecoded: false }),
     ).toBe(false);

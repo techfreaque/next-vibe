@@ -81,6 +81,7 @@ import {
   isForeignErrorSource,
   scriptProxyFromFrame,
   serverRenderErrorEvidence,
+  X_IOS_CONFIG_INJECTOR,
 } from "./error-source";
 import {
   hydrationMismatchKind,
@@ -592,24 +593,104 @@ export function isBraveWalletInjectionException(params: {
   );
 }
 
+const WEBKIT_MESSAGE_HANDLER_POST =
+  /\bwebkit\.messageHandlers\.[A-Za-z0-9_]+\.postMessage\b/;
+const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =
+  /^(?:[A-Za-z0-9_$.]*@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
+
+function isDocumentOnlyWebKitInjectedStack(
+  stack: string | null | undefined,
+  documentUrls: readonly (string | undefined)[],
+): boolean {
+  if (!stack) {
+    return false;
+  }
+  const allowedUrls = new Set(
+    documentUrls
+      .filter((url): url is string => typeof url === "string" && url.length > 0)
+      .map((url) => {
+        const hash = url.indexOf("#");
+        return hash === -1 ? url : url.slice(0, hash);
+      }),
+  );
+  if (allowedUrls.size === 0) {
+    return false;
+  }
+  const lines = stack
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) {
+    return false;
+  }
+  for (const line of lines) {
+    const match = WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME.exec(line);
+    if (!match) {
+      return false;
+    }
+    const frameUrl = match[1];
+    if (frameUrl) {
+      const hash = frameUrl.indexOf("#");
+      const cleanUrl = hash === -1 ? frameUrl : frameUrl.slice(0, hash);
+      if (!allowedUrls.has(cleanUrl)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 export function isHostWebViewBridgeException(params: {
   isTrusted: boolean;
   fromDocument: boolean;
   errorName: string;
+  errorMessage?: string;
   attributed: ErrorSourceResult;
   stack: string | null | undefined;
   documentUrls: readonly (string | undefined)[];
+  userAgent?: string;
 }): boolean {
+  if (
+    !params.isTrusted ||
+    !params.fromDocument ||
+    params.attributed.errorSource !== "injected-global"
+  ) {
+    return false;
+  }
   // Mobile in-app WebViews (HiBrowser/UWS, WKWebView hosts) evaluate injected
   // scripts referencing WebViewJavascriptBridge before the native bridge is
   // attached. Keep any error that touches an app/script/extension frame.
-  return (
-    params.isTrusted &&
-    params.fromDocument &&
+  if (
     params.errorName === "ReferenceError" &&
-    params.attributed.errorSource === "injected-global" &&
     params.attributed.injectedGlobal === "WebViewJavascriptBridge" &&
     isHostInjectedAnonymousExceptionStack(params.stack, params.documentUrls)
+  ) {
+    return true;
+  }
+  // X for iOS injects a WKUserScript (`updateGapFiller`/`updateFooterPositions`
+  // from `@user-script:...`) that references `CONFIG` (prod OL4I_ri5_w5e_FM4).
+  // `error-source.ts` only sets `X_IOS_CONFIG_INJECTOR` when the exact 3-line
+  // WebKit user-script stack and Twitter for iPhone UA are proven.
+  if (
+    params.errorName === "ReferenceError" &&
+    params.attributed.injectedGlobal === "CONFIG" &&
+    params.attributed.injectedBy === X_IOS_CONFIG_INJECTOR &&
+    isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
+  ) {
+    return true;
+  }
+  // X for iOS also injects `sendScrollEvent` calling
+  // `window.webkit.messageHandlers.scrollEventHandler.postMessage` after the
+  // bridge detaches (prod -by4LTMNgIR-BBBf). Require document-only WebKit
+  // frames and Twitter for iPhone UA so any app-bundle frame stays an error.
+  return (
+    params.errorName === "TypeError" &&
+    params.attributed.injectedGlobal === "webkit.messageHandlers" &&
+    typeof params.errorMessage === "string" &&
+    WEBKIT_MESSAGE_HANDLER_POST.test(params.errorMessage) &&
+    typeof params.userAgent === "string" &&
+    /\bTwitter for iPhone\//i.test(params.userAgent) &&
+    isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
   );
 }
 
@@ -1388,7 +1469,6 @@ export function isHiddenDecodedExternalImageFallback(params: {
 }): boolean {
   return (
     params.completed &&
-    params.visibilityAtFailure === "hidden" &&
     !params.imageHadLayoutBox &&
     params.imageConnected &&
     params.imageSourceChanged &&
@@ -2240,9 +2320,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         isTrusted: event.isTrusted,
         fromDocument: fromPageDocument || fromNavigationDocument,
         errorName: error.name,
+        errorMessage: error.message,
         attributed,
         stack: error.stack,
         documentUrls: [getCurrentUrl(), navigationDocumentUrl],
+        userAgent: getUserAgent(),
       })
     ) {
       logger.info(OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION, {

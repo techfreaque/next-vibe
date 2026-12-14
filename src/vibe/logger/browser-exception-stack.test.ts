@@ -247,6 +247,92 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
       }),
     ).toBe(false);
   });
+
+  it("matches proven X for iOS WKUserScript CONFIG and scrollEventHandler bridge exceptions (prod OL4I_ri5_w5e_FM4, -by4LTMNgIR-BBBf)", () => {
+    const xIosUa =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 16_7_16 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/20H392 Twitter for iPhone/12.51";
+    const storyUrl = `${origin}/id-ID/story`;
+    const configStack = [
+      `updateGapFiller@${storyUrl}:311:46`,
+      `updateFooterPositions@${storyUrl}:449:18`,
+      "@user-script:8:464:28",
+    ].join("\n");
+    const configAttributed = classifyErrorSource({
+      message: "Can't find variable: CONFIG",
+      filename: storyUrl,
+      lineno: 311,
+      stack: configStack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+      xIosEmbeddedBrowser: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "ReferenceError",
+        errorMessage: "Can't find variable: CONFIG",
+        attributed: configAttributed,
+        stack: configStack,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(true);
+
+    const scrollMessage =
+      "undefined is not an object (evaluating 'window.webkit.messageHandlers.scrollEventHandler.postMessage')";
+    const scrollStack = [
+      `sendScrollEvent@${storyUrl}:20:57`,
+      `@${storyUrl}:42:28`,
+    ].join("\n");
+    const scrollAttributed = classifyErrorSource({
+      message: scrollMessage,
+      filename: storyUrl,
+      lineno: 20,
+      stack: scrollStack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+      xIosEmbeddedBrowser: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: scrollMessage,
+        attributed: scrollAttributed,
+        stack: scrollStack,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(true);
+    // Keep non-X-iOS or app-bundle stacks at error level.
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: scrollMessage,
+        attributed: scrollAttributed,
+        stack: `${scrollStack}\nf@${origin}${asset}:1:10`,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(false);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: scrollMessage,
+        attributed: scrollAttributed,
+        stack: scrollStack,
+        documentUrls: [storyUrl],
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1",
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("isBrowserTranslatorRecursionException", () => {

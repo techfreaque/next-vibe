@@ -23,6 +23,8 @@ export type ImageProps = {
  */
 export function Image({
   src,
+  fetchPriority,
+  priority,
   alt,
   width,
   height,
@@ -37,6 +39,8 @@ export function Image({
   return (
     <NextImage
       alt={alt}
+      fetchPriority={fetchPriority}
+      priority={priority}
       width={width}
       height={height}
       fill={fill}
