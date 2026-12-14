@@ -1,6 +1,7 @@
-import { expect, it, mock } from "bun:test";
-import { jsonSchema, streamText, tool } from "ai";
+import { expect, it, mock, spyOn } from "bun:test";
+import { generateText, jsonSchema, streamText, tool } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
@@ -67,5 +68,50 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
   expect(sent).not.toContain('"tools":');
   expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
     0.0001208,
+  );
+});
+
+it("counts a Venice 422 content-policy refusal as an operational outcome and returns it to the caller", async () => {
+  const reporter = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+  const info = spyOn(reporter, "info").mockImplementation(() => undefined);
+  const body = JSON.stringify({
+    error: "Your prompt violates the content policy of Venice.ai or the model provider",
+    retryable: false,
+    venice_request_id: "venice-policy-fixture",
+    inference_request_id: "inference-policy-fixture",
+  });
+  const fetchFixture = mock(() =>
+    Promise.resolve(
+      new Response(body, {
+        status: 422,
+        statusText: "Unprocessable Entity",
+        headers: { "content-type": "application/json" },
+      }),
+    ),
+  );
+  const provider = createVeniceAI(
+    reporter,
+    Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+  );
+
+  await expect(
+    generateText({
+      model: provider.chat("venice-uncensored-1-2"),
+      prompt: "Offline fixture",
+      maxRetries: 0,
+    }),
+  ).rejects.toMatchObject({ statusCode: 422, responseBody: body });
+  expect(fetchFixture).toHaveBeenCalledTimes(1);
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL,
+    expect.objectContaining({
+      provider: "Venice.ai",
+      status: 422,
+      model: "venice-uncensored-1-2",
+      providerRequestId: "venice-policy-fixture",
+      inferenceRequestId: "inference-policy-fixture",
+    }),
   );
 });

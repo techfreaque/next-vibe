@@ -18,6 +18,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { OpenAIChatLanguageModel } from "@ai-sdk/openai/internal";
 import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
 import { parseJsonData } from "next-vibe/core/utils/json";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -203,6 +204,54 @@ class UpstreamCostChatModel extends OpenAIChatLanguageModel {
   }
 }
 
+const contentPolicyRefusalSchema = z.object({
+  error: z.union([
+    z.string(),
+    z.object({
+      message: z.string().optional(),
+      code: z.string().optional(),
+    }),
+  ]),
+  venice_request_id: z.string().optional(),
+  inference_request_id: z.string().optional(),
+});
+
+function parseContentPolicyRefusal(
+  status: number,
+  isHtmlPage: boolean,
+  rawBody: string,
+): {
+  providerRequestId: string | null;
+  inferenceRequestId: string | null;
+} | null {
+  if ((status !== 400 && status !== 422) || isHtmlPage) {
+    return null;
+  }
+  let parsedJson: ReturnType<typeof parseJsonData>;
+  try {
+    parsedJson = parseJsonData(rawBody);
+  } catch {
+    return null;
+  }
+  const parsed = contentPolicyRefusalSchema.safeParse(parsedJson);
+  if (!parsed.success) {
+    return null;
+  }
+  const errorField = parsed.data.error;
+  const isContentPolicy =
+    typeof errorField === "string"
+      ? /\bviolates the content policy\b/i.test(errorField)
+      : errorField.code === "content_policy_violation" ||
+        /\bviolates the content policy\b/i.test(errorField.message ?? "");
+  if (!isContentPolicy) {
+    return null;
+  }
+  return {
+    providerRequestId: parsed.data.venice_request_id ?? null,
+    inferenceRequestId: parsed.data.inference_request_id ?? null,
+  };
+}
+
 /** Venice names writes differently. The OpenAI SDK only retains cache_write_tokens. */
 function normalizeVeniceWrites(body: OpenAIResponse): void {
   const details = body.usage?.prompt_tokens_details;
@@ -349,6 +398,31 @@ export function createPromptEngineeredProvider(
         },
         { inline: 0, remote: 0, other: 0, longestInlineChars: 0 },
       );
+      const contentPolicyRefusal = parseContentPolicyRefusal(
+        response.status,
+        upstreamError.isHtmlPage,
+        upstreamError.body,
+      );
+      if (contentPolicyRefusal) {
+        // Explicit upstream content-policy refusal before any output (prod
+        // 2026-12-14 07:34 UTC, Venice.ai 422 "Your prompt violates the
+        // content policy of Venice.ai or the model provider"). The refusal
+        // reaches the caller untouched: the chat turn maps it to the
+        // content-filter bubble (UNBILLED_CONTENT_FILTER_REFUSAL before any
+        // output, an error once a step was billed). Matches NanoGPT 9zjBx4.
+        logger.info(OperationalOutcome.PROVIDER_CONTENT_POLICY_REFUSAL, {
+          provider: config.label,
+          status: response.status,
+          model: parsedBody.model,
+          providerRequestId:
+            contentPolicyRefusal.providerRequestId ??
+            response.headers.get("x-request-id"),
+          inferenceRequestId: contentPolicyRefusal.inferenceRequestId,
+          cfRay: upstreamError.cfRay,
+          imageSources,
+        });
+        return upstreamErrorResponse(response, upstreamError);
+      }
       logger.error(`[${config.label}] API Error`, {
         status: response.status,
         statusText: response.statusText,
