@@ -176,4 +176,28 @@ describe("linkLeadsByIp", () => {
     const links = await linkedIds(newcomer);
     expect(links.length).toBe(2);
   });
+
+  it("handles concurrent same-IP anonymous lead creations deterministically without deadlock", async () => {
+    const ip = freshPublicIp();
+    const existing = [
+      await insertGuestLead(ip, {}),
+      await insertGuestLead(ip, {}),
+      await insertGuestLead(ip, {}),
+    ].toSorted();
+
+    const concurrentIds = await Promise.all(
+      Array.from({ length: 6 }, (_, idx) =>
+        visit(ip, `concurrent-ip-link-${String(idx)}-${String(Math.random())}`),
+      ),
+    );
+    expect(new Set(concurrentIds).size).toBe(6);
+    const allIpLeads = new Set([...existing, ...concurrentIds]);
+    for (const id of concurrentIds) {
+      const links = await linkedIds(id);
+      expect(links.length).toBeGreaterThanOrEqual(2);
+      for (const linked of links) {
+        expect(allIpLeads.has(linked)).toBe(true);
+      }
+    }
+  });
 });

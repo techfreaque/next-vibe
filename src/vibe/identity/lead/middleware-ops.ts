@@ -354,64 +354,99 @@ async function linkLeadsByIp(
     Date.now() - GUEST_IP_POOL_WINDOW_HOURS * 60 * 60 * 1000,
   );
 
-  try {
-    // Select and insert in one statement on the bounded provisioning client.
-    const eligible = connection
-      .select({
-        id: sql<string>`gen_random_uuid()`,
-        leadId1: sql<string>`${newLeadId}::uuid`,
-        leadId2: leads.id,
-        linkReason: sql<"ip_match">`'ip_match'`,
-        linkedAt: sql<Date>`now()`,
-        createdAt: sql<Date>`now()`,
-      })
-      .from(leads)
-      .where(
-        and(
-          ne(leads.id, newLeadId),
-          eq(leads.isBot, false),
-          isNull(leads.email),
-          isNull(leads.convertedUserId),
-          or(
-            sql`${leads.metadata}->>'ipKey' = ${ipKey}`,
-            sql`${leads.metadata}->>'ipAddress' = ${ipAddress}`,
-          ),
-          sql`GREATEST(${leads.createdAt}, ${leads.updatedAt}) >= ${since}`,
-          sql`COALESCE(${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'`,
-          sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
+  // Select and insert in one statement on the bounded provisioning client.
+  // Order by leads.id so concurrent same-IP provisioning acquires FOR KEY SHARE
+  // FK locks in deterministic order instead of deadlocking (40P01, prod
+  // 2026-12-14 AW4yqEN2r7eZZSfg / wZ64XEy0WUzD__WS). In transactional mode,
+  // isolate the insert behind a savepoint so a 40P01 against an unrelated
+  // concurrent leads update can roll back only the link step and retry once
+  // without aborting the visitor's new lead row.
+  const eligible = connection
+    .select({
+      id: sql<string>`gen_random_uuid()`,
+      leadId1: sql<string>`${newLeadId}::uuid`,
+      leadId2: leads.id,
+      linkReason: sql<"ip_match">`'ip_match'`,
+      linkedAt: sql<Date>`now()`,
+      createdAt: sql<Date>`now()`,
+    })
+    .from(leads)
+    .where(
+      and(
+        ne(leads.id, newLeadId),
+        eq(leads.isBot, false),
+        isNull(leads.email),
+        isNull(leads.convertedUserId),
+        or(
+          sql`${leads.metadata}->>'ipKey' = ${ipKey}`,
+          sql`${leads.metadata}->>'ipAddress' = ${ipAddress}`,
         ),
-      )
-      .limit(GUEST_IP_LINK_FANOUT_LIMIT);
-
-    const result = await connection
-      .insert(leadLeadLinks)
-      .select(eligible.getSQL())
-      .onConflictDoNothing();
-
-    if (result.rowCount !== null && result.rowCount > 0) {
-      logger.debug("Linked new lead to same-IP guest leads", {
-        newLeadId,
-        linkedCount: result.rowCount,
-      });
-    }
-  } catch (error) {
-    if (transactional && isExpired?.()) {
-      return Promise.reject(error);
-    }
-    logger.error("Failed to link leads by IP", {
-      ...databaseFailureDiagnostics(
-        error instanceof Error ? error : parseError(error),
+        sql`GREATEST(${leads.createdAt}, ${leads.updatedAt}) >= ${since}`,
+        sql`COALESCE(${leads.metadata}->>${IP_LINK_EXEMPT_METADATA_KEY}, 'false') <> 'true'`,
+        sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
       ),
-      stage: "insert-select-links",
-      transactional,
-      refusalDetail: {
-        addressFamily: ipAddress.includes(":") ? "ipv6" : "ipv4",
-        provisioningConnection: transactional ? "guest-lead-pool" : "main-pool",
-      },
-      elapsedMs: Math.round(performance.now() - startedAt),
-    });
-    if (transactional) {
-      return Promise.reject(error);
+    )
+    .orderBy(leads.id)
+    .limit(GUEST_IP_LINK_FANOUT_LIMIT);
+
+  const maxAttempts = transactional ? 2 : 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      if (transactional) {
+        await connection.execute(sql`SAVEPOINT lead_ip_link`);
+      }
+      const result = await connection
+        .insert(leadLeadLinks)
+        .select(eligible.getSQL())
+        .onConflictDoNothing();
+      if (transactional) {
+        await connection.execute(sql`RELEASE SAVEPOINT lead_ip_link`);
+      }
+      if (result.rowCount !== null && result.rowCount > 0) {
+        logger.debug("Linked new lead to same-IP guest leads", {
+          newLeadId,
+          linkedCount: result.rowCount,
+        });
+      }
+      return undefined;
+    } catch (error) {
+      const normalized = error instanceof Error ? error : parseError(error);
+      const diagnostics = databaseFailureDiagnostics(normalized);
+      if (transactional && !isExpired?.()) {
+        await connection
+          .execute(sql`ROLLBACK TO SAVEPOINT lead_ip_link`)
+          .catch(() => undefined);
+      }
+      if (
+        attempt < maxAttempts &&
+        diagnostics.databaseCode === "40P01" &&
+        !isExpired?.()
+      ) {
+        logger.info("Retrying same-IP lead link after PostgreSQL deadlock", {
+          attempt,
+          databaseCode: diagnostics.databaseCode,
+        });
+        continue;
+      }
+      if (transactional && isExpired?.()) {
+        return Promise.reject(error);
+      }
+      logger.error("Failed to link leads by IP", {
+        ...diagnostics,
+        stage: "insert-select-links",
+        transactional,
+        refusalDetail: {
+          addressFamily: ipAddress.includes(":") ? "ipv6" : "ipv4",
+          provisioningConnection: transactional
+            ? "guest-lead-pool"
+            : "main-pool",
+        },
+        elapsedMs: Math.round(performance.now() - startedAt),
+      });
+      if (transactional) {
+        return Promise.reject(error);
+      }
+      return undefined;
     }
   }
   return undefined;
