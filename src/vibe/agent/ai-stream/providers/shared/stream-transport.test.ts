@@ -964,3 +964,107 @@ it.each([
     expect(wrongResult).toHaveBeenCalledWith(false, notCarried);
   },
 );
+
+it("records the OpenRouter servingHost on slow provider attempts through buffered SSE streams", async () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const wrappedFetch = waitForProviderStream(
+      Object.assign(
+        async () => {
+          now = 1_000;
+          let chunkIndex = 0;
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              pull(controller): void {
+                const enc = new TextEncoder();
+                if (chunkIndex === 0) {
+                  chunkIndex++;
+                  controller.enqueue(
+                    enc.encode(
+                      `data: ${JSON.stringify({
+                        id: "gen-fixture-host",
+                        provider: "Inferact",
+                        choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: null }],
+                      })}\n\n`,
+                    ),
+                  );
+                  return;
+                }
+                if (chunkIndex === 1) {
+                  chunkIndex++;
+                  now = 26_000;
+                  controller.enqueue(
+                    enc.encode(
+                      `data: ${JSON.stringify({
+                        id: "gen-fixture-host",
+                        provider: "Inferact",
+                        choices: [{ index: 0, delta: { content: "!" }, finish_reason: "stop" }],
+                      })}\n\ndata: [DONE]\n\n`,
+                    ),
+                  );
+                  return;
+                }
+                controller.close();
+              },
+            }),
+            {
+              status: 200,
+              headers: {
+                "content-type": "text/event-stream",
+                "x-request-id": "gen-fixture-host",
+              },
+            },
+          );
+        },
+        { preconnect: fetch.preconnect },
+      ),
+      timing,
+    );
+    const raw = await wrappedFetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "minimax/minimax-m3.1-flash", stream: true }),
+    });
+    const buffered = withBufferedToolCalls(raw, {
+      provider: "OpenRouter",
+      providerModel: "minimax/minimax-m3.1-flash",
+      logger,
+    });
+    await buffered.text();
+    timing.sdkStepEnded(0, 26_000, 26_000, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: "stop",
+        outputTokens: 5,
+        firstOutputMs: 1_000,
+        longestOutputGapMs: 25_000,
+        hasText: true,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.MINIMAX_M3_1_FLASH,
+      "openrouter",
+      undefined,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: openrouter",
+      expect.objectContaining({
+        slowTurnTiming: expect.objectContaining({
+          providerAttempts: [
+            expect.objectContaining({
+              requestId: "gen-fixture-host",
+              servingHost: "Inferact",
+            }),
+          ],
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});

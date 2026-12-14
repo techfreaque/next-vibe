@@ -283,6 +283,7 @@ export class TurnTiming {
       lastEventAtMs: number;
     }
   >();
+  private readonly providerServingHosts = new WeakMap<Attempt, string>();
   private readonly attemptValidationReceipts = new WeakMap<
     Attempt,
     readonly string[]
@@ -388,6 +389,7 @@ export class TurnTiming {
         ) => void;
         wireOutput: (kind: WireOutputKind) => void;
         wirePrelude: (kind: WirePreludeKind) => void;
+        servingHost: (host: string) => void;
         observeRead: (
           bytes: number,
           startedAt: number,
@@ -484,6 +486,14 @@ export class TurnTiming {
         }
         observed.lastEventAtMs = eventAtMs;
         this.providerWirePrelude.set(attempt, observed);
+      },
+      servingHost: (host) => {
+        if (
+          !this.providerServingHosts.has(attempt) &&
+          /^[a-z0-9 ._/-]{1,80}$/i.test(host)
+        ) {
+          this.providerServingHosts.set(attempt, host);
+        }
       },
       observeRead: (bytes, startedAt, result) => {
         if (attempt.endedAtMs !== undefined) {
@@ -1434,6 +1444,7 @@ export class TurnTiming {
           const responseTiming = this.providerResponseTiming.get(attempt);
           const wireOutput = this.providerWireOutput.get(attempt);
           const wirePrelude = this.providerWirePrelude.get(attempt);
+          const servingHost = this.providerServingHosts.get(attempt);
           const failedStatus =
             attempt.httpStatus !== undefined && attempt.httpStatus >= 400
               ? attempt.httpStatus
@@ -1442,11 +1453,13 @@ export class TurnTiming {
             responseTiming ||
             wireOutput ||
             wirePrelude ||
+            servingHost ||
             index === slowAttemptIndex
             ? [
                 {
                   index,
                   requestId,
+                  ...(servingHost && { servingHost }),
                   ...(failedStatus !== undefined && {
                     httpStatus: failedStatus,
                   }),

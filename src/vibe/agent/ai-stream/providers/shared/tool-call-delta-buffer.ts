@@ -70,7 +70,11 @@ import {
   TOOL_ARGUMENT_REPETITION,
   TOOL_ARGUMENT_REPETITION_CHECK_CHARS,
 } from "./file-tool-repetition";
-import { reportWireOutput, reportWirePrelude } from "./stream-transport";
+import {
+  reportWireOutput,
+  reportWirePrelude,
+  reportWireServingHost,
+} from "./stream-transport";
 import { recordUpstreamStreamFailure } from "./upstream-failure-window";
 
 export const UPSTREAM_COMPLETION_MISSING =
@@ -1316,7 +1320,10 @@ async function* transformEvents(
         continue;
       }
       template ??= chunk;
-      host = chunk.provider ?? host;
+      if (chunk.provider) {
+        host = chunk.provider;
+        reportWireServingHost(activeBody, chunk.provider);
+      }
       model = chunk.model ?? model;
 
       const code = chunk.error?.code;
