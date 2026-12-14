@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import type { OpenAIChatLanguageModel } from "@ai-sdk/openai/internal";
+import type { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
@@ -29,9 +29,9 @@ export function createVeniceAI(
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
 ): {
-  chat: (modelId: string) => OpenAIChatLanguageModel;
+  chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
-  return createPromptEngineeredProvider(logger, fetchImpl, {
+  const provider = createPromptEngineeredProvider(logger, fetchImpl, {
     label: "Venice.ai",
     clientCache,
     provider: ApiProvider.VENICE_AI,
@@ -52,4 +52,5 @@ export function createVeniceAI(
       },
     }),
   });
+  return { chat: provider.compatibleChat };
 }

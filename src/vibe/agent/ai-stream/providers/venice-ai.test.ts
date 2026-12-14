@@ -115,3 +115,66 @@ it("counts a Venice 422 content-policy refusal as an operational outcome and ret
     }),
   );
 });
+
+it("streams reasoning_content deltas through the tool-call processor as reasoning-delta parts", async () => {
+  const chunk = {
+    id: "venice-reasoning-fixture",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "qwen-3-6-plus",
+  };
+  const events = [
+    {
+      ...chunk,
+      choices: [{ index: 0, delta: { reasoning_content: "Step 1. " }, finish_reason: null }],
+    },
+    {
+      ...chunk,
+      choices: [{ index: 0, delta: { reasoning_content: "Step 2." }, finish_reason: null }],
+    },
+    {
+      ...chunk,
+      choices: [{ index: 0, delta: { content: "Answer" }, finish_reason: null }],
+    },
+    {
+      ...chunk,
+      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+    },
+    {
+      ...chunk,
+      choices: [],
+      usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 },
+      cost: { usd: 0.00025, diem: 0 },
+    },
+  ];
+  const response = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`;
+  const fetchFixture = mock(() =>
+    Promise.resolve(
+      new Response(response, { headers: { "content-type": "text/event-stream" } }),
+    ),
+  );
+  const provider = createVeniceAI(
+    logger,
+    Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+  );
+  const result = streamText({
+    model: provider.chat("qwen-3-6-plus"),
+    prompt: "Think then answer",
+    maxRetries: 0,
+  });
+
+  const reasoningDeltas: string[] = [];
+  const textDeltas: string[] = [];
+  for await (const part of result.fullStream) {
+    if (part.type === "reasoning-delta") {
+      reasoningDeltas.push(part.text);
+    } else if (part.type === "text-delta") {
+      textDeltas.push(part.text);
+    }
+  }
+  expect(reasoningDeltas.join("")).toBe("Step 1. Step 2.");
+  expect(textDeltas.join("")).toBe("Answer");
+  expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
+    0.00025,
+  );
+});

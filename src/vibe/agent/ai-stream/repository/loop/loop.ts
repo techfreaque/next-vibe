@@ -653,6 +653,9 @@ export class StreamLoop implements StreamLoopState {
     return await trackActiveLoop(
       {
         id,
+        threadId: this.p.threadId,
+        userId: this.p.userId,
+        leadId: this.p.user.leadId,
         creditHoldIds: () => ctx.dbWriter.creditHoldIds,
         pendingTools: () =>
           Array.from(ctx.pendingToolMessages.values(), (pending) =>

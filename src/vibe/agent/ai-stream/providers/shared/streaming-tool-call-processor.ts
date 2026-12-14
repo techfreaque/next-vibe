@@ -38,6 +38,8 @@ export const streamResponseSchema = z.looseObject({
           .looseObject({
             role: z.string().nullish(),
             content: z.string().nullish(),
+            reasoning_content: z.string().nullish(),
+            reasoning: z.string().nullish(),
           })
           .nullish(),
         finish_reason: z.string().nullish(),
@@ -334,6 +336,7 @@ export async function processStreamingResponseWithToolCalls(
   let hasDetectedToolCalls = false;
   /** accumulatedContent[0, forwardedUpTo) has been streamed as visible text. */
   let forwardedUpTo = 0;
+  let forwardedReasoningChars = 0;
   /** Index of the `<tool_calls>` tag once detected. */
   let toolMarkupStart = 0;
   /** Set when the markup cap cut the upstream read short. */
@@ -792,6 +795,9 @@ export async function processStreamingResponseWithToolCalls(
               }
               const delta = choice?.delta;
               const hasContentInThisChunk = !!delta?.content;
+              const reasoningDelta =
+                delta?.reasoning_content || delta?.reasoning || "";
+              const hasReasoningInThisChunk = reasoningDelta.length > 0;
 
               // Visible text of this chunk: forwarded below unless this is the
               // finish chunk (then sendFinalChunks releases it).
@@ -881,13 +887,56 @@ export async function processStreamingResponseWithToolCalls(
                       ? JSON.stringify(data)
                       : jsonStr;
                   controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
-                } else if (visibleEnd > forwardedUpTo) {
-                  enqueueContent(
-                    controller,
-                    accumulatedContent.slice(forwardedUpTo, visibleEnd),
-                  );
+                  if (hasReasoningInThisChunk) {
+                    forwardedReasoningChars += reasoningDelta.length;
+                  }
+                } else {
+                  if (hasReasoningInThisChunk) {
+                    // Forward reasoning even while content is held back for
+                    // tool-markup inspection so reasoning models keep streaming.
+                    const reasoningOnlyDelta: Record<string, string> = {};
+                    if (delta?.reasoning_content) {
+                      reasoningOnlyDelta["reasoning_content"] =
+                        delta.reasoning_content;
+                    } else if (delta?.reasoning) {
+                      reasoningOnlyDelta["reasoning"] = delta.reasoning;
+                    }
+                    const reasoningChunk = JSON.stringify({
+                      id: baseId || `chatcmpl-${Date.now()}`,
+                      object: "chat.completion.chunk",
+                      created: created || Math.floor(Date.now() / 1000),
+                      model: model || "unknown",
+                      choices: [
+                        {
+                          index: 0,
+                          delta: reasoningOnlyDelta,
+                          finish_reason: null,
+                        },
+                      ],
+                    });
+                    controller.enqueue(
+                      encoder.encode(`data: ${reasoningChunk}\n\n`),
+                    );
+                    forwardedReasoningChars += reasoningDelta.length;
+                  }
+                  if (visibleEnd > forwardedUpTo) {
+                    enqueueContent(
+                      controller,
+                      accumulatedContent.slice(forwardedUpTo, visibleEnd),
+                    );
+                  }
                 }
                 forwardedUpTo = Math.max(forwardedUpTo, visibleEnd);
+              } else if (!hasFinished && !data.usage && hasReasoningInThisChunk) {
+                // Forward reasoning-only chunks (e.g. Venice qwen-3-6-plus
+                // streaming delta.reasoning_content before content) so the user
+                // sees live thinking and the loop records real streaming progress.
+                const forwarded =
+                  normalized || missingChoiceIndex
+                    ? JSON.stringify(data)
+                    : jsonStr;
+                controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
+                forwardedReasoningChars += reasoningDelta.length;
               }
 
               // Runaway tool-call block: stop reading (closing the upstream
@@ -968,6 +1017,7 @@ export async function processStreamingResponseWithToolCalls(
                 !upstreamErrorReceived &&
                 accumulatedContent.length === 0 &&
                 forwardedUpTo === 0 &&
+                forwardedReasoningChars === 0 &&
                 !hasDetectedToolCalls;
               const closedAt = performance.now();
               const buildIncompleteEvidence = (

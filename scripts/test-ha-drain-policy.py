@@ -150,6 +150,34 @@ class DecideTest(unittest.TestCase):
     def test_fmt_age(self):
         self.assertEqual([policy.fmt_age(s) for s in (5, 75, 3725)], ["5s", "1m15s", "1h02m"])
 
+    def test_drain_summary_includes_thread_and_user_or_lead(self):
+        user_loop = {
+            **loop("run-user", 1000, 950),
+            "threadId": "thr-111",
+            "userId": "usr-222",
+            "leadId": "lead-ignored-when-user-present",
+        }
+        user_run = run("run-user", 1000, 1000)
+        verdict, _, _, _, summary = decide(
+            status("next", {"loops": 1, "runs": 1, "tasks": 0, "http": 0},
+                   loops=[user_loop], runs=[user_run]))
+        self.assertEqual(verdict, "stalled")
+        self.assertIn("thread=thr-111 user=usr-222", summary)
+        self.assertNotIn("lead-ignored-when-user-present", summary)
+        # Run inherits thread/user from its paired loop too.
+        self.assertEqual(summary.count("thread=thr-111 user=usr-222"), 2)
+
+        guest_loop = {
+            **loop("run-guest", 1000, 950),
+            "threadId": "thr-incog",
+            "leadId": "lead-999",
+        }
+        verdict2, _, _, _, summary2 = decide(
+            status("next", {"loops": 1, "runs": 0, "tasks": 0, "http": 0},
+                   loops=[guest_loop]))
+        self.assertEqual(verdict2, "stalled")
+        self.assertIn("thread=thr-incog lead=lead-999", summary2)
+
 
 class AppWaitShellTest(unittest.TestCase):
     """Dry-run `ha-node-drain.sh app-wait` with a fixture docker that serves status files."""

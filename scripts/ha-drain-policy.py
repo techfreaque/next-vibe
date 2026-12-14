@@ -112,8 +112,22 @@ def _items(status, elapsed):
         age = _seconds(entry.get("ageMs"))
         return min(age, elapsed) if age is not None else elapsed
 
+    def owner_suffix(entry, fallback=None):
+        thread_id = entry.get("threadId") or (fallback.get("threadId") if fallback else None)
+        user_id = entry.get("userId") or (fallback.get("userId") if fallback else None)
+        lead_id = entry.get("leadId") or (fallback.get("leadId") if fallback else None)
+        parts = []
+        if thread_id:
+            parts.append("thread=%s" % thread_id)
+        if user_id:
+            parts.append("user=%s" % user_id)
+        elif lead_id:
+            parts.append("lead=%s" % lead_id)
+        return (" " + " ".join(parts)) if parts else ""
+
     loops = work.get("loops") or []
     loop_by_id = {}
+    loop_raw_by_id = {}
     for loop in loops:
         idle = _seconds(loop.get("idleMs"))
         holds = loop.get("creditHoldIds") or []
@@ -123,16 +137,27 @@ def _items(status, elapsed):
             _seconds(loop.get("ageMs")),
             ai=True,
             tool_wait=list(loop.get("pendingTools") or []) or None,
-            extra="phase=%s%s" % (loop.get("phase"), " holds=%d" % len(holds) if holds else ""),
+            extra="phase=%s%s%s"
+            % (
+                loop.get("phase"),
+                " holds=%d" % len(holds) if holds else "",
+                owner_suffix(loop),
+            ),
         )
         loop_by_id[loop.get("id")] = item
+        loop_raw_by_id[loop.get("id")] = loop
         items.append(item)
 
     runs = work.get("runs") or []
     for run in runs:
         loop = loop_by_id.get(run.get("id"))
+        loop_raw = loop_raw_by_id.get(run.get("id"))
         label = "%s.run=%s" % (role, run.get("id"))
-        extra = "kind=%s phase=%s" % (run.get("kind"), run.get("phase"))
+        extra = "kind=%s phase=%s%s" % (
+            run.get("kind"),
+            run.get("phase"),
+            owner_suffix(run, loop_raw),
+        )
         if loop is not None:
             # The run wraps this loop: its liveness is the loop's.
             items.append(Item(label, loop.idle, _seconds(run.get("ageMs")), ai=True,

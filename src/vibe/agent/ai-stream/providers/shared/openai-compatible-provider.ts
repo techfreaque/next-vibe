@@ -106,11 +106,18 @@ interface UpstreamCostCapture {
 const upstreamCostCalls = new AsyncLocalStorage<UpstreamCostCapture>();
 
 type ChatConfig = ConstructorParameters<typeof OpenAIChatLanguageModel>[1];
-type CallOptions = Parameters<OpenAIChatLanguageModel["doStream"]>[0];
+type CompatibleChatConfig = ConstructorParameters<
+  typeof OpenAICompatibleChatLanguageModel
+>[1];
+type CallOptions = Parameters<
+  OpenAICompatibleChatLanguageModel["doStream"]
+>[0];
 type GenerateResult = Awaited<
-  ReturnType<OpenAIChatLanguageModel["doGenerate"]>
+  ReturnType<OpenAICompatibleChatLanguageModel["doGenerate"]>
 >;
-type StreamResult = Awaited<ReturnType<OpenAIChatLanguageModel["doStream"]>>;
+type StreamResult = Awaited<
+  ReturnType<OpenAICompatibleChatLanguageModel["doStream"]>
+>;
 type StreamPart =
   StreamResult["stream"] extends ReadableStream<infer Part> ? Part : never;
 
@@ -135,17 +142,18 @@ function preparePromptEngineeredCall(options: CallOptions): {
 }
 
 /**
- * OpenAI chat model that attaches the call's reported upstream cost to the
- * result / finish part provider metadata. The OpenAI chat model's response
- * schema strips unknown fields (like Venice's `cost`), so the custom fetch
- * captures it on the side.
+ * OpenAI-compatible chat model that attaches the call's reported upstream cost
+ * to the result / finish part provider metadata and surfaces reasoning deltas
+ * (`delta.reasoning_content` / `delta.reasoning`, which OpenAI's own chat model
+ * drops). The response schema strips unknown fields (like Venice's `cost`), so
+ * the custom fetch captures it on the side.
  */
-class UpstreamCostChatModel extends OpenAIChatLanguageModel {
+class UpstreamCostChatModel extends OpenAICompatibleChatLanguageModel {
   private readonly costProvider: ApiProvider.VENICE_AI;
 
   constructor(
     modelId: string,
-    chatConfig: ChatConfig,
+    chatConfig: CompatibleChatConfig,
     costProvider: ApiProvider.VENICE_AI,
   ) {
     super(modelId, chatConfig);
@@ -492,18 +500,19 @@ export function createPromptEngineeredProvider(
     fetch: Object.assign(customFetch, { preconnect: fetchImpl.preconnect }),
   };
   const costProvider = config.upstreamCostProvider;
+  const compatibleConfig: CompatibleChatConfig = {
+    provider: chatConfig.provider,
+    headers: chatConfig.headers,
+    url: chatConfig.url,
+    fetch: chatConfig.fetch,
+    includeUsage: true,
+  };
   return {
     chat: (modelId: string): OpenAIChatLanguageModel =>
-      costProvider
-        ? new UpstreamCostChatModel(modelId, chatConfig, costProvider)
-        : new OpenAIChatLanguageModel(modelId, chatConfig),
+      new OpenAIChatLanguageModel(modelId, chatConfig),
     compatibleChat: (modelId: string): OpenAICompatibleChatLanguageModel =>
-      new OpenAICompatibleChatLanguageModel(modelId, {
-        provider: chatConfig.provider,
-        headers: chatConfig.headers,
-        url: chatConfig.url,
-        fetch: chatConfig.fetch,
-        includeUsage: true,
-      }),
+      costProvider
+        ? new UpstreamCostChatModel(modelId, compatibleConfig, costProvider)
+        : new OpenAICompatibleChatLanguageModel(modelId, compatibleConfig),
   };
 }

@@ -42,6 +42,9 @@ export type ActiveRunPhase =
 
 interface ActiveWork<Phase> {
   id: string;
+  threadId?: string;
+  userId?: string;
+  leadId?: string;
   startedAt: number;
   phase: Phase;
   /**
@@ -72,6 +75,9 @@ interface ActiveRun extends ActiveWork<ActiveRunPhase> {
 export interface ActiveAiWork {
   loops: Array<{
     id: string;
+    threadId?: string;
+    userId?: string;
+    leadId?: string;
     phase: ActiveLoopPhase;
     ageMs: number;
     /** Milliseconds since the loop's last progress (see lastProgressAt). */
@@ -81,6 +87,9 @@ export interface ActiveAiWork {
   }>;
   runs: Array<{
     id: string;
+    threadId?: string;
+    userId?: string;
+    leadId?: string;
     kind: ActiveRun["kind"];
     phase: ActiveRunPhase;
     ageMs: number;
@@ -129,7 +138,10 @@ export function isDraining(): boolean {
 
 /** Track the full loop, including preparation and credit settlement. */
 export async function trackActiveLoop<Result>(
-  loop: Pick<ActiveLoop, "id" | "abort" | "creditHoldIds" | "pendingTools">,
+  loop: Pick<
+    ActiveLoop,
+    "id" | "abort" | "creditHoldIds" | "pendingTools" | "threadId" | "userId" | "leadId"
+  >,
   execute: (setPhase: (phase: ActiveLoopPhase) => void) => Promise<Result>,
 ): Promise<Result> {
   const startedAt = performance.now();
@@ -140,6 +152,15 @@ export async function trackActiveLoop<Result>(
     lastProgressAt: startedAt,
   };
   activeLoops.add(entry);
+  // Propagate owner identity onto the enclosing run (if already registered) so
+  // finalizing/settling drain lines keep thread/user traceability after the loop exits.
+  for (const activeRun of activeRuns) {
+    if (activeRun.id === loop.id) {
+      activeRun.threadId ??= loop.threadId;
+      activeRun.userId ??= loop.userId;
+      activeRun.leadId ??= loop.leadId;
+    }
+  }
   try {
     return await execute((phase) => {
       entry.phase = phase;
@@ -166,7 +187,7 @@ const activeRuns = loopState().runs;
 
 /** Run detached or awaited AI work with identical accounting on every exit. */
 export async function trackActiveRun(
-  run: Pick<ActiveRun, "id" | "kind">,
+  run: Pick<ActiveRun, "id" | "kind" | "threadId" | "userId" | "leadId">,
   execute: (setPhase: (phase: ActiveRunPhase) => void) => Promise<void>,
 ): Promise<void> {
   const startedAt = performance.now();
@@ -200,6 +221,9 @@ export function activeAiWork(): ActiveAiWork {
       activeLoops,
       ({
         id,
+        threadId,
+        userId,
+        leadId,
         phase,
         startedAt,
         lastProgressAt,
@@ -210,6 +234,9 @@ export function activeAiWork(): ActiveAiWork {
         const tools = pendingTools?.();
         return {
           id,
+          ...(threadId ? { threadId } : {}),
+          ...(userId ? { userId } : {}),
+          ...(leadId ? { leadId } : {}),
           phase,
           ageMs: Math.round(now - startedAt),
           idleMs: Math.round(now - lastProgressAt),
@@ -220,8 +247,11 @@ export function activeAiWork(): ActiveAiWork {
     ),
     runs: Array.from(
       activeRuns,
-      ({ id, kind, phase, startedAt, lastProgressAt }) => ({
+      ({ id, threadId, userId, leadId, kind, phase, startedAt, lastProgressAt }) => ({
         id,
+        ...(threadId ? { threadId } : {}),
+        ...(userId ? { userId } : {}),
+        ...(leadId ? { leadId } : {}),
         kind,
         phase,
         ageMs: Math.round(now - startedAt),
