@@ -42,6 +42,8 @@ import { RefundAppealStatus } from "../appeal/enum";
 import { scopedTranslation as appealTranslation } from "../appeal/i18n";
 import { scopedTranslation as cardBlockTranslation } from "../card-block/i18n";
 import { PaymentRiskLevel } from "../enum";
+import { HoldOutcome } from "../hold-review/enum";
+import { scopedTranslation as holdReviewTranslation } from "../hold-review/i18n";
 import { scopedTranslation as riskTranslation } from "../i18n";
 import { scopedTranslation as idCheckTranslation } from "../id-check/i18n";
 import { scopedTranslation as protectiveRefundTranslation } from "../protective-refund/i18n";
@@ -73,6 +75,7 @@ export function PaymentRiskOversightWidget(): JSX.Element {
   const canBrowse = interactive && Boolean(onSubmit);
   const { t: paymentT } = paymentTranslation.scopedT(locale);
   const { t: riskT } = riskTranslation.scopedT(locale);
+  const { t: holdT } = holdReviewTranslation.scopedT(locale);
   const { t: idAppealT } = apiUnlockTranslation.scopedT(locale);
   const { t: refundAppealT } = appealTranslation.scopedT(locale);
   const { t: idCheckT } = idCheckTranslation.scopedT(locale);
@@ -207,9 +210,14 @@ export function PaymentRiskOversightWidget(): JSX.Element {
             title={`${paymentT(payment.provider)} · ${formatCurrency(payment.amount, payment.currency, locale)}`}
             subtitle={
               textMode ? (
-                [riskT(payment.level), riskT(payment.action), scoreLabel].join(
-                  " · ",
-                )
+                [
+                  riskT(payment.level),
+                  riskT(payment.action),
+                  scoreLabel,
+                  ...(payment.hold
+                    ? [`${holdT("hold")}: ${holdT(payment.hold.outcome)}`]
+                    : []),
+                ].join(" · ")
               ) : (
                 <Div className="flex flex-wrap items-center gap-2">
                   <StatusPill
@@ -233,6 +241,19 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                     label={scoreLabel}
                     variant="muted"
                   />
+                  {payment.hold && (
+                    <StatusPill
+                      status={payment.hold.outcome}
+                      label={`${holdT("hold")}: ${holdT(payment.hold.outcome)}`}
+                      variant={
+                        payment.hold.outcome === HoldOutcome.VOIDED
+                          ? "danger"
+                          : payment.hold.outcome === HoldOutcome.CAPTURED
+                            ? "info"
+                            : "warning"
+                      }
+                    />
+                  )}
                 </Div>
               )
             }
@@ -249,6 +270,16 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                 label={t("assessedAt")}
                 value={formatTimestamp(payment.assessedAt, locale)}
               />
+              {payment.hold && (
+                <DetailField
+                  label={holdT("hold")}
+                  value={[
+                    holdT(payment.hold.decision),
+                    holdT(payment.hold.reason),
+                    formatTimestamp(payment.hold.decidedAt, locale),
+                  ].join(" · ")}
+                />
+              )}
             </DetailGrid>
             {interactive && (
               <Div className="mt-3 flex">

@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Aturan peninjauan pembayaran Whop",
+  description:
+    "Tahan pembayaran kartu berisiko di Whop, supaya pemeriksaan risiko kami memutuskan sebelum uang berpindah.",
+  tag: "Risiko pembayaran",
+  apply: "Terapkan di Whop",
+  applyHelp:
+    "Mati: tampilkan apa yang akan berubah. Nyala: buat atau perbarui aturan.",
+  submit: "Periksa aturan",
+  environment: "Lingkungan Whop",
+  applied: "Diterapkan",
+  watchedEmails: "Akun dalam pantauan (kartu tersimpan)",
+  rules: "Aturan",
+  rule: {
+    name: "Aturan",
+    action: "Tindakan",
+    conditions: "Syarat",
+    change: "Perubahan",
+    status: "Status di Whop",
+    ruleId: "ID aturan",
+    error: "Galat",
+  },
+  change: {
+    create: "Buat",
+    replace: "Perbarui",
+    unchanged: "Sudah terbaru",
+  },
+  yes: "Ya",
+  no: "Tidak",
+  done: "Aturan sudah diperiksa.",
+  hold: "Pembayaran ditahan untuk ditinjau",
+  decision: {
+    capture: "Tagih",
+    void: "Batalkan",
+  },
+  reason: {
+    score: "Skor risiko",
+    scoringFailed: "Penilaian gagal, ditagih",
+    noCheckout: "Checkout tidak ditemukan, ditagih",
+  },
+  outcome: {
+    pending: "Menunggu Whop",
+    captured: "Ditagih",
+    voided: "Dibatalkan, tidak ada tagihan",
+    capturedBeforeVoid: "Ditagih sebelum kami batalkan",
+    releasedBeforeCapture: "Dilepas sebelum ditagih",
+  },
+  errors: {
+    decision: "Keputusan atas pembayaran yang ditahan gagal: {{error}}",
+    unauthorized: "Masuk sebagai administrator.",
+    forbidden: "Khusus administrator.",
+    notFound: "Akun Whop tidak ditemukan.",
+    validation: "Periksa permintaannya.",
+    conflict: "Ada perubahan aturan lain yang sedang berjalan. Coba lagi.",
+    server: "Aturan Whop tidak bisa diperiksa.",
+    network: "Galat jaringan. Coba lagi.",
+    unsaved: "Ada perubahan yang belum disimpan.",
+    unknown: "Terjadi kesalahan.",
+  },
+  email: {
+    subject: "Pembayaranmu dibatalkan. Tidak ada dana yang ditagih.",
+    cancelled:
+      "Kami tidak bisa memverifikasi pembayaran kartu sebesar {{amount}}, jadi kami membatalkannya sebelum ada uang yang berpindah. Kartumu tidak ditagih.",
+    free: "Kamu tetap bisa memakai paket gratis.",
+    options: "Bayar dengan kripto atau verifikasi identitasmu",
+    reply: "Kalau itu kartumu, balas email ini dan kami akan memeriksanya.",
+  },
+};

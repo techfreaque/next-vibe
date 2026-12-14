@@ -113,27 +113,92 @@ export async function loadWhopEvidence(
     );
   // The signed body is recorded before fulfillment, which includes sending the mail.
   for (const row of rows) {
-    const parsed = whopEvidenceRowSchema.safeParse(row);
-    if (parsed.success) {
-      const { cardholderName, avsAddressCheck, avsZipCheck, ...cardEvidence } =
-        parsed.data;
-      const fingerprint = whopCardFingerprint(cardEvidence.whopCard);
-      evidence.set(row.id.slice(WHOP_PAYMENT_PREFIX.length), {
-        ...cardEvidence,
-        cardIdentity: fingerprint,
-        cardholderName,
-        cardholderTokens: cardholderTokenKeys(cardholderName),
-        cardholderKey: cardholderComparisonKey(cardholderName),
-        avsAddressFailed: whopAvsFailed(avsAddressCheck),
-        avsZipFailed: whopAvsFailed(avsZipCheck),
-        billingNameIssue: classifyBillingName(
-          cardholderName,
-          cardEvidence.city,
-        ),
-      });
+    const parsed = whopEvidenceFromRow(row);
+    if (parsed) {
+      evidence.set(row.id.slice(WHOP_PAYMENT_PREFIX.length), parsed);
     }
   }
   return evidence;
+}
+
+function whopEvidenceFromRow(
+  row: Parameters<typeof whopEvidenceRowSchema.safeParse>[0],
+): CardPaymentEvidence | null {
+  const parsed = whopEvidenceRowSchema.safeParse(row);
+  if (!parsed.success) {
+    return null;
+  }
+  const { cardholderName, avsAddressCheck, avsZipCheck, ...cardEvidence } =
+    parsed.data;
+  return {
+    ...cardEvidence,
+    cardIdentity: whopCardFingerprint(cardEvidence.whopCard),
+    cardholderName,
+    cardholderTokens: cardholderTokenKeys(cardholderName),
+    cardholderKey: cardholderComparisonKey(cardholderName),
+    avsAddressFailed: whopAvsFailed(avsAddressCheck),
+    avsZipFailed: whopAvsFailed(avsZipCheck),
+    billingNameIssue: classifyBillingName(cardholderName, cardEvidence.city),
+  };
+}
+
+const jsonObject = z.record(z.string(), z.json());
+type JsonObject = z.infer<typeof jsonObject>;
+
+function child(value: JsonObject | null, key: string): JsonObject | null {
+  const parsed = jsonObject.safeParse(value?.[key]);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The same evidence loadWhopEvidence reads from a stored delivery, taken from
+ * a signed Whop payment object in memory (a held payment has no stored
+ * success delivery yet).
+ */
+export function whopEvidenceFromPayment(
+  payment: JsonObject,
+): CardPaymentEvidence | null {
+  const card = child(child(payment, "payment_instrument"), "card");
+  const billing = child(payment, "billing_address");
+  const checks = child(payment, "verification_checks");
+  return whopEvidenceFromRow({
+    riskScore: payment.risk_score,
+    threeDsVerified: payment.three_ds_verified,
+    country: billing?.country,
+    cardCountry: card?.issuing_country,
+    city: billing?.city,
+    state: billing?.state,
+    postal_code: billing?.postal_code,
+    paidAt: payment.paid_at,
+    method: payment.payment_method_type,
+    whopCard: card,
+    providerAccount: child(payment, "user")?.id,
+    cardholderName: billing?.name,
+    checkoutIp: payment.ip_address,
+    avsAddressCheck: checks?.address_line1,
+    avsZipCheck: checks?.zip_code,
+  });
+}
+
+/**
+ * Whop's merged address check (`avs_check`): PASS when every checked part
+ * matched, PARTIAL when one of street / postal code matched and the other
+ * failed, FAIL when no checked part matched.
+ */
+export function whopAvsCheck(
+  addressCheck: string | null | undefined,
+  zipCheck: string | null | undefined,
+): "PASS" | "PARTIAL" | "FAIL" | "UNAVAILABLE" | "UNCHECKED" {
+  const parts = [addressCheck, zipCheck].map((value) => value?.toUpperCase());
+  const failed = parts.filter((value) => value === "FAIL").length;
+  const passed = parts.filter((value) => value === "PASS").length;
+  if (failed > 0) {
+    return passed > 0 ? "PARTIAL" : "FAIL";
+  }
+  if (passed > 0) {
+    return "PASS";
+  }
+  return parts.includes("UNAVAILABLE") ? "UNAVAILABLE" : "UNCHECKED";
 }
 
 const stripeChargeSchema = z.object({

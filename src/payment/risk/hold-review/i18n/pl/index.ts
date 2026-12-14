@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Reguły weryfikacji płatności Whop",
+  description:
+    "Wstrzymuj ryzykowne płatności kartą w Whop, aby nasza ocena ryzyka zdecydowała, zanim przepłyną pieniądze.",
+  tag: "Ryzyko płatności",
+  apply: "Zastosuj w Whop",
+  applyHelp:
+    "Wyłączone: pokaż, co się zmieni. Włączone: utwórz lub zaktualizuj reguły.",
+  submit: "Sprawdź reguły",
+  environment: "Środowisko Whop",
+  applied: "Zastosowano",
+  watchedEmails: "Konta pod obserwacją (zapisana karta)",
+  rules: "Reguły",
+  rule: {
+    name: "Reguła",
+    action: "Akcja",
+    conditions: "Warunki",
+    change: "Zmiana",
+    status: "Status w Whop",
+    ruleId: "ID reguły",
+    error: "Błąd",
+  },
+  change: {
+    create: "Utwórz",
+    replace: "Zaktualizuj",
+    unchanged: "Aktualna",
+  },
+  yes: "Tak",
+  no: "Nie",
+  done: "Reguły sprawdzone.",
+  hold: "Wstrzymanie do weryfikacji",
+  decision: {
+    capture: "Pobierz",
+    void: "Anuluj",
+  },
+  reason: {
+    score: "Ocena ryzyka",
+    scoringFailed: "Ocena nie powiodła się, pobrano",
+    noCheckout: "Nie znaleziono zamówienia, pobrano",
+  },
+  outcome: {
+    pending: "Czeka na Whop",
+    captured: "Pobrano",
+    voided: "Anulowano, nic nie pobrano",
+    capturedBeforeVoid: "Pobrano przed naszym anulowaniem",
+    releasedBeforeCapture: "Zwolniono przed pobraniem",
+  },
+  errors: {
+    decision: "Nie udało się rozstrzygnąć wstrzymanej płatności: {{error}}",
+    unauthorized: "Zaloguj się jako administrator.",
+    forbidden: "Dostęp tylko dla administratorów.",
+    notFound: "Nie znaleziono konta Whop.",
+    validation: "Sprawdź żądanie.",
+    conflict: "Trwa inna zmiana reguł. Spróbuj ponownie.",
+    server: "Nie udało się sprawdzić reguł Whop.",
+    network: "Błąd sieci. Spróbuj ponownie.",
+    unsaved: "Niezapisane zmiany.",
+    unknown: "Coś poszło nie tak.",
+  },
+  email: {
+    subject: "Twoja płatność została anulowana. Nic nie pobraliśmy.",
+    cancelled:
+      "Nie udało nam się potwierdzić płatności kartą na {{amount}}, więc anulowaliśmy ją, zanim przepłynęły pieniądze. Twoja karta nie została obciążona.",
+    free: "Nadal możesz korzystać z darmowego planu.",
+    options: "Zapłać kryptowalutą lub potwierdź tożsamość",
+    reply: "Jeśli to była Twoja karta, odpisz na tego maila, a sprawdzimy to.",
+  },
+};

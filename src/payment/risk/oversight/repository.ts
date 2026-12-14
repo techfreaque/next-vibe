@@ -1,6 +1,6 @@
 import "server-only";
 
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -25,6 +25,7 @@ import { paymentRiskAppeals } from "../appeal/db";
 import { RefundAppealStatus } from "../appeal/enum";
 import { paymentAttemptActivitySchema } from "../attempt-rules";
 import { paymentRiskAssessments } from "../db";
+import { paymentHoldReviews } from "../hold-review/db";
 import {
   oversightDisputeSchema,
   type PaymentRiskOversightRequest,
@@ -34,6 +35,37 @@ import { oversightDisputesQuery } from "./disputes";
 import { OversightView } from "./enum";
 import { describeOversightSignal } from "./evidence";
 import type { PaymentRiskOversightT } from "./i18n";
+
+type HoldSummary = NonNullable<
+  PaymentRiskOversightResponse["payments"][number]["hold"]
+>;
+
+/** Latest review-hold decision per payment (a checkout can see retries). */
+async function loadLatestHolds(
+  transactionIds: string[],
+): Promise<Map<string, HoldSummary>> {
+  const holds = new Map<string, HoldSummary>();
+  if (transactionIds.length === 0) {
+    return holds;
+  }
+  const rows = await db
+    .select({
+      transactionId: paymentHoldReviews.paymentTransactionId,
+      decision: paymentHoldReviews.decision,
+      reason: paymentHoldReviews.reason,
+      outcome: paymentHoldReviews.outcome,
+      decidedAt: paymentHoldReviews.decidedAt,
+    })
+    .from(paymentHoldReviews)
+    .where(inArray(paymentHoldReviews.paymentTransactionId, transactionIds))
+    .orderBy(desc(paymentHoldReviews.decidedAt));
+  for (const { transactionId, ...hold } of rows) {
+    if (transactionId && !holds.has(transactionId)) {
+      holds.set(transactionId, hold);
+    }
+  }
+  return holds;
+}
 
 export class PaymentRiskOversightRepository {
   static async list(
@@ -77,8 +109,12 @@ export class PaymentRiskOversightRepository {
             .limit(limit + 1)
             .offset(offset);
           response.hasMore = rows.length > limit;
+          const holds = await loadLatestHolds(
+            rows.slice(0, limit).map((row) => row.paymentTransactionId),
+          );
           response.payments = rows.slice(0, limit).map((row) => ({
             ...row,
+            hold: holds.get(row.paymentTransactionId) ?? null,
             amount: Number(row.amount),
             attemptActivity:
               row.provider === PaymentProvider.WHOP

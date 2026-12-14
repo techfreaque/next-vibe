@@ -34,6 +34,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -333,24 +334,36 @@ export const paymentSettlementRequests = pgTable(
  * Payment disputes table
  * Stores dispute/chargeback records
  */
-export const paymentDisputes = pgTable("payment_disputes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
-  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
-  deletedUserRef: text("deleted_user_ref"),
-  transactionId: uuid("transaction_id")
-    .notNull()
-    .references(() => paymentTransactions.id, { onDelete: "cascade" }),
-  providerDisputeId: text("provider_dispute_id").notNull(),
-  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
-  currency: text("currency", { enum: CurrencyDB }).notNull(),
-  status: text("status", { enum: DisputeStatusDB }).notNull(),
-  reason: text("reason"),
-  evidenceDueBy: timestamp("evidence_due_by"),
-  metadata: jsonb("metadata"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const paymentDisputes = pgTable(
+  "payment_disputes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    deletedUserRef: text("deleted_user_ref"),
+    transactionId: uuid("transaction_id")
+      .notNull()
+      .references(() => paymentTransactions.id, { onDelete: "cascade" }),
+    providerDisputeId: text("provider_dispute_id").notNull(),
+    amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+    currency: text("currency", { enum: CurrencyDB }).notNull(),
+    status: text("status", { enum: DisputeStatusDB }).notNull(),
+    reason: text("reason"),
+    evidenceDueBy: timestamp("evidence_due_by"),
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    // One row per dispute (or issuer alert) of a payment; deliveries update it.
+    uniqueIndex("payment_disputes_transaction_dispute_idx").on(
+      table.transactionId,
+      table.providerDisputeId,
+    ),
+  ],
+);
 
 // Create Zod schemas for validation
 export const insertPaymentTransactionSchema =

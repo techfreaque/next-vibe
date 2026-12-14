@@ -26,6 +26,11 @@ import {
 import { RefundAppealStatusDB } from "../appeal/enum";
 import { paymentAttemptActivitySchema } from "../attempt-activity";
 import { PaymentRiskActionDB, PaymentRiskLevelDB } from "../enum";
+import {
+  HoldDecisionDB,
+  HoldOutcomeDB,
+  HoldReasonDB,
+} from "../hold-review/enum";
 import { PAYMENT_RISK_OVERSIGHT_ALIAS } from "./constants";
 import { OversightView, OversightViewDB, OversightViewOptions } from "./enum";
 import { oversightSignalSchema } from "./evidence";
@@ -48,6 +53,15 @@ const scoredPaymentSchema = z.object({
   signals: z.array(oversightSignalSchema),
   attemptActivity: paymentAttemptActivitySchema.nullable(),
   assessedAt: dateSchema,
+  /** Review hold decision for this payment (Whop `review` rule), if any. */
+  hold: z
+    .object({
+      decision: z.enum(HoldDecisionDB),
+      reason: z.enum(HoldReasonDB),
+      outcome: z.enum(HoldOutcomeDB),
+      decidedAt: dateSchema,
+    })
+    .nullable(),
 });
 
 export const oversightDisputeSchema = z.object({

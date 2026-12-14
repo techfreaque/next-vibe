@@ -63,6 +63,7 @@ import {
   emailDomainCountry,
   knownCountry,
   PAYMENT_RISK_RULES_VERSION,
+  type PaymentRiskAssessment,
   scorePaymentRisk,
 } from "./rules";
 import { usAddressMismatch, usAddressStates } from "./us-address";
@@ -263,9 +264,9 @@ async function assessPayment(
   evidence: CardPaymentEvidence,
   logger: EndpointLogger,
   reassessedAt?: Date,
-): Promise<void> {
+): Promise<PaymentRiskAssessment | null> {
   if (!payment.userId) {
-    return;
+    return null;
   }
   const userId = payment.userId;
   const [user] = await db
@@ -283,7 +284,7 @@ async function assessPayment(
     .where(eq(users.id, userId))
     .limit(1);
   if (!user) {
-    return;
+    return null;
   }
   const paidAt = paymentEvidenceDate(evidence.paidAt) ?? payment.updatedAt;
   // A redelivery or a delayed failure can add evidence to an existing review.
@@ -406,6 +407,26 @@ async function assessPayment(
           : undefined,
       ),
     });
+  return assessment;
+}
+
+/**
+ * Score a card payment Whop authorized but has not captured yet (review
+ * hold). Same facts and storage as a paid payment; the evidence comes from
+ * the signed authorization, `heldAt` stands in for the paid time.
+ */
+export function assessHeldCardPayment(
+  payment: Payment,
+  evidence: CardPaymentEvidence,
+  heldAt: Date,
+  logger: EndpointLogger,
+): Promise<PaymentRiskAssessment | null> {
+  return assessPayment(
+    payment,
+    { ...evidence, paidAt: evidence.paidAt ?? heldAt.toISOString() },
+    logger,
+    heldAt,
+  );
 }
 
 async function stripeEvidenceForIntent(

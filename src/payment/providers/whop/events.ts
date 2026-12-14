@@ -18,6 +18,7 @@
  * | refund.created / refund.updated        | charge.refunded               |
  * | dispute.created                        | charge.dispute.created        |
  * | dispute.updated (won / lost)           | charge.dispute.closed         |
+ * | payment.authorized (review hold)       | whop.payment.held             |
  *
  * Event ids: payments and refunds key on the Whop object id, so a payment
  * delivered twice (two webhook messages) is still granted once; membership
@@ -30,6 +31,7 @@ import { whopCancellationDetails } from "@/subscription/cancellation-details";
 
 import type { WebhookData, WebhookEvent } from "../types";
 import {
+  isWhopPaymentHeld,
   WHOP_DISPUTE_ALERT_REASON,
   whopDisputeSchema,
   type WhopMembership,
@@ -42,6 +44,13 @@ import {
   whopRefundSchema,
 } from "./api";
 import { whopAttemptEvidence } from "./attempt-evidence";
+
+/**
+ * Internal event for a card payment Whop authorized without capturing it
+ * (a `review` payment rule). Keyed on the payment id: one decision per hold.
+ */
+export const WHOP_PAYMENT_HELD_EVENT = "whop.payment.held";
+export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
 
 /** Internal event for a provider-side subscription state change. */
 export const PROVIDER_SUBSCRIPTION_STATE_EVENT = "provider.subscription.state";
@@ -268,6 +277,36 @@ function mapPayment(
   const payment = parsed.data;
   const metadata = stringMetadata(payment.metadata);
   const membershipId = payment.membership_id ?? undefined;
+
+  if (envelope.type === "payment.authorized") {
+    if (!isWhopPaymentHeld(payment)) {
+      return { kind: "ignored", reason: "authorized payment is not held" };
+    }
+    const accountId = envelope.account_id ?? envelope.company_id;
+    if (accountId && payment.account_id && accountId !== payment.account_id) {
+      return {
+        kind: "ignored",
+        reason: "payment account differs from webhook account",
+      };
+    }
+    return {
+      kind: "event",
+      event: {
+        id: `${WHOP_HELD_EVENT_PREFIX}${payment.id}`,
+        type: WHOP_PAYMENT_HELD_EVENT,
+        data: {
+          id: payment.id,
+          checkoutSessionId: payment.checkout_configuration_id ?? undefined,
+          subscription: membershipId,
+          billing_reason: payment.billing_reason ?? undefined,
+          amount_total: paymentSubtotalMinor(payment),
+          currency: payment.currency ?? undefined,
+          metadata,
+          created: isoToSeconds(payment.created_at),
+        },
+      },
+    };
+  }
 
   const failure =
     envelope.type === "payment.succeeded"

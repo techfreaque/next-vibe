@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Règles de contrôle des paiements Whop",
+  description:
+    "Bloquer chez Whop les paiements par carte à risque, pour que notre contrôle décide avant tout mouvement d’argent.",
+  tag: "Risque de paiement",
+  apply: "Appliquer chez Whop",
+  applyHelp:
+    "Désactivé : afficher les changements. Activé : créer ou mettre à jour les règles.",
+  submit: "Vérifier les règles",
+  environment: "Environnement Whop",
+  applied: "Appliqué",
+  watchedEmails: "Comptes surveillés (carte enregistrée)",
+  rules: "Règles",
+  rule: {
+    name: "Règle",
+    action: "Action",
+    conditions: "Conditions",
+    change: "Changement",
+    status: "Statut chez Whop",
+    ruleId: "ID de règle",
+    error: "Erreur",
+  },
+  change: {
+    create: "Créer",
+    replace: "Mettre à jour",
+    unchanged: "À jour",
+  },
+  yes: "Oui",
+  no: "Non",
+  done: "Règles vérifiées.",
+  hold: "Paiement en attente de contrôle",
+  decision: {
+    capture: "Encaisser",
+    void: "Annuler",
+  },
+  reason: {
+    score: "Score de risque",
+    scoringFailed: "Échec du score, encaissé",
+    noCheckout: "Aucun paiement trouvé, encaissé",
+  },
+  outcome: {
+    pending: "En attente de Whop",
+    captured: "Encaissé",
+    voided: "Annulé, rien débité",
+    capturedBeforeVoid: "Encaissé avant notre annulation",
+    releasedBeforeCapture: "Libéré avant l’encaissement",
+  },
+  errors: {
+    decision: "Impossible de statuer sur le paiement en attente : {{error}}",
+    unauthorized: "Connectez-vous en tant qu’administrateur.",
+    forbidden: "Accès réservé aux administrateurs.",
+    notFound: "Compte Whop introuvable.",
+    validation: "Vérifiez la requête.",
+    conflict: "Une autre modification des règles est en cours. Réessayez.",
+    server: "Impossible de vérifier les règles Whop.",
+    network: "Erreur réseau. Réessayez.",
+    unsaved: "Modifications non enregistrées.",
+    unknown: "Une erreur est survenue.",
+  },
+  email: {
+    subject: "Ton paiement a été annulé. Rien n’a été débité.",
+    cancelled:
+      "Nous n’avons pas pu vérifier le paiement par carte de {{amount}}, alors nous l’avons annulé avant tout débit. Ta carte n’a pas été débitée.",
+    free: "Tu peux continuer à utiliser l’offre gratuite.",
+    options: "Payer en crypto ou vérifier ton identité",
+    reply: "Si c’était ta carte, réponds à cet e-mail et nous regarderons.",
+  },
+};

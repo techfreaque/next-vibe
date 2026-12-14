@@ -80,6 +80,7 @@ import type {
 import {
   CheckoutMode,
   type CheckoutModeValue,
+  DisputeStatus,
   PaymentMethodType,
   type PaymentMethodTypeValue,
   PaymentProvider,
@@ -104,7 +105,10 @@ import type {
   WebhookData,
   WebhookEvent,
 } from "./providers/types";
-import { PROVIDER_SUBSCRIPTION_STATE_EVENT } from "./providers/whop/events";
+import {
+  PROVIDER_SUBSCRIPTION_STATE_EVENT,
+  WHOP_PAYMENT_HELD_EVENT,
+} from "./providers/whop/events";
 import type {
   PaymentRefundRequestOutput,
   PaymentRefundResponseOutput,
@@ -689,6 +693,15 @@ export class PaymentRepository {
           if (!checkout.success) {
             return checkout;
           }
+          if (provider === PaymentProvider.WHOP) {
+            const { whopPaymentNeedsWatch } =
+              await import("./risk/hold-review/watchlist-trigger");
+            if (whopPaymentNeedsWatch(body)) {
+              const { syncSavedCardWatchRule } =
+                await import("./risk/hold-review/whop-rules");
+              await syncSavedCardWatchRule(logger);
+            }
+          }
           break;
         }
         case "checkout.session.async_payment_failed":
@@ -776,6 +789,28 @@ export class PaymentRepository {
               message: t("errors.server.detail", { error: reversal.message }),
               errorType: ErrorResponseTypes.INTERNAL_ERROR,
               cause: reversal,
+            });
+          }
+          break;
+        }
+        case WHOP_PAYMENT_HELD_EVENT: {
+          // A `review` payment rule held the card payment: capture or void
+          // it now. A failed Whop call leaves the event unprocessed, so Whop
+          // redelivers it; the decision itself is recorded once.
+          const { decideWhopHold } = await import("./risk/hold-review/decide");
+          const decided = await decideWhopHold(
+            {
+              paymentId: eventData.id,
+              checkoutSessionId: eventData.checkoutSessionId,
+              body,
+            },
+            logger,
+          );
+          if (!decided.success) {
+            return fail({
+              message: t("errors.server.detail", { error: decided.message }),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+              cause: decided,
             });
           }
           break;
@@ -1020,6 +1055,25 @@ export class PaymentRepository {
       sourceRef: data.id,
     };
 
+    if (eventType.startsWith("charge.dispute.")) {
+      // Keep the dispute itself (rate, risk scoring, oversight view).
+      const { disputeStatusFromProvider, recordProviderDispute } =
+        await import("./refund/dispute-record");
+      await recordProviderDispute(
+        {
+          provider,
+          transactionId: null,
+          paymentIntentId: base.paymentIntentId,
+          providerDisputeId: data.id,
+          status: disputeStatusFromProvider(data.status),
+          reason: data.reason ?? null,
+          amountMinor: data.amount ?? null,
+          currency: data.currency ?? null,
+        },
+        logger,
+      );
+    }
+
     if (eventType === "charge.dispute.closed") {
       if (data.status !== "won") {
         logger.info("Dispute closed — credits stay revoked", {
@@ -1080,6 +1134,29 @@ export class PaymentRepository {
         },
         logger,
       );
+      if (data.disputeAlerted === true && result.data.transactionId) {
+        // The issuer flagged the payment and the provider refunded at once
+        // (Whop dispute protection): no dispute object follows, so record
+        // the alert as the dispute it would have become.
+        const {
+          ISSUER_ALERT_DISPUTE_PREFIX,
+          ISSUER_ALERT_REASON,
+          recordProviderDispute,
+        } = await import("./refund/dispute-record");
+        await recordProviderDispute(
+          {
+            provider,
+            transactionId: result.data.transactionId,
+            paymentIntentId: base.paymentIntentId,
+            providerDisputeId: `${ISSUER_ALERT_DISPUTE_PREFIX}${base.paymentIntentId ?? data.id}`,
+            status: DisputeStatus.CHARGE_REFUNDED,
+            reason: ISSUER_ALERT_REASON,
+            amountMinor: data.refund?.amountMinor ?? null,
+            currency: data.refund?.currency ?? data.currency ?? null,
+          },
+          logger,
+        );
+      }
     }
     // The issuer disputed or flagged the payment: end the plan now and tell
     // the customer. Credits are revoked only on the first reversal of a

@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Reglas de revisión de pagos de Whop",
+  description:
+    "Retén en Whop los pagos con tarjeta de riesgo para que nuestra revisión decida antes de que se mueva el dinero.",
+  tag: "Riesgo de pagos",
+  apply: "Aplicar en Whop",
+  applyHelp:
+    "Apagado: muestra qué cambiaría. Encendido: crea o actualiza las reglas.",
+  submit: "Revisar reglas",
+  environment: "Entorno de Whop",
+  applied: "Aplicado",
+  watchedEmails: "Cuentas vigiladas (tarjeta guardada)",
+  rules: "Reglas",
+  rule: {
+    name: "Regla",
+    action: "Acción",
+    conditions: "Condiciones",
+    change: "Cambio",
+    status: "Estado en Whop",
+    ruleId: "ID de regla",
+    error: "Error",
+  },
+  change: {
+    create: "Crear",
+    replace: "Actualizar",
+    unchanged: "Al día",
+  },
+  yes: "Sí",
+  no: "No",
+  done: "Reglas revisadas.",
+  hold: "Pago retenido para revisión",
+  decision: {
+    capture: "Cobrar",
+    void: "Anular",
+  },
+  reason: {
+    score: "Puntuación de riesgo",
+    scoringFailed: "Falló la puntuación, cobrado",
+    noCheckout: "Sin checkout, cobrado",
+  },
+  outcome: {
+    pending: "Esperando a Whop",
+    captured: "Cobrado",
+    voided: "Anulado, sin cargo",
+    capturedBeforeVoid: "Cobrado antes de nuestra anulación",
+    releasedBeforeCapture: "Liberado antes del cobro",
+  },
+  errors: {
+    decision: "No se pudo decidir sobre el pago retenido: {{error}}",
+    unauthorized: "Inicia sesión como administrador.",
+    forbidden: "Solo para administradores.",
+    notFound: "No se encontró la cuenta de Whop.",
+    validation: "Revisa la solicitud.",
+    conflict: "Hay otro cambio de reglas en curso. Inténtalo de nuevo.",
+    server: "No se pudieron revisar las reglas de Whop.",
+    network: "Error de red. Inténtalo de nuevo.",
+    unsaved: "Cambios sin guardar.",
+    unknown: "Algo salió mal.",
+  },
+  email: {
+    subject: "Cancelamos tu pago. No se te cobró nada.",
+    cancelled:
+      "No pudimos verificar el pago con tarjeta de {{amount}}, así que lo cancelamos antes de que se moviera el dinero. No se hizo ningún cargo a tu tarjeta.",
+    free: "Puedes seguir usando el plan gratuito.",
+    options: "Paga con cripto o verifica tu identidad",
+    reply: "Si la tarjeta era tuya, responde a este correo y lo revisamos.",
+  },
+};

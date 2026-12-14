@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Regras de revisão de pagamentos da Whop",
+  description:
+    "Segure na Whop os pagamentos com cartão de risco, para que a nossa análise decida antes de o dinheiro sair.",
+  tag: "Risco de pagamentos",
+  apply: "Aplicar na Whop",
+  applyHelp:
+    "Desligado: mostra o que mudaria. Ligado: cria ou atualiza as regras.",
+  submit: "Verificar regras",
+  environment: "Ambiente Whop",
+  applied: "Aplicado",
+  watchedEmails: "Contas sob vigilância (cartão salvo)",
+  rules: "Regras",
+  rule: {
+    name: "Regra",
+    action: "Ação",
+    conditions: "Condições",
+    change: "Alteração",
+    status: "Estado na Whop",
+    ruleId: "ID da regra",
+    error: "Erro",
+  },
+  change: {
+    create: "Criar",
+    replace: "Atualizar",
+    unchanged: "Atualizada",
+  },
+  yes: "Sim",
+  no: "Não",
+  done: "Regras verificadas.",
+  hold: "Pagamento retido para análise",
+  decision: {
+    capture: "Cobrar",
+    void: "Cancelar",
+  },
+  reason: {
+    score: "Pontuação de risco",
+    scoringFailed: "Pontuação falhou, cobrado",
+    noCheckout: "Checkout não encontrado, cobrado",
+  },
+  outcome: {
+    pending: "À espera da Whop",
+    captured: "Cobrado",
+    voided: "Cancelado, nada cobrado",
+    capturedBeforeVoid: "Cobrado antes do nosso cancelamento",
+    releasedBeforeCapture: "Liberado antes da cobrança",
+  },
+  errors: {
+    decision: "Não foi possível decidir sobre o pagamento retido: {{error}}",
+    unauthorized: "Entre como administrador.",
+    forbidden: "Acesso só para administradores.",
+    notFound: "Conta Whop não encontrada.",
+    validation: "Verifique o pedido.",
+    conflict: "Outra alteração de regras está em curso. Tente de novo.",
+    server: "Não foi possível verificar as regras da Whop.",
+    network: "Erro de rede. Tente de novo.",
+    unsaved: "Alterações não guardadas.",
+    unknown: "Algo deu errado.",
+  },
+  email: {
+    subject: "Cancelamos o seu pagamento. Nada foi cobrado.",
+    cancelled:
+      "Não conseguimos confirmar o pagamento com cartão de {{amount}}, por isso o cancelamos antes de qualquer cobrança. O seu cartão não foi debitado.",
+    free: "Pode continuar a usar o plano gratuito.",
+    options: "Pague com cripto ou confirme a sua identidade",
+    reply: "Se o cartão era seu, responda a este e-mail e vamos analisar.",
+  },
+};

@@ -1,0 +1,71 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Regole di verifica pagamenti Whop",
+  description:
+    "Trattieni su Whop i pagamenti con carta a rischio, così il nostro controllo decide prima che il denaro si muova.",
+  tag: "Rischio pagamenti",
+  apply: "Applica su Whop",
+  applyHelp:
+    "Spento: mostra cosa cambierebbe. Acceso: crea o aggiorna le regole.",
+  submit: "Controlla le regole",
+  environment: "Ambiente Whop",
+  applied: "Applicato",
+  watchedEmails: "Account sotto osservazione (carta salvata)",
+  rules: "Regole",
+  rule: {
+    name: "Regola",
+    action: "Azione",
+    conditions: "Condizioni",
+    change: "Modifica",
+    status: "Stato su Whop",
+    ruleId: "ID regola",
+    error: "Errore",
+  },
+  change: {
+    create: "Crea",
+    replace: "Aggiorna",
+    unchanged: "Aggiornata",
+  },
+  yes: "Sì",
+  no: "No",
+  done: "Regole controllate.",
+  hold: "Pagamento in verifica",
+  decision: {
+    capture: "Incassa",
+    void: "Annulla",
+  },
+  reason: {
+    score: "Punteggio di rischio",
+    scoringFailed: "Punteggio non riuscito, incassato",
+    noCheckout: "Nessun checkout trovato, incassato",
+  },
+  outcome: {
+    pending: "In attesa di Whop",
+    captured: "Incassato",
+    voided: "Annullato, nessun addebito",
+    capturedBeforeVoid: "Incassato prima del nostro annullamento",
+    releasedBeforeCapture: "Sbloccato prima dell’incasso",
+  },
+  errors: {
+    decision: "Impossibile decidere sul pagamento trattenuto: {{error}}",
+    unauthorized: "Accedi come amministratore.",
+    forbidden: "Accesso riservato agli amministratori.",
+    notFound: "Account Whop non trovato.",
+    validation: "Controlla la richiesta.",
+    conflict: "È in corso un’altra modifica delle regole. Riprova.",
+    server: "Impossibile controllare le regole Whop.",
+    network: "Errore di rete. Riprova.",
+    unsaved: "Modifiche non salvate.",
+    unknown: "Qualcosa è andato storto.",
+  },
+  email: {
+    subject:
+      "Il tuo pagamento è stato annullato. Non ti abbiamo addebitato nulla.",
+    cancelled:
+      "Non siamo riusciti a verificare il pagamento con carta di {{amount}}, quindi l’abbiamo annullato prima di qualsiasi addebito. La tua carta non è stata addebitata.",
+    free: "Puoi continuare a usare il piano gratuito.",
+    options: "Paga in cripto o verifica la tua identità",
+    reply: "Se la carta era tua, rispondi a questa email e controlleremo.",
+  },
+};

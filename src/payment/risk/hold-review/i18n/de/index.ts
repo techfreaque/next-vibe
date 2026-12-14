@@ -1,0 +1,73 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Whop-Prüfregeln für Zahlungen",
+  description:
+    "Riskante Kartenzahlungen bei Whop zurückhalten, damit unsere Risikoprüfung entscheidet, bevor Geld fließt.",
+  tag: "Zahlungsrisiko",
+  apply: "Bei Whop anwenden",
+  applyHelp:
+    "Aus: nur zeigen, was sich ändert. An: Regeln anlegen oder aktualisieren.",
+  submit: "Regeln prüfen",
+  environment: "Whop-Umgebung",
+  applied: "Angewendet",
+  watchedEmails: "Konten unter Beobachtung (gespeicherte Karte)",
+  rules: "Regeln",
+  rule: {
+    name: "Regel",
+    action: "Aktion",
+    conditions: "Bedingungen",
+    change: "Änderung",
+    status: "Status bei Whop",
+    ruleId: "Regel-ID",
+    error: "Fehler",
+  },
+  change: {
+    create: "Anlegen",
+    replace: "Aktualisieren",
+    unchanged: "Aktuell",
+  },
+  yes: "Ja",
+  no: "Nein",
+  done: "Regeln geprüft.",
+  hold: "Prüfsperre",
+  decision: {
+    capture: "Einziehen",
+    void: "Stornieren",
+  },
+  reason: {
+    score: "Risikobewertung",
+    scoringFailed: "Bewertung fehlgeschlagen, eingezogen",
+    noCheckout: "Kein Checkout gefunden, eingezogen",
+  },
+  outcome: {
+    pending: "Wartet auf Whop",
+    captured: "Eingezogen",
+    voided: "Storniert, nichts abgebucht",
+    capturedBeforeVoid: "Vor unserer Stornierung eingezogen",
+    releasedBeforeCapture: "Vor dem Einzug freigegeben",
+  },
+  errors: {
+    decision:
+      "Über die zurückgehaltene Zahlung konnte nicht entschieden werden: {{error}}",
+    unauthorized: "Melde dich als Administrator an.",
+    forbidden: "Nur für Administratoren.",
+    notFound: "Whop-Konto nicht gefunden.",
+    validation: "Prüfe die Anfrage.",
+    conflict:
+      "Eine andere Regeländerung läuft gerade. Versuch es gleich nochmal.",
+    server: "Die Whop-Regeln konnten nicht geprüft werden.",
+    network: "Netzwerkfehler. Versuch es nochmal.",
+    unsaved: "Ungespeicherte Änderungen.",
+    unknown: "Etwas ist schiefgelaufen.",
+  },
+  email: {
+    subject: "Deine Zahlung wurde storniert. Es wurde nichts abgebucht.",
+    cancelled:
+      "Wir konnten die Kartenzahlung über {{amount}} nicht bestätigen und haben sie storniert, bevor Geld geflossen ist. Deine Karte wurde nicht belastet.",
+    free: "Den kostenlosen Tarif kannst du weiter nutzen.",
+    options: "Mit Krypto zahlen oder Ausweis bestätigen",
+    reply:
+      "War das deine Karte? Antworte auf diese E-Mail, dann sehen wir es uns an.",
+  },
+};

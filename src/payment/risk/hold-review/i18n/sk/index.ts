@@ -1,0 +1,70 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Pravidlá kontroly platieb Whop",
+  description:
+    "Rizikové platby kartou vo Whope zadržať, aby naša kontrola rozhodla skôr, než sa pohnú peniaze.",
+  tag: "Riziko platieb",
+  apply: "Použiť vo Whope",
+  applyHelp:
+    "Vypnuté: ukáže, čo by sa zmenilo. Zapnuté: vytvorí alebo aktualizuje pravidlá.",
+  submit: "Skontrolovať pravidlá",
+  environment: "Prostredie Whop",
+  applied: "Použité",
+  watchedEmails: "Sledované účty (uložená karta)",
+  rules: "Pravidlá",
+  rule: {
+    name: "Pravidlo",
+    action: "Akcia",
+    conditions: "Podmienky",
+    change: "Zmena",
+    status: "Stav vo Whope",
+    ruleId: "ID pravidla",
+    error: "Chyba",
+  },
+  change: {
+    create: "Vytvoriť",
+    replace: "Aktualizovať",
+    unchanged: "Aktuálne",
+  },
+  yes: "Áno",
+  no: "Nie",
+  done: "Pravidlá skontrolované.",
+  hold: "Zadržanie na kontrolu",
+  decision: {
+    capture: "Zaúčtovať",
+    void: "Zrušiť",
+  },
+  reason: {
+    score: "Skóre rizika",
+    scoringFailed: "Hodnotenie zlyhalo, zaúčtované",
+    noCheckout: "Objednávka sa nenašla, zaúčtované",
+  },
+  outcome: {
+    pending: "Čaká na Whop",
+    captured: "Zaúčtované",
+    voided: "Zrušené, nič sa nestrhlo",
+    capturedBeforeVoid: "Zaúčtované pred naším zrušením",
+    releasedBeforeCapture: "Uvoľnené pred zaúčtovaním",
+  },
+  errors: {
+    decision: "O zadržanej platbe sa nepodarilo rozhodnúť: {{error}}",
+    unauthorized: "Prihlás sa ako administrátor.",
+    forbidden: "Len pre administrátorov.",
+    notFound: "Účet Whop sa nenašiel.",
+    validation: "Skontroluj požiadavku.",
+    conflict: "Práve prebieha iná zmena pravidiel. Skús to znova.",
+    server: "Pravidlá Whop sa nepodarilo skontrolovať.",
+    network: "Chyba siete. Skús to znova.",
+    unsaved: "Neuložené zmeny.",
+    unknown: "Niečo sa pokazilo.",
+  },
+  email: {
+    subject: "Tvoju platbu sme zrušili. Nič sa nestrhlo.",
+    cancelled:
+      "Platbu kartou vo výške {{amount}} sa nám nepodarilo overiť, preto sme ju zrušili skôr, než sa pohli peniaze. Z tvojej karty sa nič nestrhlo.",
+    free: "Bezplatný plán môžeš používať ďalej.",
+    options: "Zaplatiť kryptom alebo overiť totožnosť",
+    reply: "Ak to bola tvoja karta, odpíš na tento e-mail a pozrieme sa na to.",
+  },
+};

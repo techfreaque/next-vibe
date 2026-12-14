@@ -106,6 +106,11 @@ export const whopPaymentSchema = z.object({
     .nullable()
     .optional(),
   dispute_alerted_at: z.string().nullable().optional(),
+  // Authorization hold (payment rule `review` or capture: false).
+  auto_capture_at: z.string().nullish(),
+  capture_expires_at: z.string().nullish(),
+  payment_method_id: z.string().nullish(),
+  customer_email: z.string().nullish(),
   user: z.object({ id: z.string().nullish() }).nullish(),
   metadata: metadataSchema,
 });
@@ -393,6 +398,137 @@ export function refundWhopPayment(
     schema: whopPaymentSchema,
     idempotencyKey,
     body: { metadata: { protective_refund_id: idempotencyKey } },
+  });
+}
+
+/** A held payment: authorized, waiting for capture or void. */
+export const WHOP_HELD_STATUS = "authorized";
+export const WHOP_HELD_SUBSTATUS = "requires_capture";
+
+export function isWhopPaymentHeld(
+  payment: Pick<WhopPayment, "status" | "substatus">,
+): boolean {
+  return (
+    payment.status === WHOP_HELD_STATUS &&
+    payment.substatus === WHOP_HELD_SUBSTATUS
+  );
+}
+
+/** Capture a held payment for its full total (capture is all or nothing). */
+export function captureWhopPayment(
+  paymentId: string,
+  idempotencyKey: string,
+): Promise<WhopResult<WhopPayment>> {
+  return whopRequest({
+    method: "POST",
+    path: `/payments/${encodeURIComponent(paymentId)}/capture`,
+    schema: whopPaymentSchema,
+    idempotencyKey,
+    body: {},
+  });
+}
+
+/** Release a held payment: nothing is charged, Whop revokes the access. */
+export function voidWhopPayment(
+  paymentId: string,
+  idempotencyKey: string,
+): Promise<WhopResult<WhopPayment>> {
+  return whopRequest({
+    method: "POST",
+    path: `/payments/${encodeURIComponent(paymentId)}/void`,
+    schema: whopPaymentSchema,
+    idempotencyKey,
+  });
+}
+
+export const whopPaymentRuleConditionSchema = z.object({
+  field: z.string(),
+  operator: z.string(),
+  value: z.union([z.number(), z.string(), z.array(z.string())]),
+});
+export type WhopPaymentRuleCondition = z.infer<
+  typeof whopPaymentRuleConditionSchema
+>;
+
+export const whopPaymentRuleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+  action: z.string(),
+  conditions: z.object({ all: z.array(whopPaymentRuleConditionSchema) }),
+  metadata: z.record(z.string(), z.string()).nullish(),
+});
+export type WhopPaymentRule = z.infer<typeof whopPaymentRuleSchema>;
+
+const whopPaymentRulePageSchema = whopListSchema(whopPaymentRuleSchema);
+
+export async function listWhopPaymentRules(
+  accountId: string,
+): Promise<WhopResult<WhopPaymentRule[]>> {
+  const rules: WhopPaymentRule[] = [];
+  let after: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const result = await whopRequest({
+      method: "GET",
+      path: "/payment_rules",
+      schema: whopPaymentRulePageSchema,
+      query: { account_id: accountId, first: "100", ...(after && { after }) },
+    });
+    if (!result.ok) {
+      return result;
+    }
+    rules.push(...result.data.data);
+    const next = result.data.page_info?.end_cursor;
+    if (!result.data.page_info?.has_next_page || !next) {
+      break;
+    }
+    after = next;
+  }
+  return { ok: true, data: rules };
+}
+
+export interface WhopPaymentRuleInput {
+  name: string;
+  action: "allow" | "block" | "review" | "enforce_3ds";
+  conditions: WhopPaymentRuleCondition[];
+  metadata: Record<string, string>;
+}
+
+export function createWhopPaymentRule(
+  accountId: string,
+  rule: WhopPaymentRuleInput,
+  idempotencyKey: string,
+): Promise<WhopResult<WhopPaymentRule>> {
+  return whopRequest({
+    method: "POST",
+    path: "/payment_rules",
+    schema: whopPaymentRuleSchema,
+    idempotencyKey,
+    body: {
+      account_id: accountId,
+      name: rule.name,
+      action: rule.action,
+      metadata: rule.metadata,
+      conditions: { all: rule.conditions },
+    },
+  });
+}
+
+/**
+ * A rule's definition is fixed: replace creates its successor (new id) that
+ * keeps the name, metadata and active state.
+ */
+export function replaceWhopPaymentRule(
+  ruleId: string,
+  rule: Pick<WhopPaymentRuleInput, "action" | "conditions">,
+  idempotencyKey: string,
+): Promise<WhopResult<WhopPaymentRule>> {
+  return whopRequest({
+    method: "POST",
+    path: `/payment_rules/${encodeURIComponent(ruleId)}/replace`,
+    schema: whopPaymentRuleSchema,
+    idempotencyKey,
+    body: { action: rule.action, conditions: { all: rule.conditions } },
   });
 }
 

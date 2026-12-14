@@ -13,6 +13,8 @@ export const cardPaymentBlockReasons = {
   protectiveRefund: "protective_refund",
   identityApproval: "identity_approval",
   refundAppealApproval: "refund_appeal_approval",
+  /** A held card payment we voided as clear fraud. */
+  riskHoldVoid: "risk_hold_void",
 };
 
 export const cardPaymentBlockDecisions = pgTable(
