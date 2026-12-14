@@ -2,9 +2,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { userLeadLinks as userLeadLinksTable } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { attachmentTargetTag } from "next-vibe/logger/attachment-target";
 import {
@@ -26,11 +28,21 @@ const waveHeader = Buffer.from(
 const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
 const cacheControl = "private, no-cache";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
-const noThread = Object.assign(Promise.resolve([]), {
-  limit: (): Promise<[]> => Promise.resolve([]),
-});
-const filteredThreads = { where: (): typeof noThread => noThread };
-const threadQuery = { from: (): typeof filteredThreads => filteredThreads };
+type QueryResult = Promise<Array<{ leadId: string }>> & {
+  limit: () => Promise<Array<{ leadId: string }>>;
+};
+function queryResult(rows: Array<{ leadId: string }>): QueryResult {
+  return Object.assign(Promise.resolve(rows), {
+    limit: (): Promise<Array<{ leadId: string }>> => Promise.resolve(rows),
+  });
+}
+let linkedLeadResult: Array<{ leadId: string }> = [];
+const threadQuery = {
+  from: (table: PgTable): { where: () => QueryResult } => ({
+    where: (): QueryResult =>
+      queryResult(table === userLeadLinksTable ? linkedLeadResult : []),
+  }),
+};
 void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
 void mock.module("next-vibe/database", () => ({
   ...database,
@@ -250,6 +262,7 @@ test("an owner mismatch records browser context without the referring URL", asyn
           rangeRequested: false,
           attachmentTargetTag: targetTag,
           leadMatchesFile: false,
+          linkedLeadMatchesFile: null,
           accountMatchesFile: null,
         },
       }),
@@ -259,6 +272,63 @@ test("an owner mismatch records browser context without the referring URL", asyn
     expect(JSON.stringify(error.mock.calls)).not.toContain("other-lead");
     expect(JSON.stringify(error.mock.calls)).not.toContain(storedFilename);
   } finally {
+    error.mockRestore();
+  }
+});
+
+test("allows a signed-in user to read a guest-uploaded file whose leadId is linked to their account", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const signedInUser = {
+    isPublic: false as const,
+    id: "11111111-1111-4111-8111-111111111111",
+    leadId: "22222222-2222-4222-8222-222222222222",
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const request = new NextRequest(`http://localhost${storedFileUrl}`);
+  try {
+    linkedLeadResult = [{ leadId }];
+    const allowed = await ChatFileRepository.getFileResponse(
+      { threadId, filename: storedFilename },
+      signedInUser,
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect("isStreamingResponse" in allowed && allowed.isStreamingResponse).toBe(
+      true,
+    );
+    if ("isStreamingResponse" in allowed && allowed.isStreamingResponse) {
+      expect(allowed.response.status).toBe(200);
+      expect(await allowed.response.bytes()).toEqual(new Uint8Array(bytes));
+    }
+    expect(error).not.toHaveBeenCalled();
+
+    linkedLeadResult = [];
+    const denied = await ChatFileRepository.getFileResponse(
+      { threadId, filename: storedFilename },
+      signedInUser,
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(denied).toMatchObject({ success: false });
+    expect(error).toHaveBeenCalledWith(
+      "Chat file owner mismatch without a server thread",
+      expect.objectContaining({
+        isPublic: false,
+        refusalDetail: expect.objectContaining({
+          leadMatchesFile: false,
+          linkedLeadMatchesFile: false,
+        }),
+      }),
+    );
+  } finally {
+    linkedLeadResult = [];
     error.mockRestore();
   }
 });

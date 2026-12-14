@@ -55,11 +55,12 @@ import {
   logChatStorageReadFailure,
 } from "../../../../storage/read-error";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
+import { buildStorageFilePath } from "../../../../storage/storage-url";
 import { THREAD_TOMBSTONES_LIVE_AT } from "../../../../storage/thread-orphan-sweep/constants";
 import { findReferencedNamespaces } from "../../../../storage/thread-orphan-sweep/references";
-import { buildStorageFilePath } from "../../../../storage/storage-url";
 import { isThreadNamespaceCandidate } from "../../../../storage/thread-orphan-sweep/selection";
 import {
+  hasLinkedStorageFileLead,
   isSinglePathSegment,
   isStorageFileOwner,
 } from "../../../../storage/url-utils";
@@ -493,7 +494,13 @@ export class ChatFileRepository {
           isSkillAvatarNamespace &&
           fileMetadata.mimeType.startsWith("image/") &&
           !fileMetadata.mimeType.includes("svg");
-        if (!isPublicSkillAvatar && !isStorageFileOwner(fileMetadata, user)) {
+        const directOwner =
+          isPublicSkillAvatar || isStorageFileOwner(fileMetadata, user);
+        const linkedLeadMatchesFile =
+          directOwner || user.isPublic || !fileMetadata.leadId
+            ? null
+            : await hasLinkedStorageFileLead(fileMetadata.leadId, user);
+        if (!directOwner && linkedLeadMatchesFile !== true) {
           logger.error("Chat file owner mismatch without a server thread", {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
@@ -511,9 +518,11 @@ export class ChatFileRepository {
               leadMatchesFile: fileMetadata.leadId
                 ? user.leadId === fileMetadata.leadId
                 : null,
-              accountMatchesFile: user.isPublic || !fileMetadata.uploadedBy
-                ? null
-                : user.id === fileMetadata.uploadedBy,
+              linkedLeadMatchesFile,
+              accountMatchesFile:
+                user.isPublic || !fileMetadata.uploadedBy
+                  ? null
+                  : user.id === fileMetadata.uploadedBy,
             },
           });
           return { source: null, denialCode: "attachment-owner-mismatch" };
