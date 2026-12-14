@@ -8,6 +8,7 @@ import {
 import { classifyErrorSource } from "./error-source";
 import {
   isBrowserTranslatorRecursionException,
+  isForeignBrowserLanguage,
   isTranslatedPageHydrationMismatch,
   isTranslatorInjectedRejection,
   isHostWebViewBridgeException,
@@ -566,5 +567,30 @@ describe("isTranslatorInjectedRejection", () => {
     expect(isTranslatorInjectedRejection({ stack, translatedClass: true, fontWrapperCount: 0 })).toBe(true);
     expect(isTranslatorInjectedRejection({ stack, translatedClass: false, fontWrapperCount: 0 })).toBe(false);
     expect(isTranslatorInjectedRejection({ stack: `${stack}\nf@${origin}${asset}:1:2`, translatedClass: true, fontWrapperCount: 4 })).toBe(false);
+  });
+});
+
+describe("isForeignBrowserLanguage", () => {
+  it("is true when the visitor's language differs from the page's", () => {
+    expect(isForeignBrowserLanguage("zh-CN", "/en-GLOBAL/threads/incognito/new")).toBe(true);
+    expect(isForeignBrowserLanguage("ja", "/en-GLOBAL/story")).toBe(true);
+    expect(
+      isTranslatedPageHydrationMismatch({
+        errorMessage: "Minified React error #418; visit https://react.dev/errors/418",
+        translatedClass: false,
+        fontWrapperCount: 0,
+        extensionMarkers: "",
+        htmlLang: "en",
+        pathname: "/en-GLOBAL/story",
+        browserLanguage: "zh-CN",
+      }),
+    ).toBe(true);
+  });
+
+  it("stays false for the page's own language and unknown input", () => {
+    expect(isForeignBrowserLanguage("en-GB", "/en-GLOBAL/story")).toBe(false);
+    expect(isForeignBrowserLanguage("de-AT", "/de-DE/story")).toBe(false);
+    expect(isForeignBrowserLanguage(null, "/en-GLOBAL/story")).toBe(false);
+    expect(isForeignBrowserLanguage("zh-CN", "/story")).toBe(false);
   });
 });

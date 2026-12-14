@@ -953,10 +953,39 @@ export function isTranslatedPageHydrationMismatch(params: {
   pathname?: string | null;
   /** True when a native translator rewrote Latin UI chrome labels in place. */
   inPlaceScriptTranslated?: boolean;
+  /** `navigator.language`: the language the visitor's browser translates into. */
+  browserLanguage?: string | null;
 }): boolean {
   return (
     /^Minified React error #(?:418|423|425)\b/.test(params.errorMessage) &&
-    (isBrowserTranslatedPage(params) || params.inPlaceScriptTranslated === true)
+    (isBrowserTranslatedPage(params) ||
+      params.inPlaceScriptTranslated === true ||
+      isForeignBrowserLanguage(params.browserLanguage, params.pathname))
+  );
+}
+
+/**
+ * The visitor's browser language differs from the language the page was
+ * rendered in. Built-in translators (VivoBrowser, Yandex, iOS Safari, HarmonyOS
+ * browser, MQQBrowser) then rewrite or remove text nodes without a class, font
+ * wrapper or lang marker. Prod 2026-12-12..14: every hydration #418 group but
+ * two came from a browser language other than the page's, and a zh-CN Chromium
+ * on the same English page hydrates without any mismatch (checked locally).
+ */
+export function isForeignBrowserLanguage(
+  browserLanguage: string | null | undefined,
+  pathname: string | null | undefined,
+): boolean {
+  const pageLanguage = /^\/([a-z]{2,3})-[A-Za-z]+(?:\/|$)/.exec(
+    pathname ?? "",
+  )?.[1];
+  const visitorLanguage = /^([a-z]{2,3})(?:-|_|$)/i
+    .exec(browserLanguage?.trim() ?? "")?.[1]
+    ?.toLowerCase();
+  return (
+    pageLanguage !== undefined &&
+    visitorLanguage !== undefined &&
+    visitorLanguage !== pageLanguage
   );
 }
 
@@ -2790,10 +2819,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         htmlLang: dom.htmlLang,
         pathname: currentPathname,
         inPlaceScriptTranslated,
+        browserLanguage: getLanguage(),
       })
     ) {
       logger.info(OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH, {
         source: "window.onerror",
+        browserLanguage: getLanguage(),
         fontWrapperCount: dom.fontWrapperCount,
         extensionMarkers: dom.extensionMarkers,
         htmlLang: dom.htmlLang,
