@@ -18,6 +18,7 @@ import {
   expect,
   it,
   mock,
+  setDefaultTimeout,
 } from "bun:test";
 import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -1537,6 +1538,12 @@ const balanceDrainTitleCandidate = (
   },
 });
 
+// One mocked ingest runs ~14 provider reads, the rollup and the alert claims
+// on PGlite (about 0.6 s). Tests that walk a balance through ten or more
+// hourly runs need more than bun's 5 s default; a timed-out test keeps running
+// into the next one and fails it too.
+setDefaultTimeout(60_000);
+
 describe("finance ingest (mocked externals)", () => {
   let savedStatus: (typeof financeSourceStatus.$inferSelect)[] = [];
   let savedThresholds: (typeof financeThresholds.$inferSelect)[] = [];
@@ -1568,7 +1575,7 @@ describe("finance ingest (mocked externals)", () => {
     openRouterUsage = 100;
     openRouterCredits = 500;
     nanoGptBalance = 100;
-    veniceBalance = null;
+    veniceBalance = 100;
     gabBalance = 1_000;
     modelsLabBalance = 100;
     observedAt = NOW;
@@ -1591,6 +1598,7 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("prices API-less providers from the usage log and keeps going", async () => {
+    veniceBalance = null;
     const data = await ingest(IngestScope.BALANCES);
     const uncensored = data.sources.find(
       (s) => s.source === FinanceSource.UNCENSORED_AI,
