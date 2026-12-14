@@ -2070,7 +2070,7 @@ describe("Scrappey proxy failures", () => {
             { status: 500 },
           );
         }
-        if (target === `${origin}/robots.txt`) {
+        if (new URL(target).pathname === "/robots.txt") {
           calls.push({ lane: "robots", headers, credentials: init?.credentials });
           return new Response("User-agent: *\nDisallow: /private\n", {
             headers: { "content-type": "text/plain" },
@@ -2161,8 +2161,9 @@ describe("Scrappey proxy failures", () => {
       calls.length = 0;
       error.mockClear();
       context.callerToolCallId = "no-recovery";
+      // A fresh host: the recovered one is direct-first from now on.
       const disallowed = await FetchUrlContentRepository.fetchUrl(
-        `${origin}/private/report`,
+        `https://direct-${crypto.randomUUID()}.test/private/report`,
         undefined,
         logger,
         t,
@@ -3763,7 +3764,7 @@ describe("Quiet browser hedge", () => {
       value: 150,
       configurable: true,
     });
-    const url = `https://raw.githubusercontent.com/org/repo/${crypto.randomUUID()}.txt`;
+    const url = `https://github.com/org/repo/raw/${crypto.randomUUID()}.txt`;
     const bodyText = JSON.stringify({
       data: "success",
       solution: {
@@ -3853,7 +3854,7 @@ describe("Quiet browser hedge", () => {
       value: 40,
       configurable: true,
     });
-    const url = `https://raw.githubusercontent.com/org/repo/${crypto.randomUUID()}.txt`;
+    const url = `https://github.com/org/repo/raw/${crypto.randomUUID()}.txt`;
     const fixture = Object.assign(
       async (
         ...[, init]: [input: RequestInfo | URL, init?: RequestInit]

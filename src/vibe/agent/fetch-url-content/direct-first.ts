@@ -1,0 +1,71 @@
+/**
+ * Direct-first lane policy for Fetch URL.
+ *
+ * Static public content hosts (raw files, gists, package CDNs) answer our own
+ * fetch instantly and never need a scraper's browser or proxy exit. For them
+ * the direct lane runs first and Scrappey only runs when the direct fetch is
+ * blocked (401/403/429/503, a bot-challenge page, robots.txt) or fails.
+ *
+ * The host list is data: a small seed plus hosts learned from outcomes. A host
+ * is learned when our own fetch delivered its page (direct-first or the
+ * fallback lane) and forgotten as soon as it blocks us.
+ */
+
+import type {
+  DirectLaneEvidence,
+  DirectLaneOutcome,
+} from "./direct-fetch";
+
+/** Hosts known to serve static public files without bot protection. */
+export const DIRECT_FIRST_SEED_HOSTS: ReadonlySet<string> = new Set([
+  "raw.githubusercontent.com",
+  "gist.githubusercontent.com",
+  "objects.githubusercontent.com",
+  "cdn.jsdelivr.net",
+  "unpkg.com",
+]);
+
+/** How long a learned host stays direct-first without a new success. */
+export const DIRECT_FIRST_LEARNED_MS = 24 * 60 * 60 * 1000;
+export const DIRECT_FIRST_MAX_LEARNED_HOSTS = 512;
+/** Static content answers fast; a slower host falls through to the scraper. */
+export const DIRECT_FIRST_DEADLINE_MS = 10_000;
+
+const BLOCKING_STATUSES: ReadonlySet<number> = new Set([401, 403, 429, 503]);
+const BLOCKING_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([
+  "bot-challenge",
+  "robots-disallowed",
+]);
+
+const CHALLENGE_MARKERS =
+  /just a moment|cf-chl|cf_chl|attention required|captcha|access denied|enable javascript and cookies|verify you are (?:a )?human/i;
+
+/**
+ * A challenge interstitial is a small HTML page. Larger pages and non-HTML
+ * bodies (a README that mentions captchas) are content.
+ */
+export function looksLikeBotChallenge(body: string): boolean {
+  if (body.length > 60_000) {
+    return false;
+  }
+  return (
+    /<html[\s>]/i.test(body.slice(0, 1024)) && CHALLENGE_MARKERS.test(body)
+  );
+}
+
+/** The host answered with a block, so it must not stay direct-first. */
+export function isDirectBlock(evidence: DirectLaneEvidence): boolean {
+  return (
+    BLOCKING_OUTCOMES.has(evidence.outcome) ||
+    (evidence.outcome === "http-status" &&
+      evidence.status !== undefined &&
+      BLOCKING_STATUSES.has(evidence.status))
+  );
+}
+
+export type DirectFirstEvidence = {
+  source: "seed" | "learned";
+  outcome: "recovered" | DirectLaneOutcome;
+  status: number | null;
+  blocked: boolean;
+};

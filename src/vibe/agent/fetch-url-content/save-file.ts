@@ -62,6 +62,7 @@ const DIRECT_FILE_DEADLINE_MS = 120_000;
 /** Scraper fallback only for outcomes another network path can fix. */
 const SCRAPER_RETRY_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([
   "http-status",
+  "bot-challenge",
   "transport-error",
   "deadline",
   "robots-unavailable",

@@ -44,6 +44,15 @@ import {
   type DirectLaneResult,
   fetchDirect,
 } from "./direct-fetch";
+import {
+  DIRECT_FIRST_DEADLINE_MS,
+  DIRECT_FIRST_LEARNED_MS,
+  DIRECT_FIRST_MAX_LEARNED_HOSTS,
+  DIRECT_FIRST_SEED_HOSTS,
+  type DirectFirstEvidence,
+  isDirectBlock,
+  looksLikeBotChallenge,
+} from "./direct-first";
 import type { FetchWorkerEvidence } from "./fetch-worker";
 import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
@@ -361,6 +370,8 @@ type RequestModePreferenceEvidence = {
   trackedUrlsAtStart: number;
   retiredBy: "expired" | "preferred-request-failed" | null;
   evictionCount: number;
+  /** Set when the host was tried direct-first before any scraper lane. */
+  directFirst: DirectFirstEvidence | null;
 };
 
 type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
@@ -684,6 +695,8 @@ class FetchUrlService {
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
   private requestModeEvictionCount = 0;
   private readonly requestModeUntil = new Map<string, number>();
+  /** Hosts learned direct-first from outcomes (host -> expiry). */
+  private readonly directFirstLearned = new Map<string, number>();
   private activeScrappeyAttempts = 0;
   private readonly scraperHeadersReceived: Record<ScrapeMode, number> = {
     browser: 0,
@@ -904,6 +917,48 @@ class FetchUrlService {
     return URL.parse(url)?.hostname;
   }
 
+  private directFirstSource(url: string): "seed" | "learned" | undefined {
+    const host = FetchUrlService.hostOf(url);
+    if (host === undefined) {
+      return undefined;
+    }
+    if (DIRECT_FIRST_SEED_HOSTS.has(host)) {
+      return "seed";
+    }
+    const until = this.directFirstLearned.get(host);
+    if (until === undefined) {
+      return undefined;
+    }
+    if (until <= Date.now()) {
+      this.directFirstLearned.delete(host);
+      return undefined;
+    }
+    return "learned";
+  }
+
+  private learnDirectFirstHost(url: string): void {
+    const host = FetchUrlService.hostOf(url);
+    if (host === undefined) {
+      return;
+    }
+    this.directFirstLearned.delete(host);
+    this.directFirstLearned.set(host, Date.now() + DIRECT_FIRST_LEARNED_MS);
+    if (this.directFirstLearned.size > DIRECT_FIRST_MAX_LEARNED_HOSTS) {
+      const oldest = this.directFirstLearned.keys().next().value;
+      if (oldest !== undefined) {
+        this.directFirstLearned.delete(oldest);
+      }
+    }
+  }
+
+  /** A blocked host leaves the learned list; seeds are retried after it. */
+  private forgetDirectFirstHost(url: string): void {
+    const host = FetchUrlService.hostOf(url);
+    if (host !== undefined) {
+      this.directFirstLearned.delete(host);
+    }
+  }
+
   private isBrowserHost(url: string): boolean {
     const host = FetchUrlService.hostOf(url);
     const until =
@@ -1041,6 +1096,7 @@ class FetchUrlService {
       trackedUrlsAtStart: this.requestModeUntil.size,
       retiredBy: null,
       evictionCount: this.requestModeEvictionCount,
+      directFirst: null,
     };
     const activeHold = this.activeScrappeyAccountHold();
     let scrappeyResponse: ScrappeyResponse;
@@ -1050,7 +1106,42 @@ class FetchUrlService {
     let firstAttempt: ScrapeAttempt | undefined;
     let secondAttempt: ScrapeAttempt | undefined;
 
-    if (activeHold && this.recentHostRefusal(url) === undefined) {
+    const accountHoldDirect =
+      activeHold !== null && this.recentHostRefusal(url) === undefined;
+    let directFirstResult: DirectLaneResult | undefined;
+    const directFirstSource = accountHoldDirect
+      ? undefined
+      : this.directFirstSource(url);
+    if (directFirstSource !== undefined) {
+      const attempt = await fetchDirect(
+        url,
+        fetchImpl,
+        DIRECT_FIRST_DEADLINE_MS,
+      );
+      directFirstResult =
+        attempt.ok && looksLikeBotChallenge(attempt.html)
+          ? {
+              ok: false,
+              evidence: { ...attempt.evidence, outcome: "bot-challenge" },
+            }
+          : attempt;
+      if (directFirstResult.ok) {
+        this.learnDirectFirstHost(url);
+      } else {
+        const blocked = isDirectBlock(directFirstResult.evidence);
+        if (blocked) {
+          this.forgetDirectFirstHost(url);
+        }
+        requestModePreference.directFirst = {
+          source: directFirstSource,
+          outcome: directFirstResult.evidence.outcome,
+          status: directFirstResult.evidence.status ?? null,
+          blocked,
+        };
+      }
+    }
+
+    if (accountHoldDirect && activeHold) {
       holdEvidence = {
         status: activeHold.upstreamStatus,
         remainingMs: Math.max(0, activeHold.until - Date.now()),
@@ -1083,6 +1174,27 @@ class FetchUrlService {
             statusCode: direct.statusCode,
           },
           timeElapsed: direct.evidence.elapsedMs,
+          targetStatusReported: true,
+        },
+      };
+      scrappeyResponse = scrappeyResult.data;
+    } else if (directFirstResult?.ok && directFirstSource !== undefined) {
+      requestModePreference.directFirst = {
+        source: directFirstSource,
+        outcome: "recovered",
+        status: directFirstResult.evidence.status ?? null,
+        blocked: false,
+      };
+      directLane = directFirstResult.evidence;
+      scrappeyResult = {
+        ok: true,
+        data: {
+          solution: {
+            response: directFirstResult.html,
+            currentUrl: directFirstResult.currentUrl,
+            statusCode: directFirstResult.statusCode,
+          },
+          timeElapsed: directFirstResult.evidence.elapsedMs,
           targetStatusReported: true,
         },
       };
@@ -1178,6 +1290,7 @@ class FetchUrlService {
           };
         }
         directLane = direct.evidence;
+        this.learnDirectFirstHost(url);
         scrappeyResponse = {
           solution: {
             response: direct.html,
@@ -2209,6 +2322,17 @@ export class FetchUrlContentRepository {
       relayReceiver: toolExecutionContext.relayReceiver === true,
       subAgent: toolExecutionContext.subAgentDepth > 0,
     };
+    const directFirst = result.requestModePreference?.directFirst;
+    if (directFirst) {
+      // Lane used and, when the direct fetch did not deliver, why the scraper
+      // lanes ran: blocked hosts leave the direct-first list.
+      logger.info("Fetch URL direct-first lane", {
+        targetHost,
+        requestedPathTag,
+        lane: directFirst.outcome === "recovered" ? "direct" : "scraper",
+        directFirst: { ...directFirst },
+      });
+    }
     const receiptFor = (
       attempt: ScrapeAttempt | undefined,
     ): FetchUrlSupplierReceipt | undefined =>

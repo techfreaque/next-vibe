@@ -52,6 +52,7 @@ export type DirectLaneOutcome =
   | "unsupported-content-type"
   | "too-large"
   | "empty"
+  | "bot-challenge"
   | "deadline"
   | "transport-error"
   | "no-budget";

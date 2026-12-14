@@ -1,0 +1,186 @@
+/**
+ * Direct-first lane: static public hosts are fetched by our own server first;
+ * Scrappey only runs when the direct fetch is blocked or fails.
+ */
+
+import { describe, expect, it, mock, spyOn } from "bun:test";
+
+import { Environment } from "../../env/env-util";
+
+mock.module("node:dns/promises", () => ({
+  lookup: (): Promise<{ address: string; family: number }[]> =>
+    Promise.resolve([{ address: "93.184.216.34", family: 4 }]),
+}));
+mock.module("../../core/env", () => ({
+  coreEnv: { NODE_ENV: Environment.PRODUCTION, IS_PREVIEW_MODE: false },
+}));
+
+const loadModules = async (): Promise<{
+  service: ReturnType<
+    (typeof import("./repository"))["FetchUrlContentRepository"]["getFetchUrlService"]
+  >;
+  storage: typeof import("../chat/storage");
+}> => {
+  const { FetchUrlContentRepository } = await import("./repository");
+  return {
+    service: FetchUrlContentRepository.getFetchUrlService(),
+    storage: await import("../chat/storage"),
+  };
+};
+
+function routedFetch(
+  calls: string[],
+  respond: (url: string) => Response,
+): typeof globalThis.fetch {
+  return Object.assign(
+    (input: string | URL | Request): Promise<Response> => {
+      calls.push(String(input));
+      return Promise.resolve(respond(String(input)));
+    },
+    { preconnect: globalThis.fetch.preconnect },
+  );
+}
+
+const RAW_URL = "https://raw.githubusercontent.com/example/repo/main/README.md";
+
+describe("direct-first lane", () => {
+  it("delivers a seed host from our own fetch without calling the scraper", async () => {
+    const { looksLikeBotChallenge } = await import("./direct-first");
+    expect(looksLikeBotChallenge("# plain readme about a captcha")).toBe(false);
+    const { service, storage } = await loadModules();
+    const cache = spyOn(
+      storage.getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const calls: string[] = [];
+    try {
+      const result = await service.fetchUrl(
+        `${RAW_URL}?case=seed-ok`,
+        routedFetch(calls, (url) =>
+          url.endsWith("/robots.txt")
+            ? new Response("", { status: 404 })
+            : new Response("# Hello\n\nstatic body", {
+                headers: { "content-type": "text/plain" },
+              }),
+        ),
+      );
+      expect(result.ok).toBe(true);
+      expect(result.requestModePreference?.directFirst).toEqual({
+        source: "seed",
+        outcome: "recovered",
+        status: 200,
+        blocked: false,
+      });
+      expect(result.directLane?.outcome).toBe("recovered");
+      expect(calls.some((url) => url.includes("scrappey"))).toBe(false);
+    } finally {
+      cache.mockRestore();
+    }
+  });
+
+  it("falls through to the scraper when the direct fetch is blocked", async () => {
+    const { service, storage } = await loadModules();
+    const cache = spyOn(
+      storage.getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const calls: string[] = [];
+    try {
+      const result = await service.fetchUrl(
+        `${RAW_URL}?case=blocked`,
+        routedFetch(calls, (url) => {
+          if (url.includes("scrappey")) {
+            return Response.json({
+              solution: {
+                statusCode: 200,
+                verified: true,
+                response: "<html><body>scraped</body></html>",
+                currentUrl: url,
+              },
+            });
+          }
+          return url.endsWith("/robots.txt")
+            ? new Response("", { status: 404 })
+            : new Response("denied", { status: 403 });
+        }),
+      );
+      expect(result.requestModePreference?.directFirst).toMatchObject({
+        source: "seed",
+        outcome: "http-status",
+        status: 403,
+        blocked: true,
+      });
+      expect(calls.some((url) => url.includes("scrappey"))).toBe(true);
+    } finally {
+      cache.mockRestore();
+    }
+  });
+
+  it("learns a host from a direct fetch that delivered and tries it first next time", async () => {
+    const { service, storage } = await loadModules();
+    const cache = spyOn(
+      storage.getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue([]);
+    const respond = (url: string): Response => {
+      if (url.includes("scrappey")) {
+        return new Response("", { status: 403 });
+      }
+      return url.endsWith("/robots.txt")
+        ? new Response("", { status: 404 })
+        : new Response("static file", {
+            headers: { "content-type": "text/plain" },
+          });
+    };
+    try {
+      const first = await service.fetchUrl(
+        "https://files.learned-host.test/a.txt",
+        routedFetch([], respond),
+      );
+      expect(first.ok).toBe(true);
+      expect(first.requestModePreference?.directFirst).toBeNull();
+      service.clearScrappeyAccountHold();
+      const calls: string[] = [];
+      const second = await service.fetchUrl(
+        "https://files.learned-host.test/b.txt",
+        routedFetch(calls, respond),
+      );
+      expect(second.requestModePreference?.directFirst).toEqual({
+        source: "learned",
+        outcome: "recovered",
+        status: 200,
+        blocked: false,
+      });
+      expect(calls.some((url) => url.includes("scrappey"))).toBe(false);
+    } finally {
+      service.clearScrappeyAccountHold();
+      cache.mockRestore();
+    }
+  });
+
+  it("treats a small HTML challenge page as blocked", async () => {
+    const { looksLikeBotChallenge, isDirectBlock } = await import(
+      "./direct-first"
+    );
+    expect(
+      looksLikeBotChallenge(
+        "<html><head><title>Just a moment...</title></head></html>",
+      ),
+    ).toBe(true);
+    expect(looksLikeBotChallenge("x".repeat(70_000))).toBe(false);
+    expect(
+      isDirectBlock({ outcome: "bot-challenge", deadlineMs: 1, elapsedMs: 1 }),
+    ).toBe(true);
+    expect(
+      isDirectBlock({
+        outcome: "http-status",
+        status: 404,
+        deadlineMs: 1,
+        elapsedMs: 1,
+      }),
+    ).toBe(false);
+    expect(
+      isDirectBlock({ outcome: "deadline", deadlineMs: 1, elapsedMs: 1 }),
+    ).toBe(false);
+  });
+});
