@@ -33,6 +33,40 @@ export function getCompactTriggerCap(contextWindow: number): number {
 }
 
 /**
+ * Compact trigger ceiling for slow single-lane NanoGPT routes whose TTFT climbs
+ * steeply with prompt size (NanoGPT vendor evidence 2026-12-14:
+ * dealignai/qwen4-35b-a3b-abliterated single lane had ~52 s TTFT and 60 s 503
+ * timeouts at 114k–131k prompts; TEE Qwen4 enclave hits 52–91 s TTFT on large
+ * prompts; MiMo 2.6 Flash Abliterated single lane has a 45 s initial-response
+ * timeout on NanoGPT). Caps both pre-stream and mid-stream compaction even when
+ * a favorite/skill sets a higher trigger, while honoring any lower user setting.
+ */
+export const SLOW_SINGLE_LANE_COMPACT_TRIGGER_CAPS: Readonly<
+  Record<string, number>
+> = {
+  "nano-gpt:dealignai/qwen4-35b-a3b-abliterated": 24_000,
+  "nano-gpt:TEE/qwen4-35b-a3b-uncensored": 24_000,
+  "nano-gpt:xiaomi/mimo-v2.6-flash-abliterated": 32_000,
+};
+
+/** Highest compact trigger for one resolved model route. */
+export function getModelCompactTriggerCap(model: {
+  readonly contextWindow: number;
+  readonly apiProvider?: string;
+  readonly providerModel?: string;
+}): number {
+  const windowCap = getCompactTriggerCap(model.contextWindow);
+  if (!model.apiProvider || !model.providerModel) {
+    return windowCap;
+  }
+  const routeCap =
+    SLOW_SINGLE_LANE_COMPACT_TRIGGER_CAPS[
+      `${model.apiProvider}:${model.providerModel}`
+    ];
+  return routeCap !== undefined ? Math.min(windowCap, routeCap) : windowCap;
+}
+
+/**
  * Error type strings written to chatMessages.errorType for stream-generated error messages.
  * Used server-side (emitErrorMessage) and client-side (ErrorMessageBubble) to determine rendering.
  */

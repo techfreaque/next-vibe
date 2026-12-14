@@ -51,6 +51,12 @@ const overloadedErrorSchema = z.object({
   }),
 });
 
+const serviceUnavailableErrorSchema = z.object({
+  error: z.object({
+    code: z.enum(["model_temporarily_unavailable", "all_fallbacks_failed"]),
+  }),
+});
+
 const emptyResponseErrorSchema = z.object({
   error: z.object({
     code: z.literal("empty_response"),
@@ -136,6 +142,17 @@ export function classifyRouteRefusal(
     try {
       return overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
+        ? "upstream-overloaded"
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (error.statusCode === 503 && !error.isRetryable) {
+    try {
+      return serviceUnavailableErrorSchema.safeParse(
+        JSON.parse(error.responseBody),
+      ).success
         ? "upstream-overloaded"
         : null;
     } catch {

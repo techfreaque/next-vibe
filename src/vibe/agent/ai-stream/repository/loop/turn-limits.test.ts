@@ -2594,6 +2594,35 @@ it("stops before dispatch when preparing the next step spends its budget", async
   expect(settled).toHaveBeenCalledTimes(1);
 });
 
+it("compacts slow single-lane NanoGPT routes at their 24k route cap when a tool result bloats the next step", async () => {
+  const { loop, replay, execute } = makeToolLoop({
+    model: ChatModelId.QWEN4_DEALIGNAI,
+    creditBalance: 500,
+    finalAnswerAfter: 2,
+  });
+  // High configured threshold (150k) must still clamp to Qwen4 DealignAI's 24k cap.
+  loop.p.midStreamCompactingThreshold = 150_000;
+  // Seed ~16k-token conversation history, then append a ~15k-token tool result
+  // (~31k total > 24k route cap) while Step 0 reported only 200 input tokens.
+  loop.p.messages = [
+    { role: "user", content: "x".repeat(56_000) },
+  ];
+  execute.mockResolvedValue("y".repeat(40_000));
+  const compact = spyOn(
+    MidStreamCompactingHandler,
+    "compact",
+  ).mockImplementation(async ({ stepMessages }) => ({
+    messages: stepMessages.slice(0, 1),
+    compactingMessageId: crypto.randomUUID(),
+  }));
+
+  await loop.run();
+
+  expect(compact).toHaveBeenCalledTimes(1);
+  expect(compact.mock.calls[0]?.[0]?.threshold).toBe(24_000);
+  expect(replay).toHaveBeenCalledTimes(2);
+});
+
 it.each(["before preparation", "after compaction"] as const)(
   "stops a scheduled model request at the accrued task cap %s",
   async (stopPhase) => {

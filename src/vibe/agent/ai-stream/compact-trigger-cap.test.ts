@@ -26,6 +26,7 @@ import {
   COMPACT_TRIGGER_MIN,
   COMPACT_TRIGGER_PERCENTAGE,
   getCompactTriggerCap,
+  getModelCompactTriggerCap,
 } from "./repository/core/constants";
 
 describe("compact trigger cap", () => {
@@ -78,5 +79,40 @@ describe("compact trigger cap", () => {
       expect(schema.safeParse(null).success).toBe(true);
       expect(schema.safeParse(MAX_COMPACT_TRIGGER + 1).success).toBe(false);
     }
+  });
+
+  it("caps slow single-lane NanoGPT routes below the raw 70% window ceiling", () => {
+    const qwenDealign = getChatModelById(ChatModelId.QWEN4_DEALIGNAI);
+    expect(getCompactTriggerCap(qwenDealign.contextWindow)).toBe(183_500);
+    expect(getModelCompactTriggerCap(qwenDealign)).toBe(24_000);
+
+    const qwenTee = getChatModelById(ChatModelId.QWEN4_UNCENSORED_TEE);
+    expect(getModelCompactTriggerCap(qwenTee)).toBe(24_000);
+
+    expect(
+      getModelCompactTriggerCap({
+        contextWindow: 1_048_576,
+        apiProvider: "nano-gpt",
+        providerModel: "xiaomi/mimo-v2.6-flash-abliterated",
+      }),
+    ).toBe(32_000);
+
+    // Non-NanoGPT route of the same model keeps the full window cap.
+    expect(
+      getModelCompactTriggerCap({
+        contextWindow: 1_048_576,
+        apiProvider: "openuncensored",
+        providerModel: "mimo-v2.6-flash-abliterated",
+      }),
+    ).toBe(getCompactTriggerCap(1_048_576));
+
+    // Smaller windows still clamp below the route cap.
+    expect(
+      getModelCompactTriggerCap({
+        contextWindow: 16_384,
+        apiProvider: "nano-gpt",
+        providerModel: "dealignai/qwen4-35b-a3b-abliterated",
+      }),
+    ).toBe(getCompactTriggerCap(16_384));
   });
 });

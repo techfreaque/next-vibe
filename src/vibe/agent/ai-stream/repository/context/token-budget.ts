@@ -18,7 +18,7 @@ import type { ChatModelOption } from "../../models";
 import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_PERCENTAGE,
-  getCompactTriggerCap,
+  getModelCompactTriggerCap,
 } from "../core/constants";
 import {
   estimateModelMessageTokens,
@@ -423,8 +423,8 @@ export async function shouldTriggerCompacting(
   const totalTokens =
     systemTokens + toolsTokens + estimateModelMessageTokens(aiSdkMessages);
 
-  // Calculate dynamic trigger based on model's context window
-  const modelContextLimit = getCompactTriggerCap(modelConfig.contextWindow);
+  // Calculate dynamic trigger based on model's context window and route speed cap
+  const modelContextLimit = getModelCompactTriggerCap(modelConfig);
   const absoluteTrigger = compactTrigger ?? COMPACT_TRIGGER;
   // MAX_SAFE_INTEGER is the sentinel for "compacting disabled" (revival streams,
   // disableCompacting flag). Skip both the regular trigger and the emergency threshold.

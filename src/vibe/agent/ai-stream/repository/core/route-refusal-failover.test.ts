@@ -449,6 +449,66 @@ describe("NanoGPT paused model family", () => {
       }),
     );
   });
+
+  it("holds NanoGPT and fails over on non-retryable 503 all_fallbacks_failed with Retry-After >= 60s", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const nanoRoute = route(ApiProvider.NANO_GPT);
+    const next = createNanoGPT(
+      logger,
+      fetchOf(() => sseCompletion("Answer after 503 failover.")),
+    );
+    providerFactory.mockReturnValue(next);
+    const served: ApiProvider[] = [];
+    const unavailable = (): Response =>
+      new Response(
+        JSON.stringify({
+          error: {
+            type: "service_unavailable",
+            code: "all_fallbacks_failed",
+            message:
+              "The requested service is temporarily unavailable. Please try again later.",
+          },
+        }),
+        {
+          status: 503,
+          headers: {
+            "content-type": "application/json",
+            "retry-after": "60",
+          },
+        },
+      );
+
+    const model = withRouteRefusalFailover(
+      createNanoGPT(logger, fetchOf(unavailable)).chat(nanoRoute.providerModel),
+      nanoRoute,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (option) => {
+        served.push(option.apiProvider);
+      },
+    );
+    const result = streamText({ model, prompt: "Offline fixture" });
+    expect(await result.text).toBe("Answer after 503 failover.");
+    expect(served).toEqual([ApiProvider.GAB_AI]);
+    expect(isRouteStalled(nanoRoute)).toBe(true);
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider overloaded on route",
+      expect.objectContaining({
+        kind: "upstream-overloaded",
+        source: "chat",
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: nanoRoute.providerModel,
+        recovered: true,
+        ending: "recovered",
+      }),
+    );
+  });
 });
 
 function compactionContext(logger: ReturnType<typeof createEndpointLogger>): ToolExecutionContextImpl {

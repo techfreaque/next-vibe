@@ -19,7 +19,11 @@ import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withNanoGptReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { truncateToContextWindow } from "../context/token-budget";
-import { AbortReason, StreamAbortError } from "../core/constants";
+import {
+  AbortReason,
+  getModelCompactTriggerCap,
+  StreamAbortError,
+} from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { splitInlineThink } from "../core/inline-think-splitter";
 import { canFundCompaction } from "../core/output-cost-cap";
@@ -426,15 +430,29 @@ async function performMidStreamCompacting(
   ) {
     return stepMessages;
   }
-  // Prefer real API-reported input tokens. Fall back to an estimate
-  // from the accumulated stepMessages when the provider returns 0
-  // (e.g. kimi-k2.6 via Fireworks doesn't include usage in SSE chunks).
+  const estimatedInputTokens = estimateInputTokens(
+    stepMessages,
+    state.p.systemPrompt,
+    state.p.tools,
+  );
+  // Prefer real API-reported input tokens, EXCEPT:
+  // - lastStepInputTokens === 1 is the post-compaction sentinel (below) that
+  //   suppresses immediate re-compacting until the next provider report.
+  // - On normal steps (> 1), take the max with the fresh estimate so newly
+  //   appended tool results trigger compaction BEFORE sending an oversized
+  //   prompt to a slow single-lane model (instead of one step too late).
   const effectiveInputTokens =
-    state.p.ctx.lastStepInputTokens > 0
-      ? state.p.ctx.lastStepInputTokens
-      : estimateInputTokens(stepMessages, state.p.systemPrompt, state.p.tools);
+    state.p.ctx.lastStepInputTokens === 1
+      ? 1
+      : state.p.ctx.lastStepInputTokens > 1
+        ? Math.max(state.p.ctx.lastStepInputTokens, estimatedInputTokens)
+        : estimatedInputTokens;
+  const midStreamThreshold = Math.min(
+    state.p.midStreamCompactingThreshold,
+    getModelCompactTriggerCap(state.p.modelConfig),
+  );
 
-  if (effectiveInputTokens < state.p.midStreamCompactingThreshold) {
+  if (effectiveInputTokens < midStreamThreshold) {
     return stepMessages;
   }
 
@@ -459,13 +477,13 @@ async function performMidStreamCompacting(
     stepNumber,
     lastStepInputTokens: state.p.ctx.lastStepInputTokens,
     effectiveInputTokens,
-    threshold: state.p.midStreamCompactingThreshold,
+    threshold: midStreamThreshold,
   });
   const { MidStreamCompactingHandler } =
     await import("../compacting/mid-stream");
   const compactResult = await MidStreamCompactingHandler.compact({
     stepMessages,
-    threshold: state.p.midStreamCompactingThreshold,
+    threshold: midStreamThreshold,
     ctx,
     ...state.p.midStreamCompactingParams,
     // The route serving the turn now (a refusal failover may have moved it

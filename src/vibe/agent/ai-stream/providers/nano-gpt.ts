@@ -787,6 +787,47 @@ export function createNanoGPT(
               })
             : undefined;
         if (modelUnavailable?.success) {
+          const unavailableWillRetry = nanoGptRetriesStatus(
+            response.status,
+            response.headers,
+            upstreamError.isHtmlPage,
+          );
+          const unavailableRetryDelayMs = nanoGptRetryDelayMs(response.headers);
+          if (
+            !unavailableWillRetry ||
+            heldFailures.length + 1 >= SDK_ATTEMPTS_PER_REQUEST
+          ) {
+            const holdMs =
+              Number.isFinite(unavailableRetryDelayMs) &&
+              unavailableRetryDelayMs > 0
+                ? Math.min(
+                    Math.max(unavailableRetryDelayMs, 60_000),
+                    ROUTE_STALL_HOLD_MS,
+                  )
+                : ROUTE_STALL_HOLD_MS;
+            const record = recordRouteStall(
+              ApiProvider.NANO_GPT,
+              requestModel,
+              {
+                kind: "upstream-overloaded",
+                providerRequestId: response.headers.get("x-request-id"),
+                attemptElapsedMs,
+                holdMs,
+              },
+            );
+            logger.info(
+              "[NanoGPT] Upstream unavailable: route held for new turns",
+              {
+                model: requestModel,
+                upstreamErrorCode: modelUnavailable.value.error.code,
+                retryDelayMs: Number.isFinite(unavailableRetryDelayMs)
+                  ? unavailableRetryDelayMs
+                  : null,
+                holdMs: record.holdMs,
+                stalls: record.stalls,
+              },
+            );
+          }
           // The supplier can reject several SDK attempts for the same model.
           // Keep the request and retry evidence outside the outage fingerprint.
           holdOrLogFailure(
@@ -814,11 +855,7 @@ export function createNanoGPT(
                 },
               },
             },
-            nanoGptRetriesStatus(
-              response.status,
-              response.headers,
-              upstreamError.isHtmlPage,
-            ),
+            unavailableWillRetry,
             init?.signal,
           );
           return upstreamErrorResponse(response, upstreamError);
