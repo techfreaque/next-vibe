@@ -497,6 +497,7 @@ export const translations: typeof enTranslations = {
       days: "Margen diario",
       alerts: "Alertas recientes",
       thresholds: "Umbral",
+      quotaRoutes: "Rutas con cuota del plan",
     },
     widget: {
       back: "Atrás",
@@ -526,6 +527,19 @@ export const translations: typeof enTranslations = {
         cashDay: "cobrado {{net}}",
         empty: "Sin uso en los últimos 7 días.",
         missingPct: "Nada ganado",
+      },
+      quota: {
+        title: "Ritmo de la cuota del plan",
+        usage:
+          "{{provider}}: {{used}} de {{plan}} créditos usados este mes. Límite de ritmo {{pace}}, reserva {{reserve}}.",
+        open: "Abierta: las rutas de modelos de frontera usan los créditos del plan",
+        pace: "En pausa: por delante del ritmo mensual, se reabre a medida que avanza el mes",
+        exhausted: "Cerrada: solo queda la reserva",
+        stale: "Cerrada: la lectura del plan está desactualizada",
+        noReading: "Cerrada: aún no hay lectura del plan",
+        other: "Cerrada",
+        burn: "Consumo de fin de mes: el límite de ritmo sube hasta la reserva",
+        resets: "Los créditos caducan {{when}}",
       },
       providers: {
         title: "Saldos del proveedor",

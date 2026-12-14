@@ -4,6 +4,7 @@
  */
 import "server-only";
 
+import { and, desc, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -13,11 +14,13 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { chatMessages } from "../../../chat/db";
 import { agentEnv, resolveUncensoredAiApiKey } from "../../../env";
 import {
   type AgentEnvAvailability,
@@ -25,7 +28,11 @@ import {
 } from "../../../env-availability";
 import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
-import { isQuotaRouteOpen } from "../../providers/quota-routes";
+import {
+  estimateQuotaTurn,
+  isProviderQuotaOpen,
+  isQuotaRouteOpen,
+} from "../../providers/quota-routes";
 import { isRouteStalled } from "../../providers/route-stall-breaker";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
@@ -34,6 +41,47 @@ import {
   CreditValidatorHandler,
   type SetupCreditRefusal,
 } from "../core/credit-validator-handler";
+
+/**
+ * Prompt tokens of the thread's latest answer: the context the next turn
+ * starts from. Null for a new or incognito thread, or when the read fails.
+ */
+async function lastThreadPromptTokens(
+  threadId: string | null | undefined,
+  logger: EndpointLogger,
+): Promise<number | null> {
+  if (!threadId) {
+    return null;
+  }
+  try {
+    const [row] = await db
+      .select({
+        tokens: sql<
+          number | null
+        >`(${chatMessages.metadata}->>'promptTokens')::numeric`,
+      })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, threadId),
+          sql`${chatMessages.metadata}->>'promptTokens' is not null`,
+        ),
+      )
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1);
+    const tokens = Number(row?.tokens);
+    return Number.isFinite(tokens) && tokens > 0 ? tokens : null;
+  } catch (error) {
+    logger.warn(
+      "[Setup] Thread context size read failed; plan quota uses its margin",
+      {
+        threadId,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    );
+    return null;
+  }
+}
 
 /** Normalize DB tool config items - ensures requiresConfirmation is always boolean */
 interface ModelCreditPhaseResult {
@@ -168,6 +216,14 @@ export async function runModelCreditPhase(params: {
     toolExecutionContext?.threadId ?? toolExecutionContext?.parentThreadId;
   const primaryRoute = getChatModelForUser(data.model, user, availability);
   const fixtureReplay = await hasActiveFixtureReplay(toolExecutionContext);
+  // Context size of the turn for the plan quota's reserve guard: read only
+  // while a plan route could lead at all.
+  const quotaPromptTokens =
+    fixtureReplay ||
+    coreEnv.NODE_ENV === Environment.TEST ||
+    !isProviderQuotaOpen(ApiProvider.GAB_AI)
+      ? null
+      : await lastThreadPromptTokens(data.threadId, logger);
   const failoverRoute = getChatModelForUser(
     data.model,
     user,
@@ -185,7 +241,10 @@ export async function runModelCreditPhase(params: {
           user,
           availability,
           (option) => isRouteStalled(option, undefined, stallRequester),
-          (option) => isQuotaRouteOpen(option, logger),
+          (option) =>
+            isQuotaRouteOpen(option, logger, Date.now(), (route) =>
+              estimateQuotaTurn(route, quotaPromptTokens),
+            ),
         );
   const failover = failoverRoute !== primaryRoute && !fixtureReplay;
   const modelConfig = servingRoute;

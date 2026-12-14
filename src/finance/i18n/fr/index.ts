@@ -496,6 +496,7 @@ export const translations: typeof enTranslations = {
       days: "Marge journalière",
       alerts: "Alertes récentes",
       thresholds: "Seuils",
+      quotaRoutes: "Routes sur quota du forfait",
     },
     widget: {
       back: "Retour",
@@ -524,6 +525,19 @@ export const translations: typeof enTranslations = {
         cashDay: "encaissé {{net}}",
         empty: "Aucun usage ces 7 derniers jours.",
         missingPct: "Rien de gagné",
+      },
+      quota: {
+        title: "Rythme du quota du forfait",
+        usage:
+          "{{provider}} : {{used}} crédits sur {{plan}} utilisés ce mois. Limite de rythme {{pace}}, réserve {{reserve}}.",
+        open: "Ouverte : les routes des modèles de pointe utilisent les crédits du forfait",
+        pace: "En pause : en avance sur le rythme mensuel, la route se rouvre au fil du mois",
+        exhausted: "Fermée : il ne reste que la réserve",
+        stale: "Fermée : la lecture du forfait est périmée",
+        noReading: "Fermée : pas encore de lecture du forfait",
+        other: "Fermée",
+        burn: "Écoulement de fin de mois : la limite de rythme monte jusqu'à la réserve",
+        resets: "Les crédits expirent {{when}}",
       },
       providers: {
         title: "Soldes fournisseurs",

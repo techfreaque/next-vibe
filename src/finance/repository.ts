@@ -49,6 +49,7 @@ import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
+import { loadQuotaRouteStatuses } from "@/vibe/agent/ai-stream/providers/quota-routes";
 import { agentEnv, resolveUncensoredAiApiKey } from "@/vibe/agent/env";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
@@ -98,15 +99,15 @@ import {
   detectAutoTopUpLowBalance,
   detectCreditLowBalance,
   detectDayAnomalies,
-  isRevenueDayTrusted,
-  REVENUE_DAY_ALERT_TYPES,
   detectProviderAnomalies,
   detectStaleReading,
   formatProviderSpendAlert,
   isDuplicateAlert,
+  isRevenueDayTrusted,
   type LedgerUsageBreakdown,
   repeatsDeliveredDayAlert,
   resolveThresholds,
+  REVENUE_DAY_ALERT_TYPES,
   round2,
   spendAfterPossibleTopUp,
   type SpendBasis,
@@ -2989,6 +2990,22 @@ export class FinanceRepository {
         lastSuccessfulIngestAt: lastSuccessfulIngestAt?.toISOString() ?? null,
         lastIngestAt: lastIngestAt?.toISOString() ?? null,
         sources,
+        quotaRoutes: (await loadQuotaRouteStatuses(logger, now.getTime())).map(
+          (q) => ({
+            provider: q.apiProvider,
+            planCredits: q.planCredits,
+            usedCredits: q.usedCredits,
+            remainingCredits: q.remainingCredits,
+            paceLimitCredits:
+              q.paceLimitCredits === null ? null : round2(q.paceLimitCredits),
+            reserveCredits: q.reserveCredits,
+            burning: q.burning,
+            resetsAt: q.resetsAt,
+            readAt: q.readAt,
+            open: q.open,
+            closedReason: q.closedReason,
+          }),
+        ),
         week: {
           earnedUsd: round2(earned),
           providerCostUsd: round2(providerCost),

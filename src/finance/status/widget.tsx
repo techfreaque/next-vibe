@@ -392,6 +392,55 @@ export function FinanceStatusWidget(): JSX.Element {
           </Div>
         </Section>
 
+        {data.quotaRoutes.length > 0 && (
+          <Section
+            title={t("status.widget.quota.title")}
+            count={data.quotaRoutes.length}
+          >
+            <Div className="flex flex-col divide-y divide-border rounded-lg border overflow-hidden">
+              {data.quotaRoutes.map((q) => (
+                <Div key={q.provider} className="flex flex-col gap-1 px-4 py-3">
+                  <Div className="flex flex-wrap items-center justify-between gap-2">
+                    <Span className="text-sm font-semibold">
+                      {t("status.widget.quota.usage", {
+                        provider: q.provider,
+                        used:
+                          q.usedCredits === null
+                            ? "?"
+                            : pct.format(q.usedCredits),
+                        plan: pct.format(q.planCredits),
+                        pace:
+                          q.paceLimitCredits === null
+                            ? "?"
+                            : pct.format(q.paceLimitCredits),
+                        reserve: pct.format(q.reserveCredits),
+                      })}
+                    </Span>
+                    <Badge variant={q.open ? "secondary" : "outline"}>
+                      {q.open
+                        ? t("status.widget.quota.open")
+                        : quotaClosedText(q.closedReason, t)}
+                    </Badge>
+                  </Div>
+                  <Div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    {q.burning && <Span>{t("status.widget.quota.burn")}</Span>}
+                    <Span>
+                      {t("status.widget.quota.resets", {
+                        when: when(q.resetsAt),
+                      })}
+                    </Span>
+                    {q.readAt && (
+                      <Span>
+                        {t("status.widget.snapshot", { when: when(q.readAt) })}
+                      </Span>
+                    )}
+                  </Div>
+                </Div>
+              ))}
+            </Div>
+          </Section>
+        )}
+
         <Section
           title={t("status.widget.revenue.title")}
           count={revenue.length}
@@ -508,6 +557,22 @@ export function FinanceStatusWidget(): JSX.Element {
       </Div>
     </WidgetShell>
   );
+}
+
+function quotaClosedText(reason: string | null, t: StatusT): string {
+  switch (reason) {
+    case "pace":
+      return t("status.widget.quota.pace");
+    case "exhausted":
+    case "reserve":
+      return t("status.widget.quota.exhausted");
+    case "stale":
+      return t("status.widget.quota.stale");
+    case "no-reading":
+      return t("status.widget.quota.noReading");
+    default:
+      return t("status.widget.quota.other");
+  }
 }
 
 function isRevenue(source: string): boolean {

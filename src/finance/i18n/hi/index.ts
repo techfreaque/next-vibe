@@ -458,6 +458,7 @@ export const translations: typeof enTranslations = {
       days: "दैनिक AI मार्जिन और कैश",
       alerts: "हाल के अलर्ट",
       thresholds: "सीमाएँ",
+      quotaRoutes: "प्लान कोटा रूट",
     },
     widget: {
       back: "वापस",
@@ -486,6 +487,19 @@ export const translations: typeof enTranslations = {
         cashDay: "कैश इन {{net}}",
         empty: "पिछले 7 दिन में कोई उपयोग नहीं।",
         missingPct: "कोई कमाई नहीं",
+      },
+      quota: {
+        title: "प्लान कोटा की गति",
+        usage:
+          "{{provider}}: इस महीने {{plan}} में से {{used}} क्रेडिट खर्च हुए। गति सीमा {{pace}}, रिज़र्व {{reserve}}।",
+        open: "खुला: फ्रंटियर मॉडल रूट प्लान क्रेडिट इस्तेमाल करते हैं",
+        pace: "रुका हुआ: मासिक गति से आगे, महीना बढ़ने पर फिर खुलेगा",
+        exhausted: "बंद: सिर्फ़ रिज़र्व बचा है",
+        stale: "बंद: प्लान की रीडिंग पुरानी है",
+        noReading: "बंद: अभी प्लान की रीडिंग नहीं मिली",
+        other: "बंद",
+        burn: "महीने के अंत का खर्च: गति सीमा रिज़र्व तक बढ़ा दी गई",
+        resets: "क्रेडिट {{when}} को समाप्त होते हैं",
       },
       providers: {
         title: "प्रोवाइडर बैलेंस",

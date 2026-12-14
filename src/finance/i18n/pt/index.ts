@@ -499,6 +499,7 @@ export const translations: typeof enTranslations = {
       days: "Margem diária de IA e caixa",
       alerts: "Alertas recentes",
       thresholds: "Limites",
+      quotaRoutes: "Rotas com cota do plano",
     },
     widget: {
       back: "Voltar",
@@ -527,6 +528,19 @@ export const translations: typeof enTranslations = {
         cashDay: "entradas {{net}}",
         empty: "Nenhum uso nos últimos 7 dias.",
         missingPct: "Sem receita",
+      },
+      quota: {
+        title: "Ritmo da cota do plano",
+        usage:
+          "{{provider}}: {{used}} de {{plan}} créditos usados este mês. Limite de ritmo {{pace}}, reserva {{reserve}}.",
+        open: "Aberta: as rotas dos modelos de ponta usam os créditos do plano",
+        pace: "Em pausa: à frente do ritmo mensal, reabre ao longo do mês",
+        exhausted: "Fechada: só resta a reserva",
+        stale: "Fechada: a leitura do plano está desatualizada",
+        noReading: "Fechada: ainda sem leitura do plano",
+        other: "Fechada",
+        burn: "Consumo de fim de mês: o limite de ritmo sobe até a reserva",
+        resets: "Os créditos expiram {{when}}",
       },
       providers: {
         title: "Saldos dos provedores",

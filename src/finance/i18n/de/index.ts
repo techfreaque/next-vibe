@@ -499,6 +499,7 @@ export const translations: typeof enTranslations = {
       days: "Tagesmarge",
       alerts: "Letzte Alarme",
       thresholds: "Schwellenwerte",
+      quotaRoutes: "Kontingent-Routen des Tarifs",
     },
     widget: {
       back: "Zurück",
@@ -527,6 +528,19 @@ export const translations: typeof enTranslations = {
         cashDay: "Eingang {{net}}",
         empty: "Keine Nutzung in den letzten 7 Tagen.",
         missingPct: "Nichts verdient",
+      },
+      quota: {
+        title: "Tarif-Kontingent im Takt",
+        usage:
+          "{{provider}}: {{used}} von {{plan}} Credits diesen Monat verbraucht. Taktgrenze {{pace}}, Reserve {{reserve}}.",
+        open: "Offen: Frontier-Routen nutzen die Tarif-Credits",
+        pace: "Pausiert: vor dem Monatstakt, öffnet sich im Monatsverlauf wieder",
+        exhausted: "Geschlossen: nur noch die Reserve ist übrig",
+        stale: "Geschlossen: der Tarifstand ist veraltet",
+        noReading: "Geschlossen: noch kein Tarifstand",
+        other: "Geschlossen",
+        burn: "Monatsend-Verbrauch: Taktgrenze bis zur Reserve angehoben",
+        resets: "Credits verfallen {{when}}",
       },
       providers: {
         title: "Anbieter-Guthaben",

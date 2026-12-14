@@ -501,6 +501,7 @@ export const translations: typeof enTranslations = {
       days: "Denná marža AI a peňažné toky",
       alerts: "Nedávne upozornenia",
       thresholds: "Prahové hodnoty",
+      quotaRoutes: "Trasy s kvótou plánu",
     },
     widget: {
       back: "Späť",
@@ -529,6 +530,19 @@ export const translations: typeof enTranslations = {
         cashDay: "Príjmy: {{net}}",
         empty: "Za posledných 7 dní nebolo zaznamenané žiadne využitie.",
         missingPct: "Bez výnosov",
+      },
+      quota: {
+        title: "Tempo čerpania kvóty plánu",
+        usage:
+          "{{provider}}: tento mesiac použitých {{used}} z {{plan}} kreditov. Limit tempa {{pace}}, rezerva {{reserve}}.",
+        open: "Otvorená: trasy špičkových modelov používajú kredity z plánu",
+        pace: "Pozastavená: predbieha mesačné tempo, s plynutím mesiaca sa znova otvorí",
+        exhausted: "Zatvorená: zostala len rezerva",
+        stale: "Zatvorená: údaj o pláne je zastaraný",
+        noReading: "Zatvorená: zatiaľ bez údaja o pláne",
+        other: "Zatvorená",
+        burn: "Vyčerpanie na konci mesiaca: limit tempa zvýšený na rezervu",
+        resets: "Kredity expirujú {{when}}",
       },
       providers: {
         title: "Zostatky u poskytovateľov",

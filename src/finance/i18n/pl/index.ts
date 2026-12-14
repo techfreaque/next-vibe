@@ -485,6 +485,7 @@ export const translations: typeof enTranslations = {
       days: "Dzienna marża",
       alerts: "Ostatnie alerty",
       thresholds: "Progi",
+      quotaRoutes: "Trasy z limitem planu",
     },
     widget: {
       back: "Wróć",
@@ -513,6 +514,19 @@ export const translations: typeof enTranslations = {
         cashDay: "wpływy {{net}}",
         empty: "Brak użycia w ostatnich 7 dniach.",
         missingPct: "Nic nie zarobiono",
+      },
+      quota: {
+        title: "Tempo zużycia limitu planu",
+        usage:
+          "{{provider}}: {{used}} z {{plan}} kredytów zużyto w tym miesiącu. Limit tempa {{pace}}, rezerwa {{reserve}}.",
+        open: "Otwarta: trasy modeli frontier używają kredytów z planu",
+        pace: "Wstrzymana: wyprzedza miesięczne tempo, otworzy się z upływem miesiąca",
+        exhausted: "Zamknięta: została tylko rezerwa",
+        stale: "Zamknięta: odczyt planu jest nieaktualny",
+        noReading: "Zamknięta: brak jeszcze odczytu planu",
+        other: "Zamknięta",
+        burn: "Wykorzystanie na koniec miesiąca: limit tempa podniesiony do rezerwy",
+        resets: "Kredyty wygasają {{when}}",
       },
       providers: {
         title: "Salda dostawców",

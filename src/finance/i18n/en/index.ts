@@ -473,6 +473,7 @@ export const translations = {
       days: "Daily AI margin and cash",
       alerts: "Recent alerts",
       thresholds: "Thresholds",
+      quotaRoutes: "Plan quota routes",
     },
     widget: {
       back: "Back",
@@ -501,6 +502,19 @@ export const translations = {
         cashDay: "cash in {{net}}",
         empty: "No usage in the last 7 days.",
         missingPct: "Nothing earned",
+      },
+      quota: {
+        title: "Plan quota pacing",
+        usage:
+          "{{provider}}: {{used}} of {{plan}} credits used this month. Pace limit {{pace}}, reserve {{reserve}}.",
+        open: "Open: frontier routes use the plan credits",
+        pace: "Paused: ahead of the monthly pace, comes back as the month goes on",
+        exhausted: "Closed: only the reserve is left",
+        stale: "Closed: the plan reading is stale",
+        noReading: "Closed: no plan reading yet",
+        other: "Closed",
+        burn: "Month-end burn: pace limit lifted to the reserve",
+        resets: "Credits expire {{when}}",
       },
       providers: {
         title: "Provider balances",

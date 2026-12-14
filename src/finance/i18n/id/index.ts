@@ -497,6 +497,7 @@ export const translations: typeof enTranslations = {
       days: "Margin AI dan kas masuk harian",
       alerts: "Peringatan terbaru",
       thresholds: "Ambang batas",
+      quotaRoutes: "Rute kuota paket",
     },
     widget: {
       back: "Kembali",
@@ -525,6 +526,19 @@ export const translations: typeof enTranslations = {
         cashDay: "kas masuk {{net}}",
         empty: "Tidak ada pemakaian dalam 7 hari terakhir.",
         missingPct: "Belum ada pendapatan",
+      },
+      quota: {
+        title: "Laju kuota paket",
+        usage:
+          "{{provider}}: {{used}} dari {{plan}} kredit terpakai bulan ini. Batas laju {{pace}}, cadangan {{reserve}}.",
+        open: "Terbuka: rute model frontier memakai kredit paket",
+        pace: "Dijeda: melebihi laju bulanan, terbuka lagi seiring berjalannya bulan",
+        exhausted: "Tertutup: hanya cadangan yang tersisa",
+        stale: "Tertutup: pembacaan paket sudah usang",
+        noReading: "Tertutup: belum ada pembacaan paket",
+        other: "Tertutup",
+        burn: "Pemakaian akhir bulan: batas laju dinaikkan sampai cadangan",
+        resets: "Kredit kedaluwarsa {{when}}",
       },
       providers: {
         title: "Saldo penyedia",

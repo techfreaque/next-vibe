@@ -496,6 +496,7 @@ export const translations: typeof enTranslations = {
       days: "Margine giornaliera",
       alerts: "Avvisi recenti",
       thresholds: "Soglia",
+      quotaRoutes: "Rotte a quota del piano",
     },
     widget: {
       back: "Indietro",
@@ -524,6 +525,19 @@ export const translations: typeof enTranslations = {
         cashDay: "incassato {{net}}",
         empty: "Nessun uso negli ultimi 7 giorni.",
         missingPct: "Niente guadagnato",
+      },
+      quota: {
+        title: "Ritmo della quota del piano",
+        usage:
+          "{{provider}}: {{used}} crediti su {{plan}} usati questo mese. Limite di ritmo {{pace}}, riserva {{reserve}}.",
+        open: "Aperta: le rotte dei modelli di punta usano i crediti del piano",
+        pace: "In pausa: in anticipo sul ritmo mensile, si riapre col passare del mese",
+        exhausted: "Chiusa: resta solo la riserva",
+        stale: "Chiusa: la lettura del piano è obsoleta",
+        noReading: "Chiusa: ancora nessuna lettura del piano",
+        other: "Chiusa",
+        burn: "Consumo di fine mese: il limite di ritmo sale fino alla riserva",
+        resets: "I crediti scadono {{when}}",
       },
       providers: {
         title: "Bilancia del fornitore",

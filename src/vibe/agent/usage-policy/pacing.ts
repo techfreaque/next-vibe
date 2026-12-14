@@ -142,17 +142,27 @@ export function overrideExpiry(
   ).toISOString();
 }
 
+/**
+ * `monthly` is a calendar-month plan window (flat-rate provider plans such as
+ * Gab Plus, providers/quota-routes.ts): same pace, reserve and end-of-window
+ * burn as `weekly`, but its length is passed in because months differ.
+ */
+export type PacedWindowKind = WindowKind | "monthly";
+
 export function evaluatePacingWindow(
-  kind: WindowKind,
+  kind: PacedWindowKind,
   measured: MeasuredWindow,
   settings: SourcePacing,
   requestedOverride: PacingOverride | null,
   nowMs: number,
   ownerInteractive: boolean,
+  windowMs?: number,
 ): WindowPace {
+  const lengthMs =
+    windowMs ?? (kind === "monthly" ? 0 : windowHours[kind] * 3_600_000);
   const reset = measured.resetsAt ? Date.parse(measured.resetsAt) : NaN;
   const remainingMs = reset - nowMs;
-  const known = remainingMs > 0;
+  const known = remainingMs > 0 && lengthMs > 0;
   // A five-hour window whose stated reset already passed has reset to a fresh
   // inactive window; an untouched five-hour bucket (0% with no reset) is idle.
   const fiveHourInactive =
@@ -160,16 +170,17 @@ export function evaluatePacingWindow(
     ((measured.resetsAt !== null && Number.isFinite(reset) && reset <= nowMs) ||
       (measured.resetsAt === null && measured.usedPercent <= 0));
   const elapsedShare = known
-    ? Math.max(
-        0,
-        Math.min(1, 1 - remainingMs / (windowHours[kind] * 3_600_000)),
-      )
+    ? Math.max(0, Math.min(1, 1 - remainingMs / lengthMs))
     : null;
   const targetPercent =
     elapsedShare === null ? null : Math.round(10_000 * elapsedShare) / 100;
   const override = activePacingOverride(requestedOverride, nowMs);
   let reserve = settings.reservePercent;
-  if (known && kind === "weekly" && settings.resetDayReservePercent !== null) {
+  if (
+    known &&
+    kind !== "fiveHour" &&
+    settings.resetDayReservePercent !== null
+  ) {
     const calendar = new Intl.DateTimeFormat("en-CA", {
       timeZone: settings.timezone,
     });
@@ -180,7 +191,7 @@ export function evaluatePacingWindow(
   const reserveCeiling = 100 - reserve;
   const burn =
     known &&
-    kind === "weekly" &&
+    kind !== "fiveHour" &&
     settings.burnHours > 0 &&
     remainingMs <= settings.burnHours * 3_600_000;
   const unpaced =

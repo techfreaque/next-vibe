@@ -1,20 +1,26 @@
 /**
  * Plan quota of flat-rate providers whose catalog routes are `quotaFirst`.
  *
- * Gab Plus (2026-12): 2,000 credits per calendar month that expire unused
- * (about 98% did in November), plus a small purchased balance that persists.
- * While the month's remaining credits are above the reserve, Gab serves the
- * frontier models it carries first (models.ts getChatModelForUser); the
- * reserve keeps Gab AI Arya, which only Gab serves, answering to the end of
- * the month. Below it the route ranks by price again and stays the failover
- * of the NanoGPT route it is priced as.
+ * Gab Plus (2026-12): 2,000 credits per calendar month (UTC) that expire
+ * unused, plus a small purchased balance that persists. Quota-first routes
+ * (the frontier models Gab carries) spend the plan on a LINEAR monthly pace:
+ * the route is open while used-this-month stays at or below
+ * (plan - reserve) * elapsed share of the month. Unused pace carries over
+ * (being under pace re-opens the route), and in the last QUOTA_BURN_HOURS the
+ * pace limit lifts down to the reserve (the credits expire anyway). It reuses
+ * evaluatePacingWindow of the owner usage policy (usage-policy/pacing.ts).
+ *
+ * The reserve keeps Gab AI Arya, which only Gab serves, answering to the end
+ * of the month. A request is also kept off the plan when its estimated cost
+ * would push the balance below the reserve (estimateQuotaTurn), or when the
+ * balance cannot cover the hold Gab places on its maximum output.
  *
  * Turn setup never waits on the provider: it reads the last reading held
  * here and, when that is older than QUOTA_REFRESH_MS, starts a refresh in
- * the background for the turns after it. No reading, or one older than
- * QUOTA_READING_MAX_AGE_MS (failed refreshes), counts as closed: the turn
- * takes the priced route. Process-local like the route stall breaker: each
- * HA node reads the shared plan balance itself.
+ * the background for the turns after it. No reading, one older than
+ * QUOTA_READING_MAX_AGE_MS (failed refreshes) or one from a previous month
+ * counts as closed: the turn takes the priced route. Process-local like the
+ * route stall breaker: each HA node reads the shared plan balance itself.
  */
 
 import "server-only";
@@ -23,15 +29,53 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { agentEnv } from "../../env";
-import { ApiProvider } from "../../models/models";
+import { ApiProvider, calculateTokenCostUsd } from "../../models/models";
+import {
+  defaultSourcePacing,
+  evaluatePacingWindow,
+  type PaceReason,
+} from "../../usage-policy/pacing";
+import type { ChatModelOption } from "../models";
+
+/** Monthly plan credits of each flat-rate provider plan. */
+export const QUOTA_PLAN_CREDITS: Readonly<
+  Partial<Record<ApiProvider, number>>
+> = {
+  // Gab Plus.
+  [ApiProvider.GAB_AI]: 2_000,
+};
+
+/**
+ * Gab AI Arya (only Gab serves it) real turn cost on Gab, from prod chat
+ * messages 2026-12-14: 31 turns this month, p95 10 credits (median 5, max 15,
+ * the charged credits less our markup). 50 p95 turns = 500 credits, enough
+ * for ~100 median turns, 1.6x all Arya volume of the month so far.
+ */
+const ARYA_P95_TURN_CREDITS = 10;
+const ARYA_RESERVED_TURNS = 50;
 
 /** Monthly plan credits each provider keeps back from quota-first routing. */
 export const QUOTA_ROUTE_RESERVE_CREDITS: Readonly<
   Partial<Record<ApiProvider, number>>
 > = {
-  // Gab AI Arya costs ~5 credits a turn on Gab; 150 keeps ~30 turns.
-  [ApiProvider.GAB_AI]: 150,
+  [ApiProvider.GAB_AI]: ARYA_P95_TURN_CREDITS * ARYA_RESERVED_TURNS,
 };
+
+/** In the last hours of the month the pace limit lifts down to the reserve. */
+export const QUOTA_BURN_HOURS = 36;
+
+/** Gab bills 1 credit per US cent of provider cost. */
+const CREDITS_PER_USD = 100;
+/** A turn runs several steps (tool loop) that each resend the context. */
+const ESTIMATED_TURN_STEPS = 3;
+/** Output of one step, typical chat answer. */
+const ESTIMATED_STEP_OUTPUT_TOKENS = 8_000;
+/** Context size when the thread has no earlier answer to read it from. */
+export const QUOTA_UNKNOWN_PROMPT_TOKENS = 30_000;
+/** Safety margin on the estimated cost. */
+const ESTIMATE_MARGIN = 1.25;
+/** Output limit assumed for the hold when the route states none. */
+const DEFAULT_MAX_OUTPUT_TOKENS = 128_000;
 
 /** A reading older than this starts a background refresh. */
 export const QUOTA_REFRESH_MS = 2 * 60_000;
@@ -75,32 +119,183 @@ export function quotaReading(
   return state.readings.get(apiProvider);
 }
 
+export type QuotaClosedReason = PaceReason | "no-reading" | "stale";
+
+/** Plan, pace and reserve of one provider at one moment (admin status). */
+export interface QuotaRouteStatus {
+  readonly apiProvider: ApiProvider;
+  readonly planCredits: number;
+  readonly usedCredits: number | null;
+  readonly remainingCredits: number | null;
+  /** Credits quota-first routes may have used by now (pace, or reserve in the burn). */
+  readonly paceLimitCredits: number | null;
+  readonly reserveCredits: number;
+  readonly burning: boolean;
+  readonly resetsAt: string;
+  readonly readAt: string | null;
+  readonly open: boolean;
+  readonly closedReason: QuotaClosedReason | null;
+}
+
+function monthWindow(now: number): { startMs: number; endMs: number } {
+  const date = new Date(now);
+  return {
+    startMs: Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1),
+    endMs: Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1),
+  };
+}
+
 /**
- * True while the provider's last fresh plan reading is above its reserve.
- * Pure on the stored reading: never fetches.
+ * Pace of one plan: the pacing window covers the spendable part of the plan
+ * (plan - reserve), so its target is `elapsed share * spendable` and its
+ * ceiling lifts to the whole spendable part in the burn hours. Pure.
+ */
+export function quotaRouteStatus(
+  apiProvider: ApiProvider,
+  now: number = Date.now(),
+): QuotaRouteStatus | undefined {
+  const planCredits = QUOTA_PLAN_CREDITS[apiProvider];
+  const reserveCredits = QUOTA_ROUTE_RESERVE_CREDITS[apiProvider];
+  if (planCredits === undefined || reserveCredits === undefined) {
+    return undefined;
+  }
+  const { startMs, endMs } = monthWindow(now);
+  const resetsAt = new Date(endMs).toISOString();
+  const reading = state.readings.get(apiProvider);
+  const base = {
+    apiProvider,
+    planCredits,
+    reserveCredits,
+    resetsAt,
+    readAt: reading ? new Date(reading.readAt).toISOString() : null,
+  };
+  const closed = (closedReason: QuotaClosedReason): QuotaRouteStatus => ({
+    ...base,
+    usedCredits: null,
+    remainingCredits: reading?.remaining ?? null,
+    paceLimitCredits: null,
+    burning: false,
+    open: false,
+    closedReason,
+  });
+  if (reading === undefined) {
+    return closed("no-reading");
+  }
+  // A reading from a previous month describes a plan that has expired.
+  if (
+    now - reading.readAt >= QUOTA_READING_MAX_AGE_MS ||
+    reading.readAt < startMs
+  ) {
+    return closed("stale");
+  }
+  const spendable = planCredits - reserveCredits;
+  const usedCredits = Math.max(0, planCredits - reading.remaining);
+  const pace = evaluatePacingWindow(
+    "monthly",
+    {
+      usedPercent: (100 * usedCredits) / spendable,
+      resetsAt,
+    },
+    {
+      ...defaultSourcePacing,
+      reservePercent: 0,
+      burnHours: QUOTA_BURN_HOURS,
+    },
+    null,
+    now,
+    false,
+    endMs - startMs,
+  );
+  const ceiling = pace.autonomousCeilingPercent;
+  return {
+    ...base,
+    usedCredits,
+    remainingCredits: reading.remaining,
+    paceLimitCredits: ceiling === null ? null : (ceiling / 100) * spendable,
+    burning: endMs - now <= QUOTA_BURN_HOURS * 3_600_000,
+    open: pace.reason === null,
+    closedReason: pace.reason,
+  };
+}
+
+/** One turn's expected plan credits and the hold Gab places before it. */
+export interface QuotaTurnEstimate {
+  readonly spendCredits: number;
+  readonly holdCredits: number;
+}
+
+/**
+ * Cost of a quota-first turn before it runs, from the context size (the last
+ * answer's prompt tokens of the thread, QUOTA_UNKNOWN_PROMPT_TOKENS when
+ * unknown): the expected spend over a few steps with a margin, and the
+ * authorization Gab holds on the maximum output of one request.
+ */
+export function estimateQuotaTurn(
+  route: ChatModelOption,
+  promptTokens: number | null,
+): QuotaTurnEstimate {
+  // A route without token prices cannot be estimated: it never leads.
+  if (
+    !("inputTokenCost" in route) ||
+    typeof route.inputTokenCost !== "number"
+  ) {
+    return { spendCredits: Infinity, holdCredits: Infinity };
+  }
+  const prompt = promptTokens ?? QUOTA_UNKNOWN_PROMPT_TOKENS;
+  const spendUsd = calculateTokenCostUsd(
+    route,
+    prompt * ESTIMATED_TURN_STEPS,
+    ESTIMATED_STEP_OUTPUT_TOKENS * ESTIMATED_TURN_STEPS,
+  );
+  const holdUsd = calculateTokenCostUsd(
+    route,
+    prompt,
+    route.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+  );
+  return {
+    spendCredits: spendUsd * CREDITS_PER_USD * ESTIMATE_MARGIN,
+    holdCredits: holdUsd * CREDITS_PER_USD,
+  };
+}
+
+/**
+ * True while the provider's plan is on pace and, with an estimate, the turn
+ * keeps the balance above the reserve and within what Gab will authorize.
+ * Pure on the stored reading: never fetches. An estimate that is not a
+ * number closes the route.
  */
 export function isProviderQuotaOpen(
   apiProvider: ApiProvider,
   now: number = Date.now(),
+  estimate?: QuotaTurnEstimate,
 ): boolean {
-  const reserve = QUOTA_ROUTE_RESERVE_CREDITS[apiProvider];
-  const reading = state.readings.get(apiProvider);
+  const status = quotaRouteStatus(apiProvider, now);
+  if (status === undefined || !status.open) {
+    return false;
+  }
+  if (estimate === undefined) {
+    return true;
+  }
+  const remaining = status.remainingCredits ?? 0;
   return (
-    reserve !== undefined &&
-    reading !== undefined &&
-    now - reading.readAt < QUOTA_READING_MAX_AGE_MS &&
-    reading.remaining > reserve
+    remaining - estimate.spendCredits >= status.reserveCredits &&
+    remaining >= estimate.holdCredits
   );
 }
 
 /**
  * Turn setup's quota check for one route option: the stored answer now, and
- * a background refresh when the reading is stale.
+ * a background refresh when the reading is stale. `estimateFor` prices the
+ * option's turn (estimateQuotaTurn) so a request that would eat the reserve
+ * stays on the priced route.
  */
-export function isQuotaRouteOpen(
-  option: { readonly apiProvider: ApiProvider },
+export function isQuotaRouteOpen<
+  O extends { readonly apiProvider: ApiProvider },
+>(
+  option: O,
   logger: EndpointLogger,
   now: number = Date.now(),
+  estimateFor?: (option: O) => QuotaTurnEstimate,
 ): boolean {
   const apiProvider = option.apiProvider;
   if (QUOTA_ROUTE_RESERVE_CREDITS[apiProvider] === undefined) {
@@ -121,7 +316,77 @@ export function isQuotaRouteOpen(
       }
     });
   }
-  return isProviderQuotaOpen(apiProvider, now);
+  logQuotaStateChange(apiProvider, now, logger);
+  return isProviderQuotaOpen(apiProvider, now, estimateFor?.(option));
+}
+
+/**
+ * Status for the admin view: refreshes a reading older than
+ * QUOTA_REFRESH_MS first (this one may wait on the provider).
+ */
+export async function loadQuotaRouteStatuses(
+  logger: EndpointLogger,
+  now: number = Date.now(),
+): Promise<QuotaRouteStatus[]> {
+  const statuses: QuotaRouteStatus[] = [];
+  for (const provider of Object.values(ApiProvider)) {
+    if (QUOTA_PLAN_CREDITS[provider] === undefined) {
+      continue;
+    }
+    const reading = state.readings.get(provider);
+    if (reading === undefined || now - reading.readAt >= QUOTA_REFRESH_MS) {
+      await refreshQuota(provider, logger);
+    }
+    const status = quotaRouteStatus(provider, now);
+    if (status) {
+      statuses.push(status);
+    }
+  }
+  return statuses;
+}
+
+/** Last state logged per provider: a line only when it changes. */
+const loggedStates = new Map<ApiProvider, string>();
+
+function logQuotaStateChange(
+  apiProvider: ApiProvider,
+  now: number,
+  logger: EndpointLogger,
+): void {
+  const status = quotaRouteStatus(apiProvider, now);
+  if (status === undefined || status.closedReason === "no-reading") {
+    return;
+  }
+  const key = status.open ? "open" : (status.closedReason ?? "closed");
+  if (loggedStates.get(apiProvider) === key) {
+    return;
+  }
+  const previous = loggedStates.get(apiProvider);
+  loggedStates.set(apiProvider, key);
+  if (previous === undefined && status.open) {
+    return;
+  }
+  const evidence = {
+    provider: apiProvider,
+    planCredits: status.planCredits,
+    usedCredits: status.usedCredits,
+    remainingCredits: status.remainingCredits,
+    paceLimitCredits:
+      status.paceLimitCredits === null
+        ? null
+        : Math.round(status.paceLimitCredits),
+    reserveCredits: status.reserveCredits,
+    burning: status.burning,
+    resetsAt: status.resetsAt,
+    state: key,
+    previousState: previous ?? null,
+  };
+  // Reserve, exhausted and stale readings need a human; pace flips are routine.
+  if (key === "pace" || key === "open") {
+    logger.info("[Quota routes] Plan pace state changed", evidence);
+  } else {
+    logger.warn("[Quota routes] Plan quota route state changed", evidence);
+  }
 }
 
 const gabCreditsSchema = z.object({
@@ -173,6 +438,7 @@ async function refreshQuota(
 
 /** Test helper: forget every reading. */
 export function clearQuotaReadings(): void {
+  loggedStates.clear();
   state.readings.clear();
   state.refreshing.clear();
 }
