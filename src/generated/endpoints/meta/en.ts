@@ -16170,6 +16170,21 @@ const chunk1: EndpointMeta[] = [
               lastSpendNative: null,
             },
           ],
+          quotaRoutes: [
+            {
+              provider: "GabAI",
+              planCredits: 2000,
+              usedCredits: 600,
+              remainingCredits: 1400,
+              paceLimitCredits: 750,
+              reserveCredits: 500,
+              burning: false,
+              resetsAt: "2026-12-01T00:00:00.000Z",
+              readAt: "2026-11-19T11:58:00.000Z",
+              open: true,
+              closedReason: null,
+            },
+          ],
           week: {
             earnedUsd: 4.72,
             providerCostUsd: 10.7,
@@ -16199,6 +16214,7 @@ const chunk1: EndpointMeta[] = [
           lastIngestAt: null,
           lastSuccessfulIngestAt: null,
           sources: [],
+          quotaRoutes: [],
           week: {
             earnedUsd: 0,
             providerCostUsd: 0,
