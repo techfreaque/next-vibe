@@ -22,6 +22,7 @@ import {
   activeProviderAccountHold,
   clearRouteStalls,
   isRouteStalled,
+  MAX_ESCALATED_ROUTE_STALL_HOLD_MS,
   PROVIDER_BALANCE_REPROBE_MS,
   PROVIDER_HOLD_EPISODE_MS,
   recordProviderAccountHold,
@@ -436,6 +437,87 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(isRouteStalled(route, t0 + 65_000 + ROUTE_STALL_HOLD_MS + 1)).toBe(
       false,
     );
+    clearRouteStalls();
+  });
+
+  it("doubles route stall hold on failed re-probes up to MAX_ESCALATED_ROUTE_STALL_HOLD_MS", () => {
+    clearRouteStalls();
+    const route = {
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "z-ai/glm-5.3-uncensored",
+    };
+    const t0 = 2_000_000;
+    const first = recordRouteStall(
+      route.apiProvider,
+      route.providerModel,
+      { kind: "malformed-before-output" },
+      t0,
+    );
+    expect(first.holdMs).toBe(ROUTE_STALL_HOLD_MS);
+
+    // Hold expires and immediate re-probe fails -> doubles to 30 min.
+    const t1 = t0 + ROUTE_STALL_HOLD_MS + 5_000;
+    expect(isRouteStalled(route, t1)).toBe(false);
+    const second = recordRouteStall(
+      route.apiProvider,
+      route.providerModel,
+      { kind: "malformed-before-output" },
+      t1,
+    );
+    expect(second.holdMs).toBe(ROUTE_STALL_HOLD_MS * 2);
+    expect(second.stalls).toBe(2);
+
+    // Second re-probe fails -> doubles to 60 min cap.
+    const t2 = t1 + ROUTE_STALL_HOLD_MS * 2 + 5_000;
+    expect(isRouteStalled(route, t2)).toBe(false);
+    const third = recordRouteStall(
+      route.apiProvider,
+      route.providerModel,
+      { kind: "busy-on-retry" },
+      t2,
+    );
+    expect(third.holdMs).toBe(MAX_ESCALATED_ROUTE_STALL_HOLD_MS);
+
+    // After a long healthy period past the retention window, resets to base hold.
+    const t3 = t2 + MAX_ESCALATED_ROUTE_STALL_HOLD_MS + ROUTE_STALL_HOLD_MS + 1;
+    expect(isRouteStalled(route, t3)).toBe(false);
+    const fresh = recordRouteStall(
+      route.apiProvider,
+      route.providerModel,
+      { kind: "malformed-before-output" },
+      t3,
+    );
+    expect(fresh.holdMs).toBe(ROUTE_STALL_HOLD_MS);
+    expect(fresh.stalls).toBe(1);
+    clearRouteStalls();
+  });
+
+  it("holds a route when a malformed-tool-call retry ends in busy", async () => {
+    clearRouteStalls();
+    const seen: RouteStallEvidence[] = [];
+    const malformedChunk = data({
+      error: {
+        code: "malformed_tool_call",
+        message: "Partial response received, but the final tool call was malformed.",
+      },
+    });
+    const busyChunk = data({
+      error: { message: "Service temporarily unavailable. Please try again later." },
+    });
+    const stream = withBufferedToolCalls(sse([partial, malformedChunk]), {
+      provider: "NanoGPT",
+      providerModel: "z-ai/glm-5.3-uncensored",
+      logger,
+      onUpstreamStall: (evidence) => {
+        seen.push(evidence);
+      },
+      retry: {
+        replaceVisible: true,
+        resend: async () => sse([busyChunk]),
+      },
+    });
+    await stream.text();
+    expect(seen.map((e) => e.kind)).toContain("busy-on-retry");
     clearRouteStalls();
   });
 });

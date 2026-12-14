@@ -1443,8 +1443,7 @@ async function* transformEvents(
         // temporarily unavailable" after ~55 s on both attempts of six
         // consecutive requests while the model had four more routes). One
         // busy answer stays a retry, never a hold.
-        const busyOnRetry =
-          busy && !upstreamTimedOut && retried && firstFailure?.kind === "busy";
+        const busyOnRetry = busy && !upstreamTimedOut && retried;
         // The re-send was malformed as well (prod 2026-12-09 14:12, NanoGPT
         // MiMo V2.6 Flash abliterated: both attempts of one request ended in
         // "final tool call was malformed", 5 k chars of reasoning, no

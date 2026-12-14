@@ -31,6 +31,8 @@
 
 /** How long a route with an evidenced stall is skipped by new turns. */
 export const ROUTE_STALL_HOLD_MS = 15 * 60_000;
+/** Cap for stepped hold backoff when consecutive re-probes stall immediately. */
+export const MAX_ESCALATED_ROUTE_STALL_HOLD_MS = 60 * 60_000;
 
 export interface RouteStallEvidence {
   /** Which stall signal the buffer saw. */
@@ -111,18 +113,31 @@ export function recordRouteStall(
     evidence.holdMs !== undefined && evidence.holdMs > 0
       ? evidence.holdMs
       : ROUTE_STALL_HOLD_MS;
+  const elapsedSincePrevious = previous ? now - previous.stalledAt : Infinity;
   const repeatedOverload =
     evidence.kind === "upstream-overloaded" &&
     previous?.evidence.kind === "upstream-overloaded" &&
-    now - previous.stalledAt < ROUTE_STALL_HOLD_MS;
-  const holdMs = repeatedOverload
-    ? Math.max(requestedHoldMs, ROUTE_STALL_HOLD_MS)
-    : requestedHoldMs;
+    elapsedSincePrevious < ROUTE_STALL_HOLD_MS;
+  const failedReprobe =
+    previous !== undefined &&
+    previous.holdMs >= ROUTE_STALL_HOLD_MS &&
+    elapsedSincePrevious >= previous.holdMs &&
+    elapsedSincePrevious < previous.holdMs + ROUTE_STALL_HOLD_MS;
+  const holdMs = failedReprobe
+    ? Math.min(
+        Math.max(requestedHoldMs, previous.holdMs * 2),
+        MAX_ESCALATED_ROUTE_STALL_HOLD_MS,
+      )
+    : repeatedOverload
+      ? Math.max(requestedHoldMs, ROUTE_STALL_HOLD_MS)
+      : requestedHoldMs;
   const record: RouteStallRecord = {
     stalledAt: now,
     stalls:
       previous &&
-      (now - previous.stalledAt < previous.holdMs || repeatedOverload)
+      (elapsedSincePrevious < previous.holdMs ||
+        repeatedOverload ||
+        failedReprobe)
         ? previous.stalls + 1
         : 1,
     holdMs,
@@ -364,7 +379,11 @@ export function isRouteStalled(
     return false;
   }
   if (now - record.stalledAt >= record.holdMs) {
-    if (now - record.stalledAt >= Math.max(record.holdMs, ROUTE_STALL_HOLD_MS)) {
+    const retainMs =
+      record.holdMs >= ROUTE_STALL_HOLD_MS
+        ? record.holdMs + ROUTE_STALL_HOLD_MS
+        : ROUTE_STALL_HOLD_MS;
+    if (now - record.stalledAt >= retainMs) {
       stalls.delete(key);
     }
     return false;
