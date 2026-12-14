@@ -582,6 +582,15 @@ export function useEdenAISpeech({
             // Success: discard saved audio
             savedAudioFilesRef.current = null;
             setHasSavedAudio(false);
+            if (!transcribedText.trim()) {
+              // The provider heard no speech (prod dJfKUP6NYzrBZjXr: 19.8 s,
+              // zero segments). Say so instead of silently doing nothing; the
+              // server row keeps the provider evidence.
+              setError(t("hooks.stt.audio-not-captured"));
+              setIsProcessing(false);
+              cleanup();
+              return;
+            }
             setTranscript(transcribedText);
             onTranscript?.(transcribedText);
             setIsProcessing(false);
