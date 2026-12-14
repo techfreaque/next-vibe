@@ -2317,3 +2317,59 @@ it("classifies credentialless Chrome-Mobile reads carrying a forged app Referer 
     ),
   ).toHaveLength(2);
 });
+
+it("classifies cookieless same-origin SPA POSTs carrying page build and app Origin/Referer as API_SESSION_COOKIES_CLEARED", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const operaMobileUa =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 OPR/86.0.0.0";
+
+  // Prod 2026-12-14 uY7z3JUZO2vRi-a2: Opera Mobile tab with cookies blocked
+  // submitted POST ai-stream/stream carrying our page build header and app Origin/Referer.
+  const cookielessPost = new NextRequest(
+    new URL(
+      `/api/${defaultLocale}/vibe/agent/ai-stream/stream`,
+      "https://example.test",
+    ),
+    {
+      method: "POST",
+      headers: {
+        "x-request-id": "aeb56452-1916-4536-a390-45c93d87ad15",
+        "x-forwarded-for": "198.51.100.253",
+        [HTTP_CALLER_ADDRESS_HEADER]: "ha-edge:198.51.100.253",
+        "user-agent": operaMobileUa,
+        origin: appOrigin,
+        referer: `${appOrigin}/en-GLOBAL/threads`,
+        "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-dest": "empty",
+        [PAGE_BUILD_HEADER_NAME]: "51c025510e38b5c565cfef971c87abf3a9bd2736",
+      },
+    },
+  );
+  const response = await middleware(cookielessPost, options);
+  expect(response.status).toBe(401);
+  expect(warn).not.toHaveBeenCalled();
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    ),
+  ).toEqual([
+    [
+      OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+      expect.objectContaining({
+        route: "vibe/agent/ai-stream/stream",
+        method: "POST",
+        refererPage: "threads",
+      }),
+    ],
+  ]);
+});

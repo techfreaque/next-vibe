@@ -1043,10 +1043,16 @@ export async function middleware(
         request.method,
         path,
       );
+      const cookielessSpaWrite =
+        request.method !== "GET" &&
+        request.method !== "HEAD" &&
+        originMatchesPublicApp === true &&
+        request.headers.has(PAGE_BUILD_HEADER_NAME);
       if (
         (request.method === "GET" ||
           request.method === "HEAD" ||
-          cookielessTelemetry !== null) &&
+          cookielessTelemetry !== null ||
+          cookielessSpaWrite) &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         !request.headers.has("cookie") &&
