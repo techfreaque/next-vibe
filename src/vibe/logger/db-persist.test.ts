@@ -615,6 +615,16 @@ describe("persistErrorLog", () => {
     ).toBe("Login failed for <email> and <email>");
   });
 
+  it("groups drizzle failed queries with differing placeholder counts", () => {
+    const a = normalizeForFingerprint(
+      'Failed query: delete from "credit_holds" where "id" in ($1, $2)\nparams: 167ad329-5400-4a9b-8b0b-111111111111,e3ac3174-105d-448d-8cd5-222222222222',
+    );
+    const b = normalizeForFingerprint(
+      'Failed query: delete from "credit_holds" where "id" in ($1, $2, $3, $4)\nparams: 1,2,3,4',
+    );
+    expect(a).toBe(b);
+  });
+
   it("normalizes per-occurrence parts but keeps the shape", () => {
     expect(
       normalizeForFingerprint(
