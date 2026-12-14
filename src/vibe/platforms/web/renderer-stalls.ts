@@ -57,6 +57,8 @@ interface RendererCpuSample {
   minorFaults: number;
   majorFaults: number;
   fsReads: number;
+  rssMb: number;
+  rssDeltaMb: number;
 }
 
 function readRendererThread(): ReturnType<typeof parseThreadSchedstat> {
@@ -147,6 +149,7 @@ export function startRendererStallMonitor(
   }
   let previousTickAt = performance.now();
   let previousUsage = process.resourceUsage();
+  let previousRssBytes = process.memoryUsage.rss();
   let previousThread = readRendererThread();
   let previousThreadCpu = process.threadCpuUsage?.();
   let previousHost = readRendererHost();
@@ -155,6 +158,8 @@ export function startRendererStallMonitor(
     const wallNow = Date.now();
     const usage = process.resourceUsage();
     const usageBefore = previousUsage;
+    const rssBytes = process.memoryUsage.rss();
+    const rssBefore = previousRssBytes;
     const thread = readRendererThread();
     const threadBefore = previousThread;
     const threadCpu = process.threadCpuUsage?.();
@@ -164,6 +169,7 @@ export function startRendererStallMonitor(
     const elapsedMs = now - previousTickAt;
     previousTickAt = now;
     previousUsage = usage;
+    previousRssBytes = rssBytes;
     previousThread = thread;
     previousThreadCpu = threadCpu;
     previousHost = host;
@@ -194,6 +200,8 @@ export function startRendererStallMonitor(
         minorFaults: usage.minorPageFault - usageBefore.minorPageFault,
         majorFaults: usage.majorPageFault - usageBefore.majorPageFault,
         fsReads: usage.fsRead - usageBefore.fsRead,
+        rssMb: Math.round(rssBytes / 1_048_576),
+        rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
       });
     }
   }, TICK_MS);

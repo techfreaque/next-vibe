@@ -46,6 +46,9 @@ describe("renderer stalls", () => {
       userCPUTime: 0,
       systemCPUTime: 0,
     });
+    const rss = spyOn(process.memoryUsage, "rss").mockReturnValue(
+      500 * 1_048_576,
+    );
     const onStall = mock();
     try {
       startRendererStallMonitor(() => "none", onStall);
@@ -56,6 +59,7 @@ describe("renderer stalls", () => {
         userCPUTime: 20_000,
         systemCPUTime: 5_000,
       });
+      rss.mockReturnValue(520 * 1_048_576);
       jest.advanceTimersByTime(100);
       expect(onStall).not.toHaveBeenCalled();
 
@@ -69,6 +73,7 @@ describe("renderer stalls", () => {
         majorPageFault: resources.majorPageFault + 4,
         fsRead: resources.fsRead + 32,
       });
+      rss.mockReturnValue(700 * 1_048_576);
       jest.advanceTimersByTime(100);
       expect(onStall).toHaveBeenCalledTimes(1);
       expect(onStall).toHaveBeenCalledWith(
@@ -79,10 +84,13 @@ describe("renderer stalls", () => {
           minorFaults: 11,
           majorFaults: 4,
           fsReads: 32,
+          rssMb: 700,
+          rssDeltaMb: 180,
         }),
       );
     } finally {
       resetRendererStallsForTests();
+      rss.mockRestore();
       cpu.mockRestore();
       wall.mockRestore();
       monotonic.mockRestore();

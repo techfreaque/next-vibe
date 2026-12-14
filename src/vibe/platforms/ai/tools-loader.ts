@@ -11,6 +11,7 @@ import { type ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
 import { getEndpoint } from "@/generated/endpoints/endpoint";
+import { DEFAULT_AI_PINNED_IDS } from "@/generated/endpoints/meta/default-pins";
 
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
 import {
@@ -48,7 +49,10 @@ import {
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { FieldUsage } from "../../core/definition/enums";
-import type { CountryLanguage } from "../../core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "../../core/i18n/core/config";
 import { permissionsRegistry } from "../../core/permissions/registry";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
 import { type WidgetData } from "../../core/utils/json";
@@ -60,7 +64,10 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { filterUserPermissionRoles } from "../../identity/roles/enum";
+import {
+  filterUserPermissionRoles,
+  UserRole,
+} from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
@@ -1373,4 +1380,48 @@ export async function loadTools(params: {
       systemPrompt: params.systemPrompt,
     };
   }
+}
+
+let defaultAiToolsWarmup: Promise<number> | null = null;
+
+/**
+ * Pre-load the default AI-pinned endpoint definitions, their default-locale
+ * translations, and the `execute-tool` JSON schema inside the renderer before
+ * the proxy opens. Without this, the first live `POST ai-stream/stream` after
+ * every deploy pays ~1.3 s of synchronous cold definition imports in
+ * `toolCatalog`, tripping the 850 ms `/_ha/ready` renderer deadline.
+ */
+export function warmDefaultAiTools(): Promise<number> {
+  if (defaultAiToolsWarmup !== null) {
+    return defaultAiToolsWarmup;
+  }
+  const run = (async (): Promise<number> => {
+    await getEnvAvailability();
+    const aliases = [
+      ...new Set([
+        ...Object.values(DEFAULT_AI_PINNED_IDS).flat(),
+        EXECUTE_TOOL_ALIAS,
+      ]),
+    ];
+    let loaded = 0;
+    for (const alias of aliases) {
+      const endpoint = await getEndpoint(alias);
+      if (!endpoint) {
+        continue;
+      }
+      loaded++;
+      endpoint.scopedTranslation.scopedT(defaultLocale);
+      if (alias === EXECUTE_TOOL_ALIAS) {
+        toolInputToJsonSchema(
+          generateInputSchema(endpoint, [UserRole.PUBLIC]),
+        );
+      }
+    }
+    return loaded;
+  })();
+  defaultAiToolsWarmup = run.catch(() => {
+    defaultAiToolsWarmup = null;
+    return 0;
+  });
+  return defaultAiToolsWarmup;
 }
