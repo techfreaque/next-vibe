@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "Uwagi" },
       cpuSeconds: { text: "Sekundy CPU" },
       wallMs: { text: "Czas trwania (ms)" },
+      queuePosition: { text: "Miejsce w kolejce" },
     },
     notes: {
       loaded: "Wczytano {{path}}",
@@ -75,6 +76,8 @@ export const translations: typeof enTranslations = {
       download: "Pobierz",
       failed: "Błąd Pythona",
       stats: "{{cpu}} s CPU, {{ms}} ms",
+      queued:
+        "W kolejce: miejsce {{position}}. Ruszy, gdy tylko piaskownica się zwolni.",
     },
     errors: {
       validation: {

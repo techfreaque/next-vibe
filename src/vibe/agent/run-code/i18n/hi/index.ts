@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "नोट्स" },
       cpuSeconds: { text: "CPU सेकंड" },
       wallMs: { text: "समय (ms)" },
+      queuePosition: { text: "कतार में स्थान" },
     },
     notes: {
       loaded: "{{path}} लोड हुई",
@@ -75,6 +76,7 @@ export const translations: typeof enTranslations = {
       download: "डाउनलोड करें",
       failed: "Python error",
       stats: "{{cpu}} CPU s, {{ms}} ms",
+      queued: "कतार में: स्थान {{position}}। सैंडबॉक्स खाली होते ही यह शुरू होगा।",
     },
     errors: {
       validation: {

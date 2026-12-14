@@ -135,6 +135,13 @@ export class RunCodeRepository {
           : RUN_CODE_WRITABLE_ROOTS,
       },
       logger,
+      (position) => {
+        // Show "queued" on the tool card while earlier runs finish.
+        logger.info("[RunCode] Run queued", { position });
+        void toolExecutionContext.emitPartialToolResult?.({
+          queuePosition: position,
+        });
+      },
     );
 
     if (!outcome.ok) {

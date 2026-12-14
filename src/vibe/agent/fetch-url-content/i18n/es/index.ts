@@ -86,6 +86,8 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "Para guardar archivos necesitas una cuenta gratuita. Regístrate y vuelve a pedirlo.",
         notWritable:
           "Guarda los archivos en /documents/, por ejemplo /documents/data/ o /documents/data/shops.csv.",
         tooLarge:

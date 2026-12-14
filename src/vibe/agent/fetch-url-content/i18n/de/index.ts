@@ -85,6 +85,8 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "Dateien speichern geht nur mit kostenlosem Konto. Registriere dich und frag dann noch einmal.",
         notWritable:
           "Speichere Dateien unter /documents/, zum Beispiel /documents/data/ oder /documents/data/shops.csv.",
         tooLarge:

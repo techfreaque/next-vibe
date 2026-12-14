@@ -10,6 +10,8 @@
 
 # system temporary files
 /.tmp
+# run_code Python wheels (baked into the prod image, fetched once in dev)
+/.pyodide-packages
 
 # PGlite embedded database (local dev only)
 /data.db

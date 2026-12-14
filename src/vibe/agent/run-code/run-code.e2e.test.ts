@@ -31,9 +31,11 @@ import { scopedTranslation as settingsScopedTranslation } from "../chat/settings
 import { ChatSettingsRepository } from "../chat/settings/repository";
 import { cortexNodes } from "../cortex/db";
 import runCodeDefinition from "./definition";
+import { scopedTranslation as runCodeScopedTranslation } from "./i18n";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t: streamT } = streamScopedTranslation.scopedT(defaultLocale);
+const { t: runCodeT } = runCodeScopedTranslation.scopedT(defaultLocale);
 const CHEAP_MODEL = ChatModelId.QWEN_3_8_FLASH;
 const CSV_URL =
   "https://raw.githubusercontent.com/datasets/country-list/main/data.csv";
@@ -95,7 +97,7 @@ describe("E2E: run_code", () => {
     expect(result.sent).toBe(false);
   });
 
-  e2e.it("lets the AI turn a downloaded CSV into an xlsx in the chat", async ({ page, goto, context, loginAs, cleanup }) => {
+  e2e.it("lets the AI turn a downloaded CSV into an xlsx in the chat", async ({ page, goto, context, baseUrl, loginAs, cleanup }) => {
     const buyer = await createE2ECreditUser("run-code-chat", 100);
     cleanup(buyer.remove);
     const settings = await ChatSettingsRepository.upsertSettings(
@@ -123,10 +125,33 @@ describe("E2E: run_code", () => {
       expect(attempt, "[e2e] thread page never hydrated").toBeLessThan(3);
     }
     await until("composer enabled", () => composer.isEnabled());
+
+    // Another run holds the server's only sandbox slot (RUN_CODE_CAPACITY),
+    // so the chat's run_code call has to queue behind it.
+    const busyPage = await context.newPage();
+    await busyPage.goto(`${baseUrl}/${defaultLocale}/tools/run_code`);
+    const busyCode = busyPage.locator('[data-hydrated] textarea[name="code"]');
+    await busyCode.waitFor({ state: "visible", timeout: 60_000 });
+    await busyCode.fill("import time\ntime.sleep(30)");
+    await busyPage.getByTestId("endpoint-submit").click();
+    await until("busy run started", () =>
+      busyPage.getByTestId("endpoint-submit").isDisabled(),
+    );
+
     await composer.fill(PROMPT);
     await page.getByTitle(streamT("actions.sendMessage"), { exact: true }).click();
 
-    // The tool card with the made file opens in the conversation
+    // The running card stays folded; opened, it says the run waits for the
+    // sandbox, then it delivers the file
+    const card = page.getByText(runCodeT("post.title"), { exact: true }).first();
+    await waitVisibleThroughDevReload(page, card, undefined, 120_000);
+    await card.click();
+    await waitVisibleThroughDevReload(
+      page,
+      page.getByTestId("run-code-queued").first(),
+      undefined,
+      60_000,
+    );
     const bytes = await downloadFirstFile(page, 240_000);
     expect(bytes.subarray(0, 2).toString("latin1")).toBe("PK");
 
@@ -153,5 +178,5 @@ describe("E2E: run_code", () => {
     const paths = saved.map((node) => node.path);
     expect(paths).toContain("/documents/e2e/countries.csv");
     expect(paths).toContain("/documents/e2e/countries.xlsx");
-  });
+  }, 360_000);
 });

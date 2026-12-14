@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "Na ukladanie súborov potrebujete bezplatný účet. Zaregistrujte sa a potom to skúste znova.",
         notWritable:
           "Ukladaj súbory do /documents/, napríklad /documents/data/ alebo /documents/data/shops.csv.",
         tooLarge:

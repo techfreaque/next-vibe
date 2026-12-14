@@ -258,8 +258,14 @@ export class FetchUrlSaveRepository {
         errorType: ErrorResponseTypes.UNAUTHORIZED,
       });
     }
+    // Files (like run_code) are for signed-in accounts: tell a guest why.
+    if (user.isPublic) {
+      return fail({
+        message: t("get.errors.saveTo.needsAccount"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
     const incognito =
-      user.isPublic ||
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
 
     // Validate the destination before downloading anything.
@@ -378,12 +384,6 @@ export class FetchUrlSaveRepository {
       }
       downloadUrl = resolveMediaSrc(stored, { absolute: true });
     } else {
-      if (user.isPublic) {
-        return fail({
-          message: t("get.errors.saveTo.notWritable"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
       const saved = await saveWorkspaceFile({
         user,
         locale,

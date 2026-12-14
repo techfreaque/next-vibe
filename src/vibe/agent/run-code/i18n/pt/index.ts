@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "Observações" },
       cpuSeconds: { text: "Segundos de CPU" },
       wallMs: { text: "Duração (ms)" },
+      queuePosition: { text: "Posição na fila" },
     },
     notes: {
       loaded: "{{path}} carregado",
@@ -75,6 +76,8 @@ export const translations: typeof enTranslations = {
       download: "Baixar",
       failed: "Erro de Python",
       stats: "{{cpu}} s de CPU, {{ms}} ms",
+      queued:
+        "Na fila: posição {{position}}. Começa assim que o sandbox ficar livre.",
     },
     errors: {
       validation: {

@@ -83,6 +83,8 @@ export const translations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "Saving files needs a free account. Sign up, then ask again.",
         notWritable:
           "Save files under /documents/, for example /documents/data/ or /documents/data/shops.csv.",
         tooLarge:

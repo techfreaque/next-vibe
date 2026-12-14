@@ -100,6 +100,15 @@ RUN bun --no-env-file -e 'for (const path of new Bun.Glob("*/*.json").scanSync("
       await Bun.write(file, JSON.stringify(await file.json())); \
     }'
 
+# run_code: bake the pinned Python wheels into the image (prod servers never
+# download packages at runtime). Only these two self-contained files and the
+# pyodide/zod dependencies are needed, so the layer is cached until they or
+# bun.lock change. A failed download or checksum fails the build.
+FROM next-deps AS run-code-packages
+COPY src/vibe/agent/run-code/sandbox/packages.ts src/vibe/agent/run-code/sandbox/bake-packages.ts \
+    ./src/vibe/agent/run-code/sandbox/
+RUN bun --no-env-file src/vibe/agent/run-code/sandbox/bake-packages.ts
+
 # Trim dependency build metadata in an intermediate stage. First-party Next
 # output maps and the browser automation packages' maps stay available.
 FROM next-deps AS next-runtime-deps
@@ -153,6 +162,7 @@ COPY --from=next-runtime-deps --link --exclude=react-native-skia --exclude=react
     --exclude=@mixmark-io/domino/test --exclude=@icons-pack/react-simple-icons/src \
     /app/node_modules ./node_modules
 COPY --from=next-runtime-output --link /app/.next-prod ./.next-prod
+COPY --from=run-code-packages --link /app/.pyodide-packages ./.pyodide-packages
 COPY --from=next-build --link --exclude=generated/ai-fixtures --exclude=**/__tests__ \
     --exclude=**/*.test.* --exclude=**/*.spec.* /app/src ./src
 COPY --from=next-build --link --exclude=meta/*_snapshot.json /app/drizzle ./drizzle

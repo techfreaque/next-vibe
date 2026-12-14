@@ -25,7 +25,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { RUN_CODE_LIMITS } from "../constants";
+import { RUN_CODE_CAPACITY, RUN_CODE_LIMITS } from "../constants";
 import { ensureSandboxAssets, type SandboxAssets } from "./assets";
 
 /**
@@ -355,14 +355,23 @@ function bootWarm(
   pool.warm = sandbox;
 }
 
-async function acquireSlot(): Promise<void> {
-  if (pool.running < RUN_CODE_LIMITS.concurrentRuns) {
+/**
+ * Take a run slot, or wait in line for one. `onQueued` hears the caller's
+ * place in line once, when it has to wait. No timeout: a queued run waits as
+ * long as the runs ahead of it (each bounded by its own limits).
+ */
+async function acquireSlot(
+  onQueued: ((position: number) => void) | undefined,
+): Promise<void> {
+  if (pool.running < RUN_CODE_CAPACITY.concurrentRuns) {
     pool.running++;
     return;
   }
-  await new Promise<void>((resolve) => {
+  const waiting = new Promise<void>((resolve) => {
     pool.waiters.push(resolve);
   });
+  onQueued?.(pool.waiters.length);
+  await waiting;
   pool.running++;
 }
 
@@ -379,6 +388,7 @@ function releaseSlot(): void {
 export async function runInSandbox(
   request: SandboxRunRequest,
   logger: EndpointLogger,
+  onQueued?: (position: number) => void,
 ): Promise<SandboxRunOutcome> {
   const started = Date.now();
   const unavailable = (detail: string): SandboxRunOutcome => ({
@@ -403,7 +413,7 @@ export async function runInSandbox(
   }
   const { assets } = prepared;
 
-  await acquireSlot();
+  await acquireSlot(onQueued);
   try {
     let sandbox = pool.warm;
     let warmStart = true;

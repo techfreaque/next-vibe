@@ -47,6 +47,7 @@ export const translations = {
       notes: { content: "Notes" },
       cpuSeconds: { text: "CPU seconds" },
       wallMs: { text: "Duration (ms)" },
+      queuePosition: { text: "Place in queue" },
     },
     notes: {
       loaded: "Loaded {{path}}",
@@ -73,6 +74,8 @@ export const translations = {
       download: "Download",
       failed: "Python error",
       stats: "{{cpu}} CPU s, {{ms}} ms",
+      queued:
+        "Queued: place {{position}} in line. It starts as soon as the sandbox is free.",
     },
     errors: {
       validation: {

@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "Poznámky" },
       cpuSeconds: { text: "Sekundy CPU" },
       wallMs: { text: "Trvanie (ms)" },
+      queuePosition: { text: "Poradie v rade" },
     },
     notes: {
       loaded: "Načítané: {{path}}",
@@ -75,6 +76,8 @@ export const translations: typeof enTranslations = {
       download: "Stiahnuť",
       failed: "Chyba Pythonu",
       stats: "{{cpu}} s CPU, {{ms}} ms",
+      queued:
+        "V rade: miesto {{position}}. Spustí sa, hneď ako sa sandbox uvoľní.",
     },
     errors: {
       validation: {

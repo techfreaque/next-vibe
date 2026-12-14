@@ -94,3 +94,6 @@ temp
 .dist-tanstack
 .tanstack
 ./memory
+
+# run_code wheels: the image bakes its own (stage run-code-packages)
+.pyodide-packages

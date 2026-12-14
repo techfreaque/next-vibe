@@ -48,6 +48,25 @@ export function RunCodeWidget({ field }: CustomWidgetProps): React.JSX.Element {
     .filter((part): part is string => Boolean(part))
     .join("\n");
 
+  // Partial result while earlier runs hold the sandbox.
+  if (value?.queuePosition !== undefined) {
+    return (
+      <Div className="flex flex-col gap-3 px-4 pb-4">
+        <Div
+          className="flex items-center gap-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground"
+          data-testid="run-code-queued"
+        >
+          <Badge variant="outline">
+            {t("post.response.queuePosition.text")}
+          </Badge>
+          <Span>
+            {t("post.widget.queued", { position: value.queuePosition })}
+          </Span>
+        </Div>
+      </Div>
+    );
+  }
+
   return (
     <Div className="flex flex-col gap-3 px-4 pb-4">
       {!isDisabled && !value && (

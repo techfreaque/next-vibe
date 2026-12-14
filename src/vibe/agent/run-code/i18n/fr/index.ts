@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "Remarques" },
       cpuSeconds: { text: "Secondes CPU" },
       wallMs: { text: "Durée (ms)" },
+      queuePosition: { text: "Place dans la file" },
     },
     notes: {
       loaded: "{{path}} chargé",
@@ -75,6 +76,8 @@ export const translations: typeof enTranslations = {
       download: "Télécharger",
       failed: "Erreur Python",
       stats: "{{cpu}} s CPU, {{ms}} ms",
+      queued:
+        "En file d'attente : place {{position}}. L'exécution démarre dès que le bac à sable est libre.",
     },
     errors: {
       validation: {

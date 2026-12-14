@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "Menyimpan file perlu akun gratis. Daftar dulu, lalu minta lagi.",
         notWritable:
           "Simpan file di /documents/, misalnya /documents/data/ atau /documents/data/shops.csv.",
         tooLarge:

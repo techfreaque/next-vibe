@@ -173,6 +173,12 @@ export const { POST } = createEndpoint({
         text: "post.response.wallMs.text" as const,
         schema: z.number(),
       }),
+      /** Only in the partial result while the run waits for a free sandbox. */
+      queuePosition: responseField(scopedTranslation, {
+        type: WidgetType.BADGE,
+        text: "post.response.queuePosition.text" as const,
+        schema: z.number().optional(),
+      }),
     },
   }),
 

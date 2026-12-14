@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
       notes: { content: "Catatan" },
       cpuSeconds: { text: "Detik CPU" },
       wallMs: { text: "Durasi (ms)" },
+      queuePosition: { text: "Posisi antrean" },
     },
     notes: {
       loaded: "{{path}} dimuat",
@@ -75,6 +76,8 @@ export const translations: typeof enTranslations = {
       download: "Unduh",
       failed: "Error Python",
       stats: "{{cpu}} detik CPU, {{ms}} ms",
+      queued:
+        "Dalam antrean: posisi {{position}}. Mulai begitu sandbox kosong.",
     },
     errors: {
       validation: {

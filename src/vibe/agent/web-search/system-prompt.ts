@@ -51,7 +51,9 @@ export const webFragment: SystemPromptFragment = {
         : null,
       mayCall(RUN_CODE_ALIAS)
         ? `- \`${RUN_CODE_ALIAS}\` runs Python (pandas, openpyxl, python-docx, pypdf, matplotlib) on Cortex files: use it whenever the user wants a file made or converted (xlsx, docx, pdf, csv, chart) or data processed. Get data files with \`${FETCH_URL_SHORT_ALIAS}\` and \`saveTo\` (e.g. \`{"url":"...csv","saveTo":"/documents/data/"}\`) first, then process them with \`${RUN_CODE_ALIAS}\` and link the download.`
-        : null,
+        : params.user.isPublic
+          ? "- Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account. When a guest asks for that, say so plainly and invite them to sign up; do not try other tools for it."
+          : null,
       `- For a chat attachment, use the attachment in the conversation.${
         mayCall(DESCRIBE_IMAGE_ALIAS)
           ? ` To inspect an attached image, pass its file reference to \`${DESCRIBE_IMAGE_ALIAS}\`.`

@@ -739248,6 +739248,28 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "queuePosition": {
+          "type": "badge",
+          "text": "post.response.queuePosition.text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "type": "custom-widget",

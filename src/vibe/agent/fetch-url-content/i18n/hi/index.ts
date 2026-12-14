@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       saveTo: {
+        needsAccount:
+          "फ़ाइलें सेव करने के लिए मुफ़्त अकाउंट चाहिए। साइन अप करें, फिर दोबारा पूछें।",
         notWritable:
           "फ़ाइलें /documents/ के नीचे सेव करें, जैसे /documents/data/ या /documents/data/shops.csv।",
         tooLarge:

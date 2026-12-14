@@ -8,13 +8,18 @@
  * incognito run keeps its files lead-owned and out of the Cortex.
  */
 
+import { mkdir, rm, symlink } from "node:fs/promises";
+import { join } from "node:path";
+
 import { and, eq, inArray, or } from "drizzle-orm";
 import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -34,10 +39,11 @@ import { enqueueBilledEmbedding } from "../cortex/embeddings/auto-embed";
 import fetchDefinition from "../fetch-url-content/definition";
 import { scopedTranslation as fetchTranslation } from "../fetch-url-content/i18n";
 import { FetchUrlSaveRepository } from "../fetch-url-content/save-file";
-import { RUN_CODE_ALIAS } from "./constants";
+import { RUN_CODE_ALIAS, RUN_CODE_CAPACITY } from "./constants";
 import { extractCortexPathLiterals } from "./cortex-mount";
 import runCodeDefinition from "./definition";
 import { runCodeOvertimeCredits } from "./repository";
+import { preparePackages } from "./sandbox/packages";
 import { runInSandbox, shutdownSandboxPool } from "./sandbox/pool";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -165,6 +171,47 @@ print(checks)
     expect(runCodeOvertimeCredits(5)).toBe(0);
     expect(runCodeOvertimeCredits(20)).toBe(0);
     expect(runCodeOvertimeCredits(70)).toBe(1);
+  });
+
+  it("queues runs past the server's capacity and runs them in order", async () => {
+    expect(RUN_CODE_CAPACITY.concurrentRuns).toBe(1);
+    const positions: number[] = [];
+    const run = (label: string): ReturnType<typeof runInSandbox> =>
+      runInSandbox(
+        {
+          code: `import time\ntime.sleep(1)\nprint("${label}")`,
+          cwd: "/work",
+          files: [],
+          writableRoots: ["/documents"],
+        },
+        logger,
+        (position) => positions.push(position),
+      );
+    const [first, second] = await Promise.all([run("first"), run("second")]);
+    expect(positions).toEqual([1]);
+    expect(first.ok && first.result.stdout).toBe("first");
+    expect(second.ok && second.result.stdout).toBe("second");
+  }, 120_000);
+
+  it("never downloads packages where downloads are off (prod servers)", async () => {
+    const root = join(process.cwd(), ".tmp", `run-code-bake-${crypto.randomUUID()}`);
+    await mkdir(root, { recursive: true });
+    await symlink(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+    try {
+      const missing = await preparePackages({ root, allowDownload: false });
+      expect(missing.ok).toBe(false);
+      if (!missing.ok) {
+        expect(missing.reason).toContain("bake-packages.ts");
+      }
+      // The dev copy is complete, so a server with baked wheels starts.
+      const baked = await preparePackages({
+        root: process.cwd(),
+        allowDownload: false,
+      });
+      expect(baked.ok).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });
 
@@ -449,6 +496,39 @@ print(os.path.exists("/documents/rt/table.xlsx"))
     }
   }, 240_000);
 
+  it("shows a queued run on the tool card while the sandbox is busy", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const busy = runInSandbox(
+      {
+        code: "import time\ntime.sleep(3)",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    // Let the first run take the only slot.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const partials: WidgetData[] = [];
+    const queued = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: { code: 'print("after the queue")' },
+      user: owner.user,
+      toolExecutionContext: {
+        ...headless(),
+        emitPartialToolResult: (partial: WidgetData): Promise<void> => {
+          partials.push(partial);
+          return Promise.resolve();
+        },
+      },
+    });
+    await busy;
+    expect(partials).toEqual([{ queuePosition: 1 }]);
+    expect(queued.success && queued.data.stdout).toBe("after the queue");
+  }, 120_000);
+
   it("keeps incognito files lead-owned and out of the Cortex", async () => {
     if (!owner) {
       expect.unreachable("owner not created");
@@ -548,6 +628,25 @@ open("/documents/leak.txt", "w").write("x")
       fetchImpl: globalThis.fetch,
     });
     expect(robots.success).toBe(false);
+
+    const guest = await FetchUrlSaveRepository.saveToFile({
+      url: `${base}/data/shops.csv`,
+      saveTo: "/documents/fetched/",
+      user: {
+        isPublic: true,
+        leadId: owner.user.leadId,
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale: defaultLocale,
+      logger,
+      t: fetchT,
+      toolExecutionContext: headless(),
+      fetchImpl: globalThis.fetch,
+    });
+    expect(guest.success).toBe(false);
+    if (!guest.success) {
+      expect(guest.message).toBe(fetchT("get.errors.saveTo.needsAccount"));
+    }
 
     const outside = await sendTestRequest({
       endpoint: fetchDefinition.GET,

@@ -17,6 +17,20 @@ export const RUN_CODE_INCOGNITO_INPUT_DIR = "/inputs";
 export const RUN_CODE_INCOGNITO_OUTPUT_DIR = "/outputs";
 
 /**
+ * Sandbox capacity per server: the one place to size run_code for a host.
+ * Prod nodes have 15 GB RAM with 9-11 GB free, so one run executes at a time
+ * (up to `memoryMbPerRun` resident) next to one booted standby interpreter
+ * (~400 MB). Further runs wait in a queue, shown as "queued" in the chat; the
+ * wait has no timeout of its own (the turn's normal handling applies).
+ */
+export const RUN_CODE_CAPACITY = {
+  /** Runs executing at the same time on this server (others queue). */
+  concurrentRuns: 1,
+  /** Resident memory one run may use before it is stopped, MB. */
+  memoryMbPerRun: 1536,
+} as const;
+
+/**
  * Sandbox limits per run. They bound one Python process, not an AI turn:
  * CPU seconds of the interpreter, resident memory of its process, and a wall
  * clock for code that sleeps or waits without using CPU.
@@ -24,8 +38,8 @@ export const RUN_CODE_INCOGNITO_OUTPUT_DIR = "/outputs";
 export const RUN_CODE_LIMITS = {
   /** CPU seconds the interpreter may use (process user + system time). */
   cpuSeconds: 120,
-  /** Resident memory of the sandbox process, MB. */
-  memoryMb: 1536,
+  /** Resident memory of the sandbox process, MB (see RUN_CODE_CAPACITY). */
+  memoryMb: RUN_CODE_CAPACITY.memoryMbPerRun,
   /** Wall clock for one run, seconds. */
   wallSeconds: 300,
   /** Python source size, characters. */
@@ -40,8 +54,6 @@ export const RUN_CODE_LIMITS = {
   outputTotalBytes: 100 * 1024 * 1024,
   /** Output files saved per run. */
   outputFiles: 50,
-  /** Runs executing at the same time on this server (others queue). */
-  concurrentRuns: 2,
 } as const;
 
 /** Python packages ready to import. */
