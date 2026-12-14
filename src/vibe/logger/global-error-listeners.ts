@@ -1233,6 +1233,38 @@ export function isAndroidWebViewAssetLoaderOpaqueScriptError(params: {
   );
 }
 
+/**
+ * Google Translate for Chrome iOS threw inside its own injected script (its
+ * startup, a rejected promise, or a recursion overflow between two of its
+ * functions). The attribution already requires the Google Translate frame, a
+ * non-application script and its exact message/stack shapes; no frame is ours,
+ * and the DOM mutation guard keeps React's own removals and insertions safe
+ * on a page the translator rewrote. The failure is counted by kind and
+ * recorded with the translator named.
+ */
+export function recordChromeIosTranslatorFailure(
+  logger: EndpointLogger,
+  source: "window.onerror" | "unhandledrejection",
+  attributed: ErrorSourceResult,
+): boolean {
+  const kind = attributed.chromeIosTranslationFailure;
+  if (!kind) {
+    return false;
+  }
+  logger.info(
+    kind === "recursion"
+      ? OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION
+      : OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,
+    {
+      source,
+      translator: "google-translate-chrome-ios",
+      failureKind: kind,
+      googleTranslateFrame: attributed.chromeIosGoogleTranslateFrame ?? null,
+    },
+  );
+  return true;
+}
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -2796,6 +2828,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       });
       return;
     }
+    if (
+      recordChromeIosTranslatorFailure(logger, "window.onerror", attributed)
+    ) {
+      return;
+    }
     const report = sourceReport("Uncaught error", error.message, attributed);
     const mismatchKind = hydrationMismatchKind(error.message);
     const foreignPage = foreignPageEvidence(
@@ -2893,6 +2930,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     filename: event.filename,
     lineno: event.lineno,
   });
+  if (recordChromeIosTranslatorFailure(logger, "window.onerror", attributed)) {
+    return;
+  }
   const report = sourceReport("Uncaught error", message, attributed);
   const opaqueScriptTiming =
     attributed.errorSource === "opaque-cross-origin"
@@ -3681,6 +3721,11 @@ function handleUnhandledRejection(
       });
       return;
     }
+    if (
+      recordChromeIosTranslatorFailure(logger, "unhandledrejection", attributed)
+    ) {
+      return;
+    }
     const report = sourceReport(
       "Unhandled promise rejection",
       reason.message,
@@ -3746,6 +3791,11 @@ function handleUnhandledRejection(
         source: "unhandledrejection",
         fontWrapperCount: dom.fontWrapperCount,
       });
+      return;
+    }
+    if (
+      recordChromeIosTranslatorFailure(logger, "unhandledrejection", attributed)
+    ) {
       return;
     }
     const report = sourceReport(

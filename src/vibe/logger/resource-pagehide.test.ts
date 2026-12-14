@@ -12,12 +12,15 @@ import {
   hasVisibleExternalImageFallback,
   recordExternalImageFallback,
 } from "./client-context";
+import { classifyErrorSource } from "./error-source";
+import type { EndpointLogger, LoggerMetadata } from "./types";
 import {
   browserStackEvidence,
   isAndroidWebViewAssetLoaderOpaqueScriptError,
   braveWalletInjectionMismatches,
   isBraveWalletInjectionException,
   isInjectedSnippetHelperException,
+  recordChromeIosTranslatorFailure,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
   isForeignProxyRateLimitedResource,
@@ -1697,5 +1700,53 @@ describe("isHandledLocalMediaFormatFailure", () => {
     expect(isHandledLocalMediaFormatFailure({ ...local, tag: "img" })).toBe(
       false,
     );
+  });
+});
+
+describe("recordChromeIosTranslatorFailure", () => {
+  const messages: { message: string; context?: LoggerMetadata }[] = [];
+  const logger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    info: (message, context) => {
+      messages.push({ message, context });
+    },
+    warn: () => undefined,
+    vibe: () => undefined,
+    error: () => undefined,
+  };
+
+  it("counts a Google Translate recursion and a rejection as outcomes naming the translator", () => {
+    const recursion = classifyErrorSource({
+      message: "Maximum call stack size exceeded.",
+      filename: "undefined",
+      stack: `@\n@\n@\n${"Dk@\nBk@\n".repeat(30)}Dk@\n`,
+      pageOrigin: "https://unbottled.ai",
+      chromeIosGoogleTranslateFrame: "present",
+    });
+    expect(
+      recordChromeIosTranslatorFailure(logger, "window.onerror", recursion),
+    ).toBe(true);
+    expect(messages.at(-1)?.message).toBe(
+      OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION,
+    );
+    expect(messages.at(-1)?.context).toMatchObject({
+      translator: "google-translate-chrome-ios",
+      failureKind: "recursion",
+    });
+  });
+
+  it("leaves everything without the Google Translate evidence to the error path", () => {
+    const plain = classifyErrorSource({
+      message: "Maximum call stack size exceeded.",
+      filename: "undefined",
+      stack: `@\n@\n@\n${"Dk@\nBk@\n".repeat(30)}Dk@\n`,
+      pageOrigin: "https://unbottled.ai",
+    });
+    const before = messages.length;
+    expect(
+      recordChromeIosTranslatorFailure(logger, "window.onerror", plain),
+    ).toBe(false);
+    expect(messages).toHaveLength(before);
   });
 });
