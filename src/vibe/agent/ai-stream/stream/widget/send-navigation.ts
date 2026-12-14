@@ -33,9 +33,18 @@ export function shouldWarnOnNavigationRevert(
   ownsThread: boolean,
   failure: SendMessageResult["failure"],
 ): boolean {
+  // A logged 402 credit refusal shows its sign-up / top-up card in the
+  // composer whichever thread is active, and the draft is restored: the
+  // thread switch loses nothing (prod BvcS7pszCgoLq9Dr 2026-12-14).
+  if (
+    failure?.stage === "server-rejection" &&
+    failure.requestId &&
+    failure.errorCode === 402
+  ) {
+    return false;
+  }
   return (
-    !ownsThread ||
-    (failure?.stage !== "user-cancel" && !failure?.requestId)
+    !ownsThread || (failure?.stage !== "user-cancel" && !failure?.requestId)
   );
 }
 

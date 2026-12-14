@@ -8,12 +8,28 @@ import {
 import { shouldWarnOnThreadRollback } from "../hooks/send-message";
 
 it("restores the failed send only while it owns the active composer", () => {
-  const original = { activeThreadId: null, currentRootFolderId: "private", currentSubFolderId: null };
+  const original = {
+    activeThreadId: null,
+    currentRootFolderId: "private",
+    currentSubFolderId: null,
+  };
   const adopted = { ...original, activeThreadId: "optimistic-thread" };
   expect(ownsSendNavigation(adopted, original, "optimistic-thread")).toBe(true);
   expect(ownsSendNavigation(original, original, null)).toBe(true);
-  expect(ownsSendNavigation({ ...adopted, activeThreadId: "later-thread" }, original, "optimistic-thread")).toBe(false);
-  expect(ownsSendNavigation({ ...original, currentSubFolderId: "other-folder" }, original, null)).toBe(false);
+  expect(
+    ownsSendNavigation(
+      { ...adopted, activeThreadId: "later-thread" },
+      original,
+      "optimistic-thread",
+    ),
+  ).toBe(false);
+  expect(
+    ownsSendNavigation(
+      { ...original, currentSubFolderId: "other-folder" },
+      original,
+      null,
+    ),
+  ).toBe(false);
 });
 
 it("publishes a newly created thread only after acknowledgement and while it is active", () => {
@@ -28,13 +44,13 @@ it("publishes a newly created thread only after acknowledgement and while it is 
   expect(getCommittedThreadUrl("en-US", navigation, committed)).toBe(
     "/en-US/threads/private/subfolder/committed-thread",
   );
-    expect(
-      getCommittedThreadUrl(
-        "en-US",
-        { ...navigation, activeThreadId: "different-thread" },
-        committed,
-      ),
-    ).toBeNull();
+  expect(
+    getCommittedThreadUrl(
+      "en-US",
+      { ...navigation, activeThreadId: "different-thread" },
+      committed,
+    ),
+  ).toBeNull();
 });
 
 it("suppresses duplicate rollback warnings only when startStream already logged requestId on the owned thread", () => {
@@ -83,4 +99,29 @@ it("treats a Stop during the upload as the reason for the rollback", () => {
   );
   expect(shouldWarnOnThreadRollback({ stage: "user-cancel" })).toBe(false);
   expect(shouldWarnOnThreadRollback(undefined)).toBe(true);
+});
+
+it("does not warn for a logged 402 credit refusal after the active thread changed", () => {
+  expect(
+    shouldWarnOnNavigationRevert(false, {
+      stage: "server-rejection",
+      requestId: "req-5",
+      errorCode: 402,
+    }),
+  ).toBe(false);
+  // Other rejections after a thread switch keep the warning
+  expect(
+    shouldWarnOnNavigationRevert(false, {
+      stage: "server-rejection",
+      requestId: "req-6",
+      errorCode: 500,
+    }),
+  ).toBe(true);
+  // A 402 without a logged request id keeps the warning
+  expect(
+    shouldWarnOnNavigationRevert(false, {
+      stage: "server-rejection",
+      errorCode: 402,
+    }),
+  ).toBe(true);
 });
