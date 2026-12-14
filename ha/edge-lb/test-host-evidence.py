@@ -1095,7 +1095,14 @@ class Evidence(unittest.TestCase):
                 "__REALTIME_TIMESTAMP": str(102 * 1_000_000),
                 "MESSAGE": "2026-12-13T10:59:11Z [ha-failover s1] path trace started in background: S2 role SSH probe over WireGuard failed",
             },
-            # Ignored recovery and raw path-trace MTR output
+            # Ignored recovery, raw path-trace MTR output, and systemd unit
+            # lifecycle messages (whose unit Description mentions "fencing")
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "systemd",
+                "__REALTIME_TIMESTAMP": str(102 * 1_000_000 + 500_000),
+                "MESSAGE": "Started ha-failover-watch.service - HA watchdog (peer health, fencing, auto failover, alerts).",
+            },
             {
                 "_SYSTEMD_UNIT": "ha-failover-watch.service",
                 "SYSLOG_IDENTIFIER": "ha-failover",

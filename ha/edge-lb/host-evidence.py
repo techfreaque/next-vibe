@@ -1114,7 +1114,7 @@ def journal_diagnostic_receipt(entry, app_container):
             )
         return None
 
-    if unit == "ha-failover-watch.service" or ident == "ha-failover":
+    if (unit == "ha-failover-watch.service" and ident != "systemd") or ident == "ha-failover":
         if ident == "ha-path-trace" or "[ha-path-trace " in msg:
             return None
         if "app probe ok again" in lower:
