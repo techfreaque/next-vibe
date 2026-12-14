@@ -8,6 +8,10 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  fetchPublicUrl,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -280,7 +284,7 @@ export function aimlapiImageFailureClass(
 interface ReferenceReadFailure {
   host: string;
   status: number | null;
-  reason: "http-status" | "dns" | "fetch-error";
+  reason: "http-status" | "unknown-host" | "guard" | "fetch-error";
   error: string | null;
 }
 
@@ -298,7 +302,23 @@ async function referenceFile(
     ? new URL(inputMediaUrl).host
     : "data";
   try {
-    const response = await fetchImpl(inputMediaUrl);
+    // A link is read through the SSRF guard (no private targets, no
+    // rebinding); a data URI never leaves the process.
+    let guardRefusal: string | null = null;
+    const response = inputMediaUrl.startsWith("data:")
+      ? await fetchImpl(inputMediaUrl)
+      : await fetchPublicUrl(inputMediaUrl, fetchImpl, {}, (outcome) => {
+          guardRefusal = outcome.refusal;
+        });
+    if (!response) {
+      return {
+        host,
+        status: null,
+        reason:
+          guardRefusal === UNKNOWN_HOST_REFUSAL ? "unknown-host" : "guard",
+        error: guardRefusal,
+      };
+    }
     if (!response.ok) {
       void response.body?.cancel().catch(() => undefined);
       return {
@@ -315,14 +335,11 @@ async function referenceFile(
       type: type || "image/png",
     });
   } catch (error) {
-    const message = parseError(error).message;
     return {
       host,
       status: null,
-      reason: /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(message)
-        ? "dns"
-        : "fetch-error",
-      error: message.slice(0, 200),
+      reason: "fetch-error",
+      error: parseError(error).message.slice(0, 200),
     };
   }
 }
@@ -490,6 +507,20 @@ export async function generateWithAimlapi(params: {
     const referenceUnreadable = (
       failure: ReferenceReadFailure,
     ): ResponseType<never> => {
+      if (failure.reason === "unknown-host") {
+        // A host that does not exist (NXDOMAIN): a missing link, answered
+        // like describe_image's (info receipt + the link message).
+        logger.info(OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN, {
+          tool: "generate-image",
+          host: failure.host,
+          model: providerModel,
+          provider: "aimlapi",
+        });
+        return fail({
+          message: t("post.errors.referenceUnavailable"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
       logger.warn("[AIMLAPI Images] Reference image could not be read", {
         model: providerModel,
         referenceHost: failure.host,

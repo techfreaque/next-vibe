@@ -15,7 +15,11 @@
 
 import "server-only";
 
-import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
+import {
+  fetchPublicUrl,
+  UNKNOWN_HOST_REFUSAL,
+} from "next-vibe/core/utils/ssrf-guard";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 export type ReferenceProbeResult =
@@ -36,6 +40,8 @@ export type ReferenceProbeResult =
         | "public-url-guard"
         | "http-status"
         | "content-type";
+      /** The SSRF guard's refusal when it stopped the link (null otherwise). */
+      guardRefusal?: string | null;
     };
 
 const PROBE_TIMEOUT_MS = 8000;
@@ -65,11 +71,19 @@ export async function probeReferenceUrl(params: {
   }
   const host = hostOf(url);
   let response: Response | null;
+  let guardRefusal: string | null = null;
   try {
-    response = await fetchPublicUrl(url, fetchImpl, {
-      method: "GET",
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
+    response = await fetchPublicUrl(
+      url,
+      fetchImpl,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      },
+      (outcome) => {
+        guardRefusal = outcome.refusal;
+      },
+    );
   } catch {
     return {
       usable: false,
@@ -88,6 +102,7 @@ export async function probeReferenceUrl(params: {
       status: null,
       contentType: null,
       probeStage: "public-url-guard",
+      guardRefusal,
     };
   }
   const contentType =
@@ -145,6 +160,18 @@ export async function findUnusableReference(params: {
   for (const [index, url] of publicUrls.slice(0, 4).entries()) {
     const result = await probeReferenceUrl({ url, fetchImpl });
     if (!result.usable) {
+      // A host that does not exist in DNS (NXDOMAIN, e.g. a storage host a
+      // model invented: prod 2026-12-14) is a missing link, answered like
+      // describe_image's: info receipt, the user gets the link message.
+      if (result.guardRefusal === UNKNOWN_HOST_REFUSAL) {
+        logger.info(OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN, {
+          tool: logTag === "ImageGen" ? "generate-image" : "generate-video",
+          host: result.host,
+          model,
+          provider,
+        });
+        return result;
+      }
       logger.warn(`[${logTag}] Provider failed on an unusable reference link`, {
         model,
         provider,

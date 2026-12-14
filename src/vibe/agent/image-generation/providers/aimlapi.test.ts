@@ -1,8 +1,18 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { coreEnv } from "../../../core/env";
+import { Environment } from "../../../env/env-util";
 import { agentEnv } from "../../env";
 import { ApiProvider, calculateCreditCost } from "../../models/models";
 import { requiresModelConsent } from "../../models/uncensored-consent/constants";
@@ -57,6 +67,19 @@ const json = (body: WidgetData, status = 200): Response =>
     status,
     headers: { "content-type": "application/json" },
   });
+
+// Deterministic DNS for the SSRF guard that reads reference links: example
+// hosts resolve to a documentation address, `.invalid` is NXDOMAIN.
+void mock.module("node:dns/promises", () => ({
+  lookup: async (host: string): Promise<{ address: string; family: number }[]> => {
+    if (host.endsWith(".invalid")) {
+      throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), {
+        code: "ENOTFOUND",
+      });
+    }
+    return [{ address: "93.184.216.34", family: 4 }];
+  },
+}));
 
 const logger = createEndpointLogger(false, "en-GLOBAL");
 const safetyIdentifier = "a".repeat(64);
@@ -735,14 +758,20 @@ describe("generateWithAimlapi", () => {
     }
   });
 
-  test("an unreachable reference link is a reference problem, not a provider failure", async () => {
+  test("a reference link to a host that does not exist is a missing link, not a provider failure", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    // Production guard behaviour (test/dev runs skip the DNS check).
+    const originalEnvironment = coreEnv.NODE_ENV;
+    const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    coreEnv.IS_PREVIEW_MODE = false;
     try {
       const calls: string[] = [];
       const handler = async (input: RequestInfo | URL): Promise<Response> => {
         calls.push(String(input));
-        throw new Error("getaddrinfo ENOTFOUND files.invalid");
+        return new Response("{}", { status: 500 });
       };
       const result = await generateWithAimlapi({
         providerModel: "openai/gpt-image-2.6-sunburst",
@@ -757,18 +786,20 @@ describe("generateWithAimlapi", () => {
       expect(!result.success && result.errorType?.errorKey).toBe(
         "errorTypes.not_found",
       );
-      expect(calls).toEqual(["https://files.invalid/a.png"]);
+      // Neither the link nor AI/ML API was called.
+      expect(calls).toEqual([]);
       expect(error).not.toHaveBeenCalled();
-      expect(warn).toHaveBeenCalledWith(
-        "[AIMLAPI Images] Reference image could not be read",
-        expect.objectContaining({
-          referenceHost: "files.invalid",
-          failureClass: "reference-dns",
-        }),
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN,
+        expect.objectContaining({ tool: "generate-image", host: "files.invalid" }),
       );
     } finally {
+      coreEnv.NODE_ENV = originalEnvironment;
+      coreEnv.IS_PREVIEW_MODE = originalPreviewMode;
       error.mockRestore();
       warn.mockRestore();
+      info.mockRestore();
     }
   });
 

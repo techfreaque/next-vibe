@@ -1,6 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
 
+import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { Environment } from "../../env/env-util";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import { findUnusableReference, probeReferenceUrl } from "./reference-probe";
 
@@ -10,6 +13,15 @@ function fetchReturning(response: () => Response): typeof globalThis.fetch {
     { preconnect: (): void => undefined },
   );
 }
+
+// `.invalid` names are NXDOMAIN; IP literals below never reach the lookup.
+void mock.module("node:dns/promises", () => ({
+  lookup: async (host: string): Promise<{ address: string; family: number }[]> => {
+    throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), {
+      code: "ENOTFOUND",
+    });
+  },
+}));
 
 // Public IP literals skip DNS, so the SSRF guard needs no network.
 const PAGE = "https://93.184.215.14/art/some-page-587951808";
@@ -76,5 +88,48 @@ describe("probeReferenceUrl", () => {
       providerError: "Received 404 status code when fetching image from URL",
     });
     expect(result?.reason).toBe("unreachable");
+  });
+});
+
+describe("findUnusableReference on a host that does not exist", () => {
+  test("answers an invented host as a missing link (info), not a warning (prod 12-14 made-up storage host)", async () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    // Production guard behaviour (test/dev runs skip the DNS check).
+    const originalEnvironment = coreEnv.NODE_ENV;
+    const originalPreviewMode = coreEnv.IS_PREVIEW_MODE;
+    coreEnv.NODE_ENV = Environment.PRODUCTION;
+    coreEnv.IS_PREVIEW_MODE = false;
+    try {
+      const result = await findUnusableReference({
+        urls: ["https://storage.example.invalid/a.png"],
+        fetchImpl: fetchReturning(() => new Response("unused")),
+        logger,
+        logTag: "ImageGen",
+        model: "gpt-image",
+        provider: "aimlapi",
+        providerError: "Request failed: getaddrinfo ENOTFOUND",
+      });
+      expect(result).toMatchObject({
+        usable: false,
+        reason: "unreachable",
+        probeStage: "public-url-guard",
+        guardRefusal: "URL host does not exist",
+      });
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN,
+        expect.objectContaining({
+          tool: "generate-image",
+          host: "storage.example.invalid",
+        }),
+      );
+    } finally {
+      coreEnv.NODE_ENV = originalEnvironment;
+      coreEnv.IS_PREVIEW_MODE = originalPreviewMode;
+      warn.mockRestore();
+      info.mockRestore();
+    }
   });
 });
