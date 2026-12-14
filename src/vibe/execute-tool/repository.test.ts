@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rootlessToolExecutionContext } from "../core/execution-context";
 import { defaultLocale } from "../core/i18n/core/config";
 import { ErrorResponseTypes, fail } from "../core/route/response.schema";
+import * as accountAccess from "../identity/auth/account-access";
 import type { JwtPrivatePayloadType } from "../identity/auth/types";
 import { createEndpointLogger } from "../logger/server";
 import { scopedTranslation as aiTranslation } from "../platforms/ai/i18n";
@@ -28,6 +29,7 @@ import {
 } from "../realtime/core/local-broadcast";
 import * as resolveTaskUser from "../tasks/cron/resolve-task-user";
 import { RouteExecuteRepository } from "./repository";
+import { TaskCompletion } from "./repository/completion";
 import { ExecuteToolGuards } from "./repository/guards";
 import { handleIncomingToolRequest } from "./repository/incoming";
 import { LocalExecution } from "./repository/local";
@@ -246,6 +248,41 @@ describe("RouteExecuteRepository remote handlers", () => {
     // surface as output.message so the requester sees the real remote error.
     expect(result).toEqual({ status: "failed", output: { message: "boom" } });
   });
+
+  it("ET-RESULT-DETACHED-REVIVAL: acks delivery without waiting for parked revival to finish", async () => {
+    const completeSpy = vi.spyOn(PendingCalls, "complete").mockReturnValue({
+      kind: "completed",
+      threadId: null,
+      toolMessageId: null,
+    });
+    let resolveRevival: (() => void) | undefined;
+    const revivalStarted = new Promise<void>((resolve) => {
+      vi.spyOn(
+        TaskCompletion,
+        "enableAndFireParkedResumeTask",
+      ).mockImplementation(async () => {
+        resolve();
+        await new Promise<void>((done) => {
+          resolveRevival = done;
+        });
+        return true;
+      });
+    });
+
+    // Must resolve immediately even though parked revival is still running.
+    await handleToolResult(
+      makeResultProps({
+        responseData: {
+          taskId: "call-detached-revival",
+          result: { value: "ok" },
+          hint: undefined,
+        },
+      }),
+    );
+    expect(completeSpy).toHaveBeenCalledTimes(1);
+    await revivalStarted;
+    resolveRevival?.();
+  });
 });
 
 describe("RouteExecuteRepository AI validation hints", () => {
@@ -265,6 +302,7 @@ describe("RouteExecuteRepository AI validation hints", () => {
     input: Record<string, string>,
     platform: Platform,
   ): Promise<string | undefined> {
+    vi.spyOn(accountAccess, "isAgentAccessSuspended").mockResolvedValue(false);
     vi.spyOn(ExecuteToolGuards, "checkFolderRestrictions").mockResolvedValue(
       null,
     );

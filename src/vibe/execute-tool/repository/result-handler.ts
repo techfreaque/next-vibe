@@ -176,8 +176,11 @@ export async function handleToolResult(
   if (outcome.kind === "completed") {
     // WAIT/END_LOOP callers are already unblocked by PendingCalls.complete's
     // waiters. A wakeUp (or auto-upgraded WAIT) has a parked resume-stream
-    // task — enable+fire it now. Detach has no parked task so this is a no-op.
-    await TaskCompletion.enableAndFireParkedResumeTask({
+    // task — enable+fire it asynchronously so remote-event-bridge/POST acks
+    // delivery immediately instead of holding the HTTP POST open across an
+    // unbounded resumed AI turn (prod 2026-12-14 y02TJwgC94BWAA_- /
+    // _8wYN043PtjpiWpB: 90s default route timeout). Detach has no parked task.
+    void TaskCompletion.enableAndFireParkedResumeTask({
       taskId,
       status,
       output: storedOutput,
@@ -185,6 +188,11 @@ export async function handleToolResult(
       logger,
       abortSignal: new AbortController().signal,
       expectedUserId: props.user.id,
+    }).catch((err: Error) => {
+      logger.error(
+        "[RouteExecute] tool-execute-result: parked revival failed",
+        { callId: taskId, error: err.message },
+      );
     });
     return;
   }
@@ -220,13 +228,20 @@ export async function handleToolResult(
       .where(lt(pendingCallResults.createdAt, new Date(Date.now() - 3_600_000)))
       .catch(() => undefined);
 
-    // Parked-thread wakeUp: revive the thread from its tool message.
-    await reviveFromToolMessage(
+    // Parked-thread wakeUp: revive the thread asynchronously from its tool
+    // message after the durable result row has committed so the bridge POST
+    // acks delivery immediately without blocking on the resumed AI turn.
+    void reviveFromToolMessage(
       taskId,
       status,
       storedOutput,
       logger,
       props.user.id,
-    );
+    ).catch((err: Error) => {
+      logger.error(
+        "[RouteExecute] tool-execute-result: fallback revival failed",
+        { callId: taskId, error: err.message },
+      );
+    });
   }
 }
