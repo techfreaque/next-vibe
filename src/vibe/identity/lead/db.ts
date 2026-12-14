@@ -164,6 +164,12 @@ export const leads = pgTable(
     index("idx_leads_converted_user")
       .on(table.convertedUserId, table.id)
       .where(sql`${table.convertedUserId} IS NOT NULL`),
+    // Guest related-pool lookup filters recent unconverted non-bot leads by
+    // created_at; without this partial index every guest pool check seq-scans
+    // the entire leads table.
+    index("idx_leads_active_guest_created_at")
+      .on(table.createdAt)
+      .where(sql`${table.isBot} = false AND ${table.convertedUserId} IS NULL`),
   ],
 );
 
@@ -381,7 +387,10 @@ export const leadLeadLinks = pgTable(
   (table) => [
     unique("uq_lead_lead_link").on(table.leadId1, table.leadId2),
     index("idx_lead_lead_links_lead1").on(table.leadId1),
-    index("idx_lead_lead_links_lead2").on(table.leadId2),
+    // Covering reverse-direction index (strictly subsumes single-column
+    // lead_id_2) so guest pool reverse walks stay Index Only Scans without
+    // random heap fetches on dense shared-IP clusters.
+    index("idx_lead_lead_links_lead2_lead1").on(table.leadId2, table.leadId1),
     // Account pools follow strong links. A partial index avoids reading IP
     // edges for every account lead in either direction.
     index("idx_lead_lead_links_strong_lead1")

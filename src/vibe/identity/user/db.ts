@@ -129,16 +129,20 @@ export type NewUser = z.infer<typeof insertUserSchema> & {
 /**
  * User roles table schema
  */
-export const userRoles = pgTable("user_roles", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id),
-  role: text("role", { enum: UserRoleDB }).notNull(),
-  assignedBy: uuid("assigned_by").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role", { enum: UserRoleDB }).notNull(),
+    assignedBy: uuid("assigned_by").references(() => users.id),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("idx_user_roles_user_id").on(table.userId)],
+);
 
 /**
  * Schema for selecting user roles
