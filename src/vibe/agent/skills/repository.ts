@@ -1151,9 +1151,14 @@ export class SkillsRepository {
         }
         const referer = requestHeaders?.get("referer");
         const refererPath = referer ? URL.parse(referer)?.pathname : undefined;
-        const refererPage = refererPath?.match(
-          /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools)(?:\/|$)/,
-        )?.[1];
+        const refererPage =
+          refererPath?.match(
+            /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skills|skill|tools|story|create|user|subscription|help)(?:\/|$)/,
+          )?.[1] ??
+          (refererPath &&
+          /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/?)?$/.test(refererPath)
+            ? "home"
+            : undefined);
         const fetchSite = requestHeaders?.get("sec-fetch-site");
         const purpose = requestHeaders?.get("sec-purpose")?.split(";", 1)[0];
         const userAgent = requestHeaders?.get("user-agent") ?? null;
@@ -1245,6 +1250,16 @@ export class SkillsRepository {
             reason,
             containsWhitespace,
             containsPathSeparator,
+            ...(idShape === "other"
+              ? {
+                  invalidIdShapeFlags: {
+                    hasUppercase: /[A-Z]/.test(skillId),
+                    hasUnderscore: skillId.includes("_"),
+                    hasNonAscii: /[^\x20-\x7e]/.test(skillId),
+                    hasPunctuation: /[^a-zA-Z0-9_\s/-]/.test(skillId),
+                  },
+                }
+              : {}),
             reportedPageBuildId,
             matchesNoSkillPlaceholder: false,
           },

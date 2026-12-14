@@ -84,6 +84,16 @@ it.each([
     refererPage: "threads",
   },
   {
+    id: "SKILL_Ü1234",
+    loggedId: null,
+    idShape: "other",
+    hidden: null,
+    variant: null,
+    reason: "invalid-id-shape",
+    referer: "https://unbottled.ai/de-DE/skills",
+    refererPage: "skills",
+  },
+  {
     id: "gaming-bot",
     loggedId: "gaming-bot",
     idShape: "slug",
@@ -215,6 +225,16 @@ it.each([
           fetchSite: source === "skill-landing-page" ? "same-origin" : null,
           containsWhitespace: id.includes(" "),
           containsPathSeparator: id.includes("/"),
+          ...(idShape === "other"
+            ? {
+                invalidIdShapeFlags: {
+                  hasUppercase: /[A-Z]/.test(id),
+                  hasUnderscore: id.includes("_"),
+                  hasNonAscii: /[^\x20-\x7e]/.test(id),
+                  hasPunctuation: /[^a-zA-Z0-9_\s/-]/.test(id),
+                },
+              }
+            : {}),
         }),
       }),
     );
