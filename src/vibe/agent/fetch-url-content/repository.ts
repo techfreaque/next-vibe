@@ -368,6 +368,8 @@ type FetchUrlOutcome = FetchResult<FetchUrlResult> & {
   cacheLookup?: CacheLookupEvidence;
   htmlConversionMs?: number;
   requestModePreference?: RequestModePreferenceEvidence;
+  /** Active supplier account-refusal probe hold (skips Scrappey during window). */
+  scrappeyAccountHold?: { status: number; remainingMs: number };
 };
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -663,6 +665,19 @@ class FetchUrlService {
     { statusCode: number; at: number }
   >();
   private readonly HOST_REFUSAL_MEMORY_MS = 2 * 60 * 1000;
+  /**
+   * Short probe hold after Scrappey refuses our proxy account (401/402/403 at
+   * proxy-status with no target status, prod NFPgzcwOJ1 2026-12-13/14: 112+
+   * consecutive 403s across unrelated hosts). During the hold, fetches skip
+   * hammering Scrappey and go straight to `fetchDirect(url)`. When the hold
+   * expires, the next fetch probes Scrappey once so recovery is automatic and
+   * an ongoing outage still surfaces a fresh error per probe window.
+   */
+  private readonly SCRAPPEY_ACCOUNT_HOLD_MS = 5 * 60 * 1000;
+  private scrappeyAccountHold: {
+    until: number;
+    upstreamStatus: number;
+  } | null = null;
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
@@ -678,6 +693,51 @@ class FetchUrlService {
     { content: string; byteLength: number; expiresAt: number }
   >();
   private hotCacheBytes = 0;
+
+  /** Clear any active Scrappey account hold (tests and explicit resets). */
+  clearScrappeyAccountHold(): void {
+    this.scrappeyAccountHold = null;
+  }
+
+  private activeScrappeyAccountHold(): {
+    until: number;
+    upstreamStatus: number;
+  } | null {
+    if (!this.scrappeyAccountHold) {
+      return null;
+    }
+    if (this.scrappeyAccountHold.until <= Date.now()) {
+      this.scrappeyAccountHold = null;
+      return null;
+    }
+    return this.scrappeyAccountHold;
+  }
+
+  private isSupplierAccountRefusal(
+    result: Extract<FetchResult<ScrappeyResponse>, { ok: false }>,
+  ): { upstreamStatus: number } | null {
+    const attempts = result.scraperAttempts ?? [];
+    if (
+      result.isCallerError ||
+      result.urlRejection !== undefined ||
+      attempts.length === 0
+    ) {
+      return null;
+    }
+    const allAccountRefusal = attempts.every(
+      (attempt) =>
+        !attempt.ok &&
+        attempt.failureStage === "proxy-status" &&
+        (attempt.upstreamStatus === 401 ||
+          attempt.upstreamStatus === 402 ||
+          attempt.upstreamStatus === 403) &&
+        attempt.targetStatusCode === undefined,
+    );
+    const status = attempts[0]?.upstreamStatus;
+    return allAccountRefusal && status !== undefined
+      ? { upstreamStatus: status }
+      : null;
+  }
 
   private forgetHotCacheEntry(urlKey: string): void {
     const entry = this.hotCache.get(urlKey);
@@ -981,102 +1041,155 @@ class FetchUrlService {
       retiredBy: null,
       evictionCount: this.requestModeEvictionCount,
     };
-    const scraperStartedAt = performance.now();
-    const scrappeyResult = await this.fetchFromScrappey(
-      url,
-      fetchImpl,
-      false,
-      preferRequest,
-    );
-    const [firstAttempt, secondAttempt] = scrappeyResult.scraperAttempts ?? [];
-    if (
-      preference !== undefined &&
-      (!preferRequest ||
-        (!firstAttempt?.ok &&
-          !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
-      this.requestModeUntil.get(urlKey) === preference
-    ) {
-      this.requestModeUntil.delete(urlKey);
-      requestModePreference.retiredBy = preferRequest
-        ? "preferred-request-failed"
-        : "expired";
-    }
-
+    const activeHold = this.activeScrappeyAccountHold();
     let scrappeyResponse: ScrappeyResponse;
     let directLane: DirectLaneEvidence | undefined;
-    if (!scrappeyResult.ok) {
-      // Reuse the lane that answered for this exact input. A verified 404
-      // after a redirect can qualify after a browser timeout or missing
-      // status. Cross-origin redirects qualify only from a queryless root.
-      // The next request still follows redirects live from the original URL.
-      const requestStatus = secondAttempt?.targetStatusCode;
-      const browserDeadline = this.isBrowserTransportDeadline(firstAttempt);
-      const browserMissingStatus =
-        this.isBrowserMissingTargetStatusFailure(firstAttempt);
-      if (
-        this.isReusableRequestOutcome(
-          secondAttempt,
-          browserMissingStatus
-            ? "root-origin"
-            : browserDeadline
-              ? "same-origin"
-              : "none",
-        ) &&
-        (browserDeadline ||
-          (requestStatus === 204 &&
-            this.isBrowserCode0021Failure(firstAttempt) &&
-            firstAttempt?.targetStatusCode === 204) ||
-          ((requestStatus === 401 ||
-            requestStatus === 403 ||
-            requestStatus === 404) &&
-            (this.isBrowserProxyAuthenticationFailure(firstAttempt) ||
-              browserMissingStatus ||
-              (this.isBrowserCode0021Failure(firstAttempt) &&
-                firstAttempt?.targetStatusCode === undefined))))
-      ) {
-        this.rememberRequestMode(urlKey);
-        requestModePreference.saved = true;
-      }
-      if (!this.directLaneEligible(url, scrappeyResult)) {
-        return { ...scrappeyResult, cacheLookup, requestModePreference };
-      }
-      // The direct lane gets what is left of the scraper budget, capped
-      // like the request lane, so the tool still answers in time.
-      const directDeadlineMs = Math.min(
+    let holdEvidence: { status: number; remainingMs: number } | undefined;
+    let scrappeyResult: FetchResult<ScrappeyResponse>;
+    let firstAttempt: ScrapeAttempt | undefined;
+    let secondAttempt: ScrapeAttempt | undefined;
+
+    if (activeHold && this.recentHostRefusal(url) === undefined) {
+      holdEvidence = {
+        status: activeHold.upstreamStatus,
+        remainingMs: Math.max(0, activeHold.until - Date.now()),
+      };
+      const direct: DirectLaneResult = await fetchDirect(
+        url,
+        fetchImpl,
         this.REQUEST_MODE_DEADLINE_MS,
-        Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
       );
-      const direct: DirectLaneResult =
-        directDeadlineMs > 0
-          ? await fetchDirect(url, fetchImpl, directDeadlineMs)
-          : {
-              ok: false,
-              evidence: {
-                outcome: "no-budget",
-                deadlineMs: directDeadlineMs,
-                elapsedMs: 0,
-              },
-            };
       if (!direct.ok) {
         return {
-          ...scrappeyResult,
+          ok: false,
+          error: `Scrappey HTTP ${String(activeHold.upstreamStatus)}. Direct fetch did not recover during account hold.`,
+          failureStage: "proxy-status",
+          upstreamStatus: activeHold.upstreamStatus,
+          isCallerError: false,
           cacheLookup,
           requestModePreference,
           directLane: direct.evidence,
+          scrappeyAccountHold: holdEvidence,
         };
       }
       directLane = direct.evidence;
-      scrappeyResponse = {
-        solution: {
-          response: direct.html,
-          currentUrl: direct.currentUrl,
-          statusCode: direct.statusCode,
+      scrappeyResult = {
+        ok: true,
+        data: {
+          solution: {
+            response: direct.html,
+            currentUrl: direct.currentUrl,
+            statusCode: direct.statusCode,
+          },
+          timeElapsed: direct.evidence.elapsedMs,
+          targetStatusReported: true,
         },
-        timeElapsed: direct.evidence.elapsedMs,
-        targetStatusReported: true,
       };
-    } else {
       scrappeyResponse = scrappeyResult.data;
+    } else {
+      const scraperStartedAt = performance.now();
+      scrappeyResult = await this.fetchFromScrappey(
+        url,
+        fetchImpl,
+        false,
+        preferRequest,
+      );
+      [firstAttempt, secondAttempt] = scrappeyResult.scraperAttempts ?? [];
+      if (
+        preference !== undefined &&
+        (!preferRequest ||
+          (!firstAttempt?.ok &&
+            !this.isReusableRequestOutcome(firstAttempt, "root-origin"))) &&
+        this.requestModeUntil.get(urlKey) === preference
+      ) {
+        this.requestModeUntil.delete(urlKey);
+        requestModePreference.retiredBy = preferRequest
+          ? "preferred-request-failed"
+          : "expired";
+      }
+
+      if (!scrappeyResult.ok) {
+        const accountRefusal = this.isSupplierAccountRefusal(scrappeyResult);
+        if (accountRefusal) {
+          this.scrappeyAccountHold = {
+            until: Date.now() + this.SCRAPPEY_ACCOUNT_HOLD_MS,
+            upstreamStatus: accountRefusal.upstreamStatus,
+          };
+        }
+        // Reuse the lane that answered for this exact input. A verified 404
+        // after a redirect can qualify after a browser timeout or missing
+        // status. Cross-origin redirects qualify only from a queryless root.
+        // The next request still follows redirects live from the original URL.
+        const requestStatus = secondAttempt?.targetStatusCode;
+        const browserDeadline = this.isBrowserTransportDeadline(firstAttempt);
+        const browserMissingStatus =
+          this.isBrowserMissingTargetStatusFailure(firstAttempt);
+        if (
+          this.isReusableRequestOutcome(
+            secondAttempt,
+            browserMissingStatus
+              ? "root-origin"
+              : browserDeadline
+                ? "same-origin"
+                : "none",
+          ) &&
+          (browserDeadline ||
+            (requestStatus === 204 &&
+              this.isBrowserCode0021Failure(firstAttempt) &&
+              firstAttempt?.targetStatusCode === 204) ||
+            ((requestStatus === 401 ||
+              requestStatus === 403 ||
+              requestStatus === 404) &&
+              (this.isBrowserProxyAuthenticationFailure(firstAttempt) ||
+                browserMissingStatus ||
+                (this.isBrowserCode0021Failure(firstAttempt) &&
+                  firstAttempt?.targetStatusCode === undefined))))
+        ) {
+          this.rememberRequestMode(urlKey);
+          requestModePreference.saved = true;
+        }
+        if (!this.directLaneEligible(url, scrappeyResult)) {
+          return { ...scrappeyResult, cacheLookup, requestModePreference };
+        }
+        // The direct lane gets what is left of the scraper budget, capped
+        // like the request lane, so the tool still answers in time.
+        const directDeadlineMs = Math.min(
+          this.REQUEST_MODE_DEADLINE_MS,
+          Math.round(this.TIMEOUT - (performance.now() - scraperStartedAt)),
+        );
+        const direct: DirectLaneResult =
+          directDeadlineMs > 0
+            ? await fetchDirect(url, fetchImpl, directDeadlineMs)
+            : {
+                ok: false,
+                evidence: {
+                  outcome: "no-budget",
+                  deadlineMs: directDeadlineMs,
+                  elapsedMs: 0,
+                },
+              };
+        if (!direct.ok) {
+          return {
+            ...scrappeyResult,
+            cacheLookup,
+            requestModePreference,
+            directLane: direct.evidence,
+          };
+        }
+        directLane = direct.evidence;
+        scrappeyResponse = {
+          solution: {
+            response: direct.html,
+            currentUrl: direct.currentUrl,
+            statusCode: direct.statusCode,
+          },
+          timeElapsed: direct.evidence.elapsedMs,
+          targetStatusReported: true,
+        };
+      } else {
+        this.scrappeyAccountHold = null;
+        scrappeyResponse = scrappeyResult.data;
+      }
     }
 
     const conversionStartedAt = performance.now();
@@ -1165,6 +1278,7 @@ class FetchUrlService {
         ? scrappeyResult.statuslessPageMode
         : undefined,
       directLane,
+      ...(holdEvidence && { scrappeyAccountHold: holdEvidence }),
       data: {
         url: scrappeyResponse.solution.currentUrl,
         content,
@@ -2261,6 +2375,9 @@ export class FetchUrlContentRepository {
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         requestModePreference: result.requestModePreference,
         ...(result.directLane && { directLane: { ...result.directLane } }),
+        ...(result.scrappeyAccountHold && {
+          scrappeyAccountHold: { ...result.scrappeyAccountHold },
+        }),
         scrapeCallerContext,
         timeoutMs: fetchService.TIMEOUT,
         elapsedMs: Date.now() - startedAt,
@@ -2524,6 +2641,9 @@ export class FetchUrlContentRepository {
         requestedPathTag,
         requestedUrlTag,
         directLane: { ...result.directLane },
+        ...(result.scrappeyAccountHold && {
+          scrappeyAccountHold: { ...result.scrappeyAccountHold },
+        }),
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         scrapeCallerContext,

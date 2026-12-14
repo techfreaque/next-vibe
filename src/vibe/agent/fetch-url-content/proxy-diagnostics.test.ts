@@ -207,17 +207,22 @@ describe("Scrappey proxy failures", () => {
       expect(scrappeyAttempts).toBe(1);
       expect(JSON.stringify(result)).not.toContain("private-fixture");
     } finally {
+      service.clearScrappeyAccountHold();
       list.mockRestore();
     }
   });
 
-  it("recovers via the direct lane when Scrappey returns a supplier HTTP 403 without retrying the second Scrappey lane", async () => {
+  it("recovers via the direct lane when Scrappey returns a supplier HTTP 403 and holds Scrappey probes for the hold window", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
     const service = FetchUrlContentRepository.getFetchUrlService();
+    service.clearScrappeyAccountHold();
     const fetchUrl = service.fetchUrl.bind(service);
     const origin = `https://direct-403-${crypto.randomUUID()}.test`;
     const url = `${origin}/article`;
+    const url2 = `${origin}/second-article`;
+    const blockedOrigin = `https://direct-403-blocked-${crypto.randomUUID()}.test`;
+    const blockedUrl = `${blockedOrigin}/private`;
     const calls: string[] = [];
     const fixture: typeof fetch = Object.assign(
       async (input: RequestInfo | URL) => {
@@ -232,6 +237,12 @@ describe("Scrappey proxy failures", () => {
         if (target === `${origin}/robots.txt`) {
           calls.push("robots");
           return new Response("User-agent: *\nAllow: /\n", {
+            headers: { "content-type": "text/plain" },
+          });
+        }
+        if (target === `${blockedOrigin}/robots.txt`) {
+          calls.push("robots-blocked");
+          return new Response("User-agent: *\nDisallow: /\n", {
             headers: { "content-type": "text/plain" },
           });
         }
@@ -291,7 +302,53 @@ describe("Scrappey proxy failures", () => {
           }),
         }),
       );
+
+      // Second fetch during the hold window goes straight to fetchDirect
+      // without hammering Scrappey or emitting a duplicate Fetch URL error.
+      const second = await FetchUrlContentRepository.fetchUrl(
+        url2,
+        undefined,
+        logger,
+        t,
+        context,
+      );
+      expect(second).toMatchObject({
+        success: true,
+        data: {
+          statusCode: 200,
+          content: "Recovered directly after supplier 403",
+        },
+      });
+      expect(calls).toEqual(["scrappey", "robots", "direct", "robots", "direct"]);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.FETCH_DIRECT,
+        expect.objectContaining({
+          scrappeyAccountHold: expect.objectContaining({ status: 403 }),
+        }),
+      );
+
+      // When direct fetch cannot recover (e.g. robots-disallowed), the failure
+      // still surfaces honestly with directLane + scrappeyAccountHold evidence.
+      const blocked = await FetchUrlContentRepository.fetchUrl(
+        blockedUrl,
+        undefined,
+        logger,
+        t,
+        context,
+      );
+      expect(blocked).toMatchObject({ success: false });
+      expect(error).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenLastCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          upstreamStatus: 403,
+          directLane: expect.objectContaining({ outcome: "robots-disallowed" }),
+          scrappeyAccountHold: expect.objectContaining({ status: 403 }),
+        }),
+      );
     } finally {
+      service.clearScrappeyAccountHold();
       error.mockRestore();
       info.mockRestore();
       list.mockRestore();
