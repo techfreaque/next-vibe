@@ -138,10 +138,7 @@ function observeTextReplacements(): TextReplacementObserver {
       }
       const text = mutation.removedNodes[0];
       const inserted = mutation.addedNodes[0];
-      if (
-        text?.nodeType === Node.TEXT_NODE &&
-        mutation.removedNodes.length === 1
-      ) {
+      if (isTextReplacementNode(text) && mutation.removedNodes.length === 1) {
         const earlier = insertion?.addedNodes[0];
         if (
           mutation.addedNodes.length === 1 &&
@@ -179,8 +176,8 @@ function observeTextReplacements(): TextReplacementObserver {
             replacement: inserted,
           });
         } else if (
-          mutation.previousSibling?.nodeType === Node.TEXT_NODE ||
-          mutation.nextSibling?.nodeType === Node.TEXT_NODE
+          isTextReplacementNode(mutation.previousSibling ?? undefined) ||
+          isTextReplacementNode(mutation.nextSibling ?? undefined)
         ) {
           // A translator can yield between inserting the replacement and
           // removing its text sibling. Keep the insertion's exact neighbors

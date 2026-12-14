@@ -482,6 +482,36 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     );
     quarkLink.removeChild(quarkOriginal);
     expect([...quarkLink.childNodes]).toEqual([]);
+
+    // Chained translator font replacement (`#text` -> `<font>` -> `<font>` inside
+    // an `<li>` with multiple `<font>` siblings, prod `i7puBu8qsF-RPx2g`):
+    // `insertBefore` with the original detached `#text` anchor must follow the
+    // replacement chain to the current `<font>` wrapper instead of appending.
+    const li = document.createElement("li");
+    const firstFont = document.createElement("font");
+    firstFont.style.verticalAlign = "inherit";
+    firstFont.textContent = "첫째";
+    const originalAnchor = document.createTextNode("second");
+    const secondFontV1 = document.createElement("font");
+    secondFontV1.style.verticalAlign = "inherit";
+    secondFontV1.textContent = "둘째1";
+    const secondFontV2 = document.createElement("font");
+    secondFontV2.style.verticalAlign = "inherit";
+    secondFontV2.textContent = "둘째2";
+    li.append(firstFont, originalAnchor);
+    document.body.append(li);
+    li.replaceChild(secondFontV1, originalAnchor);
+    await Promise.resolve();
+    li.replaceChild(secondFontV2, secondFontV1);
+    await Promise.resolve();
+    const chainedInserted = document.createElement("span");
+    chainedInserted.textContent = "middle";
+    li.insertBefore(chainedInserted, originalAnchor);
+    expect([...li.childNodes]).toEqual([
+      firstFont,
+      chainedInserted,
+      secondFontV2,
+    ]);
   } finally {
     stop();
     dom.window.close();
