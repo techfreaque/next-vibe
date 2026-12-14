@@ -20,6 +20,7 @@ import {
   braveWalletInjectionMismatches,
   isBraveWalletInjectionException,
   isInjectedSnippetHelperException,
+  isMaskedExtensionApiRejection,
   recordChromeIosTranslatorFailure,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
@@ -1748,5 +1749,34 @@ describe("recordChromeIosTranslatorFailure", () => {
       recordChromeIosTranslatorFailure(logger, "window.onerror", plain),
     ).toBe(false);
     expect(messages).toHaveLength(before);
+  });
+});
+
+describe("isMaskedExtensionApiRejection", () => {
+  const stack = [
+    "R9@webkit-masked-url://hidden/:5988:216177",
+    "async sendWithHealth@webkit-masked-url://hidden/",
+  ].join("\n");
+
+  it("matches an extension's own invalid browser API call with only masked frames", () => {
+    expect(
+      isMaskedExtensionApiRejection(
+        "Error: Invalid call to menus.update(). Menu item not found.",
+        stack,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects app frames and other messages", () => {
+    expect(
+      isMaskedExtensionApiRejection(
+        "Invalid call to menus.update(). Menu item not found.",
+        `${stack}\nfn@https://unbottled.ai/_next/static/chunks/a.js:1:2`,
+      ),
+    ).toBe(false);
+    expect(isMaskedExtensionApiRejection("Failed to fetch", stack)).toBe(false);
+    expect(
+      isMaskedExtensionApiRejection("Invalid call to menus.update().", null),
+    ).toBe(false);
   });
 });

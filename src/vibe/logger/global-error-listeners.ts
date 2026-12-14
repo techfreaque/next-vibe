@@ -3663,6 +3663,50 @@ function describeActiveElement(): string | null {
   return `${active.tagName.toLowerCase()}${active.id ? `#${active.id}` : ""}`;
 }
 
+const EXTENSION_API_INVALID_CALL =
+  /^(?:Error: )?Invalid call to [A-Za-z][\w.]*\(\)\./;
+
+/**
+ * WebKit hides the script URL of an extension's own code as
+ * `webkit-masked-url://hidden/`. A rejection whose every frame is masked and
+ * whose message is the WebExtension API's "Invalid call to <api>()" error is
+ * the extension calling its own browser API (prod p_VjjPSR1eY00JCo: Edge iOS,
+ * `menus.update()`, zero application frames).
+ */
+export function isMaskedExtensionApiRejection(
+  message: string,
+  stack: string | null | undefined,
+): boolean {
+  if (!EXTENSION_API_INVALID_CALL.test(message) || !stack) {
+    return false;
+  }
+  const lines = stack
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  return (
+    lines.length > 0 &&
+    lines.every((line) => line.includes("webkit-masked-url://hidden/"))
+  );
+}
+
+function recordMaskedExtensionApiRejection(
+  logger: EndpointLogger,
+  message: string,
+  stack: string | null | undefined,
+): boolean {
+  if (!isMaskedExtensionApiRejection(message, stack)) {
+    return false;
+  }
+  logger.info(OperationalOutcome.EXTENSION_EXCEPTION, {
+    source: "unhandledrejection",
+    extensionName: null,
+    extensionScheme: null,
+    extensionFailureKind: "extension-api-invalid-call",
+  });
+  return true;
+}
+
 function handleUnhandledRejection(
   logger: EndpointLogger,
   event: { readonly reason?: Error | NonErrorRejectionReason },
@@ -3683,7 +3727,8 @@ function handleUnhandledRejection(
         attributed,
         reason.message,
         reason.stack,
-      )
+      ) ||
+      recordMaskedExtensionApiRejection(logger, reason.message, reason.stack)
     ) {
       return;
     }
@@ -3772,6 +3817,11 @@ function handleUnhandledRejection(
         logger,
         "unhandledrejection",
         attributed,
+        details.summary,
+        details.reasonStack,
+      ) ||
+      recordMaskedExtensionApiRejection(
+        logger,
         details.summary,
         details.reasonStack,
       )
