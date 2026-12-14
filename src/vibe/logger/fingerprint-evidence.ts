@@ -167,6 +167,10 @@ const UNCENSORED_AI_INTERRUPTED_FLAT_ESTIMATE =
   "[AI Stream] UncensoredAI interrupted stream did not report cost - billing flat estimate";
 const CONTEXT_OVERFLOW_BREAKDOWN =
   "[AI Stream] Context overflow: prompt size breakdown";
+const ROUTE_FAILOVER_REPORTS = new Set([
+  "[Route failover] Provider overloaded on route",
+  "[Route failover] Provider paused the model family",
+]);
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Connection did not recover by the outage deadline",
@@ -1319,6 +1323,15 @@ function getEvidence(
     return typeof cause === "string" ? [...shape, cause] : shape;
   }
 
+  if (ROUTE_FAILOVER_REPORTS.has(message)) {
+    return [
+      field("apiProvider"),
+      field("providerModel"),
+      field("kind"),
+      field("recovered") === true ? "recovered" : field("ending"),
+    ];
+  }
+
   return undefined;
 }
 
@@ -1562,6 +1575,7 @@ export function fingerprintFromEvidence(
     message !== VIDEO_GEN_START_IMAGE_REQUIRED &&
     message !== UNCENSORED_AI_INTERRUPTED_FLAT_ESTIMATE &&
     message !== CONTEXT_OVERFLOW_BREAKDOWN &&
+    !ROUTE_FAILOVER_REPORTS.has(message) &&
     !message.startsWith(DOM_GUARD_PREFIX) &&
     message !== CHAT_ERROR_BUBBLE
   ) {

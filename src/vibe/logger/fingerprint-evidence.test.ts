@@ -1547,3 +1547,34 @@ it("groups context overflow prompt size breakdowns by route and output phase", (
   expect(fp("uncensored-ai", "uncensored-lm", 71181, true)).not.toBe(a);
   expect(fp("nano-gpt", "z-ai/glm-5.3-uncensored", 71181, false)).not.toBe(a);
 });
+
+it("groups route failover provider errors by provider, route, kind, and recovery", () => {
+  const message = "[Route failover] Provider overloaded on route";
+  const fp = (
+    providerModel: string,
+    recovered: boolean,
+    ending: string,
+    threadId: string,
+  ): string | undefined =>
+    fingerprintFromEvidence("error", null, message, [
+      {
+        apiProvider: "nano-gpt",
+        providerModel,
+        kind: "upstream-overloaded",
+        recovered,
+        ending,
+        providerStepEvidence: { threadId },
+      },
+    ]);
+  const a = fp("xiaomi/mimo-v2.6-flash-abliterated", true, "recovered", "t-1");
+  expect(a).toBeDefined();
+  expect(
+    fp("xiaomi/mimo-v2.6-flash-abliterated", true, "recovered", "t-2"),
+  ).toBe(a);
+  expect(
+    fp("xiaomi/mimo-v2.6-flash-abliterated", false, "no-other-route", "t-3"),
+  ).not.toBe(a);
+  expect(
+    fp("z-ai/glm-5.3-uncensored", true, "recovered", "t-4"),
+  ).not.toBe(a);
+});
