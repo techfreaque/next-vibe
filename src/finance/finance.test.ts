@@ -84,6 +84,8 @@ import {
   detectStaleReading,
   formatProviderSpendAlert,
   isDuplicateAlert,
+  isRevenueDayTrusted,
+  REVENUE_DAY_ALERT_TYPES,
   type LedgerUsageBreakdown,
   minorToUsd,
   repeatsDeliveredDayAlert,
@@ -961,6 +963,44 @@ describe("detectDayAnomalies", () => {
       { id: "txn_prot", kind: RevenueEventKind.PROTECTIVE_REFUND },
       { id: "txn_cust", kind: RevenueEventKind.REFUND },
     ]);
+  });
+
+  it("never trusts an open day's revenue from an older pull (12-14 19:14 shape)", () => {
+    const dayEndMs = Date.parse("2026-12-15T00:00:00Z");
+    const stale = [
+      {
+        refreshedThisRun: false,
+        lastOkAtMs: Date.parse("2026-12-14T06:17:32Z"),
+      },
+    ];
+    // Open day: a 06:17 pull (3 of 17 charges) must not feed a 19:14 alert.
+    expect(
+      isRevenueDayTrusted({ isOpenDay: true, dayEndMs, sources: stale }),
+    ).toBe(false);
+    expect(
+      isRevenueDayTrusted({
+        isOpenDay: true,
+        dayEndMs,
+        sources: [{ refreshedThisRun: true, lastOkAtMs: null }],
+      }),
+    ).toBe(true);
+    // Closed day: trusted once pulled after it ended, otherwise not.
+    expect(
+      isRevenueDayTrusted({
+        isOpenDay: false,
+        dayEndMs,
+        sources: [{ refreshedThisRun: false, lastOkAtMs: dayEndMs + 1 }],
+      }),
+    ).toBe(true);
+    expect(
+      isRevenueDayTrusted({ isOpenDay: false, dayEndMs, sources: stale }),
+    ).toBe(false);
+    expect(REVENUE_DAY_ALERT_TYPES.has(FinanceAlertType.REFUND_SPIKE)).toBe(
+      true,
+    );
+    expect(REVENUE_DAY_ALERT_TYPES.has(FinanceAlertType.BILLING_GAP)).toBe(
+      false,
+    );
   });
 
   it("classifies dashboard refunds of a protectively blocked user and dispute auto-refunds", () => {

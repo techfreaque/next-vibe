@@ -98,6 +98,8 @@ import {
   detectAutoTopUpLowBalance,
   detectCreditLowBalance,
   detectDayAnomalies,
+  isRevenueDayTrusted,
+  REVENUE_DAY_ALERT_TYPES,
   detectProviderAnomalies,
   detectStaleReading,
   formatProviderSpendAlert,
@@ -1864,14 +1866,16 @@ export class FinanceRepository {
       // daily revenue pull. A zero is meaningful only after every source has
       // been pulled since the day closed, including sources with no sales.
       const dayEnd = dayStart.getTime() + DAY_MS;
-      const revenueTrusted = RevenueSources.every((source) => {
-        const lastOkAt = storedRevenueStatus
-          .find((row) => row.source === source)
-          ?.lastOkAt?.getTime();
-        return (
-          refreshedRevenueSources.has(source) ||
-          (lastOkAt ?? Number.NEGATIVE_INFINITY) >= dayEnd
-        );
+      const revenueTrusted = isRevenueDayTrusted({
+        isOpenDay: isToday,
+        dayEndMs: dayEnd,
+        sources: RevenueSources.map((source) => ({
+          refreshedThisRun: refreshedRevenueSources.has(source),
+          lastOkAtMs:
+            storedRevenueStatus
+              .find((row) => row.source === source)
+              ?.lastOkAt?.getTime() ?? null,
+        })),
       });
       const costTrusted = !isToday && comp.coverage === CostCoverage.COMPLETE;
       candidates.push(
@@ -1881,6 +1885,9 @@ export class FinanceRepository {
             a.type === FinanceAlertType.THIN_MARGIN
           ) {
             return costTrusted && revenueTrusted;
+          }
+          if (REVENUE_DAY_ALERT_TYPES.has(a.type) && !revenueTrusted) {
+            return false;
           }
           return a.type !== FinanceAlertType.BILLING_GAP || costTrusted;
         }),

@@ -1046,6 +1046,34 @@ export interface DayFacts {
   internalBilledUsd: number;
 }
 
+/** Alert types computed from a day's stored revenue snapshots. */
+export const REVENUE_DAY_ALERT_TYPES: ReadonlySet<string> = new Set([
+  FinanceAlertType.REFUND_SPIKE,
+  FinanceAlertType.DISPUTE_SPIKE,
+  FinanceAlertType.CANCELLATION_SPIKE,
+  FinanceAlertType.NEGATIVE_MARGIN,
+  FinanceAlertType.THIN_MARGIN,
+]);
+
+/**
+ * A day's revenue figures may feed an alert only when charges and refunds are
+ * complete up to the same cutoff. One pull reads both, so every source must
+ * have been pulled in THIS run, or (closed day only) pulled successfully after
+ * the day ended. An open day never trusts an older pull: 2026-12-14 19:14
+ * alerted on a 06:17 snapshot (3 of 17 charges) against later refunds.
+ */
+export function isRevenueDayTrusted(input: {
+  isOpenDay: boolean;
+  dayEndMs: number;
+  sources: readonly { refreshedThisRun: boolean; lastOkAtMs: number | null }[];
+}): boolean {
+  return input.sources.every(
+    (s) =>
+      s.refreshedThisRun ||
+      (!input.isOpenDay && (s.lastOkAtMs ?? -Infinity) >= input.dayEndMs),
+  );
+}
+
 /** Margin, refund / dispute / cancellation and billing-gap tripwires for one UTC day. */
 export function detectDayAnomalies(
   facts: DayFacts,
