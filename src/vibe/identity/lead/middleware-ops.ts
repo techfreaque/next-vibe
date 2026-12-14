@@ -355,21 +355,19 @@ async function linkLeadsByIp(
   );
 
   // Select and insert in one statement on the bounded provisioning client.
-  // Order by leads.id so concurrent same-IP provisioning acquires FOR KEY SHARE
-  // FK locks in deterministic order instead of deadlocking (40P01, prod
-  // 2026-12-14 AW4yqEN2r7eZZSfg / wZ64XEy0WUzD__WS). In transactional mode,
-  // isolate the insert behind a savepoint so a 40P01 against an unrelated
-  // concurrent leads update can roll back only the link step and retry once
-  // without aborting the visitor's new lead row.
-  const eligible = connection
-    .select({
-      id: sql<string>`gen_random_uuid()`,
-      leadId1: sql<string>`${newLeadId}::uuid`,
-      leadId2: leads.id,
-      linkReason: sql<"ip_match">`'ip_match'`,
-      linkedAt: sql<Date>`now()`,
-      createdAt: sql<Date>`now()`,
-    })
+  // Keep LIMIT inside the subquery before sorting by id: putting ORDER BY
+  // leads.id + LIMIT directly on `leads` causes PostgreSQL to walk leads_pkey
+  // across the whole table for every new visitor IP (prod 2026-12-14
+  // 1LQpmEUpIGpaeRSs: 57014 statement timeouts). Bounding inside the subquery
+  // keeps the partial IP bitmap index scan (idx_leads_guest_ip_key /
+  // idx_leads_guest_ip_address), then sorts the <=10 matched ids in ascending
+  // order so concurrent same-IP inserts acquire FOR KEY SHARE FK locks in
+  // deterministic order without deadlocking (40P01, AW4yqEN2r7eZZSfg). In
+  // transactional mode, isolate the insert behind a savepoint so a 40P01
+  // against an unrelated concurrent leads update can roll back only the link
+  // step and retry once without aborting the visitor's new lead row.
+  const matched = connection
+    .select({ id: leads.id })
     .from(leads)
     .where(
       and(
@@ -386,8 +384,20 @@ async function linkLeadsByIp(
         sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
       ),
     )
-    .orderBy(leads.id)
-    .limit(GUEST_IP_LINK_FANOUT_LIMIT);
+    .limit(GUEST_IP_LINK_FANOUT_LIMIT)
+    .as("matched_guest_leads");
+
+  const eligible = connection
+    .select({
+      id: sql<string>`gen_random_uuid()`,
+      leadId1: sql<string>`${newLeadId}::uuid`,
+      leadId2: matched.id,
+      linkReason: sql<"ip_match">`'ip_match'`,
+      linkedAt: sql<Date>`now()`,
+      createdAt: sql<Date>`now()`,
+    })
+    .from(matched)
+    .orderBy(matched.id);
 
   const maxAttempts = transactional ? 2 : 1;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
