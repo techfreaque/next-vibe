@@ -5,6 +5,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
+  CREDIT_VALUE_USD,
   OPENROUTER_MARKUP_PERCENTAGE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
@@ -17,6 +18,7 @@ import {
   estimateTurnCredits,
   getEstimatedImageOutputTokens,
   getModelPrice,
+  getProviderFundingFactor,
   isModelOptionTokenBased,
   resolveMediaCharge,
   roundMediaCost,
@@ -105,6 +107,30 @@ function expectedCredits(usd: number, funding = 1.134): number {
   return Math.ceil((usd / 0.01) * funding * (1 + markup) * 100 - 1e-9) / 100;
 }
 
+/**
+ * Credits for a real upstream (or flat per-request) USD charge at the live
+ * markup: provider funding factor, OpenRouter or standard markup, ceil to 0.1
+ * credit, at least 0.1. No provider = funding 1 and the standard markup.
+ */
+function expectedTenths(usd: number, apiProvider?: ApiProvider): number {
+  const markup =
+    apiProvider === ApiProvider.OPENROUTER
+      ? OPENROUTER_MARKUP_PERCENTAGE
+      : STANDARD_MARKUP_PERCENTAGE;
+  const credits =
+    (usd / CREDIT_VALUE_USD) *
+    getProviderFundingFactor(apiProvider) *
+    (1 + markup);
+  return Math.max(0.1, Math.ceil(credits * 10 - 1e-9) / 10);
+}
+
+/** Flat per-request fee of a fixed-price chat model (0 for token-priced). */
+function flatFee(model: ChatModelOption): number {
+  return typeof model.creditCost === "number"
+    ? expectedTenths(model.creditCost * CREDIT_VALUE_USD, model.apiProvider)
+    : 0;
+}
+
 /** Three tool-loop steps: each re-sends the growing prompt, mostly cache hits. */
 const FIRST_STEP = {
   inputTokens: 20_000,
@@ -151,6 +177,8 @@ describe("calculateCreditCost cache handling", () => {
 describe("TokenAccumulator multi-step billing", () => {
   it("charges one flat fee for every completed request, even without token usage", () => {
     const model = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
+    const fee = flatFee(model);
+    expect(fee).toBeGreaterThan(0);
     const ctx = freshCounters();
     const step = {
       inputTokens: 0,
@@ -162,18 +190,19 @@ describe("TokenAccumulator multi-step billing", () => {
     expect(TokenAccumulator.spentCredits(ctx, model)).toBe(0);
     for (const requests of [1, 2, 3]) {
       TokenAccumulator.accumulate(ctx, step);
-      expect(TokenAccumulator.spentCredits(ctx, model)).toBe(requests * 8.2);
+      expect(TokenAccumulator.spentCredits(ctx, model)).toBeCloseTo(requests * fee, 9);
     }
     const completed = TokenAccumulator.unbilledCompletedSteps(ctx);
     expect(completed).not.toBeNull();
     if (completed) {
-      expect(TokenAccumulator.resolveCharge(ctx, model, completed).credits).toBe(
-        3 * 8.2,
+      expect(TokenAccumulator.resolveCharge(ctx, model, completed).credits).toBeCloseTo(
+        3 * fee,
+        9,
       );
     }
     expect(
       TokenAccumulator.chargeSingleCall(model, step, undefined, logger).credits,
-    ).toBe(8.2);
+    ).toBe(fee);
   });
 
   it("finalize + full-input call bills every step exactly once", () => {
@@ -320,11 +349,15 @@ describe("provider cache accounting", () => {
 
 describe("upstreamCostToCredits", () => {
   it("applies the standard markup at $0.01 per credit, ceil to 0.1 credit", () => {
-    expect(upstreamCostToCredits(0.01)).toBe(1.7);
-    expect(upstreamCostToCredits(0.0123)).toBe(2);
+    expect(upstreamCostToCredits(0.01)).toBe(expectedTenths(0.01));
+    expect(upstreamCostToCredits(0.0123)).toBe(expectedTenths(0.0123));
+    // Rounds UP: never below the exact marked-up amount, less than 0.1 above.
+    const exact = (0.0123 / CREDIT_VALUE_USD) * (1 + STANDARD_MARKUP_PERCENTAGE);
+    expect(upstreamCostToCredits(0.0123)).toBeGreaterThanOrEqual(exact);
+    expect(upstreamCostToCredits(0.0123) - exact).toBeLessThan(0.1);
     // tiny but non-zero still charges the minimum 0.1
     expect(upstreamCostToCredits(0.000001)).toBe(0.1);
-    expect(upstreamCostToCredits(1)).toBe(160.4);
+    expect(upstreamCostToCredits(1)).toBe(expectedTenths(1));
   });
 
   it("charges nothing for zero or invalid cost", () => {
@@ -413,7 +446,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       cachedInputTokens: 42_000,
       cacheWriteTokens: 0,
     });
-    expect(charge.credits).toBe(22.5);
+    expect(charge.credits).toBe(expectedTenths(0.12, ApiProvider.OPENROUTER));
     expect(charge.credits).toBeGreaterThan(expectedCredits(STEPS_USD));
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.12,
@@ -569,7 +602,8 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     const ctx = freshCounters();
     runSteps(ctx, model, [0.02, null, 0]);
     const charge = TokenAccumulator.resolveCharge(ctx, model, FIRST_STEP);
-    expect(charge.credits).toBe(13.2);
+    // $0.02 reported + one $0.05 flat fee for the step without a cost.
+    expect(charge.credits).toBe(expectedTenths(0.07, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost).toEqual({
       upstreamCostUsd: 0.02,
       fallbackCostUsd: 0.05,
@@ -755,7 +789,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
     ctx.tokensBilled = true;
     const charge = TokenAccumulator.resolveCharge(ctx, pricedModel(), steps);
-    expect(charge.credits).toBe(5.9);
+    expect(charge.credits).toBe(expectedTenths(0.031, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost?.upstreamCostUsd).toBeCloseTo(0.031, 12);
     // A second early-end path (or complete()) finds nothing left to bill.
     expect(TokenAccumulator.unbilledCompletedSteps(ctx)).toBeNull();
@@ -768,7 +802,7 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       openRouterMeta(0.02),
       logger,
     );
-    expect(charge.credits).toBe(3.8);
+    expect(charge.credits).toBe(expectedTenths(0.02, ApiProvider.OPENROUTER));
     expect(charge.upstreamCost?.billingBasis).toBe("upstream_cost");
   });
 });
@@ -1185,7 +1219,9 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       freedomModel,
       emptyTokens,
     );
-    expect(freedomCharge.credits).toBe(12.9);
+    expect(freedomCharge.credits).toBe(
+      expectedTenths(0.08, freedomModel.apiProvider),
+    );
     expect(freedomCharge.upstreamCost).toEqual({
       upstreamCostUsd: 0,
       fallbackCostUsd: 0.08,
@@ -1199,7 +1235,8 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       gabModel,
       emptyTokens,
     );
-    expect(gabCharge.credits).toBe(8.1);
+    expect(gabCharge.credits).toBe(flatFee(gabModel));
+    expect(gabCharge.credits).toBeGreaterThan(0);
     expect(gabCharge.upstreamCost).toEqual({
       upstreamCostUsd: 0,
       fallbackCostUsd: 0,
@@ -1208,7 +1245,7 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
     });
 
     const cutOffFlat = estimateCutOffStepCost(freedomModel, 1_000, 200, 0);
-    expect(cutOffFlat.credits).toBe(12.9);
+    expect(cutOffFlat.credits).toBe(freedomCharge.credits);
     expect(cutOffFlat.estimatedUsd).toBe(0.08);
     expect(estimateCutOffStepCost(gabModel, 1_000, 200, 0).estimatedUsd).toBe(
       0,
@@ -1225,10 +1262,10 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
     expect(TokenAccumulator.recordGabRefusal(counters, { cost: 0.002 })).toBe(true);
     const refused = TokenAccumulator.resolveCharge(counters, gabModel, emptyTokens);
     expect(refused.credits).toBeGreaterThan(0);
-    expect(refused.credits).toBeLessThan(8.1);
+    expect(refused.credits).toBeLessThan(flatFee(gabModel));
     expect(refused.upstreamCost?.upstreamCostUsd).toBe(0.002);
     TokenAccumulator.accumulate(counters, emptyTokens);
-    expect(TokenAccumulator.resolveCharge(counters, gabModel, emptyTokens).credits).toBe(8.1 + refused.credits);
+    expect(TokenAccumulator.resolveCharge(counters, gabModel, emptyTokens).credits).toBeCloseTo(flatFee(gabModel) + refused.credits, 9);
   });
 
   it("records fallbackCostUsd for direct non-invoice token providers such as NanoGPT", () => {
@@ -1261,11 +1298,11 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
 describe("resolveMediaCharge (image / video / music)", () => {
   it("bills a reported real cost x markup, rounded up to 0.1", () => {
     expect(resolveMediaCharge(0.014, 4, ApiProvider.OPENROUTER)).toEqual({
-      credits: 2.7,
+      credits: expectedTenths(0.014, ApiProvider.OPENROUTER),
       fromUpstreamCost: true,
     });
     expect(resolveMediaCharge(0.5, 40)).toEqual({
-      credits: 80.2,
+      credits: expectedTenths(0.5),
       fromUpstreamCost: true,
     });
   });

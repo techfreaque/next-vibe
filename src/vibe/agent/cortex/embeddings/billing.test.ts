@@ -1,5 +1,6 @@
 /**
- * Embedding billing: real upstream cost x (1 + STANDARD_MARKUP_PERCENTAGE),
+ * Embedding billing: real upstream cost x OpenRouter funding x
+ * (1 + OPENROUTER_MARKUP_PERCENTAGE),
  * rounded UP to 0.01 credit, instead of a flat 0.01 credit per call.
  *
  * - embeddingCreditsForCost: markup, round-up, zero/invalid cost
@@ -12,9 +13,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   CREDIT_VALUE_USD,
-  STANDARD_MARKUP_PERCENTAGE,
+  OPENROUTER_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
+import { ApiProvider, getProviderFundingFactor } from "../../models/models";
 import { EMBEDDING_CHUNK_TOKEN_BUDGET } from "./chunking";
 import {
   EMBEDDING_DIMENSIONS,
@@ -24,7 +26,10 @@ import {
   embedTextWithCost,
 } from "./service";
 
-const FUNDED_MARKUP = 1.134 * (1 + STANDARD_MARKUP_PERCENTAGE);
+/** Embeddings run on OpenRouter: its funding factor and markup. */
+const FUNDED_MARKUP =
+  getProviderFundingFactor(ApiProvider.OPENROUTER) *
+  (1 + OPENROUTER_MARKUP_PERCENTAGE);
 
 function mockFetch(
   usage: { prompt_tokens?: number; cost?: number } | undefined,
@@ -63,13 +68,15 @@ describe("embeddingCreditsForCost", () => {
     expect(embeddingCreditsForCost(1.61e-6)).toBe(0.01);
   });
 
-  it("applies the standard markup on larger costs and rounds up", () => {
+  it("applies the OpenRouter markup on larger costs and rounds up", () => {
     const costUsd = 0.0013; // ~130k tokens: a long multi-chunk document
     const exact = (costUsd / CREDIT_VALUE_USD) * FUNDED_MARKUP;
     const billed = embeddingCreditsForCost(costUsd);
-    expect(billed).toBe(0.24);
+    expect(billed).toBe(Math.ceil(exact * 100 - 1e-9) / 100);
+    // Lands on the 0.01 grid.
     expect(billed).toBeGreaterThanOrEqual(exact);
     expect(billed - exact).toBeLessThan(0.01);
+    expect(Math.round(billed * 100) / 100).toBe(billed);
   });
 
   it("does not ceil float noise on an exact step", () => {

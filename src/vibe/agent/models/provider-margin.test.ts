@@ -15,11 +15,14 @@ import {
 } from "../video-generation/models";
 import { chatModelOptionsPool } from "../ai-stream/models";
 import { ChatModelId } from "../ai-stream/models-definitions";
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
 import { mediaRefusalQuote } from "./media-refusal";
 import {
   ApiProvider,
   calculateCreditCost,
   getModelPrice,
+  getProviderFundingFactor,
   getRouteFailedJobFactor,
   listedTokenRateToCredits,
   upstreamCostToCredits,
@@ -33,6 +36,12 @@ import {
   providersBelowMarginTarget,
   TARGET_NET_MARGIN,
 } from "./provider-margin";
+
+/**
+ * The price ramp only raises markups, so margins pinned at today's markup are
+ * floors: assert at least the stated value (1e-4 slack for float rounding).
+ */
+const MARGIN_SLACK = 1e-4;
 
 /** Credits the live route config charges for one evidence entry. */
 function chargedCredits(evidence: MediaModelCostEvidence): number | null {
@@ -71,8 +80,12 @@ describe("provider net margin guard", () => {
   });
 
   it("targets 32% on OpenRouter and 30% on other providers with the standard funding assumptions", () => {
-    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeCloseTo(0.3, 4);
-    expect(providerNetMargin(ApiProvider.OPENROUTER)).toBeCloseTo(0.32, 4);
+    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeGreaterThanOrEqual(
+      0.3 - MARGIN_SLACK,
+    );
+    expect(providerNetMargin(ApiProvider.OPENROUTER)).toBeGreaterThanOrEqual(
+      0.32 - MARGIN_SLACK,
+    );
   });
 
   it("lifts OpenUncensored above target with the 1.20 settlement factor", () => {
@@ -80,11 +93,15 @@ describe("provider net margin guard", () => {
     expect(providerNetMargin(ApiProvider.OPENUNCENSORED)).toBeGreaterThan(
       TARGET_NET_MARGIN,
     );
-    expect(providerNetMargin(ApiProvider.OPENUNCENSORED)).toBeCloseTo(0.304, 3);
+    expect(
+      providerNetMargin(ApiProvider.OPENUNCENSORED),
+    ).toBeGreaterThanOrEqual(0.304 - MARGIN_SLACK);
   });
 
   it("keeps AI/ML API at target: its hand-kept tariff is the real per-job charge", () => {
-    expect(providerNetMargin(ApiProvider.AIMLAPI)).toBeCloseTo(0.3, 4);
+    expect(providerNetMargin(ApiProvider.AIMLAPI)).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN - MARGIN_SLACK,
+    );
   });
 
   it("cites a source for every wallet factor", () => {
@@ -95,7 +112,9 @@ describe("provider net margin guard", () => {
   });
 
   it("keeps ModelsLab at target: per-job wallet debits match listed prices", () => {
-    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeCloseTo(0.3, 4);
+    expect(providerNetMargin(ApiProvider.MODELSLAB)).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN - MARGIN_SLACK,
+    );
   });
 });
 
@@ -128,9 +147,19 @@ describe("media model net margin guard", () => {
         option.apiProvider === ApiProvider.OPENROUTER,
     );
     expect(lite && getRouteFailedJobFactor(lite)).toBe(1);
+    // A refusal recovers the funded provider charge of the default clip
+    // (5 s x 3 credits/s) at the net cash rate, ceil to 0.01 credit.
+    const refusalUsd =
+      (lite?.creditCostPerSecond ?? 0) *
+      (lite?.defaultDurationSeconds ?? 0) *
+      CREDIT_VALUE_USD *
+      getProviderFundingFactor(ApiProvider.OPENROUTER);
+    expect(refusalUsd).toBeGreaterThan(0);
     expect(lite && mediaRefusalQuote(lite)).toEqual({
       provider: "xAI",
-      credits: 19.1,
+      credits:
+        Math.ceil((refusalUsd / PAID_NET_CASH_PER_CREDIT_USD) * 100 - 1e-9) /
+        100,
     });
     // Seedance rejections are not billed by OpenRouter: no surcharge.
     const seedance = videoGenModelOptions.find(

@@ -6,6 +6,10 @@ import { KAGI_ALIAS } from "next-vibe/agent/web-search/kagi/constants";
 import { MOJEEK_SEARCH_ALIAS } from "next-vibe/agent/web-search/mojeek/constants";
 import { YEP_SEARCH_ALIAS } from "next-vibe/agent/web-search/yep/constants";
 
+import {
+  CREDIT_VALUE_USD,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import {
@@ -43,7 +47,12 @@ describe("tool charge cost recording", () => {
       resolveToolChargeAttribution(YEP_SEARCH_ALIAS, undefined),
       FEATURE_COSTS.YEP_SEARCH,
     );
-    expect(FEATURE_COSTS.YEP_SEARCH).toBe(0.32);
+    // $2 per 1,000 requests x standard markup, rounded to 0.01 credit.
+    expect(FEATURE_COSTS.YEP_SEARCH).toBe(
+      Math.round(
+        ((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD) * 100,
+      ) / 100,
+    );
     expect(yep?.fallbackCostUsd).toBeCloseTo(0.002, 4);
 
     const kagi = resolveToolChargeCost(
