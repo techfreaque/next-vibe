@@ -1031,6 +1031,80 @@ describe("handleChunkLoadFailure", () => {
     }
   });
 
+  it("counts the destination of a failed route transition (hard navigation from the failed page) as a later navigation, not an unobserved reload", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const now = spyOn(Date, "now").mockReturnValue(
+      Math.floor(performance.timeOrigin) - 1,
+    );
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceNavigationTiming",
+    );
+    Object.defineProperty(globalThis, "PerformanceNavigationTiming", {
+      configurable: true,
+      value: StubNavigationTiming,
+    });
+    const firstRequestId = "20000000-0000-4000-8000-000000000001";
+    const outcomeRequestId = "20000000-0000-4000-8000-000000000002";
+    const navigation = spyOn(performance, "getEntriesByType").mockReturnValue([
+      Object.assign(new StubNavigationTiming(), {
+        name: "https://example.com/en-US/chat",
+        serverTiming: [serverTimingEntry("vibe-edge-request", firstRequestId)],
+      }),
+    ]);
+    try {
+      handleChunkLoadFailure(logger, {
+        source: "test",
+        error: chunkError(),
+        context: { transport: { attempts: ["initial"] } },
+      });
+      await waitForReload();
+      resetChunkReloadForTests();
+      // The next document of this tab opened another route.
+      pagePath = "/en-US/story";
+      Object.defineProperty(document, "referrer", {
+        value: "https://example.com/en-US/chat?x=1",
+        configurable: true,
+      });
+      navigation.mockReturnValue([
+        Object.assign(new StubNavigationTiming(), {
+          type: "navigate",
+          name: "https://example.com/en-US/story",
+          serverTiming: [
+            serverTimingEntry("vibe-edge-request", outcomeRequestId),
+          ],
+        }),
+      ]);
+      observeChunkReloadOutcome(logger);
+      observeChunkReloadOutcome(logger);
+      await waitForReload();
+      expect(calls).toMatchObject([
+        {
+          level: "info",
+          message: OperationalOutcome.CHUNK_LATER_NAVIGATION,
+          context: {
+            chunkId: "4521",
+            recoveryEvidence: "hard-navigation-fallback",
+            observedNavigationType: "navigate",
+          },
+        },
+      ]);
+    } finally {
+      navigation.mockRestore();
+      if (original) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceNavigationTiming",
+          original,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceNavigationTiming");
+      }
+      now.mockRestore();
+    }
+  });
+
   it("counts a loader timeout that fired before the 120 s limit as a virtual-clock renderer, without a reload", () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);

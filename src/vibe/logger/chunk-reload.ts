@@ -30,6 +30,7 @@ import {
   getDocumentBody,
   getElementById,
   getReadyState,
+  getReferrer,
   getVisibilityState,
   querySelector,
 } from "next-vibe/ui/lib/dom";
@@ -615,6 +616,9 @@ function navigationDocumentPath(): string | null {
  * `/threads/incognito/:id`, prod `eyvipln1ubvqw2zQ` / `2wdFMfzTRowCjNrL` /
  * `7tSxb_5CCEtL6wLd`).
  */
+/** A failed route transition's hard navigation starts within this long. */
+const CHUNK_HARD_NAVIGATION_FALLBACK_MS = 15_000;
+
 function matchesReloadPath(recordPath: string | null): boolean {
   if (recordPath === null) {
     return false;
@@ -744,17 +748,31 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const docStartedAfterFailureMs = Math.round(
     performance.timeOrigin - previous.at,
   );
+  // A route transition whose chunk failed ends in Next's hard navigation to
+  // the destination: a new document of ANOTHER path that the failed page
+  // referred to, started right after the failure (prod mcX2W3v6NqI7ghpt /
+  // 7VDiqfI041Nq2U-z: failed on the page, loaded the clicked destination).
+  const hardNavigationFallback =
+    previous.outcome === null &&
+    navigationType === "navigate" &&
+    previous.path !== null &&
+    !matchesReloadPath(previous.path) &&
+    docStartedAfterFailureMs >= 0 &&
+    docStartedAfterFailureMs <= CHUNK_HARD_NAVIGATION_FALLBACK_MS &&
+    sanitizeTelemetryUrl(getReferrer()) === previous.path;
   const observationReason =
     previous.outcome !== null
       ? "previously-settled"
       : performance.timeOrigin - incidentWindowStart(previous) >=
           CHUNK_RELOAD_WINDOW_MS
         ? "window-expired"
-        : !matchesReloadPath(previous.path)
-          ? "route-changed"
-          : navigationType === null
-            ? "no-navigation-timing"
-            : null;
+        : hardNavigationFallback
+          ? null
+          : !matchesReloadPath(previous.path)
+            ? "route-changed"
+            : navigationType === null
+              ? "no-navigation-timing"
+              : null;
   if (observationReason !== null) {
     if (previous.reported) {
       return;
@@ -859,10 +877,17 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
           ? "page-startup"
           : navigatedAfterReload
             ? "navigation-after-reload-loaded-chunk"
-            : "later-navigation",
+            : hardNavigationFallback
+              ? "hard-navigation-fallback"
+              : "later-navigation",
         observedNavigationType: navigationType,
       };
-      if (reloaded || previous.reported || navigatedAfterReload) {
+      if (
+        reloaded ||
+        previous.reported ||
+        navigatedAfterReload ||
+        hardNavigationFallback
+      ) {
         logger.info(
           reloaded
             ? OperationalOutcome.CHUNK_RELOAD
