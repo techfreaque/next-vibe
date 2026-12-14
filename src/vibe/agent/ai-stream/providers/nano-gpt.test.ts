@@ -338,6 +338,45 @@ describe("NanoGPT upstream errors", () => {
     expect(isRouteStalled(route, now + 60_001)).toBe(false);
   });
 
+  it("skips retries and holds the route on 429 temporarily overloaded without Retry-After or code", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const request = mock(async () =>
+      Response.json(
+        {
+          error: {
+            message:
+              "Model is temporarily overloaded. Please try again after 60 seconds or choose another model.",
+          },
+        },
+        {
+          status: 429,
+          headers: { "x-request-id": "nano-overload-no-header" },
+        },
+      ),
+    );
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(request, { preconnect: fetch.preconnect }),
+    ).chat("deepseek/deepseek-v4.1-flash-uncensored");
+
+    await expect(
+      generateText({ model, prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({
+      statusCode: 429,
+      isRetryable: false,
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "deepseek/deepseek-v4.1-flash-uncensored",
+      }),
+    ).toBe(true);
+  });
+
   it.each([
     ["deepseek/deepseek-v4.1-flash-uncensored", "20736"],
     ["yetalabs/kimi-k3.1-pro-abliterated", "21854"],

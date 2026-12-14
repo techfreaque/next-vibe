@@ -86,7 +86,9 @@ const nanoGptErrorStructure = {
       response.status,
       response.headers,
       error?.error.type === "upstream_html_error",
-      error?.error.code === "upstream_rate_limited",
+      error?.error.code === "upstream_rate_limited" ||
+        error?.error.code === "model_overloaded" ||
+        /\btemporarily overloaded\b/i.test(error?.error.message ?? ""),
     ),
 } satisfies ProviderErrorStructure<OpenAICompatibleErrorData>;
 
@@ -931,17 +933,24 @@ export function createNanoGPT(
         const retryDelayMs = rateLimited
           ? nanoGptRetryDelayMs(response.headers)
           : NaN;
+        const isModelOverloadedText =
+          rateLimited &&
+          !upstreamError.isHtmlPage &&
+          /\btemporarily overloaded\b/i.test(upstreamError.body);
         const willRetry = nanoGptRetriesStatus(
           response.status,
           response.headers,
           upstreamError.isHtmlPage,
-          upstreamErrorCode === "upstream_rate_limited",
+          upstreamErrorCode === "upstream_rate_limited" ||
+            upstreamErrorCode === "model_overloaded" ||
+            isModelOverloadedText,
         );
         if (
           rateLimited &&
           !willRetry &&
           (upstreamErrorCode === "model_overloaded" ||
-            upstreamErrorCode === "upstream_rate_limited")
+            upstreamErrorCode === "upstream_rate_limited" ||
+            isModelOverloadedText)
         ) {
           const holdMs =
             Number.isFinite(retryDelayMs) && retryDelayMs > 0
@@ -953,13 +962,16 @@ export function createNanoGPT(
             attemptElapsedMs,
             holdMs,
           });
-          logger.info("[NanoGPT] Upstream overloaded: route held for new turns", {
-            model: requestModel,
-            upstreamErrorCode,
-            retryDelayMs: Number.isFinite(retryDelayMs) ? retryDelayMs : null,
-            holdMs: record.holdMs,
-            stalls: record.stalls,
-          });
+          logger.info(
+            "[NanoGPT] Upstream overloaded: route held for new turns",
+            {
+              model: requestModel,
+              upstreamErrorCode,
+              retryDelayMs: Number.isFinite(retryDelayMs) ? retryDelayMs : null,
+              holdMs: record.holdMs,
+              stalls: record.stalls,
+            },
+          );
         }
         holdOrLogFailure(
           {
