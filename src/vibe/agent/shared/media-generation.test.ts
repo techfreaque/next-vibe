@@ -162,8 +162,9 @@ it("records a local media wallet refusal before generation and accepts the exact
       ),
     ).toEqual(exhausted);
     cap.mockResolvedValueOnce(exhausted);
-    // Pool exhaustion keeps its HTTP warning; the planned newcomer reserve,
-    // shown in Studio's OutOfCreditsCard, is reported once (prod SfUhTa).
+    // An empty shared pool is planned like the other daily refusals: the cap
+    // logged it at info and Studio's OutOfCreditsCard explains it, so the
+    // HTTP 402 row is not repeated as a warning (prod Zu6ko56b2StGhnRZ).
     const studioPool = await checkMediaBalance(
       user,
       0.5,
@@ -172,11 +173,11 @@ it("records a local media wallet refusal before generation and accepts the exact
       ImageGenModelId.FLUX_PRO,
     );
     expect(!studioPool.success && hasReportedHttpRefusal(studioPool)).toBe(
-      false,
+      true,
     );
     cap.mockResolvedValueOnce(
       fail({
-        message: t("repository.highDemandLimit", { limit: 20 }),
+        message: t("repository.capExceeded"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         allowance: {
           scope: "highDemand",

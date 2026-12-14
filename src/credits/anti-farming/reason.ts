@@ -17,18 +17,23 @@ export function creditPolicyReason(
 /**
  * A daily free-tier refusal the product plans for and explains in place
  * (OutOfCreditsCard shows the reason, the reset time and paid options):
- * the high-demand daily limit (50% pool threshold), the end-of-day taper
- * (lighter models still fit), the caller's own credits held by a reply still
- * running, and a signed-in free user's personal or shared-IP daily share.
- * Pool exhaustion, single-request pool clamps, and guest caps stay warnings
- * in PublicCapRepository.recordEvent, so they are not planned here either.
+ * the shared free pool used up or too small for this request, the full
+ * hourly slot and the tier daily limit (public-cap/pacing.ts), the
+ * end-of-day taper, the caller's own credits held by a reply still running,
+ * and a signed-in free user's personal or shared-IP daily share.
+ * PublicCapRepository.recordEvent already logged each of these at info with
+ * its math, so the HTTP 402 row must not repeat it as a warning. Guest
+ * caller caps stay unplanned here; a fail-closed cap read carries no
+ * allowance and keeps its error.
  */
 export function isPlannedAllowanceRefusal(
   allowance: AllowanceRefusal | undefined,
   signedIn: boolean,
 ): boolean {
   return (
+    allowance?.scope === "pool" ||
     allowance?.scope === "highDemand" ||
+    allowance?.scope === "slot" ||
     allowance?.scope === "newcomers" ||
     allowance?.scope === "inFlight" ||
     allowance?.taper === true ||

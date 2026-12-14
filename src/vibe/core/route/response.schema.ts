@@ -396,11 +396,20 @@ export type ErrorResponseType<
  * - `pool`: the allowance shared by every free caller cannot cover the request.
  * - `caller`: this caller's own daily share (device / network) is used up.
  * - `inFlight`: the caller's credits are held by a request still running.
- * - `highDemand`: shared pool is past 50%, so free usage is limited to 20 credits today.
+ * - `highDemand`: the hourly free slot is busy, so free usage is limited to
+ *   the caller's tier daily limit (`dailyLimit`) today.
+ * - `slot`: this hour's free slot is used up; `resetsAt` is the next slot.
  * - `newcomers`: legacy scope kept for persisted chat messages.
  */
 export const allowanceRefusalSchema = z.object({
-  scope: z.enum(["pool", "caller", "inFlight", "newcomers", "highDemand"]),
+  scope: z.enum([
+    "pool",
+    "caller",
+    "inFlight",
+    "newcomers",
+    "highDemand",
+    "slot",
+  ]),
   /** Credits still spendable under the allowance today (0 when none). */
   remaining: z.number(),
   /** Estimated turn cost when the remaining daily allowance cannot cover it. */
@@ -412,6 +421,10 @@ export const allowanceRefusalSchema = z.object({
    * request). Not about the caller's own balance: paid plans are unaffected.
    */
   poolExhausted: z.boolean().optional(),
+  /** `highDemand`: the caller's daily limit at this stage (by free tier). */
+  dailyLimit: z.number().optional(),
+  /** `highDemand`: the caller's free tier; the next tier raises the limit. */
+  freeTier: z.enum(["guest", "account", "accountNewsletter"]).optional(),
   /** ISO time the allowance resets. */
   resetsAt: z.string(),
 });
