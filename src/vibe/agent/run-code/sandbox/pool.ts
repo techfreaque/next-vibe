@@ -352,8 +352,14 @@ function bootWarm(
       retireWarm();
     }
   }, WARM_IDLE_MS);
-  sandbox.idleTimer.unref();
+  allowProcessExit(sandbox.idleTimer);
   pool.warm = sandbox;
+}
+
+function allowProcessExit(timer: number | NodeJS.Timeout): void {
+  if (typeof timer !== "number") {
+    timer.unref();
+  }
 }
 
 /**
