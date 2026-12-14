@@ -110,7 +110,7 @@ run_container() {
     --cpus="$CPUS_LIMIT"
     --pids-limit="$PIDS_LIMIT"
     --shm-size="$SHM_SIZE"
-    --security-opt=no-new-privileges:true
+    --security-opt=no-new-privileges=true
     --read-only
     --tmpfs /tmp:rw,nosuid,size=128m
     -e HOME=/tmp

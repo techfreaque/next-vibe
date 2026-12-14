@@ -16,7 +16,7 @@ Both schedules stay off minute `:00` (Hostinger's top-of-hour hypervisor CPU-ste
 - **Runtime footprint (measured locally against live S1 & S2, 6 pages across 3 locales):**
   - **S1 (`203.0.113.10`):** 6/6 passed in **13.0 s** (13.4 s container wall time), peak cgroup RAM **263 MiB** (`275,820,544` bytes).
   - **S2 (`198.51.100.20`):** 6/6 passed in **14.0 s** (14.5 s container wall time), peak cgroup RAM **263 MiB** (`275,763,200` bytes).
-- **Resource caps & isolation:** single Chromium browser, sequential fresh contexts, `flock` lock prevents parallel runs, container runs as `pwuser` (`1001:1001`) with `--memory=1g --memory-swap=1g --cpus=1 --pids-limit=256 --shm-size=256m --read-only --security-opt=no-new-privileges:true`, systemd `Nice=15`, `IOSchedulingClass=idle`, `MemoryMax=1280M`, `TimeoutStartSec=4min`.
+- **Resource caps & isolation:** single Chromium browser, sequential fresh contexts, `flock` lock prevents parallel runs, container runs as `pwuser` (`1001:1001`) with `--memory=1g --memory-swap=1g --cpus=1 --pids-limit=256 --shm-size=256m --read-only --security-opt=no-new-privileges=true`, systemd `Nice=15`, `IOSchedulingClass=idle`, `MemoryMax=1280M`, `TimeoutStartSec=4min`.
 
 ## What each run checks
 

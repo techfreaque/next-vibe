@@ -50,7 +50,7 @@ def snapshot(name):
         )
     state, identity, restarts = result.stdout.decode().strip().rsplit("|", 2)
     s = json.loads(state)
-    return dict(
+    snap = dict(
         status=s["Status"],
         id=identity,
         restarts=int(restarts),
@@ -58,10 +58,26 @@ def snapshot(name):
         oom=s["OOMKilled"],
         exit=s["ExitCode"],
     )
+    health = s.get("Health")
+    if isinstance(health, dict) and health.get("Status") == "unhealthy":
+        snap["health"] = "unhealthy"
+    return snap
 
 
 def changed(old, new):
-    return new != old and (old is not None or new["status"] != "running")
+    if old is None:
+        return new["status"] != "running" or new.get("health") == "unhealthy"
+    if new == old:
+        return False
+    # Clearing an unhealthy healthcheck back to healthy with no restart or exit
+    # is recovery, not a new outage; save_setting still resets the baseline.
+    if (
+        old.get("health") == "unhealthy"
+        and "health" not in new
+        and {k: v for k, v in old.items() if k != "health"} == new
+    ):
+        return False
+    return True
 
 
 def clean_replacement(old, new, receipt):
@@ -74,6 +90,7 @@ def clean_replacement(old, new, receipt):
             and state["restarts"] == 0
             and not state["oom"]
             and state["exit"] == 0
+            and state.get("health") != "unhealthy"
             for state in (old, new)
         )
     )
@@ -208,6 +225,20 @@ PG_CAUSES = (
     (r"^syntax error", "syntax error"),
     (r"^current transaction is aborted", "aborted transaction"),
     (r"^division by zero", "division by zero"),
+    (r"^numeric field overflow", "numeric field overflow"),
+    (r"^deadlock detected", "deadlock detected"),
+    (
+        r"^sorry, too many clients|^remaining connection slots are reserved",
+        "connection slots exhausted",
+    ),
+    (r"^out of memory", "out of memory"),
+    (r"^could not write|^no space left on device", "disk write failed"),
+    (
+        r"replication slot|wal receiver|could not receive data from WAL stream"
+        r"|could not connect to the primary server",
+        "replication error",
+    ),
+    (r"^canceling statement due to conflict with recovery", "recovery conflict"),
     (r"^canceling statement", "statement canceled"),
     (r"^duplicate key", "duplicate key"),
     (r"^password authentication failed", "authentication failed"),
@@ -219,11 +250,36 @@ CADDY_MESSAGES = {
     "challenge failed": "certificate challenge failed",
     "validating authorization": "certificate authorization failed",
     "could not get certificate from issuer": "certificate issuance failed",
+    "looking up info for HTTP challenge": "HTTP challenge lookup",
     "stapling OCSP": "OCSP stapling",
     "HTTP/2 skipped because it requires TLS": "HTTP/2 listener configuration",
     "HTTP/3 skipped because it requires TLS": "HTTP/3 listener configuration",
     "setting HTTP/3 Alt-Svc header": "HTTP/3 Alt-Svc header",
 }
+REDIS_SEVERITY_LINE = re.compile(r"^\d+:[MCSX]\s+\d+\s+[A-Za-z]+\s+\d{4}\s+\d\d:\d\d:\d\d\.\d+\s+#\s+(.*)")
+DNS_HEALTH_REMOVED = re.compile(r"ha-dns-health:\s+node\s+(s[12])\b.*\bREMOVED from rotation\b")
+DNS_HEALTH_NO_ORIGIN = re.compile(r"ha-dns-health:\s+no passing origin;.*origins:\s*(.*)")
+DNS_HEALTH_PROBE_FAIL = re.compile(r"ha-dns-health:\s+node\s+(s[12])\s+probe failing:\s*(.*)")
+READINESS_KV = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)=([^\s]+)")
+READINESS_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
+SMOKE_LINE = re.compile(r"\[ha-edge-smoke [^\]]+\]\s+rc=(\d+)\s+result=(\{.*\})")
+SYSTEMD_FAILED_RESULT = re.compile(r"Failed with result '([a-z0-9_-]{1,32})'")
+DOCKER_LEVEL = re.compile(r'\blevel=(error|fatal|panic)\b')
+DOCKER_MSG = re.compile(r'\bmsg="([^"]{1,160})"')
+STDOUT_DIAGNOSTIC_ROLES = frozenset({"redis", "minio", "dns-health", "pdns", "wg-forward"})
+HA_JOURNAL_UNITS = (
+    "ha-failover-watch.service",
+    "ha-edge-smoke.service",
+    "ha-dns-publish.service",
+    "ha-host-fw.service",
+    "ha-icmp-capture.service",
+    "ha-path-trace-dns.service",
+    "ha-edge-503-report.service",
+    "ha-host-evidence.service",
+    "ha-icmp-prune.service",
+    "wg-quick@wg0.service",
+    "docker.service",
+)
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
 TLS_ERROR_IDENTIFIER = re.compile(
@@ -446,7 +502,9 @@ def runtime_diagnostic_receipt(role, line, domain):
                 None,
             )
     elif role == "app":
-        line = re.sub(r"^\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]\s*", "", line).lstrip()
+        unprefixed = re.sub(r"^\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]\s*", "", line)
+        indented = bool(unprefixed) and unprefixed[0].isspace()
+        line = unprefixed.lstrip()
         if re.match(
             r"\(node:\d+\) \[AISDK_DEP_IMAGE_CONTENT_PART\] DeprecationWarning:", line
         ):
@@ -466,6 +524,160 @@ def runtime_diagnostic_receipt(role, line, domain):
             return "error", "App renderer rejected an invalid server reference", {}, None
         if "Docker unavailable (continuing without managed DB)" in line and "⚠" in line:
             return "warn", "App startup could not reach Docker for managed database", {}, None
+        if not indented:
+            lower = line.lower()
+            if "fatal error:" in lower or "javascript heap out of memory" in lower:
+                kind = "heap-oom" if "heap" in lower or "allocation failed" in lower else "fatal"
+                return "error", "App runtime fatal error", {"appFatalKind": kind}, None
+            if "eaddrinuse" in lower:
+                return "error", "App runtime fatal error", {"appFatalKind": "address-in-use"}, None
+            if (
+                "unhandledpromiserejection" in lower
+                or "err_unhandled_rejection" in lower
+                or re.match(r"^(?:\(node:\d+\)\s+)?unhandled\s+rejection\b", lower)
+            ):
+                return (
+                    "error",
+                    "App runtime uncaught exception",
+                    {"appCrashKind": "unhandled-rejection"},
+                    None,
+                )
+            if "uncaughtexception" in lower or re.match(r"^uncaught\s+exception\b", lower):
+                return (
+                    "error",
+                    "App runtime uncaught exception",
+                    {"appCrashKind": "uncaught-exception"},
+                    None,
+                )
+            if (
+                "segmentation fault" in lower
+                or "aborted (core dumped)" in lower
+                or lower.startswith("bus error")
+            ):
+                return "error", "App runtime fatal error", {"appFatalKind": "signal-crash"}, None
+    elif role == "redis":
+        match = REDIS_SEVERITY_LINE.match(line)
+        body = match.group(1) if match else line
+        lower = body.lower()
+        if not match and not any(
+            marker in lower
+            for marker in (
+                "oom command not allowed",
+                "misconf",
+                "background saving error",
+                "background aof rewrite error",
+                "fatal",
+            )
+        ):
+            return None
+        if "background saving error" in lower or "can't save in background" in lower:
+            return "error", "Redis runtime error", {"redisCause": "background-save-failed"}, None
+        if "aof" in lower and ("error" in lower or "failed" in lower):
+            return "error", "Redis runtime error", {"redisCause": "aof-rewrite-failed"}, None
+        if "oom" in lower or "maxmemory" in lower:
+            return "error", "Redis runtime error", {"redisCause": "oom-maxmemory"}, None
+        if "misconf" in lower:
+            return "error", "Redis runtime error", {"redisCause": "misconf"}, None
+        if "overcommit_memory" in lower:
+            return "warn", "Redis runtime warning", {"redisCause": "overcommit-warning"}, None
+        if "transparent huge pages" in lower:
+            return "warn", "Redis runtime warning", {"redisCause": "thp-warning"}, None
+        if "warning" in lower:
+            return "warn", "Redis runtime warning", {"redisCause": "other"}, None
+        return "error", "Redis runtime error", {"redisCause": "other"}, None
+    elif role == "minio":
+        lower = line.lower()
+        is_warn = bool(re.search(r"\bwarning\b", lower))
+        is_err = bool(re.search(r"\b(?:error|fatal|panic)\b", lower)) or "unable to " in lower
+        if not (is_warn or is_err):
+            return None
+        if "replication" in lower:
+            cause = "replication-failed"
+        elif "no space left" in lower or "storage full" in lower:
+            cause = "storage-full"
+        elif "disk" in lower or "drive" in lower or "i/o error" in lower:
+            cause = "disk-error"
+        elif "access denied" in lower or "signature" in lower or "invalid credentials" in lower:
+            cause = "auth-error"
+        elif "timeout" in lower or "connection refused" in lower or "no such host" in lower:
+            cause = "network-error"
+        else:
+            cause = "other"
+        if is_err:
+            return "error", "MinIO runtime error", {"minioCause": cause}, None
+        return "warn", "MinIO runtime warning", {"minioCause": cause}, None
+    elif role == "dns-health":
+        removed = DNS_HEALTH_REMOVED.search(line)
+        if removed:
+            return (
+                "error",
+                "HA DNS health removed node from rotation",
+                {"targetNode": removed.group(1), "dnsHealthEvent": "removed-from-rotation"},
+                None,
+            )
+        no_origin = DNS_HEALTH_NO_ORIGIN.search(line)
+        if no_origin:
+            origins = no_origin.group(1).lower()
+            if "probe-failed" in origins:
+                return (
+                    "error",
+                    "HA DNS health has no passing origin",
+                    {"dnsHealthEvent": "no-passing-origin-probe-failed"},
+                    None,
+                )
+            return (
+                "warn",
+                "HA DNS health has no passing origin during drain",
+                {"dnsHealthEvent": "no-passing-origin-during-drain"},
+                None,
+            )
+        probe_fail = DNS_HEALTH_PROBE_FAIL.search(line)
+        if probe_fail:
+            target, reason = probe_fail.group(1), probe_fail.group(2).lower()
+            http_match = re.search(r"\bhttp ([1-5]\d\d)\b", reason)
+            if http_match:
+                failure = f"http-{http_match.group(1)}"
+            elif "phase=connect" in reason:
+                failure = "connect-timeout"
+            elif "phase=tls" in reason:
+                failure = "tls-timeout"
+            elif "phase=response-headers" in reason:
+                failure = "headers-timeout"
+            elif "phase=response-transfer" in reason:
+                failure = "transfer-timeout"
+            elif "served by" in reason:
+                failure = "wrong-upstream"
+            elif "body lacks expected marker" in reason:
+                failure = "body-mismatch"
+            else:
+                failure = "other"
+            return (
+                "warn",
+                "HA DNS health probe failing",
+                {"targetNode": target, "probeFailure": failure},
+                None,
+            )
+        return None
+    elif role == "pdns":
+        lower = line.lower()
+        if "received question from socket which had no remote address, dropping" in lower:
+            return (
+                "warn",
+                "PowerDNS dropped malformed UDP packet",
+                {"pdnsCause": "no-remote-address"},
+                None,
+            )
+        if re.search(r"\b(?:error|fatal|unable to|failed|cannot)\b", lower):
+            return "error", "PowerDNS runtime error", {"pdnsCause": "other"}, None
+        return None
+    elif role == "wg-forward":
+        lower = line.lower()
+        if " is down" in lower or "has no server available" in lower or "[alert]" in lower:
+            cause = "backend-down" if (" is down" in lower or "no server available" in lower) else "alert"
+            return "error", "WireGuard TCP forwarder backend down", {"forwarderCause": cause}, None
+        if "[warning]" in lower:
+            return "warn", "WireGuard TCP forwarder warning", {"forwarderCause": "warning"}, None
+        return None
     elif role == "caddy":
         try:
             event = json.loads(line)
@@ -590,6 +802,10 @@ def runtime_diagnostic_receipt(role, line, domain):
                     if marker in lower:
                         details["streamCloseError"] = label
                         break
+        elif message == "looking up info for HTTP challenge":
+            error = event.get("error")
+            if isinstance(error, str) and "no information found" in error.lower():
+                details["caddyCause"] = "no-challenge-info"
         elif message == "HTTP request failed; retrying":
             details = acme_http_retry_details(event)
         elif message == "deactivating authorization":
@@ -692,7 +908,12 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
     def read(stream, stderr):
         try:
             for line in stream:
-                if stderr or "⚠" in line or LEVEL.search(ANSI.sub("", line)):
+                if (
+                    stderr
+                    or role in STDOUT_DIAGNOSTIC_ROLES
+                    or "⚠" in line
+                    or LEVEL.search(ANSI.sub("", line))
+                ):
                     pending.put((line, stderr))
         finally:
             stream.close()
@@ -826,6 +1047,319 @@ def export_rotated(db, env, day):
             break
 
 
+def monitored_containers(env, cfg):
+    """Return ordered (role, container_name, required) tuples for this node."""
+    node = cfg.get("node", "")
+    candidates = [
+        ("app", env["HA_APP_CONTAINER"], True),
+        ("postgres", env["HA_LOCAL_PG"], True),
+        ("caddy", cfg["caddy"], True),
+        (
+            "redis",
+            env.get("HA_LOCAL_REDIS_CONTAINER") or ("prod-redis" if node == "s1" else ""),
+            False,
+        ),
+        (
+            "minio",
+            env.get("HA_LOCAL_MINIO_CONTAINER") or ("prod-minio" if node == "s1" else ""),
+            False,
+        ),
+        ("dns-health", env.get("HA_DNS_HEALTH_CONTAINER", "ha-edge-dns-health"), False),
+        ("pdns", env.get("HA_PDNS_CONTAINER", "ha-edge-pdns"), False),
+        (
+            "wg-forward",
+            env.get("HA_WG_FORWARD_CONTAINER")
+            or ("pg-wg-forward" if node == "s1" else "minio-wg-forward"),
+            False,
+        ),
+        ("wg-keepalive", env.get("HA_WG_KEEPALIVE_CONTAINER", "wg-keepalive"), False),
+    ]
+    if env.get("HA_EDGE_LABEL_CONTAINER"):
+        candidates.append(("edge", env["HA_EDGE_LABEL_CONTAINER"], False))
+    seen = set()
+    ordered = []
+    for role, name, required in candidates:
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        ordered.append((role, name, required))
+    return ordered
+
+
+def journal_diagnostic_receipt(entry, app_container):
+    """Classify HA host journald entries into bounded, privacy-safe receipts."""
+    raw_msg = entry.get("MESSAGE")
+    if isinstance(raw_msg, list):
+        raw_msg = bytes(raw_msg).decode("utf-8", errors="replace")
+    if not isinstance(raw_msg, str) or not raw_msg.strip():
+        return None
+    msg = raw_msg.strip()
+    lower = msg.lower()
+    transport = entry.get("_TRANSPORT")
+    ident = entry.get("SYSLOG_IDENTIFIER") or ""
+    unit = entry.get("UNIT") or entry.get("_SYSTEMD_UNIT") or ""
+    readiness_unit = f"ha-app-readiness@{app_container}.service"
+
+    if transport == "kernel":
+        if "out of memory: killed process" in lower or "oom-kill:" in lower:
+            return (
+                "error",
+                "Host kernel OOM killer triggered",
+                {"haService": "kernel", "kernelEvent": "oom-kill"},
+                "kernel",
+            )
+        return None
+
+    if unit == "ha-failover-watch.service" or ident == "ha-failover":
+        if ident == "ha-path-trace" or "[ha-path-trace " in msg:
+            return None
+        if "app probe ok again" in lower:
+            return None
+        if "wg link is degraded" in lower:
+            return (
+                "warn",
+                "HA failover watch: WireGuard link degraded",
+                {"haService": "ha-failover-watch", "failoverEvent": "wg-link-degraded"},
+                "ha-failover-watch.service",
+            )
+        if "app probe failing" in lower:
+            return (
+                "error",
+                "HA failover watch: app probe failing",
+                {"haService": "ha-failover-watch", "failoverEvent": "app-probe-failing"},
+                "ha-failover-watch.service",
+            )
+        if "probe over wireguard failed" in lower or "peer probe failed" in lower:
+            return (
+                "warn",
+                "HA failover watch: peer probe failed",
+                {"haService": "ha-failover-watch", "failoverEvent": "peer-probe-failed"},
+                "ha-failover-watch.service",
+            )
+        if re.search(r"\bfenc(?:e|ed|ing)\b", lower):
+            return (
+                "error",
+                "HA failover watch: node fenced",
+                {"haService": "ha-failover-watch", "failoverEvent": "fenced"},
+                "ha-failover-watch.service",
+            )
+        if re.search(r"\bpromot(?:e|ed|ing)\b", lower):
+            return (
+                "error",
+                "HA failover watch: standby promoted",
+                {"haService": "ha-failover-watch", "failoverEvent": "promoted"},
+                "ha-failover-watch.service",
+            )
+        if (
+            "not counting towards self-heal" not in lower
+            and ("self-heal" in lower or "restarting app" in lower)
+        ):
+            return (
+                "error",
+                "HA failover watch: self-heal triggered",
+                {"haService": "ha-failover-watch", "failoverEvent": "self-heal"},
+                "ha-failover-watch.service",
+            )
+
+    if unit == readiness_unit:
+        # Container recreation during rolling deploys stops the readiness exec
+        # with exit 137 / "container ... is not running"; unexpected crashes are
+        # reported by Docker container state monitoring.
+        if (
+            "is not running" in lower
+            or "status=137/" in lower
+            or "failed with result 'exit-code'" in lower
+            or "main process exited" in lower
+        ):
+            return None
+        kv = dict(READINESS_KV.findall(msg))
+        if kv.get("db") == "false":
+            details = {"haService": "ha-app-readiness"}
+            for src, dst in (("readiness", "readiness"), ("dbPath", "dbPath"), ("dbProbe", "dbProbe")):
+                val = kv.get(src, "")
+                if READINESS_TOKEN.fullmatch(val):
+                    details[dst] = val
+            return ("error", "HA app readiness: database unavailable", details, readiness_unit)
+        if kv.get("app") == "unavailable":
+            readiness = kv.get("readiness", "")
+            details = {"haService": "ha-app-readiness"}
+            for src, dst in (
+                ("readiness", "readiness"),
+                ("rendererProbe", "rendererProbe"),
+                ("dbPath", "dbPath"),
+            ):
+                val = kv.get(src, "")
+                if READINESS_TOKEN.fullmatch(val):
+                    details[dst] = val
+            if readiness == "v1-renderer-cpu-steal":
+                return (
+                    "warn",
+                    "HA app readiness: renderer paused by host CPU steal",
+                    details,
+                    readiness_unit,
+                )
+            return ("error", "HA app readiness: renderer unavailable", details, readiness_unit)
+        return None
+
+    if unit == "ha-edge-smoke.service" or ident == "ha-edge-smoke":
+        smoke = SMOKE_LINE.search(msg)
+        if smoke:
+            rc = int(smoke.group(1))
+            try:
+                payload = json.loads(smoke.group(2))
+            except ValueError:
+                payload = {}
+            status = str(payload.get("last_status", "")).lower()
+            if rc != 0 or status not in ("pass", "held", "skipped"):
+                bounded_status = status if READINESS_TOKEN.fullmatch(status) else "unknown"
+                return (
+                    "error",
+                    "HA cross-node edge smoke failed",
+                    {
+                        "haService": "ha-edge-smoke",
+                        "smokeReturnCode": str(rc),
+                        "smokeStatus": bounded_status,
+                    },
+                    "ha-edge-smoke.service",
+                )
+            return None
+
+    if unit == "docker.service" or ident == "dockerd":
+        lvl = DOCKER_LEVEL.search(msg)
+        if not lvl:
+            return None
+        if f"in container {app_container}:" in msg and "is not running" in lower:
+            return None
+        dmsg_match = DOCKER_MSG.search(msg)
+        dmsg = dmsg_match.group(1).lower() if dmsg_match else lower
+        if "failed to query external dns server" in dmsg:
+            cause = "dns-resolver-timeout" if "i/o timeout" in lower else "dns-resolver-error"
+            return (
+                "warn",
+                "Docker DNS resolver query failed",
+                {"haService": "docker", "dockerCause": cause},
+                "docker.service",
+            )
+        if "copy stream failed" in dmsg:
+            return (
+                "warn",
+                "Docker log stream copy failed",
+                {"haService": "docker", "dockerCause": "copy-stream-failed"},
+                "docker.service",
+            )
+        if "oom" in lower or "out of memory" in lower:
+            return (
+                "error",
+                "Docker daemon OOM error",
+                {"haService": "docker", "dockerCause": "oom"},
+                "docker.service",
+            )
+        return (
+            "error",
+            "Docker daemon error",
+            {"haService": "docker", "dockerCause": "daemon-error"},
+            "docker.service",
+        )
+
+    if unit == "ha-edge-503-report.service" and "spool overflow alert delivery failed" in lower:
+        return (
+            "error",
+            "HA edge report spool overflow alert failed",
+            {"haService": "ha-edge-503-report"},
+            unit,
+        )
+
+    if unit in HA_JOURNAL_UNITS:
+        failed = SYSTEMD_FAILED_RESULT.search(msg)
+        if failed:
+            service_label = unit.removesuffix(".service")
+            return (
+                "error",
+                "HA service failed",
+                {
+                    "haService": service_label,
+                    "systemdEvent": "unit-failed",
+                    "failureResult": failed.group(1),
+                },
+                unit,
+            )
+    return None
+
+
+def collect_journald(db, private, env, cfg, start, end):
+    """Collect HA systemd unit and kernel OOM diagnostics from host journald."""
+    app_container = env["HA_APP_CONTAINER"]
+    units = [*HA_JOURNAL_UNITS, f"ha-app-readiness@{app_container}.service"]
+    base = [
+        "journalctl",
+        "--output=json",
+        "--no-pager",
+        f"--since=@{start}",
+        f"--until=@{end}",
+    ]
+    unit_args = [*base]
+    for unit in units:
+        unit_args.extend(["-u", unit])
+    chunks = [command(*unit_args), command(*base, "-k")]
+    raw = b"\n".join(chunk for chunk in chunks if chunk)
+    if not raw:
+        return
+    start_us = start * 1_000_000
+    end_us = end * 1_000_000
+    groups = {}
+    for line in raw.decode("utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict):
+            continue
+        raw_ts = entry.get("__REALTIME_TIMESTAMP")
+        if raw_ts is not None:
+            try:
+                ts_us = int(raw_ts)
+            except (TypeError, ValueError):
+                continue
+            if ts_us <= start_us or ts_us > end_us:
+                continue
+            timestamp = reporter.iso(ts_us / 1_000_000)
+        else:
+            timestamp = reporter.iso(end)
+        receipt = journal_diagnostic_receipt(entry, app_container)
+        if not receipt:
+            continue
+        level, message, details, source_unit = receipt
+        key = (level, message, source_unit, tuple(sorted(details.items())))
+        count, first, last = groups.get(key, (0, timestamp, timestamp))
+        groups[key] = (count + 1, min(timestamp, first), max(timestamp, last))
+    for (level, message, source_unit, detail_items), (count, first, last) in sorted(
+        groups.items(), key=lambda item: item[1][2]
+    ):
+        metadata = {
+            "reportedBy": cfg["node"],
+            "unit": source_unit,
+            "occurrences": count,
+            "firstSeen": first,
+            "lastSeen": last,
+        }
+        if detail_items:
+            metadata["hostRuntimeReceipt"] = dict(detail_items)
+        reporter.store_reports(
+            db,
+            [{"level": level, "message": message, "metadata": [metadata]}],
+        )
+        private.execute(
+            "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+            (
+                last[:10],
+                source_unit,
+                json.dumps({"level": level, "message": message, **metadata}),
+            ),
+        )
+
+
 def monitor(env, cfg, db, private, start, end, replacement):
     def incident(message, data):
         reporter.store_reports(
@@ -839,11 +1373,13 @@ def monitor(env, cfg, db, private, start, end, replacement):
             ],
         )
 
-    for name in dict.fromkeys(
-        [env["HA_APP_CONTAINER"], env["HA_LOCAL_PG"], cfg["caddy"]]
-    ):
+    roster = monitored_containers(env, cfg)
+    present_for_logs = []
+    for role, name, required in roster:
         new = snapshot(name)
         old = reporter.load_setting(db, "container:" + name, None)
+        if not required and old is None and new["status"] == "missing":
+            continue
         # Docker clears OOMKilled after a successful automatic restart.
         events = command(
             "docker",
@@ -920,6 +1456,7 @@ def monitor(env, cfg, db, private, start, end, replacement):
                 },
             )
         reporter.save_setting(db, "container:" + name, new)
+        present_for_logs.append((role, name))
     try:
         problem = drift(env, cfg)
     except (
@@ -933,16 +1470,15 @@ def monitor(env, cfg, db, private, start, end, replacement):
     if problem and reporter.load_setting(db, "config_drift", None) != problem:
         incident("HA edge configuration drift", {"detail": problem})
     reporter.save_setting(db, "config_drift", problem)
-    for role, name in (
-        ("app", env["HA_APP_CONTAINER"]),
-        ("postgres", env["HA_LOCAL_PG"]),
-        ("caddy", cfg["caddy"]),
-    ):
+    for role, name in present_for_logs:
+        if role in ("edge", "wg-keepalive"):
+            continue
         current = snapshot(name)
         if current["status"] != "missing":
             collect_logs(private, name, start, end, role, cfg, current)
         elif role == "app":
             record_log_gap(private, name, start, end, "app container is missing")
+    collect_journald(db, private, env, cfg, start, end)
 
 
 def main():

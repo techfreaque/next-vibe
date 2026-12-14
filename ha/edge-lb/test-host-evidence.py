@@ -879,6 +879,303 @@ class Evidence(unittest.TestCase):
                     self.assertIn("Known deploy gap", log.getvalue())
                 self.assertFalse(state.with_suffix(".sqlite3").exists())
 
+    def test_unhealthy_container_alerts_and_recovery_clears_baseline_silently(self):
+        healthy = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0}
+        unhealthy = {**healthy, "health": "unhealthy"}
+        self.assertTrue(host.changed(None, unhealthy))
+        self.assertTrue(host.changed(healthy, unhealthy))
+        self.assertFalse(host.changed(unhealthy, unhealthy.copy()))
+        self.assertFalse(host.changed(unhealthy, healthy))
+        self.assertFalse(host.clean_replacement(healthy, {**unhealthy, "id": "b"}, ["a", "b"]))
+
+    def test_monitored_containers_cover_stateful_and_ha_services_without_false_missing_alerts(self):
+        s1_roster = host.monitored_containers(
+            {"HA_APP_CONTAINER": "next-vibe-app", "HA_LOCAL_PG": "prod-postgres"},
+            {"node": "s1", "caddy": "caddy-caddy-1"},
+        )
+        self.assertIn(("redis", "prod-redis", False), s1_roster)
+        self.assertIn(("minio", "prod-minio", False), s1_roster)
+        self.assertIn(("dns-health", "ha-edge-dns-health", False), s1_roster)
+        self.assertIn(("pdns", "ha-edge-pdns", False), s1_roster)
+        self.assertIn(("wg-forward", "pg-wg-forward", False), s1_roster)
+
+        s2_roster = host.monitored_containers(
+            {
+                "HA_APP_CONTAINER": "app-ha",
+                "HA_LOCAL_PG": "pg-replica",
+                "HA_LOCAL_REDIS_CONTAINER": "ha-redis",
+                "HA_LOCAL_MINIO_CONTAINER": "ha-minio",
+            },
+            {"node": "s2", "caddy": "caddy"},
+        )
+        self.assertIn(("redis", "ha-redis", False), s2_roster)
+        self.assertIn(("minio", "ha-minio", False), s2_roster)
+        self.assertIn(("wg-forward", "minio-wg-forward", False), s2_roster)
+
+        ok = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0}
+        missing = {"status": "missing"}
+        with closing(sqlite3.connect(":memory:")) as db:
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            edge.save_setting(db, "container:prod-redis", ok)
+            with patch.object(
+                host,
+                "snapshot",
+                side_effect=lambda name: ok if name in ("app", "db", "edge") else missing,
+            ), patch.object(host, "command", return_value=b""), patch.object(
+                host, "drift", return_value=""
+            ), patch.object(host, "collect_logs"):
+                host.monitor(
+                    {"HA_APP_CONTAINER": "app", "HA_LOCAL_PG": "db"},
+                    {"node": "s1", "caddy": "edge"},
+                    db,
+                    db,
+                    10,
+                    20,
+                    [],
+                )
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports").fetchall()]
+            # prod-redis was previously running and disappeared -> alerted; never-installed optional containers -> skipped
+            self.assertEqual(len(reports), 1)
+            self.assertEqual(reports[0]["message"], "HA container state changed")
+            self.assertEqual(reports[0]["metadata"][0]["container"], "prod-redis")
+
+    def test_expanded_container_diagnostics_cover_app_pg_caddy_redis_minio_dns_and_forwarder(self):
+        domain = "example.test"
+        # Postgres numeric field overflow
+        pg_overflow = "2026-12-13 15:35:46.231 UTC [96] appuser@postgres/192.0.2.2 app=vibe-app ERROR:  numeric field overflow"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("postgres", pg_overflow, domain),
+            ("error", "PostgreSQL ERROR: numeric field overflow", {"postgresApplication": "vibe-app"}, None),
+        )
+        # App uncaught/fatal without matching indented structured metadata
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("app", "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", domain),
+            ("error", "App runtime fatal error", {"appFatalKind": "heap-oom"}, None),
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("app", "Error: listen EADDRINUSE: address already in use :::3000", domain),
+            ("error", "App runtime fatal error", {"appFatalKind": "address-in-use"}, None),
+        )
+        self.assertIsNone(
+            host.runtime_diagnostic_receipt("app", '  errorMessage: "EADDRINUSE: nested field"', domain)
+        )
+        # Caddy HTTP challenge lookup
+        challenge = {
+            "level": "warn",
+            "logger": "http",
+            "msg": "looking up info for HTTP challenge",
+            "error": f"no information found to solve challenge for identifier: {domain}",
+            "identifier": domain,
+        }
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(challenge), domain),
+            ("warn", "Caddy HTTP challenge lookup", {"caddyCause": "no-challenge-info"}, None),
+        )
+        # Redis
+        self.assertIsNone(
+            host.runtime_diagnostic_receipt("redis", "1:M 14 Dec 2026 07:45:38.311 * DB saved on disk", domain)
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("redis", "1:M 14 Dec 2026 07:45:38.311 # Background saving error", domain),
+            ("error", "Redis runtime error", {"redisCause": "background-save-failed"}, None),
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("redis", "1:M 14 Dec 2026 07:45:38.311 # WARNING Memory overcommit must be enabled (overcommit_memory)", domain),
+            ("warn", "Redis runtime warning", {"redisCause": "overcommit-warning"}, None),
+        )
+        # MinIO
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("minio", "ERROR Unable to sync replication target secret-bucket", domain),
+            ("error", "MinIO runtime error", {"minioCause": "replication-failed"}, None),
+        )
+        # DNS health (no IPs leaked)
+        removed = "10:59:39 ha-dns-health: node s1 (203.0.113.10) REMOVED from rotation (failed 2 probes)"
+        removed_receipt = host.runtime_diagnostic_receipt("dns-health", removed, domain)
+        self.assertEqual(
+            removed_receipt,
+            ("error", "HA DNS health removed node from rotation", {"targetNode": "s1", "dnsHealthEvent": "removed-from-rotation"}, None),
+        )
+        self.assertNotIn("203.0.113.10", json.dumps(removed_receipt))
+        no_origin = "10:59:39 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=probe-failed(2 consecutive) s2=drained"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("dns-health", no_origin, domain),
+            ("error", "HA DNS health has no passing origin", {"dnsHealthEvent": "no-passing-origin-probe-failed"}, None),
+        )
+        drain_origin = "07:23:50 ha-dns-health: no passing origin; keeping administratively eligible addresses; origins: s1=awaiting-rise(1/2) s2=drained"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("dns-health", drain_origin, domain),
+            ("warn", "HA DNS health has no passing origin during drain", {"dnsHealthEvent": "no-passing-origin-during-drain"}, None),
+        )
+        probe_fail = "10:59:35 ha-dns-health: node s1 probe failing: public http 000 (curl_exit=28 phase=connect)"
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("dns-health", probe_fail, domain),
+            ("warn", "HA DNS health probe failing", {"targetNode": "s1", "probeFailure": "connect-timeout"}, None),
+        )
+        # PowerDNS & WG forwarder
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Transport endpoint is not connected)", domain),
+            ("warn", "PowerDNS dropped malformed UDP packet", {"pdnsCause": "no-remote-address"}, None),
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("wg-forward", "[ALERT] (1) : Server target/t is DOWN, reason: Layer4 timeout", domain),
+            ("error", "WireGuard TCP forwarder backend down", {"forwarderCause": "backend-down"}, None),
+        )
+
+    def test_dns_health_stdout_lines_are_collected_and_spooled(self):
+        proc = MagicMock()
+        proc.stdout = io.StringIO(
+            "2026-12-13T10:59:35Z 10:59:35 ha-dns-health: node s1 probe failing: public http 503\n"
+            "2026-12-13T10:59:39Z 10:59:39 ha-dns-health: node s1 (203.0.113.10) REMOVED from rotation (failed 2 probes)\n"
+        )
+        proc.stderr = io.StringIO()
+        proc.wait.return_value = 0
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.subprocess, "Popen", return_value=proc
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(
+                db, "ha-edge-dns-health", 1, 2, "dns-health", {"node": "s2", "domain": "example.test"}
+            )
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+        self.assertEqual(len(reports), 2)
+        self.assertEqual(reports[0]["message"], "HA DNS health probe failing")
+        self.assertEqual(reports[1]["message"], "HA DNS health removed node from rotation")
+        self.assertNotIn("203.0.113.10", json.dumps(reports))
+
+    def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
+        entries = [
+            # At exact start boundary -> excluded so adjacent windows never double-count
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "ha-failover",
+                "__REALTIME_TIMESTAMP": str(100 * 1_000_000),
+                "MESSAGE": "2026-12-13T10:58:55Z [ha-failover s1] app probe failing while its database answers",
+            },
+            # Real failover watch alerts
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "ha-failover",
+                "__REALTIME_TIMESTAMP": str(101 * 1_000_000),
+                "MESSAGE": "2026-12-13T10:58:55Z [ha-failover s2] app probe failing but the WG link is degraded (70% loss on full-size pings to 192.0.2.1): not counting towards self-heal",
+            },
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "ha-failover",
+                "__REALTIME_TIMESTAMP": str(102 * 1_000_000),
+                "MESSAGE": "2026-12-13T10:59:11Z [ha-failover s1] path trace started in background: S2 role SSH probe over WireGuard failed",
+            },
+            # Ignored recovery and raw path-trace MTR output
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "ha-failover",
+                "__REALTIME_TIMESTAMP": str(103 * 1_000_000),
+                "MESSAGE": "2026-12-13T10:59:12Z [ha-failover s1] app probe ok again after 17s",
+            },
+            {
+                "_SYSTEMD_UNIT": "ha-failover-watch.service",
+                "SYSLOG_IDENTIFIER": "ha-path-trace",
+                "__REALTIME_TIMESTAMP": str(104 * 1_000_000),
+                "MESSAGE": "[ha-path-trace s1->s2 105911-1] wg-udp51820-v4: 198.51.100.20 50.0% loss",
+            },
+            # Readiness unavailable (steal vs stall) + ignored deploy startup
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(105 * 1_000_000),
+                "MESSAGE": "2026-12-14T05:25:03.259Z db=true app=unavailable readiness=v1-renderer-cpu-steal rendererProbe=deadline dbPath=local dbProbe=ready dbProbeMs=121 rendererProbeMs=916 hostCpuStealPct=81",
+            },
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(106 * 1_000_000),
+                "MESSAGE": "2026-12-14T07:23:57.194Z db=true app=unavailable readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local dbProbe=ready dbProbeMs=4 rendererProbeMs=852 hostCpuStealPct=9",
+            },
+            {
+                "_SYSTEMD_UNIT": "ha-app-readiness@next-vibe-app.service",
+                "__REALTIME_TIMESTAMP": str(107 * 1_000_000),
+                "MESSAGE": "2026-12-14T07:23:07.960Z db=true app=not-listening readiness=v1-renderer-not-listening rendererProbe=connection-refused dbPath=local",
+            },
+            # Smoke pass (ignored) vs fail (error)
+            {
+                "_SYSTEMD_UNIT": "ha-edge-smoke.service",
+                "SYSLOG_IDENTIFIER": "ha-edge-smoke",
+                "__REALTIME_TIMESTAMP": str(108 * 1_000_000),
+                "MESSAGE": '2026-12-14T07:34:23Z [ha-edge-smoke s1->s2] rc=0 result={"last_status": "pass"}',
+            },
+            {
+                "_SYSTEMD_UNIT": "ha-edge-smoke.service",
+                "SYSLOG_IDENTIFIER": "ha-edge-smoke",
+                "__REALTIME_TIMESTAMP": str(109 * 1_000_000),
+                "MESSAGE": '2026-12-14T07:49:23Z [ha-edge-smoke s1->s2] rc=1 result={"last_status": "fail", "last_summary": "secret url"}',
+            },
+            # Dockerd DNS timeout (warn, hostname stripped) vs expected deploy exec error (ignored)
+            {
+                "_SYSTEMD_UNIT": "docker.service",
+                "SYSLOG_IDENTIFIER": "dockerd",
+                "__REALTIME_TIMESTAMP": str(110 * 1_000_000),
+                "MESSAGE": 'time="2026-12-14T05:51:26Z" level=error msg="[resolver] failed to query external DNS server" error="read udp 127.0.0.1:50->127.0.0.53:53: i/o timeout" question=";private-host.\\tIN\\t A"',
+            },
+            {
+                "_SYSTEMD_UNIT": "docker.service",
+                "SYSLOG_IDENTIFIER": "dockerd",
+                "__REALTIME_TIMESTAMP": str(111 * 1_000_000),
+                "MESSAGE": 'time="2026-12-14T07:23:06Z" level=error msg="Error setting up exec command in container next-vibe-app: container abc is not running"',
+            },
+            # Systemd unit failure + Kernel OOM
+            {
+                "_SYSTEMD_UNIT": "init.scope",
+                "UNIT": "ha-dns-publish.service",
+                "__REALTIME_TIMESTAMP": str(112 * 1_000_000),
+                "MESSAGE": "ha-dns-publish.service: Failed with result 'exit-code'.",
+            },
+            {
+                "_TRANSPORT": "kernel",
+                "__REALTIME_TIMESTAMP": str(113 * 1_000_000),
+                "MESSAGE": "Out of memory: Killed process 12345 (bun) total-vm:8000000kB",
+            },
+        ]
+        unit_raw = "\n".join(
+            json.dumps(e) for e in entries if e.get("_TRANSPORT") != "kernel"
+        ).encode()
+        kernel_raw = "\n".join(
+            json.dumps(e) for e in entries if e.get("_TRANSPORT") == "kernel"
+        ).encode()
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host,
+            "command",
+            side_effect=lambda *args: kernel_raw if "-k" in args else unit_raw,
+        ):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_journald(
+                db,
+                db,
+                {"HA_APP_CONTAINER": "next-vibe-app"},
+                {"node": "s1"},
+                100,
+                120,
+            )
+            reports = [json.loads(r[0]) for r in db.execute("SELECT payload FROM reports ORDER BY id").fetchall()]
+            archived = db.execute("SELECT source,line FROM lines ORDER BY rowid").fetchall()
+        messages = [(r["level"], r["message"]) for r in reports]
+        self.assertEqual(
+            messages,
+            [
+                ("warn", "HA failover watch: WireGuard link degraded"),
+                ("warn", "HA failover watch: peer probe failed"),
+                ("warn", "HA app readiness: renderer paused by host CPU steal"),
+                ("error", "HA app readiness: renderer unavailable"),
+                ("error", "HA cross-node edge smoke failed"),
+                ("warn", "Docker DNS resolver query failed"),
+                ("error", "HA service failed"),
+                ("error", "Host kernel OOM killer triggered"),
+            ],
+        )
+        self.assertEqual(len(archived), len(reports))
+        serialized = json.dumps(reports)
+        for private in ("192.0.2.1", "198.51.100.20", "private-host", "secret url", "12345"):
+            self.assertNotIn(private, serialized)
+
 
 if __name__ == "__main__":
     unittest.main()
