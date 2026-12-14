@@ -73,15 +73,114 @@ let broadcastSinkUnreachable = false;
 const BROADCAST_GRACE_MS = 30_000;
 const broadcastStartTime = Date.now();
 
-/** Tail of the ordered loopback POST queue - see publishWsEvent. Never rejects. */
-let broadcastChain: Promise<undefined> = Promise.resolve(undefined);
+/** Maximum events coalesced into a single loopback /ws/broadcast batch POST. */
+const MAX_COALESCED_BROADCAST_EVENTS = 64;
+
+interface QueuedBroadcast {
+  readonly msg: Omit<WsWireMessage, "seq">;
+  readonly user: JwtPayloadType;
+  readonly logger: EndpointLogger;
+  readonly onPublished?: () => void;
+}
+
+/** Ordered loopback broadcast queue — drains into batched POSTs under bursts. */
+const pendingBroadcasts: QueuedBroadcast[] = [];
+let broadcastFlushing = false;
+
+async function flushPendingBroadcasts(): Promise<void> {
+  const url = getBroadcastUrl();
+  try {
+    while (pendingBroadcasts.length > 0 && !broadcastSinkUnreachable) {
+      const batch = pendingBroadcasts.splice(0, MAX_COALESCED_BROADCAST_EVENTS);
+      const first = batch[0];
+      if (!first) {
+        continue;
+      }
+      const body =
+        batch.length === 1
+          ? JSON.stringify({ ...first.msg, user: first.user })
+          : JSON.stringify({
+              type: "batch",
+              events: batch.map((item) => item.msg),
+            });
+      try {
+        // Cross-process fallback: the WS proxy runs in a SEPARATE process (see the
+        // in-process fast path above). This loopback POST is the IPC to that proxy's
+        // /ws/broadcast sink — an internal transport primitive, not an endpoint call.
+        //
+        // Events are drained sequentially so the proxy receives them in strict emit
+        // order. Any events queued while a POST is in flight coalesce into one
+        // `{ type: "batch", events }` POST so streaming bursts (prod 5UNrcYvCAyAOhAvx:
+        // 997 individual posts in 5s) let Redis auto-pipelining flush whole batches
+        // instead of hammering the proxy with one HTTP request per token delta.
+        // oxlint-disable-next-line restricted/no-raw-fetch -- internal WS-proxy IPC (separate process)
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+        });
+        if (response.ok) {
+          for (const item of batch) {
+            item.onPublished?.();
+          }
+        }
+        // Successful POST: proxy is alive — clear any stale latch so future emits
+        // go through (handles proxy restart recovery).
+        broadcastSinkUnreachable = false;
+      } catch (err) {
+        if (shuttingDown) {
+          pendingBroadcasts.length = 0;
+          return;
+        }
+        // Only latch after the startup grace period. During the first 30 s the Bun
+        // proxy may not be up yet (Next.js spawns before it), so transient
+        // ECONNREFUSED failures are expected and should not permanently disable WS.
+        if (Date.now() - broadcastStartTime < BROADCAST_GRACE_MS) {
+          continue;
+        }
+        broadcastSinkUnreachable = true;
+        pendingBroadcasts.length = 0;
+        const cause =
+          err instanceof Error && err.cause instanceof Error
+            ? err.cause
+            : err instanceof Error
+              ? err
+              : undefined;
+        const causeMessage = cause ? cause.message : "";
+        const causeCode =
+          cause && "code" in cause && typeof cause.code === "string"
+            ? cause.code
+            : "";
+        first.logger.error(
+          `[WS Emitter] No broadcast sink at ${url} — in-process observers only ` +
+            `(${err instanceof Error ? err.message : String(err)})`,
+          {
+            failureKind: classifyHubWsFailure(`${causeCode} ${causeMessage}`),
+            broadcastSinkEvidence: {
+              processUptimeMs: Math.round(process.uptime() * 1000),
+            },
+            proxyDisabled: serverSystemEnv.VIBE_DISABLE_PROXY,
+          },
+        );
+        return;
+      }
+    }
+  } finally {
+    broadcastFlushing = false;
+    if (pendingBroadcasts.length > 0 && !broadcastSinkUnreachable) {
+      broadcastFlushing = true;
+      void flushPendingBroadcasts();
+    }
+  }
+}
 
 // ─── Low-level broadcast primitives ───────────────────────────────────────────
 
 /**
  * Deliver a single WS event. Only the connection matching the user's identity
  * receives the event. In-process when the proxy shares this process; otherwise a
- * fire-and-forget loopback POST to the proxy.
+ * fire-and-forget loopback POST to the proxy (coalescing queued bursts into
+ * ordered batch POSTs).
  */
 function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   msg: Omit<WsWireMessage<T>, "seq">,
@@ -101,70 +200,11 @@ function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   if (broadcastSinkUnreachable) {
     return;
   }
-  const url = getBroadcastUrl();
-  const body = JSON.stringify({ ...msg, user });
-  // Cross-process fallback: the WS proxy runs in a SEPARATE process (see the
-  // in-process fast path above). This loopback POST is the IPC to that proxy's
-  // /ws/broadcast sink — an internal transport primitive, not an endpoint call.
-  //
-  // POSTs are chained so the proxy receives events in emit order. Independent
-  // fire-and-forget POSTs race over separate connections: a stream's first
-  // CONTENT_DELTA ("<think>") could reach clients before its MESSAGE_CREATED,
-  // get dropped (no message to append to), and leave reasoning rendering as
-  // plain text until content-done replaced the whole content.
-  broadcastChain = broadcastChain.then(() =>
-    // oxlint-disable-next-line restricted/restricted-syntax -- internal WS-proxy IPC (separate process)
-    fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    }).then(
-      (response) => {
-        if (response.ok) {
-          onPublished?.();
-        }
-        // Successful POST: proxy is alive — clear any stale latch so future emits
-        // go through (handles proxy restart recovery).
-        broadcastSinkUnreachable = false;
-        return undefined;
-      },
-      (err) => {
-        if (shuttingDown) {
-          return undefined;
-        }
-        // Only latch after the startup grace period. During the first 30 s the Bun
-        // proxy may not be up yet (Next.js spawns before it), so transient
-        // ECONNREFUSED failures are expected and should not permanently disable WS.
-        if (Date.now() - broadcastStartTime < BROADCAST_GRACE_MS) {
-          return undefined;
-        }
-        broadcastSinkUnreachable = true;
-        const cause =
-          err instanceof Error && err.cause instanceof Error
-            ? err.cause
-            : err instanceof Error
-              ? err
-              : undefined;
-        const causeMessage = cause ? cause.message : "";
-        const causeCode =
-          cause && "code" in cause && typeof cause.code === "string"
-            ? cause.code
-            : "";
-        logger.error(
-          `[WS Emitter] No broadcast sink at ${url} — in-process observers only ` +
-            `(${err instanceof Error ? err.message : String(err)})`,
-          {
-            failureKind: classifyHubWsFailure(`${causeCode} ${causeMessage}`),
-            broadcastSinkEvidence: {
-              processUptimeMs: Math.round(process.uptime() * 1000),
-            },
-            proxyDisabled: serverSystemEnv.VIBE_DISABLE_PROXY,
-          },
-        );
-        return undefined;
-      },
-    ),
-  );
+  pendingBroadcasts.push({ msg, user, logger, onPublished });
+  if (!broadcastFlushing) {
+    broadcastFlushing = true;
+    void flushPendingBroadcasts();
+  }
 }
 
 /**
