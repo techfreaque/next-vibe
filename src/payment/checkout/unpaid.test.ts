@@ -6,8 +6,14 @@
 import { describe, expect, it } from "vitest";
 
 import { BillingInterval, SubscriptionPlan } from "../../subscription/enum";
-import { PaymentProvider, PaymentStatus } from "../enum";
+import { PaymentProvider, PaymentStatus, type PaymentStatusValue } from "../enum";
 import { declineReason } from "./decline-reason";
+import {
+  RISK_HOLD_METADATA_KEY,
+  RISK_HOLD_PAYMENT_ID_KEY,
+  RISK_HOLD_VOID_FAILURE_CODE,
+  RiskHoldState,
+} from "./risk-hold";
 import { toUnpaidCheckout, UNPAID_CHECKOUT_WINDOW_MS } from "./unpaid";
 
 const now = new Date("2026-11-29T20:00:00Z");
@@ -94,6 +100,67 @@ describe("toUnpaidCheckout", () => {
       ),
     ).toBeNull();
     expect(toUnpaidCheckout(undefined, now)).toBeNull();
+  });
+});
+
+describe("toUnpaidCheckout risk hold", () => {
+  const held = (
+    riskHold: string,
+    status: typeof PaymentStatusValue,
+    failureCode: string | null,
+  ) => ({
+    status,
+    provider: PaymentProvider.WHOP,
+    metadata: {
+      ...planMetadata,
+      [RISK_HOLD_METADATA_KEY]: riskHold,
+      [RISK_HOLD_PAYMENT_ID_KEY]: "pay_held1",
+    },
+    failureCode,
+    // Inside the pending grace minute: a hold still shows at once.
+    createdAt: new Date(now.getTime() - 5_000),
+  });
+
+  it("reports a held or captured-but-unsettled payment as confirming", () => {
+    for (const state of [RiskHoldState.HELD, RiskHoldState.CAPTURED]) {
+      for (const status of [PaymentStatus.PENDING, PaymentStatus.PROCESSING]) {
+        expect(toUnpaidCheckout(held(state, status, null), now)).toMatchObject({
+          status: "confirming",
+          kind: "subscription",
+          paymentId: "pay_held1",
+        });
+      }
+    }
+  });
+
+  it("lets a captured payment settle and a voided one fail calmly", () => {
+    expect(
+      toUnpaidCheckout(
+        held(RiskHoldState.CAPTURED, PaymentStatus.SUCCEEDED, null),
+        now,
+      ),
+    ).toBeNull();
+    const voided = toUnpaidCheckout(
+      held(RiskHoldState.VOIDED, PaymentStatus.FAILED, RISK_HOLD_VOID_FAILURE_CODE),
+      now,
+    );
+    expect(voided).toMatchObject({
+      status: "failed",
+      failureCode: RISK_HOLD_VOID_FAILURE_CODE,
+    });
+    expect(declineReason(voided?.failureCode)).toBe("reviewVoided");
+  });
+
+  it("ignores a malformed hold marker", () => {
+    expect(
+      toUnpaidCheckout(
+        {
+          ...held(RiskHoldState.HELD, PaymentStatus.PENDING, null),
+          metadata: { ...planMetadata, [RISK_HOLD_METADATA_KEY]: 42 },
+        },
+        now,
+      ),
+    ).toBeNull();
   });
 });
 

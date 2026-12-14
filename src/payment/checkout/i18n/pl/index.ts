@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Płatność nie przeszła",
     pendingTitle: "Checkout nie został dokończony",
     nothingCharged: "Nic nie zostało pobrane.",
+    confirmingTitle: "Potwierdzamy Twoją płatność",
+    confirmingBody: "To potrwa kilka sekund.",
+    confirmingSlow:
+      "Potwierdzenie jeszcze trwa. Napiszemy do Ciebie, gdy tylko się zakończy.",
+    idCheck: "Poproś o weryfikację tożsamości",
     pendingBody: "Wróć tam, gdzie skończyłeś, albo zapłać inaczej.",
     reason: {
       funds: "Bank twierdzi, że na karcie brakuje środków.",
@@ -234,6 +239,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Dane karty nie przeszły. Sprawdź numer, datę ważności i CVC.",
       other: "Płatność została odrzucona.",
+      reviewVoided: "Nasza kontrola bezpieczeństwa zatrzymała tę płatność.",
     },
     retryCard: "Spróbuj ponownie kartą",
     retryCardHint: "Inna karta działa na tej samej stronie.",

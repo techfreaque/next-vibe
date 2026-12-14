@@ -20,6 +20,7 @@ import type { CreditsGetResponseOutput } from "@/credits/definition";
 import type { LowCreditPackNudgeData } from "@/credits/low-credit-pack-nudge-threshold";
 import { CreditsOverview } from "@/credits/widget";
 import { CheckoutRetry } from "@/subscription/checkout-retry";
+import { CheckoutReturnSuccess } from "@/subscription/checkout-return-success";
 
 import { scopedTranslation } from "../i18n";
 
@@ -42,15 +43,24 @@ function PaymentResultBanner({
 
   // Whop appends its own `payment` (pay_ id) and `status` to the return
   // URL; a failed or canceled Whop checkout must not show "success".
+  // Our success URL already carries `payment=success`, so Whop's pay_ id
+  // can be a second `payment` value.
   const whopStatus = searchParams.get("status");
   const paymentParam = searchParams.get("payment");
+  const providerPaymentId =
+    searchParams.getAll("payment").find((value) => value.startsWith("pay_")) ??
+    null;
   const providerReturnStatus =
     whopStatus === "failed" || whopStatus === "canceled" ? whopStatus : null;
-  const hasProviderPaymentReference = paymentParam?.startsWith("pay_") ?? false;
+  const hasProviderPaymentReference = providerPaymentId !== null;
   const checkoutProvider =
     providerReturnStatus || hasProviderPaymentReference ? "whop" : null;
   const paymentStatus =
-    providerReturnStatus === null ? paymentParam : "canceled";
+    providerReturnStatus !== null
+      ? "canceled"
+      : whopStatus === "success" && hasProviderPaymentReference
+        ? "success"
+        : paymentParam;
   const paymentType =
     searchParams.get("type") === "credits" ? "credits" : "subscription";
   const logger = useLogger();
@@ -101,13 +111,23 @@ function PaymentResultBanner({
     );
   }
 
+  // Our risk review may hold the card payment for a few seconds: confirm
+  // first, never claim credits were added before it is captured.
   return (
-    <Alert variant="success" icon={CheckCircle} className="mx-4 mb-2">
-      <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
-      <AlertDescription>
-        {t(`subscription.payment.success.${paymentType}`)}
-      </AlertDescription>
-    </Alert>
+    <CheckoutReturnSuccess
+      locale={locale}
+      user={user}
+      logger={logger}
+      paymentId={providerPaymentId}
+      success={
+        <Alert variant="success" icon={CheckCircle} className="mx-4 mb-2">
+          <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
+          <AlertDescription>
+            {t(`subscription.payment.success.${paymentType}`)}
+          </AlertDescription>
+        </Alert>
+      }
+    />
   );
 }
 

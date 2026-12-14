@@ -219,6 +219,11 @@ export const translations = {
     failedTitle: "Your payment didn't go through",
     pendingTitle: "Your checkout isn't finished",
     nothingCharged: "Nothing was charged.",
+    confirmingTitle: "Confirming your payment",
+    confirmingBody: "This takes a few seconds.",
+    confirmingSlow:
+      "Still confirming. We will email you as soon as it is done.",
+    idCheck: "Ask for an ID check",
     pendingBody: "Pick up where you left off, or pay another way.",
     reason: {
       funds: "Your bank says the card has insufficient funds.",
@@ -230,6 +235,7 @@ export const translations = {
       cardDetails:
         "The card details did not go through. Check the number, expiry date and CVC.",
       other: "The payment was declined.",
+      reviewVoided: "Our security check stopped this payment.",
     },
     retryCard: "Try again by card",
     retryCardHint: "Another card works on the same page.",

@@ -3,7 +3,11 @@
  * Client+server safe (the retry screen picks its copy from this).
  * Codes: Whop `decline_code` (PaymentDeclineCodes) and Stripe
  * `decline_code` / error `code`; both use the same vocabulary.
+ * `risk_hold_voided` is ours: a Whop payment held in review and voided by
+ * our risk check (nothing charged).
  */
+
+import { RISK_HOLD_VOID_FAILURE_CODE } from "./risk-hold";
 
 export const DECLINE_REASONS = [
   "funds",
@@ -11,6 +15,7 @@ export const DECLINE_REASONS = [
   "notAllowed",
   "security",
   "cardDetails",
+  "reviewVoided",
   "other",
 ] as const;
 export type DeclineReason = (typeof DECLINE_REASONS)[number];
@@ -67,6 +72,8 @@ const REASON_BY_CODE: Readonly<Record<string, DeclineReason>> = {
   invalid_pin: "cardDetails",
   pin_required: "cardDetails",
   pin_try_exceeded: "cardDetails",
+
+  [RISK_HOLD_VOID_FAILURE_CODE]: "reviewVoided",
 };
 
 export function declineReason(code: string | null | undefined): DeclineReason {

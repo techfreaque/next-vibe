@@ -211,6 +211,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "आपका पेमेंट नहीं हो पाया",
     pendingTitle: "आपका चेकआउट पूरा नहीं हुआ",
     nothingCharged: "कोई पैसा नहीं कटा।",
+    confirmingTitle: "आपका पेमेंट कन्फ़र्म हो रहा है",
+    confirmingBody: "बस कुछ सेकंड लगेंगे।",
+    confirmingSlow:
+      "कन्फ़र्मेशन में थोड़ा और समय लग रहा है। पूरा होते ही हम आपको ईमेल करेंगे।",
+    idCheck: "ID जांच के लिए कहें",
     pendingBody: "जहां छोड़ा था वहीं से जारी रखें, या किसी और तरीके से पे करें।",
     reason: {
       funds: "आपका बैंक कह रहा है कि कार्ड में पर्याप्त बैलेंस नहीं है।",
@@ -222,6 +227,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "कार्ड की जानकारी स्वीकार नहीं हुई। नंबर, एक्सपायरी डेट और CVC जांचें।",
       other: "पेमेंट रिजेक्ट हो गया।",
+      reviewVoided: "हमारी सुरक्षा जांच ने यह पेमेंट रोक दिया।",
     },
     retryCard: "कार्ड से फिर कोशिश करें",
     retryCardHint: "उसी पेज पर दूसरा कार्ड भी चलता है।",

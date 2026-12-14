@@ -163,19 +163,22 @@ const { GET } = createEndpoint({
       }),
       // The latest checkout of the last 24 h that did not go through
       // (pending = came back without paying, failed = declined), not followed
-      // by a paid one. The buy pages show a retry screen for it.
+      // by a paid one. The buy pages show a retry screen for it. confirming =
+      // a Whop payment held in our risk review (resolves in seconds); the
+      // return page polls this read until it is captured or voided.
       unpaidCheckout: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "response.unpaidCheckout",
         schema: z
           .object({
-            status: z.enum(["pending", "failed"]),
+            status: z.enum(["pending", "failed", "confirming"]),
             kind: z.enum(["subscription", "credits"]),
             provider: z.enum(PaymentProviderDB),
             planId: z.enum(SubscriptionPlanDB).optional(),
             billingInterval: z.enum(BillingIntervalDB).optional(),
             quantity: z.number().optional(),
             failureCode: z.string().optional(),
+            paymentId: z.string().optional(),
             createdAt: z.string(),
           })
           .optional(),

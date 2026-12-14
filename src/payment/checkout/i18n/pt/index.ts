@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Seu pagamento não foi aprovado",
     pendingTitle: "Falta concluir o pagamento",
     nothingCharged: "Nenhum valor foi cobrado.",
+    confirmingTitle: "Confirmando seu pagamento",
+    confirmingBody: "Leva só alguns segundos.",
+    confirmingSlow:
+      "Ainda estamos confirmando. Você recebe um e-mail assim que terminar.",
+    idCheck: "Pedir verificação de identidade",
     pendingBody: "Continue de onde parou ou escolha outra forma de pagamento.",
     reason: {
       funds: "Seu banco informou que o cartão não tem saldo suficiente.",
@@ -234,6 +239,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Não foi possível validar os dados do cartão. Confira o número, a validade e o CVC.",
       other: "O pagamento foi recusado.",
+      reviewVoided: "Nossa verificação de segurança barrou este pagamento.",
     },
     retryCard: "Tentar de novo com cartão",
     retryCardHint: "Você pode usar outro cartão na mesma página.",

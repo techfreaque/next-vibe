@@ -2,7 +2,9 @@
  * The buyer's latest checkout that did not go through: opened in the last
  * 24 h, still pending (they came back without paying) or declined, and not
  * followed by any paid checkout. Drives the "payment didn't go through"
- * retry screen on the subscription pages. Server-only.
+ * retry screen on the subscription pages. A Whop payment held in our risk
+ * review ("confirming") is reported too, so the return page shows a calm
+ * waiting state until it is captured or voided. Server-only.
  */
 
 import "server-only";
@@ -35,6 +37,11 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
+import {
+  RISK_HOLD_METADATA_KEY,
+  RISK_HOLD_PAYMENT_ID_KEY,
+  RiskHoldState,
+} from "./risk-hold";
 
 /** How far back an unfinished checkout still earns a retry screen. */
 export const UNPAID_CHECKOUT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -42,13 +49,16 @@ export const UNPAID_CHECKOUT_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const UNPAID_CHECKOUT_GRACE_MS = 60 * 1000;
 
 export interface UnpaidCheckout {
-  status: "pending" | "failed";
+  /** confirming = card authorized, held in our risk review (seconds). */
+  status: "pending" | "failed" | "confirming";
   kind: "subscription" | "credits";
   provider: typeof PaymentProviderValue;
   planId?: typeof SubscriptionPlanValue;
   billingInterval?: typeof BillingIntervalValue;
   quantity?: number;
   failureCode?: string;
+  /** Provider payment id of a risk-held payment (Whop `pay_...`). */
+  paymentId?: string;
   createdAt: string;
 }
 
@@ -63,6 +73,8 @@ const checkoutMetadataSchema = z.object({
   planId: z.string().optional(),
   billingInterval: z.string().optional(),
   quantity: z.coerce.string().optional(),
+  [RISK_HOLD_METADATA_KEY]: z.string().optional().catch(undefined),
+  [RISK_HOLD_PAYMENT_ID_KEY]: z.string().optional().catch(undefined),
 });
 
 /** Pure mapping of the latest checkout row (exported for tests). */
@@ -77,14 +89,22 @@ export function toUnpaidCheckout(
   if (age > UNPAID_CHECKOUT_WINDOW_MS) {
     return null;
   }
+  const parsed = checkoutMetadataSchema.safeParse(row.metadata);
+  const metadata = parsed.success ? parsed.data : {};
+  const riskHold = metadata[RISK_HOLD_METADATA_KEY];
+  const unsettled =
+    row.status === PaymentStatus.PENDING ||
+    row.status === PaymentStatus.PROCESSING;
+  // Held, or captured but the success path has not settled the row yet.
+  const confirming =
+    unsettled &&
+    (riskHold === RiskHoldState.HELD || riskHold === RiskHoldState.CAPTURED);
   const failed = row.status === PaymentStatus.FAILED;
   const pending =
     row.status === PaymentStatus.PENDING && age >= UNPAID_CHECKOUT_GRACE_MS;
-  if (!failed && !pending) {
+  if (!confirming && !failed && !pending) {
     return null;
   }
-  const parsed = checkoutMetadataSchema.safeParse(row.metadata);
-  const metadata = parsed.success ? parsed.data : {};
   const type = metadata.type;
   if (type !== "subscription" && type !== "credit_pack") {
     return null;
@@ -95,13 +115,14 @@ export function toUnpaidCheckout(
   );
   const quantity = Number.parseInt(metadata.quantity ?? "", 10);
   return {
-    status: failed ? "failed" : "pending",
+    status: confirming ? "confirming" : failed ? "failed" : "pending",
     kind: type === "credit_pack" ? "credits" : "subscription",
     provider: row.provider,
     planId,
     billingInterval,
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : undefined,
     failureCode: row.failureCode ?? undefined,
+    paymentId: metadata[RISK_HOLD_PAYMENT_ID_KEY],
     createdAt: row.createdAt.toISOString(),
   };
 }

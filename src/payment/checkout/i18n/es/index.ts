@@ -222,6 +222,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Tu pago no se completó",
     pendingTitle: "Tu checkout no está terminado",
     nothingCharged: "No se ha cobrado nada.",
+    confirmingTitle: "Confirmando tu pago",
+    confirmingBody: "Tarda unos segundos.",
+    confirmingSlow:
+      "Seguimos confirmándolo. Te escribiremos en cuanto esté listo.",
+    idCheck: "Solicitar verificación de identidad",
     pendingBody: "Sigue donde lo dejaste o paga de otra forma.",
     reason: {
       funds: "Tu banco indica que la tarjeta no tiene fondos suficientes.",
@@ -233,6 +238,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Los datos de la tarjeta no pasaron. Revisa el número, la fecha de caducidad y el CVC.",
       other: "El pago fue rechazado.",
+      reviewVoided: "Nuestro control de seguridad frenó este pago.",
     },
     retryCard: "Reintentar con tarjeta",
     retryCardHint: "Otra tarjeta funciona en la misma página.",

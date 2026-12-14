@@ -1,0 +1,67 @@
+"use client";
+
+/**
+ * Provider sent the buyer back with "success". Our risk review may still
+ * hold the card payment for a few seconds: show the calm confirming state
+ * (polls until resolved), the retry screen when the review voided it
+ * (nothing charged), otherwise the normal success banner.
+ */
+
+import type { ReactNode } from "react";
+
+import { RISK_HOLD_VOID_FAILURE_CODE } from "@/payment/checkout/risk-hold";
+
+import {
+  CheckoutConfirming,
+  type CheckoutConfirmingProps,
+} from "./checkout-confirming";
+import { CheckoutRetry } from "./checkout-retry";
+import { useSubscription } from "./hooks";
+
+interface CheckoutReturnSuccessProps extends CheckoutConfirmingProps {
+  /** Whop `payment` URL param (pay_ id), when the provider sent one. */
+  paymentId: string | null;
+  /** The normal success banner, shown once nothing is held. */
+  success: ReactNode;
+}
+
+/**
+ * Provider said "success": show the success banner unless our risk review
+ * still holds (confirming) or voided this payment.
+ */
+export function CheckoutReturnSuccess({
+  locale,
+  user,
+  logger,
+  paymentId,
+  success,
+}: CheckoutReturnSuccessProps): ReactNode {
+  const subscription = useSubscription(logger, user);
+  const data = subscription.read?.data;
+  if (user.isPublic) {
+    return success;
+  }
+  // First read still loading: the calm state, never an unconfirmed
+  // "credits added".
+  if (!data) {
+    return subscription.read?.isLoading ? (
+      <CheckoutConfirming locale={locale} user={user} logger={logger} />
+    ) : (
+      success
+    );
+  }
+  const unpaid = data.unpaidCheckout;
+  const samePayment =
+    !unpaid?.paymentId || !paymentId || unpaid.paymentId === paymentId;
+  if (unpaid?.status === "confirming" && samePayment) {
+    return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
+  }
+  if (
+    unpaid?.status === "failed" &&
+    unpaid.failureCode === RISK_HOLD_VOID_FAILURE_CODE &&
+    samePayment
+  ) {
+    return <CheckoutRetry locale={locale} user={user} logger={logger} />;
+  }
+  return success;
+}

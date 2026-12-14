@@ -8,6 +8,8 @@
  * side by side: card again (same provider page, other card) and crypto
  * (NOWPayments). Packs also get the honest line about
  * Whop's local methods (one-time payments only, where Whop offers them).
+ * A payment still held in our risk review shows the calm confirming state
+ * instead; one the review voided offers crypto and an ID check.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -27,6 +29,7 @@ import { useEffect, useState } from "react";
 
 import purchaseDefinitions from "@/credits/purchase/definition";
 import {
+  buildCardPaymentAppealPath,
   isCardPaymentsBlockedError,
   resolveCheckoutMethodVisibility,
 } from "@/payment/checkout/card-access";
@@ -42,6 +45,7 @@ import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
 import { ProductIds } from "@/products/platform-products";
 import { getTierProductForPlan } from "@/products/repository-client";
 
+import { CheckoutConfirming } from "./checkout-confirming";
 import subscriptionCreateDefinitions from "./create/definition";
 import { BillingInterval } from "./enum";
 import { useSubscription } from "./hooks";
@@ -113,6 +117,10 @@ export function CheckoutRetry({
     return null;
   }
 
+  if (unpaid?.status === "confirming") {
+    return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
+  }
+
   const failed = unpaid
     ? unpaid.status === "failed"
     : returnStatus === "failed";
@@ -131,6 +139,7 @@ export function CheckoutRetry({
     nowPaymentsAcceptsCards: data?.nowPaymentsAcceptsCards === true,
     cardPaymentsBlocked,
   });
+  const reason = declineReason(unpaid?.failureCode);
   const cardProvider = visibility.cardProvider;
   const amountUsd =
     kind === "credits"
@@ -178,9 +187,18 @@ export function CheckoutRetry({
           </Span>
           <Span className="text-sm">
             {failed
-              ? `${t(`retry.reason.${declineReason(unpaid?.failureCode)}`)} ${t("retry.nothingCharged")}`
+              ? `${t(`retry.reason.${reason}`)} ${t("retry.nothingCharged")}`
               : `${t("retry.nothingCharged")} ${t("retry.pendingBody")}`}
           </Span>
+          {failed && reason === "reviewVoided" && !cardPaymentsBlocked && (
+            <Link
+              href={buildCardPaymentAppealPath(locale)}
+              className="w-fit text-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+              data-testid="checkout-retry-id-check"
+            >
+              {t("retry.idCheck")}
+            </Link>
+          )}
         </Div>
       </Div>
 

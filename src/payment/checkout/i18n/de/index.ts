@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Deine Zahlung ist nicht durchgegangen",
     pendingTitle: "Dein Checkout ist nicht abgeschlossen",
     nothingCharged: "Es wurde nichts abgebucht.",
+    confirmingTitle: "Zahlung wird bestätigt",
+    confirmingBody: "Das dauert nur ein paar Sekunden.",
+    confirmingSlow:
+      "Die Bestätigung läuft noch. Sobald sie durch ist, bekommst du eine E-Mail.",
+    idCheck: "ID-Prüfung anfragen",
     pendingBody: "Mach dort weiter, wo du aufgehört hast, oder zahl anders.",
     reason: {
       funds: "Laut deiner Bank ist die Karte nicht ausreichend gedeckt.",
@@ -234,6 +239,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Die Kartendaten wurden nicht akzeptiert. Prüf Nummer, Ablaufdatum und CVC.",
       other: "Die Zahlung wurde abgelehnt.",
+      reviewVoided: "Unsere Sicherheitsprüfung hat diese Zahlung gestoppt.",
     },
     retryCard: "Erneut mit Karte zahlen",
     retryCardHint: "Eine andere Karte geht auf derselben Seite.",

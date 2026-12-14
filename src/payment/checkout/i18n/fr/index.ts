@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Votre paiement n'est pas passé",
     pendingTitle: "Votre paiement n'est pas terminé",
     nothingCharged: "Rien n'a été débité.",
+    confirmingTitle: "Paiement en cours de confirmation",
+    confirmingBody: "Cela ne prend que quelques secondes.",
+    confirmingSlow:
+      "La confirmation prend un peu plus de temps. Vous recevrez un e-mail dès qu'elle aboutit.",
+    idCheck: "Demander une vérification d'identité",
     pendingBody: "Reprenez là où vous vous êtes arrêté ou payez autrement.",
     reason: {
       funds:
@@ -235,6 +240,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Les données de la carte n'ont pas été acceptées. Vérifiez le numéro, la date d'expiration et le CVC.",
       other: "Le paiement a été refusé.",
+      reviewVoided: "Notre contrôle de sécurité a bloqué ce paiement.",
     },
     retryCard: "Réessayer par carte",
     retryCardHint: "Une autre carte fonctionne sur la même page.",

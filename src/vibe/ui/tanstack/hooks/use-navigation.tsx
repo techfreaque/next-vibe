@@ -8,6 +8,7 @@ import {
   useParams,
   useRouter as useTanStackRouter,
 } from "@tanstack/react-router";
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { z } from "zod";
 
@@ -64,7 +65,43 @@ export { useParams };
  */
 export function useSearchParams(): URLSearchParams {
   const { searchStr } = useLocation();
-  return new URLSearchParams(searchStr);
+  return useMemo(() => toUrlSearchParams(searchStr), [searchStr]);
+}
+
+/**
+ * TanStack re-serializes a repeated key as one JSON array value
+ * (`?payment=success&payment=pay_1` -> `payment=["success","pay_1"]`).
+ * Expand it back so get()/getAll() match the browser URL like Next.js.
+ */
+const repeatedValuesSchema = z.array(
+  z.union([z.string(), z.number(), z.boolean()]),
+);
+
+export function toUrlSearchParams(searchStr: string): URLSearchParams {
+  const raw = new URLSearchParams(searchStr);
+  const params = new URLSearchParams();
+  for (const [key, value] of raw) {
+    if (value.startsWith("[")) {
+      const parsed = safeJsonParse(value);
+      const values = repeatedValuesSchema.safeParse(parsed);
+      if (values.success) {
+        for (const item of values.data) {
+          params.append(key, String(item));
+        }
+        continue;
+      }
+    }
+    params.append(key, value);
+  }
+  return params;
+}
+
+function safeJsonParse(value: string): JsonValue | null {
+  try {
+    return parseJsonData(value);
+  } catch {
+    return null;
+  }
 }
 
 /**

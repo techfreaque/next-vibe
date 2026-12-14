@@ -222,6 +222,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Platba neprešla",
     pendingTitle: "Checkout nie je dokončený",
     nothingCharged: "Nič sa nestiahlo.",
+    confirmingTitle: "Potvrdzujeme tvoju platbu",
+    confirmingBody: "Trvá to len pár sekúnd.",
+    confirmingSlow:
+      "Potvrdenie ešte prebieha. Hneď ako bude hotové, pošleme ti e-mail.",
+    idCheck: "Požiadať o overenie totožnosti",
     pendingBody: "Pokračuj tam, kde si skončil, alebo zaplať inak.",
     reason: {
       funds: "Podľa banky nie je na karte dosť peňazí.",
@@ -233,6 +238,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Údaje karty neprešli. Skontroluj číslo, dátum platnosti a CVC.",
       other: "Platba bola zamietnutá.",
+      reviewVoided: "Naša bezpečnostná kontrola túto platbu zastavila.",
     },
     retryCard: "Skúsiť znova kartou",
     retryCardHint: "Iná karta funguje na tej istej stránke.",

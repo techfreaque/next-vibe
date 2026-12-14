@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Pembayaran gagal",
     pendingTitle: "Pembayaran belum selesai",
     nothingCharged: "Anda belum dikenai biaya.",
+    confirmingTitle: "Pembayaran Anda sedang dikonfirmasi",
+    confirmingBody: "Hanya butuh beberapa detik.",
+    confirmingSlow:
+      "Konfirmasi masih berjalan. Kami akan mengirim email begitu selesai.",
+    idCheck: "Minta verifikasi identitas",
     pendingBody: "Lanjutkan pembayaran atau pilih cara bayar lain.",
     reason: {
       funds: "Menurut bank, dana pada kartu Anda tidak mencukupi.",
@@ -234,6 +239,7 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Detail kartu tidak diterima. Periksa nomor kartu, tanggal kedaluwarsa, dan CVC.",
       other: "Pembayaran ditolak.",
+      reviewVoided: "Pemeriksaan keamanan kami menghentikan pembayaran ini.",
     },
     retryCard: "Coba lagi dengan kartu",
     retryCardHint: "Anda bisa memakai kartu lain di halaman yang sama.",

@@ -223,6 +223,11 @@ export const translations: typeof enTranslations = {
     failedTitle: "Il pagamento non è andato a buon fine",
     pendingTitle: "Il checkout non è completato",
     nothingCharged: "Non è stato addebitato nulla.",
+    confirmingTitle: "Stiamo confermando il pagamento",
+    confirmingBody: "Ci vuole qualche secondo.",
+    confirmingSlow:
+      "La conferma richiede ancora un po'. Ti scriviamo appena è fatta.",
+    idCheck: "Richiedi una verifica dell'identità",
     pendingBody: "Riprendi da dove avevi lasciato o paga in un altro modo.",
     reason: {
       funds: "La tua banca dice che sulla carta non ci sono fondi sufficienti.",
@@ -234,6 +239,8 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "I dati della carta non sono passati. Controlla numero, scadenza e CVC.",
       other: "Il pagamento è stato rifiutato.",
+      reviewVoided:
+        "Il nostro controllo di sicurezza ha fermato questo pagamento.",
     },
     retryCard: "Riprova con la carta",
     retryCardHint: "Un'altra carta funziona sulla stessa pagina.",
