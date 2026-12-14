@@ -6,7 +6,7 @@ import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
   type PaymentAttemptActivity,
-} from "./attempt-rules";
+} from "./attempt-activity";
 import { PaymentRiskLevelDB } from "./enum";
 import { scopedTranslation } from "./i18n";
 

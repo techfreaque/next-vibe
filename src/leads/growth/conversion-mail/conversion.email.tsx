@@ -26,7 +26,7 @@ import { z } from "zod";
 
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
-import { paymentAttemptActivitySchema } from "@/payment/risk/attempt-rules";
+import { paymentAttemptActivitySchema } from "@/payment/risk/attempt-activity";
 import { describePaymentAttemptActivity } from "@/payment/risk/signals";
 
 import { hostOf } from "../attribution";

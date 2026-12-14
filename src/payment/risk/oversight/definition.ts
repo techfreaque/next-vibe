@@ -24,7 +24,7 @@ import {
 } from "@/payment/enum";
 
 import { RefundAppealStatusDB } from "../appeal/enum";
-import { paymentAttemptActivitySchema } from "../attempt-rules";
+import { paymentAttemptActivitySchema } from "../attempt-activity";
 import { PaymentRiskActionDB, PaymentRiskLevelDB } from "../enum";
 import { PAYMENT_RISK_OVERSIGHT_ALIAS } from "./constants";
 import { OversightView, OversightViewDB, OversightViewOptions } from "./enum";
