@@ -670392,6 +670392,71 @@
     "credits": 0
   },
   {
+    "toolName": "ws-ticket",
+    "title": "Bilet WebSocket",
+    "titleShort": "Bilet WS",
+    "description": "Wystawia jednorazowy bilet ważny 60 sekund, dzięki któremu ta przeglądarka otworzy połączenie w czasie rzeczywistym, gdy jej żądanie nie niesie ciasteczek.",
+    "fields": {
+      "type": "container",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "ticket": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "expiresInSeconds": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Czas rzeczywisty"],
+    "aliases": ["ws-ticket"],
+    "credits": 0
+  },
+  {
     "toolName": "remote-status",
     "title": "Status połączenia zdalnego",
     "titleShort": "Połączenie",

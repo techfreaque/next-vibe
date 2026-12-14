@@ -670372,6 +670372,71 @@
     "credits": 0
   },
   {
+    "toolName": "ws-ticket",
+    "title": "वेबसॉकेट टिकट",
+    "titleShort": "WS टिकट",
+    "description": "60 सेकंड के लिए मान्य एक बार इस्तेमाल होने वाला टिकट जारी करता है, ताकि कुकी न भेजने वाला यह ब्राउज़र अपना रीयलटाइम कनेक्शन खोल सके।",
+    "fields": {
+      "type": "container",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "ticket": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "expiresInSeconds": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["रीयलटाइम"],
+    "aliases": ["ws-ticket"],
+    "credits": 0
+  },
+  {
     "toolName": "remote-status",
     "title": "रिमोट कनेक्शन स्टेटस",
     "titleShort": "कनेक्शन",

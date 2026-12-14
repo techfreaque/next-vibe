@@ -508994,6 +508994,7 @@
                                     "LADDER": "signal.ladder",
                                     "LOW_USAGE": "signal.lowUsage",
                                     "FAST_PAYMENT": "signal.fastPayment",
+                                    "EARLY_UPSELL": "signal.earlyUpsell",
                                     "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                     "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                     "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -509018,6 +509019,7 @@
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
+                                  "EARLY_UPSELL": "signal.earlyUpsell",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -509040,6 +509042,7 @@
                                   "signal.ladder",
                                   "signal.lowUsage",
                                   "signal.fastPayment",
+                                  "signal.earlyUpsell",
                                   "signal.repeatedPayments",
                                   "signal.paymentIdentities",
                                   "signal.cardNameChurn",
@@ -509249,6 +509252,7 @@
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
+                                  "EARLY_UPSELL": "signal.earlyUpsell",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -509273,6 +509277,7 @@
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
+                                "EARLY_UPSELL": "signal.earlyUpsell",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -509295,6 +509300,7 @@
                                 "signal.ladder",
                                 "signal.lowUsage",
                                 "signal.fastPayment",
+                                "signal.earlyUpsell",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
@@ -509983,6 +509989,7 @@
                                   "LADDER": "signal.ladder",
                                   "LOW_USAGE": "signal.lowUsage",
                                   "FAST_PAYMENT": "signal.fastPayment",
+                                  "EARLY_UPSELL": "signal.earlyUpsell",
                                   "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                   "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                   "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -510007,6 +510014,7 @@
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
+                                "EARLY_UPSELL": "signal.earlyUpsell",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -510029,6 +510037,7 @@
                                 "signal.ladder",
                                 "signal.lowUsage",
                                 "signal.fastPayment",
+                                "signal.earlyUpsell",
                                 "signal.repeatedPayments",
                                 "signal.paymentIdentities",
                                 "signal.cardNameChurn",
@@ -510238,6 +510247,7 @@
                                 "LADDER": "signal.ladder",
                                 "LOW_USAGE": "signal.lowUsage",
                                 "FAST_PAYMENT": "signal.fastPayment",
+                                "EARLY_UPSELL": "signal.earlyUpsell",
                                 "REPEATED_PAYMENTS": "signal.repeatedPayments",
                                 "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                                 "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -510262,6 +510272,7 @@
                               "LADDER": "signal.ladder",
                               "LOW_USAGE": "signal.lowUsage",
                               "FAST_PAYMENT": "signal.fastPayment",
+                              "EARLY_UPSELL": "signal.earlyUpsell",
                               "REPEATED_PAYMENTS": "signal.repeatedPayments",
                               "PAYMENT_IDENTITIES": "signal.paymentIdentities",
                               "CARD_NAME_CHURN": "signal.cardNameChurn",
@@ -510284,6 +510295,7 @@
                               "signal.ladder",
                               "signal.lowUsage",
                               "signal.fastPayment",
+                              "signal.earlyUpsell",
                               "signal.repeatedPayments",
                               "signal.paymentIdentities",
                               "signal.cardNameChurn",
@@ -1054924,6 +1054936,71 @@
     "category": "devTools",
     "tags": ["Synchronizacja zdalna"],
     "aliases": ["remote-event-bridge"],
+    "credits": 0
+  },
+  {
+    "toolName": "ws-ticket",
+    "title": "Bilet WebSocket",
+    "titleShort": "Bilet WS",
+    "description": "Wystawia jednorazowy bilet ważny 60 sekund, dzięki któremu ta przeglądarka otworzy połączenie w czasie rzeczywistym, gdy jej żądanie nie niesie ciasteczek.",
+    "fields": {
+      "type": "container",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "ticket": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "expiresInSeconds": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Czas rzeczywisty"],
+    "aliases": ["ws-ticket"],
     "credits": 0
   },
   {

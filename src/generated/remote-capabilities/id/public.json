@@ -106710,5 +106710,70 @@
       "ls"
     ],
     "credits": 0
+  },
+  {
+    "toolName": "ws-ticket",
+    "title": "Tiket WebSocket",
+    "titleShort": "Tiket WS",
+    "description": "Menerbitkan tiket sekali pakai yang berlaku 60 detik, agar browser ini bisa membuka koneksi waktu nyata saat permintaannya tidak membawa cookie.",
+    "fields": {
+      "type": "container",
+      "layoutType": "grid",
+      "columns": 12,
+      "usage": {
+        "response": true
+      },
+      "children": {
+        "ticket": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "expiresInSeconds": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "devTools",
+    "tags": ["Waktu nyata"],
+    "aliases": ["ws-ticket"],
+    "credits": 0
   }
 ]

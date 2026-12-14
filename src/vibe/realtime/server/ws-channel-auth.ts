@@ -285,7 +285,8 @@ export async function authenticateWsRequest(
     | "query-token"
     | "guest"
     | "rejected-cookie"
-    | "rejected-query";
+    | "rejected-query"
+    | "ticket";
 } | null> {
   const url = new URL(req.url);
   // A cross-site page must never ride the visitor's cookies into a socket
@@ -297,6 +298,30 @@ export async function authenticateWsRequest(
     logger.debug("[WS] Cross-site upgrade - cookies ignored", {
       origin: req.headers.get("origin") ?? undefined,
     });
+  }
+
+  // A browser whose upgrade arrives without our lead cookie (iOS Chrome
+  // WKWebView, data-saver proxies) names its identity with a single-use
+  // ticket it fetched over HTTP, where the cookies do travel.
+  const ticketParam = url.searchParams.get("ticket");
+  if (
+    ticketParam &&
+    !crossSite &&
+    !parseCookieValue(cookieHeader, LEAD_ID_COOKIE_NAME)
+  ) {
+    const { redeemWsTicket } = await import("./ws-ticket");
+    const redeemed = await redeemWsTicket(ticketParam);
+    if (!redeemed.ok) {
+      logger.warn("[WS] Upgrade ticket refused", { reason: redeemed.reason });
+    } else if (redeemed.user.isPublic) {
+      return { user: redeemed.user, source: "ticket" };
+    } else {
+      const { isWsAccountActive } = await import("../../identity/auth/ws-auth");
+      if (await isWsAccountActive(redeemed.user.id, logger)) {
+        return { user: redeemed.user, source: "ticket" };
+      }
+      logger.warn("[WS] Upgrade ticket of an inactive account refused");
+    }
   }
 
   const cookieToken = parseCookieValue(cookieHeader, AUTH_TOKEN_COOKIE_NAME);
@@ -323,9 +348,9 @@ export async function authenticateWsRequest(
           if (await isWsAccountActive(result.data.id, logger)) {
             return { user: result.data, source: "query-token" };
           }
-          logger.warn(
-            "[WS] Self-hub token of an inactive account - connecting as guest",
-          );
+          logger.warn("[WS] Self-hub token rejected for an inactive account", {
+            requestId: url.searchParams.get("requestId") ?? undefined,
+          });
         } else {
           // Connector tokens are session-backed (peer login or
           // mintReverseSessionToken), like every token the HTTP layer takes.
