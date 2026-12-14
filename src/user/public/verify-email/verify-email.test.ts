@@ -10,8 +10,14 @@ import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import {
+  hasReportedHttpRefusal,
+  httpFailureSource,
+  setHttpSecurityContext,
+} from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { NextRequest } from "next-vibe/ui/lib/request";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
@@ -21,8 +27,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
 
+import * as verificationDeferred from "../signup/verification-deferred";
 import { requestAccountChallenge } from "./account-challenge";
 import definition from "./definition";
+import { scopedTranslation } from "./i18n";
+import { VerifyEmailRepository } from "./repository";
 import { createVerificationToken } from "./token";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -144,6 +153,53 @@ describe("verify-email", () => {
       user: publicUser(),
     });
     expect(anon.success).toBe(false);
+  }, 60_000);
+
+  it("refuses manual resend for a deferred domain with conflict and reported info log instead of a 500 email error", async () => {
+    const deferredSpy = vi
+      .spyOn(verificationDeferred, "isSignupVerificationDeferred")
+      .mockReturnValue(true);
+    const smtp = vi.spyOn(SmtpSendingRepository, "sendEmail");
+    const reqLogger = createEndpointLogger(false, defaultLocale);
+    const info = vi.spyOn(reqLogger, "info").mockImplementation(() => undefined);
+    const req = new NextRequest(
+      "https://example.test/api/en-GLOBAL/user/public/verify-email",
+      { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
+    );
+    setHttpSecurityContext(reqLogger, req.headers, undefined, req);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    try {
+      const result = await VerifyEmailRepository.handle(
+        {},
+        {
+          id: userId,
+          leadId,
+          isPublic: false,
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        reqLogger,
+        t,
+        defaultLocale,
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType).toEqual(ErrorResponseTypes.CONFLICT);
+        expect(hasReportedHttpRefusal(result)).toBe(true);
+        expect(httpFailureSource(result)?.denialCode).toBe(
+          "verify-email-domain-deferred",
+        );
+      }
+      expect(smtp).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "Verification resend deferred for blocked recipient domain",
+        { domain: "example-test.invalid" },
+      );
+      expect(JSON.stringify(info.mock.calls)).not.toContain(email);
+    } finally {
+      deferredSpy.mockRestore();
+      smtp.mockRestore();
+      info.mockRestore();
+    }
   }, 60_000);
 
   it("verifies with a valid token, idempotently, and then skips the mail", async () => {

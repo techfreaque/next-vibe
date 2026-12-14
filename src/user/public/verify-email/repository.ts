@@ -20,6 +20,10 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
+import {
+  markHttpRefusalReported,
+  withHttpFailureSource,
+} from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { findUserByNormalizedEmail } from "../signup/email-guard";
@@ -75,9 +79,25 @@ export class VerifyEmailRepository {
         const message = t("accountChallenge.undeliverable", {
           email: row.email,
         });
-        return data.notice
-          ? success({ verified: false, email: row.email, message })
-          : fail({ message, errorType: ErrorResponseTypes.EMAIL_ERROR });
+        if (data.notice) {
+          return success({ verified: false, email: row.email, message });
+        }
+        const domain =
+          row.email.slice(row.email.lastIndexOf("@") + 1).toLowerCase() ||
+          "unknown";
+        logger.info(
+          "Verification resend deferred for blocked recipient domain",
+          { domain },
+        );
+        const refusal = withHttpFailureSource(
+          logger,
+          fail({ message, errorType: ErrorResponseTypes.CONFLICT }),
+          "handler-result",
+          "verify-email-domain-deferred",
+          { domain },
+        );
+        markHttpRefusalReported(refusal);
+        return refusal;
       }
       if (!row.verified) {
         const issued = await requestAccountChallenge(
