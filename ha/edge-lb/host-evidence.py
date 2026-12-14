@@ -251,6 +251,7 @@ CADDY_MESSAGES = {
     "validating authorization": "certificate authorization failed",
     "could not get certificate from issuer": "certificate issuance failed",
     "looking up info for HTTP challenge": "HTTP challenge lookup",
+    "tls-alpn challenge": "TLS-ALPN challenge",
     "stapling OCSP": "OCSP stapling",
     "HTTP/2 skipped because it requires TLS": "HTTP/2 listener configuration",
     "HTTP/3 skipped because it requires TLS": "HTTP/3 listener configuration",
@@ -283,7 +284,7 @@ HA_JOURNAL_UNITS = (
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
 TLS_ERROR_IDENTIFIER = re.compile(
-    r"^(?:\[([A-Za-z0-9*._-]+)\]\s+(?:Renew|Obtain):|([A-Za-z0-9*._-]+):\s+(?:renewing|obtaining)\s+certificate:)"
+    r"(?:^\[([A-Za-z0-9*._-]+)\]\s+(?:Renew|Obtain):|^([A-Za-z0-9*._-]+):\s+(?:renewing|obtaining)\s+certificate:|\bfor\s+identifier:\s*([A-Za-z0-9*._-]+))"
 )
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 MEDIA_EXTENSIONS = (".wav", ".mp3", ".mp4", ".webm", ".ogg", ".m4a", ".pcm")
@@ -699,11 +700,14 @@ def runtime_diagnostic_receipt(role, line, domain):
             if isinstance(event.get(key), list):
                 names.extend(event[key])
         if logger == "tls" or logger.startswith("tls."):
+            names.append(event.get("server_name"))
             err_text = event.get("error")
             if isinstance(err_text, str):
-                tls_match = TLS_ERROR_IDENTIFIER.match(err_text)
+                tls_match = TLS_ERROR_IDENTIFIER.search(err_text)
                 if tls_match:
-                    names.append(tls_match.group(1) or tls_match.group(2))
+                    names.append(
+                        tls_match.group(1) or tls_match.group(2) or tls_match.group(3)
+                    )
         identified = [
             value.lower().partition(":")[0].removeprefix("*.")
             for value in names

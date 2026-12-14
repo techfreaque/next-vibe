@@ -312,8 +312,37 @@ class Evidence(unittest.TestCase):
             "msg": "job failed",
             "error": "www.other.example: renewing certificate: context canceled (order=https://ca.example/order/secret)",
         }
+        other_alpn = {
+            "level": "error",
+            "logger": "tls",
+            "msg": "tls-alpn challenge",
+            "server_name": "other.example",
+            "error": "no information found to solve challenge for identifier: other.example",
+        }
+        other_alpn_err_only = {
+            "level": "error",
+            "logger": "tls",
+            "msg": "tls-alpn challenge",
+            "error": "no information found to solve challenge for identifier: sub.other.example",
+        }
         self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(other_retry), domain))
         self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(other_job), domain))
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps(other_alpn), domain))
+        self.assertIsNone(
+            host.runtime_diagnostic("caddy", json.dumps(other_alpn_err_only), domain)
+        )
+
+        own_alpn = {
+            "level": "error",
+            "logger": "tls",
+            "msg": "tls-alpn challenge",
+            "server_name": "www.example.test",
+            "error": "no information found to solve challenge for identifier: www.example.test",
+        }
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("caddy", json.dumps(own_alpn), domain),
+            ("error", "Caddy TLS-ALPN challenge", {}, None),
+        )
 
         own_retry = {
             "level": "error",
