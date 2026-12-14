@@ -12,7 +12,11 @@
  * - it fails with an HTTP answer (5xx, refusal): the loss is reported;
  * - it is lost again: the loss streak grows, still one report;
  * - the page goes hidden or unloads first: the loss is reported, because the
- *   visitor saw the failed read and nothing recovered it on this page.
+ *   visitor saw the failed read and nothing recovered it on this page;
+ * - the page unloads (non-persisted pagehide) right after the loss: the
+ *   browser aborted the read for the navigation. That is counted, not
+ *   reported (prod uaFJD3Dx_KpOGALA: iOS Chrome fires visibilitychange hidden
+ *   just before pagehide, and the read had failed 362 ms into the unload).
  */
 
 import {
@@ -27,13 +31,15 @@ export type LostReadSettlement =
   | { recovered: true; requestId: string; lostAttempts: number }
   | {
       recovered: false;
-      reason: "failed" | "page-hidden" | "page-left";
+      reason: "failed" | "page-hidden" | "page-left" | "page-unloaded";
       requestId: string | null;
       lostAttempts: number;
     };
 
 interface HeldReport {
   lostAttempts: number;
+  /** When the first loss of this read was held. */
+  heldAt: number;
   flush: (settlement: LostReadSettlement) => void;
 }
 
@@ -47,21 +53,50 @@ function held(): Map<string, HeldReport> {
   return globalThis.__vibeLostReadReports;
 }
 
-function flushAll(reason: "page-hidden" | "page-left"): void {
+/** A loss this close before a non-persisted pagehide was the unload's doing. */
+export const LOST_READ_UNLOAD_WINDOW_MS = 1_000;
+
+declare global {
+  var __vibeLostReadUnloadAt: number | undefined;
+}
+
+function flushAll(
+  reason: "page-hidden" | "page-left",
+  now: number = Date.now(),
+): void {
   const reports = held();
   if (reports.size === 0) {
     return;
   }
+  const unloadedAt = globalThis.__vibeLostReadUnloadAt;
   const waiting = [...reports.values()];
   reports.clear();
   for (const report of waiting) {
+    const unloaded =
+      unloadedAt !== undefined &&
+      unloadedAt >= report.heldAt &&
+      unloadedAt - report.heldAt <= LOST_READ_UNLOAD_WINDOW_MS &&
+      now - unloadedAt <= LOST_READ_UNLOAD_WINDOW_MS;
     report.flush({
       recovered: false,
-      reason,
+      reason: unloaded ? "page-unloaded" : reason,
       requestId: null,
       lostAttempts: report.lostAttempts,
     });
   }
+}
+
+/** The tab went hidden: wait one task for a non-persisted pagehide to follow. */
+export function onPageHidden(): void {
+  setTimeout(() => flushAll("page-hidden"), 0);
+}
+
+/** `pagehide`: a non-persisted one is the page unloading. */
+export function onPagehide(persisted: boolean, now: number = Date.now()): void {
+  if (!persisted) {
+    globalThis.__vibeLostReadUnloadAt = now;
+  }
+  flushAll("page-left", now);
 }
 
 function watchPage(): void {
@@ -71,12 +106,12 @@ function watchPage(): void {
   globalThis.__vibeLostReadPageWatch = true;
   addDocumentListener("visibilitychange", () => {
     if (getVisibilityState() === "hidden") {
-      flushAll("page-hidden");
+      onPageHidden();
     }
   });
   if (typeof window !== "undefined") {
-    addWindowListener("pagehide", () => {
-      flushAll("page-left");
+    addWindowListener("pagehide", (event) => {
+      onPagehide(event.persisted);
     });
   }
 }
@@ -118,7 +153,7 @@ export function holdLostReadReport(
     earlier.lostAttempts += 1;
     return true;
   }
-  reports.set(key, { lostAttempts: 1, flush });
+  reports.set(key, { lostAttempts: 1, heldAt: Date.now(), flush });
   return true;
 }
 

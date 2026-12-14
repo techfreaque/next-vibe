@@ -1462,6 +1462,12 @@ function reportApiFailure(
         logger.info(OperationalOutcome.HTTP_READ_RECOVERED_AFTER_LOSS, settled);
         return;
       }
+      if (!settlement.recovered && settlement.reason === "page-unloaded") {
+        // The browser aborted the read for the page's own unload.
+        logger.info(OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE, settled);
+        onTransportFailureReported?.(diag.requestId);
+        return;
+      }
       logger.error(
         `Endpoint transport failed: ${endpoint.method} request`,
         lostThrown,
@@ -2579,7 +2585,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         diag.unexpectedHttpError = true;
       }
       const deferRetryableGetNonJson =
-        endpoint.method === Methods.GET && diag.unexpectedHttpError === true;
+        endpoint.method === Methods.GET && diag.unexpectedHttpError;
       if (isNetworkPortalIntercept) {
         logger.info(
           OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,

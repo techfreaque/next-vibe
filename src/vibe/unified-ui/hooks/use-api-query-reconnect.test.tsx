@@ -434,6 +434,10 @@ describe("useApiQuery read lost offline", () => {
       dom.window.document.dispatchEvent(
         new dom.window.Event("visibilitychange"),
       );
+      // One task of grace: an unload's pagehide follows hidden at once.
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
       expect(errorRows).toEqual(["Endpoint transport failed: GET request"]);
       expect(errorSettledBy).toEqual(["page-hidden"]);
       expect(infoRows).not.toContain(
