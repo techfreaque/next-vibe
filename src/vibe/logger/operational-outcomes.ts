@@ -279,6 +279,10 @@ export const OperationalOutcome = {
     "[storage] IndexedDB key already absent after interrupted removal",
   INDEXED_DB_HIDDEN_WRITE_RECOVERED:
     "[storage] IndexedDB write recovered after hidden-tab transaction abort",
+  INDEXED_DB_HIDDEN_READ_RECOVERED:
+    "[storage] IndexedDB read recovered after hidden-tab open abort",
+  INDEXED_DB_HIDDEN_READ_ABORTED:
+    "[storage] IndexedDB read aborted on hidden tab left unseen",
   HTTP_ADMISSION_RETRY: "API request completed after edge admission retry",
   FETCH_REQUEST: "Fetch URL recovered via scraper request mode",
   FETCH_NO_CONTENT: "Fetch URL target returned no content",
@@ -418,6 +422,8 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE,
   OperationalOutcome.INDEXED_DB_REMOVE_VERIFIED,
   OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
+  OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED,
+  OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED,
   OperationalOutcome.HTTP_ADMISSION_RETRY,
   OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
   OperationalOutcome.CHAT_ATTACHMENT_FILE_GONE,

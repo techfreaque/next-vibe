@@ -1306,3 +1306,163 @@ describe("classifyWebStorageEnvironment", () => {
     expect(classifyWebStorageEnvironment(null)).toBe("unknown");
   });
 });
+
+describe("hidden-tab IndexedDB open AbortError recovery (prod Sm4R8jqe_DSwzOl4)", () => {
+  it("waits for foreground visibility before retrying an aborted hidden open-request", async () => {
+    const local = new FakeLocalStorage();
+    installLocalStorage(local);
+    const docTarget = new EventTarget();
+    const winTarget = new EventTarget();
+    let visibilityState: DocumentVisibilityState = "hidden";
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => visibilityState,
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalWin = Object.getOwnPropertyDescriptor(globalThis, "window");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "window", {
+      value: winTarget,
+      configurable: true,
+    });
+    try {
+      const { backend, data } = createMemoryBackend();
+      data.set("incognito_folders", "[restored-folders]");
+      const realGet = backend.get;
+      let reads = 0;
+      backend.get = async (key) => {
+        reads += 1;
+        if (reads === 1) {
+          return {
+            ok: false,
+            error: new DOMException("The operation was aborted.", "AbortError"),
+            stage: "open-request",
+            openRequest: { elapsedMs: 557, upgradeStarted: true },
+          };
+        }
+        return realGet(key);
+      };
+      const calls: Array<{ level: string; message: string }> = [];
+      const outcomes: string[] = [];
+      const logger: EndpointLogger = {
+        debug: () => undefined,
+        info: (message) => {
+          outcomes.push(message);
+        },
+        warn: (message) => {
+          calls.push({ level: "warn", message });
+        },
+        error: (message) => {
+          calls.push({ level: "error", message });
+        },
+        vibe: () => undefined,
+        isDebugEnabled: false,
+      };
+      const store = createLargeStorage(() => backend);
+
+      const pending = store.getItem("incognito_folders", logger);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(reads).toBe(1);
+
+      visibilityState = "visible";
+      docTarget.dispatchEvent(new Event("visibilitychange"));
+      expect(await pending).toBe("[restored-folders]");
+      expect(reads).toBe(2);
+      expect(outcomes).toEqual([
+        OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED,
+      ]);
+      expect(isClientOperationalOutcome(outcomes[0] ?? "")).toBe(true);
+      expect(calls).toEqual([]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (originalWin) {
+        Object.defineProperty(globalThis, "window", originalWin);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+    }
+  });
+
+  it("counts hidden-tab open-request aborts left unseen on pagehide without warning", async () => {
+    const local = new FakeLocalStorage();
+    local.items.set("incognito_folders", "[legacy-folders]");
+    installLocalStorage(local);
+    const docTarget = new EventTarget();
+    const winTarget = new EventTarget();
+    Object.defineProperty(docTarget, "visibilityState", {
+      get: () => "hidden",
+      configurable: true,
+    });
+    const originalDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalWin = Object.getOwnPropertyDescriptor(globalThis, "window");
+    Object.defineProperty(globalThis, "document", {
+      value: docTarget,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "window", {
+      value: winTarget,
+      configurable: true,
+    });
+    try {
+      const { backend } = createMemoryBackend();
+      let reads = 0;
+      backend.get = async () => {
+        reads += 1;
+        return {
+          ok: false,
+          error: new DOMException("The operation was aborted.", "AbortError"),
+          stage: "open-request",
+          openRequest: { elapsedMs: 557, upgradeStarted: true },
+        };
+      };
+      const calls: Array<{ level: string; message: string }> = [];
+      const outcomes: string[] = [];
+      const logger: EndpointLogger = {
+        debug: () => undefined,
+        info: (message) => {
+          outcomes.push(message);
+        },
+        warn: (message) => {
+          calls.push({ level: "warn", message });
+        },
+        error: (message) => {
+          calls.push({ level: "error", message });
+        },
+        vibe: () => undefined,
+        isDebugEnabled: false,
+      };
+      const store = createLargeStorage(() => backend);
+
+      const pending = store.getItem("incognito_folders", logger);
+      await Promise.resolve();
+      await Promise.resolve();
+      winTarget.dispatchEvent(new Event("pagehide"));
+      expect(await pending).toBe("[legacy-folders]");
+      expect(reads).toBe(1);
+      expect(outcomes).toEqual([
+        OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED,
+      ]);
+      expect(isClientOperationalOutcome(outcomes[0] ?? "")).toBe(true);
+      expect(calls).toEqual([]);
+    } finally {
+      if (originalDoc) {
+        Object.defineProperty(globalThis, "document", originalDoc);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (originalWin) {
+        Object.defineProperty(globalThis, "window", originalWin);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+    }
+  });
+});

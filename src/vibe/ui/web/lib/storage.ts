@@ -632,6 +632,47 @@ function isInactiveIndexedDbTransaction(error: Error | string): boolean {
  * the request itself succeeded. Defer those non-quota aborts and flush the
  * latest value when the tab returns to `visible` instead of losing the write.
  */
+function isDocumentHidden(): boolean {
+  return (
+    typeof document !== "undefined" && document.visibilityState === "hidden"
+  );
+}
+
+/**
+ * Resolves `true` once a hidden tab becomes visible again, or `false` if the
+ * tab unloads via `pagehide` without ever returning to the foreground.
+ */
+function waitForPageVisibleOrUnload(): Promise<boolean> {
+  if (!isDocumentHidden()) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const finish = (visible: boolean): void => {
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("pageshow", onVisibility);
+        window.removeEventListener("pagehide", onUnload);
+      }
+      resolve(visible);
+    };
+    const onVisibility = (): void => {
+      if (!isDocumentHidden()) {
+        finish(true);
+      }
+    };
+    const onUnload = (): void => finish(false);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("pageshow", onVisibility);
+      window.addEventListener("pagehide", onUnload);
+    }
+  });
+}
+
 function isHiddenTabTransactionAbort(failure: LargeStoreFailure): boolean {
   if (
     failure.stage !== "transaction-abort" ||
@@ -1244,6 +1285,46 @@ export function createLargeStorage(
         return getLocalItem(key, logger);
       }
       let stored = await backend.get(key);
+      const hiddenOpenAbort =
+        !stored.ok &&
+        stored.stage === "open-request" &&
+        typeof stored.error !== "string" &&
+        stored.error.name === "AbortError" &&
+        isDocumentHidden();
+      if (hiddenOpenAbort) {
+        // Mobile WebKit (iOS in-app WebView preloads, prod Sm4R8jqe_DSwzOl4)
+        // suspends hidden tabs during `indexedDB.open` upgrades and aborts the
+        // request. Wait for foreground visibility before retrying so the user
+        // keeps their data if they open the tab, or exit cleanly on pagehide.
+        const becameVisible = await waitForPageVisibleOrUnload();
+        if (!becameVisible) {
+          const fallback = getLocalItem(key, logger);
+          logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_ABORTED, {
+            key,
+            fallbackValueFound: fallback !== null,
+          });
+          return fallback;
+        }
+        stored = await backend.get(key);
+        if (stored.ok) {
+          logger.info(OperationalOutcome.INDEXED_DB_HIDDEN_READ_RECOVERED, {
+            key,
+          });
+        } else {
+          const fallback = getLocalItem(key, logger);
+          await reportIdb(
+            backend,
+            "get",
+            key,
+            stored,
+            logger,
+            undefined,
+            fallback !== null,
+            false,
+          );
+          return fallback;
+        }
+      }
       const readConnectionFailure =
         !stored.ok &&
         ((stored.stage === "open-request" &&
