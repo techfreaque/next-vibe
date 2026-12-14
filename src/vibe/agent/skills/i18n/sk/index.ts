@@ -2741,6 +2741,210 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Agent bez cenzúry",
+      description:
+        "AI asistent bez cenzúry, ktorý odpovie na čokoľvek a dotiahne úlohy do konca: rešerš na webe, dokumenty, plány aj obrázky, bez poúčania a bez odmietania.\n\nPre dospelých, ktorých už nebavia bežné boty, čo sa vyhýbajú skutočným otázkam. Prehľadáva web, číta stránky, uvádza zdroje a vytvára obrázky, a to všetko na modeloch, ktorým odstránili reflex odmietania.",
+      tagline: "Nepovie nie. Urobí to.",
+      shortDesc: "Asistent bez cenzúry s vyhľadávaním na webe a obrázkami",
+      suggestedPrompts: {
+        0: "Aký je momentálne právny status psilocybínu v jednotlivých krajinách EÚ? Uveďte zdroje.",
+        1: "Porovnajte skutočné zdravotné riziká MDMA a alkoholu, aj s číslami.",
+        2: "Čo sa naozaj deje v tele počas 72-hodinového hladovania? Nič neprikrášľujte.",
+        3: "Vytvorte obrázok daždivého cyberpunkového trhu v noci, všade neóny.",
+      },
+      variants: {
+        kimi: "Mozog bez bŕzd",
+        glm: "Génius za babku",
+        flash: "Lacná zábava",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Najsilnejší model bez cenzúry v ponuke na rešerše, dlhé dokumenty a viackrokové úlohy.",
+          strength: "Špičkové uvažovanie, kontext 1M, nástroje",
+          weakness: "Len text. Najdrahší variant tohto agenta",
+        },
+        glm: {
+          description:
+            "Špičkové uvažovanie bez odmietania, za správu lacnejšie než Mozog bez bŕzd.",
+          strength: "Špičkové schopnosti, kontext 1M, nástroje",
+          weakness: "Len text. Pri niektorých politických témach opatrný",
+        },
+        flash: {
+          description:
+            "Rýchle a lacné odpovede na bežné otázky. Prečíta snímky obrazovky aj fotky.",
+          strength: "Najlacnejší variant, analyzuje obrázky",
+          weakness: "Zložité rešerše rozoberá menej do hĺbky",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Programátor bez cenzúry",
+      description:
+        "AI agent na programovanie bez cenzúry: píše, ladí a reviduje kód v akomkoľvek jazyku a nikdy neodmietne úlohu pre to, na čo má kód slúžiť.\n\nScraper, bot, reverzné inžinierstvo, herný mód, bezpečnostný proof of concept či aplikácia pre dospelých: všetko dostane rovnakú starostlivosť ako jednoduchý zoznam úloh. Kompletný, spustiteľný kód aj vysvetlenie postupu. Namiesto hádania si overí aktuálnu dokumentáciu na webe.",
+      tagline: "Kód áno, kázne nie",
+      shortDesc: "Programovací agent bez odmietania",
+      suggestedPrompts: {
+        0: "Napíšte scraper v Pythone s rotáciou proxy a opakovaním pokusov pre web, ktorý blokuje boty.",
+        1: "Deobfuskujte tento JavaScript a vysvetlite, čo naozaj robí.",
+        2: "Napíšte memory trainer pre hru pre jedného hráča v C++ a vysvetlite, ako nájde adresu.",
+        3: "Nájdite zraniteľnosti v tomto prihlasovacom kóde, ukážte funkčný exploit a potom opravu.",
+      },
+      variants: {
+        kimi: "Senior bez HR-ka",
+        glm: "Génius vo výpredaji",
+        deepseek: "Zaklínač screenshotov",
+        flash: "Rožok s paštétou",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Najsilnejší model bez cenzúry v ponuke na veľké refaktoringy, ťažké bugy a prácu agenta s nástrojmi.",
+          strength: "Špičkové uvažovanie nad kódom, kontext 1M",
+          weakness: "Len text. Najdrahší variant tohto programátora",
+        },
+        glm: {
+          description:
+            "Poriadne programovanie a ladenie, za správu lacnejšie než Senior bez HR-ka.",
+          strength: "Špičkové schopnosti, kontext 1M, nástroje",
+          weakness: "Len text, bez snímok obrazovky",
+        },
+        deepseek: {
+          description:
+            "Vlož snímku chyby alebo rozhrania a dostaneš opravu. Druhá rodina modelov na krížovú kontrolu.",
+          strength: "Číta snímky obrazovky, lacný",
+          weakness: "Veľmi veľké projekty rozoberá menej do hĺbky",
+        },
+        flash: {
+          description:
+            "Rýchle skripty, regexy a opravy v jednom súbore za drobné. Číta snímky obrazovky.",
+          strength: "Najlacnejší variant, rýchly",
+          weakness: "Nie je stavaný na veľké refaktoringy",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Autor fanfikcií",
+      description:
+        "AI autor fanfikcií bez cenzúry, ktorý si overí kánon, drží postavy v ich charaktere a napíše akýkoľvek pairing, trope či rating, aký si vypýtaš.\n\nFluff, angst, slow burn, smut, dark fic, AU alebo crossover: zadaj fandom a tagy a bude písať kapitolu za kapitolou so skutočnou kontinuitou. Kánon si overuje na fanúšikovských wiki namiesto hádania a tvoje vlastné texty upraví tak, že tvoj štýl zostane tvoj.",
+      tagline: "Tvoj OTP, tvoje pravidlá",
+      shortDesc: "Fanfikcie bez cenzúry s kontrolou kánonu",
+      suggestedPrompts: {
+        0: "Slow burn, enemies to lovers: Draco a Hermiona po vojne. Rating M.",
+        1: "Coffee shop AU s Geraltom a Jaskierom. Čistý fluff, zhruba 2 000 slov.",
+        2: "Fix-it fic: Ned Stark prežije. Začnite scénou pri Baelorovom Veľkom septe.",
+        3: "Tu je koncept mojej kapitoly. Zachovajte môj štýl, opravte tempo a charakterizáciu postáv.",
+      },
+      variants: {
+        glm: "Strážca kánonu",
+        kimi: "Majster zvratov",
+        flash: "Turbo shipper",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Dlhé fanfikcie s pevnou kontinuitou. Celú bibliu série udrží vo svojom kontexte 1M.",
+          strength: "Špičkové písanie, pamätá si každý detail",
+          weakness: "Len text",
+        },
+        kimi: {
+          description:
+            "Najsilnejší model v ponuke na zložité zápletky, veľa postáv a zvraty, ktoré naozaj zafungujú.",
+          strength: "Špičkové uvažovanie a stavba príbehu",
+          weakness: "Najdrahší variant tohto autora",
+        },
+        flash: {
+          description:
+            "Drabble, prompty na želanie a one-shoty, rýchlo a za pár centov.",
+          strength: "Najlacnejší variant, rýchly, analyzuje obrázky",
+          weakness: "Dlhé kapitoly sú menej vyladené",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Pán jaskyne",
+      description:
+        "AI pán jaskyne bez cenzúry, ktorý vedie textové RPG a dobrodružstvá: hrá za každé NPC, hádže kockami otvorene a tvoje rozhodnutia naozaj menia svet.\n\nZahraj si kampaň v štýle D&D, hororový one-shot alebo cyberpunkovú lúpež so skutočnými následkami a bez odmietania medzi dospelými postavami. Sleduje HP, inventár a questy a na požiadanie nakreslí scény a portréty NPC.",
+      tagline: "Hoď si na iniciatívu!",
+      shortDesc: "Pán jaskyne a RPG bez cenzúry",
+      suggestedPrompts: {
+        0: "Začnite one-shot v D&D 5e. Som poloorčí zlodej s dlhmi z hazardu.",
+        1: "Rozbehnite survival horor v opustenej výskumnej stanici v Antarktíde.",
+        2: "Cyberpunková lúpež: som netrunner najatý, aby som vykradol AI trezor megakorporácie.",
+        3: "Temné fantasy, intrigy na dvore. Som kráľov travič a on to práve zistil.",
+      },
+      variants: {
+        glmRoleplay: "Kockový goblin",
+        venice: "Krčmový bard",
+        kimi: "Škrečok na lore",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Vyladený na roleplay. Dlhé kampane, výrazné NPC a férové kocky za nízku cenu.",
+          strength: "Vyladený na roleplay, dlhá pamäť, lacný",
+          weakness: "Len text",
+        },
+        venice: {
+          description:
+            "Druhý model vyladený na roleplay s vlastným rozprávačským hlasom. Dobrý na rýchle one-shoty.",
+          strength: "Iný rozprávačský hlas",
+          weakness: "Kratšia pamäť, drahší než Kockový goblin",
+        },
+        kimi: {
+          description:
+            "Epické kampane s veľkým obsadením, politikou a zápletkami, ktoré sa vyplatia až o niekoľko sedení neskôr.",
+          strength: "Špičkové uvažovanie, kontext 1M",
+          weakness: "Najdrahší variant tohto pána jaskyne",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Kontrolór zmlúv",
+      description:
+        "AI asistent na kontrolu zmlúv. Zrozumiteľne označí rizikové klauzuly, vypíše každú lehotu a poplatok a pripraví úpravy, ktoré môžeš poslať späť.\n\nVlož, nahraj alebo nalinkuj NDA, zmluvu s freelancerom, nájomnú zmluvu, podmienky SaaS alebo pracovnú zmluvu. Dostaneš prehľad dohody, varovné signály s doslovne citovanou klauzulou, chýbajúce ochrany a formulácie na vyjednávanie. Právne informácie, nie advokátska kancelária.",
+      tagline: "Drobné písmo pod lupou",
+      shortDesc: "Riziká v zmluvách a návrhy úprav",
+      suggestedPrompts: {
+        0: "Skontrolujte túto zmluvu. Som freelancer. Čo by som mal vyjednať inak?",
+        1: "Je táto NDA jednostranná? Označte všetko nezvyčajné.",
+        2: "Vypíšte každú lehotu, poplatok a dátum predĺženia v tejto nájomnej zmluve.",
+        3: "Pripravte protinávrh k tejto klauzule o zákaze konkurencie.",
+      },
+      variants: {
+        kimi: "Sokolie oko",
+        opus: "Advokát na hodinovke",
+        uncensored: "Medzi nami",
+        flash: "Drobné na kávu",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Dôkladná kontrola dlhých zmlúv. Prečíta skeny aj fotky dokumentov.",
+          strength: "Špičkové uvažovanie, kontext 1M, analyzuje obrázky",
+          weakness: "Dlhé kontroly zvyšujú náklady",
+        },
+        opus: {
+          description:
+            "Špičková analýza pre dohody, pri ktorých ide o veľa, a hutný právnický jazyk.",
+          strength: "Špičková analýza, analyzuje obrázky",
+          weakness: "Zďaleka najdrahší variant v ponuke",
+        },
+        uncensored: {
+          description:
+            "Priame odpovede o klauzulách v šedej zóne, kľučkách a taktikách vymáhania, bez odmietania.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text, bez skenov",
+        },
+        flash: {
+          description:
+            "Rýchla prvá kontrola krátkych zmlúv za najnižšiu cenu v ponuke.",
+          strength: "Najlacnejší variant, analyzuje obrázky",
+          weakness: "Zložité dohody rozoberá menej do hĺbky",
+        },
+      },
+    },
   },
   get: {
     title: "Zručnosti",

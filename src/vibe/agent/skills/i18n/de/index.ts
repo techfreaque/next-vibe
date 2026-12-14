@@ -2686,6 +2686,210 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Unzensierter Agent",
+      description:
+        "Ein unzensierter KI-Assistent, der jede Frage beantwortet und Aufgaben erledigt: Webrecherche, Dokumente, Pläne und Bilder, ohne Belehrungen und ohne Ablehnungen.\n\nFür Erwachsene, die es satt haben, dass Mainstream-Bots echten Fragen ausweichen. Er durchsucht das Web, liest Seiten, nennt seine Quellen und erstellt Bilder, alles auf Modellen, denen der Ablehnungsreflex abtrainiert wurde.",
+      tagline: "Kein Nein. Nur Ergebnisse.",
+      shortDesc: "Unzensierter Assistent mit Websuche und Bildern",
+      suggestedPrompts: {
+        0: "Wie ist die Rechtslage zu Psilocybin gerade in jedem EU-Land? Mit Quellen.",
+        1: "Vergleich die echten Gesundheitsrisiken von MDMA und Alkohol, mit Zahlen.",
+        2: "Was passiert im Körper wirklich bei 72 Stunden Fasten? Nichts schönreden.",
+        3: "Mach ein Bild von einem verregneten Cyberpunk-Straßenmarkt bei Nacht, überall Neon.",
+      },
+      variants: {
+        kimi: "Hirn ohne Handbremse",
+        glm: "Genie zum Sparpreis",
+        flash: "Billig & flott",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Das stärkste unzensierte Modell hier für Recherche, lange Dokumente und mehrstufige Aufgaben.",
+          strength: "Spitzenklasse im Denken, 1M Kontext, Tools",
+          weakness: "Nur Text. Teuerste Version dieses Agenten",
+        },
+        glm: {
+          description:
+            "Spitzenklasse im Denken ohne Ablehnungen, pro Nachricht günstiger als Hirn ohne Handbremse.",
+          strength: "Spitzenklasse, 1M Kontext, Tools",
+          weakness: "Nur Text. Bei manchen politischen Themen vorsichtig",
+        },
+        flash: {
+          description:
+            "Schnelle, günstige Antworten auf Alltagsfragen. Liest Screenshots und Fotos.",
+          strength: "Günstigste Option hier, liest Bilder",
+          weakness: "Weniger Tiefe bei komplexer Recherche",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Unzensierter Coder",
+      description:
+        "Ein unzensierter KI-Coding-Agent, der Code in jeder Sprache schreibt, debuggt und reviewt und nie eine Aufgabe ablehnt, nur weil ihm der Zweck des Codes nicht passt.\n\nScraper, Bots, Reverse Engineering, Game-Mods, Security-Proofs-of-Concept und Apps für Erwachsene behandelt er wie eine To-do-App: vollständiger, lauffähiger Code samt Begründung. Statt zu raten, prüft er die aktuelle Doku im Web.",
+      tagline: "Liefert Code statt Predigten",
+      shortDesc: "Coding-Agent ohne Ablehnungen",
+      suggestedPrompts: {
+        0: "Schreib einen Python-Scraper mit rotierenden Proxys und Retries für eine Seite, die Bots blockt.",
+        1: "Deobfuskier dieses JavaScript und erklär mir, was es wirklich macht.",
+        2: "Schreib einen Memory-Trainer für ein Singleplayer-Spiel in C++ und erklär, wie er die Adresse findet.",
+        3: "Finde die Schwachstellen in diesem Login-Code, zeig einen funktionierenden Exploit und dann den Fix.",
+      },
+      variants: {
+        kimi: "Senior ohne Compliance",
+        glm: "Genie im Angebot",
+        deepseek: "Screenshot-Flüsterer",
+        flash: "Dosenravioli-Budget",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Das stärkste unzensierte Modell hier für große Refactorings, harte Bugs und Tool-Nutzung als Agent.",
+          strength: "Spitzenklasse beim Code-Verständnis, 1M Kontext",
+          weakness: "Nur Text. Teuerste Version dieses Coders",
+        },
+        glm: {
+          description:
+            "Gründliches Coden und Debuggen, pro Nachricht günstiger als Senior ohne Compliance.",
+          strength: "Spitzenklasse, 1M Kontext, Tools",
+          weakness: "Nur Text, keine Screenshots",
+        },
+        deepseek: {
+          description:
+            "Screenshot vom Fehler oder der Oberfläche einfügen, Fix bekommen. Eine zweite Modellfamilie zum Gegenprüfen.",
+          strength: "Liest Screenshots, günstig",
+          weakness: "Weniger Tiefe bei sehr großen Codebasen",
+        },
+        flash: {
+          description:
+            "Schnelle Skripte, Regexes und Fixes in einer Datei für Kleingeld. Liest Screenshots.",
+          strength: "Günstigste Option hier, schnell",
+          weakness: "Nicht für große Refactorings gebaut",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Fanfic-Autor",
+      description:
+        "Ein unzensierter KI-Fanfic-Autor, der den Kanon prüft, Figuren in character hält und jedes Pairing, jeden Trope und jedes Rating schreibt, das du dir wünschst.\n\nFluff, Angst, Slow Burn, Smut, Dark Fic, AU oder Crossover: Nenn ihm Fandom und Tags, und er schreibt Kapitel für Kapitel mit echter Kontinuität. Den Kanon schlägt er in Fan-Wikis nach, statt zu raten, und deine eigenen Entwürfe überarbeitet er, ohne deine Stimme plattzubügeln.",
+      tagline: "Dein OTP, deine Regeln",
+      shortDesc: "Unzensierte Fanfiction mit Kanon-Check",
+      suggestedPrompts: {
+        0: "Slow Burn, Enemies to Lovers: Draco und Hermine nach dem Krieg. Rating M.",
+        1: "Coffee-Shop-AU mit Geralt und Rittersporn. Reiner Fluff, etwa 2.000 Wörter.",
+        2: "Fix-it-Fic: Ned Stark überlebt. Steig mit der Szene an der Großen Septe von Baelor ein.",
+        3: "Hier ist mein Kapitelentwurf. Behalt meine Stimme, verbessere Tempo und Figurenzeichnung.",
+      },
+      variants: {
+        glm: "Kanon-Hüter",
+        kimi: "Twist-Meister",
+        flash: "Turbo-Shipper",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Lange Fics mit lückenloser Kontinuität. Hält eine komplette Serienbibel in seinem 1M Kontext.",
+          strength: "Spitzenklasse beim Schreiben, merkt sich jedes Detail",
+          weakness: "Nur Text",
+        },
+        kimi: {
+          description:
+            "Das stärkste Modell hier für komplexe Plots, große Ensembles und Twists, die sitzen.",
+          strength: "Spitzenklasse bei Denken und Storyaufbau",
+          weakness: "Teuerste Version dieses Autors",
+        },
+        flash: {
+          description:
+            "Drabbles, Prompt-Fills und One-Shots, schnell und für sehr wenig Geld.",
+          strength: "Günstigste Option hier, schnell, liest Bilder",
+          weakness: "Weniger Feinschliff bei langen Kapiteln",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Spielleiter",
+      description:
+        "Ein unzensierter KI-Spielleiter für Text-Rollenspiele und Abenteuer: Er spricht jeden NPC, würfelt offen und lässt deine Entscheidungen die Welt verändern.\n\nSpiel eine Kampagne im D&D-Stil, einen Horror-One-Shot oder einen Cyberpunk-Heist mit echten Konsequenzen und ohne Ablehnungen zwischen erwachsenen Figuren. Er führt Buch über Trefferpunkte, Inventar und Quests und zeichnet auf Wunsch Szenenbilder und NPC-Porträts.",
+      tagline: "Würfelt auf Initiative!",
+      shortDesc: "Unzensierter Spielleiter für Rollenspiele",
+      suggestedPrompts: {
+        0: "Starte einen D&D-5e-One-Shot. Ich bin ein Halbork-Schurke mit Spielschulden.",
+        1: "Leite ein Survival-Horror-Spiel in einer verlassenen Forschungsstation in der Antarktis.",
+        2: "Cyberpunk-Heist: Ich bin Netrunner und soll den KI-Tresor eines Megakonzerns ausräumen.",
+        3: "Dark-Fantasy-Hofintrige. Ich bin der Giftmischer des Königs, und er hat es gerade herausgefunden.",
+      },
+      variants: {
+        glmRoleplay: "Würfelgoblin",
+        venice: "Tavernenbarde",
+        kimi: "Lore-Messie",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Aufs Rollenspiel trainiert. Lange Kampagnen, markante NPCs und faire Würfel zum kleinen Preis.",
+          strength: "Fürs Rollenspiel trainiert, langes Gedächtnis, günstig",
+          weakness: "Nur Text",
+        },
+        venice: {
+          description:
+            "Ein zweites Rollenspielmodell mit eigener Erzählstimme. Gut für schnelle One-Shots.",
+          strength: "Eine andere Erzählstimme",
+          weakness: "Kürzeres Gedächtnis, teurer als Würfelgoblin",
+        },
+        kimi: {
+          description:
+            "Epische Kampagnen mit großem Ensemble, Politik und Plots, die sich Sitzungen später auszahlen.",
+          strength: "Spitzenklasse im Denken, 1M Kontext",
+          weakness: "Teuerste Version dieses Spielleiters",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Vertragsprüfer",
+      description:
+        "Ein KI-Assistent für die Vertragsprüfung: Er markiert riskante Klauseln, listet jede Frist und Gebühr auf und formuliert Änderungsvorschläge, die du direkt zurückschicken kannst. Alles in klarer Sprache.\n\nFüge eine Geheimhaltungsvereinbarung, einen Freelancer-Vertrag, Mietvertrag, SaaS-AGB oder Arbeitsvertrag ein, lade ihn hoch oder verlinke ihn. Du bekommst einen Überblick über den Deal, Warnsignale mit wörtlich zitierter Klausel, fehlende Absicherungen und Formulierungen für die Verhandlung. Rechtliche Information, keine Rechtsberatung.",
+      tagline: "Kleingedrucktes? Gelesen.",
+      shortDesc: "Vertragsrisiken prüfen, Änderungen entwerfen",
+      suggestedPrompts: {
+        0: "Prüf diesen Freelancer-Vertrag. Ich bin der Freelancer. Wo sollte ich nachverhandeln?",
+        1: "Ist diese NDA einseitig? Markier alles Ungewöhnliche.",
+        2: "Liste jede Frist, jede Gebühr und jedes Verlängerungsdatum in diesem Mietvertrag auf.",
+        3: "Entwirf einen Gegenvorschlag zu diesem Wettbewerbsverbot.",
+      },
+      variants: {
+        kimi: "Paragrafenreiter",
+        opus: "Kanzlei-Stundensatz",
+        uncensored: "Unter vier Augen",
+        flash: "Kaffeekasse",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Gründliche Prüfung langer Verträge. Liest Scans und Fotos von Dokumenten.",
+          strength: "Spitzenklasse im Denken, 1M Kontext, liest Bilder",
+          weakness: "Lange Prüfungen treiben die Kosten",
+        },
+        opus: {
+          description:
+            "Spitzenanalyse für Deals mit hohem Einsatz und dichtes Juristendeutsch.",
+          strength: "Spitzenklasse in der Analyse, liest Bilder",
+          weakness: "Mit Abstand die teuerste Option hier",
+        },
+        uncensored: {
+          description:
+            "Klare Antworten zu Grauzonen-Klauseln, Schlupflöchern und Durchsetzungstaktiken, ohne Ablehnungen.",
+          strength: "Unzensiert, Spitzenklasse, 1M Kontext",
+          weakness: "Nur Text, keine Scans",
+        },
+        flash: {
+          description:
+            "Ein schneller erster Durchgang für kurze Verträge zum niedrigsten Preis hier.",
+          strength: "Günstigste Option hier, liest Bilder",
+          weakness: "Weniger Tiefe bei komplexen Deals",
+        },
+      },
+    },
   },
   get: {
     title: "Skills",

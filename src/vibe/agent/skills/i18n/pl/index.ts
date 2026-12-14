@@ -2662,6 +2662,210 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Agent bez cenzury",
+      description:
+        "Asystent AI bez cenzury, który odpowie na każde pytanie i załatwi sprawę: research w sieci, dokumenty, plany i obrazy, bez kazań i bez odmów.\n\nDla dorosłych, którzy mają dość botów z głównego nurtu, uciekających od prawdziwych pytań. Przeszukuje sieć, czyta strony, podaje źródła i tworzy obrazy, a wszystko na modelach, którym wyłączono odruch odmowy.",
+      tagline: "Zero odmów, konkretna robota",
+      shortDesc: "Asystent bez cenzury z wyszukiwarką i obrazami",
+      suggestedPrompts: {
+        0: "Jaki jest dziś status prawny psylocybiny w każdym kraju UE? Podaj źródła.",
+        1: "Porównaj realne ryzyko zdrowotne MDMA i alkoholu, w liczbach.",
+        2: "Co naprawdę dzieje się z ciałem podczas 72-godzinnej głodówki? Bez owijania w bawełnę.",
+        3: "Zrób obraz deszczowego cyberpunkowego targu nocą, wszędzie neony.",
+      },
+      variants: {
+        kimi: "Mózg bez hamulców",
+        glm: "Geniusz po taniości",
+        flash: "Tania frajda",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Najmocniejszy model bez cenzury w zestawie do researchu, długich dokumentów i zadań wieloetapowych.",
+          strength: "Rozumowanie najwyższej klasy, kontekst 1M, narzędzia",
+          weakness: "Tylko tekst. Najdroższa wersja tego agenta",
+        },
+        glm: {
+          description:
+            "Rozumowanie najwyższej klasy bez odmów, taniej za wiadomość niż Mózg bez hamulców.",
+          strength: "Najwyższa klasa, kontekst 1M, narzędzia",
+          weakness: "Tylko tekst. Ostrożny w niektórych tematach politycznych",
+        },
+        flash: {
+          description:
+            "Szybkie, tanie odpowiedzi na codzienne pytania. Czyta zrzuty ekranu i zdjęcia.",
+          strength: "Najtańszy w zestawie, czyta obrazy",
+          weakness: "Mniej głębi przy złożonym researchu",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Koder bez cenzury",
+      description:
+        "Agent AI do programowania bez cenzury: pisze, debuguje i recenzuje kod w każdym języku i nigdy nie odmawia zadania z powodu tego, do czego kod ma służyć.\n\nScraper, bot, inżynieria wsteczna, mod do gry, proof of concept luki czy aplikacja dla dorosłych: wszystko traktuje jak zwykłą listę zadań. Dostajesz kompletny, działający kod i wyjaśnienie, dlaczego tak. Zamiast zgadywać, sprawdza aktualną dokumentację w sieci.",
+      tagline: "Dowozi kod, nie kazania",
+      shortDesc: "Agent do kodu, zero odmów",
+      suggestedPrompts: {
+        0: "Napisz scraper w Pythonie z rotacją proxy i ponawianiem prób dla strony, która blokuje boty.",
+        1: "Zdeobfuskuj ten JavaScript i wyjaśnij, co on naprawdę robi.",
+        2: "Napisz trainer pamięci do gry single player w C++ i wyjaśnij, jak znajduje adres.",
+        3: "Znajdź podatności w tym kodzie logowania, pokaż działający exploit, a potem poprawkę.",
+      },
+      variants: {
+        kimi: "Senior bez kadr",
+        glm: "Geniusz w promocji",
+        deepseek: "Zaklinacz screenów",
+        flash: "Zupkowy budżet",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Najmocniejszy model bez cenzury w zestawie do dużych refaktorów, trudnych bugów i pracy agentowej z narzędziami.",
+          strength: "Rozumowanie o kodzie najwyższej klasy, kontekst 1M",
+          weakness: "Tylko tekst. Najdroższa wersja tego kodera",
+        },
+        glm: {
+          description:
+            "Solidne kodowanie i debugowanie, taniej za wiadomość niż Senior bez kadr.",
+          strength: "Najwyższa klasa, kontekst 1M, narzędzia",
+          weakness: "Tylko tekst, bez zrzutów ekranu",
+        },
+        deepseek: {
+          description:
+            "Wklej zrzut ekranu z błędem albo z interfejsem i dostań poprawkę. Druga rodzina modeli do sprawdzenia krzyżowego.",
+          strength: "Czyta zrzuty ekranu, tani",
+          weakness: "Mniej głębi przy bardzo dużych projektach",
+        },
+        flash: {
+          description:
+            "Szybkie skrypty, regexy i poprawki w jednym pliku za grosze. Czyta zrzuty ekranu.",
+          strength: "Najtańszy w zestawie, szybki",
+          weakness: "Nie do dużych refaktorów",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Autor fanfików",
+      description:
+        "Autor fanfików AI bez cenzury: sprawdza kanon, nie wybija postaci z charakteru i pisze każdy pairing, trop i rating, jaki zamówisz.\n\nFluff, angst, slow burn, smut, dark fic, AU czy crossover: podaj fandom i tagi, a napisze rozdział za rozdziałem z prawdziwą ciągłością. Kanon sprawdza na fanowskich wiki zamiast zgadywać, a twoje szkice redaguje bez gubienia twojego głosu.",
+      tagline: "Twój OTP, twoje zasady",
+      shortDesc: "Fanfiki bez cenzury ze sprawdzaniem kanonu",
+      suggestedPrompts: {
+        0: "Slow burn, enemies to lovers: Draco i Hermiona po wojnie. Rating M.",
+        1: "Coffee shop AU z Geraltem i Jaskrem. Czysty fluff, około 2000 słów.",
+        2: "Fix-it fic: Ned Stark przeżywa. Zacznij od sceny przy Wielkim Sepcie Baelora.",
+        3: "Oto szkic mojego rozdziału. Zachowaj mój głos, popraw tempo i charakteryzację postaci.",
+      },
+      variants: {
+        glm: "Strażnik kanonu",
+        kimi: "Mistrz zwrotów akcji",
+        flash: "Turboshipper",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Długie fiki z żelazną ciągłością. Cała biblia serii mieści się w jego kontekście 1M.",
+          strength: "Pisanie najwyższej klasy, pamięta każdy szczegół",
+          weakness: "Tylko tekst",
+        },
+        kimi: {
+          description:
+            "Najmocniejszy model w zestawie do złożonych fabuł, dużych obsad i zwrotów akcji, które naprawdę trafiają.",
+          strength: "Rozumowanie i konstrukcja fabuły najwyższej klasy",
+          weakness: "Najdroższa wersja tego autora",
+        },
+        flash: {
+          description:
+            "Drabble, prompt fille i one-shoty, szybko i za grosze.",
+          strength: "Najtańszy w zestawie, szybki, czyta obrazy",
+          weakness: "Mniej szlifu przy długich rozdziałach",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Mistrz Gry",
+      description:
+        "Mistrz Gry AI bez cenzury, który prowadzi tekstowe RPG i przygody: odgrywa każdego NPC-a, rzuca kośćmi jawnie, a twoje wybory naprawdę zmieniają świat.\n\nZagraj kampanię w stylu D&D, horrorowy one-shot albo cyberpunkowy skok z prawdziwymi konsekwencjami i bez odmów między dorosłymi postaciami. Pilnuje HP, ekwipunku i questów, a na życzenie rysuje sceny i portrety NPC-ów.",
+      tagline: "Rzut na inicjatywę!",
+      shortDesc: "RPG bez cenzury z Mistrzem Gry",
+      suggestedPrompts: {
+        0: "Zacznij one-shota D&D 5e. Jestem półorczym łotrzykiem z długiem hazardowym.",
+        1: "Poprowadź survival horror w opuszczonej stacji badawczej na Antarktydzie.",
+        2: "Cyberpunkowy skok: jestem netrunnerem wynajętym, żeby obrobić skarbiec AI megakorporacji.",
+        3: "Mroczne fantasy, intrygi na dworze. Jestem trucicielem króla, a on właśnie się o tym dowiedział.",
+      },
+      variants: {
+        glmRoleplay: "Goblin od kości",
+        venice: "Bard z karczmy",
+        kimi: "Chomik od lore'u",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Dostrojony do roleplayu. Długie kampanie, wyraziści NPC-e i uczciwe kości za niewielkie pieniądze.",
+          strength: "Pod roleplay, długa pamięć, tani",
+          weakness: "Tylko tekst",
+        },
+        venice: {
+          description:
+            "Drugi model pod roleplay, z własnym głosem narratora. Dobry na szybkie one-shoty.",
+          strength: "Inny głos narratora",
+          weakness: "Krótsza pamięć, droższy niż Goblin od kości",
+        },
+        kimi: {
+          description:
+            "Epickie kampanie z dużą obsadą, polityką i wątkami, które procentują kilka sesji później.",
+          strength: "Rozumowanie najwyższej klasy, kontekst 1M",
+          weakness: "Najdroższa wersja tego Mistrza Gry",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Analityk umów",
+      description:
+        "Asystent AI do analizy umów: wyłapuje ryzykowne klauzule, wypisuje każdy termin i opłatę i przygotowuje poprawki do odesłania. Wszystko prostym językiem.\n\nWklej, wgraj albo podlinkuj NDA, umowę freelancerską, umowę najmu, regulamin SaaS czy umowę o pracę. Dostajesz streszczenie umowy, czerwone flagi z dosłownie zacytowaną klauzulą, brakujące zabezpieczenia i sformułowania do negocjacji. Informacja prawna, nie porada kancelarii.",
+      tagline: "Drobny druk pod lupą",
+      shortDesc: "Ryzyka w umowach i propozycje poprawek",
+      suggestedPrompts: {
+        0: "Przejrzyj tę umowę freelancerską. Jestem freelancerem. Gdzie powinienem się postawić?",
+        1: "Czy to NDA jest jednostronne? Zaznacz wszystko, co nietypowe.",
+        2: "Wypisz każdy termin, opłatę i datę przedłużenia z tej umowy najmu.",
+        3: "Przygotuj kontrpropozycję do tej klauzuli o zakazie konkurencji.",
+      },
+      variants: {
+        kimi: "Sokole oko",
+        opus: "Mecenas na godziny",
+        uncensored: "Między nami",
+        flash: "Drobne na kawę",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Dokładna analiza długich umów. Czyta skany i zdjęcia dokumentów.",
+          strength: "Rozumowanie najwyższej klasy, kontekst 1M, czyta obrazy",
+          weakness: "Długie analizy podbijają koszt",
+        },
+        opus: {
+          description:
+            "Analiza najwyższej klasy przy umowach o wysoką stawkę i gęstym prawniczym języku.",
+          strength: "Analiza najwyższej klasy, czyta obrazy",
+          weakness: "Zdecydowanie najdroższy w zestawie",
+        },
+        uncensored: {
+          description:
+            "Konkretne odpowiedzi o klauzulach z szarej strefy, lukach i taktykach egzekwowania, bez odmów.",
+          strength: "Bez cenzury, najwyższa klasa, kontekst 1M",
+          weakness: "Tylko tekst, bez skanów",
+        },
+        flash: {
+          description:
+            "Szybki pierwszy przegląd krótkich umów za najniższą cenę w zestawie.",
+          strength: "Najtańszy w zestawie, czyta obrazy",
+          weakness: "Mniej głębi przy złożonych umowach",
+        },
+      },
+    },
   },
   get: {
     title: "Skille",

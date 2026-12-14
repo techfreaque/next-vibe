@@ -17,6 +17,7 @@ import { embedding as businessAdvisorSkillEmbedding } from "../../vibe/agent/ski
 import { embedding as careerCoachSkillEmbedding } from "../../vibe/agent/skills/default-skills/career-coach/skill.embedding";
 import { embedding as codeArchitectSkillEmbedding } from "../../vibe/agent/skills/default-skills/code-architect/skill.embedding";
 import { embedding as coderSkillEmbedding } from "../../vibe/agent/skills/default-skills/coder/skill.embedding";
+import { embedding as contractReviewerSkillEmbedding } from "../../vibe/agent/skills/default-skills/contract-reviewer/skill.embedding";
 import { embedding as creativeSkillEmbedding } from "../../vibe/agent/skills/default-skills/creative/skill.embedding";
 import { embedding as cronManagerSkillEmbedding } from "../../vibe/agent/skills/default-skills/cron-manager/skill.embedding";
 import { embedding as dataAnalystSkillEmbedding } from "../../vibe/agent/skills/default-skills/data-analyst/skill.embedding";
@@ -24,9 +25,11 @@ import { embedding as debaterSkillEmbedding } from "../../vibe/agent/skills/defa
 import { embedding as deploymentAgentSkillEmbedding } from "../../vibe/agent/skills/default-skills/deployment-agent/skill.embedding";
 import { embedding as devilsAdvocateSkillEmbedding } from "../../vibe/agent/skills/default-skills/devils-advocate/skill.embedding";
 import { embedding as editorSkillEmbedding } from "../../vibe/agent/skills/default-skills/editor/skill.embedding";
+import { embedding as fanficWriterSkillEmbedding } from "../../vibe/agent/skills/default-skills/fanfic-writer/skill.embedding";
 import { embedding as financialAdvisorSkillEmbedding } from "../../vibe/agent/skills/default-skills/financial-advisor/skill.embedding";
 import { embedding as freeSpeechActivistSkillEmbedding } from "../../vibe/agent/skills/default-skills/free-speech-activist/skill.embedding";
 import { embedding as friendlySkillEmbedding } from "../../vibe/agent/skills/default-skills/friendly/skill.embedding";
+import { embedding as gameMasterSkillEmbedding } from "../../vibe/agent/skills/default-skills/game-master/skill.embedding";
 import { embedding as hackerSkillEmbedding } from "../../vibe/agent/skills/default-skills/hacker/skill.embedding";
 import { embedding as healthWellnessSkillEmbedding } from "../../vibe/agent/skills/default-skills/health-wellness/skill.embedding";
 import { embedding as heilpraktikerPruefungSkillEmbedding } from "../../vibe/agent/skills/default-skills/heilpraktiker-pruefung/skill.embedding";
@@ -63,6 +66,8 @@ import { embedding as travelPlannerSkillEmbedding } from "../../vibe/agent/skill
 import { embedding as tutorSkillEmbedding } from "../../vibe/agent/skills/default-skills/tutor/skill.embedding";
 import { embedding as unbiasedHistorianSkillEmbedding } from "../../vibe/agent/skills/default-skills/unbiased-historian/skill.embedding";
 import { embedding as uncensoredSkillEmbedding } from "../../vibe/agent/skills/default-skills/uncensored/skill.embedding";
+import { embedding as uncensoredAgentSkillEmbedding } from "../../vibe/agent/skills/default-skills/uncensored-agent/skill.embedding";
+import { embedding as uncensoredCoderSkillEmbedding } from "../../vibe/agent/skills/default-skills/uncensored-coder/skill.embedding";
 import { embedding as uncensoredWriterSkillEmbedding } from "../../vibe/agent/skills/default-skills/uncensored-writer/skill.embedding";
 import { embedding as vibeCoderSkillEmbedding } from "../../vibe/agent/skills/default-skills/vibe-coder/skill.embedding";
 import { embedding as writerSkillEmbedding } from "../../vibe/agent/skills/default-skills/writer/skill.embedding";
@@ -79,6 +84,7 @@ export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
   careerCoachSkillEmbedding,
   codeArchitectSkillEmbedding,
   coderSkillEmbedding,
+  contractReviewerSkillEmbedding,
   creativeSkillEmbedding,
   cronManagerSkillEmbedding,
   dataAnalystSkillEmbedding,
@@ -86,9 +92,11 @@ export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
   deploymentAgentSkillEmbedding,
   devilsAdvocateSkillEmbedding,
   editorSkillEmbedding,
+  fanficWriterSkillEmbedding,
   financialAdvisorSkillEmbedding,
   freeSpeechActivistSkillEmbedding,
   friendlySkillEmbedding,
+  gameMasterSkillEmbedding,
   hackerSkillEmbedding,
   healthWellnessSkillEmbedding,
   heilpraktikerPruefungSkillEmbedding,
@@ -125,6 +133,8 @@ export const DEFAULT_SKILL_EMBEDDINGS: (SkillEmbedding | undefined)[] = [
   tutorSkillEmbedding,
   unbiasedHistorianSkillEmbedding,
   uncensoredSkillEmbedding,
+  uncensoredAgentSkillEmbedding,
+  uncensoredCoderSkillEmbedding,
   uncensoredWriterSkillEmbedding,
   vibeCoderSkillEmbedding,
   writerSkillEmbedding,

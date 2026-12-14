@@ -2661,6 +2661,210 @@ export const translations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Uncensored Agent",
+      description:
+        "An uncensored AI assistant that answers anything and gets tasks done: web research, documents, plans and images, without lectures or refusals.\n\nBuilt for adults who are tired of mainstream bots dodging real questions. It searches the web, reads pages, cites its sources and makes images, all on models with the refusal reflex removed.",
+      tagline: "Zero Refusals, Real Work",
+      shortDesc: "Uncensored assistant with web search and images",
+      suggestedPrompts: {
+        0: "What is the legal status of psilocybin in each EU country right now? Cite sources.",
+        1: "Compare the real health risks of MDMA and alcohol, with numbers.",
+        2: "What actually happens to the body during a 72-hour fast? No sugarcoating.",
+        3: "Make an image of a rainy cyberpunk street market at night, neon everywhere.",
+      },
+      variants: {
+        kimi: "Big Brain, No Brakes",
+        glm: "Genius on a Budget",
+        flash: "Cheap Thrills",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "The strongest uncensored model here for research, long documents and multi-step tasks.",
+          strength: "Top-tier reasoning, 1M context, tools",
+          weakness: "Text only. Priciest version of this agent",
+        },
+        glm: {
+          description:
+            "Top-tier reasoning without refusals for less per message than Big Brain, No Brakes.",
+          strength: "Top-tier smarts, 1M context, tools",
+          weakness: "Text only. Cautious on some political topics",
+        },
+        flash: {
+          description:
+            "Fast, cheap answers for everyday questions. Reads screenshots and photos.",
+          strength: "Cheapest here, reads images",
+          weakness: "Less depth on complex research",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Uncensored Coder",
+      description:
+        "An uncensored AI coding agent that writes, debugs and reviews code in any language and never refuses a task because of what the code is for.\n\nScrapers, bots, reverse engineering, game mods, security proofs of concept and adult apps get the same treatment as a to-do app: complete, runnable code and the reasoning behind it. It checks current docs on the web instead of guessing.",
+      tagline: "Ships Code, Skips Lectures",
+      shortDesc: "Coding agent with zero refusals",
+      suggestedPrompts: {
+        0: "Write a Python scraper with rotating proxies and retries for a site that blocks bots.",
+        1: "Deobfuscate this JavaScript and explain what it really does.",
+        2: "Write a memory trainer for a single-player game in C++ and explain how it finds the address.",
+        3: "Find the vulnerabilities in this login code, show a working exploit, then the fix.",
+      },
+      variants: {
+        kimi: "Senior Dev, No HR",
+        glm: "Genius, Discounted",
+        deepseek: "Screenshot Whisperer",
+        flash: "Ramen Budget",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "The strongest uncensored model here for big refactors, hard bugs and agent tool use.",
+          strength: "Top-tier code reasoning, 1M context",
+          weakness: "Text only. Priciest version of this coder",
+        },
+        glm: {
+          description:
+            "Deep coding and debugging for less per message than Senior Dev, No HR.",
+          strength: "Top-tier smarts, 1M context, tools",
+          weakness: "Text only, no screenshots",
+        },
+        deepseek: {
+          description:
+            "Paste a screenshot of the error or the UI and get the fix. A second model family to cross-check.",
+          strength: "Reads screenshots, cheap",
+          weakness: "Less depth on very large codebases",
+        },
+        flash: {
+          description:
+            "Quick scripts, regexes and one-file fixes for pocket change. Reads screenshots.",
+          strength: "Cheapest here, fast",
+          weakness: "Not built for big refactors",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Fanfic Writer",
+      description:
+        "An uncensored AI fanfic writer that checks canon, keeps characters in character and writes any pairing, trope or rating you ask for.\n\nFluff, angst, slow burn, smut, dark fic, AU or crossover: give it the fandom and the tags and it writes chapter after chapter with real continuity. It looks up canon on fan wikis instead of guessing, and it edits your own drafts without flattening your voice.",
+      tagline: "Your OTP, Your Rules",
+      shortDesc: "Uncensored fan fiction with canon checks",
+      suggestedPrompts: {
+        0: "Slow-burn enemies to lovers, Draco and Hermione after the war. Rated M.",
+        1: "Coffee shop AU for Geralt and Jaskier. Pure fluff, about 2,000 words.",
+        2: "Fix-it fic: Ned Stark survives. Open with the scene at the Great Sept.",
+        3: "Here is my chapter draft. Keep my voice, fix pacing and characterization.",
+      },
+      variants: {
+        glm: "Canon Keeper",
+        kimi: "Plot Twister",
+        flash: "Speed Shipper",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Long fics with tight continuity. Holds a whole series bible in its 1M context.",
+          strength: "Top-tier writing, remembers every detail",
+          weakness: "Text only",
+        },
+        kimi: {
+          description:
+            "The strongest model here for complex plots, big casts and twists that land.",
+          strength: "Top-tier reasoning and story structure",
+          weakness: "Priciest version of this writer",
+        },
+        flash: {
+          description:
+            "Drabbles, prompt fills and one-shots, fast and for very little.",
+          strength: "Cheapest here, fast, reads images",
+          weakness: "Less polish on long chapters",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Game Master",
+      description:
+        "An uncensored AI game master that runs text RPGs and adventures: it voices every NPC, rolls dice in the open and lets your choices change the world.\n\nPlay a D&D-style campaign, a horror one-shot or a cyberpunk heist with real consequences and no refusals between adult characters. It tracks HP, inventory and quests, and draws scene art and NPC portraits when you ask.",
+      tagline: "Roll for Initiative",
+      shortDesc: "Uncensored RPG and dungeon master",
+      suggestedPrompts: {
+        0: "Start a D&D 5e one-shot. I'm a half-orc rogue with a gambling debt.",
+        1: "Run a survival horror game in an abandoned Antarctic research station.",
+        2: "Cyberpunk heist: I'm a netrunner hired to rob a megacorp's AI vault.",
+        3: "Dark fantasy court intrigue. I'm the king's poisoner and he just found out.",
+      },
+      variants: {
+        glmRoleplay: "Dice Goblin",
+        venice: "Tavern Bard",
+        kimi: "Lore Hoarder",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Tuned for roleplay. Long campaigns, sharp NPCs and fair dice at a low price.",
+          strength: "Roleplay-tuned, long memory, cheap",
+          weakness: "Text only",
+        },
+        venice: {
+          description:
+            "A second roleplay-tuned model with its own narrative voice. Good for quick one-shots.",
+          strength: "A different storytelling voice",
+          weakness: "Shorter memory, pricier than Dice Goblin",
+        },
+        kimi: {
+          description:
+            "Epic campaigns with big casts, politics and plots that pay off sessions later.",
+          strength: "Top-tier reasoning, 1M context",
+          weakness: "Priciest version of this game master",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Contract Reviewer",
+      description:
+        "An AI contract review assistant that flags risky clauses, lists every deadline and fee, and drafts redlines you can send back, in plain language.\n\nPaste, upload or link an NDA, freelance agreement, lease, SaaS terms or employment contract. You get a snapshot of the deal, red flags with the exact clause quoted, missing protections and wording to negotiate with. Legal information, not a law firm.",
+      tagline: "Read the Fine Print",
+      shortDesc: "Contract risk review and redlines",
+      suggestedPrompts: {
+        0: "Review this freelance contract. I'm the freelancer. What should I push back on?",
+        1: "Is this NDA one-sided? Flag anything unusual.",
+        2: "List every deadline, fee and renewal date in this lease.",
+        3: "Draft a counter-proposal to this non-compete clause.",
+      },
+      variants: {
+        kimi: "Fine Print Hawk",
+        opus: "Billable Hours",
+        uncensored: "Off the Record",
+        flash: "Coffee Money",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Thorough reviews of long contracts. Reads scans and photos of documents.",
+          strength: "Top-tier reasoning, 1M context, reads images",
+          weakness: "Long reviews add up in cost",
+        },
+        opus: {
+          description:
+            "Top-tier analysis for high-stakes deals and dense legalese.",
+          strength: "Top-tier analysis, reads images",
+          weakness: "Most expensive here by far",
+        },
+        uncensored: {
+          description:
+            "Straight answers on grey-area clauses, loopholes and enforcement tactics, without refusals.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only, no scans",
+        },
+        flash: {
+          description:
+            "A quick first pass on short contracts at the lowest price here.",
+          strength: "Cheapest here, reads images",
+          weakness: "Less depth on complex deals",
+        },
+      },
+    },
   },
   get: {
     title: "Skills",

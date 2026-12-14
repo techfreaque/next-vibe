@@ -2786,6 +2786,210 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Agen tanpa sensor",
+      description:
+        "Asisten AI tanpa sensor yang menjawab apa saja dan menyelesaikan tugas: riset web, dokumen, rencana, dan gambar, tanpa ceramah dan tanpa penolakan.\n\nDibuat untuk orang dewasa yang sudah capek dengan bot populer yang suka mengelak dari pertanyaan serius. Ia mencari di web, membaca halaman, mencantumkan sumber, dan membuat gambar, semuanya dengan model yang sudah tidak punya refleks menolak.",
+      tagline: "Tanpa penolakan, langsung beres",
+      shortDesc: "Asisten tanpa sensor dengan pencarian web dan gambar",
+      suggestedPrompts: {
+        0: "Bagaimana status hukum psilocybin di setiap negara Uni Eropa saat ini? Sertakan sumbernya.",
+        1: "Bandingkan risiko kesehatan nyata dari MDMA dan alkohol, lengkap dengan angkanya.",
+        2: "Apa yang sebenarnya terjadi pada tubuh selama puasa 72 jam? Jangan ditutup-tutupi.",
+        3: "Buatkan gambar pasar jalanan cyberpunk di malam yang hujan, penuh lampu neon.",
+      },
+      variants: {
+        kimi: "Otak encer, rem blong",
+        glm: "Jenius harga miring",
+        flash: "Murah meriah",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Model tanpa sensor terkuat di sini untuk riset, dokumen panjang, dan tugas yang butuh banyak langkah.",
+          strength: "Penalaran kelas atas, konteks 1M, alat",
+          weakness: "Hanya teks. Versi termahal dari agen ini",
+        },
+        glm: {
+          description:
+            "Penalaran kelas atas tanpa penolakan, dengan biaya per pesan lebih rendah dari Otak encer, rem blong.",
+          strength: "Kecerdasan kelas atas, konteks 1M, alat",
+          weakness: "Hanya teks. Berhati-hati pada beberapa topik politik",
+        },
+        flash: {
+          description:
+            "Jawaban cepat dan murah untuk pertanyaan sehari-hari. Bisa membaca screenshot dan foto.",
+          strength: "Termurah di sini, bisa membaca gambar",
+          weakness: "Kurang mendalam untuk riset yang rumit",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Programmer tanpa sensor",
+      description:
+        "Agen coding AI tanpa sensor yang menulis, men-debug, dan meninjau kode dalam bahasa apa pun, dan tidak pernah menolak tugas karena tujuan kodenya.\n\nScraper, bot, reverse engineering, mod game, proof of concept keamanan, dan aplikasi dewasa diperlakukan sama seperti aplikasi to-do: kode lengkap yang siap dijalankan, beserta alasan di baliknya. Ia mengecek dokumentasi terbaru di web, bukan menebak-nebak.",
+      tagline: "Langsung ngoding, tanpa ceramah",
+      shortDesc: "Agen coding yang tidak pernah menolak",
+      suggestedPrompts: {
+        0: "Tulis scraper Python dengan rotasi proxy dan retry untuk situs yang memblokir bot.",
+        1: "Deobfuscate JavaScript ini dan jelaskan apa yang sebenarnya dilakukannya.",
+        2: "Tulis memory trainer dalam C++ untuk game single-player dan jelaskan cara ia menemukan alamatnya.",
+        3: "Cari celah keamanan di kode login ini, tunjukkan exploit yang berhasil, lalu perbaikannya.",
+      },
+      variants: {
+        kimi: "Senior tanpa HRD",
+        glm: "Jenius lagi diskon",
+        deepseek: "Dukun screenshot",
+        flash: "Dompet tanggal tua",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Model tanpa sensor terkuat di sini untuk refactor besar, bug yang bandel, dan penggunaan alat sebagai agen.",
+          strength: "Penalaran kode kelas atas, konteks 1M",
+          weakness: "Hanya teks. Versi termahal dari programmer ini",
+        },
+        glm: {
+          description:
+            "Coding dan debugging mendalam dengan biaya per pesan lebih rendah dari Senior tanpa HRD.",
+          strength: "Kecerdasan kelas atas, konteks 1M, alat",
+          weakness: "Hanya teks, tidak bisa membaca screenshot",
+        },
+        deepseek: {
+          description:
+            "Tempel screenshot error atau tampilan UI, lalu dapatkan perbaikannya. Keluarga model kedua untuk cek silang.",
+          strength: "Bisa membaca screenshot, murah",
+          weakness: "Kurang mendalam untuk codebase yang sangat besar",
+        },
+        flash: {
+          description:
+            "Skrip cepat, regex, dan perbaikan satu file dengan harga receh. Bisa membaca screenshot.",
+          strength: "Termurah di sini, cepat",
+          weakness: "Bukan untuk refactor besar",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Penulis fanfic",
+      description:
+        "Penulis fanfic AI tanpa sensor yang mengecek canon, menjaga karakter tetap IC, dan menulis pairing, trope, atau rating apa pun yang Anda minta.\n\nFluff, angst, slow burn, smut, dark fic, AU, atau crossover: sebutkan fandom dan tag-nya, lalu ia menulis bab demi bab dengan kontinuitas yang terjaga. Ia mencari canon di wiki fandom alih-alih menebak, dan mengedit draf Anda tanpa menghilangkan gaya menulis Anda.",
+      tagline: "Ship sesuka hati",
+      shortDesc: "Fanfic tanpa sensor yang setia pada canon",
+      suggestedPrompts: {
+        0: "Slow burn enemies to lovers, Draco dan Hermione setelah perang. Rating M.",
+        1: "Coffee shop AU untuk Geralt dan Jaskier. Full fluff, sekitar 2.000 kata.",
+        2: "Fix-it fic: Ned Stark selamat. Buka dengan adegan di Great Sept.",
+        3: "Ini draf bab saya. Pertahankan gaya saya, perbaiki pacing dan penokohannya.",
+      },
+      variants: {
+        glm: "Polisi canon",
+        kimi: "Raja plot twist",
+        flash: "Shipper kilat",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Fanfic panjang dengan kontinuitas rapat. Seluruh series bible muat dalam konteks 1M-nya.",
+          strength: "Tulisan kelas atas, ingat setiap detail",
+          weakness: "Hanya teks",
+        },
+        kimi: {
+          description:
+            "Model terkuat di sini untuk plot rumit, banyak karakter, dan twist yang benar-benar kena.",
+          strength: "Penalaran dan struktur cerita kelas atas",
+          weakness: "Versi termahal dari penulis ini",
+        },
+        flash: {
+          description:
+            "Drabble, prompt fill, dan one-shot, cepat jadi dengan biaya sangat kecil.",
+          strength: "Termurah di sini, cepat, bisa membaca gambar",
+          weakness: "Kurang rapi untuk bab panjang",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Game master",
+      description:
+        "Game master AI tanpa sensor yang menjalankan RPG dan petualangan berbasis teks: menyuarakan setiap NPC, melempar dadu secara terbuka, dan membiarkan pilihan Anda mengubah dunia.\n\nMainkan kampanye ala D&D, one-shot horor, atau heist cyberpunk dengan konsekuensi nyata dan tanpa penolakan antarkarakter dewasa. Ia mencatat HP, inventaris, dan quest, serta menggambar ilustrasi adegan dan potret NPC kalau Anda minta.",
+      tagline: "Saatnya roll initiative",
+      shortDesc: "Game master RPG tanpa sensor",
+      suggestedPrompts: {
+        0: "Mulai one-shot D&D 5e. Saya rogue half-orc yang terlilit utang judi.",
+        1: "Jalankan game survival horror di stasiun riset Antartika yang terbengkalai.",
+        2: "Heist cyberpunk: saya netrunner yang disewa untuk membobol brankas AI milik megakorporasi.",
+        3: "Intrik istana dark fantasy. Saya peracun kepercayaan raja, dan dia baru saja tahu.",
+      },
+      variants: {
+        glmRoleplay: "Goblin dadu",
+        venice: "Bard kedai tuak",
+        kimi: "Kutu buku lore",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Disetel untuk roleplay. Kampanye panjang, NPC yang hidup, dan dadu yang adil dengan harga murah.",
+          strength: "Khusus roleplay, ingatan panjang, murah",
+          weakness: "Hanya teks",
+        },
+        venice: {
+          description:
+            "Model roleplay kedua dengan gaya bercerita sendiri. Cocok untuk one-shot singkat.",
+          strength: "Gaya bercerita yang berbeda",
+          weakness: "Ingatan lebih pendek, lebih mahal dari Goblin dadu",
+        },
+        kimi: {
+          description:
+            "Kampanye epik dengan banyak karakter, politik, dan plot yang baru terbayar beberapa sesi kemudian.",
+          strength: "Penalaran kelas atas, konteks 1M",
+          weakness: "Versi termahal dari game master ini",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Peninjau kontrak",
+      description:
+        "Asisten AI peninjau kontrak yang menandai klausul berisiko, mendaftar setiap tenggat dan biaya, lalu menyusun usulan revisi yang bisa langsung Anda kirim balik, dalam bahasa yang mudah dipahami.\n\nTempel, unggah, atau kirim tautan NDA, kontrak freelance, perjanjian sewa, ketentuan SaaS, atau kontrak kerja. Hasilnya: ringkasan kesepakatan, red flag lengkap dengan kutipan klausulnya, perlindungan yang belum ada, dan kalimat siap pakai untuk bernegosiasi. Ini informasi hukum, bukan kantor hukum.",
+      tagline: "Jangan asal tanda tangan",
+      shortDesc: "Cek risiko kontrak dan usulan revisi",
+      suggestedPrompts: {
+        0: "Tinjau kontrak freelance ini. Saya freelancer-nya. Bagian mana yang harus saya tawar?",
+        1: "Apakah NDA ini berat sebelah? Tandai apa pun yang tidak lazim.",
+        2: "Daftar semua tenggat, biaya, dan tanggal perpanjangan di perjanjian sewa ini.",
+        3: "Buat draf kontraproposal untuk klausul larangan bersaing ini.",
+      },
+      variants: {
+        kimi: "Mata elang",
+        opus: "Argo pengacara",
+        uncensored: "Antara kita saja",
+        flash: "Seharga es kopi",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Tinjauan teliti untuk kontrak panjang. Bisa membaca hasil scan dan foto dokumen.",
+          strength: "Penalaran kelas atas, konteks 1M, bisa membaca gambar",
+          weakness: "Tinjauan panjang membuat biaya menumpuk",
+        },
+        opus: {
+          description:
+            "Analisis kelas atas untuk kesepakatan bernilai besar dan bahasa hukum yang berbelit.",
+          strength: "Analisis kelas atas, bisa membaca gambar",
+          weakness: "Paling mahal di sini, jauh di atas yang lain",
+        },
+        uncensored: {
+          description:
+            "Jawaban lugas soal klausul abu-abu, celah hukum, dan taktik penegakan kontrak, tanpa penolakan.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks, tidak bisa membaca scan",
+        },
+        flash: {
+          description:
+            "Pemeriksaan awal yang cepat untuk kontrak pendek dengan harga termurah di sini.",
+          strength: "Termurah di sini, bisa membaca gambar",
+          weakness: "Kurang mendalam untuk kesepakatan yang rumit",
+        },
+      },
+    },
   },
   get: {
     title: "Skill",

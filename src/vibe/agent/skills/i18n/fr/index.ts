@@ -2722,6 +2722,210 @@ export const translations: typeof enTranslations = {
         },
       },
     },
+    uncensoredAgent: {
+      name: "Agent sans censure",
+      description:
+        "Un assistant IA sans censure qui répond à tout et fait le travail : recherche web, documents, plans et images, sans sermon ni refus.\n\nPensé pour les adultes lassés des chatbots grand public qui esquivent les vraies questions. Il cherche sur le web, lit les pages, cite ses sources et crée des images, avec des modèles débarrassés du réflexe de refus.",
+      tagline: "Zéro refus, que du concret",
+      shortDesc: "Assistant sans censure avec recherche web et images",
+      suggestedPrompts: {
+        0: "Quel est le statut légal de la psilocybine dans chaque pays de l'UE aujourd'hui ? Cite tes sources.",
+        1: "Compare les vrais risques pour la santé de la MDMA et de l'alcool, chiffres à l'appui.",
+        2: "Que se passe-t-il vraiment dans le corps pendant un jeûne de 72 heures ? Sans rien édulcorer.",
+        3: "Crée l'image d'un marché de rue cyberpunk la nuit, sous la pluie, avec des néons partout.",
+      },
+      variants: {
+        kimi: "Cerveau sans freins",
+        glm: "Génie à petit prix",
+        flash: "Frissons discount",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Le meilleur modèle sans censure du catalogue pour la recherche, les longs documents et les tâches en plusieurs étapes.",
+          strength: "Raisonnement de haut niveau, contexte 1M, outils",
+          weakness: "Texte uniquement. La version la plus chère de cet agent",
+        },
+        glm: {
+          description:
+            "Un raisonnement de haut niveau sans refus, pour moins cher par message que Cerveau sans freins.",
+          strength: "Intelligence de haut niveau, contexte 1M, outils",
+          weakness: "Texte uniquement. Prudent sur certains sujets politiques",
+        },
+        flash: {
+          description:
+            "Des réponses rapides et pas chères pour les questions du quotidien. Lit les captures d'écran et les photos.",
+          strength: "Le moins cher ici, lit les images",
+          weakness: "Moins de profondeur sur les recherches complexes",
+        },
+      },
+    },
+    uncensoredCoder: {
+      name: "Codeur sans censure",
+      description:
+        "Un agent de code IA sans censure qui écrit, débogue et relit du code dans n'importe quel langage, sans jamais refuser une tâche à cause de son usage.\n\nScrapers, bots, rétro-ingénierie, mods de jeux, preuves de concept de sécurité et applis pour adultes sont traités comme une simple appli de to-do : du code complet, prêt à exécuter, avec le raisonnement derrière. Il consulte la doc à jour sur le web au lieu de deviner.",
+      tagline: "Du code, pas de morale",
+      shortDesc: "Agent de code sans aucun refus",
+      suggestedPrompts: {
+        0: "Écris un scraper Python avec rotation de proxys et relances pour un site qui bloque les bots.",
+        1: "Désobfusque ce JavaScript et explique ce qu'il fait vraiment.",
+        2: "Écris un trainer mémoire en C++ pour un jeu solo et explique comment il trouve l'adresse.",
+        3: "Trouve les failles de ce code de connexion, montre un exploit qui fonctionne, puis le correctif.",
+      },
+      variants: {
+        kimi: "Dev senior, zéro RH",
+        glm: "Génie en promo",
+        deepseek: "Lit dans les captures",
+        flash: "Budget coquillettes",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Le meilleur modèle sans censure du catalogue pour les gros refactors, les bugs coriaces et l'usage d'outils en mode agent.",
+          strength: "Raisonnement de code de haut niveau, contexte 1M",
+          weakness: "Texte uniquement. La version la plus chère de ce codeur",
+        },
+        glm: {
+          description:
+            "Code et débogage en profondeur, pour moins cher par message que Dev senior, zéro RH.",
+          strength: "Intelligence de haut niveau, contexte 1M, outils",
+          weakness: "Texte uniquement, pas de captures d'écran",
+        },
+        deepseek: {
+          description:
+            "Collez une capture de l'erreur ou de l'interface et recevez le correctif. Une deuxième famille de modèles pour recouper.",
+          strength: "Lit les captures d'écran, pas cher",
+          weakness: "Moins de profondeur sur les très grosses bases de code",
+        },
+        flash: {
+          description:
+            "Petits scripts, regex et correctifs d'un seul fichier pour trois fois rien. Lit les captures d'écran.",
+          strength: "Le moins cher ici, rapide",
+          weakness: "Pas fait pour les gros refactors",
+        },
+      },
+    },
+    fanficWriter: {
+      name: "Auteur de fanfiction",
+      description:
+        "Un auteur de fanfiction IA sans censure qui vérifie le canon, garde les personnages fidèles à eux-mêmes et écrit tous les pairings, tropes et ratings que vous voulez.\n\nFluff, angst, slow burn, smut, dark fic, AU ou crossover : donnez-lui le fandom et les tags, il enchaîne les chapitres avec une vraie continuité. Il vérifie le canon sur les wikis de fans au lieu de deviner, et retravaille vos propres brouillons sans écraser votre style.",
+      tagline: "Votre OTP, vos règles",
+      shortDesc: "Fanfiction sans censure, fidèle au canon",
+      suggestedPrompts: {
+        0: "Slow burn, enemies to lovers : Drago et Hermione après la guerre. Rating M.",
+        1: "AU coffee shop avec Geralt et Jaskier. Fluff pur, environ 2 000 mots.",
+        2: "Fix-it fic : Ned Stark survit. Commence par la scène au Grand Septuaire.",
+        3: "Voici le brouillon de mon chapitre. Garde ma voix, corrige le rythme et la caractérisation.",
+      },
+      variants: {
+        glm: "Gardien du canon",
+        kimi: "Roi du plot twist",
+        flash: "Shippeur express",
+      },
+      variantInfo: {
+        glm: {
+          description:
+            "Fics longues à la continuité impeccable. Garde toute la bible d'une saga dans son contexte de 1M.",
+          strength: "Écriture de haut niveau, se souvient de chaque détail",
+          weakness: "Texte uniquement",
+        },
+        kimi: {
+          description:
+            "Le meilleur modèle du catalogue pour les intrigues complexes, les grands castings et les rebondissements qui font mouche.",
+          strength: "Raisonnement et structure narrative de haut niveau",
+          weakness: "La version la plus chère de cet auteur",
+        },
+        flash: {
+          description:
+            "Drabbles, prompts et one-shots, écrits vite et pour presque rien.",
+          strength: "Le moins cher ici, rapide, lit les images",
+          weakness: "Moins de finition sur les longs chapitres",
+        },
+      },
+    },
+    gameMaster: {
+      name: "Maître du jeu",
+      description:
+        "Un maître du jeu IA sans censure qui mène des jeux de rôle textuels et des aventures : il incarne chaque PNJ, lance les dés à découvert et laisse vos choix changer le monde.\n\nJouez une campagne façon D&D, un one-shot d'horreur ou un casse cyberpunk avec de vraies conséquences et aucun refus entre personnages adultes. Il suit les PV, l'inventaire et les quêtes, et dessine les scènes et les portraits de PNJ à la demande.",
+      tagline: "Jet d'initiative",
+      shortDesc: "Jeu de rôle et maître du jeu sans censure",
+      suggestedPrompts: {
+        0: "Lance un one-shot D&D 5e. Je suis un roublard demi-orc criblé de dettes de jeu.",
+        1: "Mène une partie de survival horror dans une station de recherche abandonnée en Antarctique.",
+        2: "Casse cyberpunk : je suis un netrunner engagé pour piller le coffre-fort IA d'une mégacorpo.",
+        3: "Intrigue de cour en dark fantasy. Je suis l'empoisonneur du roi et il vient de le découvrir.",
+      },
+      variants: {
+        glmRoleplay: "Gobelin des dés",
+        venice: "Barde de taverne",
+        kimi: "Dragon du lore",
+      },
+      variantInfo: {
+        glmRoleplay: {
+          description:
+            "Réglé pour le jeu de rôle. Longues campagnes, PNJ bien campés et dés honnêtes, à petit prix.",
+          strength: "Spécialisé jeu de rôle, longue mémoire, pas cher",
+          weakness: "Texte uniquement",
+        },
+        venice: {
+          description:
+            "Un second modèle spécialisé jeu de rôle, avec sa propre voix de conteur. Idéal pour les one-shots rapides.",
+          strength: "Une autre façon de raconter",
+          weakness: "Mémoire plus courte, plus cher que Gobelin des dés",
+        },
+        kimi: {
+          description:
+            "Campagnes épiques avec de grands castings, de la politique et des intrigues qui portent leurs fruits des séances plus tard.",
+          strength: "Raisonnement de haut niveau, contexte 1M",
+          weakness: "La version la plus chère de ce maître du jeu",
+        },
+      },
+    },
+    contractReviewer: {
+      name: "Analyste de contrats",
+      description:
+        "Un assistant IA d'analyse de contrats qui repère les clauses à risque, liste chaque échéance et chaque frais, et rédige des modifications prêtes à renvoyer, en langage clair.\n\nCollez, importez ou liez un NDA, un contrat de freelance, un bail, des conditions SaaS ou un contrat de travail. Vous obtenez une synthèse de l'accord, les signaux d'alerte avec la clause exacte citée, les protections manquantes et des formulations pour négocier. De l'information juridique, pas un cabinet d'avocats.",
+      tagline: "Les petites lignes, à la loupe",
+      shortDesc: "Analyse des risques et contre-propositions",
+      suggestedPrompts: {
+        0: "Analyse ce contrat de freelance. C'est moi le freelance. Sur quoi dois-je négocier ?",
+        1: "Cet accord de confidentialité est-il déséquilibré ? Signale tout ce qui sort de l'ordinaire.",
+        2: "Liste chaque échéance, chaque frais et chaque date de renouvellement de ce bail.",
+        3: "Rédige une contre-proposition à cette clause de non-concurrence.",
+      },
+      variants: {
+        kimi: "Œil de lynx",
+        opus: "Honoraires d'avocat",
+        uncensored: "Entre nous soit dit",
+        flash: "Le prix d'un café",
+      },
+      variantInfo: {
+        kimi: {
+          description:
+            "Analyse minutieuse des contrats longs. Lit les scans et les photos de documents.",
+          strength: "Raisonnement de haut niveau, contexte 1M, lit les images",
+          weakness: "Les longues analyses finissent par coûter cher",
+        },
+        opus: {
+          description:
+            "Analyse de haut niveau pour les contrats à gros enjeux et le jargon juridique le plus dense.",
+          strength: "Analyse de haut niveau, lit les images",
+          weakness: "De loin le plus cher ici",
+        },
+        uncensored: {
+          description:
+            "Des réponses franches sur les clauses en zone grise, les failles et les moyens de faire appliquer un contrat, sans refus.",
+          strength: "Sans censure, intelligence de haut niveau, contexte 1M",
+          weakness: "Texte uniquement, pas de scans",
+        },
+        flash: {
+          description:
+            "Une première lecture rapide des contrats courts, au prix le plus bas ici.",
+          strength: "Le moins cher ici, lit les images",
+          weakness: "Moins de profondeur sur les contrats complexes",
+        },
+      },
+    },
   },
   get: {
     title: "Skills",
