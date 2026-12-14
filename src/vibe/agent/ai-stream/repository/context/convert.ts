@@ -26,7 +26,9 @@ import {
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
 import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
+import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
+import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import {
@@ -276,7 +278,7 @@ export async function toAiSdkMessage(
           }
         | {
             type: "file";
-            data: string;
+            data: string | URL;
             mediaType: string;
             providerOptions?: ProviderOptions;
           }
@@ -356,6 +358,7 @@ export async function toAiSdkMessage(
 
           // Get base64 data - either from attachment.data or from URL
           let base64Data: string | null = null;
+          let validatedPublicImageUrl: URL | null = null;
 
           if ("data" in attachment && attachment.data) {
             // First message: has base64 data directly
@@ -385,6 +388,16 @@ export async function toAiSdkMessage(
               } else if (response.ok) {
                 const buffer = await response.arrayBuffer();
                 base64Data = Buffer.from(buffer).toString("base64");
+                const resolvedUrl = response.url || attachment.url;
+                if (
+                  !bridgeLabels &&
+                  attachment.mimeType.startsWith("image/") &&
+                  modelConfig?.apiProvider === ApiProvider.NANO_GPT &&
+                  buffer.byteLength >= LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES &&
+                  /^https?:\/\//i.test(resolvedUrl)
+                ) {
+                  validatedPublicImageUrl = new URL(resolvedUrl);
+                }
               }
             } catch (error) {
               logger.error(
@@ -400,12 +413,25 @@ export async function toAiSdkMessage(
 
           if (base64Data) {
             if (attachment.mimeType.startsWith("image/")) {
-              // Images: Add as image part
-              contentParts.push({
-                type: "image",
-                image: `data:${resolveImageMediaType(base64Data, attachment.mimeType)};base64,${base64Data}`,
-                ...partOptions,
-              });
+              // Prefer the validated public URL for large remote images on
+              // NanoGPT to avoid multi-MB inline base64 POST bodies.
+              contentParts.push(
+                validatedPublicImageUrl
+                  ? {
+                      type: "file",
+                      data: validatedPublicImageUrl,
+                      mediaType: resolveImageMediaType(
+                        base64Data,
+                        attachment.mimeType,
+                      ),
+                      ...partOptions,
+                    }
+                  : {
+                      type: "image",
+                      image: `data:${resolveImageMediaType(base64Data, attachment.mimeType)};base64,${base64Data}`,
+                      ...partOptions,
+                    },
+              );
             } else if (
               attachment.mimeType.startsWith("text/") ||
               attachment.mimeType === "application/json" ||

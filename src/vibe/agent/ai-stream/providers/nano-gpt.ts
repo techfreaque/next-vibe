@@ -72,6 +72,21 @@ import {
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
 const NANO_GPT_TERRA_PROVIDER_MODEL = "openai/gpt-6.1-terra";
 /**
+ * Prefer passing a validated public image URL reference instead of base64
+ * inlining images at or above 512 KB to NanoGPT (NanoGPT vendor evidence
+ * 2026-12-14 on 12-13 15:06 empty 0-byte 502 while streaming a ~3.98 MB
+ * inline-image POST body across their Caddy edge keep-alive).
+ */
+export const LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES = 512 * 1024;
+/**
+ * Internal response header stamped when a bare 0-byte HTTP 502 from NanoGPT's
+ * edge gateway has already been retried once, preventing a 3rd blind retry.
+ */
+const BARE_GATEWAY_502_RETRIED_HEADER = "x-vibe-empty-gateway-502-retried";
+const NANO_GPT_SUPPORTED_IMAGE_URLS: Record<string, RegExp[]> = {
+  "image/*": [/^https?:\/\/.+$/i],
+};
+/**
  * NanoGPT vendor evidence (2026-12-14, req_6c25ccb7 on openai/gpt-6.1-terra):
  * all three upstream lanes (2 primary + backup OpenAI Responses) returned
  * 502 `empty_response` on 1 image + 1 tool + 128k max output ($0 charged,
@@ -178,7 +193,10 @@ function nanoGptRetriesStatus(
   htmlEdgeError: boolean,
   upstreamRateLimited = false,
 ): boolean {
-  if (headers.has(REPEATED_EMPTY_RESPONSE_HEADER)) {
+  if (
+    headers.has(REPEATED_EMPTY_RESPONSE_HEADER) ||
+    headers.has(BARE_GATEWAY_502_RETRIED_HEADER)
+  ) {
     return false;
   }
   if (status !== 429 && status !== 502 && status !== 503) {
@@ -218,6 +236,7 @@ const RETRY_ARRIVAL_GRACE_MS = 65_000;
 interface FailedAttempt {
   metadata: { [key: string]: LoggerMetadata };
   shapeKey?: string;
+  emptyGateway?: boolean;
   summary: {
     status: number;
     upstreamErrorCode: string | null;
@@ -1082,16 +1101,39 @@ export function createNanoGPT(
             heldFailures.some(
               ({ summary }) => summary.upstreamErrorCode === "empty_response",
             ));
-        const willRetry = repeatedEmptyResponse
-          ? false
-          : nanoGptRetriesStatus(
-              response.status,
-              response.headers,
-              upstreamError.isHtmlPage,
-              upstreamErrorCode === "upstream_rate_limited" ||
-                upstreamErrorCode === "model_overloaded" ||
-                isModelOverloadedText,
-            );
+        const repeatedBareGateway502 =
+          response.status === 502 &&
+          emptyGateway &&
+          heldFailures.some(
+            (failure) =>
+              failure.summary.status === 502 && failure.emptyGateway === true,
+          );
+        const willRetry =
+          repeatedEmptyResponse || repeatedBareGateway502
+            ? false
+            : nanoGptRetriesStatus(
+                response.status,
+                response.headers,
+                upstreamError.isHtmlPage,
+                upstreamErrorCode === "upstream_rate_limited" ||
+                  upstreamErrorCode === "model_overloaded" ||
+                  isModelOverloadedText,
+              );
+        if (repeatedBareGateway502) {
+          const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
+            kind: "front-proxy-unavailable",
+            providerRequestId: response.headers.get("x-request-id"),
+            attemptElapsedMs,
+          });
+          logger.info(
+            "[NanoGPT] Repeated bare 0-byte 502 from gateway: route held for new turns",
+            {
+              model: requestModel,
+              holdMs: record.holdMs,
+              stalls: record.stalls,
+            },
+          );
+        }
         if (repeatedEmptyResponse) {
           const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
             kind: "upstream-empty-after-retries",
@@ -1139,6 +1181,7 @@ export function createNanoGPT(
         holdOrLogFailure(
           {
             shapeKey: emptyShapeKey,
+            emptyGateway,
             summary: {
               status: response.status,
               upstreamErrorCode,
@@ -1204,9 +1247,14 @@ export function createNanoGPT(
           init?.signal,
         );
         const errorResponse = upstreamErrorResponse(response, upstreamError);
-        if (repeatedEmptyResponse) {
+        if (repeatedEmptyResponse || repeatedBareGateway502) {
           const headers = new Headers(errorResponse.headers);
-          headers.set(REPEATED_EMPTY_RESPONSE_HEADER, "1");
+          if (repeatedEmptyResponse) {
+            headers.set(REPEATED_EMPTY_RESPONSE_HEADER, "1");
+          }
+          if (repeatedBareGateway502) {
+            headers.set(BARE_GATEWAY_502_RETRIED_HEADER, "1");
+          }
           return new Response(errorResponse.body, {
             status: errorResponse.status,
             statusText: errorResponse.statusText,
@@ -1328,6 +1376,7 @@ export function createNanoGPT(
         provider: ApiProvider.NANO_GPT,
         headers: nanoGptHeaders,
         includeUsage: true,
+        supportedUrls: () => NANO_GPT_SUPPORTED_IMAGE_URLS,
         errorStructure: nanoGptErrorStructure,
         // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
         // metadata, so the call bills real cost x markup.

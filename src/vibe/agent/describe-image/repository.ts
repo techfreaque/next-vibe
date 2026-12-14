@@ -24,6 +24,7 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../ai-stream/providers/nano-gpt";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -40,6 +41,7 @@ import { scopedTranslation as aiStreamTranslation } from "../ai-stream/stream/i1
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { getEnvAvailability } from "../env-availability";
 import { scopedTranslation as agentScopedTranslation } from "../i18n";
+import { ApiProvider } from "../models/models";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { downloadVisionMedia } from "../shared/fixture-download";
 import {
@@ -306,6 +308,19 @@ export class DescribeImageRepository {
           wireBilling.charge = undefined;
           wireBilling.deduction = undefined;
           try {
+            // Prefer the validated public URL for large images on NanoGPT
+            // (which supports remote image_url references) to avoid multi-MB
+            // inline base64 POST bodies that trigger edge keep-alive resets.
+            const imagePartData =
+              model.apiProvider === ApiProvider.NANO_GPT &&
+              remoteUrl &&
+              downloaded?.ok &&
+              downloaded.data.byteLength >=
+                LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES &&
+              (remoteUrl.protocol === "https:" ||
+                remoteUrl.protocol === "http:")
+                ? remoteUrl
+                : mediaData;
             return await aiGenerateText({
               model: languageModel,
               abortSignal,
@@ -317,7 +332,7 @@ export class DescribeImageRepository {
                     // OpenRouter as a generic "file" the model can't see.
                     {
                       type: "file" as const,
-                      data: mediaData,
+                      data: imagePartData,
                       mediaType: mimeType,
                     },
                     {

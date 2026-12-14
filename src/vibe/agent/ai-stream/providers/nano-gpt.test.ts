@@ -1212,23 +1212,127 @@ describe("NanoGPT provider account hold", () => {
       }),
       AbortSignal.abort(),
     );
-    expect(error).toHaveBeenCalledWith(
-      "[NanoGPT] API Error",
-      expect.objectContaining({
-        status: 502,
-        upstreamResponseKind: "empty-gateway",
-        gatewayEvidence: expect.objectContaining({
-          server: "Caddy",
-          attemptElapsedMs: expect.any(Number),
-          inlineVideoShape: {
-            inline: 1,
-            remote: 0,
-            other: 0,
-            mediaTypes: ["video/mp4"],
-            maxEncodedChars: 4,
-          },
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 502,
+          upstreamResponseKind: "empty-gateway",
+          gatewayEvidence: expect.objectContaining({
+            server: "Caddy",
+            attemptElapsedMs: expect.any(Number),
+            inlineVideoShape: {
+              inline: 1,
+              remote: 0,
+              other: 0,
+              mediaTypes: ["video/mp4"],
+              maxEncodedChars: 4,
+            },
+          }),
         }),
-      }),
-    );
+      );
+    });
+
+    it("passes remote HTTP(S) image URLs directly to NanoGPT instead of base64-inlining", async () => {
+      const reporter = createEndpointLogger(false, "en-US");
+      const sentBodies: string[] = [];
+      const send = mock(
+        async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (typeof init?.body === "string") {
+            sentBodies.push(init.body);
+          }
+          return completion();
+        },
+      );
+      const model = createNanoGPT(
+        reporter,
+        Object.assign(send, { preconnect: fetch.preconnect }),
+      ).chat("deepseek/deepseek-v4.1-flash-uncensored");
+
+      const result = await generateText({
+        model,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Describe this image." },
+              {
+                type: "file",
+                data: new URL("https://cdn.example.test/large-photo.jpg"),
+                mediaType: "image/jpeg",
+              },
+            ],
+          },
+        ],
+      });
+      expect(result.text).toBe("Complete");
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(sentBodies[0]).toContain("https://cdn.example.test/large-photo.jpg");
+      expect(sentBodies[0]).not.toContain("data:image/");
+    });
+
+    it("retries a bare 0-byte HTTP 502 once with logging and holds the route if the retry also returns bare 502", async () => {
+      clearRouteStalls();
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+      const bare502 = (): Response =>
+        new Response("", {
+          status: 502,
+          statusText: "Bad Gateway",
+          headers: { server: "Caddy", "retry-after-ms": "1" },
+        });
+
+      // 1. Bare 502 recovers on its single retry and logs recovered: true.
+      const recoverFetch = mock(async () => completion()).mockImplementationOnce(
+        async () => bare502(),
+      );
+      const recoverModel = createNanoGPT(
+        reporter,
+        Object.assign(recoverFetch, { preconnect: fetch.preconnect }),
+      ).chat("deepseek/deepseek-v4.1-flash-uncensored");
+      const recovered = await generateText({
+        model: recoverModel,
+        prompt: "Offline fixture",
+      });
+      expect(recovered.text).toBe("Complete");
+      expect(recoverFetch).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 502,
+          upstreamResponseKind: "empty-gateway",
+          recovered: true,
+          retryEvidence: expect.objectContaining({ failedAttempts: 1 }),
+        }),
+      );
+
+      // 2. Two bare 502s stop after 1 retry (2 total attempts, not 3) and hold route.
+      error.mockClear();
+      const failFetch = mock(async () => bare502());
+      const failModel = createNanoGPT(
+        reporter,
+        Object.assign(failFetch, { preconnect: fetch.preconnect }),
+      ).chat("fixture-bare-502-route");
+      await expect(
+        generateText({ model: failModel, prompt: "Offline fixture" }),
+      ).rejects.toMatchObject({
+        lastError: { statusCode: 502, isRetryable: false },
+      });
+      expect(failFetch).toHaveBeenCalledTimes(2);
+      expect(
+        isRouteStalled({
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: "fixture-bare-502-route",
+        }),
+      ).toBe(true);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 502,
+          upstreamResponseKind: "empty-gateway",
+          recovered: false,
+          retryEvidence: expect.objectContaining({ failedAttempts: 2 }),
+        }),
+      );
+      clearRouteStalls();
+    });
   });
-});
