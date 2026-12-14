@@ -426,3 +426,51 @@ it("counts non-cron headless credit setup refusals at info while keeping non-402
     warn.mockRestore();
   }
 });
+
+it("counts a run replaced by a newer run before any output or charge", async () => {
+  const { logHeadlessMissingAssistant } = await import("./run-result");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const failure = {
+    aborted: true,
+    abortHandled: true,
+    cancelSource: "replacement",
+    completedSteps: 0,
+    answerTextStreamed: false,
+    pendingToolCount: 0,
+    creditsDeducted: 0,
+  };
+  const superseded = {
+    parentThreadId: null,
+    isIncognito: false,
+    providerError: null,
+    missingAssistantCause: AbortReason.SUPERSEDED,
+    streamFailureEvidence: failure,
+  };
+  try {
+    expect(logHeadlessMissingAssistant(logger, superseded)).toBe(false);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HEADLESS_SUPERSEDED,
+      superseded,
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    for (const ambiguous of [
+      { ...superseded, providerError: "provider failed" },
+      { ...superseded, streamFailureEvidence: { ...failure, creditsDeducted: 0.4 } },
+      { ...superseded, streamFailureEvidence: { ...failure, completedSteps: 1 } },
+      { ...superseded, streamFailureEvidence: { ...failure, cancelSource: "cancel-request" } },
+      { ...superseded, streamFailureEvidence: { ...failure, answerTextStreamed: true } },
+    ]) {
+      expect(logHeadlessMissingAssistant(logger, ambiguous)).toBe(false);
+      expect(warn).toHaveBeenLastCalledWith(
+        "[AI Stream] Headless stream completed with no assistant message written",
+        ambiguous,
+      );
+    }
+    expect(info).toHaveBeenCalledTimes(1);
+  } finally {
+    info.mockRestore();
+    warn.mockRestore();
+  }
+});

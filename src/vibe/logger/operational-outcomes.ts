@@ -207,6 +207,7 @@ export const OperationalOutcome = {
   REDIS_SUBSCRIBER_READY: "[PubSub] Redis subscriber transport reconnected",
   PDF_IMAGE_TOOL_REJECTED: "[AI Media] PDF sent to an image tool",
   REMOTE_IMAGE_MISSING: "[AI Media] Direct image link returned 404",
+  REMOTE_IMAGE_HOST_UNKNOWN: "[AI Media] Direct image link host does not exist",
   REDIRECTED_IMAGE_MISSING:
     "[AI Media] App page image link redirected to a 404",
   VENICE_IMAGE_PROMPT_REFUSED:
@@ -252,6 +253,8 @@ export const OperationalOutcome = {
   PROVIDER_CONTENT_POLICY_REFUSAL:
     "Provider refused a request under its content policy",
   HEADLESS_USER_CANCELLED: "Headless child stopped before producing output",
+  HEADLESS_SUPERSEDED:
+    "Headless run replaced by a newer run of its thread before producing output",
   VISION_DESCRIPTION_USER_CANCELLED: "Vision description stopped by user",
   VENICE_IMAGE_USER_CANCELLED: "[Venice Images] Generation stopped by user",
   VENICE_BLACK_IMAGE_REFUSED:

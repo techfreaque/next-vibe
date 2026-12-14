@@ -586,7 +586,16 @@ export async function processStreamingResponseWithToolCalls(
       }
     }
     if (held.parseFailure && !returnedUnparsed && !parseFailureReported) {
-      logger.error(held.parseFailure.message, held.parseFailure.evidence);
+      // One block failed while another parsed (or no block was detected):
+      // the row names the vendor and model like the markup row does (prod
+      // 2026-12-14 9asM3d0mk-pvD0N7 carried only parser evidence).
+      logger.error(held.parseFailure.message, held.parseFailure.evidence, {
+        provider: providerName,
+        model,
+        parsedToolCalls: parsedToolCalls.length,
+        toolMarkupDetected: hasDetectedToolCalls,
+        finishReason,
+      });
     }
 
     // When we detect tool calls, we've already forwarded the content chunks
@@ -927,7 +936,11 @@ export async function processStreamingResponseWithToolCalls(
                   }
                 }
                 forwardedUpTo = Math.max(forwardedUpTo, visibleEnd);
-              } else if (!hasFinished && !data.usage && hasReasoningInThisChunk) {
+              } else if (
+                !hasFinished &&
+                !data.usage &&
+                hasReasoningInThisChunk
+              ) {
                 // Forward reasoning-only chunks (e.g. Venice qwen-3-6-plus
                 // streaming delta.reasoning_content before content) so the user
                 // sees live thinking and the loop records real streaming progress.

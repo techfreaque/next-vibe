@@ -1381,6 +1381,46 @@ describe("content-filter boundary, reasoning_details and NanoGPT malformed stall
     );
   });
 
+  it("names the failure that ended an unrecovered replacement on the first row", async () => {
+    const error = mock<typeof logger.error>(() => undefined);
+    const interrupted = (id: string): Response =>
+      sse([
+        data({ id, choices: [{ index: 0, delta: { content: "Partial" } }] }),
+        data({
+          id,
+          error: {
+            code: 502,
+            message: "Upstream connection closed unexpectedly",
+          },
+        }),
+      ]);
+    const response = withBufferedToolCalls(interrupted("req_first"), {
+      provider: "NanoGPT",
+      providerModel: "z-ai/glm-5.3-uncensored",
+      logger: { ...logger, error },
+      retry: {
+        replaceVisible: true,
+        resend: async () => interrupted("req_second"),
+      },
+    });
+    await response.text();
+    const firstRow = error.mock.calls.find(
+      ([, evidence]) =>
+        typeof evidence === "object" &&
+        evidence !== null &&
+        "replacementReceipt" in evidence,
+    );
+    expect(firstRow?.[1]).toEqual(
+      expect.objectContaining({
+        recovered: false,
+        replacementReceipt: expect.objectContaining({
+          recovered: false,
+          endedBy: "[NanoGPT] Upstream reported an interrupted stream",
+        }),
+      }),
+    );
+  });
+
   it("holds NanoGPT route on explicit malformed_tool_call with zero tool input even after preliminary answer text", async () => {
     const stalls: Array<{ kind: string }> = [];
     const malformedAfterText = sse([

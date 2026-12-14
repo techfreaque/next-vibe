@@ -295,6 +295,29 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     };
   }
 
+  // MiniMax via OpenRouter wrapped the whole envelope in one extra `input`
+  // with no outer target (prod 2026-12-14 15:29 ReElg3wFozBEHsjo:
+  // { input: { input: { toolName: "media-history" } } }). When the middle
+  // level holds nothing but that `input`, drop it so the one-level unwrap
+  // below sees the envelope. Every field keeps exactly one place.
+  const doubleWrapped = out["input"];
+  const doubleWrappedInner = isRecord(doubleWrapped)
+    ? doubleWrapped["input"]
+    : undefined;
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    out["instanceId"] === undefined &&
+    Object.keys(out).every(
+      (key) => key === "input" || key === "callbackMode",
+    ) &&
+    isRecord(doubleWrapped) &&
+    Object.keys(doubleWrapped).length === 1 &&
+    isRecord(doubleWrappedInner) &&
+    typeof doubleWrappedInner["toolName"] === "string"
+  ) {
+    out = { ...out, input: doubleWrappedInner };
+  }
+
   const nested = out["input"];
   const redundantWrapper =
     out["toolName"] === EXECUTE_TOOL_ALIAS && !out["instanceId"];

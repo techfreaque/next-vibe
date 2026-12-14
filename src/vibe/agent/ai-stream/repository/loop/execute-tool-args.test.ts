@@ -171,6 +171,31 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("unwraps MiniMax's envelope wrapped in one extra input level", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { input: { toolName: "media-history" } },
+      }),
+    ).toEqual({ toolName: "media-history", input: {} });
+    expect(
+      normalizeExecuteToolArgs({
+        callbackMode: "wait",
+        input: {
+          input: { toolName: "cortex-write", input: { path: "/a.md" } },
+        },
+      }),
+    ).toEqual({
+      callbackMode: "wait",
+      toolName: "cortex-write",
+      input: { path: "/a.md" },
+    });
+    // A middle level with other fields is ambiguous: leave it for validation.
+    const ambiguous = {
+      input: { input: { toolName: "media-history" }, limit: 5 },
+    };
+    expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);
+  });
+
   it("retains an invented callbackMode for validation", () => {
     expect(
       normalizeExecuteToolArgs({

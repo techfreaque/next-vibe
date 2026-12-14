@@ -49,6 +49,26 @@ export function logHeadlessMissingAssistant(
     logger.info(OperationalOutcome.HEADLESS_USER_CANCELLED, evidence);
     return true;
   }
+  // A newer run took over the thread (StreamControl "replacement" source,
+  // setup.ts) before this one produced or billed anything. By design a
+  // superseded run writes nothing: the replacement owns the thread state and
+  // answers there (prod 2026-12-14 nPZhQrlE96Z0Zuwd: abortHandled, 0 steps,
+  // 0 credits, no provider request). Anything billed or streamed stays a warn.
+  const supersededCause: string = AbortReason.SUPERSEDED;
+  if (
+    evidence.missingAssistantCause === supersededCause &&
+    !evidence.providerError &&
+    failure.aborted &&
+    failure.abortHandled === true &&
+    failure.cancelSource === "replacement" &&
+    failure.completedSteps === 0 &&
+    failure.answerTextStreamed === false &&
+    failure.pendingToolCount === 0 &&
+    failure.creditsDeducted === 0
+  ) {
+    logger.info(OperationalOutcome.HEADLESS_SUPERSEDED, evidence);
+    return false;
+  }
   if (
     evidence.missingAssistantCause === "provider-content-filter" &&
     !evidence.streamFailureEvidence.aborted &&

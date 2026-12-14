@@ -1179,9 +1179,31 @@ function createStreamingResponse(
 
       for (const choice of jsonResponse.choices || []) {
         const content = choice.message?.content || "";
+        // The parser's failure row names no vendor on its own (prod
+        // 2026-12-14 9asM3d0mk-pvD0N7: a 3-char tool block with no
+        // provider or model on the row). Name both on every parser log.
+        const parserLogger: EndpointLogger = {
+          isDebugEnabled: logger.isDebugEnabled,
+          info: (message, ...metadata) => logger.info(message, ...metadata),
+          warn: (message, ...metadata) => logger.warn(message, ...metadata),
+          vibe: (message, ...metadata) => logger.vibe(message, ...metadata),
+          debug: (message, ...metadata) => logger.debug(message, ...metadata),
+          error: (message, evidence, ...metadata) =>
+            logger.error(
+              message,
+              evidence,
+              {
+                provider: "UncensoredAI",
+                model,
+                responseId: jsonResponse.id ?? null,
+                contentChars: content.length,
+              },
+              ...metadata,
+            ),
+        };
         const { textContent, toolCalls } = parseToolCalls(
           content,
-          logger,
+          parserLogger,
           indexPromptTools(tools),
         );
 

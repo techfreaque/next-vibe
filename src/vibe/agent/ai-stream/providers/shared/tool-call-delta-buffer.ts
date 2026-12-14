@@ -672,7 +672,10 @@ async function* transformEvents(
   let retried = false;
   let reportedError = false;
   let responseCompleted = false;
-  const replacementOutcomes: ((recovered: boolean) => void)[] = [];
+  const replacementOutcomes: ((
+    recovered: boolean,
+    endedBy?: string,
+  ) => void)[] = [];
   let openedAt = performance.now();
   let readProgress = newReadProgress();
   const countBytes = (bytes: number): void => {
@@ -697,12 +700,18 @@ async function* transformEvents(
     mayRecover: boolean,
   ): void {
     const failedProgress = readProgress;
-    const report = (recovered: boolean): void => {
+    const report = (recovered: boolean, endedBy?: string): void => {
       opts.logger.error(message, {
         ...evidence,
         recovered,
         ...(readProgress !== failedProgress && {
-          replacementReceipt: { ...streamOutcome(recovered) },
+          // The failure that ended the replacement attempt, when it failed
+          // too (prod 2026-12-14 Ah2P-LkrcU_uoIFJ: a GLM 5.3 replacement
+          // ran 288 s and ended unrecovered with no reason on this row).
+          replacementReceipt: {
+            ...streamOutcome(recovered),
+            ...(endedBy !== undefined && { endedBy }),
+          },
         }),
       });
     };
@@ -710,7 +719,7 @@ async function* transformEvents(
       replacementOutcomes.push(report);
     } else {
       for (const record of replacementOutcomes.splice(0)) {
-        record(false);
+        record(false, message);
       }
       report(false);
     }
@@ -1711,7 +1720,7 @@ async function* transformEvents(
       const reasoningText =
         reasoningDetailsText !== ""
           ? reasoningDetailsText
-          : (choice?.delta?.reasoning || choice?.delta?.reasoning_content || "");
+          : choice?.delta?.reasoning || choice?.delta?.reasoning_content || "";
       readProgress.answerChars += choice?.delta?.content?.length ?? 0;
       readProgress.reasoningChars += reasoningText.length;
       if (nonEmpty(choice?.finish_reason)) {
