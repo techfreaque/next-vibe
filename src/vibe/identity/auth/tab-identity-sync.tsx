@@ -12,7 +12,11 @@
  *      comes from the server session, so every widget re-renders as the new
  *      identity and useEndpointSubscription moves to the new user channels
  *      (the old subscriptions are released by their effect cleanups, so there
- *      is still exactly one subscription per cache key).
+ *      is still exactly one subscription per cache key). Background tabs defer
+ *      router.refresh() until visibilitychange: mobile Safari/Brave/WebView
+ *      aborts in-flight RSC fetches in hidden tabs within ~15-20 ms, turning a
+ *      single signup into a burst of cancelled /threads/incognito/new?_rsc=
+ *      requests when a user has multiple tabs open.
  *   3. Mark every cached query stale right away (widgets that remount for the
  *      new identity fetch fresh data), and refetch the still-mounted ones
  *      (credits, sidebar lists...) only once the old identity's widgets are
@@ -43,6 +47,97 @@ function refetchActiveQueries(): void {
   void queryClient.refetchQueries({ type: "active", stale: true });
 }
 
+export interface TabRefreshSchedulerDeps {
+  debounceMs: number;
+  isVisible: () => boolean;
+  onVisibilityChange: (handler: () => void) => () => void;
+  onReplaceSocket: () => void;
+  onInvalidateCache: () => void;
+  onRefreshRoute: () => void;
+}
+
+export interface TabRefreshScheduler {
+  queue: (replaceSocket: boolean) => void;
+  dispose: () => void;
+}
+
+/**
+ * Coalesces identity-change refreshes and defers route reloads (`router.refresh`)
+ * for background tabs until they become visible again. Socket replacement and
+ * cache invalidation still run right away so a logged-out background tab drops
+ * its old-identity socket and stale cache immediately.
+ */
+export function createTabRefreshScheduler(
+  deps: TabRefreshSchedulerDeps,
+): TabRefreshScheduler {
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let replaceSocket = false;
+  let needsRouteRefresh = false;
+  let stopVisibilityWait: (() => void) | null = null;
+
+  const clearVisibilityWait = (): void => {
+    if (stopVisibilityWait) {
+      stopVisibilityWait();
+      stopVisibilityWait = null;
+    }
+  };
+
+  const ensureVisibilityWait = (): void => {
+    if (stopVisibilityWait) {
+      return;
+    }
+    stopVisibilityWait = deps.onVisibilityChange(() => {
+      if (!deps.isVisible()) {
+        return;
+      }
+      clearVisibilityWait();
+      // If another auth event is still debouncing, let flush() run both the
+      // socket swap and route refresh together once the debounce expires.
+      if (debounceTimer !== null || !needsRouteRefresh) {
+        return;
+      }
+      needsRouteRefresh = false;
+      deps.onRefreshRoute();
+    });
+  };
+
+  const flush = (): void => {
+    debounceTimer = null;
+    if (replaceSocket) {
+      replaceSocket = false;
+      deps.onReplaceSocket();
+    }
+    deps.onInvalidateCache();
+    if (deps.isVisible()) {
+      clearVisibilityWait();
+      needsRouteRefresh = false;
+      deps.onRefreshRoute();
+      return;
+    }
+    needsRouteRefresh = true;
+    ensureVisibilityWait();
+  };
+
+  return {
+    queue: (shouldReplaceSocket: boolean): void => {
+      replaceSocket ||= shouldReplaceSocket;
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
+      debounceTimer = setTimeout(flush, deps.debounceMs);
+    },
+    dispose: (): void => {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      clearVisibilityWait();
+      replaceSocket = false;
+      needsRouteRefresh = false;
+    },
+  };
+}
+
 export function TabIdentitySync(): null {
   const logger = useLogger();
   const router = useRouter();
@@ -57,38 +152,31 @@ export function TabIdentitySync(): null {
   });
 
   useEffect(() => {
-    const pending: {
-      timer: ReturnType<typeof setTimeout> | null;
-      replaceSocket: boolean;
-    } = {
-      timer: null,
-      replaceSocket: false,
-    };
-    const queueRefresh = (replaceSocket: boolean): void => {
-      pending.replaceSocket ||= replaceSocket;
-      if (pending.timer) {
-        clearTimeout(pending.timer);
-      }
-      pending.timer = setTimeout(() => {
-        pending.timer = null;
-        if (pending.replaceSocket) {
-          pending.replaceSocket = false;
-          reconnectForIdentityChange(logger);
-        }
+    const scheduler = createTabRefreshScheduler({
+      debounceMs: SWITCH_DEBOUNCE_MS,
+      isVisible: () => getVisibilityState() === "visible",
+      onVisibilityChange: (handler) =>
+        addDocumentListener("visibilitychange", handler),
+      onReplaceSocket: () => {
+        reconnectForIdentityChange(logger);
+      },
+      onInvalidateCache: () => {
         void queryClient.invalidateQueries({ refetchType: "none" });
+      },
+      onRefreshRoute: () => {
         awaitingRefresh.current = true;
         startRefresh(async () => {
           // TanStack's refresh resolves once the loaders re-ran; Next's runs
           // inside this transition.
           await Promise.resolve(routerRef.current.refresh());
         });
-      }, SWITCH_DEBOUNCE_MS);
-    };
+      },
+    });
     const stopTabSync = onAuthChangeInOtherTab((kind) => {
       logger.info("[TabIdentitySync] Identity changed in another tab", {
         kind,
       });
-      queueRefresh(true);
+      scheduler.queue(true);
     });
     const stopSocketSync = onGuestSocketIdentityChange(() => {
       const now = Date.now();
@@ -101,12 +189,10 @@ export function TabIdentitySync(): null {
       lastGuestRefresh.current = now;
       // This socket already uses the new cookie. The loader will rebuild the
       // channel names from that cookie, and the subscription effect will rebind.
-      queueRefresh(false);
+      scheduler.queue(false);
     });
     return (): void => {
-      if (pending.timer) {
-        clearTimeout(pending.timer);
-      }
+      scheduler.dispose();
       stopTabSync();
       stopSocketSync();
     };
