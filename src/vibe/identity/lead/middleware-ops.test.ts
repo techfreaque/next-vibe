@@ -200,4 +200,52 @@ describe("linkLeadsByIp", () => {
       }
     }
   });
+
+  it("provisions concurrent guests against a large same-IP group and many unmatched IPs within the guest budget", async () => {
+    const bigIp = freshPublicIp();
+    const bulk = (ip: string, n: number): Array<typeof leads.$inferInsert> =>
+      Array.from({ length: n }, (_, i) => ({
+        email: null,
+        businessName: "",
+        country: "GLOBAL" as const,
+        language: "en" as const,
+        source: LeadSource.WEBSITE,
+        status: LeadStatus.WEBSITE_USER,
+        metadata: {
+          anonymous: true,
+          ipAddress: ip,
+          ipKey: ipPoolKey(ip),
+          userAgent: `ip-link-load-${String(i)}-${String(Math.random())}`,
+        },
+      }));
+    // Carrier-NAT sized group plus unrelated rows so a leads_pkey walk
+    // (ORDER BY leads.id + LIMIT on the leads table, prod 2026-12-14) would
+    // scan thousands of rows for every visitor with no same-IP match.
+    const seeded = await db
+      .insert(leads)
+      .values([
+        ...bulk(bigIp, 1500),
+        ...bulk(`198.51.100.${String(1 + Math.floor(Math.random() * 254))}`, 3000),
+      ])
+      .returning({ id: leads.id });
+    for (const row of seeded) {
+      createdLeadIds.push(row.id);
+    }
+
+    const timed = async (ip: string): Promise<number> => {
+      const started = performance.now();
+      await visit(ip);
+      return performance.now() - started;
+    };
+    const unmatched = Array.from(
+      { length: 10 },
+      (_, i) => `192.0.2.${String(10 + i)}`,
+    );
+    const durations = await Promise.all([
+      ...Array.from({ length: 20 }, () => timed(bigIp)),
+      ...unmatched.map((ip) => timed(ip)),
+    ]);
+    const worst = Math.max(...durations);
+    expect(worst).toBeLessThan(GUEST_LEAD_DB_BUDGET_MS);
+  }, 60_000);
 });
