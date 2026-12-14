@@ -627,6 +627,30 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   firstParty.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
   expect((await middleware(firstParty, options)).status).toBe(401);
   expect(warn).toHaveBeenCalledTimes(1);
+
+  // Prod 2026-12-14 uY7z3JUZO2vRi-a2: an unauthenticated crawler probing a
+  // missing API route (/api/en-GLOBAL/vibe/session) while carrying a
+  // non-identity cookie (e.g. theme/locale) and no page build header gets 404.
+  const crawlerWithNonIdentityCookie = scan("vibe/session");
+  crawlerWithNonIdentityCookie.headers.set(
+    "user-agent",
+    "Mozilla/5.0 (compatible; ExampleCrawler/1.0)",
+  );
+  crawlerWithNonIdentityCookie.headers.set("cookie", "theme=dark");
+  crawlerWithNonIdentityCookie.headers.set(
+    "referer",
+    `${coreEnv.NEXT_PUBLIC_APP_URL}/${defaultLocale}/threads`,
+  );
+  crawlerWithNonIdentityCookie.headers.set("sec-fetch-site", "same-origin");
+  crawlerWithNonIdentityCookie.headers.set("sec-fetch-mode", "cors");
+  expect((await middleware(crawlerWithNonIdentityCookie, options)).status).toBe(
+    404,
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.UNREGISTERED_PROBE_READ,
+    expect.objectContaining({ route: "vibe/session", method: "GET" }),
+  );
+  expect(warn).toHaveBeenCalledTimes(1);
 });
 
 it("counts a scanner posing as Chrome and its rate limit, and warns when the block hits our page", async () => {

@@ -793,11 +793,23 @@ export async function middleware(
       ) {
         return NextResponseClass.next();
       }
+      // A crawler or bot probing an unregistered GET/HEAD route while carrying
+      // a non-identity cookie (theme/locale/consent) has no lead, session or
+      // CSRF cookie (prod 2026-12-14 uY7z3JUZO2vRi-a2: crawler probing missing
+      // /api/en-GLOBAL/vibe/session with a non-identity Cookie header and no
+      // page build header). First-party pages stamp PAGE_BUILD_HEADER_NAME.
+      const unregisteredBotNonIdentityRead =
+        (request.method === "GET" || request.method === "HEAD") &&
+        (identifyBrowserAutomation(userAgent ?? "") !== null ||
+          userAgentFamily(userAgent).startsWith("bot")) &&
+        !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+        !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+        !request.cookies.has(CSRF_TOKEN_COOKIE_NAME);
       if (
         routeMatch.kind !== "registered" &&
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
-        !request.headers.has("cookie") &&
+        (!request.headers.has("cookie") || unregisteredBotNonIdentityRead) &&
         !request.headers.has(PAGE_BUILD_HEADER_NAME)
       ) {
         const caller = describeHttpCaller(request, verifiedSession);
