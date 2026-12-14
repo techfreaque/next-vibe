@@ -594,27 +594,55 @@ $(s2_role_ssh_alert_context)"
 }
 
 # WireGuard path failover: plain WG between the public IPv6 and IPv4
-# addresses (HA_WG_ENDPOINTS, preferred first). When the handshake is older
-# than HA_WG_STALE_AFTER (default 300 s; a live link re-handshakes every 2-3 min,
-# observed up to ~200 s under one-way bulk traffic, so 180 s false-triggered),
-# point the peer at the next address. WG roams, so the peer follows as soon
-# as one handshake gets through. Added 2026-11-13 after the provider started
-# dropping IPv4 UDP S1->S2 while IPv6 kept working. No tunnel, no new port.
+# addresses (HA_WG_ENDPOINTS, preferred first). Switch to the next endpoint
+# either when:
+#   1. the active tunnel drops 100% of full-MTU pings to $PEER_WG for at least
+#      HA_WG_DEAD_AFTER seconds (default 15 s = two consecutive watch ticks) —
+#      recovers from a blackholed UDP 51820 path in ~15-20 s instead of waiting
+#      up to 5 min for a recent handshake to age out (2026-12-14); or
+#   2. the handshake is older than HA_WG_STALE_AFTER (default 300 s; a live
+#      link re-handshakes every 2-3 min, observed up to ~200 s under one-way
+#      bulk traffic, so 180 s false-triggered).
+# WG roams, so one side flipping and sending a probe packet moves both sides
+# onto the working path immediately. No tunnel, no new port.
 wg_path_check() {
   [ -n "${HA_WG_ENDPOINTS:-}" ] || return 0
-  local peer hs now age last cur next first e found=0
+  local peer hs now age last cur next first e found=0 ping_ok=0 down_since down_s=0 reason="" flip_every
   peer="$(wg show wg0 peers 2>/dev/null | head -1)"; [ -n "$peer" ] || return 0
   now=$(date +%s)
   hs="$(wg show wg0 latest-handshakes 2>/dev/null | awk '{print $2}' | head -1)"
   age=$((now - ${hs:-0}))
   cur="$(wg show wg0 endpoints 2>/dev/null | awk '{print $2}' | head -1)"
-  if [ "$age" -lt "${HA_WG_STALE_AFTER:-300}" ]; then
-    was_alerted wg-stale && alert "WireGuard link up again" "Handshake ${age}s ago via $cur."
-    clear_once wg-stale
+  # Probe the active tunnel with full-MTU packets (1200 B payload inside 1280
+  # MTU) so both total blackholes and large-packet MTU drops are detected.
+  if [ -n "${PEER_WG:-}" ]; then
+    if ping -q -n -c 3 -i 0.2 -W 1 -s "${HA_WG_PATH_PING_SIZE:-1200}" "$PEER_WG" >/dev/null 2>&1; then
+      ping_ok=1
+      rm -f "$STATE_DIR/wg-down-since"
+    else
+      if [ ! -f "$STATE_DIR/wg-down-since" ]; then
+        echo "$now" > "$STATE_DIR/wg-down-since"
+      fi
+      down_since=$(cat "$STATE_DIR/wg-down-since" 2>/dev/null || echo "$now")
+      down_s=$((now - down_since))
+    fi
+  else
+    ping_ok=1
+  fi
+  if [ "$age" -ge "${HA_WG_STALE_AFTER:-300}" ]; then
+    reason="handshake ${age}s old"
+  elif [ "$ping_ok" = 0 ] && [ "$down_s" -ge "${HA_WG_DEAD_AFTER:-15}" ]; then
+    reason="data plane down ${down_s}s (100% ping loss to $PEER_WG, handshake ${age}s old)"
+  else
+    if [ "$ping_ok" = 1 ]; then
+      was_alerted wg-stale && alert "WireGuard link up again" "WG ping OK and handshake ${age}s ago via $cur."
+      clear_once wg-stale
+    fi
     return 0
   fi
+  flip_every="${HA_WG_FLIP_EVERY:-30}"
   last=$(cat "$STATE_DIR/wg-flip-at" 2>/dev/null || echo 0)
-  [ $((now - last)) -ge "${HA_WG_FLIP_EVERY:-60}" ] || return 0
+  [ $((now - last)) -ge "$flip_every" ] || return 0
   for e in $HA_WG_ENDPOINTS; do
     [ -z "${first:-}" ] && first="$e"
     if [ "$found" = 1 ]; then next="$e"; break; fi
@@ -623,8 +651,11 @@ wg_path_check() {
   next="${next:-$first}"
   [ "$next" = "$cur" ] && return 0
   wg set wg0 peer "$peer" endpoint "$next" && echo "$now" > "$STATE_DIR/wg-flip-at"
-  log "WG handshake ${age}s old via $cur: switched peer endpoint to $next"
-  alert_once wg-stale "WireGuard link stale, switching path" "No WG handshake for ${age}s via $cur. Switched the peer endpoint to $next (will keep alternating every ${HA_WG_FLIP_EVERY:-60}s until a handshake succeeds).
+  # Send a probe packet right away so WG roams/re-handshakes on the new
+  # endpoint immediately instead of waiting up to 25 s for PersistentKeepalive.
+  [ -n "${PEER_WG:-}" ] && ping -q -n -c 1 -W 1 "$PEER_WG" >/dev/null 2>&1 || true
+  log "WG path failed ($reason) via $cur: switched peer endpoint to $next"
+  alert_once wg-stale "WireGuard link stale, switching path" "WG path failed ($reason) via $cur. Switched the peer endpoint to $next (will keep alternating every ${flip_every}s until the link recovers).
 While the link is down: S2 app has no DB (DNS probe pulls S2), the standby does not stream, MinIO replication queues."
 }
 
@@ -842,8 +873,9 @@ pg_conn_check() {
   rows="$(pg_q "select coalesce(usename,'?')||'|'||count(*) from pg_stat_activity where backend_type='client backend' group by usename order by count(*) desc")"
   [ -n "$rows" ] || return 0
   total=$(printf '%s\n' "$rows" | awk -F'|' '{s+=$2} END {print s+0}')
-  worst=$(printf '%s\n' "$rows" | head -1 | cut -d'|' -f2)
-  worst_role=$(printf '%s\n' "$rows" | head -1 | cut -d'|' -f1)
+  local first_row="${rows%%$'\n'*}"
+  worst_role="${first_row%%|*}"
+  worst="${first_row#*|}"
   alert_pct="${HA_PG_CONN_ALERT_PCT:-70}"; clear_pct="${HA_PG_CONN_CLEAR_PCT:-50}"
   pct=$((total * 100 / max))
   if [ "$pct" -ge "$alert_pct" ] || [ $((worst * 100 / max)) -ge "$alert_pct" ]; then
