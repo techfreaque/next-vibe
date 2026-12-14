@@ -52411,7 +52411,7 @@ const chunk5: EndpointMeta[] = [
     title: "Immagine + audio in video",
     titleShort: "Immagine + audio",
     description:
-      "Trasforma un'immagine e un file audio in un video MP4: l'immagine resta sullo schermo per tutta la durata dell'audio. Nessun modello video, nessun costo: i file vengono solo combinati. Perfetto per capitoli di audiolibri, podcast o canzoni con copertina. Passa imageUrl e audioUrl: gli URL esatti di un'immagine e di un file audio creati qui o caricati da questo utente (file di altre persone e link esterni vengono rifiutati). Il video è in H.264 + AAC e dura quanto l'audio (massimo 2 ore); le immagini grandi vengono ridotte a 1920 px. Gratis. Restituisce videoUrl, durationSeconds, width e height.",
+      "Trasforma un'immagine e un file audio in un video MP4: l'immagine resta sullo schermo per tutta la durata dell'audio. Nessun modello video, nessun costo: i file vengono solo combinati. Perfetto per capitoli di audiolibri, podcast o canzoni con copertina. Passa imageUrl e audioUrl: gli URL esatti di un'immagine e di un file audio creati qui o caricati da questo utente (file di altre persone e link esterni vengono rifiutati). Usa per impostazione predefinita il profilo compatto per immagini fisse (10 fps costanti, fotogrammi chiave chiusi ogni 5 s, AAC stereo 48 kHz a 128 kbps, faststart) per file leggeri e fluidi su mobile. I parametri facoltativi quality (compact, balanced, high), crf (0-51) e fps (5-60) regolano dimensione e nitidezza. Massimo 2 ore; le immagini grandi vengono ridotte a 1920 px. Gratis. Restituisce videoUrl, durationSeconds, width e height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -54981,7 +54981,7 @@ const chunk5: EndpointMeta[] = [
     title: "Unisci clip video",
     titleShort: "Unisci video",
     description:
-      "Elabora da 1 a 20 clip video in un unico file MP4, nell'ordine indicato. Serve a trasformare più scene generate in un solo video. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (file di altre persone e link esterni vengono rifiutati). Le clip con gli stessi codec e la stessa dimensione vengono unite senza perdita di qualità; le clip diverse vengono ricodificate in H.264 + AAC alla dimensione della prima clip, con bande nere invece di deformare l'immagine. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
+      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (file di altre persone e link esterni vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

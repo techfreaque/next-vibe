@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Assembler des vidéos",
     dynamicTitle: "Assembler {{count}} clips",
     description:
-      "Traite 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné. Idéal pour faire une seule vidéo à partir de plusieurs scènes générées. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Les clips avec les mêmes codecs et la même taille sont assemblés sans perte de qualité ; les clips différents sont réencodés en H.264 + AAC à la taille du premier clip, avec des bandes noires au lieu d'une image étirée. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
+      "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents ou réencodés sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
     videoUrls: {
       label: "Clips dans l'ordre de lecture",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Recrée les horodatages et produit un MP4 en H.264. Un clip seul est toujours réencodé.",
     },
+    quality: {
+      label: "Profil de qualité",
+      description:
+        "Facultatif. compact vise des fichiers légers pour les vidéos à image fixe ou voix off (10 ips, réglage image fixe, audio 128k). balanced (par défaut) convient aux clips courants (audio 128k). high préserve un maximum de détails (audio 192k). Choisir un profil entraîne un réencodage.",
+      options: {
+        compact: "Compact (fichier léger, optimisé image fixe)",
+        balanced: "Équilibré (vidéo générale, par défaut)",
+        high: "Élevé (détail maximal, audio 192k)",
+      },
+    },
     crf: {
       label: "Qualité vidéo (CRF)",
       description:
-        "Facultatif. 0 correspond à un encodage sans perte, 51 à la qualité minimale. La valeur par défaut est 23. Tout réglage entraîne un réencodage.",
+        "Réglage facultatif de 0 (sans perte) à 51 (taille minimale). Reprend la valeur du profil par défaut (30 pour compact, 23 pour balanced, 18 pour high). Tout réglage entraîne un réencodage.",
+    },
+    fps: {
+      label: "Images par seconde (FPS)",
+      description:
+        "Cadence constante facultative de 5 à 60. Reprend celle du premier clip par défaut (ou 10 ips pour compact). Tout réglage entraîne un réencodage.",
     },
     backButton: {
       label: "Retour",

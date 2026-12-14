@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gabungkan Video",
     dynamicTitle: "Gabungkan {{count}} klip",
     description:
-      "Memproses 1 sampai 20 klip video menjadi satu file MP4, sesuai urutan yang diberikan. Pakai untuk menyatukan beberapa adegan hasil generate menjadi satu video. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Klip dengan codec dan ukuran yang sama digabung tanpa turun kualitas; klip campuran di-encode ulang ke H.264 + AAC dengan ukuran klip pertama, memakai bilah hitam alih-alih meregangkan gambar. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded.",
+      "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded.",
     videoUrls: {
       label: "Klip sesuai urutan putar",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Buat ulang penanda waktu dan hasilkan MP4 dengan H.264. Jika hanya ada satu klip, klip selalu dienkode ulang.",
     },
+    quality: {
+      label: "Prasetel kualitas",
+      description:
+        "Opsional. compact menargetkan file kecil untuk video gambar diam atau narasi (10 fps, setelan gambar diam, audio 128k). balanced (bawaan) cocok untuk klip umum (audio 128k). high menjaga detail maksimal (audio 192k). Memilih nilai akan mengenkode ulang video.",
+      options: {
+        compact: "Ringkas (file terkecil, setelan gambar diam)",
+        balanced: "Seimbang (video umum, bawaan)",
+        high: "Tinggi (detail maksimal, audio 192k)",
+      },
+    },
     crf: {
       label: "Kualitas video (CRF)",
       description:
-        "Opsional. 0 berarti tanpa kehilangan kualitas dan 51 adalah kualitas terendah. Nilai bawaan 23. Mengisi nilai ini akan mengenkode ulang video.",
+        "Nilai opsional dari 0 (tanpa rugi) sampai 51 (ukuran terkecil). Nilai bawaan mengikuti prasetel (30 untuk compact, 23 untuk balanced, 18 untuk high). Mengisi nilai ini akan mengenkode ulang video.",
+    },
+    fps: {
+      label: "Frame per detik (FPS)",
+      description:
+        "Laju frame konstan opsional dari 5 sampai 60. Bawaannya mengikuti klip pertama (atau 10 fps untuk compact). Mengisi nilai ini akan mengenkode ulang video.",
     },
     backButton: {
       label: "Kembali",

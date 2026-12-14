@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Bild + Audio zu Video",
     titleShort: "Bild + Audio",
     description:
-      "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Das Video ist H.264 + AAC und genau so lang wie das Audio (höchstens 2 Stunden); große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück.",
+      "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück.",
     imageUrl: {
       label: "Bild",
       description:
@@ -22,6 +22,26 @@ export const translations: typeof enTranslations = {
       description:
         "Link der Tonspur. Das Video dauert genau so lange wie dieses Audio.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Qualitätsprofil",
+      description:
+        "Optional. compact (Standard) erzeugt kleine Standbild-Dateien (10 fps, 128k Audio). balanced nutzt 12 fps und 160k Audio. high nutzt 25 fps und 192k Audio.",
+      options: {
+        compact: "Kompakt (kleinste Datei, Standard)",
+        balanced: "Ausgewogen (schärferes Bild, 160k Audio)",
+        high: "Hoch (25 fps, 192k Audio)",
+      },
+    },
+    crf: {
+      label: "Videoqualität (CRF)",
+      description:
+        "Optionaler Wert von 0 (verlustfrei) bis 51 (kleinste Datei). Standard kommt vom Profil (30 bei compact, 26 bei balanced, 22 bei high).",
+    },
+    fps: {
+      label: "Bildrate (FPS)",
+      description:
+        "Optionale konstante Bildrate von 5 bis 60. Standard kommt vom Profil (10 bei compact, 12 bei balanced, 25 bei high).",
     },
     backButton: {
       label: "Zurück",

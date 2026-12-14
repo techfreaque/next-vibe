@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Unir vídeos",
     dynamicTitle: "Unir {{count}} clips",
     description:
-      "Procesa de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado. Sirve para convertir varias escenas generadas en un único vídeo. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Los clips con los mismos códecs y tamaño se unen sin perder calidad; los clips distintos se recodifican a H.264 + AAC al tamaño del primer clip, con franjas negras en lugar de estirar la imagen. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
+      "Une de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado, o recodifica un único clip para reducir su tamaño. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Los clips MP4 compatibles se unen sin pérdida de calidad; los clips distintos o recodificados se codifican en H.264 CFR + AAC estéreo 48 kHz con faststart. Los parámetros opcionales quality (compact para imagen fija o tamaño mínimo, balanced por defecto, high), crf (0-51) y fps (5-60) activan la recodificación. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
     videoUrls: {
       label: "Clips en orden de reproducción",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Regenera las marcas de tiempo y crea un MP4 en H.264. Si envías un solo clip, siempre se recodifica.",
     },
+    quality: {
+      label: "Perfil de calidad",
+      description:
+        "Opcional. compact reduce al máximo el tamaño para vídeos de imagen fija o narración (10 fps, ajuste para imagen fija, audio 128k). balanced (predeterminado) sirve para clips generales (audio 128k). high conserva el máximo detalle (audio 192k). Al elegir un perfil, se recodifica el vídeo.",
+      options: {
+        compact: "Compacto (archivo mínimo, imagen fija)",
+        balanced: "Equilibrado (vídeo general, predeterminado)",
+        high: "Alto (máximo detalle, audio 192k)",
+      },
+    },
     crf: {
       label: "Calidad de vídeo (CRF)",
       description:
-        "Opcional. 0 conserva la calidad original y 51 es la calidad mínima. El valor predeterminado es 23. Al fijar un valor, se recodifica el vídeo.",
+        "Valor opcional de 0 (sin pérdida) a 51 (tamaño mínimo). Toma el valor del perfil por defecto (30 en compact, 23 en balanced, 18 en high). Al fijar un valor, se recodifica el vídeo.",
+    },
+    fps: {
+      label: "Fotogramas por segundo (FPS)",
+      description:
+        "Velocidad de fotogramas constante opcional entre 5 y 60. Usa por defecto la del primer clip (o 10 fps en compact). Al fijar un valor, se recodifica el vídeo.",
     },
     backButton: {
       label: "Atrás",

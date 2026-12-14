@@ -725671,7 +725671,7 @@
     "toolName": "image_audio_to_video",
     "title": "Gambar + Audio jadi Video",
     "titleShort": "Gambar + Audio",
-    "description": "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Videonya H.264 + AAC, sepanjang audionya (maksimal 2 jam); gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height.",
+    "description": "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height.",
     "fields": {
       "usage": {
         "request": "data",
@@ -725726,6 +725726,130 @@
               ]
             },
             "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Prasetel kualitas",
+          "description": "Opsional. compact (bawaan) menghasilkan file kecil untuk gambar diam (10 fps, audio 128k). balanced memakai 12 fps dan audio 160k. high memakai 25 fps dan audio 192k.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "crf": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Kualitas video (CRF)",
+          "description": "Nilai opsional dari 0 (tanpa rugi) sampai 51 (ukuran terkecil). Nilai bawaan mengikuti prasetel (30 untuk compact, 26 untuk balanced, 22 untuk high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Frame per detik (FPS)",
+          "description": "Laju frame konstan opsional dari 5 sampai 60. Nilai bawaan mengikuti prasetel (10 untuk compact, 12 untuk balanced, 25 untuk high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -1020134,7 +1020258,7 @@
     "toolName": "concat_video",
     "title": "Gabungkan Klip Video",
     "titleShort": "Gabungkan Video",
-    "description": "Memproses 1 sampai 20 klip video menjadi satu file MP4, sesuai urutan yang diberikan. Pakai untuk menyatukan beberapa adegan hasil generate menjadi satu video. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Klip dengan codec dan ukuran yang sama digabung tanpa turun kualitas; klip campuran di-encode ulang ke H.264 + AAC dengan ukuran klip pertama, memakai bilah hitam alih-alih meregangkan gambar. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded.",
+    "description": "Menggabungkan 1 sampai 20 klip video menjadi satu file MP4 sesuai urutan, atau mengenkode ulang satu klip untuk memperkecil ukurannya. Berikan videoUrls: nilai videoUrl persis dari klip yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Klip MP4 yang cocok digabung tanpa turun kualitas; klip campuran atau permintaan enkode ulang diubah ke H.264 CFR + AAC stereo 48 kHz dengan faststart. Opsi quality (compact untuk gambar diam atau file terkecil, balanced bawaan, high), crf (0-51), dan fps (5-60) memicu enkode ulang. Total maksimal 30 menit. Gratis. Mengembalikan videoUrl, durationSeconds, clipCount, dan reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1020212,11 +1020336,98 @@
           },
           "schemaType": "primitive"
         },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Prasetel kualitas",
+          "description": "Opsional. compact menargetkan file kecil untuk video gambar diam atau narasi (10 fps, setelan gambar diam, audio 128k). balanced (bawaan) cocok untuk klip umum (audio 128k). high menjaga detail maksimal (audio 192k). Memilih nilai akan mengenkode ulang video.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "crf": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Kualitas video (CRF)",
-          "description": "Opsional. 0 berarti tanpa kehilangan kualitas dan 51 adalah kualitas terendah. Nilai bawaan 23. Mengisi nilai ini akan mengenkode ulang video.",
+          "description": "Nilai opsional dari 0 (tanpa rugi) sampai 51 (ukuran terkecil). Nilai bawaan mengikuti prasetel (30 untuk compact, 23 untuk balanced, 18 untuk high). Mengisi nilai ini akan mengenkode ulang video.",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Frame per detik (FPS)",
+          "description": "Laju frame konstan opsional dari 5 sampai 60. Bawaannya mengikuti klip pertama (atau 10 fps untuk compact). Mengisi nilai ini akan mengenkode ulang video.",
+          "columns": 4,
           "schema": {
             "def": {
               "type": "optional",

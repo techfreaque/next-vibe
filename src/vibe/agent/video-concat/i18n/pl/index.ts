@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Połącz wideo",
     dynamicTitle: "Połącz {{count}} klipów",
     description:
-      "Przetwarza od 1 do 20 klipów wideo w jeden plik MP4, w podanej kolejności. Użyj, żeby z kilku wygenerowanych scen zrobić jeden film. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Klipy z tymi samymi kodekami i rozmiarem łączą się bez utraty jakości; mieszane klipy są przekodowywane do H.264 + AAC w rozmiarze pierwszego klipu, z czarnymi pasami zamiast rozciągania. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
+      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
     videoUrls: {
       label: "Klipy w kolejności odtwarzania",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Przelicza znaczniki czasu i zapisuje MP4 w H.264. Pojedynczy klip zawsze kodujemy ponownie.",
     },
+    quality: {
+      label: "Profil jakości",
+      description:
+        "Opcjonalnie. compact daje małe pliki dla filmów ze statycznym obrazem lub lektorem (10 fps, strojenie pod obraz statyczny, audio 128k). balanced (domyślny) pasuje do zwykłych klipów (audio 128k). high zachowuje maksimum detali (audio 192k). Wybór profilu uruchamia ponowne kodowanie.",
+      options: {
+        compact: "Kompaktowy (najmniejszy plik, obraz statyczny)",
+        balanced: "Zbalansowany (zwykłe wideo, domyślny)",
+        high: "Wysoki (maksimum detali, audio 192k)",
+      },
+    },
     crf: {
       label: "Jakość wideo (CRF)",
       description:
-        "Opcjonalnie. 0 oznacza kodowanie bezstratne, a 51 najniższą jakość. Domyślna wartość to 23. Podanie wartości uruchamia ponowne kodowanie.",
+        "Opcjonalna wartość od 0 (bezstratnie) do 51 (najmniejszy rozmiar). Domyślnie z profilu (30 dla compact, 23 dla balanced, 18 dla high). Podanie wartości uruchamia ponowne kodowanie.",
+    },
+    fps: {
+      label: "Klatki na sekundę (FPS)",
+      description:
+        "Opcjonalny stały klatkaż od 5 do 60. Domyślnie jak w pierwszym klipie (albo 10 fps dla compact). Podanie wartości uruchamia ponowne kodowanie.",
     },
     backButton: {
       label: "Wstecz",

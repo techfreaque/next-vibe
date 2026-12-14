@@ -1,8 +1,8 @@
 /**
  * Image + audio to MP4 through the real repository, storage and ffmpeg: the
- * still image becomes an H.264 picture with even sides, the audio an AAC
- * track, the video lasts as long as the audio; only the caller's own files
- * open, nothing is billed.
+ * still image becomes a compact H.264 picture with even sides, the audio an
+ * AAC track, the video lasts as long as the audio; only the caller's own
+ * files open, nothing is billed.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
@@ -27,10 +27,13 @@ import { probeMedia } from "../shared/ffmpeg";
 import {
   buildImageAudioArgs,
   buildStillVideoArgs,
+  resolveStillEncodingOptions,
+  STILL_AUDIO_BITRATE_KBPS,
   STILL_FPS,
   STILL_KEYFRAME_SECONDS,
   stillFrameSize,
 } from "./args";
+import type { ImageAudioVideoQuality } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { ImageAudioVideoRepository } from "./repository";
@@ -102,21 +105,25 @@ function probeKeyframeTimes(file: string): number[] {
 
 function probeVideoPackets(
   file: string,
-): Array<{ pts: number; duration: number }> {
+): Array<{ pts: number; duration: number; size: number }> {
   return ffprobeLines(file, [
     "-select_streams",
     "v:0",
     "-show_entries",
-    "packet=pts_time,duration_time",
+    "packet=pts_time,duration_time,size",
     "-of",
     "csv=p=0",
   ]).map((line) => {
-    const [ptsRaw, durRaw] = line.split(",");
-    return { pts: Number(ptsRaw), duration: Number(durRaw) };
+    const [ptsRaw, durRaw, sizeRaw] = line.split(",");
+    return {
+      pts: Number(ptsRaw),
+      duration: Number(durRaw),
+      size: Number(sizeRaw),
+    };
   });
 }
 
-describe("stillFrameSize", () => {
+describe("stillFrameSize and encoding args", () => {
   it("keeps small images, makes sides even, caps the long side at 1920", () => {
     expect(stillFrameSize(1024, 1024)).toEqual({ width: 1024, height: 1024 });
     expect(stillFrameSize(333, 201)).toEqual({ width: 332, height: 200 });
@@ -137,15 +144,18 @@ describe("stillFrameSize", () => {
     expect(args[args.indexOf("-c:a") + 1]).toBe("aac");
     expect(args[args.indexOf("-ar") + 1]).toBe("48000");
     expect(args[args.indexOf("-ac") + 1]).toBe("2");
+    expect(args[args.indexOf("-b:a") + 1]).toBe(
+      `${String(STILL_AUDIO_BITRATE_KBPS)}k`,
+    );
     expect(args[args.indexOf("-movflags") + 1]).toBe("+faststart");
   });
 
-  it("encodes a 25 fps CFR closed-GOP still segment with 2-second keyframes", () => {
+  it("defaults to compact 10 fps CFR closed-GOP still segment with VBV cap and qpmin", () => {
     const args = buildStillVideoArgs({
       image: "i.png",
       output: "still.mp4",
-      width: 2,
-      height: 2,
+      width: 1072,
+      height: 1920,
     });
     const gop = String(STILL_FPS * STILL_KEYFRAME_SECONDS);
     expect(args[args.indexOf("-r") + 1]).toBe(String(STILL_FPS));
@@ -153,10 +163,40 @@ describe("stillFrameSize", () => {
     expect(args[args.indexOf("-g") + 1]).toBe(gop);
     expect(args[args.indexOf("-keyint_min") + 1]).toBe(gop);
     expect(args[args.indexOf("-sc_threshold") + 1]).toBe("0");
-    expect(args[args.indexOf("-x264-params") + 1]).toContain("open-gop=0");
+    expect(args[args.indexOf("-x264-params") + 1]).toBe("open-gop=0:qpmin=28");
     expect(args[args.indexOf("-tune") + 1]).toBe("stillimage");
+    expect(args[args.indexOf("-crf") + 1]).toBe("30");
+    expect(args[args.indexOf("-maxrate") + 1]).toBe("80k");
+    expect(args[args.indexOf("-bufsize") + 1]).toBe("400k");
+    expect(args[args.indexOf("-bf") + 1]).toBe("0");
     expect(args[args.indexOf("-pix_fmt") + 1]).toBe("yuv420p");
     expect(args[args.indexOf("-frames:v") + 1]).toBe(String(Number(gop) * 2));
+  });
+
+  it("lifts the VBV cap when caller requests a lower CRF than the preset default", () => {
+    const custom = resolveStillEncodingOptions({
+      quality: "compact",
+      crf: 18,
+      fps: 15,
+    });
+    expect(custom).toMatchObject({
+      fps: 15,
+      crf: 18,
+      qpmin: 16,
+      maxrateKbps: null,
+      bufsizeKbps: null,
+    });
+    const args = buildStillVideoArgs({
+      image: "i.png",
+      output: "still.mp4",
+      width: 640,
+      height: 360,
+      encoding: custom,
+    });
+    expect(args).not.toContain("-maxrate");
+    expect(args[args.indexOf("-crf") + 1]).toBe("18");
+    expect(args[args.indexOf("-r") + 1]).toBe("15");
+    expect(args[args.indexOf("-x264-params") + 1]).toBe("open-gop=0:qpmin=16");
   });
 });
 
@@ -164,7 +204,7 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
   let owner: E2ECreditUser | undefined;
   let stranger: E2ECreditUser | undefined;
   const threadId = crypto.randomUUID();
-  const urls = { image: "", audio: "", video: "" };
+  const urls = { image: "", coverHd: "", audio: "", video: "" };
   const stored: Array<{ fileId: string; threadId: string }> = [];
 
   async function upload(
@@ -188,8 +228,31 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
     stranger = await createE2ECreditUser("image-audio-video-stranger", 0);
     // Odd sides on purpose: H.264 + yuv420p need even ones.
     urls.image = await upload(
-      ffmpegMake("cover.png", ["-f", "lavfi", "-i", "testsrc=size=333x201:duration=1", "-frames:v", "1"]),
+      ffmpegMake("cover.png", [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=333x201:duration=1",
+        "-frames:v",
+        "1",
+      ]),
       "cover.png",
+      "image/png",
+      owner.user.id,
+    );
+    // Detailed 1072x1920 cover image to verify the 18-minute size budget.
+    urls.coverHd = await upload(
+      ffmpegMake("cover-hd.png", [
+        "-f",
+        "lavfi",
+        "-i",
+        "mandelbrot=size=1072x1920:rate=1",
+        "-vf",
+        "noise=alls=10:allf=u,gblur=sigma=0.6",
+        "-frames:v",
+        "1",
+      ]),
+      "cover-hd.png",
       "image/png",
       owner.user.id,
     );
@@ -198,7 +261,7 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
         "-f",
         "lavfi",
         "-i",
-        "sine=frequency=330:sample_rate=44100:duration=5.5",
+        "sine=frequency=330:sample_rate=44100:duration=10.5",
         "-c:a",
         "libmp3lame",
       ]),
@@ -207,7 +270,14 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       owner.user.id,
     );
     urls.video = await upload(
-      ffmpegMake("clip.mp4", ["-f", "lavfi", "-i", "testsrc=size=160x120:rate=24:duration=2", "-pix_fmt", "yuv420p"]),
+      ffmpegMake("clip.mp4", [
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=160x120:rate=24:duration=2",
+        "-pix_fmt",
+        "yuv420p",
+      ]),
       "clip.mp4",
       "video/mp4",
       owner.user.id,
@@ -227,9 +297,10 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
     imageUrl: string,
     audioUrl: string,
     user: E2ECreditUser["user"],
+    options?: { quality?: ImageAudioVideoQuality; crf?: number; fps?: number },
   ): ReturnType<typeof ImageAudioVideoRepository.create> {
     return ImageAudioVideoRepository.create(
-      definition.POST.requestSchema.parse({ imageUrl, audioUrl }),
+      definition.POST.requestSchema.parse({ imageUrl, audioUrl, ...options }),
       user,
       defaultLocale,
       logger,
@@ -238,7 +309,31 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
     );
   }
 
-  it("muxes the still image and the audio into an MP4 as long as the audio", async () => {
+  async function saveResult(
+    videoUrl: string,
+    filename: string,
+    user: E2ECreditUser["user"],
+  ): Promise<{ target: string; buffer: Buffer }> {
+    const ref = parseStorageFileRef(videoUrl);
+    if (!ref) {
+      throw new Error("result is not a storage URL");
+    }
+    stored.push({
+      fileId: ref.filename.replace(/\.mp4$/, ""),
+      threadId: ref.threadId,
+    });
+    const file = await ChatFileRepository.getFile(
+      ref,
+      user,
+      logger,
+      defaultLocale,
+    );
+    const target = path.join(work, filename);
+    writeFileSync(target, file.buffer);
+    return { target, buffer: file.buffer };
+  }
+
+  it("muxes the still image and the audio into a compact CFR MP4 as long as the audio", async () => {
     if (!owner) {
       expect.unreachable("owner not created");
     }
@@ -248,25 +343,18 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       return;
     }
     expect(result.data).toMatchObject({ width: 332, height: 200 });
-    expect(result.data.durationSeconds).toBeGreaterThan(5.3);
-    expect(result.data.durationSeconds).toBeLessThan(5.8);
+    expect(result.data.durationSeconds).toBeGreaterThan(10.3);
+    expect(result.data.durationSeconds).toBeLessThan(10.8);
     const ref = parseStorageFileRef(result.data.videoUrl);
     expect(ref).not.toBeNull();
     if (!ref) {
       return;
     }
-    stored.push({
-      fileId: ref.filename.replace(/\.mp4$/, ""),
-      threadId: ref.threadId,
-    });
-    const file = await ChatFileRepository.getFile(
-      ref,
+    const { target, buffer } = await saveResult(
+      result.data.videoUrl,
+      "result.mp4",
       owner.user,
-      logger,
-      defaultLocale,
     );
-    const target = path.join(work, "result.mp4");
-    writeFileSync(target, file.buffer);
     const probed = await probeMedia(target, logger);
     expect(probed.probe?.video).toMatchObject({
       codec: "h264",
@@ -281,17 +369,17 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       sampleRate: 48000,
       channels: 2,
     });
-    // Video and audio tracks end together (within one 25 fps frame).
+    // Video and audio tracks end together (within one 10 fps frame).
     const videoDur = probed.probe?.video?.durationSeconds ?? 0;
     const audioDur = probed.probe?.audio?.durationSeconds ?? 0;
-    expect(videoDur).toBeGreaterThan(5.3);
-    expect(audioDur).toBeGreaterThan(5.3);
-    expect(Math.abs(videoDur - audioDur)).toBeLessThanOrEqual(0.05);
+    expect(videoDur).toBeGreaterThan(10.3);
+    expect(audioDur).toBeGreaterThan(10.3);
+    expect(Math.abs(videoDur - audioDur)).toBeLessThanOrEqual(0.11);
 
-    // Constant frame rate: every video packet has uniform 1/25 s spacing.
+    // Constant frame rate: every video packet has uniform 1/10 s spacing.
     const packets = probeVideoPackets(target);
     const expectedStep = 1 / STILL_FPS;
-    expect(packets.length).toBeGreaterThanOrEqual(Math.floor(5.4 * STILL_FPS));
+    expect(packets.length).toBeGreaterThanOrEqual(Math.floor(10.4 * STILL_FPS));
     for (let i = 0; i < packets.length; i++) {
       expect(Math.abs(packets[i].duration - expectedStep)).toBeLessThan(0.002);
       if (i > 0) {
@@ -300,7 +388,7 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       }
     }
 
-    // Regular keyframes every 2 seconds starting at 0.
+    // Regular closed keyframes every 5 seconds starting at 0.
     const keyframes = probeKeyframeTimes(target);
     expect(keyframes.length).toBeGreaterThanOrEqual(3);
     expect(keyframes[0]).toBeCloseTo(0, 2);
@@ -311,11 +399,11 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       );
     }
     expect(videoDur - (keyframes.at(-1) ?? 0)).toBeLessThanOrEqual(
-      STILL_KEYFRAME_SECONDS + 0.05,
+      STILL_KEYFRAME_SECONDS + 0.1,
     );
 
     // Faststart: moov atom precedes mdat for immediate offline/mobile seeking.
-    const boxes = findMp4BoxOffsets(file.buffer);
+    const boxes = findMp4BoxOffsets(buffer);
     expect(boxes.moov).toBeDefined();
     expect(boxes.mdat).toBeDefined();
     expect(boxes.moov).toBeLessThan(boxes.mdat ?? -1);
@@ -328,6 +416,72 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
         defaultLocale,
       );
       expect(foreign.buffer.length).toBe(0);
+    }
+  }, 60_000);
+
+  it("keeps a detailed 1072x1920 still video within the 15 MB / 18 min video size budget and supports presets/overrides", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const compact = await run(urls.coverHd, urls.audio, owner.user);
+    expect(compact.success, JSON.stringify(compact).slice(0, 400)).toBe(true);
+    if (!compact.success) {
+      return;
+    }
+    const { target: compactFile, buffer: compactBuf } = await saveResult(
+      compact.data.videoUrl,
+      "compact-hd.mp4",
+      owner.user,
+    );
+    const compactProbe = await probeMedia(compactFile, logger);
+    expect(compactProbe.probe?.video).toMatchObject({
+      width: 1072,
+      height: 1920,
+      fps: 10,
+      avgFps: 10,
+    });
+    const compactPackets = probeVideoPackets(compactFile);
+    const videoBytes = compactPackets.reduce((sum, pkt) => sum + pkt.size, 0);
+    const videoDur = compactProbe.probe?.video?.durationSeconds ?? 10.5;
+    const projected18MinVideoMb =
+      ((videoBytes / videoDur) * 18 * 60) / (1024 * 1024);
+    expect(projected18MinVideoMb).toBeLessThan(15);
+
+    const boxes = findMp4BoxOffsets(compactBuf);
+    expect(boxes.moov).toBeLessThan(boxes.mdat ?? -1);
+
+    // Quality preset + fps override produce the requested frame rate and GOP.
+    const high = await run(urls.image, urls.audio, owner.user, {
+      quality: "high",
+    });
+    expect(high.success, JSON.stringify(high).slice(0, 400)).toBe(true);
+    if (high.success) {
+      const { target: highFile } = await saveResult(
+        high.data.videoUrl,
+        "high.mp4",
+        owner.user,
+      );
+      const highProbe = await probeMedia(highFile, logger);
+      expect(highProbe.probe?.video).toMatchObject({ fps: 25, avgFps: 25 });
+      const highKfs = probeKeyframeTimes(highFile);
+      expect(highKfs[1] - highKfs[0]).toBeCloseTo(2, 2);
+    }
+
+    const customFps = await run(urls.image, urls.audio, owner.user, {
+      fps: 12,
+      crf: 28,
+    });
+    expect(customFps.success, JSON.stringify(customFps).slice(0, 400)).toBe(
+      true,
+    );
+    if (customFps.success) {
+      const { target: customFile } = await saveResult(
+        customFps.data.videoUrl,
+        "custom-fps.mp4",
+        owner.user,
+      );
+      const customProbe = await probeMedia(customFile, logger);
+      expect(customProbe.probe?.video).toMatchObject({ fps: 12, avgFps: 12 });
     }
   }, 60_000);
 
@@ -350,14 +504,31 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
     }
   }, 60_000);
 
-  it("refuses another user's files", async () => {
+  it("refuses another user's files and validates encoding overrides", async () => {
     if (!stranger) {
       expect.unreachable("stranger not created");
     }
     const result = await run(urls.image, urls.audio, stranger.user);
-    expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
     if (!result.success) {
       expect(result.message).toBe(t("post.errors.imageUnavailable"));
     }
+    expect(
+      definition.POST.requestSchema.safeParse({
+        imageUrl: urls.image,
+        audioUrl: urls.audio,
+        fps: 1,
+      }).success,
+    ).toBe(false);
+    expect(
+      definition.POST.requestSchema.safeParse({
+        imageUrl: urls.image,
+        audioUrl: urls.audio,
+        crf: 52,
+      }).success,
+    ).toBe(false);
   });
 });

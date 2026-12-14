@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Unisci video",
     dynamicTitle: "Unisci {{count}} clip",
     description:
-      "Elabora da 1 a 20 clip video in un unico file MP4, nell'ordine indicato. Serve a trasformare più scene generate in un solo video. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (file di altre persone e link esterni vengono rifiutati). Le clip con gli stessi codec e la stessa dimensione vengono unite senza perdita di qualità; le clip diverse vengono ricodificate in H.264 + AAC alla dimensione della prima clip, con bande nere invece di deformare l'immagine. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
+      "Unisce da 1 a 20 clip video in un unico file MP4 nell'ordine indicato, oppure ricodifica una singola clip per ridurne le dimensioni. Passa videoUrls: i valori videoUrl esatti di clip create qui o caricate da questo utente (file di altre persone e link esterni vengono rifiutati). Le clip MP4 compatibili vengono unite senza perdita di qualità; clip diverse o richieste di ricodifica vengono codificate in H.264 CFR + AAC stereo 48 kHz con faststart. I parametri facoltativi quality (compact per immagini fisse o file più leggeri, balanced predefinito, high), crf (0-51) e fps (5-60) avviano la ricodifica. Massimo 30 minuti in totale. Gratis. Restituisce videoUrl, durationSeconds, clipCount e reencoded.",
     videoUrls: {
       label: "Clip in ordine di riproduzione",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Rigenera i riferimenti temporali e crea un MP4 in H.264. Le clip singole vengono sempre ricodificate.",
     },
+    quality: {
+      label: "Profilo qualità",
+      description:
+        "Facoltativo. compact punta a file leggeri per video con immagine fissa o voce fuori campo (10 fps, profilo immagine fissa, audio 128k). balanced (predefinito) è adatto a clip generiche (audio 128k). high mantiene il massimo dettaglio (audio 192k). Impostando un profilo si ricodifica il video.",
+      options: {
+        compact: "Compatto (file più piccolo, per immagini fisse)",
+        balanced: "Bilanciato (video generico, predefinito)",
+        high: "Alto (dettaglio massimo, audio 192k)",
+      },
+    },
     crf: {
       label: "Qualità video (CRF)",
       description:
-        "Facoltativo. Con 0 la codifica è senza perdita, con 51 la qualità è minima. Il valore predefinito è 23. Impostando un valore si ricodifica il video.",
+        "Valore facoltativo da 0 (senza perdita) a 51 (file minimo). Usa il valore del profilo predefinito (30 per compact, 23 per balanced, 18 per high). Impostando un valore si ricodifica il video.",
+    },
+    fps: {
+      label: "Fotogrammi al secondo (FPS)",
+      description:
+        "Frequenza costante facoltativa da 5 a 60. Usa la frequenza della prima clip (o 10 fps con compact). Impostando un valore si ricodifica il video.",
     },
     backButton: {
       label: "Indietro",

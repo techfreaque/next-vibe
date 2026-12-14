@@ -15,6 +15,8 @@ import {
   useWidgetLocale,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
@@ -58,6 +60,11 @@ export function ImageAudioVideoContainer({
           <>
             <TextFieldWidget fieldName="imageUrl" field={children.imageUrl} />
             <TextFieldWidget fieldName="audioUrl" field={children.audioUrl} />
+            <Div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <SelectFieldWidget fieldName="quality" field={children.quality} />
+              <NumberFieldWidget fieldName="crf" field={children.crf} />
+              <NumberFieldWidget fieldName="fps" field={children.fps} />
+            </Div>
             <Div className="flex items-center gap-2">
               <NavigateButtonWidget field={children.backButton} />
               <SubmitButtonWidget<typeof definition.POST>

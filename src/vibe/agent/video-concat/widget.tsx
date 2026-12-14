@@ -17,6 +17,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextArrayFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-array-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
@@ -66,7 +67,11 @@ export function VideoConcatContainer({
               fieldName="reencode"
               field={children.reencode}
             />
-            <NumberFieldWidget fieldName="crf" field={children.crf} />
+            <Div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <SelectFieldWidget fieldName="quality" field={children.quality} />
+              <NumberFieldWidget fieldName="crf" field={children.crf} />
+              <NumberFieldWidget fieldName="fps" field={children.fps} />
+            </Div>
             <Div className="flex items-center gap-2">
               <NavigateButtonWidget field={children.backButton} />
               <SubmitButtonWidget<typeof definition.POST>

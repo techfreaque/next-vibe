@@ -52310,7 +52310,7 @@ const chunk5: EndpointMeta[] = [
     title: "Obrázok + zvuk na video",
     titleShort: "Obrázok + zvuk",
     description:
-      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Video je v H.264 + AAC a trvá rovnako dlho ako zvuk (najviac 2 hodiny); veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
+      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -54877,7 +54877,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spojiť videoklipy",
     titleShort: "Spojiť videá",
     description:
-      "Spracuje 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí. Hodí sa, keď chceš z viacerých vygenerovaných scén urobiť jedno video. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Klipy s rovnakými kodekmi a rozmerom sa spoja bez straty kvality; rôznorodé klipy sa prekódujú do H.264 + AAC na rozmer prvého klipu, s čiernymi pruhmi namiesto natiahnutia obrazu. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

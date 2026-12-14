@@ -9,7 +9,7 @@ export const translations = {
     titleShort: "Join Videos",
     dynamicTitle: "Join {{count}} clips",
     description:
-      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Clips with the same codecs and size are joined without quality loss; mixed clips are re-encoded to H.264 + AAC at the first clip's size, with black bars instead of stretching. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
     videoUrls: {
       label: "Clips in playing order",
       description:
@@ -21,10 +21,25 @@ export const translations = {
       description:
         "Rebuild timestamps and encode an H.264 MP4. A single clip is always re-encoded.",
     },
+    quality: {
+      label: "Quality preset",
+      description:
+        "Optional. compact targets small files for still-image or voiceover videos (10 fps, still-image tune, 128k audio). balanced (default) fits general clips (128k audio). high preserves maximum detail (192k audio). Setting a value re-encodes the video.",
+      options: {
+        compact: "Compact (smallest file, still-image tuned)",
+        balanced: "Balanced (general video, default)",
+        high: "High (maximum detail, 192k audio)",
+      },
+    },
     crf: {
       label: "Video quality (CRF)",
       description:
-        "Optional. 0 is lossless, 51 is lowest quality. Default 23. Setting a value re-encodes the video.",
+        "Optional override from 0 (lossless) to 51 (smallest). Defaults to the preset (30 for compact, 23 for balanced, 18 for high). Setting a value re-encodes the video.",
+    },
+    fps: {
+      label: "Frame rate (FPS)",
+      description:
+        "Optional constant frame rate from 5 to 60. Defaults to the first clip's rate (or 10 fps for compact). Setting a value re-encodes the video.",
     },
     backButton: {
       label: "Back",

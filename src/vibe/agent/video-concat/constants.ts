@@ -16,3 +16,18 @@ export const VIDEO_CONCAT_MAX_BYTES = 500 * 1024 * 1024;
 
 /** Longest side of a re-encoded join; larger first clips are scaled down. */
 export const VIDEO_CONCAT_MAX_DIMENSION = 1920;
+
+/** Quality presets when re-encoding in concat_video. */
+export const VIDEO_CONCAT_QUALITY_PRESETS = [
+  "compact",
+  "balanced",
+  "high",
+] as const;
+
+export type VideoConcatQuality = (typeof VIDEO_CONCAT_QUALITY_PRESETS)[number];
+
+/** Lowest constant frame rate allowed (prevents 1 fps mobile decoder stalls). */
+export const VIDEO_CONCAT_MIN_FPS = 5;
+
+/** Highest constant frame rate allowed. */
+export const VIDEO_CONCAT_MAX_FPS = 60;

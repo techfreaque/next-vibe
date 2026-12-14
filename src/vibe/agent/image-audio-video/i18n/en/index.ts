@@ -8,7 +8,7 @@ export const translations = {
     title: "Image + Audio to Video",
     titleShort: "Image + Audio",
     description:
-      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). The video is H.264 + AAC, as long as the audio (max 2 hours); large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
+      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
     imageUrl: {
       label: "Image",
       description:
@@ -20,6 +20,26 @@ export const translations = {
       description:
         "Link of the sound track. The video lasts exactly as long as this audio.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Quality preset",
+      description:
+        "Optional. compact (default) makes small files for still images (10 fps, 128k audio). balanced uses 12 fps and 160k audio. high uses 25 fps and 192k audio.",
+      options: {
+        compact: "Compact (smallest file, default)",
+        balanced: "Balanced (sharper image, 160k audio)",
+        high: "High (25 fps, 192k audio)",
+      },
+    },
+    crf: {
+      label: "Video quality (CRF)",
+      description:
+        "Optional override from 0 (lossless) to 51 (smallest). Defaults to the preset (30 for compact, 26 for balanced, 22 for high).",
+    },
+    fps: {
+      label: "Frame rate (FPS)",
+      description:
+        "Optional constant frame rate from 5 to 60. Defaults to the preset (10 for compact, 12 for balanced, 25 for high).",
     },
     backButton: {
       label: "Back",

@@ -725671,7 +725671,7 @@
     "toolName": "image_audio_to_video",
     "title": "Image + Audio to Video",
     "titleShort": "Image + Audio",
-    "description": "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). The video is H.264 + AAC, as long as the audio (max 2 hours); large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
+    "description": "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
     "fields": {
       "usage": {
         "request": "data",
@@ -725726,6 +725726,130 @@
               ]
             },
             "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Quality preset",
+          "description": "Optional. compact (default) makes small files for still images (10 fps, 128k audio). balanced uses 12 fps and 160k audio. high uses 25 fps and 192k audio.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "crf": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Video quality (CRF)",
+          "description": "Optional override from 0 (lossless) to 51 (smallest). Defaults to the preset (30 for compact, 26 for balanced, 22 for high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Frame rate (FPS)",
+          "description": "Optional constant frame rate from 5 to 60. Defaults to the preset (10 for compact, 12 for balanced, 25 for high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -1020134,7 +1020258,7 @@
     "toolName": "concat_video",
     "title": "Join Video Clips",
     "titleShort": "Join Videos",
-    "description": "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Clips with the same codecs and size are joined without quality loss; mixed clips are re-encoded to H.264 + AAC at the first clip's size, with black bars instead of stretching. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+    "description": "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1020212,11 +1020336,98 @@
           },
           "schemaType": "primitive"
         },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Quality preset",
+          "description": "Optional. compact targets small files for still-image or voiceover videos (10 fps, still-image tune, 128k audio). balanced (default) fits general clips (128k audio). high preserves maximum detail (192k audio). Setting a value re-encodes the video.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "crf": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Video quality (CRF)",
-          "description": "Optional. 0 is lossless, 51 is lowest quality. Default 23. Setting a value re-encodes the video.",
+          "description": "Optional override from 0 (lossless) to 51 (smallest). Defaults to the preset (30 for compact, 23 for balanced, 18 for high). Setting a value re-encodes the video.",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Frame rate (FPS)",
+          "description": "Optional constant frame rate from 5 to 60. Defaults to the first clip's rate (or 10 fps for compact). Setting a value re-encodes the video.",
+          "columns": 4,
           "schema": {
             "def": {
               "type": "optional",

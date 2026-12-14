@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Gambar + Audio jadi Video",
     titleShort: "Gambar + Audio",
     description:
-      "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Videonya H.264 + AAC, sepanjang audionya (maksimal 2 jam); gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height.",
+      "Mengubah satu gambar dan satu file audio menjadi video MP4: gambar tetap tampil selama audio berputar. Tanpa model video, tanpa biaya: file hanya digabungkan. Cocok untuk bab buku audio, podcast, atau lagu dengan sampul. Berikan imageUrl dan audioUrl: URL persis dari gambar dan file audio yang dibuat di sini atau diunggah pengguna ini (file milik orang lain dan tautan luar ditolak). Secara bawaan memakai prasetel ringkas untuk gambar diam (10 fps konstan, keyframe tertutup tiap 5 detik, AAC stereo 48 kHz 128 kbps, faststart) agar ukuran file kecil dan lancar diputar di ponsel. Opsi quality (compact, balanced, high), crf (0-51), dan fps (5-60) mengatur keseimbangan ukuran dan ketajaman. Maksimal 2 jam; gambar besar diperkecil ke 1920 px. Gratis. Mengembalikan videoUrl, durationSeconds, width, dan height.",
     imageUrl: {
       label: "Gambar",
       description:
@@ -22,6 +22,26 @@ export const translations: typeof enTranslations = {
       description:
         "Tautan trek suara. Durasi video persis sama dengan audio ini.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Prasetel kualitas",
+      description:
+        "Opsional. compact (bawaan) menghasilkan file kecil untuk gambar diam (10 fps, audio 128k). balanced memakai 12 fps dan audio 160k. high memakai 25 fps dan audio 192k.",
+      options: {
+        compact: "Ringkas (file terkecil, bawaan)",
+        balanced: "Seimbang (gambar lebih tajam, audio 160k)",
+        high: "Tinggi (25 fps, audio 192k)",
+      },
+    },
+    crf: {
+      label: "Kualitas video (CRF)",
+      description:
+        "Nilai opsional dari 0 (tanpa rugi) sampai 51 (ukuran terkecil). Nilai bawaan mengikuti prasetel (30 untuk compact, 26 untuk balanced, 22 untuk high).",
+    },
+    fps: {
+      label: "Frame per detik (FPS)",
+      description:
+        "Laju frame konstan opsional dari 5 sampai 60. Nilai bawaan mengikuti prasetel (10 untuk compact, 12 untuk balanced, 25 untuk high).",
     },
     backButton: {
       label: "Kembali",

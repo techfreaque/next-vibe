@@ -52264,7 +52264,7 @@ const chunk5: EndpointMeta[] = [
     title: "Image + Audio to Video",
     titleShort: "Image + Audio",
     description:
-      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). The video is H.264 + AAC, as long as the audio (max 2 hours); large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
+      "Turn one image and one audio file into an MP4 video: the image stays on screen for the whole audio. No video model, no cost: the files are only combined. Use it for audiobook chapters, podcasts or songs with cover art. Pass imageUrl and audioUrl: the exact URLs of an image and an audio file made here or uploaded by this user (other people's files and outside links are refused). Defaults to the compact still-image preset (10 fps constant frame rate, closed keyframes every 5 s, 128 kbps 48 kHz stereo AAC, faststart) for small files that play smoothly on mobile. Optional quality (compact, balanced, high), crf (0-51) and fps (5-60) let you trade size against sharpness. Max 2 hours; large images are scaled down to 1920 px. Free. Returns videoUrl, durationSeconds, width and height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -54831,7 +54831,7 @@ const chunk5: EndpointMeta[] = [
     title: "Join Video Clips",
     titleShort: "Join Videos",
     description:
-      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Clips with the same codecs and size are joined without quality loss; mixed clips are re-encoded to H.264 + AAC at the first clip's size, with black bars instead of stretching. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
+      "Join 1 to 20 video clips into one MP4 file, in the order given. Use it to turn several generated scenes into one video, or pass a single clip to re-encode and shrink it. Pass videoUrls: the exact videoUrl values of clips made here or uploaded by this user (other people's files and outside links are refused). Matching MP4 clips join without quality loss; mixed clips or re-encode requests are encoded to CFR H.264 + 48 kHz stereo AAC with faststart. Optional quality (compact for still-image or smallest files, balanced default, high), crf (0-51) and fps (5-60) trigger a re-encode. Max 30 minutes in total. Free. Returns videoUrl, durationSeconds, clipCount and reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

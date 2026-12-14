@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Spojiť videá",
     dynamicTitle: "Spojiť klipy ({{count}})",
     description:
-      "Spracuje 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí. Hodí sa, keď chceš z viacerých vygenerovaných scén urobiť jedno video. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Klipy s rovnakými kodekmi a rozmerom sa spoja bez straty kvality; rôznorodé klipy sa prekódujú do H.264 + AAC na rozmer prvého klipu, s čiernymi pruhmi namiesto natiahnutia obrazu. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
+      "Spojí 1 až 20 videoklipov do jedného súboru MP4 v zadanom poradí alebo prekóduje jeden klip na menšiu veľkosť. Odovzdaj videoUrls: presné hodnoty videoUrl klipov vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Kompatibilné MP4 klipy sa spoja bez straty kvality; rôznorodé klipy alebo požiadavky na prekódovanie sa zakódujú do H.264 CFR + stereo AAC 48 kHz s faststart. Voliteľné parametre quality (compact pre statický obraz alebo najmenší súbor, predvolený balanced, high), crf (0-51) a fps (5-60) spustia prekódovanie. Spolu najviac 30 minút. Zadarmo. Vracia videoUrl, durationSeconds, clipCount a reencoded.",
     videoUrls: {
       label: "Klipy v poradí prehrávania",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Obnoví časové značky a vytvorí MP4 v H.264. Jeden klip sa vždy prekóduje.",
     },
+    quality: {
+      label: "Profil kvality",
+      description:
+        "Voliteľné. compact vytvára malé súbory pre videá so statickým obrázkom alebo hovoreným slovom (10 fps, ladenie pre statický obraz, zvuk 128k). balanced (predvolený) sa hodí pre bežné klipy (zvuk 128k). high zachováva maximum detailov (zvuk 192k). Zvolením profilu sa video prekóduje.",
+      options: {
+        compact: "Kompaktný (najmenší súbor, statický obraz)",
+        balanced: "Vyvážený (bežné video, predvolený)",
+        high: "Vysoký (maximum detailov, zvuk 192k)",
+      },
+    },
     crf: {
       label: "Kvalita videa (CRF)",
       description:
-        "Voliteľné. Hodnota 0 znamená bezstratové kódovanie, 51 najnižšiu kvalitu. Predvolená hodnota je 23. Po zadaní hodnoty sa video prekóduje.",
+        "Voliteľná hodnota od 0 (bezstratovo) po 51 (najmenšia veľkosť). Predvolene podľa profilu (30 pre compact, 23 pre balanced, 18 pre high). Po zadaní hodnoty sa video prekóduje.",
+    },
+    fps: {
+      label: "Snímky za sekundu (FPS)",
+      description:
+        "Voliteľná konštantná snímková frekvencia od 5 do 60. Predvolene sa použije frekvencia prvého klipu (alebo 10 fps pri compact). Po zadaní hodnoty sa video prekóduje.",
     },
     backButton: {
       label: "Späť",

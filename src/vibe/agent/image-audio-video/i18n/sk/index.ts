@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Obrázok + zvuk na video",
     titleShort: "Obrázok + zvuk",
     description:
-      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Video je v H.264 + AAC a trvá rovnako dlho ako zvuk (najviac 2 hodiny); veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
+      "Z jedného obrázka a jedného zvukového súboru urobí video MP4: obrázok zostane na obrazovke počas celého zvuku. Žiadny videomodel, žiadne náklady: súbory sa len skombinujú. Hodí sa na kapitoly audiokníh, podcasty alebo pesničky s obalom. Odovzdaj imageUrl a audioUrl: presné URL obrázka a zvukového súboru vytvorených tu alebo nahraných týmto používateľom (cudzie súbory a externé odkazy sa odmietnu). Predvolene používa kompaktný profil pre statický obrázok (konštantných 10 fps, uzavreté kľúčové snímky každých 5 s, stereo AAC 48 kHz pri 128 kbps, faststart), aby boli súbory malé a plynulo sa prehrávali na mobile. Voliteľné parametre quality (compact, balanced, high), crf (0-51) a fps (5-60) umožňujú upraviť veľkosť a ostrosť. Najviac 2 hodiny; veľké obrázky sa zmenšia na 1920 px. Zadarmo. Vracia videoUrl, durationSeconds, width a height.",
     imageUrl: {
       label: "Obrázok",
       description:
@@ -22,6 +22,26 @@ export const translations: typeof enTranslations = {
       description:
         "Odkaz na zvukovú stopu. Video trvá presne tak dlho ako tento zvuk.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Profil kvality",
+      description:
+        "Voliteľné. compact (predvolený) vytvára malé súbory pre statické obrázky (10 fps, zvuk 128k). balanced používa 12 fps a zvuk 160k. high používa 25 fps a zvuk 192k.",
+      options: {
+        compact: "Kompaktný (najmenší súbor, predvolený)",
+        balanced: "Vyvážený (ostrejší obraz, zvuk 160k)",
+        high: "Vysoký (25 fps, zvuk 192k)",
+      },
+    },
+    crf: {
+      label: "Kvalita videa (CRF)",
+      description:
+        "Voliteľná hodnota od 0 (bezstratovo) po 51 (najmenšia veľkosť). Predvolene podľa profilu (30 pre compact, 26 pre balanced, 22 pre high).",
+    },
+    fps: {
+      label: "Snímky za sekundu (FPS)",
+      description:
+        "Voliteľná konštantná snímková frekvencia od 5 do 60. Predvolene podľa profilu (10 pre compact, 12 pre balanced, 25 pre high).",
     },
     backButton: {
       label: "Späť",

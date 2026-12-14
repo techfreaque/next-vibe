@@ -52452,7 +52452,7 @@ const chunk5: EndpointMeta[] = [
     title: "Image + audio en vidéo",
     titleShort: "Image + audio",
     description:
-      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). La vidéo est en H.264 + AAC et dure autant que l'audio (2 heures maximum) ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height.",
+      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -55023,7 +55023,7 @@ const chunk5: EndpointMeta[] = [
     title: "Assembler des clips vidéo",
     titleShort: "Assembler des vidéos",
     description:
-      "Traite 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné. Idéal pour faire une seule vidéo à partir de plusieurs scènes générées. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Les clips avec les mêmes codecs et la même taille sont assemblés sans perte de qualité ; les clips différents sont réencodés en H.264 + AAC à la taille du premier clip, avec des bandes noires au lieu d'une image étirée. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
+      "Assemble 1 à 20 clips vidéo en un seul fichier MP4, dans l'ordre donné, ou réencode un seul clip pour le rendre plus léger. Passe videoUrls : les valeurs videoUrl exactes de clips créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Les clips MP4 compatibles sont assemblés sans perte ; les clips différents ou réencodés sortent en H.264 CFR + AAC stéréo 48 kHz avec faststart. Les options quality (compact pour image fixe ou fichier minimal, balanced par défaut, high), crf (0-51) et fps (5-60) déclenchent un réencodage. 30 minutes maximum au total. Gratuit. Renvoie videoUrl, durationSeconds, clipCount et reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

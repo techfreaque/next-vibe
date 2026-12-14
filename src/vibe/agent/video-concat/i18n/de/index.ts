@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Videos zusammenfügen",
     dynamicTitle: "{{count}} Clips zusammenfügen",
     description:
-      "Verarbeitet 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen. Ideal, um mehrere generierte Szenen zu einem Video zu machen. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Clips mit gleichen Codecs und gleicher Größe werden ohne Qualitätsverlust verbunden; gemischte Clips werden in H.264 + AAC neu kodiert, in der Größe des ersten Clips und mit schwarzen Balken statt Verzerrung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
+      "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
     videoUrls: {
       label: "Clips in Abspielreihenfolge",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Schreibt die Zeitstempel neu und erzeugt eine MP4-Datei mit H.264. Einzelne Clips werden immer neu kodiert.",
     },
+    quality: {
+      label: "Qualitätsprofil",
+      description:
+        "Optional. compact erzeugt kleine Dateien für Standbild- oder Sprechervideos (10 fps, Standbild-Optimierung, 128k Audio). balanced (Standard) passt zu normalen Clips (128k Audio). high bewahrt maximale Details (192k Audio). Eine Auswahl startet eine Neukodierung.",
+      options: {
+        compact: "Kompakt (kleinste Datei, für Standbilder)",
+        balanced: "Ausgewogen (normales Video, Standard)",
+        high: "Hoch (maximale Details, 192k Audio)",
+      },
+    },
     crf: {
       label: "Videoqualität (CRF)",
       description:
-        "Optional. 0 ist verlustfrei, 51 ist die niedrigste Qualität. Standard 23. Mit einem eigenen Wert wird das Video neu kodiert.",
+        "Optionaler Wert von 0 (verlustfrei) bis 51 (kleinste Datei). Standard kommt vom Profil (30 bei compact, 23 bei balanced, 18 bei high). Ein eigener Wert startet eine Neukodierung.",
+    },
+    fps: {
+      label: "Bildrate (FPS)",
+      description:
+        "Optionale konstante Bildrate von 5 bis 60. Standard ist die Rate des ersten Clips (oder 10 fps bei compact). Ein eigener Wert startet eine Neukodierung.",
     },
     backButton: {
       label: "Zurück",

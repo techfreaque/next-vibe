@@ -374196,7 +374196,7 @@
     "toolName": "image_audio_to_video",
     "title": "Bild + Audio zu Video",
     "titleShort": "Bild + Audio",
-    "description": "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Das Video ist H.264 + AAC und genau so lang wie das Audio (höchstens 2 Stunden); große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück.",
+    "description": "Macht aus einem Bild und einer Audiodatei ein MP4-Video: Das Bild steht, solange der Ton läuft. Kein Videomodell, keine Kosten: Die Dateien werden nur kombiniert. Passt für Hörbuchkapitel, Podcasts oder Songs mit Cover. Übergib imageUrl und audioUrl: die exakten URLs eines Bilds und einer Audiodatei, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Standardmäßig wird die kompakte Standbild-Voreinstellung genutzt (konstante 10 fps, geschlossene Keyframes alle 5 s, 128 kbps 48 kHz Stereo-AAC, faststart) für kleine Dateien mit flüssiger mobiler Wiedergabe. Mit quality (compact, balanced, high), crf (0-51) und fps (5-60) kannst du Dateigröße und Schärfe anpassen. Höchstens 2 Stunden; große Bilder werden auf 1920 px verkleinert. Kostenlos. Gibt videoUrl, durationSeconds, width und height zurück.",
     "fields": {
       "usage": {
         "request": "data",
@@ -374251,6 +374251,130 @@
               ]
             },
             "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Qualitätsprofil",
+          "description": "Optional. compact (Standard) erzeugt kleine Standbild-Dateien (10 fps, 128k Audio). balanced nutzt 12 fps und 160k Audio. high nutzt 25 fps und 192k Audio.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "crf": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Videoqualität (CRF)",
+          "description": "Optionaler Wert von 0 (verlustfrei) bis 51 (kleinste Datei). Standard kommt vom Profil (30 bei compact, 26 bei balanced, 22 bei high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Bildrate (FPS)",
+          "description": "Optionale konstante Bildrate von 5 bis 60. Standard kommt vom Profil (10 bei compact, 12 bei balanced, 25 bei high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -660712,7 +660836,7 @@
     "toolName": "concat_video",
     "title": "Videoclips zusammenfügen",
     "titleShort": "Videos zusammenfügen",
-    "description": "Verarbeitet 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen. Ideal, um mehrere generierte Szenen zu einem Video zu machen. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Clips mit gleichen Codecs und gleicher Größe werden ohne Qualitätsverlust verbunden; gemischte Clips werden in H.264 + AAC neu kodiert, in der Größe des ersten Clips und mit schwarzen Balken statt Verzerrung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
+    "description": "Fügt 1 bis 20 Videoclips in der angegebenen Reihenfolge zu einer MP4-Datei zusammen, oder kodiert einen einzelnen Clip neu, um ihn zu verkleinern. Übergib videoUrls: die exakten videoUrl-Werte von Clips, die hier erstellt oder von diesem Nutzer hochgeladen wurden (fremde Dateien und externe Links werden abgelehnt). Passende MP4-Clips werden ohne Qualitätsverlust verbunden; gemischte Clips oder Neukodierungen werden als konstante H.264 + 48 kHz Stereo-AAC mit faststart erzeugt. Optionale Angaben für quality (compact für Standbild oder kleinste Dateien, balanced als Standard, high), crf (0-51) und fps (5-60) starten eine Neukodierung. Höchstens 30 Minuten insgesamt. Kostenlos. Gibt videoUrl, durationSeconds, clipCount und reencoded zurück.",
     "fields": {
       "usage": {
         "request": "data",
@@ -660790,11 +660914,98 @@
           },
           "schemaType": "primitive"
         },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Qualitätsprofil",
+          "description": "Optional. compact erzeugt kleine Dateien für Standbild- oder Sprechervideos (10 fps, Standbild-Optimierung, 128k Audio). balanced (Standard) passt zu normalen Clips (128k Audio). high bewahrt maximale Details (192k Audio). Eine Auswahl startet eine Neukodierung.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "crf": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Videoqualität (CRF)",
-          "description": "Optional. 0 ist verlustfrei, 51 ist die niedrigste Qualität. Standard 23. Mit einem eigenen Wert wird das Video neu kodiert.",
+          "description": "Optionaler Wert von 0 (verlustfrei) bis 51 (kleinste Datei). Standard kommt vom Profil (30 bei compact, 23 bei balanced, 18 bei high). Ein eigener Wert startet eine Neukodierung.",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Bildrate (FPS)",
+          "description": "Optionale konstante Bildrate von 5 bis 60. Standard ist die Rate des ersten Clips (oder 10 fps bei compact). Ein eigener Wert startet eine Neukodierung.",
+          "columns": 4,
           "schema": {
             "def": {
               "type": "optional",

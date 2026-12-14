@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Juntar vídeos",
     dynamicTitle: "Juntar {{count}} clipes",
     description:
-      "Processa de 1 a 20 clipes de vídeo em um único arquivo MP4, na ordem informada. Serve para transformar várias cenas geradas em um só vídeo. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Clipes com os mesmos codecs e tamanho são juntados sem perda de qualidade; clipes diferentes são recodificados para H.264 + AAC no tamanho do primeiro clipe, com faixas pretas em vez de esticar a imagem. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
+      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
     videoUrls: {
       label: "Clipes na ordem de reprodução",
       description:
@@ -23,10 +23,25 @@ export const translations: typeof enTranslations = {
       description:
         "Refaz as marcações de tempo e gera um MP4 em H.264. Um clipe único sempre é recodificado.",
     },
+    quality: {
+      label: "Perfil de qualidade",
+      description:
+        "Opcional. compact reduz o tamanho de vídeos com imagem estática ou narração (10 fps, ajuste para imagem fixa, áudio 128k). balanced (padrão) serve para clipes gerais (áudio 128k). high preserva o máximo de detalhes (áudio 192k). Escolher um perfil recodifica o vídeo.",
+      options: {
+        compact: "Compacto (arquivo menor, imagem fixa)",
+        balanced: "Equilibrado (vídeo geral, padrão)",
+        high: "Alto (máximo de detalhes, áudio 192k)",
+      },
+    },
     crf: {
       label: "Qualidade do vídeo (CRF)",
       description:
-        "Opcional. 0 preserva a qualidade original e 51 é a qualidade mínima. O padrão é 23. Definir o valor recodifica o vídeo.",
+        "Valor opcional de 0 (sem perda) a 51 (arquivo menor). Segue o perfil por padrão (30 em compact, 23 em balanced, 18 em high). Definir o valor recodifica o vídeo.",
+    },
+    fps: {
+      label: "Quadros por segundo (FPS)",
+      description:
+        "Taxa constante opcional de 5 a 60. Usa por padrão a taxa do primeiro clipe (ou 10 fps em compact). Definir o valor recodifica o vídeo.",
     },
     backButton: {
       label: "Voltar",

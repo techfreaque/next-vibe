@@ -374204,7 +374204,7 @@
     "toolName": "image_audio_to_video",
     "title": "Imagen + audio a vídeo",
     "titleShort": "Imagen + audio",
-    "description": "Convierte una imagen y un archivo de audio en un vídeo MP4: la imagen se queda en pantalla mientras suena el audio. Sin modelo de vídeo y sin coste: los archivos solo se combinan. Ideal para capítulos de audiolibros, pódcasts o canciones con portada. Pasa imageUrl y audioUrl: las URL exactas de una imagen y un archivo de audio creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). El vídeo es H.264 + AAC y dura lo mismo que el audio (máximo 2 horas); las imágenes grandes se reducen a 1920 px. Gratis. Devuelve videoUrl, durationSeconds, width y height.",
+    "description": "Convierte una imagen y un archivo de audio en un vídeo MP4: la imagen se queda en pantalla mientras suena el audio. Sin modelo de vídeo y sin coste: los archivos solo se combinan. Ideal para capítulos de audiolibros, pódcasts o canciones con portada. Pasa imageUrl y audioUrl: las URL exactas de una imagen y un archivo de audio creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Usa de forma predeterminada el perfil compacto para imagen fija (10 fps constantes, fotogramas clave cerrados cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart) para generar archivos ligeros que se reproducen sin cortes en el móvil. Los parámetros opcionales quality (compact, balanced, high), crf (0-51) y fps (5-60) permiten ajustar el equilibrio entre tamaño y nitidez. Máximo 2 horas; las imágenes grandes se reducen a 1920 px. Gratis. Devuelve videoUrl, durationSeconds, width y height.",
     "fields": {
       "usage": {
         "request": "data",
@@ -374259,6 +374259,130 @@
               ]
             },
             "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Perfil de calidad",
+          "description": "Opcional. compact (predeterminado) genera archivos ligeros para imagen fija (10 fps, audio 128k). balanced usa 12 fps y audio 160k. high usa 25 fps y audio 192k.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "crf": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Calidad de vídeo (CRF)",
+          "description": "Valor opcional de 0 (sin pérdida) a 51 (tamaño mínimo). Toma el valor del perfil por defecto (30 en compact, 26 en balanced, 22 en high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Fotogramas por segundo (FPS)",
+          "description": "Velocidad de fotogramas constante opcional entre 5 y 60. Toma el valor del perfil por defecto (10 en compact, 12 en balanced, 25 en high).",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -660720,7 +660844,7 @@
     "toolName": "concat_video",
     "title": "Unir clips de vídeo",
     "titleShort": "Unir vídeos",
-    "description": "Procesa de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado. Sirve para convertir varias escenas generadas en un único vídeo. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Los clips con los mismos códecs y tamaño se unen sin perder calidad; los clips distintos se recodifican a H.264 + AAC al tamaño del primer clip, con franjas negras en lugar de estirar la imagen. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
+    "description": "Une de 1 a 20 clips de vídeo en un solo archivo MP4, en el orden indicado, o recodifica un único clip para reducir su tamaño. Pasa videoUrls: los valores videoUrl exactos de clips creados aquí o subidos por este usuario (se rechazan archivos de otras personas y enlaces externos). Los clips MP4 compatibles se unen sin pérdida de calidad; los clips distintos o recodificados se codifican en H.264 CFR + AAC estéreo 48 kHz con faststart. Los parámetros opcionales quality (compact para imagen fija o tamaño mínimo, balanced por defecto, high), crf (0-51) y fps (5-60) activan la recodificación. Máximo 30 minutos en total. Gratis. Devuelve videoUrl, durationSeconds, clipCount y reencoded.",
     "fields": {
       "usage": {
         "request": "data",
@@ -660798,11 +660922,98 @@
           },
           "schemaType": "primitive"
         },
+        "quality": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Perfil de calidad",
+          "description": "Opcional. compact reduce al máximo el tamaño para vídeos de imagen fija o narración (10 fps, ajuste para imagen fija, audio 128k). balanced (predeterminado) sirve para clips generales (audio 128k). high conserva el máximo detalle (audio 192k). Al elegir un perfil, se recodifica el vídeo.",
+          "columns": 4,
+          "options": [
+            {
+              "value": "compact",
+              "label": "post.quality.options.compact"
+            },
+            {
+              "value": "balanced",
+              "label": "post.quality.options.balanced"
+            },
+            {
+              "value": "high",
+              "label": "post.quality.options.high"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "compact": "compact",
+                    "balanced": "balanced",
+                    "high": "high"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "compact": "compact",
+                  "balanced": "balanced",
+                  "high": "high"
+                },
+                "options": ["compact", "balanced", "high"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "crf": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Calidad de vídeo (CRF)",
-          "description": "Opcional. 0 conserva la calidad original y 51 es la calidad mínima. El valor predeterminado es 23. Al fijar un valor, se recodifica el vídeo.",
+          "description": "Valor opcional de 0 (sin pérdida) a 51 (tamaño mínimo). Toma el valor del perfil por defecto (30 en compact, 23 en balanced, 18 en high). Al fijar un valor, se recodifica el vídeo.",
+          "columns": 4,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fps": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Fotogramas por segundo (FPS)",
+          "description": "Velocidad de fotogramas constante opcional entre 5 y 60. Usa por defecto la del primer clip (o 10 fps en compact). Al fijar un valor, se recodifica el vídeo.",
+          "columns": 4,
           "schema": {
             "def": {
               "type": "optional",

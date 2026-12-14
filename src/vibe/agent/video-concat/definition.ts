@@ -22,7 +22,13 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
-import { VIDEO_CONCAT_ALIAS, VIDEO_CONCAT_MAX_CLIPS } from "./constants";
+import {
+  VIDEO_CONCAT_ALIAS,
+  VIDEO_CONCAT_MAX_CLIPS,
+  VIDEO_CONCAT_MAX_FPS,
+  VIDEO_CONCAT_MIN_FPS,
+  VIDEO_CONCAT_QUALITY_PRESETS,
+} from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const VideoConcatContainer = lazyWidget(() =>
@@ -79,12 +85,48 @@ const { POST } = createEndpoint({
         description: "post.reencode.description",
         schema: z.boolean().optional(),
       }),
+      quality: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.quality.label",
+        description: "post.quality.description",
+        columns: 4,
+        options: [
+          {
+            value: "compact",
+            label: "post.quality.options.compact" as const,
+          },
+          {
+            value: "balanced",
+            label: "post.quality.options.balanced" as const,
+          },
+          {
+            value: "high",
+            label: "post.quality.options.high" as const,
+          },
+        ],
+        schema: z.enum(VIDEO_CONCAT_QUALITY_PRESETS).optional(),
+      }),
       crf: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,
         label: "post.crf.label",
         description: "post.crf.description",
+        columns: 4,
         schema: z.number().int().min(0).max(51).optional(),
+      }),
+      fps: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "post.fps.label",
+        description: "post.fps.description",
+        columns: 4,
+        schema: z
+          .number()
+          .int()
+          .min(VIDEO_CONCAT_MIN_FPS)
+          .max(VIDEO_CONCAT_MAX_FPS)
+          .optional(),
       }),
       backButton: backButton(scopedTranslation, {
         label: "post.backButton.label" as const,

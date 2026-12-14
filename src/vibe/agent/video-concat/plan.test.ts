@@ -48,8 +48,16 @@ function clip(
 }
 
 describe("planVideoConcat", () => {
-  it("stream-copies clips with identical codecs, frame and audio", () => {
+  it("stream-copies clips with identical codecs, frame and audio including 10 fps compact CFR clips", () => {
     expect(planVideoConcat([clip("a"), clip("b"), clip("c")])).toEqual({
+      mode: "copy",
+    });
+    expect(
+      planVideoConcat([
+        clip("s1", { video: { fps: 10, avgFps: 10 } }),
+        clip("s2", { video: { fps: 10, avgFps: 10 } }),
+      ]),
+    ).toEqual({
       mode: "copy",
     });
   });
@@ -71,15 +79,19 @@ describe("planVideoConcat", () => {
 
   it("re-encodes when the codec, frame rate or audio layout differs", () => {
     expect(
-      planVideoConcat([clip("a"), clip("b", { video: { codec: "hevc" } })]).mode,
+      planVideoConcat([clip("a"), clip("b", { video: { codec: "hevc" } })])
+        .mode,
     ).toBe("reencode");
-    expect(planVideoConcat([clip("a"), clip("b", { video: { fps: 30 } })]).mode).toBe(
+    expect(
+      planVideoConcat([clip("a"), clip("b", { video: { fps: 30 } })]).mode,
+    ).toBe("reencode");
+    expect(planVideoConcat([clip("a"), clip("b", { audio: null })]).mode).toBe(
       "reencode",
     );
-    expect(planVideoConcat([clip("a"), clip("b", { audio: null })]).mode).toBe("reencode");
-    expect(planVideoConcat([clip("a"), clip("b", { formatName: "matroska,webm" })]).mode).toBe(
-      "reencode",
-    );
+    expect(
+      planVideoConcat([clip("a"), clip("b", { formatName: "matroska,webm" })])
+        .mode,
+    ).toBe("reencode");
   });
 
   it("scales an oversized first clip down to 1920 px with even sides", () => {
@@ -90,7 +102,7 @@ describe("planVideoConcat", () => {
     expect(plan).toMatchObject({ mode: "reencode", width: 1920, height: 1080 });
   });
 
-  it("refuses stream copy and normalizes low-fps and VFR clips to CFR", () => {
+  it("refuses stream copy and normalizes <5 fps and VFR clips to CFR", () => {
     const lowFps = planVideoConcat([
       clip("a", { video: { fps: 1, avgFps: 1 } }),
       clip("b", { video: { fps: 1, avgFps: 1 } }),
@@ -115,10 +127,24 @@ describe("planVideoConcat", () => {
     );
     expect(inflatedRfps).toMatchObject({ mode: "reencode", fps: 25 });
   });
+
+  it("caps fps at 10 for compact quality and respects explicit fps overrides", () => {
+    const compactFrom25 = planVideoConcat(
+      [clip("a", { video: { fps: 25, avgFps: 25 } })],
+      { quality: "compact" },
+    );
+    expect(compactFrom25).toMatchObject({ mode: "reencode", fps: 10 });
+
+    const explicitFps = planVideoConcat(
+      [clip("a", { video: { fps: 25, avgFps: 25 } })],
+      { quality: "compact", fps: 12 },
+    );
+    expect(explicitFps).toMatchObject({ mode: "reencode", fps: 12 });
+  });
 });
 
 describe("buildReencodeArgs", () => {
-  it("fills a silent clip with silence and enforces CFR, timebase, GOP and 48k stereo", () => {
+  it("fills a silent clip with silence and enforces CFR, timebase, GOP, qpmin and 48k stereo", () => {
     const clips = [
       clip("/w/a.mp4"),
       clip("/w/b.mp4", { audio: null, durationSeconds: 2.5 }),
@@ -134,17 +160,42 @@ describe("buildReencodeArgs", () => {
     expect(graph).toContain("aevalsrc=0:c=stereo:s=48000:d=2.500");
     expect(graph).toContain("[v0][a0][v1][a1]concat=n=2:v=1:a=1[vout][aout]");
     expect(args).toContain("libx264");
+    expect(args[args.indexOf("-preset") + 1]).toBe("medium");
+    expect(args[args.indexOf("-crf") + 1]).toBe("23");
     expect(args[args.indexOf("-fps_mode") + 1]).toBe("cfr");
     expect(args[args.indexOf("-r") + 1]).toBe("24");
     expect(args[args.indexOf("-video_track_timescale") + 1]).toBe("24000");
-    expect(args[args.indexOf("-g") + 1]).toBe("48");
+    expect(args[args.indexOf("-g") + 1]).toBe("96");
     expect(args[args.indexOf("-keyint_min") + 1]).toBe("24");
-    expect(args[args.indexOf("-x264-params") + 1]).toContain("open-gop=0");
+    expect(args[args.indexOf("-x264-params") + 1]).toBe("open-gop=0:qpmin=21");
     expect(args[args.indexOf("-c:a") + 1]).toBe("aac");
     expect(args[args.indexOf("-ar") + 1]).toBe("48000");
     expect(args[args.indexOf("-ac") + 1]).toBe("2");
+    expect(args[args.indexOf("-b:a") + 1]).toBe("128k");
     expect(args[args.indexOf("-movflags") + 1]).toBe("+faststart");
     expect(args.at(-1)).toBe("/w/out.mp4");
+  });
+
+  it("applies stillimage tune, no B-frames, VBV cap and 5s closed GOP for compact quality", () => {
+    const clips = [clip("/w/still.mp4", { video: { fps: 25, avgFps: 25 } })];
+    const plan = planVideoConcat(clips, { quality: "compact" });
+    if (plan.mode !== "reencode") {
+      expect.unreachable("expected a re-encode");
+    }
+    const args = buildReencodeArgs(clips, plan, "/w/out.mp4", {
+      quality: "compact",
+    });
+    expect(args[args.indexOf("-tune") + 1]).toBe("stillimage");
+    expect(args[args.indexOf("-crf") + 1]).toBe("30");
+    expect(args[args.indexOf("-maxrate") + 1]).toBe("80k");
+    expect(args[args.indexOf("-bufsize") + 1]).toBe("400k");
+    expect(args[args.indexOf("-r") + 1]).toBe("10");
+    expect(args[args.indexOf("-g") + 1]).toBe("50");
+    expect(args[args.indexOf("-keyint_min") + 1]).toBe("50");
+    expect(args[args.indexOf("-sc_threshold") + 1]).toBe("0");
+    expect(args[args.indexOf("-bf") + 1]).toBe("0");
+    expect(args[args.indexOf("-x264-params") + 1]).toBe("open-gop=0:qpmin=28");
+    expect(args[args.indexOf("-b:a") + 1]).toBe("128k");
   });
 
   it("pads a short video track when audio is longer", () => {

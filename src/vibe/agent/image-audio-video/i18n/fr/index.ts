@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Image + audio en vidéo",
     titleShort: "Image + audio",
     description:
-      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). La vidéo est en H.264 + AAC et dure autant que l'audio (2 heures maximum) ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height.",
+      "Transforme une image et un fichier audio en vidéo MP4 : l'image reste à l'écran pendant tout l'audio. Pas de modèle vidéo, aucun coût : les fichiers sont seulement combinés. Parfait pour des chapitres de livre audio, des podcasts ou des chansons avec pochette. Passe imageUrl et audioUrl : les URL exactes d'une image et d'un fichier audio créés ici ou importés par cet utilisateur (les fichiers d'autres personnes et les liens externes sont refusés). Utilise par défaut le profil compact pour image fixe (10 ips constantes, images clés fermées toutes les 5 s, AAC stéréo 48 kHz à 128 kbps, faststart) pour des fichiers légers et fluides sur mobile. Les options quality (compact, balanced, high), crf (0-51) et fps (5-60) permettent d'ajuster la taille et la netteté. 2 heures maximum ; les grandes images sont réduites à 1920 px. Gratuit. Renvoie videoUrl, durationSeconds, width et height.",
     imageUrl: {
       label: "Image",
       description:
@@ -22,6 +22,26 @@ export const translations: typeof enTranslations = {
       description:
         "Lien de la piste son. La vidéo dure exactement aussi longtemps que cet audio.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Profil de qualité",
+      description:
+        "Facultatif. compact (par défaut) produit des fichiers légers pour image fixe (10 ips, audio 128k). balanced utilise 12 ips et audio 160k. high utilise 25 ips et audio 192k.",
+      options: {
+        compact: "Compact (fichier léger, par défaut)",
+        balanced: "Équilibré (image plus nette, audio 160k)",
+        high: "Élevé (25 ips, audio 192k)",
+      },
+    },
+    crf: {
+      label: "Qualité vidéo (CRF)",
+      description:
+        "Réglage facultatif de 0 (sans perte) à 51 (taille minimale). Reprend la valeur du profil par défaut (30 pour compact, 26 pour balanced, 22 pour high).",
+    },
+    fps: {
+      label: "Images par seconde (FPS)",
+      description:
+        "Cadence constante facultative de 5 à 60. Reprend la valeur du profil par défaut (10 pour compact, 12 pour balanced, 25 pour high).",
     },
     backButton: {
       label: "Retour",

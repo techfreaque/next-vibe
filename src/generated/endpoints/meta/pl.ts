@@ -52287,7 +52287,7 @@ const chunk5: EndpointMeta[] = [
     title: "Obraz + audio w wideo",
     titleShort: "Obraz + audio",
     description:
-      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wideo jest w H.264 + AAC i trwa tyle co audio (maksymalnie 2 godziny); duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
+      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -54854,7 +54854,7 @@ const chunk5: EndpointMeta[] = [
     title: "Połącz klipy wideo",
     titleShort: "Połącz wideo",
     description:
-      "Przetwarza od 1 do 20 klipów wideo w jeden plik MP4, w podanej kolejności. Użyj, żeby z kilku wygenerowanych scen zrobić jeden film. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Klipy z tymi samymi kodekami i rozmiarem łączą się bez utraty jakości; mieszane klipy są przekodowywane do H.264 + AAC w rozmiarze pierwszego klipu, z czarnymi pasami zamiast rozciągania. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
+      "Łączy od 1 do 20 klipów wideo w jeden plik MP4 w podanej kolejności albo ponownie koduje pojedynczy klip, żeby zmniejszyć jego rozmiar. Przekaż videoUrls: dokładne wartości videoUrl klipów utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Zgodne klipy MP4 łączą się bez utraty jakości; mieszane klipy lub zlecenia ponownego kodowania wychodzą jako H.264 ze stałym klatkażem + stereo AAC 48 kHz i faststart. Opcjonalne quality (compact dla obrazów statycznych i najmniejszych plików, domyślny balanced, high), crf (0-51) i fps (5-60) uruchamiają ponowne kodowanie. Łącznie maksymalnie 30 minut. Za darmo. Zwraca videoUrl, durationSeconds, clipCount i reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

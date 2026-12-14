@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Obraz + audio w wideo",
     titleShort: "Obraz + audio",
     description:
-      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Wideo jest w H.264 + AAC i trwa tyle co audio (maksymalnie 2 godziny); duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
+      "Robi z jednego obrazu i jednego pliku audio wideo MP4: obraz jest na ekranie przez cały czas trwania dźwięku. Bez modelu wideo i bez kosztów: pliki są tylko łączone. Dobre do rozdziałów audiobooka, podcastów albo piosenek z okładką. Przekaż imageUrl i audioUrl: dokładne URL obrazu i pliku audio utworzonych tutaj lub wgranych przez tego użytkownika (cudze pliki i linki zewnętrzne są odrzucane). Domyślnie używa kompaktowego profilu dla obrazu statycznego (stałe 10 kl./s, zamknięte klatki kluczowe co 5 s, stereo AAC 48 kHz 128 kbps, faststart), żeby pliki były małe i płynnie działały na telefonach. Opcjonalne quality (compact, balanced, high), crf (0-51) i fps (5-60) pozwalają dobrać rozmiar i ostrość. Maksymalnie 2 godziny; duże obrazy są zmniejszane do 1920 px. Za darmo. Zwraca videoUrl, durationSeconds, width i height.",
     imageUrl: {
       label: "Obraz",
       description:
@@ -22,6 +22,26 @@ export const translations: typeof enTranslations = {
       description:
         "Link do ścieżki dźwiękowej. Wideo trwa dokładnie tyle, ile to audio.",
       placeholder: "/api/en-GLOBAL/vibe/agent/chat/threads/files/...mp3",
+    },
+    quality: {
+      label: "Profil jakości",
+      description:
+        "Opcjonalnie. compact (domyślny) tworzy małe pliki z obrazem statycznym (10 fps, audio 128k). balanced używa 12 fps i audio 160k. high używa 25 fps i audio 192k.",
+      options: {
+        compact: "Kompaktowy (najmniejszy plik, domyślny)",
+        balanced: "Zbalansowany (ostrzejszy obraz, audio 160k)",
+        high: "Wysoki (25 fps, audio 192k)",
+      },
+    },
+    crf: {
+      label: "Jakość wideo (CRF)",
+      description:
+        "Opcjonalna wartość od 0 (bezstratnie) do 51 (najmniejszy rozmiar). Domyślnie z profilu (30 dla compact, 26 dla balanced, 22 dla high).",
+    },
+    fps: {
+      label: "Klatki na sekundę (FPS)",
+      description:
+        "Opcjonalny stały klatkaż od 5 do 60. Domyślnie z profilu (10 dla compact, 12 dla balanced, 25 dla high).",
     },
     backButton: {
       label: "Wstecz",

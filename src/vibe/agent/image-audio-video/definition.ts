@@ -23,7 +23,12 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
-import { IMAGE_AUDIO_VIDEO_ALIAS } from "./constants";
+import {
+  IMAGE_AUDIO_VIDEO_ALIAS,
+  IMAGE_AUDIO_VIDEO_MAX_FPS,
+  IMAGE_AUDIO_VIDEO_MIN_FPS,
+  IMAGE_AUDIO_VIDEO_QUALITY_PRESETS,
+} from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const ImageAudioVideoContainer = lazyWidget(() =>
@@ -71,6 +76,49 @@ const { POST } = createEndpoint({
         placeholder: "post.audioUrl.placeholder",
         columns: 12,
         schema: mediaUrlSchema,
+      }),
+      quality: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.quality.label",
+        description: "post.quality.description",
+        columns: 4,
+        options: [
+          {
+            value: "compact",
+            label: "post.quality.options.compact" as const,
+          },
+          {
+            value: "balanced",
+            label: "post.quality.options.balanced" as const,
+          },
+          {
+            value: "high",
+            label: "post.quality.options.high" as const,
+          },
+        ],
+        schema: z.enum(IMAGE_AUDIO_VIDEO_QUALITY_PRESETS).optional(),
+      }),
+      crf: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "post.crf.label",
+        description: "post.crf.description",
+        columns: 4,
+        schema: z.number().int().min(0).max(51).optional(),
+      }),
+      fps: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "post.fps.label",
+        description: "post.fps.description",
+        columns: 4,
+        schema: z
+          .number()
+          .int()
+          .min(IMAGE_AUDIO_VIDEO_MIN_FPS)
+          .max(IMAGE_AUDIO_VIDEO_MAX_FPS)
+          .optional(),
       }),
       backButton: backButton(scopedTranslation, {
         label: "post.backButton.label" as const,

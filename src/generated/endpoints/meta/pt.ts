@@ -52378,7 +52378,7 @@ const chunk5: EndpointMeta[] = [
     title: "Imagem + áudio em vídeo",
     titleShort: "Imagem + áudio",
     description:
-      "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). O vídeo sai em H.264 + AAC e dura o mesmo que o áudio (no máximo 2 horas); imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height.",
+      "Transforma uma imagem e um arquivo de áudio em um vídeo MP4: a imagem fica na tela durante todo o áudio. Sem modelo de vídeo, sem custo: os arquivos são apenas combinados. Ótimo para capítulos de audiolivro, podcasts ou músicas com capa. Passe imageUrl e audioUrl: as URLs exatas de uma imagem e de um arquivo de áudio criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Por padrão usa o perfil compacto para imagem estática (10 fps constantes, quadros-chave fechados a cada 5 s, AAC estéreo 48 kHz a 128 kbps, faststart), gerando arquivos leves que rodam sem travar no celular. Os campos opcionais quality (compact, balanced, high), crf (0-51) e fps (5-60) ajustam o equilíbrio entre tamanho e nitidez. No máximo 2 horas; imagens grandes são reduzidas para 1920 px. Grátis. Retorna videoUrl, durationSeconds, width e height.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",
@@ -54948,7 +54948,7 @@ const chunk5: EndpointMeta[] = [
     title: "Juntar clipes de vídeo",
     titleShort: "Juntar vídeos",
     description:
-      "Processa de 1 a 20 clipes de vídeo em um único arquivo MP4, na ordem informada. Serve para transformar várias cenas geradas em um só vídeo. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Clipes com os mesmos codecs e tamanho são juntados sem perda de qualidade; clipes diferentes são recodificados para H.264 + AAC no tamanho do primeiro clipe, com faixas pretas em vez de esticar a imagem. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
+      "Junta de 1 a 20 clipes de vídeo em um único arquivo MP4 na ordem informada, ou recodifica um único clipe para reduzir o tamanho. Passe videoUrls: os valores videoUrl exatos de clipes criados aqui ou enviados por este usuário (arquivos de outras pessoas e links externos são recusados). Clipes MP4 compatíveis são juntados sem perda de qualidade; clipes diferentes ou pedidos de recodificação saem em H.264 CFR + AAC estéreo 48 kHz com faststart. Os campos opcionais quality (compact para imagem fixa ou arquivos menores, balanced padrão, high), crf (0-51) e fps (5-60) acionam a recodificação. No máximo 30 minutos no total. Grátis. Retorna videoUrl, durationSeconds, clipCount e reencoded.",
     icon: "film",
     category: "ai",
     subCategory: "Generation",

@@ -24,6 +24,7 @@ import { getStorageAdapter } from "../chat/storage/index";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { probeMedia } from "../shared/ffmpeg";
+import type { VideoConcatQuality } from "./constants";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { CONCAT_KEYFRAME_SECONDS } from "./plan";
@@ -85,17 +86,21 @@ function probeKeyframeTimes(file: string): number[] {
 
 function probeVideoPackets(
   file: string,
-): Array<{ pts: number; duration: number }> {
+): Array<{ pts: number; duration: number; size: number }> {
   return ffprobeLines(file, [
     "-select_streams",
     "v:0",
     "-show_entries",
-    "packet=pts_time,duration_time",
+    "packet=pts_time,duration_time,size",
     "-of",
     "csv=p=0",
   ]).map((line) => {
-    const [ptsRaw, durRaw] = line.split(",");
-    return { pts: Number(ptsRaw), duration: Number(durRaw) };
+    const [ptsRaw, durRaw, sizeRaw] = line.split(",");
+    return {
+      pts: Number(ptsRaw),
+      duration: Number(durRaw),
+      size: Number(sizeRaw),
+    };
   });
 }
 
@@ -202,11 +207,100 @@ function makeVfrClip(name: string): Buffer {
   return readFileSync(file);
 }
 
+/** Simulates a bloated 25 fps 1072x1920 still-image MP4 (pre-compact fix). */
+function makeBloatedStillClip(name: string): Buffer {
+  const img = path.join(work, "bloated-still.png");
+  const imgRun = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "mandelbrot=size=1072x1920:rate=1",
+      "-vf",
+      "noise=alls=10:allf=u,gblur=sigma=0.6",
+      "-frames:v",
+      "1",
+      img,
+    ],
+    { stdio: "ignore" },
+  );
+  if (imgRun.status !== 0) {
+    throw new Error("ffmpeg could not make bloated-still.png");
+  }
+  const file = path.join(work, name);
+  const run = spawnSync(
+    "ffmpeg",
+    [
+      "-hide_banner",
+      "-y",
+      "-framerate",
+      "25",
+      "-i",
+      img,
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=330:sample_rate=48000:duration=10",
+      "-vf",
+      "scale=1072:1920,setsar=1,format=yuv420p,loop=loop=-1:size=1,fps=25",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-tune",
+      "stillimage",
+      "-g",
+      "50",
+      "-keyint_min",
+      "50",
+      "-sc_threshold",
+      "0",
+      "-x264-params",
+      "open-gop=0",
+      "-bf",
+      "0",
+      "-fps_mode",
+      "cfr",
+      "-r",
+      "25",
+      "-t",
+      "10",
+      "-c:a",
+      "aac",
+      "-ar",
+      "48000",
+      "-ac",
+      "2",
+      "-b:a",
+      "192k",
+      "-shortest",
+      file,
+    ],
+    { stdio: "ignore" },
+  );
+  if (run.status !== 0) {
+    throw new Error(`ffmpeg could not make ${name}`);
+  }
+  return readFileSync(file);
+}
+
 describe("video concat (repository + storage + ffmpeg)", () => {
   let owner: E2ECreditUser | undefined;
   let stranger: E2ECreditUser | undefined;
   const threadId = crypto.randomUUID();
-  const urls = { a: "", b: "", wide: "", silent: "", legacy1fps: "", vfr: "" };
+  const urls = {
+    a: "",
+    b: "",
+    wide: "",
+    silent: "",
+    legacy1fps: "",
+    vfr: "",
+    bloatedStill: "",
+  };
+  let bloatedStillBytes = 0;
   const stored: Array<{ fileId: string; threadId: string }> = [];
 
   async function upload(bytes: Buffer, userId: string): Promise<string> {
@@ -229,6 +323,9 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     urls.silent = await upload(makeClip("silent.mp4", "320x240", false), owner.user.id);
     urls.legacy1fps = await upload(makeLegacyStillClip("legacy1fps.mp4"), owner.user.id);
     urls.vfr = await upload(makeVfrClip("vfr.mp4"), owner.user.id);
+    const bloated = makeBloatedStillClip("bloated-still.mp4");
+    bloatedStillBytes = bloated.byteLength;
+    urls.bloatedStill = await upload(bloated, owner.user.id);
   }, 60_000);
 
   afterAll(async () => {
@@ -243,7 +340,12 @@ describe("video concat (repository + storage + ffmpeg)", () => {
   function run(
     videoUrls: string[],
     user: E2ECreditUser["user"],
-    options?: { reencode?: boolean; crf?: number },
+    options?: {
+      reencode?: boolean;
+      quality?: VideoConcatQuality;
+      crf?: number;
+      fps?: number;
+    },
   ): ReturnType<typeof VideoConcatRepository.concat> {
     return VideoConcatRepository.concat(
       definition.POST.requestSchema.parse({ videoUrls, ...options }),
@@ -401,18 +503,18 @@ describe("video concat (repository + storage + ffmpeg)", () => {
         expect(Math.abs(packet.duration - expectedStep)).toBeLessThan(0.002);
       }
 
-      // Keyframes at least every 2 seconds starting at 0.
+      // Keyframes at least every CONCAT_KEYFRAME_SECONDS starting at 0.
       const keyframes = probeKeyframeTimes(target);
-      expect(keyframes.length, `${label} keyframes`).toBeGreaterThanOrEqual(3);
+      expect(keyframes.length, `${label} keyframes`).toBeGreaterThanOrEqual(2);
       expect(keyframes[0]).toBeCloseTo(0, 2);
       for (let i = 1; i < keyframes.length; i++) {
         expect(keyframes[i] - keyframes[i - 1]).toBeLessThanOrEqual(
           CONCAT_KEYFRAME_SECONDS + 0.05,
         );
       }
-      expect(video.durationSeconds - (keyframes.at(-1) ?? 0)).toBeLessThanOrEqual(
-        CONCAT_KEYFRAME_SECONDS + 0.05,
-      );
+      expect(
+        video.durationSeconds - (keyframes.at(-1) ?? 0),
+      ).toBeLessThanOrEqual(CONCAT_KEYFRAME_SECONDS + 0.05);
 
       // Audio and video end together.
       expect(video.durationSeconds).toBeGreaterThan(minDuration);
@@ -427,9 +529,74 @@ describe("video concat (repository + storage + ffmpeg)", () => {
     }
   }, 120_000);
 
-  it("takes 1 to 20 clips and validates quality", () => {
+  it("shrinks a bloated 25 fps still-image clip monotonically at CRF 26 and meets the compact size budget", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const atCrf26 = await run([urls.bloatedStill], owner.user, { crf: 26 });
+    expect(atCrf26.success, JSON.stringify(atCrf26).slice(0, 400)).toBe(true);
+    const compact = await run([urls.bloatedStill], owner.user, {
+      quality: "compact",
+    });
+    expect(compact.success, JSON.stringify(compact).slice(0, 400)).toBe(true);
+    if (!atCrf26.success || !compact.success) {
+      return;
+    }
+
+    const crf26Out = await fetchOutputFile(atCrf26.data.videoUrl, owner.user);
+    expect(crf26Out.buffer.byteLength).toBeLessThan(bloatedStillBytes);
+
+    const compactOut = await fetchOutputFile(compact.data.videoUrl, owner.user);
+    const video = compactOut.probed.probe?.video;
+    const audio = compactOut.probed.probe?.audio;
+    expect(video).toMatchObject({
+      codec: "h264",
+      width: 1072,
+      height: 1920,
+      pixelFormat: "yuv420p",
+      fps: 10,
+      avgFps: 10,
+    });
+    expect(audio).toMatchObject({
+      codec: "aac",
+      sampleRate: 48000,
+      channels: 2,
+    });
+    if (video && audio) {
+      expect(Math.abs(video.durationSeconds - audio.durationSeconds)).toBeLessThanOrEqual(
+        0.15,
+      );
+      const packets = probeVideoPackets(compactOut.target);
+      const videoBytes = packets.reduce((sum, pkt) => sum + pkt.size, 0);
+      const projected18MinVideoMb =
+        ((videoBytes / video.durationSeconds) * 18 * 60) / (1024 * 1024);
+      expect(projected18MinVideoMb).toBeLessThan(15);
+
+      const keyframes = probeKeyframeTimes(compactOut.target);
+      expect(keyframes[0]).toBeCloseTo(0, 2);
+      for (let i = 1; i < keyframes.length; i++) {
+        expect(keyframes[i] - keyframes[i - 1]).toBeCloseTo(5, 2);
+      }
+    }
+    const boxes = findMp4BoxOffsets(compactOut.buffer);
+    expect(boxes.moov).toBeDefined();
+    expect(boxes.mdat).toBeDefined();
+    expect(boxes.moov).toBeLessThan(boxes.mdat ?? -1);
+  }, 120_000);
+
+  it("takes 1 to 20 clips and validates quality, crf and fps", () => {
     expect(definition.POST.requestSchema.safeParse({ videoUrls: [] }).success).toBe(false);
     expect(definition.POST.requestSchema.safeParse({ videoUrls: [urls.a], crf: 52 }).success).toBe(false);
+    expect(definition.POST.requestSchema.safeParse({ videoUrls: [urls.a], fps: 1 }).success).toBe(false);
+    expect(definition.POST.requestSchema.safeParse({ videoUrls: [urls.a], fps: 61 }).success).toBe(false);
+    expect(
+      definition.POST.requestSchema.safeParse({
+        videoUrls: [urls.a],
+        quality: "compact",
+        fps: 10,
+        crf: 30,
+      }).success,
+    ).toBe(true);
     expect(
       definition.POST.requestSchema.safeParse({
         videoUrls: Array.from({ length: 21 }, () => urls.a),

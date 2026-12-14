@@ -16,3 +16,19 @@ export const IMAGE_AUDIO_VIDEO_MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
 /** Longest side of the video frame; larger images are scaled down. */
 export const IMAGE_AUDIO_VIDEO_MAX_DIMENSION = 1920;
+
+/** Quality presets for still-image MP4 encoding. */
+export const IMAGE_AUDIO_VIDEO_QUALITY_PRESETS = [
+  "compact",
+  "balanced",
+  "high",
+] as const;
+
+export type ImageAudioVideoQuality =
+  (typeof IMAGE_AUDIO_VIDEO_QUALITY_PRESETS)[number];
+
+/** Lowest constant frame rate allowed (prevents 1 fps mobile decoder stalls). */
+export const IMAGE_AUDIO_VIDEO_MIN_FPS = 5;
+
+/** Highest constant frame rate allowed. */
+export const IMAGE_AUDIO_VIDEO_MAX_FPS = 60;
