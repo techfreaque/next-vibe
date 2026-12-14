@@ -19,7 +19,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send";
 import {
   CREDIT_VALUE_USD,
-  STANDARD_MARKUP_PERCENTAGE,
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
 import { CreditTransactionType } from "../../enum";
@@ -386,7 +386,8 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
   expect(body).toContain("Time left until 00:00 UTC reset: 5h 35m (2026-12-03T00:00:00.000Z).");
   expect(body).toContain("credits_public-cap_POST");
   expect(body).toContain("--capAmount=7500");
-  const usdPerCredit = CREDIT_VALUE_USD / (1 + STANDARD_MARKUP_PERCENTAGE);
+  const usdPerCredit =
+    CREDIT_VALUE_USD / (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
   const formatUsd = (value: number): string =>
     new Intl.NumberFormat("en-US", {
       style: "currency",

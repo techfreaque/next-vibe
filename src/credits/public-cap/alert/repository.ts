@@ -19,7 +19,7 @@ import {
 } from "@/messenger/system-mailbox/platform-send";
 import {
   CREDIT_VALUE_USD,
-  STANDARD_MARKUP_PERCENTAGE,
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
 import { creditTransactions } from "../../db";
@@ -143,7 +143,9 @@ export class PublicCapAlertRepository {
     // intact and estimate the part that has no recorded price.
     const creditsToPrice = Math.max(spend, total?.credits ?? 0);
     const priced = total?.priced_credits ?? 0;
-    const usdPerCredit = CREDIT_VALUE_USD / (1 + STANDARD_MARKUP_PERCENTAGE);
+    // Free credits keep the free-tier price through the paid price ramp.
+    const usdPerCredit =
+      CREDIT_VALUE_USD / (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
     const usedUsd =
       (total?.provider_usd ?? 0) + (creditsToPrice - priced) * usdPerCredit;
     const percent = cap > 0 ? Math.round((spend / cap) * 1000) / 10 : 0;

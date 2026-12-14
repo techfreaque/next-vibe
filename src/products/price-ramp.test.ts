@@ -42,22 +42,21 @@ const base = {
 };
 
 describe("price ramp", () => {
-  it("reads the live constants and keeps the proposal valid and disabled", () => {
+  it("reads the live constants and keeps the approved ramp valid", () => {
     expect(current).not.toBeNull();
     expect(validatePriceRamp(PRICE_RAMP)).toBeNull();
-    expect(PRICE_RAMP.enabled).toBe(false);
     if (current) {
-      expect(nextRampStep(PRICE_RAMP, current, "2099-01-01")).toEqual({
-        kind: "disabled",
-      });
+      expect(["notDue", "atTarget", "disabled"]).toContain(
+        nextRampStep(PRICE_RAMP, current, "2000-01-01").kind,
+      );
       const [first] = PRICE_RAMP.steps;
       expect(first?.standardMarkup ?? 0).toBeGreaterThan(
         current.standardMarkup,
       );
-      // No single step raises the credit price by more than 3%.
+      // No single step raises the credit price by more than 4%.
       let previous = 1 + current.standardMarkup;
       for (const step of PRICE_RAMP.steps) {
-        expect((1 + step.standardMarkup) / previous).toBeLessThanOrEqual(1.03);
+        expect((1 + step.standardMarkup) / previous).toBeLessThanOrEqual(1.04 + 1e-6);
         previous = 1 + step.standardMarkup;
       }
     }

@@ -10,8 +10,7 @@
  * `scripts/price-ramp-step.ts` applies the next due step: it refuses while
  * the ramp is disabled, applies at most one step per run, never before the
  * step's date, never twice, and stops at the last step (the target).
- * Step sizes and the target are a money decision: Max approves them before
- * `enabled` turns true.
+ * Step sizes and the target are a money decision (Max approved 2026-12-14).
  */
 
 export interface PriceRampStep {
@@ -43,35 +42,31 @@ export interface CurrentPriceFactors {
 }
 
 /**
- * Proposal 2026-12-14: +2.5% credit
- * price per week until the markup covers the measured processor, dispute and
- * provider costs at the 30% net margin target. DISABLED until Max approves.
+ * Approved 2026-12-14: +4% credit price per Monday until the target 1.7886x,
+ * the last step capped at the target. The target covers processing fees,
+ * alert fees and the provider cost of credits spent before an alert refund
+ * at the 30% net margin on paid credits.
  */
 export const PRICE_RAMP: PriceRamp = {
-  enabled: false,
+  enabled: true,
   basis:
     "Measured processor, dispute and provider costs exceed the haircut the current markup assumes; target restores the 30% net margin on paid credits",
   steps: [
     {
       effectiveFrom: "2026-12-21",
-      standardMarkup: 0.643611,
-      openrouterMarkup: 0.691944,
+      standardMarkup: 0.667664,
+      openrouterMarkup: 0.716704,
     },
     {
       effectiveFrom: "2026-12-28",
-      standardMarkup: 0.684702,
-      openrouterMarkup: 0.734243,
+      standardMarkup: 0.734371,
+      openrouterMarkup: 0.785372,
     },
     {
       effectiveFrom: "2027-01-04",
-      standardMarkup: 0.726819,
-      openrouterMarkup: 0.777599,
-    },
-    {
-      effectiveFrom: "2027-01-11",
-      standardMarkup: 0.768,
-      openrouterMarkup: 0.819991,
-      paidNetCashPerCreditUsd: 0.008513,
+      standardMarkup: 0.7886,
+      openrouterMarkup: 0.841196,
+      paidNetCashPerCreditUsd: 0.008414,
     },
   ],
 };

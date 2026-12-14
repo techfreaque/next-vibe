@@ -18,6 +18,15 @@ export const STANDARD_MARKUP_PERCENTAGE = 0.603523265;
 export const OPENROUTER_MARKUP_PERCENTAGE = 0.650677108;
 
 /**
+ * Markups free credits are charged at. The free tier is exempt from the price
+ * ramp (Max 2026-12-14: marketing cost, aims at more free users becoming
+ * subscribers), so the free allowance and the free daily cap keep buying the
+ * same provider dollars. scripts/price-ramp-step.ts never rewrites these.
+ */
+export const FREE_TIER_STANDARD_MARKUP_PERCENTAGE = 0.603523265;
+export const FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE = 0.650677108;
+
+/**
  * Monthly free credit allowance by tier.
  * Single source of truth for the free-credit cap math (credits/free-allowance.ts)
  * and every piece of copy that states free amounts (getPricingParams).

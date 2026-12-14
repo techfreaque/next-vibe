@@ -100,7 +100,10 @@ import type {
   VideoVisionModelId,
 } from "../vibe/agent/ai-stream/vision-models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "../vibe/agent/models/media-refusal";
-import { ApiProvider } from "../vibe/agent/models/models";
+import {
+  ApiProvider,
+  getFreeTierCreditRatio,
+} from "../vibe/agent/models/models";
 import { withTransaction } from "../vibe/database/utils/repository-helpers";
 import { createEndpointEmitter } from "../vibe/realtime/core/emitter";
 import {
@@ -4176,15 +4179,19 @@ export class CreditRepository {
             requestedAmount: amount,
           });
 
-          // STEP 1: Deduct from free credits FIRST
+          // STEP 1: Deduct from free credits FIRST. Free credits keep the
+          // pre-ramp price: `remaining` is in listed credits, the free
+          // buckets are debited `freeRatio` free credits per listed credit.
+          const freeRatio = getFreeTierCreditRatio(apiProvider);
+          const freeNeeded = roundHoldCredits(remaining * freeRatio);
           let freeCreditsToDeduct = Math.min(
-            remaining,
+            freeNeeded,
             freeCreditsAvailableInPool,
           );
           if (
             shared &&
             cap < freeAllowance &&
-            freeCreditsToDeduct < remaining
+            freeCreditsToDeduct < freeNeeded
           ) {
             clusterLimited = true;
           }
@@ -4279,7 +4286,13 @@ export class CreditRepository {
               });
             }
 
-            remaining = roundHoldCredits(remaining - deduction);
+            remaining =
+              deduction >= freeNeeded - freeCreditsDeducted
+                ? 0
+                : Math.max(
+                    0,
+                    roundHoldCredits(remaining - deduction / freeRatio),
+                  );
             freeCreditsToDeduct = roundHoldCredits(
               freeCreditsToDeduct - deduction,
             );

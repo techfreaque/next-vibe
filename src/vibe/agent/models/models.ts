@@ -4,6 +4,8 @@ import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-fiel
 
 import {
   CREDIT_VALUE_USD,
+  FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
   OPENROUTER_MARKUP_PERCENTAGE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
@@ -176,6 +178,20 @@ export function getProviderMarkupFactor(apiProvider?: string): number {
       ? OPENROUTER_MARKUP_PERCENTAGE
       : STANDARD_MARKUP_PERCENTAGE)
   );
+}
+
+/**
+ * Free credits per paid-price credit (<= 1): the free tier keeps the
+ * pre-ramp markup, so a charge drawn from free credits costs this share of
+ * its listed credits. 1 while the paid markup equals the free markup.
+ */
+export function getFreeTierCreditRatio(apiProvider?: string): number {
+  const free =
+    1 +
+    (apiProvider === ApiProvider.OPENROUTER
+      ? FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE
+      : FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
+  return Math.min(1, free / getProviderMarkupFactor(apiProvider));
 }
 
 /**
