@@ -171,6 +171,8 @@ export const OperationalOutcome = {
   LOGIN_ACCOUNT_LOCKED_REFUSED:
     "Login form refused a sign-in during the failed-attempt lockout",
   PASSWORD_RESET_MISMATCH: "Password reset form refused mismatched passwords",
+  PASSWORD_RESET_EMAIL_MISMATCH:
+    "Password reset form refused an email that does not match the reset link",
   PASSWORD_RESET_LINK_INVALID:
     "Password reset link opened after it was used, replaced or expired",
   SIGNUP_LINK_EXPIRED: "Signup confirmation link opened after it expired",

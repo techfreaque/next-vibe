@@ -233,13 +233,26 @@ export class TextToSpeechRepository {
     });
     if (!primary) {
       if (failureReason === "voice-language-mismatch") {
-        return fail({
+        const refusal = fail({
           message: t("post.errors.voiceLanguageMismatch", {
             voice: ttsModelDefinitions[data.voiceId].name,
             language: requestedLanguage ?? "",
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+        // The speech form shows this message next to the voice picker, so the
+        // same-origin refusal is handled; models and API callers keep the row.
+        if (
+          httpCallerForLogger(logger)?.requestContext?.fetchSite ===
+          "same-origin"
+        ) {
+          logger.info("[TTS] Voice does not speak the requested language", {
+            voiceId: data.voiceId,
+            requestedLanguage: requestedLanguage ?? null,
+          });
+          markHttpRefusalReported(refusal);
+        }
+        return refusal;
       }
       logger.warn("[TTS] No TTS provider available", {
         voiceId: data.voiceId,

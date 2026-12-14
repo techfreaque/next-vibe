@@ -46,6 +46,7 @@ import {
   isProtectiveRefundCandidate,
 } from "./policy";
 import {
+  isRefundStillSettling,
   type ProtectiveRefundProvider,
   protectiveRefundProvider,
   type RefundInspection,
@@ -647,7 +648,12 @@ async function processPayment(
     return;
   }
   const nextStatus = outcome === "failed" ? "failed" : "ambiguous";
-  logger.warn("Protective refund did not confirm after dispatch", {
+  // The provider accepted it and it still settles: the resume pass confirms.
+  const log =
+    outcome !== "failed" && isRefundStillSettling(current)
+      ? logger.info.bind(logger)
+      : logger.warn.bind(logger);
+  log("Protective refund did not confirm after dispatch", {
     caseId: marker.caseId,
     paymentId: payment.id,
     provider: payment.provider,

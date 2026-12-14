@@ -535,10 +535,21 @@ export class PasswordRepository {
           email,
           tokenEmail: resetPayload.email,
         });
-        return fail({
-          message: t("errors.emailMismatch"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        const response = withHttpFailureSource(
+          logger,
+          fail({
+            message: t("errors.emailMismatch"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "reset-password-email-mismatch",
+        );
+        if (PasswordRepository.isResetConfirmFormRequest(platform, request)) {
+          // The form shows the wrong-email message inline; the user retypes it.
+          logger.info(OperationalOutcome.PASSWORD_RESET_EMAIL_MISMATCH, {});
+          markHttpRefusalReported(response);
+        }
+        return response;
       }
 
       const userResponse = await UserRepository.getUserById(

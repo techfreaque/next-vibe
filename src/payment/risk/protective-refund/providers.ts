@@ -443,12 +443,20 @@ async function inspectWhopPayment(
     if (page.data.page_info?.has_next_page !== true) {
       const inspection = inspectWhopRefunds(result.data, refunds);
       if (inspection.state === "ambiguous" || inspection.state === "failed") {
-        logger?.warn("Protective refund Whop inspection did not confirm", {
+        // A refund the provider accepted but still settles is the normal first
+        // answer after dispatch (prod 2026-12-14: confirmed 40 s later). The
+        // engine re-inspects it; only a stuck or contradictory refund warns.
+        const evidence = {
           paymentId: payment.id,
           providerPaymentId: id,
           state: inspection.state,
           ...(inspection.diagnostic ?? {}),
-        });
+        };
+        if (isRefundStillSettling(inspection)) {
+          logger?.info("Protective refund Whop inspection did not confirm", evidence);
+        } else {
+          logger?.warn("Protective refund Whop inspection did not confirm", evidence);
+        }
       }
       return inspection;
     }
@@ -790,3 +798,12 @@ export const protectiveRefundProvider: ProtectiveRefundProvider = {
     }
   },
 };
+
+/** The provider accepted the refund and it has not settled yet. */
+export function isRefundStillSettling(inspection: RefundInspection): boolean {
+  return (
+    inspection.state === "ambiguous" &&
+    inspection.diagnostic?.reason === "refund_not_succeeded" &&
+    inspection.diagnostic.refundStatus === "pending"
+  );
+}

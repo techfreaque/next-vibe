@@ -393,6 +393,50 @@ test("claims before dispatch and reverses only the original payment's remaining 
   expect(cancellations).toBe(1);
 });
 
+test("a refund the provider accepted but still settles is logged at info, not warn", async () => {
+  const userId = await account();
+  const actorUserId = await account();
+  await insertPayment(userId, PaymentProvider.WHOP);
+  let refunded = false;
+  const provider = providerFake({
+    async inspectPayment({ id }) {
+      return refunded
+        ? {
+            state: "ambiguous",
+            diagnostic: { reason: "refund_not_succeeded", refundStatus: "pending" },
+          }
+        : {
+            state: "ready",
+            payment: { provider: PaymentProvider.WHOP, providerPaymentId: id },
+          };
+    },
+    async refund() {
+      refunded = true;
+      return "submitted";
+    },
+  });
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  try {
+    await engine.runProtectiveRefund(
+      { actorUserId, scope: { kind: "user", userId } },
+      logger,
+      provider,
+    );
+    expect(info).toHaveBeenCalledWith(
+      "Protective refund did not confirm after dispatch",
+      expect.objectContaining({ refundStatus: "pending" }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "Protective refund did not confirm after dispatch",
+      expect.anything(),
+    );
+  } finally {
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
 test("reconciles an ambiguous mutation without repeating it and reports unsupported crypto", async () => {
   const userId = await account();
   const actorUserId = await account();
