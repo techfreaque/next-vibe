@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
   showNewerMessages: "नए मैसेज दिखाएँ",
   transcribing: "ऑडियो ट्रांसक्राइब हो रहा है...",
   uploadingAttachments: "फ़ाइलें अपलोड हो रही हैं...",
+  attachmentNotStored: "अब इस डिवाइस पर सेव नहीं है (ब्राउज़र स्टोरेज भरा है)",
   gapFill: {
     transcribingAudio: "ऑडियो ट्रांसक्राइब हो रहा है…",
     analyzingImage: "इमेज का विश्लेषण हो रहा है…",

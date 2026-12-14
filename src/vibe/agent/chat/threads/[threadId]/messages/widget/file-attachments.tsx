@@ -25,7 +25,10 @@ import {
 } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  useWidgetLocale,
+  useWidgetLogger,
+} from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import { useEffect, useState } from "react";
 
@@ -33,6 +36,7 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
 } from "../../../../attachment-safety";
+import { scopedTranslation } from "../i18n";
 
 interface FileAttachment {
   id: string;
@@ -41,6 +45,16 @@ interface FileAttachment {
   mimeType: string;
   size: number;
   data?: string; // base64 for incognito mode
+}
+
+/**
+ * An incognito attachment whose inline bytes were dropped to keep the browser
+ * storage under its quota: no URL and no data left to show.
+ */
+export function isTrimmedIncognitoAttachment(
+  attachment: Pick<FileAttachment, "url" | "data">,
+): boolean {
+  return !attachment.url && !attachment.data;
 }
 
 interface FileAttachmentsProps {
@@ -189,6 +203,9 @@ function FileAttachmentItem({
     };
   }, [attachment.data, safeUrl, mimeType, attachment.id, logger]);
 
+  if (isTrimmedIncognitoAttachment(attachment)) {
+    return <TrimmedAttachment attachment={attachment} />;
+  }
   if (!displayUrl) {
     return <GenericAttachment attachment={attachment} displayUrl={null} />;
   }
@@ -380,6 +397,31 @@ function AudioAttachment({
         className="w-full h-9"
         style={{ display: "block" }}
       />
+    </Div>
+  );
+}
+
+function TrimmedAttachment({
+  attachment,
+}: {
+  attachment: FileAttachment;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div className="rounded-xl bg-muted/30 border border-dashed border-border/60 flex items-center gap-2 px-3 py-2">
+      <FileTypeIcon
+        mimeType={attachment.mimeType}
+        className="text-muted-foreground shrink-0"
+      />
+      <Div className="flex-1 min-w-0">
+        <Div className="text-xs font-medium truncate">
+          {attachment.filename}
+        </Div>
+        <Div className="text-[10px] text-muted-foreground">
+          {t("attachmentNotStored")}
+        </Div>
+      </Div>
     </Div>
   );
 }

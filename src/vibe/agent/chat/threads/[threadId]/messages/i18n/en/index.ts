@@ -25,6 +25,7 @@ export const translations = {
   showNewerMessages: "Show newer messages",
   transcribing: "Transcribing audio...",
   uploadingAttachments: "Uploading files...",
+  attachmentNotStored: "No longer stored on this device (browser storage full)",
   gapFill: {
     transcribingAudio: "Transcribing audio…",
     analyzingImage: "Analyzing image…",

@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
   showNewerMessages: "Mostrar mensagens mais recentes",
   transcribing: "Transcrevendo áudio...",
   uploadingAttachments: "Enviando arquivos...",
+  attachmentNotStored: "Já não está guardado neste dispositivo (armazenamento do navegador cheio)",
   gapFill: {
     transcribingAudio: "Transcrevendo áudio…",
     analyzingImage: "Analisando imagem…",

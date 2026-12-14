@@ -27,6 +27,7 @@ export const translations: typeof enTranslations = {
   showNewerMessages: "Zobraziť novšie správy",
   transcribing: "Prepisuje sa zvuk...",
   uploadingAttachments: "Nahrávajú sa súbory...",
+  attachmentNotStored: "Už nie je uložený v tomto zariadení (úložisko prehliadača je plné)",
   gapFill: {
     transcribingAudio: "Prepisuje sa zvuk…",
     analyzingImage: "Analyzuje sa obrázok…",
