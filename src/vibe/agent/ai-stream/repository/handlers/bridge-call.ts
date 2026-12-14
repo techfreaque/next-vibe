@@ -277,6 +277,9 @@ export interface BridgeAttemptRecord {
   errorName?: string;
   localStackFrames?: string[];
   finishReason?: string;
+  /** Usage of an answered call: tells a long write from a slow upstream. */
+  outputTokens?: number;
+  reasoningTokens?: number;
   error?: string;
 }
 
@@ -464,6 +467,10 @@ async function attemptBridgeModel(params: {
       const output = result.text.trim();
       const refusal = detectVisionRefusal(output, result.finishReason);
       const durationMs = Date.now() - requestStartedAt;
+      const answerUsage = {
+        outputTokens: result.usage.outputTokens,
+        reasoningTokens: result.usage.outputTokenDetails.reasoningTokens,
+      };
       const upstreamRequestId = extractLanguageModelRequestId(
         result.response,
         result.providerMetadata,
@@ -481,6 +488,7 @@ async function attemptBridgeModel(params: {
           stage: refusalStage(refusal, result.finishReason),
           durationMs,
           finishReason: result.finishReason,
+          ...answerUsage,
           upstreamRequestId,
           ...(upstreamProvider && { upstreamProvider }),
           error: refusal,
@@ -500,6 +508,7 @@ async function attemptBridgeModel(params: {
         stage: "ok",
         durationMs,
         finishReason: result.finishReason,
+        ...answerUsage,
         upstreamRequestId,
         ...(upstreamProvider && { upstreamProvider }),
       });

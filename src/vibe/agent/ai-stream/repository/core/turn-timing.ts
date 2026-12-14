@@ -140,6 +140,10 @@ type SteadyGeneration = {
   firstOutputMs: number;
   longestOutputGapMs?: number;
   outputTokensPerSecond: number;
+  /** Tool-call arguments flushed at once that explain the longest gap. */
+  bufferedToolInputChars?: number;
+  /** Reasoning counted but never streamed, written before the first output. */
+  hiddenReasoningTokens?: number;
 };
 
 /**
@@ -245,6 +249,51 @@ const OPENUNCENSORED_TIMING_P99 = new Map<
     { firstByteMs: 34_758, generationMs: 37_271 },
   ],
 ]);
+/**
+ * Normal generation time per media provider model (`provider:providerModel`).
+ * A diffusion or video job takes its model's time on every request, so a flat
+ * SLOW_PHASE_MS reported most normal runs as vendor stalls (prod 2026-12-14:
+ * Seedream 5.5 at 20-45 s, ModelsLab Z-Image at 36-40 s). A run within its
+ * model's normal time is not slow; above it, the vendor wait still warns.
+ */
+const MEDIA_TIMING_P99 = new Map<string, number>([
+  // AI/ML API tool durations 2026-12-04..14: normal runs 20-69 s (n=36). The
+  // second cluster at 90-160 s sends headers after ~60 s: their gateway stall.
+  ["aimlapi:aimlapi/seedream-5.5-uncensored", 70_000],
+  // AI/ML API n=9, max 22.6 s; OpenRouter's route of the model takes 28.7 s.
+  ["aimlapi:openai/gpt-image-2.6-sunburst", 30_000],
+  // P99 of OpenRouter body time (provider_generation_attempts, 14 days to
+  // 2026-12-14, models with at least 10 delivered generations).
+  ["openrouter:black-forest-labs/flux.2-pro", 22_900],
+  ["openrouter:bytedance-seed/seedream-4.5", 42_200],
+  ["openrouter:bytedance-seed/seedream-5-5", 37_300],
+  ["openrouter:openai/gpt-image-2.6-flare", 36_200],
+  ["openrouter:qwen/qwen-image-3", 87_300],
+  ["openrouter:x-ai/grok-imagine-image-2.0", 115_000],
+  ["openrouter:x-ai/grok-imagine-video-1.5-lite", 78_700],
+]);
+
+/**
+ * Time a media attempt may take before it counts as a slow vendor wait: the
+ * model's normal time, or the vendor's own estimate for this job (ModelsLab
+ * reports an ETA per job), never under SLOW_PHASE_MS.
+ */
+function expectedMediaAttemptMs(attempt: MediaProviderAttempt): number {
+  const etaSeconds = attempt.jobTiming?.initialEtaSeconds ?? 0;
+  return Math.max(
+    SLOW_PHASE_MS,
+    MEDIA_TIMING_P99.get(`${attempt.provider}:${attempt.model}`) ?? 0,
+    Math.round(etaSeconds * 1000),
+  );
+}
+
+/**
+ * Smallest average tool-input event that shows an upstream flushing buffered
+ * tool-call arguments. Streamed arguments arrive in deltas of a few to a few
+ * dozen chars; prod 2026-12-14 buffered flushes averaged 252-37,000 chars.
+ */
+const BUFFERED_TOOL_INPUT_EVENT_CHARS = 200;
+
 export type CompactionProviderTiming = {
   /** Vendor that ran the compaction call (names the slow-wait row). */
   apiProvider: string;
@@ -1077,20 +1126,35 @@ export class TurnTiming {
       stepIndex: number,
       attempts: readonly MediaProviderAttempt[],
     ): void => {
-      const byVendor = new Map<string, number>();
+      const byVendor = new Map<
+        string,
+        { waitMs: number; expectedMs: number }
+      >();
       let providerMs = 0;
       for (const attempt of attempts) {
         if (attempt.requestCount !== 0) {
-          byVendor.set(
-            attempt.provider,
-            (byVendor.get(attempt.provider) ?? 0) + attempt.elapsedMs,
-          );
+          const entry = byVendor.get(attempt.provider);
+          byVendor.set(attempt.provider, {
+            waitMs: (entry?.waitMs ?? 0) + attempt.elapsedMs,
+            expectedMs: Math.max(
+              entry?.expectedMs ?? 0,
+              expectedMediaAttemptMs(attempt),
+            ),
+          });
           providerMs += attempt.elapsedMs;
         }
       }
       consider(phase, elapsed - providerMs, stepIndex);
+      // A vendor within its model's normal generation time is not slow, and
+      // is never blamed as the dominant wait either.
+      const vendorWaits: Array<readonly [string, number]> = [];
+      for (const [name, { waitMs, expectedMs }] of byVendor) {
+        if (expectedMs <= SLOW_PHASE_MS || waitMs >= expectedMs) {
+          vendorWaits.push([name, waitMs]);
+        }
+      }
       for (const [vendor, elapsedMs] of dominantSlowVendors(
-        [...byVendor.entries()],
+        vendorWaits,
         SLOW_PHASE_MS,
       )) {
         consider(
@@ -1098,7 +1162,7 @@ export class TurnTiming {
           elapsed,
           stepIndex,
           undefined,
-          SLOW_PHASE_MS,
+          byVendor.get(vendor)?.expectedMs ?? SLOW_PHASE_MS,
           elapsedMs,
           vendor,
           false,
@@ -1312,6 +1376,85 @@ export class TurnTiming {
         );
       }
       consider("tool-persistence", step.toolPersistenceMs, step.index);
+      const completion = step.providerCompletion;
+      const timedStep = this.steps.find(
+        (candidate) => candidate.index === step.index,
+      );
+      const streamedChars = timedStep
+        ? this.stepOutputChars.get(timedStep)
+        : undefined;
+      // A stream the upstream dropped reports no usage, or only the retry's.
+      // Prod 12-11 08:59 (w15dH4): Uncensored LM wrote 10,166 chars in 108 s
+      // (~23 tok/s), then closed the body; prod 12-14 (TyZ9BLtn): GLM wrote
+      // 13,823 reasoning chars before the drop, usage counted 546 retry
+      // tokens. The drop has its own rows; the streamed chars (~4 per token)
+      // give the writing rate.
+      const droppedStreamTokens =
+        completion?.finishReason === "error" && streamedChars
+          ? Math.max(
+              completion.outputTokens ?? 0,
+              Math.floor(
+                (streamedChars.text +
+                  streamedChars.reasoning +
+                  streamedChars.toolInput) /
+                  CHARS_PER_OUTPUT_TOKEN,
+              ),
+            )
+          : undefined;
+      const steadyWriting =
+        step.sdkProviderMs !== undefined &&
+        steadyOutput({
+          providerMs: step.sdkProviderMs,
+          outputTokens: droppedStreamTokens ?? completion?.outputTokens,
+          firstOutputMs: completion?.firstOutputMs,
+          finishReason:
+            droppedStreamTokens === undefined
+              ? completion?.finishReason
+              : "stop",
+          firstOutputThresholdMs: Number.POSITIVE_INFINITY,
+        }) !== undefined;
+      // Some upstreams hold tool-call arguments back and flush them in one
+      // event: the wire goes quiet while the model writes them. Prod 12-14
+      // (ZEQyjUTk, ilJ01k7D): GLM went 28-37 s without a byte, then sent
+      // 12,020 / 11,898 tool-input chars in one or two events, at 92-117
+      // tok/s over the call. A quiet stretch the flushed arguments explain at
+      // the steady-rate floor is the model writing, when the call as a whole
+      // wrote at a model rate.
+      const toolInputEvents =
+        timedStep?.attempts.reduce(
+          (sum, attempt) =>
+            sum + (this.providerWireOutput.get(attempt)?.toolInputEvents ?? 0),
+          0,
+        ) ?? 0;
+      const bufferedToolInputChars =
+        streamedChars &&
+        toolInputEvents > 0 &&
+        streamedChars.toolInput / toolInputEvents >=
+          BUFFERED_TOOL_INPUT_EVENT_CHARS
+          ? streamedChars.toolInput
+          : 0;
+      const bufferedToolInputMs =
+        (bufferedToolInputChars /
+          CHARS_PER_OUTPUT_TOKEN /
+          STEADY_OUTPUT_TOKENS_PER_SECOND) *
+        1000;
+      const bufferedQuiet = (quietMs: number | undefined): boolean =>
+        steadyWriting &&
+        quietMs !== undefined &&
+        quietMs <= bufferedToolInputMs;
+      // Reasoning the upstream counted but never streamed is written before
+      // the first visible output. Prod 12-14 (ECWl7r2V): Venice Qwen 3.6 Plus
+      // reported 6,381 reasoning tokens, streamed none, first output 117 s.
+      const hiddenReasoningTokens = Math.max(
+        0,
+        Math.floor(
+          (completion?.reasoningTokens ?? 0) -
+            (streamedChars?.reasoning ?? 0) / CHARS_PER_OUTPUT_TOKEN,
+        ),
+      );
+      const firstOutputThreshold =
+        firstByteThreshold +
+        (hiddenReasoningTokens / STEADY_OUTPUT_TOKENS_PER_SECOND) * 1000;
       let hasSlowProviderWait = false;
       for (const [attemptIndex, attempt] of step.attempts.entries()) {
         const firstResponse =
@@ -1342,7 +1485,11 @@ export class TurnTiming {
           );
         }
         const bodyWaitMs = attempt.longestBodyReadWaitMs ?? 0;
-        if ((attempt.bodyReadCount ?? 0) > 1 && bodyWaitMs >= SLOW_PHASE_MS) {
+        if (
+          (attempt.bodyReadCount ?? 0) > 1 &&
+          bodyWaitMs >= SLOW_PHASE_MS &&
+          !bufferedQuiet(bodyWaitMs)
+        ) {
           hasSlowProviderWait = true;
           consider(
             "provider-body-read",
@@ -1354,17 +1501,20 @@ export class TurnTiming {
           );
         }
       }
+      const outputGapMs = bufferedQuiet(completion?.longestOutputGapMs)
+        ? undefined
+        : completion?.longestOutputGapMs;
       const steadyStream =
         !hasSlowProviderWait &&
         step.sdkProviderMs !== undefined &&
         step.sdkProviderMs >= generationThreshold
           ? steadyOutput({
               providerMs: step.sdkProviderMs,
-              outputTokens: step.providerCompletion?.outputTokens,
-              firstOutputMs: step.providerCompletion?.firstOutputMs,
-              longestOutputGapMs: step.providerCompletion?.longestOutputGapMs,
-              finishReason: step.providerCompletion?.finishReason,
-              firstOutputThresholdMs: firstByteThreshold,
+              outputTokens: completion?.outputTokens,
+              firstOutputMs: completion?.firstOutputMs,
+              longestOutputGapMs: outputGapMs,
+              finishReason: completion?.finishReason,
+              firstOutputThresholdMs: firstOutputThreshold,
             })
           : undefined;
       if (steadyStream) {
@@ -1372,6 +1522,14 @@ export class TurnTiming {
           phase: "provider-stream",
           stepIndex: step.index,
           ...steadyStream,
+          ...(outputGapMs !== completion?.longestOutputGapMs && {
+            longestOutputGapMs: completion?.longestOutputGapMs,
+            bufferedToolInputChars,
+          }),
+          ...(completion?.firstOutputMs !== undefined &&
+            completion.firstOutputMs > firstByteThreshold && {
+              hiddenReasoningTokens,
+            }),
         });
       } else if (
         !hasSlowProviderWait &&
@@ -1383,39 +1541,6 @@ export class TurnTiming {
         // wrote 13,808 tokens at 27 tok/s was reported as a 537 s slow stream.
         // The wait before the first output and a stall inside the stream are
         // separate upstream behaviours from a slow writing rate.
-        const completion = step.providerCompletion;
-        // A stream the upstream dropped reports no usage. Prod 12-11 08:59
-        // (w15dH4): Uncensored LM wrote 10,166 chars in 108 s (~23 tok/s),
-        // then closed the body; the drop has its own rows, the writing rate
-        // was normal. Its streamed chars (~4 per token) give the rate.
-        const timedStep = this.steps.find(
-          (candidate) => candidate.index === step.index,
-        );
-        const streamedChars = timedStep
-          ? this.stepOutputChars.get(timedStep)
-          : undefined;
-        const droppedStreamTokens =
-          completion?.finishReason === "error" &&
-          completion.outputTokens === undefined &&
-          streamedChars
-            ? Math.floor(
-                (streamedChars.text +
-                  streamedChars.reasoning +
-                  streamedChars.toolInput) /
-                  CHARS_PER_OUTPUT_TOKEN,
-              )
-            : undefined;
-        const steadyWriting =
-          steadyOutput({
-            providerMs: step.sdkProviderMs,
-            outputTokens: completion?.outputTokens ?? droppedStreamTokens,
-            firstOutputMs: completion?.firstOutputMs,
-            finishReason:
-              droppedStreamTokens === undefined
-                ? completion?.finishReason
-                : "stop",
-            firstOutputThresholdMs: Number.POSITIVE_INFINITY,
-          }) !== undefined;
         if (!steadyWriting) {
           consider(
             "provider-stream",
@@ -1431,16 +1556,16 @@ export class TurnTiming {
           completion?.firstOutputMs,
           step.index,
           undefined,
-          firstByteThreshold,
+          firstOutputThreshold,
           completion?.firstOutputMs,
         );
         consider(
           "provider-output-gap",
-          completion?.longestOutputGapMs,
+          outputGapMs,
           step.index,
           undefined,
           SLOW_PHASE_MS,
-          completion?.longestOutputGapMs,
+          outputGapMs,
         );
       }
     }

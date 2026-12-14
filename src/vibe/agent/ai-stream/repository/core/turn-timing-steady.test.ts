@@ -687,6 +687,7 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
 });
 
 it("keeps a slow image tool warning on the supplier's measured generation", () => {
+  // Above OpenRouter Seedream 5.5's normal 37.3 s (P99 of delivered images).
   const timing = new TurnTiming(performance.now());
   timing.startStep(0);
   recordMediaToolTiming("slow-image", {
@@ -696,11 +697,11 @@ it("keeps a slow image tool warning on the supplier's measured generation", () =
     attempts: [{
       provider: "openrouter",
       model: "bytedance-seed/seedream-5-5",
-      elapsedMs: 18_919,
+      elapsedMs: 48_919,
       requestId: "fixture-seedream-receipt",
     }],
   });
-  timing.sdkStepEnded(0, 25_000, 4_633, { "slow-image": 20_367 }, {
+  timing.sdkStepEnded(0, 55_000, 4_633, { "slow-image": 50_367 }, {
     toolCalls: [{ toolCallId: "slow-image", toolName: "generate_image", input: {} }],
     content: [],
   });
@@ -710,7 +711,7 @@ it("keeps a slow image tool warning on the supplier's measured generation", () =
     "[AI Stream] Slow upstream wait: openrouter",
     expect.objectContaining({
       slowPhase: "tool-execution",
-      upstreamMs: 18_919,
+      upstreamMs: 48_919,
       slowTurnTiming: expect.objectContaining({
         mediaTool: expect.objectContaining({ tool: "generate_image" }),
       }),
@@ -953,4 +954,330 @@ it("does not flag a long-running cortex-exec shell command as slow framework too
     "[AI Stream] Slow turn phase",
     expect.anything(),
   );
+});
+
+function logMediaTool(
+  attempt: {
+    provider: string;
+    model: string;
+    elapsedMs: number;
+    initialEtaSeconds?: number;
+  },
+): ReturnType<typeof mock> {
+  const timing = new TurnTiming(performance.now());
+  timing.startStep(0);
+  recordMediaToolTiming("media-call", {
+    tool: "generate_image",
+    referenceMs: 30,
+    deliveryMs: 700,
+    attempts: [
+      {
+        provider: attempt.provider,
+        model: attempt.model,
+        elapsedMs: attempt.elapsedMs,
+        ...(attempt.initialEtaSeconds !== undefined && {
+          jobTiming: {
+            submitMs: 1_300,
+            pollDelayMs: attempt.elapsedMs - 8_000,
+            pollRequestMs: 6_700,
+            pollCount: 10,
+            failedPollCount: 0,
+            initialEtaSeconds: attempt.initialEtaSeconds,
+            providerGenerationTime: null,
+          },
+        }),
+      },
+    ],
+  });
+  const toolMs = attempt.elapsedMs + 900;
+  timing.sdkStepEnded(0, toolMs + 3_000, 3_000, { "media-call": toolMs }, {
+    toolCalls: [
+      {
+        toolCallId: "media-call",
+        toolName: "execute-tool",
+        input: { toolName: "generate_image", input: { prompt: "fixture" } },
+      },
+    ],
+    content: [],
+  });
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  return warn;
+}
+
+it("keeps an image generation within its model's normal time out of the slow warnings", () => {
+  // Prod 2026-12-14: AI/ML API Seedream 5.5 normally takes 20-69 s
+  // (_XAgLU0d 44.4 s, J0SZr2gk 23.3 s), OpenRouter Seedream 5.5 up to 37 s.
+  expect(
+    logMediaTool({
+      provider: "aimlapi",
+      model: "aimlapi/seedream-5.5-uncensored",
+      elapsedMs: 44_428,
+    }),
+  ).not.toHaveBeenCalled();
+  expect(
+    logMediaTool({
+      provider: "openrouter",
+      model: "bytedance-seed/seedream-5-5",
+      elapsedMs: 21_015,
+    }),
+  ).not.toHaveBeenCalled();
+  // Above the model's normal time the vendor wait still warns (r6gT4MIe:
+  // headers after 60 s, image after 117.8 s).
+  expect(
+    logMediaTool({
+      provider: "aimlapi",
+      model: "aimlapi/seedream-5.5-uncensored",
+      elapsedMs: 117_824,
+    }),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: aimlapi",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      upstreamMs: 117_824,
+      slowTurnTiming: expect.objectContaining({
+        slowPhaseThresholdMs: 70_000,
+      }),
+    }),
+  );
+  // A model without a measured baseline keeps the flat threshold.
+  expect(
+    logMediaTool({
+      provider: "aimlapi",
+      model: "google/gemini-nano-banana-3",
+      elapsedMs: 45_705,
+    }),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: aimlapi",
+    expect.objectContaining({ upstreamMs: 45_705 }),
+  );
+});
+
+it("measures a ModelsLab job against the ETA the vendor gave for it", () => {
+  // Prod 2026-12-14 (JUWEnXYl): Z-Image finished in 36 s of an 80 s ETA.
+  expect(
+    logMediaTool({
+      provider: "modelslab",
+      model: "z-image-base",
+      elapsedMs: 36_104,
+      initialEtaSeconds: 80,
+    }),
+  ).not.toHaveBeenCalled();
+  // 3NviiO8D: Flux Pro took 49.6 s of a 10.9 s ETA.
+  expect(
+    logMediaTool({
+      provider: "modelslab",
+      model: "flux-pro-1.1",
+      elapsedMs: 49_556,
+      initialEtaSeconds: 10.9,
+    }),
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: modelslab",
+    expect.objectContaining({ upstreamMs: 49_556 }),
+  );
+});
+
+function logWiredProviderStep(sample: {
+  provider: string;
+  model?: ChatModelId;
+  sdkProviderMs: number;
+  firstByteMs: number;
+  longestReadWaitMs?: number;
+  toolInputEvents: number;
+  chars: { text: number; reasoning: number; toolInput: number };
+  completion: {
+    finishReason: "stop" | "tool-calls" | "error";
+    outputTokens?: number;
+    reasoningTokens: number;
+    firstOutputMs: number;
+    longestOutputGapMs: number;
+  };
+}): { warn: ReturnType<typeof mock>; info: ReturnType<typeof mock> } {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = sample.firstByteMs;
+    attempt?.headers(200, "req_fixture");
+    attempt?.observeRead(512, now, "chunk");
+    attempt?.wireOutput("reasoning");
+    if (sample.longestReadWaitMs !== undefined) {
+      const readStartedAt = now;
+      now += sample.longestReadWaitMs;
+      attempt?.observeRead(4_104, readStartedAt, "chunk");
+    }
+    for (let event = 0; event < sample.toolInputEvents; event++) {
+      attempt?.wireOutput("tool-input");
+    }
+    now = sample.sdkProviderMs;
+    attempt?.observeRead(0, now, "eof");
+    attempt?.end("eof");
+    timing.recordOutputChars("text", sample.chars.text);
+    timing.recordOutputChars("reasoning", sample.chars.reasoning);
+    timing.recordOutputChars("toolInput", sample.chars.toolInput);
+    timing.sdkStepEnded(0, sample.sdkProviderMs, sample.sdkProviderMs, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: { hasText: true, ...sample.completion },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    timing.log(
+      { ...logger, warn, info },
+      sample.model ?? ChatModelId.GLM_5_3_UNCENSORED,
+      sample.provider,
+      "run-fixture",
+    );
+    return { warn, info };
+  } finally {
+    clock.mockRestore();
+  }
+}
+
+it("counts a quiet stretch that ended in flushed tool-call arguments as writing", () => {
+  // Prod 2026-12-14 (ZEQyjUTk): NanoGPT GLM sent nothing for 28 s, then all
+  // 12,020 tool-input chars in one event; 7,089 tokens in 77 s overall.
+  const zeqy = {
+    provider: "nano-gpt",
+    sdkProviderMs: 81_136,
+    firstByteMs: 4_400,
+    chars: { text: 581, reasoning: 12_677, toolInput: 12_020 },
+    completion: {
+      finishReason: "tool-calls" as const,
+      outputTokens: 7_089,
+      reasoningTokens: 3_327,
+      firstOutputMs: 4_422,
+      longestOutputGapMs: 27_997,
+    },
+  };
+  const buffered = logWiredProviderStep({ ...zeqy, toolInputEvents: 1 });
+  expect(buffered.warn).not.toHaveBeenCalled();
+  expect(buffered.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_STEADY_LONG_GENERATION,
+    expect.objectContaining({
+      steadyGenerations: [
+        expect.objectContaining({
+          longestOutputGapMs: 27_997,
+          bufferedToolInputChars: 12_020,
+        }),
+      ],
+    }),
+  );
+  // The same gap with arguments streamed in small deltas is a real stall.
+  const streamed = logWiredProviderStep({ ...zeqy, toolInputEvents: 120 });
+  expect(streamed.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: nano-gpt",
+    expect.objectContaining({
+      slowPhase: "provider-output-gap",
+      upstreamMs: 27_997,
+    }),
+  );
+});
+
+it("counts a body-read wait the flushed tool-call arguments explain as writing", () => {
+  // Prod 2026-12-14 (ilJ01k7D): OpenUncensored GLM, one 36.8 s read wait,
+  // then 11,898 tool-input chars in two events; 4,358 tokens in 37 s.
+  const sample = {
+    provider: "openuncensored",
+    sdkProviderMs: 39_097,
+    firstByteMs: 1_800,
+    longestReadWaitMs: 36_792,
+    chars: { text: 30, reasoning: 93, toolInput: 11_898 },
+    completion: {
+      finishReason: "tool-calls" as const,
+      outputTokens: 4_358,
+      reasoningTokens: 29,
+      firstOutputMs: 1_802,
+      longestOutputGapMs: 36_811,
+    },
+  };
+  expect(
+    logWiredProviderStep({ ...sample, toolInputEvents: 2 }).warn,
+  ).not.toHaveBeenCalled();
+  // Without the flushed arguments the read wait is the provider's stall.
+  expect(
+    logWiredProviderStep({
+      ...sample,
+      toolInputEvents: 2,
+      chars: { ...sample.chars, toolInput: 300 },
+    }).warn,
+  ).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openuncensored",
+    expect.objectContaining({ slowPhase: "provider-body-read" }),
+  );
+});
+
+it("counts the wait for the first output as writing when the reasoning was never streamed", () => {
+  // Prod 2026-12-14 (ECWl7r2V): Venice Qwen 3.6 Plus reported 6,381
+  // reasoning tokens, streamed none, first visible output after 117 s.
+  const hidden = logWiredProviderStep({
+    provider: "venice-ai",
+    sdkProviderMs: 126_281,
+    firstByteMs: 9_800,
+    toolInputEvents: 0,
+    chars: { text: 499, reasoning: 0, toolInput: 1_227 },
+    completion: {
+      finishReason: "tool-calls",
+      outputTokens: 6_900,
+      reasoningTokens: 6_381,
+      firstOutputMs: 117_474,
+      longestOutputGapMs: 7_008,
+    },
+  });
+  expect(hidden.warn).not.toHaveBeenCalled();
+  expect(hidden.info).toHaveBeenCalledWith(
+    OperationalOutcome.AI_STEADY_LONG_GENERATION,
+    expect.objectContaining({
+      steadyGenerations: [
+        expect.objectContaining({ hiddenReasoningTokens: 6_381 }),
+      ],
+    }),
+  );
+  // AWv-UYRr: the reasoning was streamed; 34 s before it is a queue wait.
+  const queued = logWiredProviderStep({
+    provider: "openuncensored",
+    model: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    sdkProviderMs: 61_932,
+    firstByteMs: 15_500,
+    toolInputEvents: 14,
+    chars: { text: 132, reasoning: 2_236, toolInput: 1_681 },
+    completion: {
+      finishReason: "tool-calls",
+      outputTokens: 1_502,
+      reasoningTokens: 696,
+      firstOutputMs: 34_344,
+      longestOutputGapMs: 13_102,
+    },
+  });
+  expect(queued.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: openuncensored",
+    expect.objectContaining({ slowPhase: "provider-first-output" }),
+  );
+});
+
+it("rates a dropped stream by its streamed chars when usage covers only the retry", () => {
+  // Prod 2026-12-14 (TyZ9BLtn): NanoGPT GLM streamed 13,823 reasoning chars,
+  // the body dropped, the retry's usage reported 546 tokens.
+  const { warn } = logWiredProviderStep({
+    provider: "nano-gpt",
+    sdkProviderMs: 72_164,
+    firstByteMs: 10_500,
+    toolInputEvents: 0,
+    chars: { text: 164, reasoning: 13_823, toolInput: 0 },
+    completion: {
+      finishReason: "error",
+      outputTokens: 546,
+      reasoningTokens: 0,
+      firstOutputMs: 16_593,
+      longestOutputGapMs: 16_722,
+    },
+  });
+  expect(warn).not.toHaveBeenCalled();
 });

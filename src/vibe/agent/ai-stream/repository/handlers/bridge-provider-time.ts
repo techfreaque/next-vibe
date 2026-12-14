@@ -48,6 +48,8 @@ export function addBridgeProviderTime(
     upstreamProvider,
     attempt,
     stage,
+    outputTokens,
+    reasoningTokens,
   } of attempts) {
     meter.ms += durationMs;
     meter.attempts += 1;
@@ -66,6 +68,8 @@ export function addBridgeProviderTime(
         elapsedMs: durationMs,
         requestId: upstreamRequestId,
         ...(upstreamProvider && { upstreamProvider }),
+        ...(outputTokens !== undefined && { outputTokens }),
+        ...(reasoningTokens !== undefined && { reasoningTokens }),
         attempt,
         stage,
       });

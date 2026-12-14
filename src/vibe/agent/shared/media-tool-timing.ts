@@ -10,6 +10,9 @@ export type MediaProviderAttempt = {
   requestCount?: number;
   responseHeadersMs?: number;
   firstBodyMs?: number;
+  /** Usage of an answered model call (attachment bridges). */
+  outputTokens?: number;
+  reasoningTokens?: number;
   jobTiming?: {
     submitMs: number;
     pollDelayMs: number;
