@@ -460,6 +460,41 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
         documentUrls: [storyUrl],
       }),
     ).toBe(false);
+    // Brave for iOS also injects non-reader `window.__firefox__.<helper>`
+    // scripts (e.g. `refresh_youtube_quality_<nonce>`, prod _gwY5d082o2dCh37).
+    const braveYoutubeMessage =
+      "undefined is not an object (evaluating 'window.__firefox__.refresh_youtube_quality_C18D0354EECC44FDB2C9D035F93241DD')";
+    const braveYoutubeAttributed = classifyErrorSource({
+      message: braveYoutubeMessage,
+      filename: storyUrl,
+      lineno: 1,
+      stack: braveStack,
+      pageOrigin: origin,
+      pageUrl: storyUrl,
+      iosBrave: true,
+    });
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: braveYoutubeMessage,
+        attributed: braveYoutubeAttributed,
+        stack: braveStack,
+        documentUrls: [storyUrl],
+      }),
+    ).toBe(true);
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage: braveYoutubeMessage,
+        attributed: braveYoutubeAttributed,
+        stack: `${braveStack}\nf@${origin}${asset}:1:10`,
+        documentUrls: [storyUrl],
+      }),
+    ).toBe(false);
   });
 });
 

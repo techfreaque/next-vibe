@@ -598,6 +598,8 @@ export function isBraveWalletInjectionException(params: {
 
 const WEBKIT_MESSAGE_HANDLER_POST =
   /\bwebkit\.messageHandlers\.[A-Za-z0-9_]+\.postMessage\b/;
+const BRAVE_IOS_FIREFOX_GLOBAL_EVAL =
+  /^undefined is not an object \(evaluating 'window\.__firefox__\.[A-Za-z0-9_]+'\)$/;
 const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =
   /^(?:(?:global code|[A-Za-z0-9_$.]*)@(https?:\/\/[^\s@]+):\d+:\d+|@user-script:\d+:\d+:\d+)$/;
 // X for iOS 16 reports the page document URL instead of `@user-script:...`
@@ -706,10 +708,11 @@ export function isHostWebViewBridgeException(params: {
   ) {
     return true;
   }
-  // Brave for iOS injects a WKUserScript reading `window.__firefox__.reader`
-  // on back/forward and initial navigations (prod _gwY5d082o2dCh37, 183x).
-  // Require Brave for iOS attribution and a document-only WebKit stack so any
-  // app-bundle or extension frame stays an error.
+  // Brave for iOS injects WKUserScripts reading `window.__firefox__.<helper>`
+  // (e.g. `reader`, `refresh_youtube_quality_<nonce>`) on back/forward and
+  // initial navigations (prod _gwY5d082o2dCh37, 184x). Require Brave for iOS
+  // attribution and a document-only WebKit stack so any app-bundle or
+  // extension frame stays an error.
   if (
     (params.errorName === "TypeError" ||
       params.errorName === "ReferenceError") &&
@@ -718,8 +721,7 @@ export function isHostWebViewBridgeException(params: {
       params.attributed.injectedBy ===
         "Brave for iOS (Firefox-compatible reader global)") &&
     typeof params.errorMessage === "string" &&
-    (params.errorMessage ===
-      "undefined is not an object (evaluating 'window.__firefox__.reader')" ||
+    (BRAVE_IOS_FIREFOX_GLOBAL_EVAL.test(params.errorMessage) ||
       params.errorMessage === "Can't find variable: __firefox__") &&
     isDocumentOnlyWebKitInjectedStack(params.stack, params.documentUrls)
   ) {
@@ -1431,6 +1433,7 @@ export function isForeignCrossOriginScriptResource(details: {
   foreignElement: boolean;
   resourceOrigin: string | null;
   resourceExtensionOrigin: string | null;
+  resourceScheme?: string | null;
 }): boolean {
   return (
     !details.applicationBundle &&
@@ -1438,7 +1441,9 @@ export function isForeignCrossOriginScriptResource(details: {
     ((details.tag === "script" &&
       (details.resourceOrigin === "cross-origin" ||
         details.resourceExtensionOrigin !== null)) ||
-      (details.tag === "link" && details.resourceExtensionOrigin !== null))
+      (details.tag === "link" &&
+        (details.resourceExtensionOrigin !== null ||
+          details.resourceScheme === "chrome:")))
   );
 }
 
@@ -2005,6 +2010,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
           foreignElement: details.foreignElement,
           resourceOrigin: details.resourceOrigin,
           resourceExtensionOrigin: details.resourceExtensionOrigin,
+          resourceScheme: details.resourceScheme,
         })
       ) {
         logger.info(OperationalOutcome.FOREIGN_SCRIPT_LOAD_FAILED);

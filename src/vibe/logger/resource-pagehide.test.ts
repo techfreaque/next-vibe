@@ -380,6 +380,27 @@ describe("isIosBraveOpaqueScriptError", () => {
         resourceExtensionOrigin: "chrome-extension://abcdefghijklmnop",
       }),
     ).toBe(true);
+    // Browser-injected `chrome://` stylesheets (e.g. Norton Neo, prod 1rX3uRnia1rh14_t).
+    expect(
+      isForeignCrossOriginScriptResource({
+        tag: "link",
+        applicationBundle: false,
+        foreignElement: true,
+        resourceOrigin: "cross-origin",
+        resourceExtensionOrigin: null,
+        resourceScheme: "chrome:",
+      }),
+    ).toBe(true);
+    expect(
+      isForeignCrossOriginScriptResource({
+        tag: "link",
+        applicationBundle: false,
+        foreignElement: true,
+        resourceOrigin: "cross-origin",
+        resourceExtensionOrigin: null,
+        resourceScheme: "https:",
+      }),
+    ).toBe(false);
     // Keep non-extension cross-origin <link> (e.g. external stylesheets) and
     // our own React-rendered <link> at warning level.
     expect(
