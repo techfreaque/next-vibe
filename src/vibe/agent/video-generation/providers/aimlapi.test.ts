@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, test } from "bun:test";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -18,6 +18,8 @@ import {
   videoGenModelOptions,
 } from "../models";
 import {
+  aimlapiFrameMediaType,
+  aimlapiFrameUrl,
   aimlapiVideoMediaFields,
   aimlapiVideoResolution,
   generateVideoWithAimlapi,
@@ -231,9 +233,12 @@ describe("generateVideoWithAimlapi", () => {
 });
 
 describe("AI/ML API uncensored video catalogue", () => {
-  const route = (id: VideoGenModelId): (typeof videoGenModelOptions)[number] => {
+  const route = (
+    id: VideoGenModelId,
+  ): (typeof videoGenModelOptions)[number] => {
     const found = videoGenModelOptions.find(
-      (option) => option.id === id && option.apiProvider === ApiProvider.AIMLAPI,
+      (option) =>
+        option.id === id && option.apiProvider === ApiProvider.AIMLAPI,
     );
     if (!found) {
       expect.unreachable(`missing AI/ML API route for ${id}`);
@@ -259,7 +264,9 @@ describe("AI/ML API uncensored video catalogue", () => {
       VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
       VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     ]) {
-      expect(videoGenModelDefinitions[id].content).toBe(ContentLevel.UNCENSORED);
+      expect(videoGenModelDefinitions[id].content).toBe(
+        ContentLevel.UNCENSORED,
+      );
       expect(route(id).generateAudio).toBe(false);
     }
   });
@@ -267,14 +274,21 @@ describe("AI/ML API uncensored video catalogue", () => {
 
 describe("Google video on AI/ML API", () => {
   test("Veo and Omni resolve to AI/ML API first, at Google's list rate", () => {
-    const primary = (id: VideoGenModelId): (typeof videoGenModelOptions)[number] | undefined =>
+    const primary = (
+      id: VideoGenModelId,
+    ): (typeof videoGenModelOptions)[number] | undefined =>
       videoGenModelOptions.find((option) => option.id === id);
-    const expected: ReadonlyArray<readonly [VideoGenModelId, string, number]> = [
-      [VideoGenModelId.VEO_3_1, "google/veo-3.1-t2v", 40],
-      [VideoGenModelId.VEO_3_1_FAST, "google/veo-3.1-t2v-fast", 10],
-      [VideoGenModelId.VEO_3_1_LITE, "google/veo-3.1-lite-generate-001", 5],
-      [VideoGenModelId.GEMINI_OMNI_1_2_FLASH, "google/gemini-omni-1.2-flash", 7.0831],
-    ];
+    const expected: ReadonlyArray<readonly [VideoGenModelId, string, number]> =
+      [
+        [VideoGenModelId.VEO_3_1, "google/veo-3.1-t2v", 40],
+        [VideoGenModelId.VEO_3_1_FAST, "google/veo-3.1-t2v-fast", 10],
+        [VideoGenModelId.VEO_3_1_LITE, "google/veo-3.1-lite-generate-001", 5],
+        [
+          VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
+          "google/gemini-omni-1.2-flash",
+          7.0831,
+        ],
+      ];
     for (const [id, providerModel, perSecond] of expected) {
       const route = primary(id);
       expect(route?.apiProvider).toBe(ApiProvider.AIMLAPI);
@@ -288,8 +302,12 @@ describe("Google video on AI/ML API", () => {
 
   test("Veo: uppercase resolution, first/last frames, a reference animates as the first frame", () => {
     expect(aimlapiVideoResolution("google/veo-3.1-t2v", "720p")).toBe("720P");
-    expect(aimlapiVideoResolution("google/gemini-omni-1.2-flash", "4K")).toBe("4k");
-    expect(aimlapiVideoResolution("aimlapi/seedance-2.5-uncensored", "480p")).toBe("480p");
+    expect(aimlapiVideoResolution("google/gemini-omni-1.2-flash", "4K")).toBe(
+      "4k",
+    );
+    expect(
+      aimlapiVideoResolution("aimlapi/seedance-2.5-uncensored", "480p"),
+    ).toBe("480p");
     expect(
       aimlapiVideoMediaFields("google/veo-3.1-t2v-fast", "9:16", [
         { role: "first", url: "data:image/png;base64,AA" },
@@ -309,7 +327,49 @@ describe("Google video on AI/ML API", () => {
       aimlapiVideoMediaFields("google/gemini-omni-1.2-flash", "16:9", [
         { role: "reference", url: "https://example.test/ref.png" },
       ]),
-    ).toEqual({ aspect_ratio: "16:9", image_urls: ["https://example.test/ref.png"] });
-    expect(aimlapiVideoMediaFields("aimlapi/seedance-2.5-uncensored", "16:9", undefined)).toEqual({});
+    ).toEqual({
+      aspect_ratio: "16:9",
+      image_urls: ["https://example.test/ref.png"],
+    });
+    expect(
+      aimlapiVideoMediaFields(
+        "aimlapi/seedance-2.5-uncensored",
+        "16:9",
+        undefined,
+      ),
+    ).toEqual({});
+  });
+});
+
+describe("AI/ML API video frame formats (prod Mjg2vnyd0gQvZ43D)", () => {
+  it("re-encodes an inline WebP frame as PNG and leaves JPEG/PNG and remote URLs alone", async () => {
+    const { default: sharp } = await import("sharp");
+    const webp = await sharp({
+      create: { width: 4, height: 4, channels: 3, background: "#336699" },
+    })
+      .webp()
+      .toBuffer();
+    const converted = await aimlapiFrameUrl(
+      `data:image/webp;base64,${webp.toString("base64")}`,
+    );
+    expect(converted.startsWith("data:image/png;base64,")).toBe(true);
+    const png = Buffer.from(converted.split(",")[1] ?? "", "base64");
+    expect((await sharp(png).metadata()).format).toBe("png");
+
+    const jpeg = "data:image/jpeg;base64,/9j/AA==";
+    expect(await aimlapiFrameUrl(jpeg)).toBe(jpeg);
+    expect(await aimlapiFrameUrl("https://example.com/a.webp")).toBe(
+      "https://example.com/a.webp",
+    );
+  });
+
+  it("names a frame's media type without its URL", () => {
+    expect(aimlapiFrameMediaType("data:image/webp;base64,AAAA")).toBe(
+      "image/webp",
+    );
+    expect(aimlapiFrameMediaType("https://example.com/x/photo.HEIC")).toBe(
+      "url:.heic",
+    );
+    expect(aimlapiFrameMediaType("https://example.com/page")).toBe("url");
   });
 });

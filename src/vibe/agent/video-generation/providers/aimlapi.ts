@@ -259,6 +259,46 @@ function usdSpentOf(body: AimlapiVideoResponse): number | undefined {
     : undefined;
 }
 
+/** Frame formats Google's Veo/Omni image-to-video accepts on this route. */
+const AIMLAPI_FRAME_MIME_TYPES: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+]);
+
+/**
+ * Re-encode an inline frame in another image format (WebP, AVIF, HEIC, GIF)
+ * as PNG. Prod 2026-12-14 Mjg2vnyd0gQvZ43D: the job ended with "Unsupported
+ * image format" after AI/ML API had accepted (and billed the queue for) the
+ * submit. Remote URLs are left as they are; their type is named in the
+ * failure evidence.
+ */
+export async function aimlapiFrameUrl(url: string): Promise<string> {
+  const match = /^data:(image\/[\w.+-]+);base64,([\s\S]*)$/.exec(url);
+  const mimeType = match?.[1]?.toLowerCase();
+  const base64 = match?.[2];
+  if (!mimeType || !base64 || AIMLAPI_FRAME_MIME_TYPES.has(mimeType)) {
+    return url;
+  }
+  const { default: sharp } = await import("sharp");
+  const png = await sharp(Buffer.from(base64, "base64"), {
+    failOn: "none",
+    animated: false,
+  })
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
+/** Media type of a frame for failure evidence (never the URL itself). */
+export function aimlapiFrameMediaType(url: string): string {
+  const inline = /^data:([\w/.+-]+)[;,]/.exec(url)?.[1];
+  if (inline) {
+    return inline.toLowerCase();
+  }
+  const extension = URL.parse(url)?.pathname.match(/\.(\w{2,5})$/)?.[1];
+  return extension ? `url:.${extension.toLowerCase()}` : "url";
+}
+
 export async function generateVideoWithAimlapi(params: {
   providerModel: string;
   prompt: string;
@@ -315,12 +355,23 @@ export async function generateVideoWithAimlapi(params: {
     "Content-Type": "application/json",
   };
 
+  const frames = frameReferences
+    ? await Promise.all(
+        frameReferences.map(async (frame) => ({
+          ...frame,
+          url: await aimlapiFrameUrl(frame.url),
+        })),
+      )
+    : undefined;
+  const frameMediaTypes = frameReferences?.map((frame) =>
+    aimlapiFrameMediaType(frame.url),
+  );
   const body: AimlapiVideoBody = {
     model: providerModel,
     prompt,
     safety_identifier: safetyIdentifier,
     duration: durationSeconds,
-    ...aimlapiVideoMediaFields(providerModel, aspectRatio, frameReferences),
+    ...aimlapiVideoMediaFields(providerModel, aspectRatio, frames),
   };
   // Omni has no audio switch (its audio is always on and not billed apart).
   if (!isGeminiOmni(providerModel)) {
@@ -467,6 +518,10 @@ export async function generateVideoWithAimlapi(params: {
         providerJobId,
         status,
         error: detail.slice(0, 300),
+        model: providerModel,
+        // Original frame types (before PNG re-encoding) so a format refusal
+        // explains itself.
+        ...(frameMediaTypes?.length ? { frameMediaTypes } : {}),
       });
       return aimlapiFailure(detail || status, t);
     }
