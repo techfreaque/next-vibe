@@ -175,6 +175,20 @@ export const translations: typeof enTranslations = {
     callout:
       "Naše video modely bez cenzúry sú Seedance 2.5 Uncensored a jeho verzia Flash: nahota a zmyselné scény áno, explicitný sex zjemnený. Každý iný video model beží za filtrami svojho poskytovateľa.",
   },
+  others: {
+    title: "Aj na trhu: Overchat AI",
+    intro:
+      "Ďalšie miesto, kde ľudia hľadajú AI video. Údaje pochádzajú z vlastných stránok Overchat (overchat.ai, december 2026) a môžu sa zmeniť.",
+    item1:
+      "Overchat AI je multimodelová aplikácia pre web, iOS a Android. Pre video jej stránky uvádzajú Seedance 2.5, Kling 3, Veo 3.1, Grok Imagine a MiniMax Hailuo.",
+    item2:
+      "Cena je mesačná kvóta videí: bezplatný plán obsahuje 0 videí, platené začínajú na 7 $ mesačne za 20 videí (Nano).",
+    item3:
+      'Podmienky zakazujú obsah "defamatory, obscene, abusive" (hanlivý, obscénny, urážlivý) alebo nezákonný. O obsahu pre dospelých nehovoria nič konkrétnejšie.',
+    verdict:
+      "Náš pohľad: praktický balík bežných video modelov s pevnou mesačnou kvótou. Keďže podmienky zakazujú obscénny obsah, nepovažovali by sme ho za necenzurovaný video generátor. U nás platíš za sekundu z jedného zostatku, bez mesačného limitu videí.",
+    overchatLink: "Overchat AI (externá stránka)",
+  },
   faq: {
     title: "Časté otázky",
     best: {

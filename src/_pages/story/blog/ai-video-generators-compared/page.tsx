@@ -45,7 +45,7 @@ import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Video } from "next-vibe/ui/components/icons/Video";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { Link } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -814,6 +814,25 @@ export function TanstackPage({
           <Callout icon={AlertTriangle} tone="warning">
             {t("limits.callout", stats)}
           </Callout>
+        </ArticleSection>
+
+        <ArticleSection
+          id="others"
+          title={t("others.title")}
+          intro={t("others.intro")}
+        >
+          <ArticleList
+            items={[t("others.item1"), t("others.item2"), t("others.item3")]}
+          />
+          <ArticleP>{t("others.verdict", stats)}</ArticleP>
+          <ExternalLink
+            href="https://overchat.ai/web/"
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className={LINK_CLASS}
+          >
+            {t("others.overchatLink")}
+          </ExternalLink>
         </ArticleSection>
 
         <ArticleSection id="faq" title={t("faq.title")}>

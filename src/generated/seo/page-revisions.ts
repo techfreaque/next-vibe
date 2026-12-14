@@ -35,7 +35,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/ai-music-and-voice-generators": "54b340d7",
   "/story/blog/ai-ops-agent-tudo-sobre-ia": "574c7db5",
   "/story/blog/ai-roleplay-without-filter": "c87abfc6",
-  "/story/blog/ai-video-generators-compared": "2e868953",
+  "/story/blog/ai-video-generators-compared": "755fcefb",
   "/story/blog/ai-with-no-restrictions": "8f26c677",
   "/story/blog/ask-uncensored-ai": "2fdde90b",
   "/story/blog/azure-openai-alternatives": "760f1f6c",

@@ -175,6 +175,20 @@ export const translations: typeof enTranslations = {
     callout:
       "Model video tanpa sensor kami adalah Seedance 2.5 Uncensored dan versi Flash-nya: ketelanjangan dan adegan sensual bisa, adegan seks eksplisit diperhalus. Setiap model video lain berjalan di balik filter penyedianya.",
   },
+  others: {
+    title: "Juga di pasaran: Overchat AI",
+    intro:
+      "Satu lagi tempat orang mencari video AI. Faktanya dari halaman Overchat sendiri (overchat.ai, Desember 2026) dan bisa berubah.",
+    item1:
+      "Overchat AI adalah aplikasi multimodel untuk web, iOS, dan Android. Untuk video, halamannya menyebut Seedance 2.5, Kling 3, Veo 3.1, Grok Imagine, dan MiniMax Hailuo.",
+    item2:
+      "Harganya berupa kuota video bulanan: paket gratis berisi 0 video, paket berbayar mulai $7 per bulan untuk 20 video (Nano).",
+    item3:
+      'Ketentuannya melarang konten "defamatory, obscene, abusive" (mencemarkan, cabul, kasar) atau ilegal, tanpa penjelasan lebih rinci soal konten dewasa.',
+    verdict:
+      "Penilaian kami: paket praktis model video arus utama dengan kuota bulanan tetap. Karena ketentuannya melarang konten cabul, kami tidak akan menganggapnya generator video tanpa sensor. Di sini kamu bayar per detik dari satu saldo, tanpa batas video bulanan.",
+    overchatLink: "Overchat AI (situs eksternal)",
+  },
   faq: {
     title: "FAQ",
     best: {

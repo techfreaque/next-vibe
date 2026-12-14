@@ -175,6 +175,20 @@ export const translations: typeof enTranslations = {
     callout:
       "Nos modèles vidéo non censurés sont Seedance 2.5 Uncensored et sa version Flash : nudité et scènes sensuelles oui, actes sexuels explicites adoucis. Tous les autres modèles vidéo passent par les filtres de leur fournisseur.",
   },
+  others: {
+    title: "Aussi sur le marché : Overchat AI",
+    intro:
+      "Un autre endroit où l'on cherche de la vidéo IA. Les faits viennent des pages d'Overchat elles-mêmes (overchat.ai, décembre 2026) et peuvent changer.",
+    item1:
+      "Overchat AI est une appli multimodèle pour le web, iOS et Android. Pour la vidéo, ses pages citent Seedance 2.5, Kling 3, Veo 3.1, Grok Imagine et MiniMax Hailuo.",
+    item2:
+      "Le prix repose sur un quota mensuel de vidéos : le plan gratuit en inclut 0, les plans payants démarrent à 7 $ par mois pour 20 vidéos (Nano).",
+    item3:
+      'Ses conditions interdisent le contenu "defamatory, obscene, abusive" (diffamatoire, obscène, injurieux) ou illégal, sans rien dire de plus précis sur le contenu pour adultes.',
+    verdict:
+      "Notre avis : un bouquet pratique de modèles vidéo grand public avec un quota mensuel fixe. Comme ses conditions interdisent l'obscène, nous ne le prendrions pas pour un générateur vidéo sans censure. Ici, tu paies à la seconde sur un seul solde, sans plafond mensuel de vidéos.",
+    overchatLink: "Overchat AI (site externe)",
+  },
   faq: {
     title: "FAQ",
     best: {
