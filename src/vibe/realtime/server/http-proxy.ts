@@ -724,9 +724,11 @@ interface FetchUpstreamArgs {
   attempt: number;
   retryRequestId: string | undefined;
   proxyStartMs: number;
-  timeoutMs: number;
+  timeoutMs: number | undefined;
   isApi: boolean;
   isSourceScript: boolean;
+  isIdempotent: boolean;
+  body: Uint8Array<ArrayBuffer> | null;
   upstreamTimeout: (phase: "response-headers") => Response;
   clientClosed: () => Response;
   /** Called with the error code when the connection was refused (retry). */
@@ -741,16 +743,20 @@ function isConnectionRefused(error: Error): boolean {
 }
 
 /**
- * GET/HEAD passthrough via native fetch. Large known-length bodies are the
- * native stream itself (zero JS per chunk); smaller or chunked bodies go
- * through a pull-based wrapper so bytes and mid-body failures stay visible.
- * Headers and framing
- * (content-length, content-range, content-encoding) are preserved byte for byte:
- * `decompress: false` stops Bun from inflating the body while keeping the
- * encoding header, and redirects are the client's business.
+ * Native fetch passthrough for GET/HEAD reads and pre-buffered JSON/multipart
+ * writes. Pre-buffered writes (up to 30 MB, e.g. ai-stream uploads) avoid
+ * node:net's JS writeBuffered shim, which stalled the proxy main thread on
+ * afterConnect with tens of thousands of minor page faults. Large known-length
+ * response bodies are returned as the native stream itself (zero JS per chunk);
+ * smaller or chunked bodies go through a pull-based wrapper so bytes and
+ * mid-body failures stay visible.
+ * Headers and framing (content-length, content-range, content-encoding) are
+ * preserved byte for byte: `decompress: false` stops Bun from inflating the
+ * body while keeping the encoding header, and redirects are the client's
+ * business.
  *
- * Returns the response, or null when the upstream refused the connection and
- * the caller should retry with backoff.
+ * Returns the response, or null when the upstream refused an idempotent
+ * connection and the caller should retry with backoff.
  */
 async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   const { req, url, logger, requestId } = a;
@@ -772,9 +778,12 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
   const onClientClose = (): void => {
     abortWith(a.clientClosed());
   };
-  const timeoutHandle = setTimeout(() => {
-    abortWith(a.upstreamTimeout("response-headers"));
-  }, a.timeoutMs);
+  const timeoutHandle =
+    a.timeoutMs !== undefined
+      ? setTimeout(() => {
+          abortWith(a.upstreamTimeout("response-headers"));
+        }, a.timeoutMs)
+      : undefined;
   const detach = (): void => {
     a.db?.removeEventListener("abort", onDatabaseLoss);
     req.signal.removeEventListener("abort", onClientClose);
@@ -790,9 +799,15 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     ts: Date.now(),
   });
   // GET/HEAD forward no body: drop a stray content-length.
-  const headers = Object.fromEntries(
-    Object.entries(a.outHeaders).filter(([name]) => name !== "content-length"),
-  );
+  // Buffered writes preserve content-length set from bufferedBody.length.
+  const headers =
+    a.body !== null
+      ? a.outHeaders
+      : Object.fromEntries(
+          Object.entries(a.outHeaders).filter(
+            ([name]) => name !== "content-length",
+          ),
+        );
 
   let upstream: Response;
   try {
@@ -802,6 +817,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       {
         method: req.method,
         headers,
+        ...(a.body !== null ? { body: a.body } : {}),
         redirect: "manual",
         decompress: false,
         // Fresh connection per request: same stale keep-alive reasoning as the
@@ -819,12 +835,30 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     const err = parseError(error);
     const refused = error instanceof Error && isConnectionRefused(error);
     const shuttingDown = a.isShuttingDown();
-    if (refused && !shuttingDown) {
+    if (refused && !shuttingDown && a.isIdempotent) {
       if (a.attempt === 0) {
         logFirstRefusal(logger, requestId, url.pathname, req.method);
       }
       a.onRefused("ECONNREFUSED");
       return null;
+    }
+    if (refused && !shuttingDown && !a.isIdempotent) {
+      logger.warn("[Proxy] Upstream unavailable for a non-retriable request", {
+        ...rendererIncident(),
+        requestId,
+        path: sanitizeRoutePath(url.pathname),
+        method: req.method,
+        nextEverResponded: lastUpstreamOkAt !== 0,
+        elapsedMs: Date.now() - a.proxyStartMs,
+      });
+      return new Response("Service Unavailable", {
+        status: 503,
+        headers: {
+          "retry-after": "5",
+          [REQUEST_ID_HEADER_NAME]: requestId,
+          "server-timing": proxyTimingHeader("upstream-unavailable"),
+        },
+      });
     }
     if (!shuttingDown) {
       logger.error("[Proxy] Server unreachable", {
@@ -1134,6 +1168,7 @@ async function forwardHttpRequest(
 
   let lastProxyError: string | undefined;
   let retryRequestId: string | undefined;
+  let bufferedBody: Uint8Array<ArrayBuffer> | null = null;
   trackRequest(req.method, url.pathname);
   const remainingPageTime = (): number =>
     budget === undefined
@@ -1149,7 +1184,8 @@ async function forwardHttpRequest(
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         phase,
-        transport: isRead ? "native-fetch" : "node-http",
+        transport:
+          isRead || bufferedBody !== null ? "native-fetch" : "node-http",
         rendererReady: ctx.isRendererReady?.(),
         attemptError: lastProxyError,
         pageRenderBudgetMs: budget?.timeoutMs,
@@ -1187,7 +1223,6 @@ async function forwardHttpRequest(
   // all bytes reach the proxy. Buffer multipart (file uploads) and JSON bodies
   // (large sync payloads) upfront so Bun fully receives them before we open the
   // proxy connection. Safe for non-idempotent POSTs (no retry).
-  let bufferedBody: Buffer | null = null;
   const contentType = req.headers.get("content-type") ?? "";
   const isV1Inference =
     req.method === "POST" && V1_INFERENCE_PATH.test(url.pathname);
@@ -1230,7 +1265,9 @@ async function forwardHttpRequest(
       ? undefined
       : ctx.suspendIdleTimeout?.();
     try {
-      bufferedBody = Buffer.from(await new Response(countedBody).arrayBuffer());
+      bufferedBody = new Uint8Array(
+        await new Response(countedBody).arrayBuffer(),
+      );
     } catch (error) {
       const failedAt = Date.now();
       const clientDisconnected = req.signal.aborted;
@@ -1304,9 +1341,12 @@ async function forwardHttpRequest(
     if (remainingMs === 0) {
       return upstreamTimeout();
     }
-    // GET/HEAD: native fetch passthrough (backpressured, unbuffered body).
-    // Every other method keeps the Node http pipe below.
-    const passthroughResult = isRead
+    // GET/HEAD and pre-buffered JSON/multipart writes use Bun's native Zig
+    // fetch passthrough (eliminating node:net's JS writeBuffered main-thread
+    // stall on multi-MB POSTs while still sending TCP FIN on caller abort).
+    // Streaming non-buffered writes and OPTIONS keep the Node http pipe below.
+    const useNativeFetch = isRead || bufferedBody !== null;
+    const passthroughResult = useNativeFetch
       ? await fetchUpstream({
           req,
           url,
@@ -1319,9 +1359,13 @@ async function forwardHttpRequest(
           attempt,
           retryRequestId,
           proxyStartMs,
-          timeoutMs: Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
+          timeoutMs: isV1Inference
+            ? undefined
+            : Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
           isApi,
           isSourceScript,
+          isIdempotent,
+          body: bufferedBody,
           upstreamTimeout,
           clientClosed,
           renderSlot,
@@ -1640,13 +1684,11 @@ async function forwardHttpRequest(
             }
             req.signal.addEventListener("abort", onClientAbort, { once: true });
 
-            // Send the request body upstream. Multipart and JSON bodies are
-            // pre-buffered above to avoid Bun's idle timeout truncating large bodies
-            // mid-stream. All other non-idempotent requests stream directly (no retry
-            // means single-use is safe).
-            if (bufferedBody !== null) {
-              proxyReq.end(bufferedBody);
-            } else if (req.body && !isIdempotent) {
+            // Send the request body upstream. Pre-buffered multipart and JSON
+            // bodies already went through fetchUpstream above; remaining
+            // non-idempotent requests stream directly (no retry means
+            // single-use is safe).
+            if (req.body && !isIdempotent) {
               const reader = req.body.getReader();
               const pumpBody = (): void => {
                 reader

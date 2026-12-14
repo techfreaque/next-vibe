@@ -1,7 +1,9 @@
 /**
- * GET/HEAD go upstream through native fetch (streamed, backpressured body).
- * Range requests, HEAD, content framing, and the error paths must behave like
- * the Node pipe they replaced; other methods keep the Node pipe.
+ * GET/HEAD and pre-buffered JSON/multipart writes go upstream through native
+ * fetch (streamed, backpressured response body; zero node:net writeBuffered
+ * stall on multi-MB POSTs). Range requests, HEAD, content framing, and the
+ * error paths must behave like the Node pipe they replaced; unbuffered writes
+ * and OPTIONS keep the Node pipe.
  */
 
 import { once } from "node:events";
@@ -494,5 +496,63 @@ describe("error cases", () => {
       renderer.close();
       await closed;
     }
+  });
+
+  it("forwards large pre-buffered JSON POST bodies via native fetch", async () => {
+    const payload = JSON.stringify({ data: "x".repeat(2 * 1024 * 1024) });
+    const res = await proxy("/api/method", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: payload,
+    });
+    expect(res.status).toBe(200);
+    const echoed: { method: string; body: string } = await res.json();
+    expect(echoed.method).toBe("POST");
+    expect(echoed.body.length).toBe(payload.length);
+
+    const error = mock<EndpointLogger["error"]>();
+    const broken = await proxy(
+      "/api/broken",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ok: false }),
+      },
+      { logger: { ...logger, error } },
+    );
+    expect(broken.status).toBe(500);
+    expect(error).toHaveBeenCalledWith(
+      "[Proxy] Upstream returned an HTTP failure",
+      expect.objectContaining({
+        method: "POST",
+        status: 500,
+        transport: "native-fetch",
+      }),
+    );
+  });
+
+  it("answers 503 immediately without retrying when a buffered POST hits ECONNREFUSED", async () => {
+    const reserved = Bun.serve({ port: 0, fetch: () => new Response("x") });
+    const port = reserved.port ?? 0;
+    await reserved.stop(true);
+    const warn = mock<EndpointLogger["warn"]>();
+    const res = await proxy(
+      "/api/en-US/vibe/agent/ai-stream/stream",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: "hello" }),
+      },
+      { nextPort: port, logger: { ...logger, warn } },
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("5");
+    expect(warn).toHaveBeenCalledWith(
+      "[Proxy] Upstream unavailable for a non-retriable request",
+      expect.objectContaining({
+        method: "POST",
+        path: "/api/en-US/vibe/agent/ai-stream/stream",
+      }),
+    );
   });
 });
