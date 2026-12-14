@@ -568,7 +568,7 @@ const BRAVE_WALLET_INJECTION_MESSAGES: ReadonlySet<string> = new Set([
   "undefined is not an object (evaluating 'window.ethereum.emit')",
 ]);
 
-export function isBraveWalletInjectionException(params: {
+interface BraveWalletInjectionParams {
   isTrusted: boolean;
   fromDocument: boolean;
   lineno: number;
@@ -579,21 +579,93 @@ export function isBraveWalletInjectionException(params: {
   errorStack: string | undefined;
   userAgent: string;
   maxTouchPoints: number;
-}): boolean {
+}
+
+function stripUrlQueryAndHash(url: string): string {
+  const cut = url.search(/[?#]/);
+  return cut === -1 ? url : url.slice(0, cut);
+}
+
+/**
+ * Names every predicate of the Brave iOS wallet-injection signature that the
+ * exception failed. Empty means it matches. Only meaningful for the known
+ * wallet messages; other messages return ["message"].
+ */
+export function braveWalletInjectionMismatches(
+  params: BraveWalletInjectionParams,
+): string[] {
+  const mismatches: string[] = [];
+  if (!BRAVE_WALLET_INJECTION_MESSAGES.has(params.errorMessage)) {
+    mismatches.push("message");
+  }
+  if (!params.isTrusted) {
+    mismatches.push("isTrusted");
+  }
+  if (!params.fromDocument) {
+    mismatches.push("fromDocument");
+  }
+  if (params.lineno !== 1 || params.colno !== 16) {
+    mismatches.push("position");
+  }
+  if (params.errorName !== "TypeError") {
+    mismatches.push("errorName");
+  }
+  // The stack names the same document as the event; a query or hash on one
+  // side only must not break the match.
+  const stack = params.errorStack?.trim();
+  const expectedStack = `global code@${stripUrlQueryAndHash(params.filename)}:1:16`;
+  const actualStack =
+    stack === undefined
+      ? undefined
+      : stack.replace(/@([^\s@]*?)(?:[?#][^\s@]*?)?(:\d+:\d+)$/, "@$1$2");
+  if (actualStack !== expectedStack) {
+    mismatches.push("stack");
+  }
+  if (!isIosBraveWebKit(params.userAgent, params.maxTouchPoints)) {
+    mismatches.push("userAgent");
+  }
+  return mismatches;
+}
+
+export function isBraveWalletInjectionException(
+  params: BraveWalletInjectionParams,
+): boolean {
   // Brave's iOS native wallet helper evaluates standalone `window.ethereum.*`
   // snippets at column 16 even when provider injection was skipped
   // (brave/brave-browser#58670; prod N2JigZK0TxOy_mES: `.selectedAddress = undefined`
   // and `.emit`).
-  return (
-    params.isTrusted &&
-    params.fromDocument &&
-    params.lineno === 1 &&
-    params.colno === 16 &&
-    params.errorName === "TypeError" &&
-    BRAVE_WALLET_INJECTION_MESSAGES.has(params.errorMessage) &&
-    params.errorStack?.trim() === `global code@${params.filename}:1:16` &&
-    isIosBraveWebKit(params.userAgent, params.maxTouchPoints)
-  );
+  return braveWalletInjectionMismatches(params).length === 0;
+}
+
+const INJECTED_SNIPPET_HELPER_GLOBALS: ReadonlySet<string> = new Set([
+  "LIDNotifyId",
+]);
+const ANONYMOUS_EVAL_FRAME = /^\s*(?:at\s+)?<anonymous>:\d+:\d+\s*$/;
+
+/**
+ * A ReferenceError for a helper global none of our bundles define, thrown from
+ * code evaluated without a source URL (`at <anonymous>:1:1`, zero application
+ * frames): a browser add-on or security product ran a snippet whose helper
+ * never loaded (prod XVuPmYamAF5O_bcH: `LIDNotifyId is not defined`).
+ */
+export function isInjectedSnippetHelperException(params: {
+  isTrusted: boolean;
+  errorName: string;
+  errorMessage: string;
+  errorStack: string | undefined;
+}): boolean {
+  if (!params.isTrusted || params.errorName !== "ReferenceError") {
+    return false;
+  }
+  const match = /^([A-Za-z_$][\w$]*) is not defined$/.exec(params.errorMessage);
+  if (!match?.[1] || !INJECTED_SNIPPET_HELPER_GLOBALS.has(match[1])) {
+    return false;
+  }
+  const frames = (params.errorStack ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("ReferenceError"));
+  return frames.length > 0 && frames.every((f) => ANONYMOUS_EVAL_FRAME.test(f));
 }
 
 const WEBKIT_MESSAGE_HANDLER_POST =
@@ -1616,7 +1688,8 @@ export function isHiddenAbortedEdgeImagePreload(details: {
   // publishing a Resource Timing entry (prod tsBGFJXJp1j-Mw4A).
   const cancelledUnansweredImagePreload =
     details.linkDestination === "image" &&
-    (details.responseSource === null || details.responseSource === "never-sent") &&
+    (details.responseSource === null ||
+      details.responseSource === "never-sent") &&
     (details.responseStatus === null || details.responseStatus === 0);
   return (
     abortedEdgeImageBody ||
@@ -2528,21 +2601,36 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     fromNavigationDocument,
   };
   if (error) {
+    const braveWalletParams: BraveWalletInjectionParams = {
+      isTrusted: event.isTrusted,
+      fromDocument: fromPageDocument || fromNavigationDocument,
+      lineno: event.lineno,
+      colno: event.colno,
+      filename: event.filename,
+      errorName: error.name,
+      errorMessage: error.message,
+      errorStack: error.stack,
+      userAgent: getUserAgent(),
+      maxTouchPoints: getMaxTouchPoints(),
+    };
+    const braveWalletMismatches =
+      braveWalletInjectionMismatches(braveWalletParams);
+    if (braveWalletMismatches.length === 0) {
+      logger.info(OperationalOutcome.BRAVE_WALLET_EXCEPTION);
+      return;
+    }
     if (
-      isBraveWalletInjectionException({
+      isInjectedSnippetHelperException({
         isTrusted: event.isTrusted,
-        fromDocument: fromPageDocument || fromNavigationDocument,
-        lineno: event.lineno,
-        colno: event.colno,
-        filename: event.filename,
         errorName: error.name,
         errorMessage: error.message,
         errorStack: error.stack,
-        userAgent: getUserAgent(),
-        maxTouchPoints: getMaxTouchPoints(),
       })
     ) {
-      logger.info(OperationalOutcome.BRAVE_WALLET_EXCEPTION);
+      logger.info(OperationalOutcome.INJECTED_SNIPPET_EXCEPTION, {
+        source: "window.onerror",
+        helperGlobal: error.message.replace(/ is not defined$/, ""),
+      });
       return;
     }
     const attributed = attributeErrorSource({
@@ -2694,6 +2782,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ...serverRenderErrorEvidence(error),
       ...(inlineElse ?? {}),
       ...(foreignPage ?? {}),
+      // A wallet-injection message that did not match the Brave iOS
+      // signature: name the failed predicates so the next row explains it.
+      ...(attributed.injectedGlobal === "ethereum"
+        ? { braveWalletMismatch: braveWalletMismatches.join(",") }
+        : {}),
       extensionOrigin: extensionOrigin(error.stack),
       browserStackEvidence: browserStackEvidence(error.stack),
       ...(dom

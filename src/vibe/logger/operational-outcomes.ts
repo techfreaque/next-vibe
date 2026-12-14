@@ -22,6 +22,10 @@ export const OperationalOutcome = {
   IOS_OPERA_OPAQUE_SCRIPT_ERROR:
     "[browser] iOS Opera opaque injected script error observed",
   WEBVIEW_BRIDGE_EXCEPTION: "[browser] Host WebView bridge exception observed",
+  // A snippet evaluated by a browser add-on or security product that names a
+  // helper global it never defined (prod XVuPmYamAF5O_bcH: LIDNotifyId).
+  INJECTED_SNIPPET_EXCEPTION:
+    "[browser] Injected evaluated snippet exception observed",
   TRANSLATOR_RECURSION_EXCEPTION:
     "[browser] Page translator recursion overflow observed",
   TRANSLATED_HYDRATION_MISMATCH:
@@ -393,6 +397,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.IOS_BRAVE_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.IOS_OPERA_OPAQUE_SCRIPT_ERROR,
   OperationalOutcome.WEBVIEW_BRIDGE_EXCEPTION,
+  OperationalOutcome.INJECTED_SNIPPET_EXCEPTION,
   OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION,
   OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH,
   OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,

@@ -15,7 +15,9 @@ import {
 import {
   browserStackEvidence,
   isAndroidWebViewAssetLoaderOpaqueScriptError,
+  braveWalletInjectionMismatches,
   isBraveWalletInjectionException,
+  isInjectedSnippetHelperException,
   isCrawlerSkippedImageResource,
   isForeignCrossOriginScriptResource,
   isForeignProxyRateLimitedResource,
@@ -531,6 +533,35 @@ describe("isBraveWalletInjectionException", () => {
     expect(
       isClientOperationalOutcome(OperationalOutcome.BRAVE_WALLET_EXCEPTION),
     ).toBe(true);
+  });
+
+  it("matches when the event filename carries a query or hash the stack omits", () => {
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        filename: `${sampleUrl}?utm_source=x#top`,
+        errorStack: `global code@${sampleUrl}:1:16`,
+      }),
+    ).toBe(true);
+    expect(
+      isBraveWalletInjectionException({
+        ...baseSample,
+        filename: sampleUrl,
+        errorStack: `global code@${sampleUrl}?utm_source=x:1:16`,
+      }),
+    ).toBe(true);
+  });
+
+  it("names the failed predicates", () => {
+    expect(braveWalletInjectionMismatches(baseSample)).toEqual([]);
+    expect(
+      braveWalletInjectionMismatches({
+        ...baseSample,
+        isTrusted: false,
+        maxTouchPoints: 0,
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0 Safari/537.36",
+      }),
+    ).toEqual(["isTrusted", "userAgent"]);
   });
 
   it("rejects non-Brave browsers, app stacks, untrusted events, and unknown messages", () => {
@@ -1569,6 +1600,40 @@ describe("429 from a proxy outside our edge", () => {
     ).toBe(false);
     expect(
       isPagehideDuringWebpackChunkRetry({ ...base, completed: true }),
+    ).toBe(false);
+  });
+});
+
+describe("isInjectedSnippetHelperException", () => {
+  const sample = {
+    isTrusted: true,
+    errorName: "ReferenceError",
+    errorMessage: "LIDNotifyId is not defined",
+    errorStack: "ReferenceError: LIDNotifyId is not defined\n    at <anonymous>:1:1",
+  };
+
+  it("matches an evaluated snippet naming the injected helper", () => {
+    expect(isInjectedSnippetHelperException(sample)).toBe(true);
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.INJECTED_SNIPPET_EXCEPTION),
+    ).toBe(true);
+  });
+
+  it("rejects app frames, other globals and untrusted events", () => {
+    expect(
+      isInjectedSnippetHelperException({
+        ...sample,
+        errorStack: `${sample.errorStack}\n    at fn (https://unbottled.ai/_next/static/chunks/a.js:1:2)`,
+      }),
+    ).toBe(false);
+    expect(
+      isInjectedSnippetHelperException({
+        ...sample,
+        errorMessage: "foo is not defined",
+      }),
+    ).toBe(false);
+    expect(
+      isInjectedSnippetHelperException({ ...sample, isTrusted: false }),
     ).toBe(false);
   });
 });
