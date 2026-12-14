@@ -2273,3 +2273,47 @@ it("counts self-declared crawler page reads and keeps browsers on the warning pa
     "API identity rejected in middleware",
   ]);
 });
+
+it("classifies credentialless Chrome-Mobile reads carrying a forged app Referer without Sec-Fetch headers as scripts", async () => {
+  useProxyAttestedCallers();
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const info = mock<EndpointLogger["info"]>();
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+    warn,
+  });
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const chromeMobileUa =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+  // Prod j2vjoA_KH5zLqFn9: GET analytics/web-vitals with forged app Referer,
+  // chrome-mobile UA, no cookie, no Sec-Fetch-* metadata, no page build header.
+  const webVitalsProbe = apiRequestFromAddress(
+    "analytics/web-vitals",
+    "198.51.100.251",
+  );
+  webVitalsProbe.headers.delete("cookie");
+  webVitalsProbe.headers.set("user-agent", chromeMobileUa);
+  webVitalsProbe.headers.set("referer", `${appOrigin}/en-GLOBAL/story`);
+  expect((await middleware(webVitalsProbe, options)).status).toBe(401);
+
+  // Prod j0n461orP0hAqWSU: GET private thread file with forged app Referer,
+  // chrome-mobile UA, no cookie, no Sec-Fetch-* metadata, no page build header.
+  const attachmentProbe = apiRequestFromAddress(
+    `vibe/agent/chat/threads/files/${crypto.randomUUID()}/${crypto.randomUUID()}.png`,
+    "198.51.100.252",
+  );
+  attachmentProbe.headers.delete("cookie");
+  attachmentProbe.headers.set("user-agent", chromeMobileUa);
+  attachmentProbe.headers.set("referer", `${appOrigin}/en-GLOBAL/threads`);
+  expect((await middleware(attachmentProbe, options)).status).toBe(401);
+
+  expect(warn).not.toHaveBeenCalled();
+  expect(
+    info.mock.calls.filter(
+      ([message]) => message === OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+    ),
+  ).toHaveLength(2);
+});

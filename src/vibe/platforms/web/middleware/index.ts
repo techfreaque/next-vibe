@@ -1429,17 +1429,48 @@ export async function middleware(
           },
         );
       }
+      // A script posing as Chrome or Firefox: those browsers attach fetch
+      // metadata to every HTTPS request. A copied Origin or Referer header
+      // does not make it a browser (prod j2vjoA_KH5zLqFn9 / j0n461orP0hAqWSU:
+      // chrome-mobile UA with forged app Referer, no cookies, no Sec-Fetch-*,
+      // no client hints, no page build header). Attested Google fetchers and
+      // crawlers were answered above.
+      const browserImpersonationReadShape =
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        !request.headers.has("cookie") &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
+      const unverifiedSessionBrowserImpersonationShape =
+        (request.method === "GET" || request.method === "HEAD") &&
+        leadIdCheck === LeadIdCheckResult.MISSING &&
+        authHeader === null &&
+        sessionTokenState !== "absent" &&
+        !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+        fetchSite === null &&
+        fetchMode === null &&
+        fetchDestination === null &&
+        !request.headers.has("sec-ch-ua") &&
+        !request.headers.has(PAGE_BUILD_HEADER_NAME) &&
+        !request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER);
       if (
-        (credentiallessScriptShape || unverifiedSessionScriptShape) &&
+        (credentiallessScriptShape ||
+          unverifiedSessionScriptShape ||
+          browserImpersonationReadShape ||
+          unverifiedSessionBrowserImpersonationShape) &&
         verifiedCrawler === null &&
         !botLikeCaller &&
         isBrowserImpersonatingScript(caller)
       ) {
-        // A script posing as Chrome or Firefox: those browsers attach fetch
-        // metadata to every HTTPS request. Attested Google fetchers and
-        // crawlers were answered above (prod j2vjoA_KH5zLqFn9: a scanner
-        // reading public-feed with a Chrome user agent).
-        return refuseCredentiallessScript(caller, !credentiallessScriptShape);
+        return refuseCredentiallessScript(
+          caller,
+          !(credentiallessScriptShape || browserImpersonationReadShape),
+        );
       }
       if (
         leadIdCheck === LeadIdCheckResult.MISSING &&
