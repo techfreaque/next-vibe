@@ -1182,7 +1182,8 @@ export class StreamLoop implements StreamLoopState {
     const garbledGuardParams =
       modelConfig.apiProvider === ApiProvider.OPENROUTER ||
       modelConfig.apiProvider === ApiProvider.NANO_GPT ||
-      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+      modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
+      modelConfig.apiProvider === ApiProvider.GAB_AI
         ? {
             includeRawChunks: true,
             headers: { [GARBLED_REPLACE_HEADER]: "1" },

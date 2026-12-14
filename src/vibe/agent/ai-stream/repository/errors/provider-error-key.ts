@@ -33,7 +33,7 @@ export function isProviderTermsRefusalText(text: string | null): boolean {
 }
 
 const BUSY_PATTERN =
-  /\b(429|502|503|504|529)\b|overloaded|rate.?limit|temporarily unavailable|service unavailable|timed? ?out|provider_unavailable|\bupstream_unavailable\b|try again (later|after)|other running requests have reserved credits|temporary authorization of \d+ credits/i;
+  /\b(429|502|503|504|529)\b|overloaded|rate.?limit|temporarily unavailable|service unavailable|timed? ?out|provider_unavailable|\bupstream_unavailable\b|try again (later|after)|other running requests have reserved credits|temporary authorization of \d+ credits|the model failed to generate a response\.?\s*please try again/i;
 
 export function explicitUpstreamHttpStatus(
   text: string | null,
@@ -69,7 +69,7 @@ export function upstreamHttpFailureClass(
 
 /** Our provider account, the provider's edge, or the model itself refused. */
 const UNAVAILABLE_PATTERN =
-  /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|\bselected model provider denied access\b|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
+  /requires more credits|can only afford|can use up to \d+ credits based on its maximum output setting|only \d+ credits are available|insufficient (balance|quota|funds)|\b403\b|forbidden|\bselected model provider denied access\b|\bmodel_retired\b|model.{0,40}(not found|unavailable|does not exist)/i;
 
 const API_CREDITS_PATTERN =
   /\binsufficient[ _-]+api[ _-]+credits?\b|"code"\s*:\s*"api_key_usd_limit"/i;

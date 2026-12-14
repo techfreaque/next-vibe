@@ -1396,6 +1396,25 @@ async function* transformEvents(
             attemptElapsedMs: Math.round(performance.now() - openedAt),
           });
         }
+        // Gab AI reports plan-credit exhaustion ("This request can use up to N
+        // credits based on its maximum output setting, but only M credits are
+        // available") as an in-band HTTP 200 SSE error part (prod 2026-12-14
+        // B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN). Hold the
+        // plan route so new turns take the model's next route.
+        if (
+          opts.provider === "GabAI" &&
+          !failedOver &&
+          !reportedError &&
+          /can use up to \d+ credits based on its maximum output setting,?\s*but only \d+ credits are available/i.test(
+            errorMessage,
+          )
+        ) {
+          opts.onUpstreamStall?.({
+            kind: "plan-route-refused",
+            providerRequestId: providerRequestId ?? null,
+            attemptElapsedMs: Math.round(performance.now() - openedAt),
+          });
+        }
         const malformed = errorKey === "errors.malformedToolCall";
         // Busy/overloaded/timed out mid-stream: the AI SDK only retries the
         // initial request, so without this the turn ended in an error

@@ -21,10 +21,13 @@ import "server-only";
 import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { pollDelay } from "../../shared/poll-delay";
+import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
+import { isJsonRecord } from "./openrouter/routing";
 import { recordRouteStall } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { createPromptEngineeredProvider } from "./shared/openai-compatible-provider";
@@ -39,6 +42,20 @@ const GAB_RESERVATION_RETRY_DELAY_MS = 2500;
 const GAB_RESERVATION_OVERLOAD_HOLD_MS = 60_000;
 const GAB_TEMP_AUTH_CONTENTION_PATTERN =
   /other running requests have reserved credits|temporary authorization of \d+ credits/i;
+const GAB_MAX_OUTPUT_CREDITS_PATTERN =
+  /can use up to (\d+) credits based on its maximum output setting,?\s*but only (\d+) credits are available/i;
+
+/**
+ * Gab AI pre-authorizes `max_tokens * output_rate` credits per in-flight turn.
+ * Sending 128k max output on Claude Sonnet / GPT-6.1 Terra reserves 127-268
+ * credits per request, rejecting turns when the plan bucket dips below 268
+ * credits and causing concurrent reservation contention (prod 2026-12-14
+ * B2E1JMUQW7gKpLYP, 18bkjLZPHx4mYSo9, _5QoCLW5OsFNykwN, oc3mqhLy998hDdOT).
+ * Capping per-turn output at 16k cuts temporary authorizations ~8x while
+ * keeping long replies intact (Continue handles anything longer).
+ */
+export const GAB_AI_MAX_OUTPUT_TOKENS = 16_384;
+const MIN_GAB_AI_AFFORDABLE_TOKENS = 1024;
 
 /** Gab's own models: no native tool calls, prompt-engineered instead. */
 const PROMPT_ENGINEERED_MODELS: ReadonlySet<string> = new Set(["arya"]);
@@ -48,6 +65,126 @@ function gabHeaders(): Record<string, string> {
     "Content-Type": "application/json",
     // eslint-disable-next-line i18next/no-literal-string
     Authorization: `Bearer ${agentEnv.GAB_AI_API_KEY}`,
+  };
+}
+
+function stripReplaceHeader(init?: RequestInit): {
+  readonly init: RequestInit | undefined;
+  readonly replaceVisible: boolean;
+} {
+  if (!init?.headers) {
+    return { init, replaceVisible: false };
+  }
+  const outgoing = new Headers(init.headers);
+  if (!outgoing.has(GARBLED_REPLACE_HEADER)) {
+    return { init, replaceVisible: false };
+  }
+  const replaceVisible = outgoing.get(GARBLED_REPLACE_HEADER) === "1";
+  outgoing.delete(GARBLED_REPLACE_HEADER);
+  return { init: { ...init, headers: outgoing }, replaceVisible };
+}
+
+function parseJsonObject(text: string): Record<string, z.infer<ReturnType<typeof z.json>>> | null {
+  try {
+    const parsed = z.json().safeParse(JSON.parse(text));
+    if (!parsed.success || !isJsonRecord(parsed.data)) {
+      return null;
+    }
+    return { ...parsed.data };
+  } catch {
+    return null;
+  }
+}
+
+function capGabMaxTokens(body: string): string {
+  const parsed = parseJsonObject(body);
+  if (!parsed) {
+    return body;
+  }
+  let changed = false;
+  const maxTokens = parsed["max_tokens"];
+  const maxCompletionTokens = parsed["max_completion_tokens"];
+  if (
+    typeof maxTokens === "number" &&
+    maxTokens > GAB_AI_MAX_OUTPUT_TOKENS
+  ) {
+    parsed["max_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
+    changed = true;
+  }
+  if (
+    typeof maxCompletionTokens === "number" &&
+    maxCompletionTokens > GAB_AI_MAX_OUTPUT_TOKENS
+  ) {
+    parsed["max_completion_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
+    changed = true;
+  }
+  if (
+    typeof maxTokens !== "number" &&
+    typeof maxCompletionTokens !== "number"
+  ) {
+    parsed["max_tokens"] = GAB_AI_MAX_OUTPUT_TOKENS;
+    changed = true;
+  }
+  return changed ? JSON.stringify(parsed) : body;
+}
+
+function fitGabAffordableMaxTokens(
+  body: string,
+  errorText: string,
+): {
+  readonly body: string;
+  readonly neededCredits: number;
+  readonly availableCredits: number;
+  readonly previousMaxTokens: number;
+  readonly nextMaxTokens: number;
+} | null {
+  const match = GAB_MAX_OUTPUT_CREDITS_PATTERN.exec(errorText);
+  if (!match) {
+    return null;
+  }
+  const neededCredits = Number(match[1]);
+  const availableCredits = Number(match[2]);
+  if (
+    !Number.isFinite(neededCredits) ||
+    !Number.isFinite(availableCredits) ||
+    neededCredits <= 0 ||
+    availableCredits <= 0 ||
+    availableCredits >= neededCredits
+  ) {
+    return null;
+  }
+  const parsed = parseJsonObject(body);
+  if (!parsed) {
+    return null;
+  }
+  const maxTokens = parsed["max_tokens"];
+  const maxCompletionTokens = parsed["max_completion_tokens"];
+  const key =
+    typeof maxCompletionTokens === "number"
+      ? "max_completion_tokens"
+      : "max_tokens";
+  const previousMaxTokens =
+    typeof maxCompletionTokens === "number"
+      ? maxCompletionTokens
+      : typeof maxTokens === "number"
+        ? maxTokens
+        : GAB_AI_MAX_OUTPUT_TOKENS;
+  const nextMaxTokens = Math.floor(
+    previousMaxTokens * (availableCredits / neededCredits) * 0.85,
+  );
+  if (
+    nextMaxTokens < MIN_GAB_AI_AFFORDABLE_TOKENS ||
+    nextMaxTokens >= previousMaxTokens
+  ) {
+    return null;
+  }
+  parsed[key] = nextMaxTokens;
+  return {
+    body: JSON.stringify(parsed),
+    neededCredits,
+    availableCredits,
+    previousMaxTokens,
+    nextMaxTokens,
   };
 }
 
@@ -76,12 +213,19 @@ export function createGabAI(
   ) => Promise<Response>;
 } {
   const promptFetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
-      withBufferedToolCalls(await fetchImpl(input, init), {
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const { init: cleanInit, replaceVisible } = stripReplaceHeader(init);
+      return withBufferedToolCalls(await fetchImpl(input, cleanInit), {
         provider: "GabAI",
         providerModel: "arya",
         logger,
-      }),
+        retry: {
+          signal: cleanInit?.signal,
+          replaceVisible,
+          resend: () => fetchImpl(input, cleanInit),
+        },
+      });
+    },
     { preconnect: fetchImpl.preconnect },
   );
   const promptEngineered = createPromptEngineeredProvider(logger, promptFetch, {
@@ -101,16 +245,54 @@ export function createGabAI(
       requestModel: string,
     ): ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) =>
     async (input, init) => {
-      if (typeof init?.body === "string") {
-        logProviderRequest("gab-ai", init.body);
+      const { init: headerCleanInit, replaceVisible } =
+        stripReplaceHeader(init);
+      let attemptInit = headerCleanInit;
+      if (typeof attemptInit?.body === "string") {
+        const cappedBody = capGabMaxTokens(attemptInit.body);
+        if (cappedBody !== attemptInit.body) {
+          attemptInit = { ...attemptInit, body: cappedBody };
+        }
+        logProviderRequest("gab-ai", cappedBody);
       }
-      let response = await fetchImpl(input, init);
+      const wrapStream = (
+        okResponse: Response,
+        resendInit: RequestInit | undefined,
+      ): Response =>
+        withBufferedToolCalls(okResponse, {
+          provider: "GabAI",
+          providerModel: requestModel,
+          logger,
+          retry: {
+            signal: resendInit?.signal,
+            replaceVisible,
+            resend: () => fetchImpl(input, resendInit),
+          },
+          // A stalled Gab route passes new turns to the model's next route.
+          onUpstreamStall: (evidence) => {
+            const record = recordRouteStall(
+              ApiProvider.GAB_AI,
+              requestModel,
+              evidence,
+            );
+            logger.info("[GabAI] Upstream stall: route held for new turns", {
+              model: requestModel,
+              ...evidence,
+              stallsInHold: record.stalls,
+            });
+          },
+        });
+      let response = await fetchImpl(input, attemptInit);
       let previousContentionStatus: number | undefined;
       if (!response.ok) {
         let rawBody = await response.text();
         let isReservationContention =
           GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
-        if (isReservationContention && !init?.signal?.aborted) {
+        const fittedMaxTokens =
+          !isReservationContention && typeof attemptInit?.body === "string"
+            ? fitGabAffordableMaxTokens(attemptInit.body, rawBody)
+            : null;
+        if (isReservationContention && !attemptInit?.signal?.aborted) {
           previousContentionStatus = response.status;
           logger.info(
             "[GabAI] Retrying after concurrent credit reservation contention",
@@ -123,10 +305,10 @@ export function createGabAI(
           await pollDelay(
             reservationRetryDelayMs,
             response,
-            init?.signal ?? undefined,
+            attemptInit?.signal ?? undefined,
           );
-          if (!init?.signal?.aborted) {
-            response = await fetchImpl(input, init);
+          if (!attemptInit?.signal?.aborted) {
+            response = await fetchImpl(input, attemptInit);
             if (response.ok) {
               logger.info(
                 "[GabAI] Recovered after concurrent credit reservation contention",
@@ -136,31 +318,37 @@ export function createGabAI(
                   providerRequestId: response.headers.get("x-request-id"),
                 },
               );
-              return withBufferedToolCalls(response, {
-                provider: "GabAI",
-                providerModel: requestModel,
-                logger,
-                onUpstreamStall: (evidence) => {
-                  const record = recordRouteStall(
-                    ApiProvider.GAB_AI,
-                    requestModel,
-                    evidence,
-                  );
-                  logger.info(
-                    "[GabAI] Upstream stall: route held for new turns",
-                    {
-                      model: requestModel,
-                      ...evidence,
-                      stallsInHold: record.stalls,
-                    },
-                  );
-                },
-              });
+              return wrapStream(response, attemptInit);
             }
             rawBody = await response.text();
             isReservationContention =
               GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
           }
+        } else if (fittedMaxTokens && !attemptInit?.signal?.aborted) {
+          previousContentionStatus = response.status;
+          const fittedInit: RequestInit = {
+            ...attemptInit,
+            body: fittedMaxTokens.body,
+          };
+          logger.info(
+            "[GabAI] Retrying with lower max_tokens within available plan credits",
+            {
+              model: requestModel,
+              status: response.status,
+              neededCredits: fittedMaxTokens.neededCredits,
+              availableCredits: fittedMaxTokens.availableCredits,
+              previousMaxTokens: fittedMaxTokens.previousMaxTokens,
+              nextMaxTokens: fittedMaxTokens.nextMaxTokens,
+              providerRequestId: response.headers.get("x-request-id"),
+            },
+          );
+          response = await fetchImpl(input, fittedInit);
+          if (response.ok) {
+            return wrapStream(response, fittedInit);
+          }
+          rawBody = await response.text();
+          isReservationContention =
+            GAB_TEMP_AUTH_CONTENTION_PATTERN.test(rawBody);
         }
         const upstreamError = summarizeUpstreamError(
           "GabAI",
@@ -200,24 +388,7 @@ export function createGabAI(
         });
         return upstreamErrorResponse(response, upstreamError);
       }
-      return withBufferedToolCalls(response, {
-        provider: "GabAI",
-        providerModel: requestModel,
-        logger,
-        // A stalled Gab route passes new turns to the model's next route.
-        onUpstreamStall: (evidence) => {
-          const record = recordRouteStall(
-            ApiProvider.GAB_AI,
-            requestModel,
-            evidence,
-          );
-          logger.info("[GabAI] Upstream stall: route held for new turns", {
-            model: requestModel,
-            ...evidence,
-            stallsInHold: record.stalls,
-          });
-        },
-      });
+      return wrapStream(response, attemptInit);
     };
 
   return {

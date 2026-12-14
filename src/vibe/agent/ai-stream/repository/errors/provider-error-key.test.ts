@@ -248,6 +248,16 @@ describe("providerErrorTranslationKey", () => {
         "This request needs a temporary authorization of 267 credits. Your balance is 796 credits, but other running requests have reserved credits. Wait for those requests to finish, then retry. Only actual usage is billed.",
       ),
     ).toBe("errors.providerBusy");
+    expect(
+      providerErrorTranslationKey(
+        "This request can use up to 268 credits based on its maximum output setting, but only 266 credits are available. This is a temporary authorization, not the expected final charge; only actual usage is billed. Reduce max_tokens, choose a less expensive model, or add credits.",
+      ),
+    ).toBe("errors.modelUnavailable");
+    expect(
+      providerErrorTranslationKey(
+        "The model failed to generate a response. Please try again.",
+      ),
+    ).toBe("errors.providerBusy");
   });
 
   it("uses the status of an upstream attempt when its text is generic", () => {
