@@ -304,7 +304,9 @@ describe("Scrappey proxy failures", () => {
       );
 
       // Second fetch during the hold window goes straight to fetchDirect
-      // without hammering Scrappey or emitting a duplicate Fetch URL error.
+      // without hammering Scrappey or emitting a duplicate Fetch URL error,
+      // and still records directLaneMs for turn-timing attribution.
+      context.callerToolCallId = "direct-hold-recovery";
       const second = await FetchUrlContentRepository.fetchUrl(
         url2,
         undefined,
@@ -319,6 +321,11 @@ describe("Scrappey proxy failures", () => {
           content: "Recovered directly after supplier 403",
         },
       });
+      expect(takeFetchUrlTurnTiming("direct-hold-recovery")).toMatchObject({
+        winningLane: "direct",
+        fetchMs: expect.any(Number),
+        directLaneMs: expect.any(Number),
+      });
       expect(calls).toEqual(["scrappey", "robots", "direct", "robots", "direct"]);
       expect(error).toHaveBeenCalledTimes(1);
       expect(info).toHaveBeenCalledWith(
@@ -329,7 +336,9 @@ describe("Scrappey proxy failures", () => {
       );
 
       // When direct fetch cannot recover (e.g. robots-disallowed), the failure
-      // still surfaces honestly with directLane + scrappeyAccountHold evidence.
+      // still surfaces honestly with directLane + scrappeyAccountHold evidence,
+      // and records directLaneMs so TurnTiming does not misblame local work.
+      context.callerToolCallId = "direct-hold-failure";
       const blocked = await FetchUrlContentRepository.fetchUrl(
         blockedUrl,
         undefined,
@@ -338,6 +347,11 @@ describe("Scrappey proxy failures", () => {
         context,
       );
       expect(blocked).toMatchObject({ success: false });
+      expect(takeFetchUrlTurnTiming("direct-hold-failure")).toMatchObject({
+        winningLane: undefined,
+        fetchMs: expect.any(Number),
+        directLaneMs: expect.any(Number),
+      });
       expect(error).toHaveBeenCalledTimes(2);
       expect(error).toHaveBeenLastCalledWith(
         "Fetch URL error",

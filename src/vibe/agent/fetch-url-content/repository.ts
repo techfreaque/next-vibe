@@ -2213,7 +2213,7 @@ export class FetchUrlContentRepository {
     // Split supplier and local time. If the scraper never serves a response,
     // measure through its last completion and keep direct site time separate.
     const recordLaneTiming = (
-      lane: ScrapeAttempt,
+      lane: ScrapeAttempt | undefined,
       winningLane: FetchUrlTurnTiming["winningLane"],
       siteRefusalStatus?: number,
     ): void => {
@@ -2221,6 +2221,26 @@ export class FetchUrlContentRepository {
         return;
       }
       const fetchMs = Date.now() - startedAt;
+      // Our server's own fetch of the site runs after scraper lanes failed or
+      // during a supplier account hold (phases empty): the site's time, not
+      // our processing (prod ppUNMVzo 2026-12-14 08:11: 25 s direct deadline
+      // during Scrappey 403 hold blamed [AI Stream] Slow turn phase).
+      const directLaneMs = result.directLane?.elapsedMs;
+      if (!lane) {
+        if (directLaneMs === undefined) {
+          return;
+        }
+        recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
+          winningLane,
+          laneMemory: result.laneMemory ?? "none",
+          fetchMs,
+          ownMs: Math.max(0, fetchMs - directLaneMs),
+          waitBeforeWinningLaneMs: 0,
+          siteRefusalStatus,
+          directLaneMs,
+        });
+        return;
+      }
       const cacheLookupMs = result.cacheLookup?.elapsedMs ?? 0;
       const laneStartMs = Math.max(0, Date.parse(lane.startedAt) - startedAt);
       const scraperStartMs = phases.reduce(
@@ -2241,9 +2261,6 @@ export class FetchUrlContentRepository {
         laneStartMs + lane.elapsedMs,
       );
       const scraperSpanMs = Math.max(0, scraperEndMs - scraperStartMs);
-      // Our server's own fetch of the site runs after both scraper lanes
-      // failed: the site's time, not our processing.
-      const directLaneMs = result.directLane?.elapsedMs;
       const loser = phases.find((attempt) => attempt !== lane);
       recordFetchUrlTurnTiming(toolExecutionContext.callerToolCallId, {
         winningLane,
@@ -2487,7 +2504,7 @@ export class FetchUrlContentRepository {
             attempt.solutionVerified === true,
         );
         const timingLane = answeringLane ?? lastCompletedLane;
-        if (timingLane) {
+        if (timingLane || result.directLane) {
           recordLaneTiming(
             timingLane,
             answeringLane?.mode ??
@@ -2542,7 +2559,7 @@ export class FetchUrlContentRepository {
         result.isTimeout === true ||
         (result.failureStage !== undefined &&
           result.failureStage !== "target-status");
-      if (lastCompletedLane) {
+      if (lastCompletedLane || result.directLane) {
         recordLaneTiming(lastCompletedLane, undefined);
       }
       const failure = supplierFailed
@@ -2573,10 +2590,7 @@ export class FetchUrlContentRepository {
     );
     if (winner) {
       recordLaneTiming(winner, winner.mode);
-    } else if (
-      result.directLane?.outcome === "recovered" &&
-      lastCompletedLane
-    ) {
+    } else if (result.directLane?.outcome === "recovered") {
       recordLaneTiming(lastCompletedLane, "direct");
     }
 

@@ -667,9 +667,22 @@ it("counts a fetch-url call spent at the scraping supplier", () => {
       slowCause: "fetch-url",
     }),
   );
-  expect(run(108, 19_500).warn).not.toHaveBeenCalledWith(
+  const direct = run(108, 19_500);
+  expect(direct.warn).not.toHaveBeenCalledWith(
     "[AI Stream] Slow upstream wait: scrappey",
     expect.anything(),
+  );
+  expect(direct.warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
+  );
+  expect(direct.warn).toHaveBeenCalledWith(
+    "[AI Stream] Slow upstream wait: direct-fetch",
+    expect.objectContaining({
+      slowPhase: "tool-execution",
+      slowCause: "fetch-url",
+      upstreamMs: 19_500,
+    }),
   );
 });
 

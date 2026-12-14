@@ -1205,21 +1205,49 @@ export class TurnTiming {
           step.index,
           media.attempts,
         );
+      } else if (
+        fetchLanes &&
+        !nestedAiRun &&
+        step.longestToolMs !== undefined
+      ) {
+        // Split scraping supplier time and direct-fetch target time apart from
+        // our local cache lookup and HTML conversion.
+        const scrappeyMs = Math.max(
+          0,
+          fetchLanes.fetchMs -
+            fetchLanes.ownMs -
+            (fetchLanes.directLaneMs ?? 0),
+        );
+        const directMs = Math.max(0, fetchLanes.directLaneMs ?? 0);
+        const externalMs = Math.min(step.longestToolMs, scrappeyMs + directMs);
+        consider("tool-execution", step.longestToolMs - externalMs, step.index);
+        const fetchWaits: Array<readonly [string, number]> = [];
+        if (scrappeyMs > 0) {
+          fetchWaits.push(["scrappey", scrappeyMs]);
+        }
+        if (directMs > 0) {
+          fetchWaits.push(["direct-fetch", directMs]);
+        }
+        for (const [vendor, waitMs] of dominantSlowVendors(
+          fetchWaits,
+          SLOW_PHASE_MS,
+        )) {
+          consider(
+            "tool-execution",
+            step.longestToolMs,
+            step.index,
+            undefined,
+            SLOW_PHASE_MS,
+            waitMs,
+            vendor,
+            false,
+          );
+        }
       } else {
         consider(
           "tool-execution",
           nestedAiRun ? undefined : step.longestToolMs,
           step.index,
-          undefined,
-          SLOW_PHASE_MS,
-          // Scraping supplier time apart from our cache lookup, HTML conversion,
-          // and any direct fetch of the target.
-          fetchLanes
-            ? fetchLanes.fetchMs -
-                fetchLanes.ownMs -
-                (fetchLanes.directLaneMs ?? 0)
-            : undefined,
-          fetchLanes ? "scrappey" : undefined,
         );
       }
       const compactionMs = step.preparationBreakdown?.compaction ?? 0;
