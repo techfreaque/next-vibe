@@ -28,6 +28,7 @@ import {
 } from "../../identity/auth/account-access";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { markHttpRefusalReported } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { splitTaskArgs } from "../cron/arg-splitter";
@@ -380,12 +381,21 @@ export class TaskExecuteRepository {
 
       finalStatus = attemptStatus;
       finalMessage = typedResult.message ?? null;
+      // The caller left (stop button, closed tab): every further attempt would
+      // be cancelled at once, so stop instead of burning the retry budget.
+      if (abortSignal.aborted) {
+        break;
+      }
     }
 
     // 7. Update task stats atomically
+    // A run the caller cancelled says nothing about the task's health.
+    const callerCancelled = !taskSucceeded && abortSignal.aborted;
     const newConsecutiveFailures = taskSucceeded
       ? 0
-      : (task.consecutiveFailures ?? 0) + 1;
+      : callerCancelled
+        ? (task.consecutiveFailures ?? 0)
+        : (task.consecutiveFailures ?? 0) + 1;
 
     await db
       .update(cronTasks)
@@ -398,7 +408,9 @@ export class TaskExecuteRepository {
         consecutiveFailures: newConsecutiveFailures,
         ...(taskSucceeded
           ? { successCount: sql`${cronTasks.successCount} + 1` }
-          : { errorCount: sql`${cronTasks.errorCount} + 1` }),
+          : callerCancelled
+            ? {}
+            : { errorCount: sql`${cronTasks.errorCount} + 1` }),
         ...(didLogHistory ? { lastHistoryLoggedAt: new Date() } : {}),
         updatedAt: new Date(),
       })
@@ -420,6 +432,21 @@ export class TaskExecuteRepository {
       };
       emitTaskList("task-updated", { responseData: completedPayload });
       emitTaskQueue("task-updated", { responseData: completedPayload });
+    }
+
+    if (callerCancelled) {
+      logger.info("Task execution cancelled by the caller", {
+        taskId: task.id,
+        routeId: task.routeId,
+        status: finalStatus,
+        durationMs: finalDurationMs,
+      });
+      const cancelled = fail({
+        message: t("errors.executeTask"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+      markHttpRefusalReported(cancelled);
+      return cancelled;
     }
 
     if (!taskSucceeded) {
