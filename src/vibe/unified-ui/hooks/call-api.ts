@@ -1868,7 +1868,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         waitedForVisibleMs,
       };
       if (
-        isIdempotentRead &&
+        (isIdempotentRead || retryablePreRequestLoss) &&
         isIdempotentReadUnloadedDuringTeardown({
           isIdempotentRead: true,
           isBrowserNetworkLoss: interruptedResponse,

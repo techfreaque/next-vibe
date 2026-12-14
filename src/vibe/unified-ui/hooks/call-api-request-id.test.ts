@@ -5312,4 +5312,175 @@ describe("request id propagation", () => {
       }
     }
   });
+
+  it("counts hidden pre-request-aborted retryPreRequestTransport writes unloaded within READ_TEARDOWN_PAGEHIDE_MS (prod L7KiCp9pDG_hpTsA)", async () => {
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const windowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    const prtDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "PerformanceResourceTiming",
+    );
+    const pageEvents = new EventTarget();
+    const docEvents = new EventTarget();
+    const waiting = Promise.withResolvers<void>();
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        visibilityState: "hidden",
+        addEventListener: (
+          type: string,
+          listener: EventListenerOrEventListenerObject,
+        ): void => {
+          docEvents.addEventListener(type, listener);
+          if (type === "visibilitychange") {
+            waiting.resolve();
+          }
+        },
+        removeEventListener: docEvents.removeEventListener.bind(docEvents),
+      },
+    });
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        location: {
+          origin: new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+          pathname: "/en-GLOBAL/user/signup",
+        },
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
+      },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => true,
+    });
+    class FakeNoStartTiming implements PerformanceResourceTiming {
+      readonly entryType = "resource";
+      readonly connectEnd = 0;
+      readonly connectStart = 0;
+      readonly contentType = "";
+      readonly decodedBodySize = 0;
+      readonly deliveryType = "";
+      readonly domainLookupEnd = 0;
+      readonly domainLookupStart = 0;
+      readonly duration = 5;
+      readonly encodedBodySize = 0;
+      readonly fetchStart: number;
+      readonly finalResponseHeadersStart = 0;
+      readonly firstInterimResponseStart = 0;
+      readonly initiatorType = "fetch";
+      readonly name: string;
+      readonly nextHopProtocol = "";
+      readonly redirectEnd = 0;
+      readonly redirectStart = 0;
+      readonly requestStart = 0;
+      readonly responseEnd: number;
+      readonly responseStart = 0;
+      readonly responseStatus = 0;
+      readonly secureConnectionStart = 0;
+      readonly serverTiming: ReadonlyArray<PerformanceServerTiming> = [];
+      readonly startTime: number;
+      readonly transferSize = 0;
+      readonly workerStart = 0;
+      constructor(url: string, startTime: number) {
+        this.name = url;
+        this.startTime = startTime;
+        this.fetchStart = startTime;
+        this.responseEnd = startTime + 5;
+      }
+      toJSON(): string {
+        return "";
+      }
+    }
+    Object.defineProperty(globalThis, "PerformanceResourceTiming", {
+      configurable: true,
+      value: FakeNoStartTiming,
+    });
+    const signupUrl = `${coreClientEnv.NEXT_PUBLIC_APP_URL}/api/en-GLOBAL/user/public/signup`;
+    const getEntriesByName = spyOn(
+      performance,
+      "getEntriesByName",
+    ).mockImplementation((name) =>
+      name === signupUrl
+        ? [new FakeNoStartTiming(signupUrl, performance.now() + 1)]
+        : [],
+    );
+    try {
+      const { callApi } = await import("./call-api");
+      const { OperationalOutcome } = await import(
+        "../../logger/operational-outcomes"
+      );
+      const rows: LogRow[] = [];
+      fetchFailures = 1;
+      const pending = callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { token: "fixture-token" },
+        undefined,
+        undefined,
+        { retryPreRequestTransport: true },
+      );
+      await waiting.promise;
+      pageEvents.dispatchEvent(
+        Object.assign(new Event("pagehide"), { persisted: false }),
+      );
+      expect((await pending).success).toBe(false);
+      expect(
+        rows.filter((row) =>
+          row.message.startsWith("Endpoint transport failed"),
+        ),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_READ_ABORTED_ON_PAGEHIDE,
+        }),
+      );
+    } finally {
+      getEntriesByName.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      if (prtDescriptor) {
+        Object.defineProperty(
+          globalThis,
+          "PerformanceResourceTiming",
+          prtDescriptor,
+        );
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (windowDescriptor) {
+        Object.defineProperty(globalThis, "window", windowDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "window");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
 });

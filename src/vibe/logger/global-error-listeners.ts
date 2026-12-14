@@ -1483,7 +1483,9 @@ export function isHiddenAbortedEdgeImage(details: {
   responseStatus: number | null;
   responseMediaType: string | null;
   nearbyAssetEdgeTransfers?: number | null;
+  nearbyAssetResponses?: number | null;
   nearbyAssetHttpErrors?: number | null;
+  durationMs?: number | null;
 }): boolean {
   return (
     details.tag === "img" &&
@@ -1492,8 +1494,35 @@ export function isHiddenAbortedEdgeImage(details: {
     details.responseSource === "edge" &&
     details.responseStatus === 200 &&
     details.responseMediaType === "image" &&
-    (details.nearbyAssetEdgeTransfers ?? 0) > 0 &&
+    ((details.nearbyAssetEdgeTransfers ?? 0) > 0 ||
+      (details.nearbyAssetResponses === 0 &&
+        (details.durationMs ?? 0) >= 15_000)) &&
     details.nearbyAssetHttpErrors === 0
+  );
+}
+
+/**
+ * The user navigated away (`pagehide`) while `chunk-load-retry` had an
+ * unsettled recovery download in flight for a webpack chunk whose first
+ * attempt got HTTP 200 on a healthy page (prod `zX-2eyQgK-hIXVuA`: Firefox
+ * Android `webpackRetryAtPagehide: "started"`, `nearbyAssetHttpErrors: 0`).
+ * Settled failed retries and 4xx/5xx responses stay at warning level.
+ */
+export function isPagehideDuringWebpackChunkRetry(details: {
+  completed: boolean;
+  webpackPagehide: boolean;
+  hasPendingWebpackRetry: boolean;
+  chunkRetryFailed: boolean;
+  responseStatus: number | null;
+  nearbyAssetHttpErrors?: number | null;
+}): boolean {
+  return (
+    !details.completed &&
+    details.webpackPagehide &&
+    details.hasPendingWebpackRetry &&
+    !details.chunkRetryFailed &&
+    details.responseStatus === 200 &&
+    (details.nearbyAssetHttpErrors ?? 0) === 0
   );
 }
 
@@ -2050,7 +2079,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseStatus: details.responseStatus,
         responseMediaType: details.responseMediaType,
         nearbyAssetEdgeTransfers: details.nearbyAssetEdgeTransfers,
+        nearbyAssetResponses: details.nearbyAssetResponses,
         nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
+        durationMs: details.durationMs,
       });
       const hiddenUnansweredImage = isHiddenUnansweredSameOriginImage({
         tag,
@@ -2218,11 +2249,26 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                   .elementLoad?.element === "failed-element"
               : resourceRecovered(retryTarget, src, failedAt)
           : false;
+        const webpackPagehide =
+          !completed &&
+          applicationBundle &&
+          Boolean(script?.hasAttribute("data-webpack"));
+        const webpackRetryAtPagehide = webpackPagehide
+          ? chunkRetryFor(resource)
+          : null;
         const observedRecovery =
           (completed && retryAfterFailure === "sent" && recoveredLater) ||
           (!completed &&
             retryAfterFailure !== "waiting" &&
             isPagehideCancelledResource(details)) ||
+          isPagehideDuringWebpackChunkRetry({
+            completed,
+            webpackPagehide,
+            hasPendingWebpackRetry: webpackRetryAtPagehide !== null,
+            chunkRetryFailed: chunkRetrySettledAt !== null,
+            responseStatus: details.responseStatus,
+            nearbyAssetHttpErrors: details.nearbyAssetHttpErrors,
+          }) ||
           ((hiddenAbortedEdgeImage || hiddenUnansweredImage) &&
             (!completed || recoveredLater)) ||
           (completed &&
@@ -2243,13 +2289,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         })
           ? logger.info.bind(logger)
           : logger.warn.bind(logger);
-        const webpackPagehide =
-          !completed &&
-          applicationBundle &&
-          script?.hasAttribute("data-webpack");
-        const webpackRetryAtPagehide = webpackPagehide
-          ? chunkRetryFor(resource)
-          : null;
         log(`Resource failed to load: <${tag}>`, {
           ...details,
           ...scriptEvidence,

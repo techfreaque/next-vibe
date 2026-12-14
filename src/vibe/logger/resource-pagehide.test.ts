@@ -30,6 +30,7 @@ import {
   isIosBraveOpaqueScriptError,
   isMqqBrowserInjectedOpaqueScriptError,
   isPagehideCancelledResource,
+  isPagehideDuringWebpackChunkRetry,
   isRecoveredSameOriginEdgeImage,
   isRetryableEdgeBadgeBody,
   isTranslatedPageHydrationMismatch,
@@ -1395,6 +1396,78 @@ describe("429 from a proxy outside our edge", () => {
     ).toBe(false);
     expect(
       isHiddenAbortedEdgeImagePreload({ ...preload, encodedBodySize: 4096 }),
+    ).toBe(false);
+  });
+
+  it("matches long-suspended hidden edge-200 images whose ±15s nearby window has zero other assets (prod q-kQTvQms1zSwVHO)", () => {
+    expect(
+      isHiddenAbortedEdgeImage({
+        tag: "img",
+        visibilityAtFailure: "hidden",
+        resourceOrigin: "same-origin",
+        responseSource: "edge",
+        responseStatus: 200,
+        responseMediaType: "image",
+        nearbyAssetEdgeTransfers: 0,
+        nearbyAssetResponses: 0,
+        nearbyAssetHttpErrors: 0,
+        durationMs: 77_137,
+      }),
+    ).toBe(true);
+    expect(
+      isHiddenAbortedEdgeImage({
+        tag: "img",
+        visibilityAtFailure: "hidden",
+        resourceOrigin: "same-origin",
+        responseSource: "edge",
+        responseStatus: 200,
+        responseMediaType: "image",
+        nearbyAssetEdgeTransfers: 0,
+        nearbyAssetResponses: 3,
+        nearbyAssetHttpErrors: 0,
+        durationMs: 77_137,
+      }),
+    ).toBe(false);
+    expect(
+      isHiddenAbortedEdgeImage({
+        tag: "img",
+        visibilityAtFailure: "hidden",
+        resourceOrigin: "same-origin",
+        responseSource: "edge",
+        responseStatus: 200,
+        responseMediaType: "image",
+        nearbyAssetEdgeTransfers: 0,
+        nearbyAssetResponses: 0,
+        nearbyAssetHttpErrors: 0,
+        durationMs: 3_000,
+      }),
+    ).toBe(false);
+  });
+
+  it("treats pagehide during an unsettled webpack chunk retry on a 200 healthy page as observed recovery (prod zX-2eyQgK-hIXVuA)", () => {
+    const base = {
+      completed: false,
+      webpackPagehide: true,
+      hasPendingWebpackRetry: true,
+      chunkRetryFailed: false,
+      responseStatus: 200,
+      nearbyAssetHttpErrors: 0,
+    };
+    expect(isPagehideDuringWebpackChunkRetry(base)).toBe(true);
+    expect(
+      isPagehideDuringWebpackChunkRetry({ ...base, chunkRetryFailed: true }),
+    ).toBe(false);
+    expect(
+      isPagehideDuringWebpackChunkRetry({ ...base, responseStatus: 404 }),
+    ).toBe(false);
+    expect(
+      isPagehideDuringWebpackChunkRetry({
+        ...base,
+        hasPendingWebpackRetry: false,
+      }),
+    ).toBe(false);
+    expect(
+      isPagehideDuringWebpackChunkRetry({ ...base, completed: true }),
     ).toBe(false);
   });
 });
