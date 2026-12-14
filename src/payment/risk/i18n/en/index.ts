@@ -52,6 +52,7 @@ export const translations = {
     repeatedPayments: "Several closely spaced payments",
     paymentIdentities: "Multiple cards or provider accounts",
     cardNameChurn: "Same card used under different names",
+    cardTesting: "Card testing: failed attempts under several names",
     whopProfileNames: "Different names on the buyer’s Whop accounts",
     processorBlocks: "Processor fraud blocks",
     relatedAccounts: "Linked accounts",

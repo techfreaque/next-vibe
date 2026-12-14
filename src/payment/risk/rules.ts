@@ -1,6 +1,7 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
+import { isCardTesting } from "./attempt-activity";
 import {
   PaymentRiskAction,
   type PaymentRiskActionValue,
@@ -47,6 +48,8 @@ export const paymentRiskFactsSchema = z.object({
   differentCardholderNames: z.boolean().optional(),
   differentWhopAccountNames: z.boolean().optional(),
   globalCardholderNames: z.number().int().nonnegative().optional(),
+  failedAttempts24h: z.number().int().nonnegative().optional(),
+  cardholderNames24h: z.number().int().nonnegative().optional(),
   recentWhopAccountCount: z.number().nonnegative().optional(),
   recentPaidCount: z.number().nonnegative().optional(),
   processorBlockedAttempts: z.number().nonnegative().optional(),
@@ -77,7 +80,7 @@ export interface PaymentRiskAssessment {
 
 export const LOW_USAGE_CREDITS = 25;
 export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
-export const PAYMENT_RISK_RULES_VERSION = 7;
+export const PAYMENT_RISK_RULES_VERSION = 8;
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
 export function scorePaymentRisk(
@@ -293,6 +296,18 @@ export function scorePaymentRisk(
       evidence: { count: globalCardholderNames },
     });
   }
+  const cardTesting = isCardTesting(facts);
+  if (cardTesting) {
+    signals.push({
+      code: PaymentRiskSignalCode.CARD_TESTING,
+      points: 40,
+      evidence: {
+        names: facts.cardholderNames24h ?? 0,
+        failedAttempts: facts.failedAttempts24h ?? 0,
+        hours: 24,
+      },
+    });
+  }
   if (facts.differentWhopAccountNames) {
     signals.push({
       code: PaymentRiskSignalCode.WHOP_PROFILE_NAMES,
@@ -367,6 +382,7 @@ export function scorePaymentRisk(
     (billingNameIssue === "placeholder" || billingNameIssue === "city") &&
     threeDsVerified === false;
   const clear =
+    cardTesting ||
     (score >= 95 && (immediateEscalation || repeatedVerificationFailure)) ||
     (score >= 95 &&
       highProcessorRisk &&

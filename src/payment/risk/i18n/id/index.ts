@@ -54,6 +54,7 @@ export const translations: typeof enTranslations = {
     repeatedPayments: "Beberapa pembayaran dalam waktu singkat",
     paymentIdentities: "Beberapa kartu atau akun penyedia",
     cardNameChurn: "Satu kartu dipakai dengan nama berbeda",
+    cardTesting: "Uji kartu: percobaan gagal dengan beberapa nama",
     whopProfileNames: "Nama berbeda di akun Whop pembeli",
     processorBlocks: "Pembayaran diblokir penyedia",
     relatedAccounts: "Akun terkait",

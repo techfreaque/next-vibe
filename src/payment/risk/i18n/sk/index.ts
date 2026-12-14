@@ -55,6 +55,7 @@ export const translations: typeof enTranslations = {
     repeatedPayments: "Viac platieb za krátky čas",
     paymentIdentities: "Viac kariet alebo účtov u spracovateľa",
     cardNameChurn: "Rovnaká karta použitá pod rôznymi menami",
+    cardTesting: "Testovanie kariet: neúspešné pokusy pod viacerými menami",
     whopProfileNames: "Rôzne mená na účtoch Whop kupujúceho",
     processorBlocks: "Platby zablokované spracovateľom",
     relatedAccounts: "Prepojené účty",

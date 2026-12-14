@@ -656,6 +656,18 @@ export class PaymentRepository {
               paymentId: eventData.id,
               outcome,
             });
+            if (outcome === "inserted" || outcome === "updated") {
+              try {
+                const { blockCardTestingAfterFailure } =
+                  await import("./risk/card-block/card-testing");
+                await blockCardTestingAfterFailure(eventData.id, logger);
+              } catch (error) {
+                logger.error("Card testing check failed", {
+                  paymentId: eventData.id,
+                  error: parseError(error),
+                });
+              }
+            }
           }
           break;
         }

@@ -53,6 +53,7 @@ export const translations: typeof enTranslations = {
     repeatedPayments: "कम समय में कई भुगतान",
     paymentIdentities: "एक से ज़्यादा कार्ड या भुगतान खाते",
     cardNameChurn: "एक ही कार्ड अलग-अलग नामों से इस्तेमाल हुआ",
+    cardTesting: "कार्ड टेस्टिंग: कई नामों से असफल प्रयास",
     whopProfileNames: "खरीदार के Whop खातों पर अलग-अलग नाम",
     processorBlocks: "भुगतान सेवा ने लेनदेन रोके",
     relatedAccounts: "जुड़े खाते",

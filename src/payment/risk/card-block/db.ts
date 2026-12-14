@@ -15,6 +15,8 @@ export const cardPaymentBlockReasons = {
   refundAppealApproval: "refund_appeal_approval",
   /** A held card payment we voided as clear fraud. */
   riskHoldVoid: "risk_hold_void",
+  /** Failed attempts under several unrelated cardholder names in 24 h. */
+  cardTesting: "card_testing",
 };
 
 export const cardPaymentBlockDecisions = pgTable(

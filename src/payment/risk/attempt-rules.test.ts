@@ -2,6 +2,7 @@ import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { describe, expect, it } from "bun:test";
 
 import {
+  isCardTesting,
   type PaymentAttemptObservation,
   summarizePaymentAttempts,
 } from "./attempt-rules";
@@ -227,4 +228,43 @@ it("separates other paying Whop profiles only when the names differ", () => {
   expect(summarizePaymentAttempts([first, abbreviated], observedAt).differentWhopAccountNames).toBeUndefined();
   expect(summarizePaymentAttempts([first, { ...different, failed: true }], observedAt).differentWhopAccountNames).toBeUndefined();
   expect(summarizePaymentAttempts([first, different], observedAt).differentWhopAccountNames).toBe(true);
+});
+
+describe("card testing window", () => {
+  const person = (name: string, minutesAgo: number, code: string | null) =>
+    attempt(minutesAgo, code, {
+      cardholderName: name,
+      cardholderTokens: cardholderTokenKeys(name),
+    });
+
+  it("counts failures and distinct cardholders across a full day, not 15 minutes", () => {
+    const summary = summarizePaymentAttempts(
+      [
+        person("Alice Anders", 20 * 60, "card_account_closed"),
+        person("Bob Brandt", 20 * 60, "fraudulent"),
+        person("Carla Conti", 19 * 60, "insufficient_funds"),
+        person("Dora Dietz", 5, "3ds_failed"),
+        person("Dora Dietz", 4, null),
+        person("Old Person", 25 * 60, "generic"),
+      ],
+      now,
+    );
+    expect(summary.failedAttempts24h).toBe(4);
+    expect(summary.cardholderNames24h).toBe(4);
+    expect(isCardTesting(summary)).toBe(true);
+  });
+
+  it("treats spelling variants and related accounts as no extra people", () => {
+    const summary = summarizePaymentAttempts(
+      [
+        person("John Smith", 60, "generic"),
+        person("Jon Smith", 50, "generic"),
+        person("J. Smith", 40, "generic"),
+        { ...person("Other Family", 30, "generic"), relatedAccount: true },
+      ],
+      now,
+    );
+    expect(summary.cardholderNames24h).toBe(1);
+    expect(isCardTesting(summary)).toBe(false);
+  });
 });

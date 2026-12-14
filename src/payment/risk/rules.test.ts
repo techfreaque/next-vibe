@@ -470,3 +470,30 @@ describe("Early upsell", () => {
     }
   });
 });
+
+describe("Card testing", () => {
+  const testing: PaymentRiskFacts = {
+    ...missingEvidence,
+    failedAttempts24h: 7,
+    cardholderNames24h: 8,
+  };
+
+  it("is CLEAR with a refund review when several names fail within a day", () => {
+    const assessment = scorePaymentRisk(testing);
+    expect(assessment.level).toBe(PaymentRiskLevel.CLEAR);
+    expect(assessment.action).toBe(PaymentRiskAction.REFUND_REVIEW);
+    expect(assessment.signals.map(({ code }) => code)).toContain(
+      PaymentRiskSignalCode.CARD_TESTING,
+    );
+  });
+
+  it("stays out of CLEAR for two names or a single failure", () => {
+    for (const facts of [
+      { ...testing, cardholderNames24h: 2 },
+      { ...testing, failedAttempts24h: 1 },
+      { ...missingEvidence },
+    ]) {
+      expect(scorePaymentRisk(facts).level).not.toBe(PaymentRiskLevel.CLEAR);
+    }
+  });
+});

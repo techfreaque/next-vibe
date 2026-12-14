@@ -56,6 +56,7 @@ export const translations: typeof enTranslations = {
     repeatedPayments: "Mehrere Zahlungen kurz hintereinander",
     paymentIdentities: "Mehrere Karten oder Anbieterkonten",
     cardNameChurn: "Dieselbe Karte unter verschiedenen Namen",
+    cardTesting: "Kartentest: fehlgeschlagene Versuche unter mehreren Namen",
     whopProfileNames: "Unterschiedliche Namen in den Whop-Konten des Käufers",
     processorBlocks: "Sperren durch den Zahlungsdienst",
     relatedAccounts: "Verknüpfte Konten",

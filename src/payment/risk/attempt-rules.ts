@@ -1,17 +1,21 @@
 import {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
+  CARD_TESTING_WINDOW_HOURS,
   type PaymentAttemptActivity,
 } from "./attempt-activity";
 import {
   areSamePersonNames,
   type CardholderNameEvidence,
+  countDistinctCardholders,
   hasMultipleUnrelatedCardholderNames,
 } from "./card-identity/names";
 
 export {
   ATTEMPT_REVIEW_WINDOW_MINUTES,
   CARD_IDENTITY_WINDOW_DAYS,
+  CARD_TESTING_WINDOW_HOURS,
+  isCardTesting,
   type PaymentAttemptActivity,
   paymentAttemptActivitySchema,
 } from "./attempt-activity";
@@ -82,6 +86,9 @@ export function summarizePaymentAttempts(
   const end = observedAt.getTime();
   const recent = end - ATTEMPT_REVIEW_WINDOW_MINUTES * 60_000;
   const historical = end - CARD_IDENTITY_WINDOW_DAYS * 86_400_000;
+  const testing = end - CARD_TESTING_WINDOW_HOURS * 3_600_000;
+  const testingNames: CardholderNameEvidence[] = [];
+  let failedAttempts24h = 0;
   const cards = new Set<string>();
   const profiles = new Set<string>();
   const allNames: CardholderNameEvidence[] = [];
@@ -113,6 +120,12 @@ export function summarizePaymentAttempts(
     allNames.push(nameEvidence);
     if (attempt.relatedAccount) {
       continue;
+    }
+    if (at >= testing) {
+      testingNames.push(nameEvidence);
+      if (attempt.failed) {
+        failedAttempts24h++;
+      }
     }
     if (attempt.cardIdentity) {
       cards.add(attempt.cardIdentity);
@@ -154,6 +167,8 @@ export function summarizePaymentAttempts(
       counts.otherDeclines++;
     }
   }
+  counts.failedAttempts24h = failedAttempts24h;
+  counts.cardholderNames24h = countDistinctCardholders(testingNames);
   counts.recentCardCount = cards.size;
   counts.recentWhopAccountCount = profiles.size;
   counts.differentCardholderNames =

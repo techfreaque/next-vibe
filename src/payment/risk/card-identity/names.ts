@@ -259,3 +259,24 @@ export function hasMultipleUnrelatedCardholderNames(
   }
   return false;
 }
+
+/**
+ * Number of distinct people behind a set of cardholder-name records: each
+ * name that cannot be explained as a variant of an already counted person
+ * starts a new one. Records without a comparable name are ignored.
+ */
+export function countDistinctCardholders(
+  entries: Iterable<CardholderNameEvidence>,
+): number {
+  const people: NormalizedEntry[] = [];
+  for (const entry of entries) {
+    const item = normalizeEntry(entry);
+    if (
+      item &&
+      !people.some((person) => entriesMatch(person, item) !== false)
+    ) {
+      people.push(item);
+    }
+  }
+  return people.length;
+}
