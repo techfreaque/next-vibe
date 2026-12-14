@@ -218,6 +218,17 @@ const AIMLAPI_POLICY_REFUSALS = [
   },
 ] as const;
 
+/**
+ * AI/ML API blocks an end user (our `safety_identifier`) after repeated
+ * provider-reported policy violations: every call answers HTTP 403 "requests
+ * for this end user ... are blocked until <ISO time>" (prod 2026-12-14: 16
+ * error groups in 15 minutes from one user retrying). Remember the block so
+ * we stop sending doomed requests until it lapses.
+ */
+const AIMLAPI_END_USER_BLOCK =
+  /requests for this end user .{0,120}?are blocked until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/i;
+const aimlapiBlockedUntil = new Map<string, number>();
+
 /** The reference as a multipart file part (data URI or https URL). */
 async function referenceFile(
   inputMediaUrl: string,
@@ -368,6 +379,25 @@ export async function generateWithAimlapi(params: {
     });
   }
 
+  const blockedUntil = aimlapiBlockedUntil.get(safetyIdentifier);
+  if (blockedUntil !== undefined) {
+    if (blockedUntil > Date.now()) {
+      logger.info(OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED, {
+        model: providerModel,
+        refusalKind: "endUserBlocked",
+        blockedUntil: new Date(blockedUntil).toISOString(),
+      });
+      return success({
+        imageUrl: "",
+        refusal: {
+          kind: "contentPolicy",
+          message: t("post.errors.providerPromptRejected"),
+        },
+      });
+    }
+    aimlapiBlockedUntil.delete(safetyIdentifier);
+  }
+
   try {
     let request = await buildAimlapiImageRequest({
       providerModel,
@@ -506,6 +536,35 @@ export async function generateWithAimlapi(params: {
           );
           await pollDelay(retryDelayMs, response);
           continue;
+        }
+        const endUserBlockUntil =
+          response.status === 403
+            ? AIMLAPI_END_USER_BLOCK.exec(errorMessage)?.[1]
+            : undefined;
+        if (endUserBlockUntil) {
+          const until = Date.parse(endUserBlockUntil);
+          if (Number.isFinite(until)) {
+            aimlapiBlockedUntil.set(safetyIdentifier, until);
+          }
+          // One error per block (later calls short-circuit above); the
+          // provider's own decision, so it stays an error and is never billed.
+          logger.error("[AIMLAPI Images] Provider blocked the end user", {
+            status: response.status,
+            model: providerModel,
+            refusalKind: "endUserBlocked",
+            blockedUntil: endUserBlockUntil,
+            providerJobId,
+          });
+          return success({
+            imageUrl: "",
+            providerJobId,
+            responseHeadersMs,
+            firstBodyMs,
+            refusal: {
+              kind: "contentPolicy",
+              message: t("post.errors.providerPromptRejected"),
+            },
+          });
         }
         const error = data?.error;
         const moderationStage =

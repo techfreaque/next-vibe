@@ -301,6 +301,46 @@ describe("generateWithAimlapi", () => {
     }
   });
 
+  test("stops sending requests for an end user the provider blocked", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const until = new Date(Date.now() + 3_600_000).toISOString();
+      const { fetchImpl, calls } = scriptedFetch([
+        json(
+          {
+            error: {
+              message: `Usage policy restriction: requests for this end user (the "user"/"safety_identifier" you sent) are blocked until ${until} after usage policy violations reported by the provider. Contact help@aimlapi.com.`,
+            },
+          },
+          403,
+        ),
+      ]);
+      const params = {
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "x",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier: "blocked-end-user-test",
+        fetchImpl,
+        retryDelayMs: 0,
+      } satisfies Parameters<typeof generateWithAimlapi>[0];
+      for (let index = 0; index < 3; index++) {
+        expect(await generateWithAimlapi(params)).toMatchObject({
+          success: true,
+          data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+        });
+      }
+      expect(calls.length).toBe(1);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenLastCalledWith(
+        "[AIMLAPI Images] Provider blocked the end user",
+        expect.objectContaining({ status: 403, blockedUntil: until }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   test("classifies a successful HTTP response with a policy refusal and no image", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     try {
