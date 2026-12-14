@@ -108,6 +108,17 @@ describe("planVideoCompaction", () => {
       expect(plan.targetFps).toBe(2);
     }
   });
+
+  it("normalizes non-MP4/WebM containers (e.g. QuickTime .mov) to H.264 MP4 even below 1 MiB", () => {
+    const probe = makeProbe({ durationSeconds: 5 });
+    const plan = planVideoCompaction(500 * 1024, probe, "video/quicktime");
+    expect(plan.shouldCompact).toBe(true);
+    if (plan.shouldCompact) {
+      expect(plan.reason).toBe("container-compatibility");
+    }
+    const mp4Plan = planVideoCompaction(500 * 1024, probe, "video/mp4");
+    expect(mp4Plan.shouldCompact).toBe(false);
+  });
 });
 
 describe("compactVideoForVision", () => {

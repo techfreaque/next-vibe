@@ -919,3 +919,38 @@ it("attributes a slow fallback attachment bridge to the dominant vendor, not the
     clock.mockRestore();
   }
 });
+
+it("does not flag a long-running cortex-exec shell command as slow framework tool execution", () => {
+  const timing = new TurnTiming(0);
+  timing.startStep(0);
+  timing.sdkStepEnded(
+    0,
+    65_000,
+    4_440,
+    { "exec-call": 60_560 },
+    {
+      toolCalls: [
+        {
+          toolCallId: "exec-call",
+          toolName: "execute-tool",
+          input: {
+            toolName: "cortex-exec",
+            input: { path: "/ssh/box", command: "sleep 60" },
+          },
+        },
+      ],
+      content: [],
+    },
+  );
+  const warn = mock<typeof logger.warn>(() => undefined);
+  timing.log(
+    { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+    ChatModelId.GLM_5_3_UNCENSORED,
+    "openuncensored",
+    undefined,
+  );
+  expect(warn).not.toHaveBeenCalledWith(
+    "[AI Stream] Slow turn phase",
+    expect.anything(),
+  );
+});

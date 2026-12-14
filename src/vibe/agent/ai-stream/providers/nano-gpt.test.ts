@@ -1232,6 +1232,67 @@ describe("NanoGPT provider account hold", () => {
       );
     });
 
+    it("records inlineVideoShape on invalid_request_error HTTP 400", async () => {
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+      const request = mock(async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              message: "Invalid request parameters.",
+              type: "invalid_request_error",
+              code: "invalid_request_error",
+              param: null,
+            },
+          }),
+          {
+            status: 400,
+            statusText: "Bad Request",
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      );
+      const provider = createNanoGPT(
+        reporter,
+        Object.assign(request, { preconnect: fetch.preconnect }),
+      );
+      const response = await provider.chatCompletionRequest(
+        "TEE/qwen4-35b-a3b-uncensored",
+        JSON.stringify({
+          model: "TEE/qwen4-35b-a3b-uncensored",
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "video_url",
+                  video_url: { url: "data:video/quicktime;base64,AAAA" },
+                },
+              ],
+            },
+          ],
+        }),
+        undefined,
+      );
+      expect(response.status).toBe(400);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          status: 400,
+          providerStepEvidence: expect.objectContaining({
+            upstreamErrorCode: "invalid_request_error",
+            inlineVideoShape: {
+              inline: 1,
+              remote: 0,
+              other: 0,
+              mediaTypes: ["video/quicktime"],
+              maxEncodedChars: 4,
+            },
+          }),
+        }),
+      );
+    });
+
     it("passes remote HTTP(S) image URLs directly to NanoGPT instead of base64-inlining", async () => {
       const reporter = createEndpointLogger(false, "en-US");
       const sentBodies: string[] = [];

@@ -1239,6 +1239,7 @@ export function createNanoGPT(
                   upstreamErrorCode: invalidRequest.value.error.code,
                   upstreamErrorParam: invalidRequest.value.error.param ?? null,
                   inlineImageShape,
+                  ...(inlineVideoShape && { inlineVideoShape }),
                 },
               }),
             },

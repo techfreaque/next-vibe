@@ -26,6 +26,11 @@ import {
   parseStorageUrl,
 } from "../../../chat/storage/url-utils";
 import { collapseRepetitionLoops } from "../../../chat/threads/[threadId]/messages/repetition-loop";
+import {
+  compactVideoForVision,
+  DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES,
+  isNativeWebVideoMime,
+} from "../../../describe-video/compact-video";
 import { ApiProvider } from "../../../models/models";
 import {
   compactImageForVision,
@@ -513,10 +518,29 @@ export async function toAiSdkMessage(
               // can throw "Maximum call stack size exceeded" on large audio
               // files. A string is passed through as-is by that same
               // provider code, skipping the buggy re-encode entirely.
+              // Downscale oversized inline videos and normalize non-MP4/WebM
+              // containers to H.264 MP4 before sending to video-capable models.
+              let videoData = base64Data;
+              let mediaType = attachment.mimeType;
+              if (
+                attachment.mimeType.startsWith("video/") &&
+                (!isNativeWebVideoMime(attachment.mimeType) ||
+                  base64Data.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES)
+              ) {
+                const compacted = await compactVideoForVision(
+                  Buffer.from(base64Data, "base64"),
+                  attachment.mimeType,
+                  logger,
+                );
+                if (compacted.compacted) {
+                  videoData = compacted.bytes.toString("base64");
+                  mediaType = compacted.mimeType;
+                }
+              }
               contentParts.push({
                 type: "file",
-                data: base64Data,
-                mediaType: attachment.mimeType,
+                data: videoData,
+                mediaType,
                 ...partOptions,
               });
             } else if (isDocumentMimeType(attachment.mimeType)) {

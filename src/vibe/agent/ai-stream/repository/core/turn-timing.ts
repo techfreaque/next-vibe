@@ -11,6 +11,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { loggedToolName } from "next-vibe/platforms/ai/tool-arguments";
 import { z } from "zod";
 
+import { CORTEX_EXEC_ALIAS } from "../../../cortex/constants";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
@@ -1191,12 +1192,12 @@ export class TurnTiming {
     for (const step of timing.steps) {
       consider("between-steps", step.betweenStepsUnattributedMs, step.index);
       const fetchLanes = step.longestToolFetchUrl?.lanes;
-      // A nested AI run is a whole sub-turn: its own TurnTiming reports any
-      // slow phase inside it. Its total length is the work the model asked
-      // for, not our tool overhead (prod 6132f843: a 154 s ai-run reported
-      // as this turn's slow tool execution).
-      const nestedAiRun =
-        (step.longestToolTarget ?? step.longestToolName) === AI_RUN_ALIAS;
+      // A nested AI run or admin shell command (cortex-exec) is external work
+      // the model asked to execute, not our framework tool-dispatch overhead
+      // (prod 6132f843: 154 s ai-run; prod 6h9T3b_PLJxG34OK: 60.5 s cortex-exec).
+      const toolTarget = step.longestToolTarget ?? step.longestToolName;
+      const externalWorkTool =
+        toolTarget === AI_RUN_ALIAS || toolTarget === CORTEX_EXEC_ALIAS;
       const media = this.mediaToolTimings.get(step.index);
       if (media && "attempts" in media && step.longestToolMs !== undefined) {
         considerSequentialMedia(
@@ -1207,7 +1208,7 @@ export class TurnTiming {
         );
       } else if (
         fetchLanes &&
-        !nestedAiRun &&
+        !externalWorkTool &&
         step.longestToolMs !== undefined
       ) {
         // Split scraping supplier time and direct-fetch target time apart from
@@ -1246,7 +1247,7 @@ export class TurnTiming {
       } else {
         consider(
           "tool-execution",
-          nestedAiRun ? undefined : step.longestToolMs,
+          externalWorkTool ? undefined : step.longestToolMs,
           step.index,
         );
       }

@@ -40,6 +40,17 @@ const DESCRIBE_VIDEO_MIN_FPS = 0.5;
 const DESCRIBE_VIDEO_MAX_FPS = 2;
 const FALLBACK_ASSUMED_FPS = 24;
 
+const NATIVE_WEB_VIDEO_MIMES: ReadonlySet<string> = new Set([
+  "video/mp4",
+  "video/webm",
+]);
+
+/** True for container MIME types broadly accepted by vision providers as-is. */
+export function isNativeWebVideoMime(mimeType: string | undefined): boolean {
+  const normalized = mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return normalized === "" || NATIVE_WEB_VIDEO_MIMES.has(normalized);
+}
+
 export type VideoCompactionPlan =
   | {
       readonly shouldCompact: false;
@@ -47,7 +58,10 @@ export type VideoCompactionPlan =
     }
   | {
       readonly shouldCompact: true;
-      readonly reason: "decoded-rgb-limit" | "payload-size-limit";
+      readonly reason:
+        | "decoded-rgb-limit"
+        | "payload-size-limit"
+        | "container-compatibility";
       readonly maxDimension: number;
       readonly targetFps: number;
       readonly estimatedDecodedRgbBytes: number;
@@ -77,12 +91,15 @@ export function estimateDecodedVideoRgbBytes(
 export function planVideoCompaction(
   rawBytes: number,
   probe: MediaProbe | null,
+  mimeType?: string,
 ): VideoCompactionPlan {
   const estimatedDecodedRgbBytes = estimateDecodedVideoRgbBytes(probe);
   const exceedsDecodedRgb =
     estimatedDecodedRgbBytes > DESCRIBE_VIDEO_MAX_DECODED_RGB_BYTES;
   const exceedsPayloadSize = rawBytes > DESCRIBE_VIDEO_MAX_RAW_BYTES;
-  if (!exceedsDecodedRgb && !exceedsPayloadSize) {
+  const needsContainerNormalize =
+    !isNativeWebVideoMime(mimeType) && Boolean(probe?.video);
+  if (!exceedsDecodedRgb && !exceedsPayloadSize && !needsContainerNormalize) {
     return { shouldCompact: false, estimatedDecodedRgbBytes };
   }
   const video = probe?.video;
@@ -103,7 +120,11 @@ export function planVideoCompaction(
   );
   return {
     shouldCompact: true,
-    reason: exceedsDecodedRgb ? "decoded-rgb-limit" : "payload-size-limit",
+    reason: exceedsDecodedRgb
+      ? "decoded-rgb-limit"
+      : exceedsPayloadSize
+        ? "payload-size-limit"
+        : "container-compatibility",
     maxDimension: DESCRIBE_VIDEO_MAX_DIMENSION,
     targetFps: clampedFps,
     estimatedDecodedRgbBytes,
@@ -122,7 +143,10 @@ export async function compactVideoForVision(
   mimeType: string,
   logger: EndpointLogger,
 ): Promise<CompactVideoResult> {
-  if (rawBytes.byteLength <= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES) {
+  if (
+    isNativeWebVideoMime(mimeType) &&
+    rawBytes.byteLength <= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES
+  ) {
     return {
       bytes: rawBytes,
       mimeType,
@@ -135,7 +159,7 @@ export async function compactVideoForVision(
     const inputPath = await workspace.writeInput("input.media", rawBytes);
     const probed = await probeMedia(inputPath, logger);
     const probe = probed.probe;
-    const plan = planVideoCompaction(rawBytes.byteLength, probe);
+    const plan = planVideoCompaction(rawBytes.byteLength, probe, mimeType);
     if (!plan.shouldCompact) {
       return {
         bytes: rawBytes,
