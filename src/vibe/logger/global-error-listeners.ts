@@ -668,8 +668,11 @@ export function isInjectedSnippetHelperException(params: {
   return frames.length > 0 && frames.every((f) => ANONYMOUS_EVAL_FRAME.test(f));
 }
 
+// WebKit words the same failure two ways: the window's message names the
+// handler call, `error.message` stops at the missing `messageHandlers` object
+// (prod -by4LTMNgIR-BBBf logged the first and carried the second).
 const WEBKIT_MESSAGE_HANDLER_POST =
-  /\bwebkit\.messageHandlers\.[A-Za-z0-9_]+\.postMessage\b/;
+  /\bwebkit\.messageHandlers(?:\.[A-Za-z0-9_]+\.postMessage\b|')/;
 const BRAVE_IOS_FIREFOX_GLOBAL_EVAL =
   /^undefined is not an object \(evaluating 'window\.__firefox__\.[A-Za-z0-9_]+'\)$/;
 const WEBKIT_DOCUMENT_OR_USER_SCRIPT_FRAME =

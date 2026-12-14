@@ -319,6 +319,21 @@ describe("isHostInjectedAnonymousExceptionStack and isHostWebViewBridgeException
         userAgent: xIosUa,
       }),
     ).toBe(true);
+    // WebKit's `error.message` can stop at the missing object (prod
+    // -by4LTMNgIR-BBBf) while the window message names the handler call.
+    expect(
+      isHostWebViewBridgeException({
+        isTrusted: true,
+        fromDocument: true,
+        errorName: "TypeError",
+        errorMessage:
+          "undefined is not an object (evaluating 'window.webkit.messageHandlers')",
+        attributed: scrollAttributed,
+        stack: scrollStack,
+        documentUrls: [storyUrl],
+        userAgent: xIosUa,
+      }),
+    ).toBe(true);
     // Keep non-X-iOS or app-bundle stacks at error level.
     expect(
       isHostWebViewBridgeException({
