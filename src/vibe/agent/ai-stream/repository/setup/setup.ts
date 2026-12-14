@@ -736,6 +736,43 @@ export async function setupAiStream(
   let unusedReservation: string | undefined;
   let setupRun: SetupStreamRun | undefined;
   let setupSucceeded = false;
+  let released = false;
+  let settled: Promise<void> | undefined;
+  const releaseRun = (run: SetupStreamRun): void => {
+    if (!released) {
+      released = true;
+      run.release();
+    }
+  };
+  // Clears the claim this setup owns, once: either when setup returns without
+  // handing the run to the model loop, or at the abort of a run that can no
+  // longer reach the model (settleAbortedRun below).
+  const settleRun = (run: SetupStreamRun): Promise<void> => {
+    settled ??= (async (): Promise<void> => {
+      releaseRun(run);
+      const state = await clearStreamingState(
+        run.threadId,
+        params.logger,
+        params.user,
+        run.runId,
+      );
+      if (!state.superseded) {
+        if (params.backgroundRunId) {
+          await clearSettledBackgroundHeartbeat(run.threadId);
+        }
+        await emitStreamFinished({
+          threadId: run.threadId,
+          state: state.state,
+          updatedAt: state.updatedAt,
+          rootFolderId: params.data.rootFolderId,
+          logger: params.logger,
+          user: params.user,
+          resolvedRelayContext: params.resolvedRelayContext,
+        });
+      }
+    })();
+    return settled;
+  };
   try {
     const result = await prepareAiStream(
       params,
@@ -744,6 +781,18 @@ export async function setupAiStream(
       },
       (run) => {
         setupRun = run;
+      },
+      () => {
+        // A background run's claim is released by its admission lease.
+        if (setupRun && !params.backgroundRunId) {
+          void settleRun(setupRun).catch((error: Error) => {
+            params.logger.error("[Setup] Settling an aborted run failed", {
+              threadId: setupRun?.threadId,
+              runId: setupRun?.runId,
+              error: parseError(error).message,
+            });
+          });
+        }
       },
     );
     if (
@@ -759,29 +808,10 @@ export async function setupAiStream(
     return result;
   } finally {
     if (setupRun) {
-      setupRun.release();
+      releaseRun(setupRun);
     }
     if (setupRun && (!params.backgroundRunId || setupSucceeded)) {
-      const state = await clearStreamingState(
-        setupRun.threadId,
-        params.logger,
-        params.user,
-        setupRun.runId,
-      );
-      if (!state.superseded) {
-        if (params.backgroundRunId) {
-          await clearSettledBackgroundHeartbeat(setupRun.threadId);
-        }
-        await emitStreamFinished({
-          threadId: setupRun.threadId,
-          state: state.state,
-          updatedAt: state.updatedAt,
-          rootFolderId: params.data.rootFolderId,
-          logger: params.logger,
-          user: params.user,
-          resolvedRelayContext: params.resolvedRelayContext,
-        });
-      }
+      await settleRun(setupRun);
     }
     if (unusedReservation) {
       await PublicCapRepository.releaseUnusedReservation(
@@ -796,6 +826,8 @@ async function prepareAiStream(
   params: AiStreamSetupParams,
   onFreeTierReservation: (id: string | undefined) => void,
   onSetupRun: (run: SetupStreamRun) => void,
+  /** The run was aborted at a point from which it can no longer reach the model. */
+  settleAbortedRun: () => void,
 ): Promise<ResponseType<StreamSetupOutcome>> {
   const {
     data: requestData,
@@ -1060,6 +1092,20 @@ async function prepareAiStream(
 
   // Handle tool confirmations if present - execute tools and update messages.
   endSkillAndPreferences();
+  // An aborted confirmation run never reaches the model: it ends as
+  // confirmationOnly (or a failure) below. But a confirmed tool may run on
+  // well past the abort (media generation finishes and persists what it
+  // paid for), so waiting for setup to return kept the thread ABORTING with
+  // a stuck stop button until the cancel's orphan reap (prod 2026-12-14).
+  // Settle the claim at the abort itself.
+  const settlesOnAbort = Boolean(
+    data.threadId && data.toolConfirmations?.length,
+  );
+  if (settlesOnAbort) {
+    streamAbortController.signal.addEventListener("abort", settleAbortedRun, {
+      once: true,
+    });
+  }
   const confirmationsResult = await runConfirmationsPhase({
     data,
     isIncognito,
@@ -1079,8 +1125,13 @@ async function prepareAiStream(
     onConfirmationClaimed: async (threadId) => {
       await activateStream(threadId, false);
       params.onConfirmationAccepted?.(aiMessageId);
+      // Aborted before the claim existed (the listener had nothing to clear).
+      if (settlesOnAbort && streamAbortController.signal.aborted) {
+        settleAbortedRun();
+      }
     },
   });
+  streamAbortController.signal.removeEventListener("abort", settleAbortedRun);
   if (!confirmationsResult.success) {
     return confirmationsResult;
   }

@@ -34,10 +34,7 @@ import type { WakeUpPayload } from "../revival/revival";
 import { InlineThinkSplitter } from "./inline-think-splitter";
 import { type EmitThreadTitleFn, MessageDbWriter } from "./message-db-writer";
 import { registerOwnedRun, releaseOwnedRun } from "./run-heartbeat";
-import {
-  emitStreamingState,
-  transitionStreamingState,
-} from "./streaming-state";
+import { emitStreamingState } from "./streaming-state";
 import type { TurnTiming } from "./turn-timing";
 
 /**
@@ -607,15 +604,50 @@ export async function setStreamingStateAborting(
   threadId: string,
   logger: EndpointLogger,
   user: JwtPayloadType,
+  /** The claim the cancel read: ABORTING is written only while it still holds. */
+  expected: { state: ThreadStreamingState; runId: string | null },
 ): Promise<void> {
-  // Write ABORTING AND fan it out on all three channels — the cancel path
-  // relies on this for immediate "cancelling…" feedback in every view (it
-  // previously wrote silently, so the sidebar spinner never reflected it).
-  await transitionStreamingState({
+  // The cancel aborts a local run before this write, and an aborted run may
+  // settle its claim at once. Writing ABORTING over that IDLE would leave the
+  // thread ABORTING with no run (the orphan reap keys on the old run id), so
+  // the write is a compare-and-set against what the cancel read.
+  const [row] = await db
+    .update(chatThreads)
+    .set({
+      streamingState: ThreadStreamingState.ABORTING,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(chatThreads.id, threadId),
+        eq(chatThreads.streamingState, expected.state),
+        expected.runId === null
+          ? isNull(chatThreads.streamingRunId)
+          : eq(chatThreads.streamingRunId, expected.runId),
+      ),
+    )
+    .returning({
+      rootFolderId: chatThreads.rootFolderId,
+      folderId: chatThreads.folderId,
+      updatedAt: chatThreads.updatedAt,
+    });
+  if (!row) {
+    logger.debug("[Cancel] Run settled before the aborting write", {
+      threadId,
+      runId: expected.runId,
+    });
+    return;
+  }
+  // Fan ABORTING out on all three channels: the cancel path relies on this
+  // for immediate "cancelling..." feedback in every view.
+  await emitStreamingState({
     threadId,
     state: ThreadStreamingState.ABORTING,
     logger,
     user,
+    rootFolderId: row.rootFolderId,
+    subFolderId: row.folderId,
+    updatedAt: row.updatedAt,
   });
 }
 

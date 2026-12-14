@@ -262,7 +262,10 @@ export class cancelRepository {
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
       if (!isRepeatCancel) {
         const transitionStartedAt = performance.now();
-        await setStreamingStateAborting(threadId, logger, user).finally(() => {
+        await setStreamingStateAborting(threadId, logger, user, {
+          state: thread.streamingState,
+          runId: thread.streamingRunId,
+        }).finally(() => {
           markAbortingMs = Math.round(performance.now() - transitionStartedAt);
         });
       }
