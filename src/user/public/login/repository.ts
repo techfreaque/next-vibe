@@ -240,10 +240,15 @@ export class LoginRepository {
         const browser =
           request?.headers.get("sec-fetch-site") === "same-origin";
         const signupT = signupTranslation.scopedT(locale).t;
-        if (!data.resendPending) {
-          const expired = pending.expiresAt.getTime() <= Date.now();
-          const mailAccepted =
-            !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+        const expired = pending.expiresAt.getTime() <= Date.now();
+        const originalMailAccepted =
+          !!pending.messageId && !pending.bounced && !pending.deliveryFailed;
+        // When a browser user returns with the right password after their
+        // original accepted confirmation link expired, issue a fresh link
+        // immediately instead of pointing them at a dead email.
+        const autoResendExpired =
+          !data.resendPending && browser && expired && originalMailAccepted;
+        if (!data.resendPending && !autoResendExpired) {
           // The confirmation mail never arrived: the recipient's provider
           // bounced it or our send failed. "Confirm your email" points at a
           // mail that does not exist (prod ziNLKxzWuIyAuJzL 2026-12-07: an
@@ -262,15 +267,15 @@ export class LoginRepository {
             "login-signup-pending",
             {
               expired,
-              mailAccepted,
+              mailAccepted: originalMailAccepted,
               bounced: pending.bounced,
               deliveryFailed: pending.deliveryFailed,
             },
           );
-          if (browser && !expired && mailAccepted) {
+          if (browser && !expired && originalMailAccepted) {
             logger.info("Login awaiting signup confirmation", {
               expired,
-              mailAccepted,
+              mailAccepted: originalMailAccepted,
             });
             markHttpRefusalReported(response);
           } else if (
@@ -323,11 +328,16 @@ export class LoginRepository {
             : issued.success
               ? "login-signup-pending-link-delivery-failed"
               : "login-signup-pending-resend-refused",
-          { mailAccepted, challengeRotated: issued.success },
+          {
+            mailAccepted,
+            challengeRotated: issued.success,
+            ...(autoResendExpired ? { autoResentExpired: true } : {}),
+          },
         );
         if (browser && mailAccepted) {
           logger.info("Login signup confirmation link resent", {
             mailAccepted,
+            ...(autoResendExpired ? { autoResentExpired: true } : {}),
           });
           markHttpRefusalReported(response);
         } else if (

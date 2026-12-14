@@ -181,3 +181,99 @@ it("names the bounced confirmation address at login and counts only mailbox boun
     await guest.remove();
   }
 });
+
+it("auto-resends a fresh confirmation link when a browser user logs into an expired accepted signup", async () => {
+  const guest = await createE2EFreeGuest("login-pending-expired-auto-resend");
+  try {
+    const email = `expired-accepted-${crypto.randomUUID()}@example-test.invalid`;
+    const password = "FixturePassword123";
+    const [pending] = await db
+      .insert(pendingSignups)
+      .values({
+        leadId: guest.leadId,
+        email,
+        passwordHash: await hashPassword(password),
+        privateName: "Fixture",
+        publicName: "Fixture",
+        subscribeToNewsletter: false,
+        locale: defaultLocale,
+        codeHash: "fixture-code",
+        tokenHash: crypto.randomUUID(),
+        expiresAt: new Date(Date.now() - 60_000),
+        sentAt: new Date(Date.now() - 3_600_000),
+        messageId: "accepted-fixture",
+      })
+      .returning();
+    expect(pending).toBeDefined();
+    if (!pending) {
+      return;
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const resend = spyOn(signupPending, "issueSignupChallenge");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const signupT = signupTranslation.scopedT(defaultLocale).t;
+    const login = async () => {
+      const request = new NextRequest(
+        "https://example.test/api/en-US/user/public/login",
+        {
+          method: "POST",
+          headers: { "sec-fetch-site": "same-origin" },
+        },
+      );
+      setHttpSecurityContext(logger, request.headers, undefined, request);
+      return LoginRepository.login(
+        { email, password, rememberMe: false, resendPending: false },
+        {
+          isPublic: true,
+          leadId: guest.leadId,
+          roles: [UserPermissionRole.PUBLIC],
+        },
+        defaultLocale,
+        request,
+        logger,
+        Platform.NEXT_API,
+        t,
+      );
+    };
+
+    const refreshed = {
+      ...pending,
+      expiresAt: new Date(Date.now() + 900_000),
+      messageId: "fresh-link-fixture",
+    };
+    resend.mockResolvedValueOnce(success(refreshed));
+    const accepted = await login();
+    expect(accepted.success).toBe(false);
+    if (!accepted.success) {
+      expect(accepted.errorType).toEqual(ErrorResponseTypes.CONFLICT);
+      expect(accepted.message).toBe(
+        signupPending.pendingStatus(refreshed, signupT, "link").message,
+      );
+      expect(httpFailureSource(accepted)?.denialCode).toBe(
+        "login-signup-pending-link-resent",
+      );
+      expect(hasReportedHttpRefusal(accepted)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith("Login signup confirmation link resent", {
+      mailAccepted: true,
+      autoResentExpired: true,
+    });
+
+    // If the auto-resend mail fails to deliver, keep it visible.
+    resend.mockResolvedValueOnce(
+      success({ ...pending, messageId: null, deliveryFailed: true }),
+    );
+    const deliveryFailed = await login();
+    expect(deliveryFailed.success).toBe(false);
+    if (!deliveryFailed.success) {
+      expect(httpFailureSource(deliveryFailed)?.denialCode).toBe(
+        "login-signup-pending-link-delivery-failed",
+      );
+      expect(hasReportedHttpRefusal(deliveryFailed)).toBe(false);
+    }
+  } finally {
+    mock.restore();
+    await guest.remove();
+  }
+});
