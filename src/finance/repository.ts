@@ -2782,6 +2782,7 @@ export class FinanceRepository {
           severity: financeAlerts.severity,
           message: financeAlerts.message,
           delivery: financeAlerts.delivery,
+          metadata: financeAlerts.metadata,
         })
         .from(financeAlerts)
         .where(eq(financeAlerts.dedupKey, c.dedupKey))

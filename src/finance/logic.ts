@@ -1232,14 +1232,47 @@ export function detectDayAnomalies(
  * delivery alert again.
  */
 export function repeatsDeliveredDayAlert(
-  last: { message: string; delivery: string } | undefined,
-  candidate: { subject: string; message: string },
+  last:
+    | {
+        message: string;
+        delivery: string;
+        metadata?: Record<string, string | number | boolean | null>;
+      }
+    | undefined,
+  candidate: {
+    subject: string;
+    message: string;
+    metadata?: Record<string, string | number | boolean | null>;
+  },
 ): boolean {
   return (
     last !== undefined &&
     /^\d{4}-\d{2}-\d{2}$/.test(candidate.subject) &&
-    last.message === candidate.message &&
+    (last.message === candidate.message ||
+      sameSharedFacts(last.metadata, candidate.metadata)) &&
     !last.delivery.startsWith("failed")
+  );
+}
+
+/**
+ * True when both alerts carry facts and every fact they share is equal. A
+ * reworded message (or a fact added in a later release) is the same alert:
+ * prod 2026-12-14 19:14 re-mailed the 12-13 and 12-14 refund spikes
+ * (JnABJjBqe7uDhEx-) only because the release renamed "refunded" to
+ * "customer-refunded"; the day's numbers were unchanged.
+ */
+function sameSharedFacts(
+  last: Record<string, string | number | boolean | null> | undefined,
+  candidate: Record<string, string | number | boolean | null> | undefined,
+): boolean {
+  if (!last || !candidate) {
+    return false;
+  }
+  const shared = Object.keys(candidate).filter((key) =>
+    Object.hasOwn(last, key),
+  );
+  return (
+    shared.length > 0 && shared.every((key) => last[key] === candidate[key])
   );
 }
 

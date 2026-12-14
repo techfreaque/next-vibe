@@ -28,7 +28,11 @@ import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { creditTransactions, creditWallets, type UsageProviderRequest } from "@/credits/db";
+import {
+  creditTransactions,
+  creditWallets,
+  type UsageProviderRequest,
+} from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import {
   paymentRefunds,
@@ -1036,6 +1040,33 @@ describe("thresholds + dedup window", () => {
       repeatsDeliveredDayAlert(
         { message, delivery: "failed: smtp timeout" },
         candidate,
+      ),
+    ).toBe(false);
+    // Prod 2026-12-14 JnABJjBqe7uDhEx-: a release reworded the message and
+    // added facts; the shared numbers are unchanged, so it is the same alert.
+    const facts = {
+      day: "2031-03-03",
+      refundsUsd: 19.95,
+      grossRevenueUsd: 150.27,
+    };
+    expect(
+      repeatsDeliveredDayAlert(
+        { message, delivery: "sent", metadata: facts },
+        {
+          subject: "2031-03-03",
+          message: message.replace("refunded", "customer-refunded"),
+          metadata: { ...facts, customerRefundsUsd: 19.95 },
+        },
+      ),
+    ).toBe(true);
+    expect(
+      repeatsDeliveredDayAlert(
+        { message, delivery: "sent", metadata: facts },
+        {
+          subject: "2031-03-03",
+          message: message.replace("refunded", "customer-refunded"),
+          metadata: { ...facts, refundsUsd: 29.95 },
+        },
       ),
     ).toBe(false);
     // Provider subjects (balances) keep the time window.
@@ -2960,7 +2991,8 @@ describe("finance ingest (mocked externals)", () => {
     let funding: string | undefined;
     FinanceRepository.deps = {
       ...testDeps,
-      apiKey: (source): string | undefined => (source === provider ? "fixture-ou-key" : undefined),
+      apiKey: (source): string | undefined =>
+        source === provider ? "fixture-ou-key" : undefined,
       openUncensoredFundingEvidence: (): string | undefined => funding,
       stripePort: (): null => null,
       async http(request): Promise<HttpResult> {
@@ -2997,13 +3029,16 @@ describe("finance ingest (mocked externals)", () => {
       run: FinanceIngestResponseOutput,
     ): FinanceIngestResponseOutput["alerts"][number] | undefined =>
       run.alerts.find(
-        ({ subject, type }) => subject === provider && type === FinanceAlertType.BILLING_GAP,
+        ({ subject, type }) =>
+          subject === provider && type === FinanceAlertType.BILLING_GAP,
       );
     await db.insert(creditWallets).values({ id: walletId });
     try {
       observedAt = open;
       const start = await ingest(IngestScope.BALANCES);
-      expect(start.sources.find(({ source }) => source === provider)).toMatchObject({
+      expect(
+        start.sources.find(({ source }) => source === provider),
+      ).toMatchObject({
         balanceUsd: 48,
         reason: expect.stringContaining("auto top-up last charge FAILED"),
       });
@@ -3057,7 +3092,9 @@ describe("finance ingest (mocked externals)", () => {
           ...debit,
           metadata: {
             ...metadata,
-            providerRequests: [{ ...attempt, id: "ou-next-receipt", endedAt: close.getTime() }],
+            providerRequests: [
+              { ...attempt, id: "ou-next-receipt", endedAt: close.getTime() },
+            ],
           },
         },
       ]);
@@ -3065,9 +3102,9 @@ describe("finance ingest (mocked externals)", () => {
       observedAt = new Date("2031-03-05T06:00:00Z");
       const incomplete = await ingest(IngestScope.ALL);
       expect(providerAlert(incomplete)).toBeUndefined();
-      expect(incomplete.sources.find(({ source }) => source === provider)?.reason).toContain(
-        "are unconfirmed",
-      );
+      expect(
+        incomplete.sources.find(({ source }) => source === provider)?.reason,
+      ).toContain("are unconfirmed");
 
       funding = JSON.stringify({
         from: "2031-03-04T00:00:00Z",
@@ -3094,10 +3131,12 @@ describe("finance ingest (mocked externals)", () => {
       });
       const partial = await ingest(IngestScope.ALL, true);
       expect(providerAlert(partial)).toBeUndefined();
-      expect(partial.sources.find(({ source }) => source === provider)?.reason).toContain(
-        "against $7.0000 in wallet spend (-14.29%)",
-      );
-      await db.delete(creditTransactions).where(eq(creditTransactions.id, missingReceiptDebitId));
+      expect(
+        partial.sources.find(({ source }) => source === provider)?.reason,
+      ).toContain("against $7.0000 in wallet spend (-14.29%)");
+      await db
+        .delete(creditTransactions)
+        .where(eq(creditTransactions.id, missingReceiptDebitId));
 
       const dry = await ingest(IngestScope.ALL, true);
       expect(dry.dryRunResult).toBe(true);
@@ -3108,9 +3147,13 @@ describe("finance ingest (mocked externals)", () => {
         delivery: "sent",
         message: expect.stringContaining("-14.29%"),
       });
-      expect(providerAlert(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
+      expect(providerAlert(await ingest(IngestScope.ALL))?.delivery).toBe(
+        "suppressed",
+      );
       expect(
-        mails.filter(({ text }) => text.includes("OpenUncensored for 2031-03-04")),
+        mails.filter(({ text }) =>
+          text.includes("OpenUncensored for 2031-03-04"),
+        ),
       ).toHaveLength(1);
       const stored = await db
         .select()
@@ -3308,9 +3351,21 @@ describe("finance ingest (mocked externals)", () => {
     };
     const delivered = await FinanceRepository.raiseAlerts(
       [
-        balanceDrainTitleCandidate("test-drain-title-a", "Spending $4.80/h is 6.2x the trailing average", true),
-        balanceDrainTitleCandidate("test-drain-title-b", "Spending $5.52/h is 10.9x the trailing average", true),
-        balanceDrainTitleCandidate("test-drain-title-c", "Spending $2.44/h is 59.6x the trailing average", false),
+        balanceDrainTitleCandidate(
+          "test-drain-title-a",
+          "Spending $4.80/h is 6.2x the trailing average",
+          true,
+        ),
+        balanceDrainTitleCandidate(
+          "test-drain-title-b",
+          "Spending $5.52/h is 10.9x the trailing average",
+          true,
+        ),
+        balanceDrainTitleCandidate(
+          "test-drain-title-c",
+          "Spending $2.44/h is 59.6x the trailing average",
+          false,
+        ),
         {
           ...balanceDrainTitleCandidate(
             "test-drain-title-d",
@@ -3332,8 +3387,12 @@ describe("finance ingest (mocked externals)", () => {
       alertLogger,
       defaultLocale,
     );
-    const infoAlerts = infoTitles.filter((title) => title.startsWith("[Finance] ALERT"));
-    const errorAlerts = errorTitles.filter((title) => title.startsWith("[Finance] ALERT"));
+    const infoAlerts = infoTitles.filter((title) =>
+      title.startsWith("[Finance] ALERT"),
+    );
+    const errorAlerts = errorTitles.filter((title) =>
+      title.startsWith("[Finance] ALERT"),
+    );
     expect(infoAlerts).toHaveLength(2);
     expect(infoAlerts[0]).toBe(infoAlerts[1]);
     expect(infoAlerts[0]).toContain("(explained by ledger)");
@@ -3348,7 +3407,8 @@ describe("finance ingest (mocked externals)", () => {
       "sent",
     ]);
     expect(mails).toHaveLength(4);
-    const stored = await db.select({ delivery: financeAlerts.delivery })
+    const stored = await db
+      .select({ delivery: financeAlerts.delivery })
       .from(financeAlerts)
       .where(eq(financeAlerts.dedupKey, "test-drain-title-a"));
     expect(stored).toEqual([{ delivery: "sent" }]);
@@ -3375,8 +3435,7 @@ describe("finance ingest (mocked externals)", () => {
       const infoTitles: string[] = [];
       const errorTitles: string[] = [];
       const dedupKey = "test-ledger-estimated-drain";
-      const expectedTitle =
-        `[Finance] ALERT ${FinanceAlertType.BALANCE_DRAIN} ${critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING}: ${FinanceSource.NANO_GPT} (ledger estimate)`;
+      const expectedTitle = `[Finance] ALERT ${FinanceAlertType.BALANCE_DRAIN} ${critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING}: ${FinanceSource.NANO_GPT} (ledger estimate)`;
       const [report] = await FinanceRepository.raiseAlerts(
         [
           {
@@ -3428,7 +3487,8 @@ describe("finance ingest (mocked externals)", () => {
           severity: AlertSeverity.WARNING,
           subject: "2026-12-04",
           dedupKey: "test-refund-day-1",
-          message: "Refund spike on 2026-12-04: $45.00 refunded of $271.00 charged",
+          message:
+            "Refund spike on 2026-12-04: $45.00 refunded of $271.00 charged",
           metadata: { day: "2026-12-04", refundRatePct: 16.6 },
         },
         {
@@ -3436,7 +3496,8 @@ describe("finance ingest (mocked externals)", () => {
           severity: AlertSeverity.WARNING,
           subject: "2026-12-05",
           dedupKey: "test-refund-day-2",
-          message: "Refund spike on 2026-12-05: $30.00 refunded of $200.00 charged",
+          message:
+            "Refund spike on 2026-12-05: $30.00 refunded of $200.00 charged",
           metadata: { day: "2026-12-05", refundRatePct: 15.0 },
         },
       ],
