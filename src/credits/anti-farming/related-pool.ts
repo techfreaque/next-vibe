@@ -9,6 +9,7 @@ import {
   inArray,
   ne,
   notInArray,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -16,7 +17,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
-import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
+import { ipPoolKey, ipSubnetKey, parseIp } from "next-vibe/identity/lead/ip-key";
 import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -510,9 +511,28 @@ export async function resolveRelatedFreePool(
         (exact === "off" ? DEVICE_WINDOW_MS : EXACT_WINDOW_MS),
     ),
   );
+  // Guest pools only ever match prior guests in the same subnet (exact is
+  // always "off" and guest name is always null in relatedPoolMatch), so lock
+  // per guest subnet instead of serializing every new guest worldwide behind
+  // one global lock, and pre-filter IPv4 candidates to the same /24 before
+  // running the user_lead_links anti-join.
+  const guestSubnet = !account ? ipSubnetKey(identity.ip) : null;
+  const membershipLockKey =
+    guestSubnet !== null
+      ? `related-free-membership:${period}:guest:${guestSubnet}`
+      : `related-free-membership:${period}`;
+  const parsedGuestIp = !account ? parseIp(identity.ip) : null;
+  let guestSubnetSqlFilter: SQL | undefined;
+  if (parsedGuestIp?.v === 4) {
+    const v4Prefix = `${String(parsedGuestIp.octets[0])}.${String(parsedGuestIp.octets[1])}.${String(parsedGuestIp.octets[2])}.`;
+    guestSubnetSqlFilter = or(
+      sql`btrim(${signupIp}) LIKE ${`${v4Prefix}%`}`,
+      sql`lower(btrim(${signupIp})) LIKE ${`::ffff:${v4Prefix}%`}`,
+    );
+  }
   const result = await db.transaction(async (tx) => {
     await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${membershipLockKey}, 0))`,
     );
     const assigned = await findLink(tx, period, member);
     if (assigned) {
@@ -520,7 +540,15 @@ export async function resolveRelatedFreePool(
     }
     const candidates = account
       ? await accounts(tx, between(users.createdAt, from, identity.createdAt))
-      : await guests(tx, between(leads.createdAt, from, identity.createdAt));
+      : await guests(
+          tx,
+          guestSubnetSqlFilter
+            ? and(
+                between(leads.createdAt, from, identity.createdAt),
+                guestSubnetSqlFilter,
+              ) ?? between(leads.createdAt, from, identity.createdAt)
+            : between(leads.createdAt, from, identity.createdAt),
+        );
     const match = candidates
       .filter(
         (prior) =>

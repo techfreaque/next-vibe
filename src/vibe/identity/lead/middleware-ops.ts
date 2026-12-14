@@ -319,9 +319,18 @@ export function isServerSideIp(
 }
 
 /**
+ * Bound per-lead ip_match edge fan-out so shared/CGNAT IPs form a sparse
+ * 2-connected pool instead of a dense 20-regular graph whose recursive pool
+ * walks scan orders of magnitude more buffers. Linking to 2 existing guest
+ * peers still keeps the component connected if one peer converts to an account.
+ */
+const GUEST_IP_LINK_FANOUT_LIMIT = 2;
+
+/**
  * Guests behind one IP share ONE guest pool: a new lead links (ip_match) to
- * every guest lead seen from the same IP key (IPv4 /32, IPv6 /64) within the
- * last GUEST_IP_POOL_WINDOW_HOURS, whatever browser, incognito or fingerprint.
+ * up to GUEST_IP_LINK_FANOUT_LIMIT guest leads seen from the same IP key
+ * (IPv4 /32, IPv6 /64) within the last GUEST_IP_POOL_WINDOW_HOURS, whatever
+ * browser, incognito or fingerprint.
  * Leads that belong to an account are never IP-linked: accounts only join
  * devices through strong signals (login, same lead cookie).
  * Never linked: server-side IPs (see isServerSideIp) and leads flagged
@@ -372,7 +381,7 @@ async function linkLeadsByIp(
           sql`NOT EXISTS (SELECT 1 FROM ${userLeadLinks} ull WHERE ull.lead_id = ${leads.id})`,
         ),
       )
-      .limit(20);
+      .limit(GUEST_IP_LINK_FANOUT_LIMIT);
 
     const result = await connection
       .insert(leadLeadLinks)

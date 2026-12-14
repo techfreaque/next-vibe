@@ -165,4 +165,15 @@ describe("linkLeadsByIp", () => {
     expect(links).toContain(guest);
     expect(links).not.toContain(headless);
   });
+
+  it("caps ip_match fan-out to 2 peers per new guest lead", async () => {
+    const ip = freshPublicIp();
+    for (let i = 0; i < 5; i += 1) {
+      await insertGuestLead(ip, {});
+    }
+
+    const newcomer = await visit(ip);
+    const links = await linkedIds(newcomer);
+    expect(links.length).toBe(2);
+  });
 });
