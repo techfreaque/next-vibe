@@ -31,7 +31,7 @@ import {
   getVisibilityState,
 } from "next-vibe/ui/lib/dom";
 import { getCurrentHost, getCurrentProtocol } from "next-vibe/ui/lib/location";
-import { isOnline } from "next-vibe/ui/lib/media";
+import { getNetworkConnection, isOnline } from "next-vibe/ui/lib/media";
 
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
@@ -499,7 +499,14 @@ function isTabVisible(): boolean {
 function readHandshakeContext(): ReturnType<typeof navigationTimingEvidence> & {
   csrfCookieReadable: boolean | null;
   msSincePageCacheRestore: number | null;
+  /** Network path hints, to tell a handshake that never reached the edge from a slow link. */
+  connectionType: string | null;
+  connectionEffectiveType: string | null;
+  connectionRttMs: number | null;
+  connectionDownlinkMbps: number | null;
+  connectionSaveData: boolean | null;
 } {
+  const connection = getNetworkConnection();
   let csrfCookieReadable: boolean | null = null;
   try {
     csrfCookieReadable = getRawCookieString()
@@ -513,6 +520,11 @@ function readHandshakeContext(): ReturnType<typeof navigationTimingEvidence> & {
   return {
     ...navigationTimingEvidence(),
     csrfCookieReadable,
+    connectionType: connection.type,
+    connectionEffectiveType: connection.effectiveType,
+    connectionRttMs: connection.rttMs,
+    connectionDownlinkMbps: connection.downlinkMbps,
+    connectionSaveData: connection.saveData,
     msSincePageCacheRestore:
       lastPageCacheRestoreAt === null
         ? null
