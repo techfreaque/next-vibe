@@ -1609,6 +1609,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     const previous = pendingRetry;
     pendingRetry = undefined;
     let pendingReported = false;
+    let reportedOnPagehide = false;
     let removePageHide: (() => void) | undefined;
     const reportPrevious = (
       recovered: boolean | null,
@@ -1673,6 +1674,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         ) {
           previous.diag.unloadedReadTeardown = true;
         }
+        reportedOnPagehide = true;
         reportPrevious(null, event.persisted);
       });
     }
@@ -2088,7 +2090,9 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.lostResponseAdmitted = true;
     }
     reportPrevious(false);
-    reportFailure(result, diag, durationMs);
+    if (!reportedOnPagehide) {
+      reportFailure(result, diag, durationMs);
+    }
     const lostBeforeResponse =
       interruptedResponse &&
       diag.phase === "fetch" &&

@@ -1539,6 +1539,7 @@ export function isHiddenAbortedEdgeImagePreload(details: {
   linkPreload: boolean;
   linkStylesheet: boolean;
   linkModulePreload: boolean;
+  linkDestination?: string | null;
   visibilityAtFailure: DocumentVisibilityState | null;
   resourceOrigin: string | null;
   responseSource: string | null;
@@ -1549,21 +1550,31 @@ export function isHiddenAbortedEdgeImagePreload(details: {
   nearbyAssetEdgeTransfers?: number | null;
   nearbyAssetHttpErrors?: number | null;
 }): boolean {
-  return (
-    details.tag === "link" &&
-    details.linkPreload &&
-    !details.linkStylesheet &&
-    !details.linkModulePreload &&
-    details.visibilityAtFailure === "hidden" &&
-    details.resourceOrigin === "same-origin" &&
+  if (
+    details.tag !== "link" ||
+    !details.linkPreload ||
+    details.linkStylesheet ||
+    details.linkModulePreload ||
+    details.visibilityAtFailure !== "hidden" ||
+    details.resourceOrigin !== "same-origin" ||
+    (details.nearbyAssetHttpErrors ?? 0) !== 0
+  ) {
+    return false;
+  }
+  const abortedEdgeImageBody =
     details.responseSource === "edge" &&
     details.responseStatus === 200 &&
     details.responseMediaType === "image" &&
     details.encodedBodySize === 0 &&
     details.decodedBodySize === 0 &&
-    (details.nearbyAssetEdgeTransfers ?? 0) > 0 &&
-    details.nearbyAssetHttpErrors === 0
-  );
+    (details.nearbyAssetEdgeTransfers ?? 0) > 0;
+  // iOS WebKit cancels hidden `<link rel="preload" as="image">` hints without
+  // publishing a Resource Timing entry (prod tsBGFJXJp1j-Mw4A).
+  const cancelledUnansweredImagePreload =
+    details.linkDestination === "image" &&
+    (details.responseSource === null || details.responseSource === "never-sent") &&
+    (details.responseStatus === null || details.responseStatus === 0);
+  return abortedEdgeImageBody || cancelledUnansweredImagePreload;
 }
 
 /**
@@ -2051,6 +2062,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             linkPreload: link.relList.contains("preload"),
             linkStylesheet,
             linkModulePreload: link.relList.contains("modulepreload"),
+            linkDestination: link.as || null,
             visibilityAtFailure,
             resourceOrigin: details.resourceOrigin,
             responseSource: details.responseSource,

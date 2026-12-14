@@ -2215,6 +2215,38 @@ describe("request id propagation", () => {
       releaseRetryBody.resolve();
       expect((await slowInterruptedResult).success).toBe(true);
       expect(rows.filter((row) => row.message === message)).toHaveLength(1);
+
+      // 4. If Retry 1 also fails on pagehide after pagehide already reported
+      // Attempt 1 with retryOutcome: "pending", do not emit a duplicate error
+      // row for Retry 1 (prod 3o-uGXOeL5Iwts0q + _YWar9kTzQ1n649w).
+      rows.length = 0;
+      const failAfterPagehide = Promise.withResolvers<Response>();
+      fetchFailures = 1;
+      queuedResponses.push(failAfterPagehide.promise);
+      const duplicateCheckResult = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        logger,
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      const nowSpy2 = spyOn(Date, "now").mockReturnValue(Date.now() + 1_500);
+      try {
+        page.dispatchEvent(
+          Object.assign(new Event("pagehide"), { persisted: false }),
+        );
+      } finally {
+        nowSpy2.mockRestore();
+      }
+      failAfterPagehide.reject(new TypeError("Failed to fetch"));
+      expect((await duplicateCheckResult).success).toBe(false);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(1);
     } finally {
       finishSlowRetry();
       finishPagehideRetry();

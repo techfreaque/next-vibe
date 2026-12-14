@@ -1397,6 +1397,34 @@ describe("429 from a proxy outside our edge", () => {
     expect(
       isHiddenAbortedEdgeImagePreload({ ...preload, encodedBodySize: 4096 }),
     ).toBe(false);
+    // iOS WebKit cancels hidden `<link rel="preload" as="image">` with no
+    // Resource Timing entry (prod tsBGFJXJp1j-Mw4A).
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        linkDestination: "image",
+        responseSource: null,
+        responseStatus: null,
+        responseMediaType: null,
+        encodedBodySize: null,
+        decodedBodySize: null,
+        nearbyAssetEdgeTransfers: null,
+        nearbyAssetHttpErrors: null,
+      }),
+    ).toBe(true);
+    expect(
+      isHiddenAbortedEdgeImagePreload({
+        ...preload,
+        linkDestination: "style",
+        responseSource: null,
+        responseStatus: null,
+        responseMediaType: null,
+        encodedBodySize: null,
+        decodedBodySize: null,
+        nearbyAssetEdgeTransfers: null,
+        nearbyAssetHttpErrors: null,
+      }),
+    ).toBe(false);
   });
 
   it("matches long-suspended hidden edge-200 images whose ±15s nearby window has zero other assets (prod q-kQTvQms1zSwVHO)", () => {
