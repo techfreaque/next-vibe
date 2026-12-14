@@ -147,6 +147,11 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   HTTP_VALIDATION_DETAIL_KEY,
   "httpCaller",
   "htmlConversionDetail",
+  // Provider job ids are per-occurrence (2026-12-14: 39 AI/ML API Seedream
+  // groups of one occurrence each, split only by providerJobId). The id stays
+  // in the stored row metadata for vendor support.
+  "providerJobId",
+  "previousProviderJobId",
 ]);
 
 /**

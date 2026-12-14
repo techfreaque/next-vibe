@@ -609,6 +609,23 @@ describe("persistErrorLog", () => {
     expect(occurrencesFor(message)).toBe(2);
   });
 
+  it("groups one provider failure across provider job ids", async () => {
+    const message = "[Provider Images] No image URL in response (job-id test)";
+    for (const providerJobId of ["VK3iyBjkj4nuHnroO3PC3", "AbNN2TmtMI-uFf85dGOc1"]) {
+      persistErrorLog(
+        "error",
+        message,
+        undefined,
+        [{ model: "m", status: 200, providerJobId }],
+        "en-US",
+      );
+    }
+    await settle(1300);
+    const rows = upserts.filter((r) => r.message === message);
+    expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
+    expect(occurrencesFor(message)).toBe(2);
+  });
+
   it("normalizes masked emails like plain ones", () => {
     expect(
       normalizeForFingerprint("Login failed for ba***@bg2000.at and a@b.co"),
