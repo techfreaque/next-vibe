@@ -726,7 +726,6 @@ export class VideoGenerationRepository {
             onProviderJobId,
             logger,
             locale,
-            signal: toolExecutionContext.abortSignal,
             // Records the job from submit to its terminal poll (id + cost).
             fetchImpl: trackOpenRouterFetch(fetchImpl, {
               logger,
@@ -841,7 +840,6 @@ export class VideoGenerationRepository {
             logger,
             locale,
             fetchImpl,
-            signal: toolExecutionContext.abortSignal,
           });
           break;
 
@@ -859,7 +857,6 @@ export class VideoGenerationRepository {
             logger,
             locale,
             fetchImpl,
-            signal: toolExecutionContext.abortSignal,
           });
           break;
 

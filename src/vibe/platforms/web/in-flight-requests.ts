@@ -16,6 +16,8 @@
  * be two counters.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
 
 type HttpRequest = {
@@ -33,6 +35,22 @@ type InFlightHttp = HttpRequest & {
 
 declare global {
   var __vibeInFlightHttp: Map<symbol, InFlightHttp> | undefined;
+  var __vibeInFlightProgress: AsyncLocalStorage<() => void> | undefined;
+}
+
+function progressScope(): AsyncLocalStorage<() => void> {
+  globalThis.__vibeInFlightProgress ??= new AsyncLocalStorage();
+  return globalThis.__vibeInFlightProgress;
+}
+
+/**
+ * Mark real work progress on the HTTP request the caller runs under (a provider
+ * poll answered, a download chunk landed). A long media POST whose client is
+ * gone then reads as alive to the deploy drain while the provider job runs,
+ * instead of looking leaked after the idle limit. No-op outside a request.
+ */
+export function reportInFlightProgress(): void {
+  progressScope().getStore()?.();
 }
 
 function state(): Map<symbol, InFlightHttp> {
@@ -62,13 +80,18 @@ function startTracking(
     lastProgressAt: startedAt,
   };
   active.set(key, entry);
+  const progress = (): void => {
+    entry.lastProgressAt = performance.now();
+  };
+  if (phase === "handler") {
+    // Applies to the rest of the calling async chain, i.e. the handler.
+    progressScope().enterWith(progress);
+  }
   return {
     finish: (): void => {
       active.delete(key);
     },
-    progress: (): void => {
-      entry.lastProgressAt = performance.now();
-    },
+    progress,
   };
 }
 

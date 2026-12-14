@@ -7,6 +7,7 @@
  * clock for responses that return instantly. Live runs are untouched.
  */
 
+import { reportInFlightProgress } from "../../platforms/web/in-flight-requests";
 import { FIXTURE_REPLAY_HEADER } from "../ai-stream/testing/fetch-cache";
 
 export async function pollDelay(
@@ -17,6 +18,9 @@ export async function pollDelay(
   if (signal?.aborted) {
     return;
   }
+  // A poll loop that is still polling is the request's proof of life for the
+  // deploy drain (the provider job keeps running after the client is gone).
+  reportInFlightProgress();
   const replayed = lastResponse?.headers.get(FIXTURE_REPLAY_HEADER) === "true";
   const effective = replayed ? 10 : ms;
   await new Promise<void>((resolve) => {

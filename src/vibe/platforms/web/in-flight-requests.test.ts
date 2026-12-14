@@ -162,3 +162,19 @@ describe("HTTP drain", () => {
     expect(describeInFlightRequests()).toBe("none");
   });
 });
+
+describe("HTTP drain progress from handler work", () => {
+  it("lets work under a request refresh its idle clock", async () => {
+    const { reportInFlightProgress } = await import("./in-flight-requests");
+    const finish = trackInFlightRequest({ ...request, requestId: "progress-1" });
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const before = stalestInFlightRequest()?.idleMs ?? 0;
+      expect(before).toBeGreaterThanOrEqual(25);
+      reportInFlightProgress();
+      expect(stalestInFlightRequest()?.idleMs ?? 999).toBeLessThan(before);
+    } finally {
+      finish();
+    }
+  });
+});

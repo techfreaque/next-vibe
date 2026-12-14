@@ -178,8 +178,6 @@ export async function generateVideoWithVenice(params: {
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
-  /** Client-disconnect signal: stops the poll loop instead of polling to the ceiling. */
-  signal?: AbortSignal;
 }): Promise<
   ResponseType<{
     videoBytes: Uint8Array;
@@ -200,7 +198,6 @@ export async function generateVideoWithVenice(params: {
     logger,
     locale,
     fetchImpl,
-    signal,
   } = params;
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -311,19 +308,7 @@ export async function generateVideoWithVenice(params: {
 
     let lastResponse: Response = queueRes;
     for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-      if (signal?.aborted) {
-        return fail({
-          message: t("post.errors.requestAborted"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
-      await pollDelay(POLL_INTERVAL_MS, lastResponse, signal);
-      if (signal?.aborted) {
-        return fail({
-          message: t("post.errors.requestAborted"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
+      await pollDelay(POLL_INTERVAL_MS, lastResponse);
 
       const retrieveRes = await fetchImpl(`${VENICE_VIDEO_BASE_URL}/retrieve`, {
         method: "POST",
