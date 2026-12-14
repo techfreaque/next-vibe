@@ -8,6 +8,7 @@ import path from "node:path";
 
 import { S3ServiceException } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   createFileResponse,
@@ -88,7 +89,12 @@ function describeAttachmentRequest(
   request?: Request,
 ): Record<string, string | boolean | null> {
   const requestUrl = request ? URL.parse(request.url) : null;
+  const appOrigin = URL.parse(coreEnv.NEXT_PUBLIC_APP_URL)?.origin ?? null;
   const referer = URL.parse(request?.headers.get("referer") ?? "");
+  const isSameOriginReferer =
+    referer !== null &&
+    (referer.origin === requestUrl?.origin ||
+      (appOrigin !== null && referer.origin === appOrigin));
   const refererPage = referer?.pathname.match(
     /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|create|skill|skills)(?:\/|$)/,
   )?.[1];
@@ -112,7 +118,7 @@ function describeAttachmentRequest(
             ? "document-navigation"
             : null,
     refererPage: referer
-      ? referer.origin === requestUrl?.origin
+      ? isSameOriginReferer
         ? (refererPage ?? "other")
         : "external"
       : null,

@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import type { PgTable } from "drizzle-orm/pg-core";
+import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as database from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
@@ -564,6 +565,45 @@ test("incognito thread-<uuid> attachment skips the chat_threads uuid lookup and 
     expect(selectSpy).not.toHaveBeenCalled();
   } finally {
     selectSpy.mockRestore();
+    error.mockRestore();
+  }
+});
+
+test("recognizes NEXT_PUBLIC_APP_URL referer as same-origin app page behind a localhost proxy", async () => {
+  const { ChatFileRepository } = await import("./repository");
+  const { scopedTranslation } = await import("./i18n");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const missingUrl = `http://127.0.0.1:3000${storedFileUrl.slice(0, storedFileUrl.lastIndexOf("/") + 1)}missing-app-ref.webp`;
+  const request = new NextRequest(missingUrl, {
+    headers: {
+      referer: `${appOrigin}/en-GLOBAL/threads/private/${threadId}`,
+      "sec-fetch-dest": "image",
+      "sec-fetch-site": "same-origin",
+    },
+  });
+  try {
+    const response = await ChatFileRepository.getFileResponse(
+      { threadId, filename: "missing-app-ref.webp" },
+      { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] },
+      logger,
+      scopedTranslation.scopedT(defaultLocale).t,
+      defaultLocale,
+      request,
+    );
+    expect(response).toMatchObject({ success: false });
+    expect(error).toHaveBeenCalledWith(
+      "Chat file not found: no thread row and no file metadata",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          refererPage: "threads",
+          destination: "image",
+          fetchSite: "same-origin",
+        }),
+      }),
+    );
+  } finally {
     error.mockRestore();
   }
 });
