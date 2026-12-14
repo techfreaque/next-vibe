@@ -77,14 +77,36 @@ describe("chat stream progress", () => {
     expect(whileStreaming(user, { ...assistant, content })).toBeNull();
   });
 
-  it("hides for a tool row or result and resumes for an empty follow-up step", () => {
+  it("hides for a running tool, shows once the step's tools returned, and resumes for an empty follow-up step", () => {
     const result = {
       ...tool,
       metadata: { toolCall: { ...tool.metadata.toolCall, result: "Found" } },
     };
     const followUp = { ...assistant, id: "follow-up" };
     expect(whileStreaming(user, assistant, tool)).toBeNull();
-    expect(whileStreaming(user, assistant, result)).toBeNull();
+    // The step's tools returned: the model works on its next step, which has
+    // no assistant row until its first output.
+    expect(whileStreaming(user, assistant, result)).toEqual({
+      location: "thread",
+    });
+    // A sibling tool of the same step is still running and shows its own state.
+    expect(whileStreaming(user, assistant, tool, result)).toBeNull();
+    expect(
+      whileStreaming(user, assistant, {
+        ...result,
+        metadata: {
+          toolCall: { ...result.metadata.toolCall, waitingForConfirmation: true },
+        },
+      }),
+    ).toBeNull();
+    expect(
+      whileStreaming(user, assistant, {
+        ...result,
+        metadata: {
+          toolCall: { ...result.metadata.toolCall, isPartial: true },
+        },
+      }),
+    ).toBeNull();
     expect(whileStreaming(user, assistant, result, followUp)).toEqual({
       location: "message",
       messageId: followUp.id,

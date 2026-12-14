@@ -43,6 +43,29 @@ export function getStreamProgressTarget(
     return { location: "thread" };
   }
 
+  // Every tool of the step has returned and the model is on its next step,
+  // which has no assistant row until its first output. A model that thinks
+  // without streaming it (prod 2026-12-14: Venice Qwen 3.6 Plus, 104 s)
+  // otherwise left a finished tool row and no sign of progress.
+  if (latest.role === ChatMessageRole.TOOL) {
+    const lastNonTool = messages.findLastIndex(
+      ({ role }) => role !== ChatMessageRole.TOOL,
+    );
+    const stepTools = messages
+      .slice(lastNonTool + 1)
+      .flatMap(({ metadata }) =>
+        metadata?.toolCall ? [metadata.toolCall] : [],
+      );
+    const allReturned = stepTools.every(
+      (toolCall) =>
+        (toolCall.result !== undefined || toolCall.error !== undefined) &&
+        !toolCall.isPartial &&
+        !toolCall.waitingForConfirmation &&
+        toolCall.status !== "pending",
+    );
+    return allReturned ? { location: "thread" } : null;
+  }
+
   // An opening think tag by itself renders no reasoning block.
   return latest.role === ChatMessageRole.ASSISTANT &&
     !latest.metadata?.isCompacting &&
