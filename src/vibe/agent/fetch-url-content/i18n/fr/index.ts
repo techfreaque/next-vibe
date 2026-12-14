@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Récupérer le contenu d'une URL",
     titleShort: "Récupérer une URL",
     description:
-      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web.",
+      "Récupère et extrait le contenu de n'importe quelle URL en le convertissant en markdown lisible. À utiliser pour lire ou analyser le contenu d'une page web. Pour télécharger plutôt un fichier de données (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, jusqu'à 50 Mo), passez saveTo avec un chemin Cortex comme /documents/data/ (garde le nom du fichier) ou /documents/data/shops.csv : le fichier brut est enregistré tel quel, prêt pour run_code.",
     form: {
       title: "Paramètres de récupération",
       description: "Configurer l'URL dont récupérer le contenu",
@@ -24,6 +24,18 @@ export const translations: typeof enTranslations = {
           "Filtre regex appliqué après la récupération. Seuls les paragraphes correspondant au motif sont renvoyés, classés par nombre de correspondances, dans la limite de caractères. Laissez vide pour obtenir la page entière (tronquée au milieu si elle est longue). Syntaxe : n'importe quelle regex JS, 'authentication', '(login|signup)', 'class\\s+\\w+'. Une regex invalide bascule sur une correspondance littérale.",
         placeholder: "authentication",
       },
+      saveTo: {
+        title: "Enregistrer comme fichier (facultatif)",
+        description:
+          "Chemin Cortex où enregistrer le fichier brut au lieu de le lire comme texte, par ex. /documents/data/ ou /documents/data/shops.csv. Jusqu'à 50 Mo. Traitez-le ensuite avec run_code.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "{{path}} enregistré ({{size}} octets, {{mimeType}}). Traitez-le avec run_code.",
+      savedIncognito:
+        "Fichier enregistré ({{size}} octets, {{mimeType}}) : {{url}}. Passez cette URL à run_code dans files.",
     },
     response: {
       message: {
@@ -55,8 +67,40 @@ export const translations: typeof enTranslations = {
         title: "Durée (ms)",
         description: "Temps de récupération du contenu en millisecondes",
       },
+      savedPath: {
+        title: "Enregistré dans",
+        description: "Chemin Cortex du fichier enregistré",
+      },
+      downloadUrl: {
+        title: "Télécharger le fichier",
+        description: "Lien vers le fichier enregistré",
+      },
+      savedBytes: {
+        title: "Taille (octets)",
+        description: "Taille du fichier enregistré",
+      },
+      savedMimeType: {
+        title: "Type de fichier",
+        description: "Type de contenu du fichier enregistré",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Enregistrez les fichiers sous /documents/, par exemple /documents/data/ ou /documents/data/shops.csv.",
+        tooLarge:
+          "Le fichier dépasse {{limit}} Mo. Prenez un extrait plus petit ou un lien de téléchargement filtré.",
+        notPublic:
+          "Seules les adresses http(s) publiques peuvent être téléchargées.",
+        robots:
+          "Le robots.txt du site interdit le téléchargement automatique de ce fichier. Utilisez une autre source.",
+        httpStatus:
+          "Le site a répondu HTTP {{status}} pour ce fichier. Vérifiez le lien ou utilisez une autre source.",
+        failed:
+          "Impossible de télécharger le fichier. Vérifiez le lien ou réessayez plus tard.",
+        storeFailed:
+          "Le fichier a été téléchargé mais n'a pas pu être enregistré. Réessayez.",
+      },
       privateThread:
         "Ce lien ouvre une conversation privée. Utilise {{tool}} avec son identifiant pour lire les messages auxquels ton compte a accès.",
       validation: {

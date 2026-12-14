@@ -1,0 +1,133 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Ejecutar Python",
+    titleShort: "Python",
+    description:
+      'Ejecuta Python 3 en un sandbox sobre los archivos del Cortex del usuario. Sirve para crear o convertir archivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos en PNG) y para limpiar, filtrar, combinar, ordenar o resumir datos. Listos para importar: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Sin red y sin pip: descarga primero los datos con fetch-url (saveTo) y luego léelos aquí. Archivos: el Cortex aparece en sus rutas habituales. Todos los archivos de texto de /documents y /memories están ahí. Los archivos almacenados (xlsx, pdf...) y las rutas /uploads/... y /gens/... se cargan cuando tu código los nombra como literal de cadena o los indicas en files (una carpeta trae sus archivos). Guarda los resultados en /documents/ (p. ej. /documents/exports/report.xlsx): los archivos nuevos o modificados ahí se guardan en el Cortex y vuelven con un enlace de descarga. Todo lo que se escriba en otro sitio (directorio de trabajo /work, /tmp) se descarta. Crea primero una carpeta nueva: os.makedirs("/documents/exports", exist_ok=True). En los chats de incógnito el Cortex está desactivado: pasa tus propias URL de archivos en files (aparecen en /inputs/) y escribe los resultados en /outputs/. Cada llamada usa un intérprete nuevo (sin estado entre llamadas). Límites por ejecución: 120 segundos de CPU, 1,5 GB de memoria, 5 minutos, 50 archivos de salida de hasta 50 MB cada uno. stdout y stderr se devuelven (una salida larga se recorta por el medio), un error de Python vuelve como error con el traceback.',
+    dynamicTitle: "Python: {{path}}",
+    status: {
+      loading: "Ejecutando...",
+      done: "Listo",
+    },
+    tags: {
+      code: "Código",
+      files: "Archivos",
+    },
+    fields: {
+      code: {
+        label: "Código Python",
+        description:
+          "Código fuente de Python 3. Lee y escribe archivos del Cortex en sus rutas y guarda los resultados en /documents/.",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "Archivos adicionales",
+        description:
+          "Rutas del Cortex (archivos o carpetas) o tus propias URL de archivos para cargar. Las rutas que aparecen en el código se cargan sin esto.",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "Ejecutar",
+      loadingText: "Ejecutando...",
+    },
+    response: {
+      ok: { text: "Terminado sin errores" },
+      stdout: { content: "Salida" },
+      stderr: { content: "Errores y avisos" },
+      error: { content: "Error de Python" },
+      outputFiles: {
+        path: { content: "Archivo" },
+        size: { text: "Tamaño" },
+        mimeType: { content: "Tipo" },
+        created: { text: "Nuevo" },
+        downloadUrl: { content: "Descargar" },
+      },
+      notes: { content: "Notas" },
+      cpuSeconds: { text: "Segundos de CPU" },
+      wallMs: { text: "Duración (ms)" },
+    },
+    notes: {
+      loaded: "Cargado {{path}}",
+      loadedAs: "Cargado {{source}} como {{path}}",
+      inputNotFound:
+        "{{source}} no existe o no es tuyo. Revisa la ruta con cortex-list.",
+      inputNotAllowed: "{{source}} no se puede abrir en Python.",
+      inputTooLarge:
+        "{{source}} no se cargó: todos los archivos de entrada juntos pueden ocupar como máximo {{limit}} MB.",
+      incognitoInput:
+        "{{source}} no se cargó: en incógnito el Cortex está desactivado. Pasa tu propia URL de archivo.",
+      saveFailed: "{{path}} no se guardó: {{reason}}",
+      outputSkipped: "{{path}} no se guardó (límite: {{limit}}).",
+      discarded:
+        "No guardado (escrito fuera de /documents y /memories): {{paths}}. Escribe los archivos que quieras conservar en /documents/.",
+      discardedIncognito:
+        "No guardado (escrito fuera de /outputs): {{paths}}. Escribe los archivos que quieras conservar en /outputs/.",
+    },
+    widget: {
+      code: "Código",
+      output: "Salida",
+      noOutput: "Sin salida",
+      files: "Archivos",
+      download: "Descargar",
+      failed: "Error de Python",
+      stats: "{{cpu}} s de CPU, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "Revisa los datos",
+        description: "Escribe código Python (hasta 100.000 caracteres)",
+      },
+      network: {
+        title: "Sin conexión",
+        description: "No se puede conectar con el servidor",
+      },
+      unauthorized: {
+        title: "Sesión no iniciada",
+        description:
+          "Crea una cuenta gratuita para ejecutar código sobre tus archivos",
+      },
+      forbidden: {
+        title: "No permitido",
+        description: "Aquí no puedes ejecutar código",
+      },
+      notFound: {
+        title: "No encontrado",
+        description: "Un archivo indicado no existe",
+      },
+      server: {
+        title: "Error del servidor",
+        description: "El sandbox falló. Inténtalo de nuevo.",
+      },
+      unknown: { title: "Error", description: "Algo salió mal" },
+      unsavedChanges: {
+        title: "Cambios sin guardar",
+        description: "Guarda o descarta primero",
+      },
+      conflict: {
+        title: "Conflicto",
+        description: "Un archivo cambió mientras se ejecutaba el código",
+      },
+      inputsFailed: "No se pudieron cargar tus archivos. Inténtalo de nuevo.",
+      cpuLimit:
+        "Detenido tras {{seconds}} segundos de CPU. Procesa menos datos por ejecución o usa pandas vectorizado en lugar de bucles de Python.",
+      memoryLimit:
+        "Detenido al llegar a {{megabytes}} MB de memoria. Lee solo las columnas que necesitas o divide los datos en partes.",
+      wallLimit:
+        "Detenido tras {{seconds}} segundos. El código se quedó esperando o tardó demasiado.",
+      outputLimit:
+        "La ejecución generó más salida de la que el sandbox puede devolver. Escribe menos archivos o más pequeños.",
+      crashed:
+        "El sandbox de Python se detuvo de forma inesperada. Vuelve a ejecutarlo; si se repite, simplifica el código.",
+      unavailable:
+        "El sandbox de Python no está disponible en este servidor ahora mismo. Inténtalo de nuevo en un minuto.",
+    },
+    success: {
+      title: "Código ejecutado",
+      description: "La salida y los archivos están abajo",
+    },
+  },
+};

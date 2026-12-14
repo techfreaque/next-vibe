@@ -40382,7 +40382,7 @@
     "toolName": "fetch-url-content",
     "title": "Tómese el contenido de URL",
     "titleShort": "Ve a buscar URL",
-    "description": "Obtenga y extraiga contenido de cualquier URL, convirtiéndola en formato marcado legible. Use esto cuando necesite leer o analizar contenido de la página web.",
+    "description": "Obtenga y extraiga contenido de cualquier URL, convirtiéndola en formato marcado legible. Use esto cuando necesite leer o analizar contenido de la página web. Para descargar en su lugar un archivo de datos (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hasta 50 MB), pasa saveTo con una ruta del Cortex como /documents/data/ (conserva el nombre del archivo) o /documents/data/shops.csv: el archivo original se guarda sin cambios, listo para run_code.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -40435,6 +40435,31 @@
               "innerType": {
                 "def": {
                   "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saveTo": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Guardar como archivo (opcional)",
+          "description": "Ruta del Cortex donde guardar el archivo original en lugar de leerlo como texto, p. ej. /documents/data/ o /documents/data/shops.csv. Hasta 50 MB. Procésalo con run_code.",
+          "placeholder": "/documents/data/",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
                 },
                 "type": "string"
               }
@@ -40565,6 +40590,94 @@
           "type": "text",
           "label": "Nota de Truncación",
           "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedPath": {
+          "type": "text",
+          "label": "Guardado en",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "link",
+          "href": "/{downloadUrl}",
+          "text": "get.response.downloadUrl.title",
+          "external": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedBytes": {
+          "type": "text",
+          "label": "Tamaño (bytes)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedMimeType": {
+          "type": "text",
+          "label": "Tipo de archivo",
+          "columns": 6,
           "schema": {
             "def": {
               "type": "optional",

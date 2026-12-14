@@ -1,0 +1,436 @@
+import "server-only";
+
+/**
+ * fetch-url-content save-as-file: download a URL's raw response (CSV, ZIP,
+ * JSON, GeoJSON, XLSX, PDF...) into the caller's Cortex instead of turning
+ * it into Markdown, so run_code can process it (the sandbox has no network).
+ *
+ * Lanes: our own server first (binary-safe, SSRF-guarded, robots.txt
+ * respected, honest user agent, DIRECT_FILE_MAX_BYTES), then Scrappey for
+ * text files our server could not get (403 to datacenter IPs, timeouts):
+ * the scraper returns text only, so a binary file needs the direct lane.
+ *
+ * Signed-in chats save to Cortex (/documents/...). Incognito chats and guests
+ * get a file owned like every incognito file (by the lead) and its link.
+ */
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
+import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user";
+
+import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
+import { resolveMediaSrc } from "../chat/storage/media-src";
+import { saveWorkspaceFile } from "../cortex/_shared/workspace-files";
+import {
+  getCanonicalWritablePrefix,
+  getPathValidationError,
+  normalizePath,
+  normalizeToCanonicalPath,
+} from "../cortex/repository";
+import {
+  decodeUtf8,
+  extensionForMimeType,
+  fileExtension,
+  mimeTypeForPath,
+} from "../run-code/file-types";
+import { storeOwnToolMedia } from "../shared/own-media-file";
+import type { FetchUrlContentGetResponseOutput } from "./definition";
+import {
+  DIRECT_FILE_MAX_BYTES,
+  type DirectLaneOutcome,
+  fetchDirectFile,
+} from "./direct-fetch";
+import type { FetchUrlContentT } from "./i18n";
+
+const LOG_TAG = "[FetchSaveFile]";
+
+/** Deadline of the direct download (large files on slow portals). */
+const DIRECT_FILE_DEADLINE_MS = 120_000;
+
+/** Scraper fallback only for outcomes another network path can fix. */
+const SCRAPER_RETRY_OUTCOMES: ReadonlySet<DirectLaneOutcome> = new Set([
+  "http-status",
+  "transport-error",
+  "deadline",
+  "robots-unavailable",
+]);
+
+const GENERIC_TYPES = new Set([
+  "application/octet-stream",
+  "binary/octet-stream",
+  "application/download",
+  "application/force-download",
+  "application/x-download",
+]);
+
+/** Content type from the bytes, when the server's header says nothing. */
+export function sniffMimeType(bytes: Uint8Array, name: string): string {
+  const startsWith = (...signature: number[]): boolean =>
+    signature.every((byte, index) => bytes[index] === byte);
+  const byName = mimeTypeForPath(name);
+  if (startsWith(0x50, 0x4b, 0x03, 0x04)) {
+    // xlsx, docx, pptx, odt, ods are ZIP containers: trust the extension.
+    return byName.includes("officedocument") ||
+      byName.includes("opendocument") ||
+      byName === "application/vnd.ms-excel"
+      ? byName
+      : "application/zip";
+  }
+  if (startsWith(0x25, 0x50, 0x44, 0x46)) {
+    return "application/pdf";
+  }
+  if (startsWith(0x89, 0x50, 0x4e, 0x47)) {
+    return "image/png";
+  }
+  if (startsWith(0xff, 0xd8, 0xff)) {
+    return "image/jpeg";
+  }
+  if (startsWith(0x47, 0x49, 0x46, 0x38)) {
+    return "image/gif";
+  }
+  if (startsWith(0x1f, 0x8b)) {
+    return "application/gzip";
+  }
+  const text = decodeUtf8(
+    bytes.subarray(0, Math.min(bytes.byteLength, 65_536)),
+  );
+  if (text === null) {
+    return byName;
+  }
+  if (byName !== "application/octet-stream") {
+    return byName;
+  }
+  const head = text.trimStart();
+  if (head.startsWith("{") || head.startsWith("[")) {
+    return "application/json";
+  }
+  if (/^<!doctype html|^<html/i.test(head)) {
+    return "text/html";
+  }
+  return "text/plain";
+}
+
+/** Final content type: a specific header wins, else the bytes decide. */
+export function detectMimeType(
+  bytes: Uint8Array,
+  headerType: string | null,
+  name: string,
+): string {
+  const header = headerType?.split(";")[0]?.trim().toLowerCase();
+  if (
+    header &&
+    !GENERIC_TYPES.has(header) &&
+    // Servers label CSV and data files text/plain; the extension is better.
+    !(
+      header === "text/plain" &&
+      mimeTypeForPath(name) !== "application/octet-stream"
+    )
+  ) {
+    return header;
+  }
+  return sniffMimeType(bytes, name);
+}
+
+function urlFileName(url: string): string | null {
+  const parsed = URL.parse(url);
+  const last = parsed?.pathname.split("/").findLast((part) => part !== "");
+  if (!last) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+function safeName(name: string): string {
+  return (
+    // eslint-disable-next-line no-control-regex -- file names from remote headers: drop control characters
+    name.replaceAll(/[/\\%\u0000-\u001f]/g, "-").slice(0, 120) || "download"
+  );
+}
+
+/**
+ * Cortex path to save to. A `saveTo` ending in "/" (or without an
+ * extension) is a folder: the file keeps its own name there.
+ */
+export function resolveSavePath(params: {
+  saveTo: string;
+  url: string;
+  dispositionName: string | null;
+  mimeType: string;
+}): string {
+  const target = normalizePath(params.saveTo.trim());
+  const isFolder =
+    params.saveTo.trim().endsWith("/") || fileExtension(target) === undefined;
+  if (!isFolder) {
+    return target;
+  }
+  let name = safeName(
+    params.dispositionName ?? urlFileName(params.url) ?? "download",
+  );
+  if (!fileExtension(name)) {
+    const extension = extensionForMimeType(params.mimeType);
+    if (extension) {
+      name = `${name}.${extension}`;
+    }
+  }
+  return `${target === "/" ? "" : target}/${name}`;
+}
+
+function unescapeHtml(text: string): string {
+  return text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&amp;", "&");
+}
+
+/**
+ * The scraper renders a text file in a browser: the bytes come back inside
+ * `<pre>`. A real web page (login wall, error page) is not the file.
+ */
+export function textFromScraperBody(
+  body: string,
+  wantsHtml: boolean,
+): string | null {
+  if (wantsHtml) {
+    return body;
+  }
+  const head = body.trimStart().slice(0, 200);
+  if (!/^<!doctype html|^<html/i.test(head)) {
+    return body;
+  }
+  const pre =
+    /<body[^>]*>\s*<pre[^>]*>([\s\S]*?)<\/pre>\s*(?:<div[\s\S]*)?<\/body>/i.exec(
+      body,
+    );
+  return pre?.[1] !== undefined ? unescapeHtml(pre[1]) : null;
+}
+
+export interface FetchUrlSaveParams {
+  url: string;
+  saveTo: string;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  t: FetchUrlContentT;
+  toolExecutionContext: ToolExecutionContext;
+  /** Tests inject a fetch; default: fixture-aware global fetch. */
+  fetchImpl?: typeof globalThis.fetch;
+}
+
+export class FetchUrlSaveRepository {
+  static async saveToFile({
+    url,
+    saveTo,
+    user,
+    locale,
+    logger,
+    t,
+    toolExecutionContext,
+    fetchImpl,
+  }: FetchUrlSaveParams): Promise<
+    ResponseType<FetchUrlContentGetResponseOutput>
+  > {
+    const startedAt = Date.now();
+    if (
+      user.id !== CLI_BYPASS_USER_ID &&
+      (await isAgentAccessSuspended(user))
+    ) {
+      const { t: authT } = authTranslation.scopedT(locale);
+      return fail({
+        message: authT("errors.invalid_session"),
+        errorType: ErrorResponseTypes.UNAUTHORIZED,
+      });
+    }
+    const incognito =
+      user.isPublic ||
+      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
+
+    // Validate the destination before downloading anything.
+    if (!incognito) {
+      const canonical = normalizeToCanonicalPath(
+        normalizePath(saveTo.trim()),
+        locale,
+      );
+      if (
+        getPathValidationError(canonical) !== null ||
+        !getCanonicalWritablePrefix(canonical, locale)
+      ) {
+        return fail({
+          message: t("get.errors.saveTo.notWritable"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+    }
+
+    const fetcher =
+      fetchImpl ?? createFixtureFetch(toolExecutionContext, logger);
+    let bytes: Uint8Array | null = null;
+    let headerType: string | null = null;
+    let dispositionName: string | null = null;
+    let statusCode: number | undefined;
+    let lane: "direct" | "scraper" = "direct";
+
+    const direct = await fetchDirectFile(
+      url,
+      fetcher,
+      DIRECT_FILE_DEADLINE_MS,
+      DIRECT_FILE_MAX_BYTES,
+    );
+    if (direct.ok) {
+      bytes = direct.bytes;
+      headerType = direct.contentType;
+      dispositionName = direct.dispositionName;
+      statusCode = direct.statusCode;
+    } else if (direct.evidence.outcome === "too-large") {
+      return fail({
+        message: t("get.errors.saveTo.tooLarge", {
+          limit: Math.round(DIRECT_FILE_MAX_BYTES / (1024 * 1024)),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    } else if (direct.evidence.outcome === "ssrf-refused") {
+      return fail({
+        message: t("get.errors.saveTo.notPublic"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    } else if (SCRAPER_RETRY_OUTCOMES.has(direct.evidence.outcome)) {
+      const { FetchUrlContentRepository } = await import("./repository");
+      const scraped =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          url,
+          fetcher,
+        );
+      const wantsHtml = /\.html?$/i.test(saveTo.trim());
+      const text = scraped.ok
+        ? textFromScraperBody(scraped.data.html, wantsHtml)
+        : null;
+      if (scraped.ok && text !== null && scraped.data.statusCode < 400) {
+        bytes = new TextEncoder().encode(text);
+        statusCode = scraped.data.statusCode;
+        lane = "scraper";
+      }
+    }
+
+    if (!bytes) {
+      logger.info(`${LOG_TAG} Download failed`, {
+        outcome: direct.evidence.outcome,
+        status: direct.evidence.status,
+        elapsedMs: direct.evidence.elapsedMs,
+      });
+      return fail({
+        message:
+          direct.evidence.outcome === "robots-disallowed"
+            ? t("get.errors.saveTo.robots")
+            : direct.evidence.status
+              ? t("get.errors.saveTo.httpStatus", {
+                  status: direct.evidence.status,
+                })
+              : t("get.errors.saveTo.failed"),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
+    const provisionalName =
+      dispositionName ?? urlFileName(url) ?? saveTo.trim();
+    const mimeType = detectMimeType(bytes, headerType, provisionalName);
+    const path = resolveSavePath({ saveTo, url, dispositionName, mimeType });
+    // The saved name decides how text files are stored and shown.
+    const finalMime =
+      mimeTypeForPath(path) !== "application/octet-stream" &&
+      (GENERIC_TYPES.has(mimeType) || mimeType === "text/plain")
+        ? mimeTypeForPath(path)
+        : mimeType;
+
+    let savedPath: string | null = null;
+    let downloadUrl: string;
+    if (incognito) {
+      const stored = await storeOwnToolMedia({
+        bytes: Buffer.from(bytes),
+        filename: path.split("/").at(-1) ?? "download",
+        mimeType: finalMime,
+        user,
+        toolExecutionContext,
+        logger,
+        logTag: LOG_TAG,
+      });
+      if (!stored) {
+        return fail({
+          message: t("get.errors.saveTo.storeFailed"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
+      downloadUrl = resolveMediaSrc(stored, { absolute: true });
+    } else {
+      if (user.isPublic) {
+        return fail({
+          message: t("get.errors.saveTo.notWritable"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+      const saved = await saveWorkspaceFile({
+        user,
+        locale,
+        path,
+        bytes,
+        mimeType: finalMime,
+        savedFrom: url,
+        toolExecutionContext,
+        logger,
+      });
+      if (!saved.success) {
+        return saved;
+      }
+      savedPath = saved.data.path;
+      downloadUrl = saved.data.downloadUrl;
+    }
+
+    logger.info(`${LOG_TAG} File saved`, {
+      lane,
+      bytes: bytes.byteLength,
+      mimeType: finalMime,
+      incognito,
+      elapsedMs: Date.now() - startedAt,
+    });
+    // `content` renders as Markdown: code-format the path so underscores in
+    // file names stay literal.
+    const summarize = (shownPath: string): string =>
+      t("get.saveTo.saved", {
+        path: shownPath,
+        size: bytes.byteLength,
+        mimeType: finalMime,
+      });
+    const incognitoSummary = t("get.saveTo.savedIncognito", {
+      url: downloadUrl,
+      size: bytes.byteLength,
+      mimeType: finalMime,
+    });
+    return success({
+      message: savedPath ? summarize(savedPath) : incognitoSummary,
+      fetchedUrl: url,
+      content: savedPath ? summarize(`\`${savedPath}\``) : incognitoSummary,
+      statusCode,
+      timeElapsed: Date.now() - startedAt,
+      savedPath: savedPath ?? undefined,
+      downloadUrl,
+      savedBytes: bytes.byteLength,
+      savedMimeType: finalMime,
+    });
+  }
+}

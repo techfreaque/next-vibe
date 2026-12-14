@@ -4,7 +4,7 @@ export const translations = {
     title: "Fetch URL Content",
     titleShort: "Fetch URL",
     description:
-      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content.",
+      "Fetch and extract content from any URL, converting it to readable markdown format. Use this when you need to read or analyze web page content. To download a data file instead (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, up to 50 MB), pass saveTo with a Cortex path such as /documents/data/ (keeps the file name) or /documents/data/shops.csv: the raw file is saved unchanged, ready for run_code.",
     form: {
       title: "URL Fetch Parameters",
       description: "Configure the URL to fetch content from",
@@ -22,6 +22,18 @@ export const translations = {
           "Regex filter applied after fetching. Only paragraphs matching the pattern are returned, ranked by match count, up to the character limit. Omit to get the full page (middle-truncated if large). Syntax: any JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'. Invalid regex falls back to literal match.",
         placeholder: "authentication",
       },
+      saveTo: {
+        title: "Save as file (optional)",
+        description:
+          "Cortex path to save the raw file to instead of reading it as text, e.g. /documents/data/ or /documents/data/shops.csv. Up to 50 MB. Use run_code to process it.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "Saved {{path}} ({{size}} bytes, {{mimeType}}). Process it with run_code.",
+      savedIncognito:
+        "Saved the file ({{size}} bytes, {{mimeType}}): {{url}}. Pass this URL to run_code in files.",
     },
     response: {
       message: {
@@ -52,8 +64,39 @@ export const translations = {
         title: "Time Elapsed (ms)",
         description: "Time taken to fetch the content in milliseconds",
       },
+      savedPath: {
+        title: "Saved to",
+        description: "Cortex path of the saved file",
+      },
+      downloadUrl: {
+        title: "Download file",
+        description: "Link to the saved file",
+      },
+      savedBytes: {
+        title: "Size (bytes)",
+        description: "Size of the saved file",
+      },
+      savedMimeType: {
+        title: "File type",
+        description: "Content type of the saved file",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Save files under /documents/, for example /documents/data/ or /documents/data/shops.csv.",
+        tooLarge:
+          "The file is larger than {{limit}} MB. Use a smaller extract or a filtered download link.",
+        notPublic: "Only public http(s) addresses can be downloaded.",
+        robots:
+          "The site's robots.txt does not allow automated downloads of this file. Use another source.",
+        httpStatus:
+          "The site answered HTTP {{status}} for this file. Check the link or use another source.",
+        failed:
+          "The file could not be downloaded. Check the link or try again later.",
+        storeFailed:
+          "The file was downloaded but could not be stored. Try again.",
+      },
       privateThread:
         "This link opens a private chat. Use {{tool}} with its thread ID to read the messages your account can access.",
       validation: {

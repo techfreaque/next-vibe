@@ -1,0 +1,127 @@
+export const translations = {
+  post: {
+    title: "Run Python",
+    titleShort: "Python",
+    description:
+      'Run Python 3 in a sandbox on the user\'s Cortex files. Use it to create or convert files (Excel .xlsx, Word .docx, PDF, CSV, JSON, charts as PNG) and to clean, filter, join, sort or summarize data. Ready to import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. No network and no pip: download data first with fetch-url (saveTo), then read it here. Files: the Cortex appears at its normal paths. Every text file under /documents and /memories is there. Stored files (xlsx, pdf...), /uploads/... and /gens/... paths load when your code names them as a string literal or you list them in files (a folder brings its files). Save results under /documents/ (e.g. /documents/exports/report.xlsx): new or changed files there are saved to the Cortex and returned with a download link. Anything written elsewhere (working directory /work, /tmp) is discarded. Create a new folder first: os.makedirs("/documents/exports", exist_ok=True). In incognito chats the Cortex is off: pass your own file URLs in files (they appear under /inputs/) and write results to /outputs/. Each call is a fresh interpreter (no state between calls). Limits per run: 120 CPU seconds, 1.5 GB memory, 5 minutes, 50 output files of up to 50 MB. stdout and stderr come back (long output is cut in the middle), a Python error comes back as error with the traceback.',
+    dynamicTitle: "Python: {{path}}",
+    status: {
+      loading: "Running...",
+      done: "Done",
+    },
+    tags: {
+      code: "Code",
+      files: "Files",
+    },
+    fields: {
+      code: {
+        label: "Python code",
+        description:
+          "Python 3 source. Read and write Cortex files at their paths, save results under /documents/.",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "Extra files",
+        description:
+          "Cortex paths (files or folders) or your own file URLs to load. Paths named in the code load without this.",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "Run",
+      loadingText: "Running...",
+    },
+    response: {
+      ok: { text: "Finished without error" },
+      stdout: { content: "Output" },
+      stderr: { content: "Errors and warnings" },
+      error: { content: "Python error" },
+      outputFiles: {
+        path: { content: "File" },
+        size: { text: "Size" },
+        mimeType: { content: "Type" },
+        created: { text: "New" },
+        downloadUrl: { content: "Download" },
+      },
+      notes: { content: "Notes" },
+      cpuSeconds: { text: "CPU seconds" },
+      wallMs: { text: "Duration (ms)" },
+    },
+    notes: {
+      loaded: "Loaded {{path}}",
+      loadedAs: "Loaded {{source}} as {{path}}",
+      inputNotFound:
+        "{{source}} was not found or is not yours. Check the path with cortex-list.",
+      inputNotAllowed: "{{source}} can't be opened in Python.",
+      inputTooLarge:
+        "{{source}} was not loaded: all input files together may be at most {{limit}} MB.",
+      incognitoInput:
+        "{{source}} was not loaded: the Cortex is off in incognito. Pass your own file URL instead.",
+      saveFailed: "{{path}} was not saved: {{reason}}",
+      outputSkipped: "{{path}} was not saved (limit: {{limit}}).",
+      discarded:
+        "Not saved (written outside /documents and /memories): {{paths}}. Write files you want to keep under /documents/.",
+      discardedIncognito:
+        "Not saved (written outside /outputs): {{paths}}. Write files you want to keep under /outputs/.",
+    },
+    widget: {
+      code: "Code",
+      output: "Output",
+      noOutput: "No output",
+      files: "Files",
+      download: "Download",
+      failed: "Python error",
+      stats: "{{cpu}} CPU s, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "Check the input",
+        description: "Pass Python code (up to 100,000 characters)",
+      },
+      network: { title: "Offline", description: "Can't reach the server" },
+      unauthorized: {
+        title: "Not logged in",
+        description: "Create a free account to run code on your files",
+      },
+      forbidden: {
+        title: "Not allowed",
+        description: "You can't run code here",
+      },
+      notFound: {
+        title: "Not found",
+        description: "A file you named does not exist",
+      },
+      server: {
+        title: "Server error",
+        description: "The sandbox failed. Try again.",
+      },
+      unknown: { title: "Error", description: "Something went wrong" },
+      unsavedChanges: {
+        title: "Unsaved changes",
+        description: "Save or discard first",
+      },
+      conflict: {
+        title: "Conflict",
+        description: "A file changed while the code ran",
+      },
+      inputsFailed: "Your files could not be loaded. Try again.",
+      cpuLimit:
+        "Stopped after {{seconds}} CPU seconds. Process less data per run or use vectorized pandas instead of Python loops.",
+      memoryLimit:
+        "Stopped at {{megabytes}} MB of memory. Read only the columns you need, or split the data into parts.",
+      wallLimit:
+        "Stopped after {{seconds}} seconds. The code waited or ran too long.",
+      outputLimit:
+        "The run produced more output than the sandbox can return. Write fewer or smaller files.",
+      crashed:
+        "The Python sandbox stopped unexpectedly. Run again; if it repeats, simplify the code.",
+      unavailable:
+        "The Python sandbox is not available on this server right now. Try again in a minute.",
+    },
+    success: {
+      title: "Code ran",
+      description: "Output and files are below",
+    },
+  },
+};

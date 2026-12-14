@@ -1,0 +1,543 @@
+import "server-only";
+
+/**
+ * run_code <-> Cortex.
+ *
+ * Inputs: the sandbox filesystem shows the caller's Cortex at the same paths
+ * the cortex tools use. Every text file under /documents and /memories is
+ * there (within a size budget). Files stored behind a pointer (xlsx, pdf...),
+ * uploads (/uploads/...), generated media (/gens/...) and the other mounts
+ * (/threads, /skills, /tasks, /searches, /favorites) are loaded when the code
+ * names them in a string literal or the call lists them in `files` (a folder
+ * brings its files). Stored-file URLs of the caller's own files land under
+ * /inputs/. Everything is read through the same owner checks as the cortex
+ * tools; /ssh is never mounted.
+ *
+ * Outputs: changed or new files under /documents and /memories are saved
+ * back through saveWorkspaceFile (revisions, embedding, events). In
+ * incognito nothing touches Cortex: inputs are own stored-file URLs only,
+ * outputs are written to /outputs and stored like every incognito file,
+ * owned by the lead.
+ */
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+
+import { getStorageAdapter } from "../chat/storage/index";
+import { resolveMediaSrc } from "../chat/storage/media-src";
+import { parseStorageFileRef } from "../chat/storage/storage-url";
+import {
+  loadWorkspaceFileBytes,
+  saveWorkspaceFile,
+  workspaceBinaryPointer,
+} from "../cortex/_shared/workspace-files";
+import { cortexNodes } from "../cortex/db";
+import { CortexNodeType } from "../cortex/enum";
+import {
+  escapeLikePattern,
+  getMountPrefix,
+  getPathValidationError,
+  normalizePath,
+  normalizeToCanonicalPath,
+} from "../cortex/repository";
+import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_INCOGNITO_INPUT_DIR,
+  RUN_CODE_INCOGNITO_OUTPUT_DIR,
+  RUN_CODE_LIMITS,
+  RUN_CODE_WRITABLE_ROOTS,
+} from "./constants";
+import {
+  extensionForMimeType,
+  fileExtension,
+  mimeTypeForPath,
+} from "./file-types";
+import type { SandboxInputFile, SandboxResultMessage } from "./sandbox/pool";
+
+/** Text of /documents + /memories mounted without being named. */
+const AUTO_TEXT_BUDGET_BYTES = 16 * 1024 * 1024;
+
+const MOUNT_ROOTS = [
+  "/documents",
+  "/memories",
+  "/uploads",
+  "/gens",
+  "/threads",
+  "/skills",
+  "/tasks",
+  "/searches",
+  "/favorites",
+] as const;
+
+export type MountRefusalReason =
+  | "not-found"
+  | "not-allowed"
+  | "too-large"
+  | "incognito";
+
+export interface MountedFile {
+  /** What the caller named (Cortex path or file URL). */
+  source: string;
+  /** Path inside the sandbox. */
+  path: string;
+  size: number;
+}
+
+export interface MountRefusal {
+  source: string;
+  reason: MountRefusalReason;
+}
+
+export interface MountPlan {
+  files: SandboxInputFile[];
+  /** Files loaded because the call named them (not the automatic text). */
+  mounted: MountedFile[];
+  refused: MountRefusal[];
+  totalBytes: number;
+}
+
+/** Cortex paths written as string literals in the code. */
+export function extractCortexPathLiterals(code: string): string[] {
+  const roots = MOUNT_ROOTS.map((root) => root.slice(1)).join("|");
+  const pattern = new RegExp(`["'](/(?:${roots})(?:/[^"'\\n\\r]*)?)["']`, "g");
+  const found = new Set<string>();
+  for (const match of code.matchAll(pattern)) {
+    if (match[1]) {
+      found.add(normalizePath(match[1]));
+    }
+  }
+  return [...found];
+}
+
+function dirname(path: string): string {
+  return path.slice(0, path.lastIndexOf("/")) || "/";
+}
+
+/** Sandbox name of a stored file: the path's base with the file's extension. */
+function withExtension(
+  path: string,
+  filename: string | null,
+  mime: string,
+): string {
+  const base = path.replace(/\.md$/i, "");
+  if (fileExtension(base)) {
+    return base;
+  }
+  const extension =
+    (filename ? fileExtension(filename) : undefined) ??
+    extensionForMimeType(mime);
+  return extension ? `${base}.${extension}` : base;
+}
+
+class MountBuilder {
+  readonly files: SandboxInputFile[] = [];
+  readonly mounted: MountedFile[] = [];
+  readonly refused: MountRefusal[] = [];
+  totalBytes = 0;
+  private readonly paths = new Set<string>();
+
+  has(path: string): boolean {
+    return this.paths.has(path);
+  }
+
+  add(
+    source: string,
+    path: string,
+    bytes: Uint8Array,
+    named: boolean,
+  ): boolean {
+    if (this.paths.has(path)) {
+      return true;
+    }
+    if (this.totalBytes + bytes.byteLength > RUN_CODE_LIMITS.inputTotalBytes) {
+      if (named) {
+        this.refused.push({ source, reason: "too-large" });
+      }
+      return false;
+    }
+    this.paths.add(path);
+    this.totalBytes += bytes.byteLength;
+    this.files.push({ path, bytes });
+    if (named) {
+      this.mounted.push({ source, path, size: bytes.byteLength });
+    }
+    return true;
+  }
+
+  refuse(source: string, reason: MountRefusalReason, named: boolean): void {
+    if (named) {
+      this.refused.push({ source, reason });
+    }
+  }
+
+  plan(): MountPlan {
+    return {
+      files: this.files,
+      mounted: this.mounted,
+      refused: this.refused,
+      totalBytes: this.totalBytes,
+    };
+  }
+}
+
+interface MountContext {
+  user: JwtPrivatePayloadType;
+  locale: CountryLanguage;
+  logger: EndpointLogger;
+  builder: MountBuilder;
+}
+
+/** A caller's own stored file (chat attachment, generated media, saved file). */
+async function mountStorageUrl(
+  context: MountContext,
+  url: string,
+  sandboxDir: string,
+): Promise<void> {
+  const { user, locale, logger, builder } = context;
+  const ref = parseStorageFileRef(url);
+  const file = ref
+    ? await loadOwnMediaFile({
+        url,
+        position: 1,
+        user,
+        locale,
+        logger,
+        logTag: "[RunCode]",
+      })
+    : null;
+  if (!ref || !file) {
+    builder.refuse(url, "not-found", true);
+    return;
+  }
+  // The name the file was uploaded with (shops.xlsx), not its storage id.
+  const fileId = ref.filename.split(".")[0];
+  const metadata = fileId
+    ? await getStorageAdapter()
+        .getFileMetadata(fileId, ref.threadId)
+        .catch(() => null)
+    : null;
+  const name = (metadata?.originalFilename || ref.filename)
+    // eslint-disable-next-line no-control-regex -- file names from storage metadata: drop control characters
+    .replaceAll(/[/\\\u0000-\u001f]/g, "-")
+    .slice(0, 200);
+  builder.add(url, `${sandboxDir}/${name}`, file.bytes, true);
+}
+
+async function mountNativePrefix(
+  context: MountContext,
+  path: string,
+  named: boolean,
+): Promise<void> {
+  const { user, locale, logger, builder } = context;
+  const prefix = `${escapeLikePattern(path)}/%`;
+  const nodes = await db
+    .select()
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, user.id),
+        eq(cortexNodes.isDeleted, false),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        or(
+          eq(cortexNodes.path, path),
+          sql`${cortexNodes.path} LIKE ${prefix} ESCAPE ${"\\"}`,
+        ),
+      ),
+    )
+    .limit(500);
+  if (nodes.length === 0) {
+    builder.refuse(path, "not-found", named);
+    return;
+  }
+  for (const node of nodes) {
+    // Text files are already there; only stored files still need loading.
+    if (builder.has(node.path)) {
+      continue;
+    }
+    const file = await loadWorkspaceFileBytes({ user, locale, node, logger });
+    if (!file) {
+      builder.refuse(node.path, "not-found", named);
+      continue;
+    }
+    builder.add(node.path, node.path, file.bytes, named);
+  }
+}
+
+async function mountVirtual(
+  context: MountContext,
+  path: string,
+  named: boolean,
+): Promise<void> {
+  const { user, locale, builder } = context;
+  const mount = getMountPrefix(path, locale);
+  if (!mount || mount === "/ssh") {
+    builder.refuse(path, "not-allowed", named);
+    return;
+  }
+  if (mount === "/uploads") {
+    const { resolveUploadAttachment } =
+      await import("../cortex/mounts/uploads");
+    const upload = await resolveUploadAttachment(user.id, path);
+    const file = upload
+      ? await loadOwnMediaFile({
+          url: upload.url,
+          position: 1,
+          user,
+          locale,
+          logger: context.logger,
+          logTag: "[RunCode]",
+        })
+      : null;
+    if (!upload || !file) {
+      builder.refuse(path, "not-found", named);
+      return;
+    }
+    builder.add(path, `${dirname(path)}/${upload.filename}`, file.bytes, named);
+    return;
+  }
+  if (mount === "/gens") {
+    const { resolveGenMedia } = await import("../cortex/mounts/gens");
+    const gen = await resolveGenMedia(user.id, path);
+    const file = gen
+      ? await loadOwnMediaFile({
+          url: gen.mediaUrl,
+          position: 1,
+          user,
+          locale,
+          logger: context.logger,
+          logTag: "[RunCode]",
+        })
+      : null;
+    if (!gen || !file) {
+      builder.refuse(path, "not-found", named);
+      return;
+    }
+    builder.add(
+      path,
+      withExtension(path, file.filename, file.mimeType),
+      file.bytes,
+      named,
+    );
+    return;
+  }
+  const { resolveVirtualRead } = await import("../cortex/mounts/resolver");
+  const read = await resolveVirtualRead(
+    user.id,
+    path,
+    mount,
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+    locale,
+  );
+  if (!read || read.nodeType !== "file") {
+    builder.refuse(path, "not-found", named);
+    return;
+  }
+  builder.add(path, path, Buffer.from(read.content, "utf8"), named);
+}
+
+/** The automatic part: every text file of /documents and /memories. */
+async function mountWorkspaceText(context: MountContext): Promise<void> {
+  const { user, builder } = context;
+  const rows = await db
+    .select({
+      path: cortexNodes.path,
+      size: cortexNodes.size,
+      frontmatter: cortexNodes.frontmatter,
+      nodeType: cortexNodes.nodeType,
+    })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, user.id),
+        eq(cortexNodes.isDeleted, false),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        or(
+          sql`${cortexNodes.path} LIKE ${"/documents/%"}`,
+          sql`${cortexNodes.path} LIKE ${"/memories/%"}`,
+        ),
+      ),
+    )
+    .orderBy(sql`${cortexNodes.updatedAt} DESC`)
+    .limit(5000);
+  const chosen: string[] = [];
+  let budget = AUTO_TEXT_BUDGET_BYTES;
+  for (const row of rows) {
+    if (workspaceBinaryPointer(row)) {
+      continue;
+    }
+    const size = row.size ?? 0;
+    if (size > budget) {
+      continue;
+    }
+    budget -= size;
+    chosen.push(row.path);
+  }
+  for (let i = 0; i < chosen.length; i += 500) {
+    const batch = chosen.slice(i, i + 500);
+    const contents = await db
+      .select({ path: cortexNodes.path, content: cortexNodes.content })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, user.id),
+          eq(cortexNodes.isDeleted, false),
+          inArray(cortexNodes.path, batch),
+        ),
+      );
+    for (const row of contents) {
+      builder.add(
+        row.path,
+        row.path,
+        Buffer.from(row.content ?? "", "utf8"),
+        false,
+      );
+    }
+  }
+}
+
+/**
+ * Build the sandbox's input files for one run.
+ * `incognito`: no Cortex at all; only the caller's own stored-file URLs.
+ */
+export async function planMounts(params: {
+  user: JwtPrivatePayloadType;
+  locale: CountryLanguage;
+  code: string;
+  requested: readonly string[];
+  incognito: boolean;
+  logger: EndpointLogger;
+}): Promise<MountPlan> {
+  const { user, locale, code, requested, incognito, logger } = params;
+  const builder = new MountBuilder();
+  const context: MountContext = { user, locale, logger, builder };
+
+  if (incognito) {
+    for (const source of requested) {
+      if (parseStorageFileRef(source)) {
+        await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+      } else {
+        builder.refuse(source, "incognito", true);
+      }
+    }
+    return builder.plan();
+  }
+
+  await mountWorkspaceText(context);
+
+  const named = new Map<string, boolean>();
+  for (const source of requested) {
+    named.set(source.trim(), true);
+  }
+  for (const literal of extractCortexPathLiterals(code)) {
+    if (!named.has(literal)) {
+      named.set(literal, false);
+    }
+  }
+  for (const [source, explicit] of named) {
+    if (parseStorageFileRef(source)) {
+      await mountStorageUrl(context, source, RUN_CODE_INCOGNITO_INPUT_DIR);
+      continue;
+    }
+    const path = normalizeToCanonicalPath(normalizePath(source), locale);
+    if (getPathValidationError(path) !== null) {
+      builder.refuse(source, "not-found", explicit);
+      continue;
+    }
+    if (
+      RUN_CODE_WRITABLE_ROOTS.some(
+        (root) => path === root || path.startsWith(`${root}/`),
+      )
+    ) {
+      // Literals of files the code is about to create are not errors.
+      await mountNativePrefix(context, path, explicit);
+      continue;
+    }
+    await mountVirtual(context, path, explicit);
+  }
+  return builder.plan();
+}
+
+export interface SavedOutput {
+  path: string;
+  size: number;
+  mimeType: string;
+  created: boolean;
+  downloadUrl: string;
+}
+
+export interface FailedOutput {
+  path: string;
+  reason: string;
+}
+
+/** Save what the run wrote: Cortex files, or lead-owned files in incognito. */
+export async function persistOutputs(params: {
+  user: JwtPrivatePayloadType;
+  locale: CountryLanguage;
+  result: SandboxResultMessage;
+  incognito: boolean;
+  toolExecutionContext: ToolExecutionContext;
+  platform: Platform;
+  logger: EndpointLogger;
+}): Promise<{ saved: SavedOutput[]; failed: FailedOutput[] }> {
+  const { user, locale, result, incognito, toolExecutionContext, logger } =
+    params;
+  const saved: SavedOutput[] = [];
+  const failed: FailedOutput[] = [];
+  for (const file of result.files) {
+    const bytes = Buffer.from(file.data, "base64");
+    if (incognito) {
+      const name = file.path.slice(RUN_CODE_INCOGNITO_OUTPUT_DIR.length + 1);
+      const mimeType = mimeTypeForPath(name);
+      const url = await storeOwnToolMedia({
+        bytes,
+        filename: name.replaceAll("/", "-"),
+        mimeType,
+        user,
+        toolExecutionContext,
+        logger,
+        logTag: "[RunCode]",
+      });
+      if (!url) {
+        failed.push({ path: file.path, reason: "store-failed" });
+        continue;
+      }
+      saved.push({
+        path: file.path,
+        size: bytes.byteLength,
+        mimeType,
+        created: true,
+        downloadUrl: resolveMediaSrc(url, { absolute: true }),
+      });
+      continue;
+    }
+    const written = await saveWorkspaceFile({
+      user,
+      locale,
+      path: file.path,
+      bytes,
+      savedFrom: RUN_CODE_ALIAS,
+      toolExecutionContext,
+      platform: params.platform,
+      logger,
+    });
+    if (!written.success) {
+      failed.push({ path: file.path, reason: written.message });
+      continue;
+    }
+    saved.push({
+      path: written.data.path,
+      size: written.data.size,
+      mimeType: written.data.mimeType,
+      created: written.data.created,
+      downloadUrl: written.data.downloadUrl,
+    });
+  }
+  return { saved, failed };
+}

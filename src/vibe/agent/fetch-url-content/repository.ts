@@ -50,6 +50,7 @@ import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { proxyCountryForHost } from "./proxy-country";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
+import type { FetchUrlSaveParams } from "./save-file";
 import {
   describeSupplierAccessRefusal,
   describeSupplierError,
@@ -2107,6 +2108,18 @@ export class FetchUrlContentRepository {
       FetchUrlContentRepository.fetchUrlInstance = new FetchUrlService();
     }
     return FetchUrlContentRepository.fetchUrlInstance;
+  }
+
+  /**
+   * `saveTo` mode: store the raw response as a Cortex file instead of
+   * reading it as a page (see save-file.ts). Loaded lazily: save-file uses
+   * this repository's scraper as its fallback lane.
+   */
+  static async saveToFile(
+    params: FetchUrlSaveParams,
+  ): Promise<ResponseType<FetchUrlContentGetResponseOutput>> {
+    const { FetchUrlSaveRepository } = await import("./save-file");
+    return FetchUrlSaveRepository.saveToFile(params);
   }
 
   static async fetchUrl(

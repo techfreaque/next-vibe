@@ -22,7 +22,9 @@ function stripMarkdown(content: string): string {
       .replaceAll(/^#{1,6}\s+/gm, "")
       // Remove bold/italic
       .replaceAll(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
-      .replaceAll(/_{1,3}([^_]+)_{1,3}/g, "$1")
+      // Underscore emphasis only at word edges: snake_case names and file
+      // names (run_code, country_list.csv) keep their underscores.
+      .replaceAll(/(?<!\w)_{1,3}([^_\n]+)_{1,3}(?!\w)/g, "$1")
       // Remove inline code backticks
       .replaceAll(/`([^`]+)`/g, "$1")
       // Remove code fences

@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Pobierz Zawartość URL",
     titleShort: "Pobierz URL",
     description:
-      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej.",
+      "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code.",
     form: {
       title: "Parametry Pobierania URL",
       description:
@@ -24,6 +24,18 @@ export const translations: typeof enTranslations = {
           "Filtr regex stosowany po pobraniu. Zwracane są tylko akapity pasujące do wzorca, posortowane według liczby dopasowań, do limitu znaków. Pominięcie zwraca pełną stronę (obciętą środkowo przy dużych stronach). Składnia: regex JS - 'uwierzytelnianie', '(login|rejestracja)', 'class\\s+\\w+'. Nieprawidłowy regex wraca do dopasowania dosłownego.",
         placeholder: "uwierzytelnianie",
       },
+      saveTo: {
+        title: "Zapisz jako plik (opcjonalnie)",
+        description:
+          "Ścieżka Cortexu, pod którą zapisać surowy plik zamiast czytać go jako tekst, np. /documents/data/ lub /documents/data/shops.csv. Do 50 MB. Przetwórz go przez run_code.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "Zapisano {{path}} ({{size}} bajtów, {{mimeType}}). Przetwórz go przez run_code.",
+      savedIncognito:
+        "Zapisano plik ({{size}} bajtów, {{mimeType}}): {{url}}. Przekaż ten URL do run_code w files.",
     },
     response: {
       message: {
@@ -54,8 +66,39 @@ export const translations: typeof enTranslations = {
         title: "Czas Wykonania (ms)",
         description: "Czas potrzebny na pobranie zawartości w milisekundach",
       },
+      savedPath: {
+        title: "Zapisano w",
+        description: "Ścieżka Cortexu zapisanego pliku",
+      },
+      downloadUrl: {
+        title: "Pobierz plik",
+        description: "Link do zapisanego pliku",
+      },
+      savedBytes: {
+        title: "Rozmiar (bajty)",
+        description: "Rozmiar zapisanego pliku",
+      },
+      savedMimeType: {
+        title: "Typ pliku",
+        description: "Typ zawartości zapisanego pliku",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Zapisuj pliki w /documents/, na przykład /documents/data/ lub /documents/data/shops.csv.",
+        tooLarge:
+          "Plik ma więcej niż {{limit}} MB. Użyj mniejszego wycinka albo linku do przefiltrowanych danych.",
+        notPublic: "Pobierać można tylko z publicznych adresów http(s).",
+        robots:
+          "Plik robots.txt tej strony nie pozwala na automatyczne pobieranie tego pliku. Użyj innego źródła.",
+        httpStatus:
+          "Strona zwróciła HTTP {{status}} dla tego pliku. Sprawdź link albo użyj innego źródła.",
+        failed:
+          "Nie udało się pobrać pliku. Sprawdź link albo spróbuj później.",
+        storeFailed:
+          "Plik został pobrany, ale nie udało się go zapisać. Spróbuj ponownie.",
+      },
       privateThread:
         "Ten link otwiera prywatny czat. Podaj identyfikator czatu w {{tool}}, aby przeczytać wiadomości, do których ma dostęp Twoje konto.",
       validation: {

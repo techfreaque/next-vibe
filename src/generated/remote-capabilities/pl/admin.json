@@ -725476,7 +725476,7 @@
     "toolName": "fetch-url-content",
     "title": "Pobierz Zawartość URL",
     "titleShort": "Pobierz URL",
-    "description": "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej.",
+    "description": "Pobierz i wyodrębnij zawartość z dowolnego adresu URL, konwertując ją na czytelny format markdown. Użyj tego, gdy potrzebujesz przeczytać lub przeanalizować zawartość strony internetowej. Aby zamiast tego pobrać plik z danymi (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), podaj saveTo ze ścieżką Cortexu, np. /documents/data/ (zachowuje nazwę pliku) lub /documents/data/shops.csv: surowy plik zostanie zapisany bez zmian, gotowy dla run_code.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -725529,6 +725529,31 @@
               "innerType": {
                 "def": {
                   "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saveTo": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Zapisz jako plik (opcjonalnie)",
+          "description": "Ścieżka Cortexu, pod którą zapisać surowy plik zamiast czytać go jako tekst, np. /documents/data/ lub /documents/data/shops.csv. Do 50 MB. Przetwórz go przez run_code.",
+          "placeholder": "/documents/data/",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
                 },
                 "type": "string"
               }
@@ -725659,6 +725684,94 @@
           "type": "text",
           "label": "Informacja o skróceniu",
           "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedPath": {
+          "type": "text",
+          "label": "Zapisano w",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "link",
+          "href": "/{downloadUrl}",
+          "text": "get.response.downloadUrl.title",
+          "external": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedBytes": {
+          "type": "text",
+          "label": "Rozmiar (bajty)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedMimeType": {
+          "type": "text",
+          "label": "Typ pliku",
+          "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
@@ -738856,6 +738969,297 @@
     "category": "ai",
     "tags": ["Indeks odmów"],
     "credits": 0
+  },
+  {
+    "toolName": "run_code",
+    "title": "Uruchom Pythona",
+    "titleShort": "Python",
+    "description": "Uruchamia Pythona 3 w piaskownicy na plikach użytkownika z Cortexu. Służy do tworzenia i konwertowania plików (Excel .xlsx, Word .docx, PDF, CSV, JSON, wykresy jako PNG) oraz do czyszczenia, filtrowania, łączenia, sortowania i podsumowywania danych. Gotowe do importu: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez sieci i bez pip: najpierw pobierz dane przez fetch-url (saveTo), potem wczytaj je tutaj. Pliki: Cortex jest dostępny pod swoimi zwykłymi ścieżkami. Każdy plik tekstowy z /documents i /memories jest na miejscu. Zapisane pliki (xlsx, pdf...) oraz ścieżki /uploads/... i /gens/... wczytują się, gdy kod podaje je jako literał tekstowy albo gdy wymienisz je w files (folder wczytuje wszystkie swoje pliki). Wyniki zapisuj w /documents/ (np. /documents/exports/report.xlsx): nowe lub zmienione pliki trafiają tam do Cortexu i wracają z linkiem do pobrania. Wszystko zapisane gdzie indziej (katalog roboczy /work, /tmp) przepada. Nowy folder najpierw utwórz: os.makedirs(\"/documents/exports\", exist_ok=True). W czatach incognito Cortex jest wyłączony: podaj własne adresy URL plików w files (pojawią się w /inputs/) i zapisuj wyniki w /outputs/. Każde wywołanie to nowy interpreter (bez stanu między wywołaniami). Limity na jedno uruchomienie: 120 sekund CPU, 1,5 GB pamięci, 5 minut, 50 plików wyjściowych po maksymalnie 50 MB. stdout i stderr wracają (długi wynik jest przycinany w środku), błąd Pythona wraca jako error z tracebackiem.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "code": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Kod Pythona",
+          "description": "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/.",
+          "placeholder": "import pandas as pd\ndf = pd.read_csv(\"/documents/data.csv\")\ndf.to_excel(\"/documents/data.xlsx\", index=False)",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "files": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Dodatkowe pliki",
+          "description": "Ścieżki Cortexu (pliki lub foldery) albo własne adresy URL plików do wczytania. Ścieżki podane w kodzie wczytają się i bez tego.",
+          "placeholder": "/uploads/documents/.../sales-xlsx.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "ok": {
+          "type": "badge",
+          "text": "post.response.ok.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stdout": {
+          "type": "text",
+          "label": "Wynik",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stderr": {
+          "type": "text",
+          "label": "Błędy i ostrzeżenia",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "error": {
+          "type": "text",
+          "label": "Błąd Pythona",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "outputFiles": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "path": {
+                "type": "text",
+                "label": "Plik",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "size": {
+                "type": "badge",
+                "text": "post.response.outputFiles.size.text",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "mimeType": {
+                "type": "text",
+                "label": "Typ",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "created": {
+                "type": "badge",
+                "text": "post.response.outputFiles.created.text",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadUrl": {
+                "type": "text",
+                "label": "Pobierz",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "notes": {
+          "type": "text",
+          "label": "Uwagi",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "cpuSeconds": {
+          "type": "badge",
+          "text": "post.response.cpuSeconds.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "wallMs": {
+          "type": "badge",
+          "text": "post.response.wallMs.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Kod", "Pliki"],
+    "aliases": ["run_code", "run-code", "python"],
+    "credits": 0.5
   },
   {
     "toolName": "skill-get",

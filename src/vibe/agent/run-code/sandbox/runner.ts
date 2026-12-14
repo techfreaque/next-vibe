@@ -1,0 +1,416 @@
+/**
+ * Python sandbox runner: ONE run per process.
+ *
+ * Started by sandbox/pool.ts as a plain Node process (type stripping, no
+ * bundler, no app imports) under the Node permission model:
+ *   --permission                         no network, no child processes, no
+ *                                        workers, no addons, no WASI
+ *   --allow-fs-read=<pyodide>,<cache>    read only the runtime and the wheels
+ *   (no --allow-fs-write)                no host writes at all
+ *   --disallow-code-generation-from-strings  no eval / new Function gadgets
+ * and an empty environment. Python runs in Pyodide (WebAssembly) on an
+ * in-memory filesystem; `js` is an empty object, `pyodide_js` is removed.
+ *
+ * Protocol (newline-delimited JSON): stdout carries ONLY protocol lines.
+ *   -> {"type":"ready","bootMs":n}                  after packages preloaded
+ *   <- {"type":"run",...RunRequest}                 one job, then exit
+ *   -> {"type":"result",...RunResult}
+ *
+ * The parent enforces CPU, memory and wall bounds by watching this process
+ * and killing it; this file never needs to cooperate for that.
+ */
+
+import { constants as fsConstants, readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+
+interface SandboxInputFile {
+  path: string;
+  /** base64 */
+  data: string;
+}
+
+interface RunRequest {
+  type: "run";
+  code: string;
+  cwd: string;
+  files: SandboxInputFile[];
+  writableRoots: string[];
+  maxStreamChars: number;
+  maxOutputFileBytes: number;
+  maxOutputTotalBytes: number;
+  maxOutputFiles: number;
+}
+
+interface OutputFile {
+  path: string;
+  data: string;
+  size: number;
+  created: boolean;
+}
+
+interface SkippedFile {
+  path: string;
+  size: number;
+  reason: "too-large" | "total-too-large" | "too-many";
+}
+
+interface RunResult {
+  type: "result";
+  ok: boolean;
+  stdout: string;
+  stderr: string;
+  stdoutTruncated: boolean;
+  stderrTruncated: boolean;
+  error: string | null;
+  files: OutputFile[];
+  skipped: SkippedFile[];
+  discarded: string[];
+  packages: string[];
+  runMs: number;
+}
+
+interface PyodideFsStat {
+  mode: number;
+  size: number;
+}
+
+interface PyodideFs {
+  mkdirTree: (path: string) => void;
+  writeFile: (path: string, data: Uint8Array) => void;
+  readFile: (path: string) => Uint8Array;
+  readdir: (path: string) => string[];
+  stat: (path: string) => PyodideFsStat;
+  isDir: (mode: number) => boolean;
+  isFile: (mode: number) => boolean;
+  chdir: (path: string) => void;
+}
+
+interface PyodideRuntime {
+  FS: PyodideFs;
+  loadPackage: (
+    names: string[],
+    options: {
+      messageCallback: (message: string) => void;
+      errorCallback: (message: string) => void;
+    },
+  ) => Promise<{ name: string }[]>;
+  loadPackagesFromImports: (
+    code: string,
+    options: {
+      messageCallback: (message: string) => void;
+      errorCallback: (message: string) => void;
+    },
+  ) => Promise<{ name: string }[]>;
+  runPythonAsync: (code: string) => Promise<void>;
+  runPython: (code: string) => void;
+  setStdout: (options: { batched: (line: string) => void }) => void;
+  setStderr: (options: { batched: (line: string) => void }) => void;
+  unregisterJsModule: (name: string) => void;
+}
+
+interface PyodideModule {
+  loadPyodide: (config: {
+    indexURL: string;
+    packageCacheDir: string;
+    packageBaseUrl: string;
+    lockFileContents: string;
+    jsglobals: Record<string, never>;
+    stdout: (line: string) => void;
+    stderr: (line: string) => void;
+    env: Record<string, string>;
+  }) => Promise<PyodideRuntime>;
+}
+
+const [pyodideDir, cacheDir] = process.argv.slice(2);
+
+/** Packages every run gets without asking (the common data stack). */
+const PRELOAD = ["numpy", "pandas", "openpyxl", "xlsxwriter"];
+
+const PREAMBLE = `
+import os, sys
+os.environ.clear()
+os.environ.update({"HOME": "/home/pyodide", "MPLBACKEND": "Agg", "TZ": "UTC"})
+sys.modules.pop("pyodide_js", None)
+`;
+
+function send(message: { type: "ready"; bootMs: number } | RunResult): void {
+  process.stdout.write(`${JSON.stringify(message)}\n`);
+}
+
+/** Bounded stream buffer: keeps the head and the tail, drops the middle. */
+function createStream(maxChars: number): {
+  push: (line: string) => void;
+  text: () => string;
+  truncated: () => boolean;
+} {
+  const head: string[] = [];
+  const tail: string[] = [];
+  let headChars = 0;
+  let tailChars = 0;
+  let dropped = false;
+  const headLimit = Math.floor(maxChars * 0.6);
+  const tailLimit = maxChars - headLimit;
+  return {
+    push(line: string): void {
+      if (!dropped && headChars + line.length + 1 <= headLimit) {
+        head.push(line);
+        headChars += line.length + 1;
+        return;
+      }
+      dropped = dropped || headChars + line.length + 1 > headLimit;
+      tail.push(line);
+      tailChars += line.length + 1;
+      while (tailChars > tailLimit && tail.length > 1) {
+        tailChars -= (tail.shift() ?? "").length + 1;
+      }
+    },
+    text(): string {
+      if (tail.length === 0) {
+        return head.join("\n");
+      }
+      return `${head.join("\n")}\n[... output truncated ...]\n${tail.join("\n")}`;
+    },
+    truncated(): boolean {
+      return dropped;
+    },
+  };
+}
+
+function walk(fs: PyodideFs, root: string, out: string[]): void {
+  let entries: string[];
+  try {
+    entries = fs.readdir(root);
+  } catch {
+    return;
+  }
+  for (const name of entries) {
+    if (name === "." || name === "..") {
+      continue;
+    }
+    const full = root === "/" ? `/${name}` : `${root}/${name}`;
+    let stat: PyodideFsStat;
+    try {
+      stat = fs.stat(full);
+    } catch {
+      continue;
+    }
+    if (fs.isDir(stat.mode)) {
+      walk(fs, full, out);
+    } else if (fs.isFile(stat.mode)) {
+      out.push(full);
+    }
+  }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.byteLength !== b.byteLength) {
+    return false;
+  }
+  for (let i = 0; i < a.byteLength; i++) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function errorText(error: Error | string | number | boolean | null): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+}
+
+/** Object.create(null), typed: an object with no prototype and no members. */
+const createBareObject: (prototype: null) => Record<string, never> =
+  Object.create;
+
+async function boot(): Promise<PyodideRuntime> {
+  // Pyodide's NODEFS reads open() flags via process.binding("constants"),
+  // which the permission model refuses. Serve the same table from node:fs.
+  const originalBinding = process.binding.bind(process);
+  Object.defineProperty(process, "binding", {
+    value: (name: string) =>
+      name === "constants" ? { fs: fsConstants } : originalBinding(name),
+  });
+
+  const lock = readFileSync(`${cacheDir}/lock.json`, "utf8");
+  const pyodideModule = await import(`${pyodideDir}/pyodide.mjs`).then(
+    (loaded: PyodideModule) => loaded,
+  );
+  const runtime = await pyodideModule.loadPyodide({
+    indexURL: `${pyodideDir}/`,
+    packageCacheDir: `${cacheDir}/`,
+    packageBaseUrl: `${cacheDir}/`,
+    lockFileContents: lock,
+    // `import js` gets an empty namespace instead of this process's globals.
+    jsglobals: createBareObject(null),
+    stdout: () => undefined,
+    stderr: () => undefined,
+    env: { HOME: "/home/pyodide", MPLBACKEND: "Agg", TZ: "UTC" },
+  });
+  await runtime.loadPackage(PRELOAD, {
+    messageCallback: () => undefined,
+    errorCallback: () => undefined,
+  });
+  runtime.unregisterJsModule("pyodide_js");
+  return runtime;
+}
+
+async function run(
+  runtime: PyodideRuntime,
+  request: RunRequest,
+): Promise<RunResult> {
+  const startedAt = performance.now();
+  const fs = runtime.FS;
+  const stdout = createStream(request.maxStreamChars);
+  const stderr = createStream(request.maxStreamChars);
+  runtime.setStdout({ batched: (line) => stdout.push(line) });
+  runtime.setStderr({ batched: (line) => stderr.push(line) });
+
+  const originals = new Map<string, Uint8Array>();
+  for (const file of request.files) {
+    const bytes = new Uint8Array(Buffer.from(file.data, "base64"));
+    const dir = file.path.slice(0, file.path.lastIndexOf("/")) || "/";
+    fs.mkdirTree(dir);
+    fs.writeFile(file.path, bytes);
+    originals.set(file.path, bytes);
+  }
+  for (const root of request.writableRoots) {
+    fs.mkdirTree(root);
+  }
+  fs.mkdirTree(request.cwd);
+  fs.chdir(request.cwd);
+
+  const packages: string[] = [];
+  let error: string | null = null;
+  try {
+    const loaded = await runtime.loadPackagesFromImports(request.code, {
+      messageCallback: () => undefined,
+      errorCallback: (message) => stderr.push(message),
+    });
+    for (const pkg of loaded) {
+      packages.push(pkg.name);
+    }
+    runtime.runPython(PREAMBLE);
+    await runtime.runPythonAsync(request.code);
+  } catch (caught) {
+    error = errorText(caught instanceof Error ? caught : String(caught));
+  }
+
+  // Changed or new files under the writable roots go back to the caller.
+  const files: OutputFile[] = [];
+  const skipped: SkippedFile[] = [];
+  let totalBytes = 0;
+  for (const root of request.writableRoots) {
+    const found: string[] = [];
+    walk(fs, root, found);
+    for (const path of found.toSorted()) {
+      const bytes = fs.readFile(path);
+      const original = originals.get(path);
+      if (original && sameBytes(original, bytes)) {
+        continue;
+      }
+      if (bytes.byteLength > request.maxOutputFileBytes) {
+        skipped.push({ path, size: bytes.byteLength, reason: "too-large" });
+        continue;
+      }
+      if (files.length >= request.maxOutputFiles) {
+        skipped.push({ path, size: bytes.byteLength, reason: "too-many" });
+        continue;
+      }
+      if (totalBytes + bytes.byteLength > request.maxOutputTotalBytes) {
+        skipped.push({
+          path,
+          size: bytes.byteLength,
+          reason: "total-too-large",
+        });
+        continue;
+      }
+      totalBytes += bytes.byteLength;
+      files.push({
+        path,
+        data: Buffer.from(bytes).toString("base64"),
+        size: bytes.byteLength,
+        created: !original,
+      });
+    }
+  }
+
+  // Files written anywhere else are dropped; name them so the caller can
+  // move them under a writable root. The Cortex roots are scanned too: in
+  // incognito they are not writable, so a file there would vanish silently.
+  const discarded: string[] = [];
+  for (const scratch of [
+    request.cwd,
+    "/tmp",
+    "/home/pyodide",
+    "/documents",
+    "/memories",
+    "/outputs",
+  ]) {
+    const found: string[] = [];
+    walk(fs, scratch, found);
+    for (const path of found) {
+      if (
+        !request.writableRoots.some((root) => path.startsWith(`${root}/`)) &&
+        !discarded.includes(path)
+      ) {
+        discarded.push(path);
+      }
+    }
+  }
+
+  return {
+    type: "result",
+    ok: error === null,
+    stdout: stdout.text(),
+    stderr: stderr.text(),
+    stdoutTruncated: stdout.truncated(),
+    stderrTruncated: stderr.truncated(),
+    error,
+    files,
+    skipped,
+    discarded: discarded.slice(0, 50),
+    packages,
+    runMs: Math.round(performance.now() - startedAt),
+  };
+}
+
+/** Console output of dependencies goes to stderr, never the protocol. */
+function toStderr(...args: string[]): void {
+  process.stderr.write(`${args.join(" ")}\n`);
+}
+
+/** The parent writes exactly one RunRequest line (validated on its side). */
+const parseRunRequest: (line: string) => RunRequest = JSON.parse;
+
+async function main(): Promise<void> {
+  // Anything a dependency logs must never reach the protocol stream.
+  Object.assign(console, { log: toStderr, info: toStderr, warn: toStderr });
+
+  const bootStartedAt = performance.now();
+  const runtime = await boot();
+  send({
+    type: "ready",
+    bootMs: Math.round(performance.now() - bootStartedAt),
+  });
+
+  const lines = createInterface({ input: process.stdin });
+  for await (const line of lines) {
+    if (!line.trim()) {
+      continue;
+    }
+    const request = parseRunRequest(line);
+    if (request.type !== "run") {
+      continue;
+    }
+    const result = await run(runtime, request);
+    // One run per process: a fresh interpreter for the next caller.
+    process.stdout.write(`${JSON.stringify(result)}\n`, () => process.exit(0));
+    return;
+  }
+  process.exit(0);
+}
+
+void main();

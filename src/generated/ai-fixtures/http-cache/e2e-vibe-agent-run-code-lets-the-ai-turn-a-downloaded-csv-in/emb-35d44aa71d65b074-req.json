@@ -1,0 +1,15 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/documents/e2e/countries.xlsx\n\n---\nmediaUrl: \"/api/en-GLOBAL/vibe/agent/chat/threads/files/6ff25476-472a-474e-9066-d19b10f669cd/8b8b47e5-4985-40c0-a401-338dea5e0928.xlsx\"\nmimeType: \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"\nsize: 10891\nsavedFrom: \"run_code\"\nsavedAt: \"2026-12-14T15:21:17.701Z\"\n---\n\n# countries.xlsx\n\n[countries.xlsx](/api/en-GLOBAL/vibe/agent/chat/threads/files/6ff25476-472a-474e-9066-d19b10f669cd/8b8b47e5-4985-40c0-a401-338dea5e0928.xlsx)",
+    "encoding_format": "float"
+  }
+}

@@ -15,14 +15,24 @@ export const { GET, tools } = endpointsHandler({
   endpoint: fetchUrlContentDefinition,
   [Methods.GET]: {
     handler: ({ data, logger, t, toolExecutionContext, user, locale }) =>
-      FetchUrlContentRepository.fetchUrl(
-        data.url,
-        data.query,
-        logger,
-        t,
-        toolExecutionContext,
-        user,
-        locale,
-      ),
+      data.saveTo
+        ? FetchUrlContentRepository.saveToFile({
+            url: data.url,
+            saveTo: data.saveTo,
+            user,
+            locale,
+            logger,
+            t,
+            toolExecutionContext,
+          })
+        : FetchUrlContentRepository.fetchUrl(
+            data.url,
+            data.query,
+            logger,
+            t,
+            toolExecutionContext,
+            user,
+            locale,
+          ),
   },
 });

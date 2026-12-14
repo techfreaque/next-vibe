@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Získať obsah URL",
     titleShort: "Načítať adresu URL",
     description:
-      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu.",
+      "Načíta obsah z adresy URL a prevedie ho do čitateľného formátu Markdown na čítanie alebo analýzu. Ak chceš namiesto toho stiahnuť dátový súbor (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, do 50 MB), zadaj saveTo s cestou v Cortexe, napríklad /documents/data/ (ponechá názov súboru) alebo /documents/data/shops.csv: pôvodný súbor sa uloží bez zmien a je pripravený pre run_code.",
     form: {
       title: "Parametre načítania adresy URL",
       description: "Zadaj adresu URL, z ktorej sa má načítať obsah",
@@ -23,6 +23,18 @@ export const translations: typeof enTranslations = {
           "Po načítaní použije regulárny výraz. Vráti iba odseky, ktoré mu zodpovedajú, zoradené podľa počtu zhôd až po limit znakov. Ak filter vynecháš, dostaneš celú stránku. Pri dlhých stránkach sa vynechá stred. Použiť môžeš ľubovoľný regulárny výraz v syntaxi JavaScriptu, napríklad 'authentication', '(login|signup)' alebo 'class\\s+\\w+'. Neplatný výraz sa použije ako doslovný text.",
         placeholder: "authentication",
       },
+      saveTo: {
+        title: "Uložiť ako súbor (voliteľné)",
+        description:
+          "Cesta v Cortexe, kam sa uloží pôvodný súbor namiesto čítania ako text, napr. /documents/data/ alebo /documents/data/shops.csv. Do 50 MB. Spracuj ho cez run_code.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "Uložené {{path}} ({{size}} bajtov, {{mimeType}}). Spracuj ho cez run_code.",
+      savedIncognito:
+        "Súbor uložený ({{size}} bajtov, {{mimeType}}): {{url}}. Odovzdaj túto URL do run_code vo files.",
     },
     response: {
       message: {
@@ -53,8 +65,39 @@ export const translations: typeof enTranslations = {
         title: "Trvanie (ms)",
         description: "Čas potrebný na získanie obsahu v milisekundách",
       },
+      savedPath: {
+        title: "Uložené do",
+        description: "Cesta uloženého súboru v Cortexe",
+      },
+      downloadUrl: {
+        title: "Stiahnuť súbor",
+        description: "Odkaz na uložený súbor",
+      },
+      savedBytes: {
+        title: "Veľkosť (bajty)",
+        description: "Veľkosť uloženého súboru",
+      },
+      savedMimeType: {
+        title: "Typ súboru",
+        description: "Typ obsahu uloženého súboru",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Ukladaj súbory do /documents/, napríklad /documents/data/ alebo /documents/data/shops.csv.",
+        tooLarge:
+          "Súbor má viac ako {{limit}} MB. Použi menší výrez alebo filtrovaný odkaz na stiahnutie.",
+        notPublic: "Sťahovať sa dá len z verejných adries http(s).",
+        robots:
+          "Súbor robots.txt tejto stránky nepovoľuje automatické sťahovanie tohto súboru. Použi iný zdroj.",
+        httpStatus:
+          "Stránka pre tento súbor vrátila HTTP {{status}}. Skontroluj odkaz alebo použi iný zdroj.",
+        failed:
+          "Súbor sa nepodarilo stiahnuť. Skontroluj odkaz alebo to skús neskôr.",
+        storeFailed:
+          "Súbor sa stiahol, ale nepodarilo sa ho uložiť. Skús to znova.",
+      },
       privateThread:
         "Tento odkaz otvára súkromný chat. Použi {{tool}} s ID chatu a prečítaj si správy, ku ktorým má tvoj účet prístup.",
       validation: {

@@ -40374,7 +40374,7 @@
     "toolName": "fetch-url-content",
     "title": "URL का कंटेंट लाएँ",
     "titleShort": "URL लाएँ",
-    "description": "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें।",
+    "description": "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें। अगर पेज की जगह कोई डेटा फ़ाइल डाउनलोड करनी है (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, 50 MB तक), तो saveTo में Cortex पाथ दें, जैसे /documents/data/ (फ़ाइल का नाम वही रहता है) या /documents/data/shops.csv: मूल फ़ाइल बिना बदलाव के सेव होती है और run_code के लिए तैयार रहती है।",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -40427,6 +40427,31 @@
               "innerType": {
                 "def": {
                   "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saveTo": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "फ़ाइल के रूप में सेव करें (वैकल्पिक)",
+          "description": "वह Cortex पाथ जहाँ मूल फ़ाइल सेव करनी है, टेक्स्ट के रूप में पढ़ने की जगह, जैसे /documents/data/ या /documents/data/shops.csv। 50 MB तक। इसे run_code से प्रोसेस करें।",
+          "placeholder": "/documents/data/",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
                 },
                 "type": "string"
               }
@@ -40557,6 +40582,94 @@
           "type": "text",
           "label": "कटाई का नोट",
           "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedPath": {
+          "type": "text",
+          "label": "यहाँ सेव हुई",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "link",
+          "href": "/{downloadUrl}",
+          "text": "get.response.downloadUrl.title",
+          "external": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedBytes": {
+          "type": "text",
+          "label": "साइज़ (bytes)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedMimeType": {
+          "type": "text",
+          "label": "फ़ाइल टाइप",
+          "columns": 6,
           "schema": {
             "def": {
               "type": "optional",

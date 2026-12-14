@@ -132,15 +132,33 @@ export function queueEmbedding(
 ): void {
   const queueKey = billedQueueKey(options);
   // Fire and forget - don't block the response
-  setTimeout(() => {
-    if (queueKey) {
-      void enqueueBilledEmbedding(queueKey, () =>
-        embedNode(nodeId, path, content, options),
-      );
-      return;
-    }
-    void embedNode(nodeId, path, content, options);
-  }, 0);
+  const pending = new Promise<void>((resolve) => {
+    setTimeout(() => {
+      const run = queueKey
+        ? enqueueBilledEmbedding(queueKey, () =>
+            embedNode(nodeId, path, content, options),
+          )
+        : embedNode(nodeId, path, content, options);
+      void run.then(resolve, resolve);
+    }, 0);
+  });
+  pendingEmbeddings.add(pending);
+  void pending.finally(() => pendingEmbeddings.delete(pending));
+}
+
+/** Embeddings queued by {@link queueEmbedding} that have not settled yet. */
+const pendingEmbeddings = new Set<Promise<void>>();
+
+/**
+ * Wait for every queued embedding (and its credit charge) to settle. Short
+ * lived processes (the CLI) call this before closing the database, or a
+ * write's background embedding ran into a closed pool after the command
+ * returned.
+ */
+export async function drainQueuedEmbeddings(): Promise<void> {
+  while (pendingEmbeddings.size > 0) {
+    await Promise.all([...pendingEmbeddings]);
+  }
 }
 
 /**

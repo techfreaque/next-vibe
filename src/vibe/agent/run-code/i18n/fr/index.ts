@@ -1,0 +1,133 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Exécuter du Python",
+    titleShort: "Python",
+    description:
+      "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback).",
+    dynamicTitle: "Python : {{path}}",
+    status: {
+      loading: "Exécution...",
+      done: "Terminé",
+    },
+    tags: {
+      code: "Code",
+      files: "Fichiers",
+    },
+    fields: {
+      code: {
+        label: "Code Python",
+        description:
+          "Code source Python 3. Lisez et écrivez les fichiers Cortex à leurs chemins, enregistrez les résultats sous /documents/.",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "Fichiers supplémentaires",
+        description:
+          "Chemins Cortex (fichiers ou dossiers) ou vos propres URL de fichiers à charger. Les chemins cités dans le code se chargent sans cela.",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "Exécuter",
+      loadingText: "Exécution...",
+    },
+    response: {
+      ok: { text: "Terminé sans erreur" },
+      stdout: { content: "Sortie" },
+      stderr: { content: "Erreurs et avertissements" },
+      error: { content: "Erreur Python" },
+      outputFiles: {
+        path: { content: "Fichier" },
+        size: { text: "Taille" },
+        mimeType: { content: "Type" },
+        created: { text: "Nouveau" },
+        downloadUrl: { content: "Télécharger" },
+      },
+      notes: { content: "Remarques" },
+      cpuSeconds: { text: "Secondes CPU" },
+      wallMs: { text: "Durée (ms)" },
+    },
+    notes: {
+      loaded: "{{path}} chargé",
+      loadedAs: "{{source}} chargé sous {{path}}",
+      inputNotFound:
+        "{{source}} est introuvable ou ne vous appartient pas. Vérifiez le chemin avec cortex-list.",
+      inputNotAllowed: "{{source}} ne peut pas être ouvert en Python.",
+      inputTooLarge:
+        "{{source}} n'a pas été chargé : l'ensemble des fichiers d'entrée ne doit pas dépasser {{limit}} Mo.",
+      incognitoInput:
+        "{{source}} n'a pas été chargé : le Cortex est désactivé en incognito. Passez plutôt votre propre URL de fichier.",
+      saveFailed: "{{path}} n'a pas été enregistré : {{reason}}",
+      outputSkipped: "{{path}} n'a pas été enregistré (limite : {{limit}}).",
+      discarded:
+        "Non enregistré (écrit hors de /documents et /memories) : {{paths}}. Écrivez les fichiers à conserver sous /documents/.",
+      discardedIncognito:
+        "Non enregistré (écrit hors de /outputs) : {{paths}}. Écrivez les fichiers à conserver sous /outputs/.",
+    },
+    widget: {
+      code: "Code",
+      output: "Sortie",
+      noOutput: "Aucune sortie",
+      files: "Fichiers",
+      download: "Télécharger",
+      failed: "Erreur Python",
+      stats: "{{cpu}} s CPU, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "Vérifiez la saisie",
+        description: "Fournissez du code Python (100 000 caractères maximum)",
+      },
+      network: {
+        title: "Hors ligne",
+        description: "Impossible de joindre le serveur",
+      },
+      unauthorized: {
+        title: "Non connecté",
+        description:
+          "Créez un compte gratuit pour exécuter du code sur vos fichiers",
+      },
+      forbidden: {
+        title: "Non autorisé",
+        description: "Vous ne pouvez pas exécuter de code ici",
+      },
+      notFound: {
+        title: "Introuvable",
+        description: "Un fichier indiqué n'existe pas",
+      },
+      server: {
+        title: "Erreur serveur",
+        description: "Le bac à sable a échoué. Réessayez.",
+      },
+      unknown: { title: "Erreur", description: "Un problème est survenu" },
+      unsavedChanges: {
+        title: "Modifications non enregistrées",
+        description: "Enregistrez ou annulez d'abord",
+      },
+      conflict: {
+        title: "Conflit",
+        description: "Un fichier a changé pendant l'exécution du code",
+      },
+      inputsFailed: "Impossible de charger vos fichiers. Réessayez.",
+      cpuLimit:
+        "Arrêté après {{seconds}} secondes CPU. Traitez moins de données par exécution ou utilisez pandas en mode vectorisé plutôt que des boucles Python.",
+      memoryLimit:
+        "Arrêté à {{megabytes}} Mo de mémoire. Ne lisez que les colonnes utiles ou découpez les données en plusieurs parties.",
+      wallLimit:
+        "Arrêté après {{seconds}} secondes. Le code a attendu ou a tourné trop longtemps.",
+      outputLimit:
+        "L'exécution a produit plus de données que le bac à sable ne peut en renvoyer. Écrivez moins de fichiers ou des fichiers plus petits.",
+      crashed:
+        "Le bac à sable Python s'est arrêté de façon inattendue. Relancez ; si cela se reproduit, simplifiez le code.",
+      unavailable:
+        "Le bac à sable Python n'est pas disponible sur ce serveur pour le moment. Réessayez dans une minute.",
+    },
+    success: {
+      title: "Code exécuté",
+      description: "La sortie et les fichiers sont ci-dessous",
+    },
+  },
+};

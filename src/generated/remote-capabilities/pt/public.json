@@ -40374,7 +40374,7 @@
     "toolName": "fetch-url-content",
     "title": "Extrair conteúdo de uma URL",
     "titleShort": "Ler URL",
-    "description": "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web.",
+    "description": "Busque o conteúdo de qualquer URL e converta-o em Markdown para facilitar a leitura. Use esta ferramenta para ler ou analisar páginas da web. Para baixar um arquivo de dados em vez disso (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, até 50 MB), passe saveTo com um caminho do Cortex como /documents/data/ (mantém o nome do arquivo) ou /documents/data/shops.csv: o arquivo original é salvo sem alterações, pronto para o run_code.",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -40427,6 +40427,31 @@
               "innerType": {
                 "def": {
                   "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saveTo": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Salvar como arquivo (opcional)",
+          "description": "Caminho do Cortex onde salvar o arquivo original em vez de lê-lo como texto, ex.: /documents/data/ ou /documents/data/shops.csv. Até 50 MB. Processe-o com run_code.",
+          "placeholder": "/documents/data/",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
                 },
                 "type": "string"
               }
@@ -40557,6 +40582,94 @@
           "type": "text",
           "label": "Detalhes do corte",
           "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedPath": {
+          "type": "text",
+          "label": "Salvo em",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "link",
+          "href": "/{downloadUrl}",
+          "text": "get.response.downloadUrl.title",
+          "external": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedBytes": {
+          "type": "text",
+          "label": "Tamanho (bytes)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedMimeType": {
+          "type": "text",
+          "label": "Tipo de arquivo",
+          "columns": 6,
           "schema": {
             "def": {
               "type": "optional",

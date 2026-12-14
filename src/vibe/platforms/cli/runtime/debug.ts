@@ -374,6 +374,11 @@ class CliResourceManager {
     // Register database cleanup - this is critical for preventing hanging
     this.cleanupRegistry.register(async () => {
       try {
+        // Background embeddings of Cortex writes charge credits through the
+        // database: let them finish before the pool closes.
+        const { drainQueuedEmbeddings } =
+          await import("../../../agent/cortex/embeddings/auto-embed");
+        await drainQueuedEmbeddings();
         const { closeDatabase } = await import("../../../database");
         await closeDatabase(logger);
       } catch {

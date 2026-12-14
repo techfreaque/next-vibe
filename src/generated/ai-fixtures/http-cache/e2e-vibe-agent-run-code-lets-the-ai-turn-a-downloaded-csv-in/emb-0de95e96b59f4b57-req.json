@@ -1,0 +1,15 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Download https://raw.githubusercontent.com/datasets/country-list/main/data.csv into my Cortex at /documents/e2e/countries.csv with fetch-url (saveTo), then use run_code to write /documents/e2e/countries.xlsx with the rows sorted by Code, and tell me how many rows it has.",
+    "encoding_format": "float"
+  }
+}

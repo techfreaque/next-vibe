@@ -1,0 +1,133 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Spustiť Python",
+    titleShort: "Python",
+    description:
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede), chyba Pythonu sa vráti ako error s tracebackom.',
+    dynamicTitle: "Python: {{path}}",
+    status: {
+      loading: "Beží...",
+      done: "Hotovo",
+    },
+    tags: {
+      code: "Kód",
+      files: "Súbory",
+    },
+    fields: {
+      code: {
+        label: "Kód v Pythone",
+        description:
+          "Zdrojový kód Pythonu 3. Čítaj a zapisuj súbory Cortexu na ich cestách, výsledky ukladaj do /documents/.",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "Ďalšie súbory",
+        description:
+          "Cesty v Cortexe (súbory alebo priečinky) alebo vlastné URL súborov na načítanie. Cesty uvedené v kóde sa načítajú aj bez toho.",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "Spustiť",
+      loadingText: "Beží...",
+    },
+    response: {
+      ok: { text: "Dokončené bez chyby" },
+      stdout: { content: "Výstup" },
+      stderr: { content: "Chyby a varovania" },
+      error: { content: "Chyba Pythonu" },
+      outputFiles: {
+        path: { content: "Súbor" },
+        size: { text: "Veľkosť" },
+        mimeType: { content: "Typ" },
+        created: { text: "Nový" },
+        downloadUrl: { content: "Stiahnuť" },
+      },
+      notes: { content: "Poznámky" },
+      cpuSeconds: { text: "Sekundy CPU" },
+      wallMs: { text: "Trvanie (ms)" },
+    },
+    notes: {
+      loaded: "Načítané: {{path}}",
+      loadedAs: "{{source}} načítané ako {{path}}",
+      inputNotFound:
+        "{{source}} neexistuje alebo nie je tvoj. Skontroluj cestu cez cortex-list.",
+      inputNotAllowed: "{{source}} sa v Pythone nedá otvoriť.",
+      inputTooLarge:
+        "{{source}} sa nenačítal: všetky vstupné súbory spolu môžu mať najviac {{limit}} MB.",
+      incognitoInput:
+        "{{source}} sa nenačítal: v inkognito režime je Cortex vypnutý. Zadaj namiesto toho vlastnú URL súboru.",
+      saveFailed: "{{path}} sa neuložil: {{reason}}",
+      outputSkipped: "{{path}} sa neuložil (limit: {{limit}}).",
+      discarded:
+        "Neuložené (zapísané mimo /documents a /memories): {{paths}}. Súbory, ktoré chceš zachovať, zapisuj do /documents/.",
+      discardedIncognito:
+        "Neuložené (zapísané mimo /outputs): {{paths}}. Súbory, ktoré chceš zachovať, zapisuj do /outputs/.",
+    },
+    widget: {
+      code: "Kód",
+      output: "Výstup",
+      noOutput: "Žiadny výstup",
+      files: "Súbory",
+      download: "Stiahnuť",
+      failed: "Chyba Pythonu",
+      stats: "{{cpu}} s CPU, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "Skontroluj vstup",
+        description: "Zadaj kód v Pythone (najviac 100 000 znakov)",
+      },
+      network: {
+        title: "Offline",
+        description: "Server je nedostupný",
+      },
+      unauthorized: {
+        title: "Nie si prihlásený",
+        description:
+          "Vytvor si bezplatný účet a spúšťaj kód nad svojimi súbormi",
+      },
+      forbidden: {
+        title: "Nepovolené",
+        description: "Tu nemôžeš spúšťať kód",
+      },
+      notFound: {
+        title: "Nenájdené",
+        description: "Uvedený súbor neexistuje",
+      },
+      server: {
+        title: "Chyba servera",
+        description: "Sandbox zlyhal. Skús to znova.",
+      },
+      unknown: { title: "Chyba", description: "Niečo sa pokazilo" },
+      unsavedChanges: {
+        title: "Neuložené zmeny",
+        description: "Najprv ulož alebo zahoď zmeny",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Počas behu kódu sa zmenil súbor",
+      },
+      inputsFailed: "Tvoje súbory sa nepodarilo načítať. Skús to znova.",
+      cpuLimit:
+        "Zastavené po {{seconds}} sekundách CPU. Spracuj menej dát naraz alebo použi vektorizované pandas namiesto cyklov v Pythone.",
+      memoryLimit:
+        "Zastavené pri {{megabytes}} MB pamäte. Načítaj len potrebné stĺpce alebo rozdeľ dáta na časti.",
+      wallLimit:
+        "Zastavené po {{seconds}} sekundách. Kód čakal alebo bežal príliš dlho.",
+      outputLimit:
+        "Beh vytvoril viac výstupu, než dokáže sandbox vrátiť. Zapisuj menej alebo menšie súbory.",
+      crashed:
+        "Sandbox Pythonu sa nečakane zastavil. Spusti znova; ak sa to zopakuje, zjednoduš kód.",
+      unavailable:
+        "Sandbox Pythonu teraz na tomto serveri nie je dostupný. Skús to o minútu.",
+    },
+    success: {
+      title: "Kód zbehol",
+      description: "Výstup a súbory nájdeš nižšie",
+    },
+  },
+};

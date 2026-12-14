@@ -1,0 +1,133 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Uruchom Pythona",
+    titleShort: "Python",
+    description:
+      'Uruchamia Pythona 3 w piaskownicy na plikach użytkownika z Cortexu. Służy do tworzenia i konwertowania plików (Excel .xlsx, Word .docx, PDF, CSV, JSON, wykresy jako PNG) oraz do czyszczenia, filtrowania, łączenia, sortowania i podsumowywania danych. Gotowe do importu: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez sieci i bez pip: najpierw pobierz dane przez fetch-url (saveTo), potem wczytaj je tutaj. Pliki: Cortex jest dostępny pod swoimi zwykłymi ścieżkami. Każdy plik tekstowy z /documents i /memories jest na miejscu. Zapisane pliki (xlsx, pdf...) oraz ścieżki /uploads/... i /gens/... wczytują się, gdy kod podaje je jako literał tekstowy albo gdy wymienisz je w files (folder wczytuje wszystkie swoje pliki). Wyniki zapisuj w /documents/ (np. /documents/exports/report.xlsx): nowe lub zmienione pliki trafiają tam do Cortexu i wracają z linkiem do pobrania. Wszystko zapisane gdzie indziej (katalog roboczy /work, /tmp) przepada. Nowy folder najpierw utwórz: os.makedirs("/documents/exports", exist_ok=True). W czatach incognito Cortex jest wyłączony: podaj własne adresy URL plików w files (pojawią się w /inputs/) i zapisuj wyniki w /outputs/. Każde wywołanie to nowy interpreter (bez stanu między wywołaniami). Limity na jedno uruchomienie: 120 sekund CPU, 1,5 GB pamięci, 5 minut, 50 plików wyjściowych po maksymalnie 50 MB. stdout i stderr wracają (długi wynik jest przycinany w środku), błąd Pythona wraca jako error z tracebackiem.',
+    dynamicTitle: "Python: {{path}}",
+    status: {
+      loading: "Działa...",
+      done: "Gotowe",
+    },
+    tags: {
+      code: "Kod",
+      files: "Pliki",
+    },
+    fields: {
+      code: {
+        label: "Kod Pythona",
+        description:
+          "Kod źródłowy Pythona 3. Czytaj i zapisuj pliki Cortexu pod ich ścieżkami, wyniki zapisuj w /documents/.",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "Dodatkowe pliki",
+        description:
+          "Ścieżki Cortexu (pliki lub foldery) albo własne adresy URL plików do wczytania. Ścieżki podane w kodzie wczytają się i bez tego.",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "Uruchom",
+      loadingText: "Działa...",
+    },
+    response: {
+      ok: { text: "Zakończono bez błędów" },
+      stdout: { content: "Wynik" },
+      stderr: { content: "Błędy i ostrzeżenia" },
+      error: { content: "Błąd Pythona" },
+      outputFiles: {
+        path: { content: "Plik" },
+        size: { text: "Rozmiar" },
+        mimeType: { content: "Typ" },
+        created: { text: "Nowy" },
+        downloadUrl: { content: "Pobierz" },
+      },
+      notes: { content: "Uwagi" },
+      cpuSeconds: { text: "Sekundy CPU" },
+      wallMs: { text: "Czas trwania (ms)" },
+    },
+    notes: {
+      loaded: "Wczytano {{path}}",
+      loadedAs: "Wczytano {{source}} jako {{path}}",
+      inputNotFound:
+        "Nie znaleziono {{source}} albo ten plik nie należy do Ciebie. Sprawdź ścieżkę przez cortex-list.",
+      inputNotAllowed: "Nie da się otworzyć {{source}} w Pythonie.",
+      inputTooLarge:
+        "Nie wczytano {{source}}: wszystkie pliki wejściowe razem mogą mieć najwyżej {{limit}} MB.",
+      incognitoInput:
+        "Nie wczytano {{source}}: w trybie incognito Cortex jest wyłączony. Podaj zamiast tego własny URL pliku.",
+      saveFailed: "Nie zapisano {{path}}: {{reason}}",
+      outputSkipped: "Nie zapisano {{path}} (limit: {{limit}}).",
+      discarded:
+        "Nie zapisano (zapis poza /documents i /memories): {{paths}}. Pliki, które chcesz zachować, zapisuj w /documents/.",
+      discardedIncognito:
+        "Nie zapisano (zapis poza /outputs): {{paths}}. Pliki, które chcesz zachować, zapisuj w /outputs/.",
+    },
+    widget: {
+      code: "Kod",
+      output: "Wynik",
+      noOutput: "Brak wyniku",
+      files: "Pliki",
+      download: "Pobierz",
+      failed: "Błąd Pythona",
+      stats: "{{cpu}} s CPU, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "Sprawdź dane",
+        description: "Podaj kod Pythona (do 100 000 znaków)",
+      },
+      network: {
+        title: "Brak połączenia",
+        description: "Nie można połączyć się z serwerem",
+      },
+      unauthorized: {
+        title: "Nie zalogowano",
+        description:
+          "Załóż darmowe konto, żeby uruchamiać kod na swoich plikach",
+      },
+      forbidden: {
+        title: "Brak dostępu",
+        description: "Tutaj nie możesz uruchamiać kodu",
+      },
+      notFound: {
+        title: "Nie znaleziono",
+        description: "Podany plik nie istnieje",
+      },
+      server: {
+        title: "Błąd serwera",
+        description: "Piaskownica zawiodła. Spróbuj ponownie.",
+      },
+      unknown: { title: "Błąd", description: "Coś poszło nie tak" },
+      unsavedChanges: {
+        title: "Niezapisane zmiany",
+        description: "Najpierw zapisz albo odrzuć zmiany",
+      },
+      conflict: {
+        title: "Konflikt",
+        description: "Plik zmienił się w trakcie działania kodu",
+      },
+      inputsFailed: "Nie udało się wczytać Twoich plików. Spróbuj ponownie.",
+      cpuLimit:
+        "Zatrzymano po {{seconds}} sekundach CPU. Przetwarzaj mniej danych na raz albo użyj wektorowych operacji pandas zamiast pętli w Pythonie.",
+      memoryLimit:
+        "Zatrzymano przy {{megabytes}} MB pamięci. Wczytuj tylko potrzebne kolumny albo podziel dane na części.",
+      wallLimit:
+        "Zatrzymano po {{seconds}} sekundach. Kod czekał albo działał za długo.",
+      outputLimit:
+        "Uruchomienie wygenerowało więcej danych, niż piaskownica może zwrócić. Zapisuj mniej plików albo mniejsze.",
+      crashed:
+        "Piaskownica Pythona nieoczekiwanie się zatrzymała. Uruchom ponownie; jeśli to się powtórzy, uprość kod.",
+      unavailable:
+        "Piaskownica Pythona jest teraz niedostępna na tym serwerze. Spróbuj za minutę.",
+    },
+    success: {
+      title: "Kod wykonany",
+      description: "Wynik i pliki znajdziesz poniżej",
+    },
+  },
+};

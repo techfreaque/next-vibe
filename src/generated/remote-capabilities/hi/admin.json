@@ -725452,7 +725452,7 @@
     "toolName": "fetch-url-content",
     "title": "URL का कंटेंट लाएँ",
     "titleShort": "URL लाएँ",
-    "description": "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें।",
+    "description": "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें। अगर पेज की जगह कोई डेटा फ़ाइल डाउनलोड करनी है (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, 50 MB तक), तो saveTo में Cortex पाथ दें, जैसे /documents/data/ (फ़ाइल का नाम वही रहता है) या /documents/data/shops.csv: मूल फ़ाइल बिना बदलाव के सेव होती है और run_code के लिए तैयार रहती है।",
     "fields": {
       "type": "container",
       "linkable": true,
@@ -725505,6 +725505,31 @@
               "innerType": {
                 "def": {
                   "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "saveTo": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "फ़ाइल के रूप में सेव करें (वैकल्पिक)",
+          "description": "वह Cortex पाथ जहाँ मूल फ़ाइल सेव करनी है, टेक्स्ट के रूप में पढ़ने की जगह, जैसे /documents/data/ या /documents/data/shops.csv। 50 MB तक। इसे run_code से प्रोसेस करें।",
+          "placeholder": "/documents/data/",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}, {}]
                 },
                 "type": "string"
               }
@@ -725635,6 +725660,94 @@
           "type": "text",
           "label": "कटाई का नोट",
           "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedPath": {
+          "type": "text",
+          "label": "यहाँ सेव हुई",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "downloadUrl": {
+          "type": "link",
+          "href": "/{downloadUrl}",
+          "text": "get.response.downloadUrl.title",
+          "external": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedBytes": {
+          "type": "text",
+          "label": "साइज़ (bytes)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": []
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "savedMimeType": {
+          "type": "text",
+          "label": "फ़ाइल टाइप",
+          "columns": 6,
           "schema": {
             "def": {
               "type": "optional",
@@ -738832,6 +738945,297 @@
     "category": "ai",
     "tags": ["रिफ़्यूज़ल इंडेक्स"],
     "credits": 0
+  },
+  {
+    "toolName": "run_code",
+    "title": "Python चलाएँ",
+    "titleShort": "Python",
+    "description": "यूज़र की Cortex फ़ाइलों पर एक सैंडबॉक्स में Python 3 चलाता है। इससे फ़ाइलें बनाएँ या बदलें (Excel .xlsx, Word .docx, PDF, CSV, JSON, PNG में चार्ट) और डेटा को साफ़ करें, फ़िल्टर करें, जोड़ें, सॉर्ट करें या उसका सार निकालें। सीधे import के लिए तैयार: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow। नेटवर्क नहीं और pip नहीं: पहले fetch-url (saveTo) से डेटा डाउनलोड करें, फिर उसे यहाँ पढ़ें। फ़ाइलें: Cortex अपने सामान्य पाथ पर मिलता है। /documents और /memories के नीचे हर टेक्स्ट फ़ाइल मौजूद है। सेव की गई फ़ाइलें (xlsx, pdf...) और /uploads/... व /gens/... पाथ तब लोड होते हैं जब आपका कोड उन्हें string literal के रूप में लिखता है या आप उन्हें files में देते हैं (फ़ोल्डर देने पर उसकी सारी फ़ाइलें आती हैं)। नतीजे /documents/ के नीचे सेव करें (जैसे /documents/exports/report.xlsx): वहाँ नई या बदली हुई फ़ाइलें Cortex में सेव होती हैं और डाउनलोड लिंक के साथ लौटती हैं। कहीं और लिखा गया सब कुछ (वर्किंग डायरेक्टरी /work, /tmp) हटा दिया जाता है। नया फ़ोल्डर पहले बनाएं: os.makedirs(\"/documents/exports\", exist_ok=True). इनकॉग्निटो चैट में Cortex बंद रहता है: अपनी फ़ाइलों के URL files में दें (वे /inputs/ के नीचे दिखते हैं) और नतीजे /outputs/ में लिखें। हर कॉल नए interpreter में चलती है (कॉल के बीच कोई स्टेट नहीं रहती)। हर रन की सीमा: 120 CPU सेकंड, 1.5 GB मेमोरी, 5 मिनट, 50 आउटपुट फ़ाइलें, हर एक अधिकतम 50 MB। stdout और stderr वापस आते हैं (लंबा आउटपुट बीच से काटा जाता है), Python error traceback के साथ error में लौटता है।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "code": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "Python कोड",
+          "description": "Python 3 सोर्स। Cortex फ़ाइलों को उनके पाथ पर पढ़ें और लिखें, नतीजे /documents/ के नीचे सेव करें।",
+          "placeholder": "import pandas as pd\ndf = pd.read_csv(\"/documents/data.csv\")\ndf.to_excel(\"/documents/data.xlsx\", index=False)",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "files": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "और फ़ाइलें",
+          "description": "लोड करने के लिए Cortex पाथ (फ़ाइलें या फ़ोल्डर) या अपनी फ़ाइलों के URL। कोड में लिखे पाथ इसके बिना भी लोड होते हैं।",
+          "placeholder": "/uploads/documents/.../sales-xlsx.md",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}, {}, {}]
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "checks": [{}, {}, {}]
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "ok": {
+          "type": "badge",
+          "text": "post.response.ok.text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stdout": {
+          "type": "text",
+          "label": "आउटपुट",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "stderr": {
+          "type": "text",
+          "label": "Errors और चेतावनियाँ",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "error": {
+          "type": "text",
+          "label": "Python error",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "outputFiles": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "path": {
+                "type": "text",
+                "label": "फ़ाइल",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "size": {
+                "type": "badge",
+                "text": "post.response.outputFiles.size.text",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "mimeType": {
+                "type": "text",
+                "label": "टाइप",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "created": {
+                "type": "badge",
+                "text": "post.response.outputFiles.created.text",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "downloadUrl": {
+                "type": "text",
+                "label": "डाउनलोड",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "notes": {
+          "type": "text",
+          "label": "नोट्स",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "cpuSeconds": {
+          "type": "badge",
+          "text": "post.response.cpuSeconds.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "wallMs": {
+          "type": "badge",
+          "text": "post.response.wallMs.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["कोड", "फ़ाइलें"],
+    "aliases": ["run_code", "run-code", "python"],
+    "credits": 0.5
   },
   {
     "toolName": "skill-get",

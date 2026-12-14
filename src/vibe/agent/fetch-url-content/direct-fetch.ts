@@ -262,42 +262,9 @@ export async function fetchDirect(
     evidence.refusal = refusal ?? undefined;
   };
   try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the target site's robots.txt (SSRF-guarded)
-    const robots = await fetchPublicUrl(
-      new URL("/robots.txt", target.origin).toString(),
-      fetchImpl,
-      init,
-      recordRefusal,
-    );
-    if (!robots) {
-      return finish("ssrf-refused");
-    }
-    evidence.robotsStatus = robots.status;
-    if (robots.status >= 500) {
-      // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
-      await robots.body?.cancel().catch(() => undefined);
-      return finish("robots-unavailable");
-    }
-    if (robots.status >= 200 && robots.status < 300) {
-      const body = await readBounded(robots, ROBOTS_MAX_BYTES);
-      // Past the parse limit RFC 9309 lets us use what was read; a bounded
-      // reader drops it, so an oversized file counts as unavailable.
-      if (body.tooLarge) {
-        return finish("robots-unavailable");
-      }
-      const text = decodeBody(body.data, robots.headers.get("content-type"));
-      if (
-        !robotsAllows(
-          text,
-          DIRECT_FETCH_ROBOTS_TOKEN,
-          `${target.pathname}${target.search}`,
-        )
-      ) {
-        return finish("robots-disallowed");
-      }
-    } else {
-      // 4xx (and a 3xx without a location): RFC 9309 2.3.1.3 allows all.
-      await robots.body?.cancel().catch(() => undefined);
+    const robotsOutcome = await checkRobots(target, fetchImpl, init, evidence);
+    if (robotsOutcome) {
+      return finish(robotsOutcome);
     }
 
     let hops = 0;
@@ -347,6 +314,180 @@ export async function fetchDirect(
         ) === 0
           ? response.url
           : url,
+      statusCode: response.status,
+      evidence,
+    };
+  } catch (error) {
+    if (error instanceof Error && (isAbort(error) || signal.aborted)) {
+      return finish("deadline");
+    }
+    evidence.transportError =
+      error instanceof Error
+        ? describeTransportError(error)
+        : { name: typeof error, code: null };
+    return finish("transport-error");
+  }
+}
+
+/**
+ * RFC 9309 gate for one target: null when the fetch may proceed, else the
+ * lane outcome that stops it. Records the robots status on `evidence`.
+ */
+async function checkRobots(
+  target: URL,
+  fetchImpl: typeof globalThis.fetch,
+  init: RequestInit,
+  evidence: DirectLaneEvidence,
+): Promise<"ssrf-refused" | "robots-unavailable" | "robots-disallowed" | null> {
+  // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the target site's robots.txt (SSRF-guarded)
+  const robots = await fetchPublicUrl(
+    new URL("/robots.txt", target.origin).toString(),
+    fetchImpl,
+    init,
+    ({ refusal }) => {
+      evidence.refusal = refusal ?? undefined;
+    },
+  );
+  if (!robots) {
+    return "ssrf-refused";
+  }
+  evidence.robotsStatus = robots.status;
+  if (robots.status >= 500) {
+    // RFC 9309 2.3.1.4: an unreachable robots.txt means complete disallow.
+    await robots.body?.cancel().catch(() => undefined);
+    return "robots-unavailable";
+  }
+  if (robots.status >= 200 && robots.status < 300) {
+    const body = await readBounded(robots, ROBOTS_MAX_BYTES);
+    // Past the parse limit RFC 9309 lets us use what was read; a bounded
+    // reader drops it, so an oversized file counts as unavailable.
+    if (body.tooLarge) {
+      return "robots-unavailable";
+    }
+    const text = decodeBody(body.data, robots.headers.get("content-type"));
+    if (
+      !robotsAllows(
+        text,
+        DIRECT_FETCH_ROBOTS_TOKEN,
+        `${target.pathname}${target.search}`,
+      )
+    ) {
+      return "robots-disallowed";
+    }
+    return null;
+  }
+  // 4xx (and a 3xx without a location): RFC 9309 2.3.1.3 allows all.
+  await robots.body?.cancel().catch(() => undefined);
+  return null;
+}
+
+/** Largest file the save-as-file mode downloads. */
+export const DIRECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
+
+export type DirectFileResult =
+  | {
+      ok: true;
+      bytes: Uint8Array;
+      contentType: string | null;
+      /** File name from Content-Disposition, when the server sends one. */
+      dispositionName: string | null;
+      currentUrl: string;
+      statusCode: number;
+      evidence: DirectLaneEvidence;
+    }
+  | { ok: false; evidence: DirectLaneEvidence };
+
+function dispositionFilename(header: string | null): string | null {
+  if (!header) {
+    return null;
+  }
+  const extended = /filename\*=(?:UTF-8'')?([^;]+)/i.exec(header)?.[1];
+  if (extended) {
+    try {
+      return decodeURIComponent(extended.trim().replace(/^"|"$/g, ""));
+    } catch {
+      // Fall through to the plain parameter.
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header)?.[1];
+  return plain?.trim() || null;
+}
+
+/**
+ * Download `url` as raw bytes (any content type) from this server, under the
+ * same rules as fetchDirect: SSRF-guarded hops, robots.txt respected, honest
+ * user agent, one deadline, bounded body (`maxBytes`).
+ */
+export async function fetchDirectFile(
+  url: string,
+  fetchImpl: typeof globalThis.fetch,
+  deadlineMs: number,
+  maxBytes: number = DIRECT_FILE_MAX_BYTES,
+): Promise<DirectFileResult> {
+  const startedAt = performance.now();
+  const evidence: DirectLaneEvidence = {
+    outcome: "transport-error",
+    deadlineMs,
+    elapsedMs: 0,
+  };
+  const finish = (
+    outcome: DirectLaneOutcome,
+  ): { ok: false; evidence: DirectLaneEvidence } => {
+    evidence.outcome = outcome;
+    evidence.elapsedMs = Math.round(performance.now() - startedAt);
+    return { ok: false, evidence };
+  };
+  const target = URL.parse(url);
+  if (!target) {
+    return finish("ssrf-refused");
+  }
+  const signal = AbortSignal.timeout(deadlineMs);
+  const init: RequestInit = {
+    signal,
+    credentials: "omit",
+    headers: { "User-Agent": DIRECT_FETCH_USER_AGENT, Accept: "*/*" },
+  };
+  try {
+    const robotsOutcome = await checkRobots(target, fetchImpl, init, evidence);
+    if (robotsOutcome) {
+      return finish(robotsOutcome);
+    }
+    let hops = 0;
+    // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the requested file (SSRF-guarded)
+    const response = await fetchPublicUrl(url, fetchImpl, init, (outcome) => {
+      hops = outcome.redirectHops;
+      evidence.refusal = outcome.refusal ?? undefined;
+    });
+    evidence.redirectHops = hops;
+    if (!response) {
+      return finish("ssrf-refused");
+    }
+    evidence.status = response.status;
+    const contentType = response.headers.get("content-type");
+    evidence.contentType = contentType?.split(";")[0]?.trim().toLowerCase();
+    if (response.status < 200 || response.status >= 300) {
+      await response.body?.cancel().catch(() => undefined);
+      return finish("http-status");
+    }
+    const body = await readBounded(response, maxBytes);
+    if (body.tooLarge) {
+      evidence.bodyBytes = body.bytes;
+      return finish("too-large");
+    }
+    evidence.bodyBytes = body.data.byteLength;
+    if (body.data.byteLength === 0) {
+      return finish("empty");
+    }
+    evidence.outcome = "recovered";
+    evidence.elapsedMs = Math.round(performance.now() - startedAt);
+    return {
+      ok: true,
+      bytes: body.data,
+      contentType,
+      dispositionName: dispositionFilename(
+        response.headers.get("content-disposition"),
+      ),
+      currentUrl: response.url || url,
       statusCode: response.status,
       evidence,
     };

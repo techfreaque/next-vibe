@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "URL-Inhalt Abrufen",
     titleShort: "URL abrufen",
     description:
-      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen.",
+      "Rufen Sie Inhalte von einer beliebigen URL ab und konvertieren Sie sie in lesbares Markdown-Format. Verwenden Sie dies, wenn Sie Webseiteninhalte lesen oder analysieren müssen. Um stattdessen eine Datendatei herunterzuladen (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, bis 50 MB), übergeben Sie saveTo mit einem Cortex-Pfad wie /documents/data/ (behält den Dateinamen) oder /documents/data/shops.csv: Die Rohdatei wird unverändert gespeichert und ist direkt bereit für run_code.",
     form: {
       title: "URL-Abruf-Parameter",
       description:
@@ -24,6 +24,18 @@ export const translations: typeof enTranslations = {
           "Regex-Filter nach dem Abrufen. Nur Absätze die das Muster treffen werden zurückgegeben, nach Trefferzahl gewichtet, bis zum Zeichenlimit. Ohne Angabe erhält man die vollständige Seite (bei großen Seiten mittig gekürzt). Syntax: JS-Regex - 'Authentifizierung', '(login|signup)', 'class\\s+\\w+'. Ungültiger Regex fällt auf wörtliche Übereinstimmung zurück.",
         placeholder: "Authentifizierung",
       },
+      saveTo: {
+        title: "Als Datei speichern (optional)",
+        description:
+          "Cortex-Pfad, unter dem die Rohdatei gespeichert wird, statt sie als Text zu lesen, z. B. /documents/data/ oder /documents/data/shops.csv. Bis 50 MB. Weiterverarbeiten mit run_code.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "{{path}} gespeichert ({{size}} Bytes, {{mimeType}}). Weiterverarbeiten mit run_code.",
+      savedIncognito:
+        "Datei gespeichert ({{size}} Bytes, {{mimeType}}): {{url}}. Übergib diese URL an run_code in files.",
     },
     response: {
       message: {
@@ -54,8 +66,39 @@ export const translations: typeof enTranslations = {
         title: "Verstrichene Zeit (ms)",
         description: "Zeit zum Abrufen des Inhalts in Millisekunden",
       },
+      savedPath: {
+        title: "Gespeichert unter",
+        description: "Cortex-Pfad der gespeicherten Datei",
+      },
+      downloadUrl: {
+        title: "Datei herunterladen",
+        description: "Link zur gespeicherten Datei",
+      },
+      savedBytes: {
+        title: "Größe (Bytes)",
+        description: "Größe der gespeicherten Datei",
+      },
+      savedMimeType: {
+        title: "Dateityp",
+        description: "Inhaltstyp der gespeicherten Datei",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Speichere Dateien unter /documents/, zum Beispiel /documents/data/ oder /documents/data/shops.csv.",
+        tooLarge:
+          "Die Datei ist größer als {{limit}} MB. Nutze einen kleineren Auszug oder einen gefilterten Download-Link.",
+        notPublic: "Herunterladen geht nur von öffentlichen http(s)-Adressen.",
+        robots:
+          "Die robots.txt der Website verbietet automatische Downloads dieser Datei. Nutze eine andere Quelle.",
+        httpStatus:
+          "Die Website hat für diese Datei mit HTTP {{status}} geantwortet. Prüfe den Link oder nutze eine andere Quelle.",
+        failed:
+          "Die Datei ließ sich nicht herunterladen. Prüfe den Link oder versuch es später noch einmal.",
+        storeFailed:
+          "Die Datei wurde heruntergeladen, konnte aber nicht gespeichert werden. Versuch es noch einmal.",
+      },
       privateThread:
         "Dieser Link führt zu einem privaten Chat. Nutze {{tool}} mit der Chat-ID. So kannst du die Nachrichten lesen, auf die dein Konto Zugriff hat.",
       validation: {

@@ -93,6 +93,16 @@ const { GET } = createEndpoint({
         schema: z.string().optional(),
       }),
 
+      saveTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.saveTo.title" as const,
+        description: "get.fields.saveTo.description" as const,
+        placeholder: "get.fields.saveTo.placeholder" as const,
+        columns: 12,
+        schema: z.string().trim().min(1).max(1024).optional(),
+      }),
+
       // === RESPONSE FIELDS ===
       message: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -143,6 +153,36 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.truncatedNote.title" as const,
         columns: 12,
+        schema: z.string().optional(),
+      }),
+
+      savedPath: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.savedPath.title" as const,
+        columns: 12,
+        schema: z.string().optional(),
+      }),
+
+      downloadUrl: responseField(scopedTranslation, {
+        type: WidgetType.LINK,
+        href: "/{downloadUrl}",
+        text: "get.response.downloadUrl.title" as const,
+        external: true,
+        columns: 12,
+        schema: z.string().optional(),
+      }),
+
+      savedBytes: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.savedBytes.title" as const,
+        columns: 6,
+        schema: z.number().optional(),
+      }),
+
+      savedMimeType: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.savedMimeType.title" as const,
+        columns: 6,
         schema: z.string().optional(),
       }),
     },
@@ -203,6 +243,10 @@ const { GET } = createEndpoint({
       blog: {
         url: "https://blog.example.com/article",
       },
+      saveFile: {
+        url: "https://data.example.org/dataset/shops.csv",
+        saveTo: "/documents/data/",
+      },
     },
     responses: {
       default: {
@@ -220,6 +264,20 @@ const { GET } = createEndpoint({
         fetchedUrl: "https://blog.example.com/article",
         statusCode: 200,
         timeElapsed: 2345,
+      },
+      saveFile: {
+        message:
+          "Saved /documents/data/shops.csv (482133 bytes, text/csv). Process it with run_code.",
+        content:
+          "Saved /documents/data/shops.csv (482133 bytes, text/csv). Process it with run_code.",
+        fetchedUrl: "https://data.example.org/dataset/shops.csv",
+        statusCode: 200,
+        timeElapsed: 1840,
+        savedPath: "/documents/data/shops.csv",
+        downloadUrl:
+          "https://unbottled.ai/api/en-GLOBAL/vibe/agent/cortex/read?download=true&path=%2Fdocuments%2Fdata%2Fshops.csv",
+        savedBytes: 482133,
+        savedMimeType: "text/csv",
       },
     },
   },

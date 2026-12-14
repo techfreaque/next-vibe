@@ -1,0 +1,568 @@
+import "server-only";
+
+/**
+ * Python sandbox process pool.
+ *
+ * Every run gets a fresh Node process running sandbox/runner.ts under the
+ * Node permission model (no network, no child processes, no host writes,
+ * reads limited to the Pyodide runtime and the verified wheels) with an
+ * empty environment. One process is kept booted ("warm": interpreter and the
+ * data stack already loaded) so a run starts in well under a second; after
+ * its single run a process exits and a new warm one boots in the background.
+ * The warm process exits after WARM_IDLE_MS without work.
+ *
+ * Resource bounds per run (RUN_CODE_LIMITS): the pool samples the process's
+ * CPU time and resident memory from /proc and kills it past the CPU or
+ * memory limit; a wall clock covers code that only waits. These bound one
+ * sandbox process, never an AI turn.
+ */
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
+
+import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
+
+import { RUN_CODE_LIMITS } from "../constants";
+import { ensureSandboxAssets, type SandboxAssets } from "./assets";
+
+/**
+ * The sandbox's whole environment: no secrets, proxies or paths from the
+ * server. NODE_ENV is the one key Node's typed environment requires.
+ */
+const SANDBOX_ENV: NodeJS.ProcessEnv = { NODE_ENV: "production" };
+
+const WARM_IDLE_MS = 10 * 60 * 1000;
+const BOOT_DEADLINE_MS = 60_000;
+const SAMPLE_INTERVAL_MS = 200;
+/** Linux USER_HZ: /proc/<pid>/stat counts CPU time in these ticks. */
+const CLOCK_TICKS_PER_SECOND = 100;
+/** Protocol buffer cap: base64 output files plus streams and slack. */
+const MAX_PROTOCOL_BYTES =
+  Math.ceil(RUN_CODE_LIMITS.outputTotalBytes * 1.4) + 4 * 1024 * 1024;
+
+const readyMessageSchema = z.object({
+  type: z.literal("ready"),
+  bootMs: z.number(),
+});
+
+const resultMessageSchema = z.object({
+  type: z.literal("result"),
+  ok: z.boolean(),
+  stdout: z.string(),
+  stderr: z.string(),
+  stdoutTruncated: z.boolean(),
+  stderrTruncated: z.boolean(),
+  error: z.string().nullable(),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      data: z.string(),
+      size: z.number(),
+      created: z.boolean(),
+    }),
+  ),
+  skipped: z.array(
+    z.object({
+      path: z.string(),
+      size: z.number(),
+      reason: z.enum(["too-large", "total-too-large", "too-many"]),
+    }),
+  ),
+  discarded: z.array(z.string()),
+  packages: z.array(z.string()),
+  runMs: z.number(),
+});
+
+export type SandboxResultMessage = z.output<typeof resultMessageSchema>;
+
+export interface SandboxInputFile {
+  /** Absolute path inside the sandbox. */
+  path: string;
+  bytes: Uint8Array;
+}
+
+export interface SandboxRunRequest {
+  code: string;
+  cwd: string;
+  files: SandboxInputFile[];
+  writableRoots: readonly string[];
+}
+
+/** Why a run ended without a result from the interpreter. */
+export type SandboxFailureKind =
+  | "unavailable"
+  | "cpu-limit"
+  | "memory-limit"
+  | "wall-limit"
+  | "output-limit"
+  | "crashed";
+
+export type SandboxRunOutcome =
+  | {
+      ok: true;
+      result: SandboxResultMessage;
+      cpuSeconds: number;
+      peakMemoryMb: number;
+      wallMs: number;
+      warmStart: boolean;
+    }
+  | {
+      ok: false;
+      kind: SandboxFailureKind;
+      detail: string;
+      cpuSeconds: number;
+      peakMemoryMb: number;
+      wallMs: number;
+    };
+
+interface SandboxProcess {
+  child: ChildProcess;
+  ready: Promise<boolean>;
+  readyAt: number | null;
+  /** Bytes after the ready line, until the result line. */
+  buffer: string;
+  bufferBytes: number;
+  stderrTail: string;
+  exited: boolean;
+  idleTimer: ReturnType<typeof setTimeout> | null;
+}
+
+interface PoolState {
+  warm: SandboxProcess | null;
+  running: number;
+  waiters: (() => void)[];
+  nodeBinary: string | null | undefined;
+}
+
+declare global {
+  var __vibeRunCodePool: PoolState | undefined;
+}
+
+globalThis.__vibeRunCodePool ??= {
+  warm: null,
+  running: 0,
+  waiters: [],
+  nodeBinary: undefined,
+};
+const pool: PoolState = globalThis.__vibeRunCodePool;
+
+/**
+ * A real Node.js (not Bun's `node` shim) with the permission model. Prod
+ * images keep Alpine's node in /usr/bin; Bun's fallback shim also answers
+ * to `node` on PATH, so every candidate is probed.
+ */
+export function resolveNodeBinary(): string | null {
+  if (pool.nodeBinary !== undefined) {
+    return pool.nodeBinary;
+  }
+  const candidates = [
+    "/usr/bin/node",
+    "/usr/local/bin/node",
+    ...(process.env.PATH ?? "")
+      .split(delimiter)
+      .filter(Boolean)
+      .map((dir) => join(dir, "node")),
+  ];
+  for (const candidate of new Set(candidates)) {
+    if (!existsSync(candidate)) {
+      continue;
+    }
+    const probe = spawnSync(
+      candidate,
+      [
+        "-e",
+        "process.stdout.write(typeof Bun + ':' + process.versions.node + ':' + process.allowedNodeEnvironmentFlags.has('--permission'))",
+      ],
+      { encoding: "utf8", timeout: 10_000, env: SANDBOX_ENV },
+    );
+    const [runtime, version, permission] = (probe.stdout ?? "").split(":");
+    const major = Number(version?.split(".")[0]);
+    if (runtime === "undefined" && major >= 22 && permission === "true") {
+      pool.nodeBinary = candidate;
+      return candidate;
+    }
+  }
+  pool.nodeBinary = null;
+  return null;
+}
+
+/** CPU seconds (user + system) and resident MB of a process, from /proc. */
+function sampleProcess(
+  pid: number,
+): { cpuSeconds: number; rssMb: number } | null {
+  try {
+    const stat = readFileSync(`/proc/${String(pid)}/stat`, "utf8");
+    // Fields after the parenthesised command name; utime/stime are 14/15.
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    const ticks = Number(fields[11]) + Number(fields[12]);
+    const status = readFileSync(`/proc/${String(pid)}/status`, "utf8");
+    const rssKb = Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? 0);
+    return {
+      cpuSeconds: ticks / CLOCK_TICKS_PER_SECOND,
+      rssMb: rssKb / 1024,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function spawnSandbox(
+  assets: SandboxAssets,
+  nodeBinary: string,
+  logger: EndpointLogger,
+): SandboxProcess {
+  const child = spawn(
+    nodeBinary,
+    [
+      "--permission",
+      `--allow-fs-read=${assets.pyodideDir}`,
+      `--allow-fs-read=${assets.cacheDir}`,
+      `--allow-fs-read=${assets.runnerPath}`,
+      "--disallow-code-generation-from-strings",
+      "--disable-warning=ExperimentalWarning",
+      "--max-old-space-size=512",
+      assets.runnerPath,
+      assets.pyodideDir,
+      assets.cacheDir,
+    ],
+    {
+      // No secrets, no proxies, nothing from the server's environment.
+      env: SANDBOX_ENV,
+      stdio: ["pipe", "pipe", "pipe"],
+      cwd: assets.cacheDir,
+    },
+  );
+  const sandbox: SandboxProcess = {
+    child,
+    ready: Promise.resolve(false),
+    readyAt: null,
+    buffer: "",
+    bufferBytes: 0,
+    stderrTail: "",
+    exited: false,
+    idleTimer: null,
+  };
+  child.stderr?.setEncoding("utf8");
+  child.stderr?.on("data", (chunk: string) => {
+    sandbox.stderrTail = (sandbox.stderrTail + chunk).slice(-4000);
+  });
+  child.stdout?.setEncoding("utf8");
+  sandbox.ready = new Promise<boolean>((resolve) => {
+    let settled = false;
+    const settle = (value: boolean): void => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(deadline);
+        resolve(value);
+      }
+    };
+    const deadline = setTimeout(() => {
+      logger.error("[RunCode] Sandbox did not boot in time", {
+        deadlineMs: BOOT_DEADLINE_MS,
+        stderr: sandbox.stderrTail.slice(-1000),
+      });
+      child.kill("SIGKILL");
+      settle(false);
+    }, BOOT_DEADLINE_MS);
+    const onData = (chunk: string): void => {
+      if (settled) {
+        sandbox.buffer += chunk;
+        sandbox.bufferBytes += chunk.length;
+        return;
+      }
+      sandbox.buffer += chunk;
+      const newline = sandbox.buffer.indexOf("\n");
+      if (newline === -1) {
+        return;
+      }
+      const line = sandbox.buffer.slice(0, newline);
+      sandbox.buffer = sandbox.buffer.slice(newline + 1);
+      sandbox.bufferBytes = sandbox.buffer.length;
+      const parsed = readyMessageSchema.safeParse(safeJson(line));
+      if (parsed.success) {
+        sandbox.readyAt = Date.now();
+        settle(true);
+      } else {
+        logger.error("[RunCode] Sandbox sent an unexpected boot line", {
+          line: line.slice(0, 200),
+        });
+        child.kill("SIGKILL");
+        settle(false);
+      }
+    };
+    child.stdout?.on("data", onData);
+    child.on("exit", (code, signal) => {
+      sandbox.exited = true;
+      if (!settled) {
+        logger.error("[RunCode] Sandbox exited while booting", {
+          code,
+          signal,
+          stderr: sandbox.stderrTail.slice(-1000),
+        });
+      }
+      settle(false);
+    });
+    child.on("error", (error) => {
+      logger.error("[RunCode] Sandbox process failed to start", {
+        error: parseError(error).message,
+      });
+      settle(false);
+    });
+  });
+  return sandbox;
+}
+
+function safeJson(line: string): JsonValue {
+  try {
+    return parseJsonData(line);
+  } catch {
+    return null;
+  }
+}
+
+function retireWarm(): void {
+  const warm = pool.warm;
+  pool.warm = null;
+  if (warm) {
+    if (warm.idleTimer) {
+      clearTimeout(warm.idleTimer);
+    }
+    if (!warm.exited) {
+      warm.child.kill("SIGKILL");
+    }
+  }
+}
+
+function bootWarm(
+  assets: SandboxAssets,
+  nodeBinary: string,
+  logger: EndpointLogger,
+): void {
+  if (pool.warm && !pool.warm.exited) {
+    return;
+  }
+  const sandbox = spawnSandbox(assets, nodeBinary, logger);
+  sandbox.child.unref();
+  sandbox.idleTimer = setTimeout(() => {
+    if (pool.warm === sandbox) {
+      retireWarm();
+    }
+  }, WARM_IDLE_MS);
+  sandbox.idleTimer.unref?.();
+  pool.warm = sandbox;
+}
+
+async function acquireSlot(): Promise<void> {
+  if (pool.running < RUN_CODE_LIMITS.concurrentRuns) {
+    pool.running++;
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    pool.waiters.push(resolve);
+  });
+  pool.running++;
+}
+
+function releaseSlot(): void {
+  pool.running--;
+  const next = pool.waiters.shift();
+  next?.();
+}
+
+/**
+ * Run Python once in a fresh sandbox. Never rejects: every failure comes
+ * back as an outcome the caller can report.
+ */
+export async function runInSandbox(
+  request: SandboxRunRequest,
+  logger: EndpointLogger,
+): Promise<SandboxRunOutcome> {
+  const started = Date.now();
+  const unavailable = (detail: string): SandboxRunOutcome => ({
+    ok: false,
+    kind: "unavailable",
+    detail,
+    cpuSeconds: 0,
+    peakMemoryMb: 0,
+    wallMs: Date.now() - started,
+  });
+
+  const nodeBinary = resolveNodeBinary();
+  if (!nodeBinary) {
+    logger.error("[RunCode] No Node.js with the permission model found", {
+      path: process.env.PATH ?? "",
+    });
+    return unavailable("node-missing");
+  }
+  const prepared = await ensureSandboxAssets(logger);
+  if (!prepared.ok) {
+    return unavailable(prepared.reason);
+  }
+  const { assets } = prepared;
+
+  await acquireSlot();
+  try {
+    let sandbox = pool.warm;
+    let warmStart = true;
+    pool.warm = null;
+    if (sandbox?.idleTimer) {
+      clearTimeout(sandbox.idleTimer);
+    }
+    if (!sandbox || sandbox.exited) {
+      sandbox = spawnSandbox(assets, nodeBinary, logger);
+      warmStart = false;
+    }
+    const booted = await sandbox.ready;
+    if (!booted || sandbox.exited) {
+      // A stale warm process (killed, crashed): one cold retry.
+      sandbox = spawnSandbox(assets, nodeBinary, logger);
+      warmStart = false;
+      if (!(await sandbox.ready)) {
+        return unavailable(sandbox.stderrTail.slice(-500) || "boot-failed");
+      }
+    }
+    // The next caller finds a booted interpreter.
+    bootWarm(assets, nodeBinary, logger);
+    return await executeOnce(sandbox, request, warmStart, logger);
+  } finally {
+    releaseSlot();
+  }
+}
+
+function executeOnce(
+  sandbox: SandboxProcess,
+  request: SandboxRunRequest,
+  warmStart: boolean,
+  logger: EndpointLogger,
+): Promise<SandboxRunOutcome> {
+  const { child } = sandbox;
+  const pid = child.pid;
+  const startedAt = Date.now();
+  const baseline = pid ? sampleProcess(pid) : null;
+  const baselineCpu = baseline?.cpuSeconds ?? 0;
+  let cpuSeconds = 0;
+  let peakMemoryMb = baseline?.rssMb ?? 0;
+
+  return new Promise<SandboxRunOutcome>((resolve) => {
+    let settled = false;
+    const finish = (outcome: SandboxRunOutcome): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearInterval(sampler);
+      clearTimeout(wallTimer);
+      if (!sandbox.exited) {
+        child.kill("SIGKILL");
+      }
+      resolve(outcome);
+    };
+    const fail = (kind: SandboxFailureKind, detail: string): void => {
+      finish({
+        ok: false,
+        kind,
+        detail,
+        cpuSeconds,
+        peakMemoryMb: Math.round(peakMemoryMb),
+        wallMs: Date.now() - startedAt,
+      });
+    };
+
+    const sampler = setInterval(() => {
+      if (!pid) {
+        return;
+      }
+      const sample = sampleProcess(pid);
+      if (!sample) {
+        return;
+      }
+      cpuSeconds = Math.max(0, sample.cpuSeconds - baselineCpu);
+      peakMemoryMb = Math.max(peakMemoryMb, sample.rssMb);
+      if (cpuSeconds > RUN_CODE_LIMITS.cpuSeconds) {
+        fail("cpu-limit", `${String(RUN_CODE_LIMITS.cpuSeconds)} CPU seconds`);
+      } else if (sample.rssMb > RUN_CODE_LIMITS.memoryMb) {
+        fail("memory-limit", `${String(RUN_CODE_LIMITS.memoryMb)} MB`);
+      }
+    }, SAMPLE_INTERVAL_MS);
+    const wallTimer = setTimeout(() => {
+      fail("wall-limit", `${String(RUN_CODE_LIMITS.wallSeconds)} s`);
+    }, RUN_CODE_LIMITS.wallSeconds * 1000);
+
+    const tryParse = (): void => {
+      const newline = sandbox.buffer.indexOf("\n");
+      if (newline === -1) {
+        if (sandbox.bufferBytes > MAX_PROTOCOL_BYTES) {
+          fail("output-limit", `${String(MAX_PROTOCOL_BYTES)} bytes`);
+        }
+        return;
+      }
+      const line = sandbox.buffer.slice(0, newline);
+      const parsed = resultMessageSchema.safeParse(safeJson(line));
+      if (!parsed.success) {
+        logger.error("[RunCode] Sandbox result did not parse", {
+          issues: parsed.error.issues.slice(0, 3).map((i) => i.message),
+          bytes: line.length,
+        });
+        fail("crashed", "unreadable result");
+        return;
+      }
+      const final = pid ? sampleProcess(pid) : null;
+      if (final) {
+        cpuSeconds = Math.max(0, final.cpuSeconds - baselineCpu);
+        peakMemoryMb = Math.max(peakMemoryMb, final.rssMb);
+      }
+      finish({
+        ok: true,
+        result: parsed.data,
+        cpuSeconds,
+        peakMemoryMb: Math.round(peakMemoryMb),
+        wallMs: Date.now() - startedAt,
+        warmStart,
+      });
+    };
+
+    child.stdout?.on("data", () => {
+      tryParse();
+    });
+    child.on("exit", (code, signal) => {
+      sandbox.exited = true;
+      if (!settled) {
+        // A result line may still sit in the buffer.
+        tryParse();
+      }
+      if (!settled) {
+        const detail = sandbox.stderrTail.slice(-500);
+        logger.warn("[RunCode] Sandbox exited without a result", {
+          code,
+          signal,
+          stderr: detail,
+        });
+        fail("crashed", detail || `exit ${String(code ?? signal)}`);
+      }
+    });
+
+    const payload = {
+      type: "run",
+      code: request.code,
+      cwd: request.cwd,
+      files: request.files.map((file) => ({
+        path: file.path,
+        data: Buffer.from(file.bytes).toString("base64"),
+      })),
+      writableRoots: request.writableRoots,
+      maxStreamChars: RUN_CODE_LIMITS.streamChars,
+      maxOutputFileBytes: RUN_CODE_LIMITS.outputFileBytes,
+      maxOutputTotalBytes: RUN_CODE_LIMITS.outputTotalBytes,
+      maxOutputFiles: RUN_CODE_LIMITS.outputFiles,
+    };
+    child.stdin?.write(`${JSON.stringify(payload)}\n`);
+  });
+}
+
+/** Stop the warm process (tests, shutdown). */
+export function shutdownSandboxPool(): void {
+  retireWarm();
+}

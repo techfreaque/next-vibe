@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "Ambil konten URL",
     titleShort: "Ambil URL",
     description:
-      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web.",
+      "Ambil dan ekstrak konten dari URL apa pun ke format Markdown yang mudah dibaca. Gunakan untuk membaca atau menganalisis isi halaman web. Untuk mengunduh file data (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, hingga 50 MB), berikan saveTo dengan path Cortex seperti /documents/data/ (nama file tetap) atau /documents/data/shops.csv: file mentah disimpan apa adanya, siap untuk run_code.",
     form: {
       title: "Parameter pengambilan URL",
       description: "Tentukan URL sumber konten",
@@ -24,6 +24,18 @@ export const translations: typeof enTranslations = {
           "Filter regex setelah konten diambil. Hanya paragraf yang cocok dengan pola yang dikembalikan, diurutkan menurut jumlah kecocokan hingga batas karakter. Kosongkan untuk mengambil seluruh halaman (bagian tengah dipotong jika terlalu panjang). Gunakan sintaks regex JavaScript apa pun, misalnya 'authentication', '(login|signup)', atau 'class\\s+\\w+'. Jika regex tidak valid, pencarian mencocokkan teks apa adanya.",
         placeholder: "authentication",
       },
+      saveTo: {
+        title: "Simpan sebagai file (opsional)",
+        description:
+          "Path Cortex untuk menyimpan file mentah alih-alih membacanya sebagai teks, misalnya /documents/data/ atau /documents/data/shops.csv. Hingga 50 MB. Proses dengan run_code.",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "{{path}} disimpan ({{size}} byte, {{mimeType}}). Proses dengan run_code.",
+      savedIncognito:
+        "File disimpan ({{size}} byte, {{mimeType}}): {{url}}. Berikan URL ini ke run_code di files.",
     },
     response: {
       message: {
@@ -56,8 +68,37 @@ export const translations: typeof enTranslations = {
         description:
           "Waktu yang dibutuhkan untuk mengambil konten, dalam milidetik",
       },
+      savedPath: {
+        title: "Disimpan di",
+        description: "Path Cortex file yang disimpan",
+      },
+      downloadUrl: {
+        title: "Unduh file",
+        description: "Tautan ke file yang disimpan",
+      },
+      savedBytes: {
+        title: "Ukuran (byte)",
+        description: "Ukuran file yang disimpan",
+      },
+      savedMimeType: {
+        title: "Jenis file",
+        description: "Jenis konten file yang disimpan",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "Simpan file di /documents/, misalnya /documents/data/ atau /documents/data/shops.csv.",
+        tooLarge:
+          "File lebih besar dari {{limit}} MB. Gunakan potongan yang lebih kecil atau tautan unduhan yang sudah difilter.",
+        notPublic: "Hanya alamat http(s) publik yang bisa diunduh.",
+        robots:
+          "robots.txt situs ini tidak mengizinkan unduhan otomatis untuk file ini. Gunakan sumber lain.",
+        httpStatus:
+          "Situs membalas HTTP {{status}} untuk file ini. Periksa tautan atau gunakan sumber lain.",
+        failed: "File gagal diunduh. Periksa tautan atau coba lagi nanti.",
+        storeFailed: "File berhasil diunduh tetapi gagal disimpan. Coba lagi.",
+      },
       privateThread:
         "Tautan ini membuka chat pribadi. Gunakan {{tool}} dengan ID chat untuk membaca pesan yang bisa diakses akunmu.",
       validation: {

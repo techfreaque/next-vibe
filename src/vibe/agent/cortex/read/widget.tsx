@@ -92,7 +92,12 @@ export function CortexReadWidget({
       return;
     }
     const filename = cortexDocumentFilename(value.responsePath);
-    if (!value.truncated) {
+    // A stored file (xlsx, pdf...) behind a pointer note downloads as the
+    // file itself through the read endpoint, never as its note text.
+    const storedFile =
+      !/\.md$/i.test(value.responsePath) &&
+      parsed.meta.some((entry) => entry.key === "mediaUrl");
+    if (!value.truncated && !storedFile) {
       downloadFile(
         filename,
         value.content,

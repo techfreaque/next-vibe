@@ -123,6 +123,17 @@ export const KAGI_SEARCH_COST_PER_REQUEST =
   Math.round(KAGI_SEARCH_COST_CALCULATED * 100) / 100;
 
 /**
+ * run_code (Python sandbox on our own servers, no provider):
+ * a run costs RUN_CODE_COST_PER_RUN credits and includes
+ * RUN_CODE_INCLUDED_CPU_SECONDS of interpreter CPU time; each further CPU
+ * second costs RUN_CODE_COST_PER_CPU_SECOND. The sandbox stops a run at
+ * 120 CPU seconds, so one run costs at most 0.5 + 100 x 0.02 = 2.5 credits.
+ */
+export const RUN_CODE_COST_PER_RUN = 0.5;
+export const RUN_CODE_INCLUDED_CPU_SECONDS = 20;
+export const RUN_CODE_COST_PER_CPU_SECOND = 0.02;
+
+/**
  * Feature Costs Object
  * Consolidated pricing for all non-model features
  */
@@ -154,6 +165,16 @@ export const FEATURE_COSTS = {
    * Based on $10/10,000 requests + standard markup
    */
   FETCH_URL_CONTENT: SCRAPPEY_COST_PER_REQUEST,
+
+  /**
+   * run_code: base price per run (includes RUN_CODE_INCLUDED_CPU_SECONDS)
+   */
+  RUN_CODE: RUN_CODE_COST_PER_RUN,
+
+  /**
+   * run_code: each CPU second past the included ones
+   */
+  RUN_CODE_PER_CPU_SECOND: RUN_CODE_COST_PER_CPU_SECOND,
 } as const;
 
 /**

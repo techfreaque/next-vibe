@@ -1,0 +1,9 @@
+{
+  "url": "https://raw.githubusercontent.com/datasets/country-list/main/data.csv",
+  "method": "GET",
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (compatible; unbottled-fetch/1.0; +https://unbottled.ai)",
+    "Accept": "*/*"
+  },
+  "body": ""
+}

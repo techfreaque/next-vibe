@@ -1,0 +1,353 @@
+import "server-only";
+
+/**
+ * run_code Repository
+ *
+ * 1. Plan the sandbox filesystem from the caller's Cortex (cortex-mount.ts).
+ * 2. Run the code once in a fresh Pyodide sandbox (sandbox/pool.ts).
+ * 3. Save changed/new files under /documents and /memories back to Cortex
+ *    (or, in incognito, as lead-owned files).
+ * 4. Bill CPU time past the included seconds (the base price per run is the
+ *    endpoint's `credits`, charged by the route handler on success).
+ *
+ * A Python exception is a normal result (ok=false + traceback): the model
+ * needs it to fix its code, and the compute was used. Only a sandbox that
+ * cannot start, or a limit that stopped the run, fails the call.
+ */
+import {
+  DefaultFolderId,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+
+import {
+  RUN_CODE_COST_PER_CPU_SECOND,
+  RUN_CODE_INCLUDED_CPU_SECONDS,
+} from "@/products/repository-client";
+
+import {
+  RUN_CODE_ALIAS,
+  RUN_CODE_CWD,
+  RUN_CODE_INCOGNITO_OUTPUT_DIR,
+  RUN_CODE_LIMITS,
+  RUN_CODE_WRITABLE_ROOTS,
+} from "./constants";
+import { persistOutputs, planMounts } from "./cortex-mount";
+import type { RunCodeResponseOutput } from "./definition";
+import type { RunCodeT } from "./i18n";
+import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
+
+const LOG_TAG = "[RunCode]";
+
+/** Credits for CPU time past the included seconds (2 decimals). */
+export function runCodeOvertimeCredits(cpuSeconds: number): number {
+  const extraSeconds = Math.max(0, cpuSeconds - RUN_CODE_INCLUDED_CPU_SECONDS);
+  return Math.round(extraSeconds * RUN_CODE_COST_PER_CPU_SECOND * 100) / 100;
+}
+
+export class RunCodeRepository {
+  static async run({
+    code,
+    files,
+    user,
+    locale,
+    logger,
+    t,
+    toolExecutionContext,
+    platform,
+  }: {
+    code: string;
+    files: readonly string[] | undefined;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    t: RunCodeT;
+    toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
+  }): Promise<ResponseType<RunCodeResponseOutput>> {
+    const incognito =
+      toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
+    const notes: string[] = [];
+
+    let plan: Awaited<ReturnType<typeof planMounts>>;
+    try {
+      plan = await planMounts({
+        user,
+        locale,
+        code,
+        requested: files ?? [],
+        incognito,
+        logger,
+      });
+    } catch (error) {
+      logger.error(`${LOG_TAG} Loading input files failed`, {
+        error: parseError(error).message,
+      });
+      return fail({
+        message: t("post.errors.inputsFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    for (const mounted of plan.mounted) {
+      notes.push(
+        mounted.source === mounted.path
+          ? t("post.notes.loaded", { path: mounted.path })
+          : t("post.notes.loadedAs", {
+              source: mounted.source,
+              path: mounted.path,
+            }),
+      );
+    }
+    for (const refused of plan.refused) {
+      notes.push(
+        refused.reason === "incognito"
+          ? t("post.notes.incognitoInput", { source: refused.source })
+          : refused.reason === "too-large"
+            ? t("post.notes.inputTooLarge", {
+                source: refused.source,
+                limit: Math.round(
+                  RUN_CODE_LIMITS.inputTotalBytes / (1024 * 1024),
+                ),
+              })
+            : refused.reason === "not-allowed"
+              ? t("post.notes.inputNotAllowed", { source: refused.source })
+              : t("post.notes.inputNotFound", { source: refused.source }),
+      );
+    }
+
+    const outcome = await runInSandbox(
+      {
+        code,
+        cwd: RUN_CODE_CWD,
+        files: plan.files,
+        writableRoots: incognito
+          ? [RUN_CODE_INCOGNITO_OUTPUT_DIR]
+          : RUN_CODE_WRITABLE_ROOTS,
+      },
+      logger,
+    );
+
+    if (!outcome.ok) {
+      logger.warn(`${LOG_TAG} Run stopped`, {
+        kind: outcome.kind,
+        cpuSeconds: outcome.cpuSeconds,
+        peakMemoryMb: outcome.peakMemoryMb,
+        wallMs: outcome.wallMs,
+        inputFiles: plan.files.length,
+        inputBytes: plan.totalBytes,
+      });
+      // Like every failed tool call, a stopped run costs nothing.
+      return fail({
+        message: RunCodeRepository.failureMessage(outcome.kind, t),
+        errorType:
+          outcome.kind === "unavailable"
+            ? ErrorResponseTypes.INTERNAL_ERROR
+            : ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
+    const { result } = outcome;
+    const persisted = await persistOutputs({
+      user,
+      locale,
+      result,
+      incognito,
+      toolExecutionContext,
+      platform,
+      logger,
+    });
+    for (const failed of persisted.failed) {
+      notes.push(
+        t("post.notes.saveFailed", {
+          path: failed.path,
+          reason: failed.reason,
+        }),
+      );
+    }
+    for (const skipped of result.skipped) {
+      notes.push(
+        t("post.notes.outputSkipped", {
+          path: skipped.path,
+          limit:
+            skipped.reason === "too-many"
+              ? String(RUN_CODE_LIMITS.outputFiles)
+              : `${String(
+                  Math.round(
+                    (skipped.reason === "too-large"
+                      ? RUN_CODE_LIMITS.outputFileBytes
+                      : RUN_CODE_LIMITS.outputTotalBytes) /
+                      (1024 * 1024),
+                  ),
+                )} MB`,
+        }),
+      );
+    }
+    if (result.discarded.length > 0) {
+      notes.push(
+        t(
+          incognito ? "post.notes.discardedIncognito" : "post.notes.discarded",
+          { paths: result.discarded.slice(0, 10).join(", ") },
+        ),
+      );
+    }
+
+    await RunCodeRepository.chargeOvertime({
+      cpuSeconds: outcome.cpuSeconds,
+      user,
+      locale,
+      logger,
+      toolExecutionContext,
+      platform,
+    });
+
+    logger.info(`${LOG_TAG} Run finished`, {
+      ok: result.ok,
+      cpuSeconds: outcome.cpuSeconds,
+      peakMemoryMb: outcome.peakMemoryMb,
+      wallMs: outcome.wallMs,
+      warmStart: outcome.warmStart,
+      inputFiles: plan.files.length,
+      inputBytes: plan.totalBytes,
+      outputFiles: persisted.saved.length,
+      packages: result.packages,
+      incognito,
+    });
+
+    return success({
+      ok: result.ok,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: result.error,
+      outputFiles: persisted.saved,
+      notes,
+      cpuSeconds: Math.round(outcome.cpuSeconds * 100) / 100,
+      wallMs: outcome.wallMs,
+    });
+  }
+
+  private static failureMessage(
+    kind: SandboxFailureKind,
+    t: RunCodeT,
+  ): ReturnType<RunCodeT> {
+    switch (kind) {
+      case "cpu-limit":
+        return t("post.errors.cpuLimit", {
+          seconds: RUN_CODE_LIMITS.cpuSeconds,
+        });
+      case "memory-limit":
+        return t("post.errors.memoryLimit", {
+          megabytes: RUN_CODE_LIMITS.memoryMb,
+        });
+      case "wall-limit":
+        return t("post.errors.wallLimit", {
+          seconds: RUN_CODE_LIMITS.wallSeconds,
+        });
+      case "output-limit":
+        return t("post.errors.outputLimit");
+      case "crashed":
+        return t("post.errors.crashed");
+      default:
+        return t("post.errors.unavailable");
+    }
+  }
+
+  /**
+   * CPU time past the included seconds, billed like the endpoint's base
+   * price: same feature id, same usage channel, metered (never deducted) for
+   * an owner run. A refused charge (empty wallet) keeps the result: the run
+   * already happened.
+   */
+  private static async chargeOvertime({
+    cpuSeconds,
+    user,
+    locale,
+    logger,
+    toolExecutionContext,
+    platform,
+  }: {
+    cpuSeconds: number;
+    user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    toolExecutionContext: ToolExecutionContext;
+    platform: Platform;
+  }): Promise<void> {
+    const credits = runCodeOvertimeCredits(cpuSeconds);
+    if (credits <= 0) {
+      return;
+    }
+    const { scopedTranslation: creditsScopedTranslation } =
+      await import("@/credits/i18n");
+    const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
+    const { getOwnerNestedMeter, settleOwnerNestedUsage } =
+      await import("next-vibe/agent/usage-meter/nested");
+    const meter = toolExecutionContext.ownerUsageRun
+      ? getOwnerNestedMeter(user, toolExecutionContext)
+      : null;
+    if (meter) {
+      const metered = await settleOwnerNestedUsage({
+        meter,
+        feature: `${RUN_CODE_ALIAS}-cpu`,
+        amount: credits,
+        logger,
+        failureMessage: tCredits("errors.deductCreditsFailed"),
+      });
+      if (!metered.success) {
+        logger.error(`${LOG_TAG} Owner CPU usage not recorded`, {
+          credits,
+          cpuSeconds,
+        });
+      }
+      return;
+    }
+    const [
+      { endpointCreditUsageChannel, runWithCreditUsageChannel },
+      { runWithCreditUsageSurface },
+      { CreditRepository },
+    ] = await Promise.all([
+      import("@/credits/usage-channel-context"),
+      import("@/credits/usage-context"),
+      import("@/credits/repository"),
+    ]);
+    const channel = endpointCreditUsageChannel({
+      platform,
+      tool: RUN_CODE_ALIAS,
+      headers: undefined,
+      context: toolExecutionContext,
+      taskId: toolExecutionContext.cronTaskId,
+      isPublic: user.isPublic,
+      leadId: user.leadId,
+    });
+    const charged = await runWithCreditUsageChannel(channel, () =>
+      runWithCreditUsageSurface(
+        toolExecutionContext.cronTaskId ? { surface: "task" } : undefined,
+        () =>
+          CreditRepository.deductCreditsForFeature(
+            user,
+            credits,
+            RUN_CODE_ALIAS,
+            logger,
+            tCredits,
+            locale,
+          ),
+      ),
+    );
+    if (!charged.success) {
+      logger.info(`${LOG_TAG} CPU overtime not charged`, {
+        credits,
+        cpuSeconds,
+        errorKey: charged.errorType.errorKey,
+      });
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "/threads/private/country-list-csv-to-xlsx-conversion-381e6433-4872-4f45-b372-26097dd8d3f1.md\n\n# Country List CSV to XLSX Conversion\nFolder: private\nDescription: Downloaded countries.csv to Cortex and converted it to countries.xlsx sorted by Code; 249 rows.",
+    "encoding_format": "float"
+  }
+}

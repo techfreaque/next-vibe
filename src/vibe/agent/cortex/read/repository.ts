@@ -34,6 +34,10 @@ import {
   cortexDocumentMimeType,
   cortexDownloadUrl,
 } from "../_shared/document-download";
+import {
+  loadWorkspaceFileBytes,
+  workspaceBinaryPointer,
+} from "../_shared/workspace-files";
 import { CortexNodeType } from "../enum";
 import {
   basename,
@@ -132,6 +136,33 @@ export class CortexReadRepository {
     }
     const { responsePath, content } = result.data;
     if (download) {
+      // A file stored behind a pointer node (run_code output, a saved
+      // download) downloads as the file itself, not as its note.
+      const node = isWritablePath(responsePath, locale)
+        ? await getNode(params.userId, responsePath)
+        : null;
+      if (node && workspaceBinaryPointer(node)) {
+        const file = await loadWorkspaceFileBytes({
+          user: params.user,
+          locale,
+          node,
+          logger: params.logger,
+        });
+        if (!file) {
+          return fail({
+            message: params.t("get.errors.notFound.title"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        return createFileResponse(file.bytes, file.mimeType, {
+          ...fileResponseSecurityHeaders(file.mimeType),
+          "Content-Disposition": cortexAttachmentDisposition(
+            cortexDocumentFilename(responsePath),
+          ),
+          "Content-Length": String(file.bytes.length),
+          "Cache-Control": "private, no-store",
+        });
+      }
       const contentType = cortexDocumentMimeType(responsePath);
       const body = Buffer.from(content, "utf8");
       return createFileResponse(body, contentType, {

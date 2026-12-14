@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     title: "URL का कंटेंट लाएँ",
     titleShort: "URL लाएँ",
     description:
-      "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें।",
+      "किसी भी URL से कंटेंट लाकर पढ़ने लायक markdown में बदलें। वेब पेज का कंटेंट पढ़ना या जाँचना हो तो इस्तेमाल करें। अगर पेज की जगह कोई डेटा फ़ाइल डाउनलोड करनी है (CSV, JSON, GeoJSON, XLSX, ZIP, PDF, 50 MB तक), तो saveTo में Cortex पाथ दें, जैसे /documents/data/ (फ़ाइल का नाम वही रहता है) या /documents/data/shops.csv: मूल फ़ाइल बिना बदलाव के सेव होती है और run_code के लिए तैयार रहती है।",
     form: {
       title: "URL फ़ेच के पैरामीटर",
       description: "वह URL सेट करें जिससे कंटेंट लाना है",
@@ -23,6 +23,18 @@ export const translations: typeof enTranslations = {
           "कंटेंट लाने के बाद लगने वाला regex फ़िल्टर। सिर्फ़ पैटर्न से मेल खाते पैराग्राफ़ लौटते हैं, मैच की गिनती के हिसाब से क्रम में, अक्षर सीमा तक। पूरा पेज चाहिए तो खाली छोड़ें (बड़ा हो तो बीच से काटा जाता है)। सिंटैक्स: कोई भी JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'। गलत regex होने पर सीधा टेक्स्ट मैच होता है।",
         placeholder: "ऑथेंटिकेशन",
       },
+      saveTo: {
+        title: "फ़ाइल के रूप में सेव करें (वैकल्पिक)",
+        description:
+          "वह Cortex पाथ जहाँ मूल फ़ाइल सेव करनी है, टेक्स्ट के रूप में पढ़ने की जगह, जैसे /documents/data/ या /documents/data/shops.csv। 50 MB तक। इसे run_code से प्रोसेस करें।",
+        placeholder: "/documents/data/",
+      },
+    },
+    saveTo: {
+      saved:
+        "{{path}} सेव हुई ({{size}} bytes, {{mimeType}})। इसे run_code से प्रोसेस करें।",
+      savedIncognito:
+        "फ़ाइल सेव हुई ({{size}} bytes, {{mimeType}}): {{url}}। यह URL run_code में files के अंदर दें।",
     },
     response: {
       message: {
@@ -53,8 +65,37 @@ export const translations: typeof enTranslations = {
         title: "लगा समय (ms)",
         description: "कंटेंट लाने में लगा समय, मिलीसेकंड में",
       },
+      savedPath: {
+        title: "यहाँ सेव हुई",
+        description: "सेव की गई फ़ाइल का Cortex पाथ",
+      },
+      downloadUrl: {
+        title: "फ़ाइल डाउनलोड करें",
+        description: "सेव की गई फ़ाइल का लिंक",
+      },
+      savedBytes: {
+        title: "साइज़ (bytes)",
+        description: "सेव की गई फ़ाइल का साइज़",
+      },
+      savedMimeType: {
+        title: "फ़ाइल टाइप",
+        description: "सेव की गई फ़ाइल का कंटेंट टाइप",
+      },
     },
     errors: {
+      saveTo: {
+        notWritable:
+          "फ़ाइलें /documents/ के नीचे सेव करें, जैसे /documents/data/ या /documents/data/shops.csv।",
+        tooLarge:
+          "फ़ाइल {{limit}} MB से बड़ी है। छोटा हिस्सा या फ़िल्टर किया हुआ डाउनलोड लिंक इस्तेमाल करें।",
+        notPublic: "सिर्फ़ पब्लिक http(s) पतों से ही डाउनलोड हो सकता है।",
+        robots:
+          "साइट की robots.txt इस फ़ाइल के ऑटोमैटिक डाउनलोड की अनुमति नहीं देती। कोई दूसरा सोर्स इस्तेमाल करें।",
+        httpStatus:
+          "साइट ने इस फ़ाइल के लिए HTTP {{status}} लौटाया। लिंक जाँचें या कोई दूसरा सोर्स इस्तेमाल करें।",
+        failed: "फ़ाइल डाउनलोड नहीं हो सकी। लिंक जाँचें या थोड़ी देर बाद फिर कोशिश करें।",
+        storeFailed: "फ़ाइल डाउनलोड हो गई, पर सेव नहीं हो सकी। फिर से कोशिश करें।",
+      },
       privateThread:
         "यह लिंक निजी चैट खोलता है। अपने खाते से उपलब्ध संदेश पढ़ने के लिए चैट की आईडी के साथ {{tool}} इस्तेमाल करें।",
       validation: {

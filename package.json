@@ -296,6 +296,7 @@
     "open": "11.0.4",
     "pdf-parse": "2.4.5",
     "pg": "8.23.1",
+    "pyodide": "314.0.8",
     "react": "19.3.1",
     "react-countup": "6.5.3",
     "react-day-picker": "10.0.2",

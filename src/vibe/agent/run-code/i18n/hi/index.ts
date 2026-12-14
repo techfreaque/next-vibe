@@ -1,0 +1,132 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Python चलाएँ",
+    titleShort: "Python",
+    description:
+      'यूज़र की Cortex फ़ाइलों पर एक सैंडबॉक्स में Python 3 चलाता है। इससे फ़ाइलें बनाएँ या बदलें (Excel .xlsx, Word .docx, PDF, CSV, JSON, PNG में चार्ट) और डेटा को साफ़ करें, फ़िल्टर करें, जोड़ें, सॉर्ट करें या उसका सार निकालें। सीधे import के लिए तैयार: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow। नेटवर्क नहीं और pip नहीं: पहले fetch-url (saveTo) से डेटा डाउनलोड करें, फिर उसे यहाँ पढ़ें। फ़ाइलें: Cortex अपने सामान्य पाथ पर मिलता है। /documents और /memories के नीचे हर टेक्स्ट फ़ाइल मौजूद है। सेव की गई फ़ाइलें (xlsx, pdf...) और /uploads/... व /gens/... पाथ तब लोड होते हैं जब आपका कोड उन्हें string literal के रूप में लिखता है या आप उन्हें files में देते हैं (फ़ोल्डर देने पर उसकी सारी फ़ाइलें आती हैं)। नतीजे /documents/ के नीचे सेव करें (जैसे /documents/exports/report.xlsx): वहाँ नई या बदली हुई फ़ाइलें Cortex में सेव होती हैं और डाउनलोड लिंक के साथ लौटती हैं। कहीं और लिखा गया सब कुछ (वर्किंग डायरेक्टरी /work, /tmp) हटा दिया जाता है। नया फ़ोल्डर पहले बनाएं: os.makedirs("/documents/exports", exist_ok=True). इनकॉग्निटो चैट में Cortex बंद रहता है: अपनी फ़ाइलों के URL files में दें (वे /inputs/ के नीचे दिखते हैं) और नतीजे /outputs/ में लिखें। हर कॉल नए interpreter में चलती है (कॉल के बीच कोई स्टेट नहीं रहती)। हर रन की सीमा: 120 CPU सेकंड, 1.5 GB मेमोरी, 5 मिनट, 50 आउटपुट फ़ाइलें, हर एक अधिकतम 50 MB। stdout और stderr वापस आते हैं (लंबा आउटपुट बीच से काटा जाता है), Python error traceback के साथ error में लौटता है।',
+    dynamicTitle: "Python: {{path}}",
+    status: {
+      loading: "चल रहा है...",
+      done: "हो गया",
+    },
+    tags: {
+      code: "कोड",
+      files: "फ़ाइलें",
+    },
+    fields: {
+      code: {
+        label: "Python कोड",
+        description:
+          "Python 3 सोर्स। Cortex फ़ाइलों को उनके पाथ पर पढ़ें और लिखें, नतीजे /documents/ के नीचे सेव करें।",
+        placeholder:
+          'import pandas as pd\ndf = pd.read_csv("/documents/data.csv")\ndf.to_excel("/documents/data.xlsx", index=False)',
+      },
+      files: {
+        label: "और फ़ाइलें",
+        description:
+          "लोड करने के लिए Cortex पाथ (फ़ाइलें या फ़ोल्डर) या अपनी फ़ाइलों के URL। कोड में लिखे पाथ इसके बिना भी लोड होते हैं।",
+        placeholder: "/uploads/documents/.../sales-xlsx.md",
+      },
+    },
+    submitButton: {
+      label: "चलाएँ",
+      loadingText: "चल रहा है...",
+    },
+    response: {
+      ok: { text: "बिना error के पूरा हुआ" },
+      stdout: { content: "आउटपुट" },
+      stderr: { content: "Errors और चेतावनियाँ" },
+      error: { content: "Python error" },
+      outputFiles: {
+        path: { content: "फ़ाइल" },
+        size: { text: "साइज़" },
+        mimeType: { content: "टाइप" },
+        created: { text: "नई" },
+        downloadUrl: { content: "डाउनलोड" },
+      },
+      notes: { content: "नोट्स" },
+      cpuSeconds: { text: "CPU सेकंड" },
+      wallMs: { text: "समय (ms)" },
+    },
+    notes: {
+      loaded: "{{path}} लोड हुई",
+      loadedAs: "{{source}} को {{path}} के रूप में लोड किया",
+      inputNotFound:
+        "{{source}} नहीं मिली या आपकी नहीं है। cortex-list से पाथ जाँचें।",
+      inputNotAllowed: "{{source}} को Python में नहीं खोला जा सकता।",
+      inputTooLarge:
+        "{{source}} लोड नहीं हुई: सारी इनपुट फ़ाइलें मिलाकर अधिकतम {{limit}} MB हो सकती हैं।",
+      incognitoInput:
+        "{{source}} लोड नहीं हुई: इनकॉग्निटो में Cortex बंद है। इसकी जगह अपनी फ़ाइल का URL दें।",
+      saveFailed: "{{path}} सेव नहीं हुई: {{reason}}",
+      outputSkipped: "{{path}} सेव नहीं हुई (सीमा: {{limit}})।",
+      discarded:
+        "सेव नहीं हुआ (/documents और /memories के बाहर लिखा गया): {{paths}}। जो फ़ाइलें रखनी हैं, उन्हें /documents/ के नीचे लिखें।",
+      discardedIncognito:
+        "सेव नहीं हुआ (/outputs के बाहर लिखा गया): {{paths}}। जो फ़ाइलें रखनी हैं, उन्हें /outputs/ के नीचे लिखें।",
+    },
+    widget: {
+      code: "कोड",
+      output: "आउटपुट",
+      noOutput: "कोई आउटपुट नहीं",
+      files: "फ़ाइलें",
+      download: "डाउनलोड करें",
+      failed: "Python error",
+      stats: "{{cpu}} CPU s, {{ms}} ms",
+    },
+    errors: {
+      validation: {
+        title: "इनपुट जाँचें",
+        description: "Python कोड दें (अधिकतम 100,000 अक्षर)",
+      },
+      network: {
+        title: "ऑफ़लाइन",
+        description: "सर्वर तक नहीं पहुँच पा रहे",
+      },
+      unauthorized: {
+        title: "लॉग इन नहीं हैं",
+        description: "अपनी फ़ाइलों पर कोड चलाने के लिए फ़्री अकाउंट बनाएँ",
+      },
+      forbidden: {
+        title: "अनुमति नहीं",
+        description: "आप यहाँ कोड नहीं चला सकते",
+      },
+      notFound: {
+        title: "नहीं मिला",
+        description: "आपकी बताई एक फ़ाइल मौजूद नहीं है",
+      },
+      server: {
+        title: "सर्वर error",
+        description: "सैंडबॉक्स फ़ेल हो गया। फिर से कोशिश करें।",
+      },
+      unknown: { title: "Error", description: "कुछ गड़बड़ हो गई" },
+      unsavedChanges: {
+        title: "बिना सेव किए बदलाव",
+        description: "पहले सेव करें या बदलाव हटाएँ",
+      },
+      conflict: {
+        title: "टकराव",
+        description: "कोड चलते समय एक फ़ाइल बदल गई",
+      },
+      inputsFailed: "आपकी फ़ाइलें लोड नहीं हो सकीं। फिर से कोशिश करें।",
+      cpuLimit:
+        "{{seconds}} CPU सेकंड के बाद रोका गया। एक रन में कम डेटा प्रोसेस करें या Python loops की जगह vectorized pandas इस्तेमाल करें।",
+      memoryLimit:
+        "{{megabytes}} MB मेमोरी पर रोका गया। सिर्फ़ ज़रूरी कॉलम पढ़ें या डेटा को हिस्सों में बाँटें।",
+      wallLimit:
+        "{{seconds}} सेकंड के बाद रोका गया। कोड इंतज़ार करता रहा या बहुत देर तक चला।",
+      outputLimit:
+        "रन ने इतना आउटपुट बनाया जितना सैंडबॉक्स लौटा नहीं सकता। कम या छोटी फ़ाइलें लिखें।",
+      crashed:
+        "Python सैंडबॉक्स अचानक रुक गया। फिर से चलाएँ; दोबारा हो तो कोड को आसान बनाएँ।",
+      unavailable:
+        "इस सर्वर पर Python सैंडबॉक्स अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें।",
+    },
+    success: {
+      title: "कोड चल गया",
+      description: "आउटपुट और फ़ाइलें नीचे हैं",
+    },
+  },
+};

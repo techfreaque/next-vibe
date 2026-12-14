@@ -1,0 +1,15 @@
+{
+  "url": "https://openrouter.ai/api/v1/embeddings",
+  "method": "POST",
+  "headers": {
+    "Authorization": "[redacted]",
+    "Content-Type": "application/json",
+    "HTTP-Referer": "https://unbottled.ai",
+    "X-Title": "Unbottled AI"
+  },
+  "body": {
+    "model": "baai/bge-m3",
+    "input": "Downloaded the CSV to **/documents/e2e/countries.csv** and created **/documents/e2e/countries.xlsx** with rows sorted by **Code**.\n\nThe workbook has **249 rows**.",
+    "encoding_format": "float"
+  }
+}

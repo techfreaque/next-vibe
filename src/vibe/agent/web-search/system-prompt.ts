@@ -9,6 +9,7 @@ import { promptToolFilter } from "../ai-stream/system-prompt/tool-availability";
 import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
 import { DESCRIBE_IMAGE_ALIAS } from "../describe-image/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../fetch-url-content/constants";
+import { RUN_CODE_ALIAS } from "../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "./constants";
 
 // ─── Fragment ──────────────────────────────────────────────────────────────────
@@ -47,6 +48,9 @@ export const webFragment: SystemPromptFragment = {
         : null,
       mayCall(FETCH_URL_SHORT_ALIAS)
         ? `- \`${FETCH_URL_SHORT_ALIAS}\` takes a public HTTP or HTTPS URL, such as \`{"url":"https://example.com/article"}\`. The optional \`query\` filters that page after fetching. On a confirmed 401, 403 or 404, use a different public link or source.`
+        : null,
+      mayCall(RUN_CODE_ALIAS)
+        ? `- \`${RUN_CODE_ALIAS}\` runs Python (pandas, openpyxl, python-docx, pypdf, matplotlib) on Cortex files: use it whenever the user wants a file made or converted (xlsx, docx, pdf, csv, chart) or data processed. Get data files with \`${FETCH_URL_SHORT_ALIAS}\` and \`saveTo\` (e.g. \`{"url":"...csv","saveTo":"/documents/data/"}\`) first, then process them with \`${RUN_CODE_ALIAS}\` and link the download.`
         : null,
       `- For a chat attachment, use the attachment in the conversation.${
         mayCall(DESCRIBE_IMAGE_ALIAS)

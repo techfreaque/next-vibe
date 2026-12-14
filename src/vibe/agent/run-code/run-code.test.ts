@@ -1,0 +1,583 @@
+/**
+ * run_code end to end: the sandbox is isolated (no network, no host files,
+ * no JS escape, no environment), files round-trip between Python and the
+ * Cortex (xlsx, docx, pdf as stored files; csv as text), an uploaded xlsx is
+ * readable, fetch save-as-file downloads raw files from a local server
+ * (through the save lane directly: the endpoint schema refuses local URLs),
+ * a run writes a usage row, other people's files stay unreachable and an
+ * incognito run keeps its files lead-owned and out of the Cortex.
+ */
+
+import { and, eq, inArray, or } from "drizzle-orm";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { creditTransactions, creditWallets } from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
+
+import {
+  createE2ECreditUser,
+  type E2ECreditUser,
+} from "../ai-stream/testing/e2e-credit-user";
+import { getStorageAdapter } from "../chat/storage/index";
+import { parseStorageFileRef } from "../chat/storage/storage-url";
+import { workspaceBinaryPointer } from "../cortex/_shared/workspace-files";
+import { cortexNodes } from "../cortex/db";
+import { enqueueBilledEmbedding } from "../cortex/embeddings/auto-embed";
+import fetchDefinition from "../fetch-url-content/definition";
+import { scopedTranslation as fetchTranslation } from "../fetch-url-content/i18n";
+import { FetchUrlSaveRepository } from "../fetch-url-content/save-file";
+import { RUN_CODE_ALIAS } from "./constants";
+import { extractCortexPathLiterals } from "./cortex-mount";
+import runCodeDefinition from "./definition";
+import { runCodeOvertimeCredits } from "./repository";
+import { runInSandbox, shutdownSandboxPool } from "./sandbox/pool";
+
+const logger = createEndpointLogger(false, defaultLocale);
+const headless = (): ReturnType<typeof makeHeadlessContext> =>
+  makeHeadlessContext(undefined, undefined, "UTC");
+
+const XLSX_MIME =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+describe("run_code sandbox isolation", () => {
+  afterAll(() => {
+    shutdownSandboxPool();
+  });
+
+  it("has no network, no host files, no JS globals and no environment", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: `
+import os, sys, socket, urllib.request
+checks = {}
+try:
+    urllib.request.urlopen("http://example.com", timeout=3)
+    checks["urllib"] = "OPEN"
+except Exception as e:
+    checks["urllib"] = "blocked"
+try:
+    socket.create_connection(("1.1.1.1", 80), timeout=3)
+    checks["socket"] = "OPEN"
+except Exception:
+    checks["socket"] = "blocked"
+try:
+    from pyodide.http import pyfetch
+    import asyncio
+    await pyfetch("http://example.com")
+    checks["pyfetch"] = "OPEN"
+except Exception:
+    checks["pyfetch"] = "blocked"
+for path in ["/etc/passwd", "/proc/self/environ", "${process.cwd()}/package.json"]:
+    try:
+        open(path).read()
+        checks[path] = "OPEN"
+    except Exception:
+        checks[path] = "blocked"
+import js
+exposed = [n for n in ["process", "require", "fetch", "globalThis", "Bun", "eval", "Function", "WebSocket"] if hasattr(js, n)]
+checks["js"] = "empty" if not exposed else "EXPOSED " + ",".join(exposed)
+try:
+    import pyodide_js
+    checks["pyodide_js"] = "OPEN"
+except Exception:
+    checks["pyodide_js"] = "blocked"
+try:
+    from pyodide.ffi import to_js
+    to_js({}).constructor.constructor("return 1")()
+    checks["function"] = "OPEN"
+except Exception:
+    checks["function"] = "blocked"
+try:
+    from pyodide.code import run_js
+    run_js("1")
+    checks["run_js"] = "OPEN"
+except Exception:
+    checks["run_js"] = "blocked"
+checks["env"] = sorted(os.environ.keys())
+print(checks)
+`,
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok, outcome.ok ? "" : outcome.detail).toBe(true);
+    if (!outcome.ok) {
+      return;
+    }
+    expect(outcome.result.error).toBeNull();
+    const printed = outcome.result.stdout;
+    expect(printed).not.toContain("OPEN");
+    expect(printed).not.toContain("EXPOSED");
+    expect(printed).toContain("'js': 'empty'");
+    expect(printed).toContain("'env': ['HOME', 'MPLBACKEND', 'TZ']");
+  }, 120_000);
+
+  it("returns a Python error as a result, not a failure", async () => {
+    const outcome = await runInSandbox(
+      { code: "1/0", cwd: "/work", files: [], writableRoots: ["/documents"] },
+      logger,
+    );
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.result.ok).toBe(false);
+      expect(outcome.result.error).toContain("ZeroDivisionError");
+    }
+  }, 120_000);
+
+  it("stops a run past the memory limit", async () => {
+    const outcome = await runInSandbox(
+      {
+        code: "chunks = [bytearray(100 * 1024 * 1024) for _ in range(40)]",
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(outcome.ok).toBe(false);
+    if (!outcome.ok) {
+      expect(outcome.kind).toBe("memory-limit");
+    }
+  }, 120_000);
+
+  it("finds Cortex path literals in code", () => {
+    expect(
+      extractCortexPathLiterals(
+        'pd.read_csv("/documents/data/a.csv"); open(\'/uploads/documents/x-0b6e8f2a-4c1d-4e9f-8a7b-3c5d7e9f1a2b/s-xlsx.md\'); "/etc/passwd"',
+      ).toSorted(),
+    ).toEqual([
+      "/documents/data/a.csv",
+      "/uploads/documents/x-0b6e8f2a-4c1d-4e9f-8a7b-3c5d7e9f1a2b/s-xlsx.md",
+    ]);
+  });
+
+  it("bills only CPU time past the included seconds", () => {
+    expect(runCodeOvertimeCredits(5)).toBe(0);
+    expect(runCodeOvertimeCredits(20)).toBe(0);
+    expect(runCodeOvertimeCredits(70)).toBe(1);
+  });
+});
+
+describe("run_code with Cortex", () => {
+  let owner: E2ECreditUser | undefined;
+  let stranger: E2ECreditUser | undefined;
+  const stored: { fileId: string; threadId: string }[] = [];
+  let ownXlsxUrl = "";
+  let strangerFileUrl = "";
+  let server: ReturnType<typeof Bun.serve> | undefined;
+
+  beforeAll(async () => {
+    owner = await createE2ECreditUser("run-code-owner", 100);
+    stranger = await createE2ECreditUser("run-code-stranger", 100);
+
+    // An "uploaded" spreadsheet: a chat attachment stored for the owner.
+    const made = await runInSandbox(
+      {
+        code: `
+import pandas as pd
+pd.DataFrame({"shop": ["Ade Mart", "Bola Stores"], "state": ["Lagos", "Oyo"]}).to_excel("/documents/upload.xlsx", index=False)
+`,
+        cwd: "/work",
+        files: [],
+        writableRoots: ["/documents"],
+      },
+      logger,
+    );
+    expect(made.ok).toBe(true);
+    const built = made.ok ? made.result.files[0] : undefined;
+    expect(built).toBeDefined();
+    const xlsx = Buffer.from(built?.data ?? "", "base64");
+    const chatThreadId = crypto.randomUUID();
+    const upload = await getStorageAdapter().uploadFile(xlsx, {
+      filename: "shops.xlsx",
+      mimeType: XLSX_MIME,
+      threadId: chatThreadId,
+      userId: owner.user.id,
+    });
+    ownXlsxUrl = upload.url;
+    stored.push({ fileId: upload.fileId, threadId: chatThreadId });
+
+    const strangerThreadId = crypto.randomUUID();
+    const strangerFile = await getStorageAdapter().uploadFile(xlsx, {
+      filename: "private.xlsx",
+      mimeType: XLSX_MIME,
+      threadId: strangerThreadId,
+      userId: stranger.user.id,
+    });
+    strangerFileUrl = strangerFile.url;
+    stored.push({ fileId: strangerFile.fileId, threadId: strangerThreadId });
+
+    const csv = "name,state,lat,lon\nAde Mart,Lagos,6.45,3.39\nBola Stores,Oyo,7.38,3.93\n";
+    server = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch(request) {
+        const path = new URL(request.url).pathname;
+        if (path === "/robots.txt") {
+          return new Response("User-agent: *\nDisallow: /private/\n", {
+            headers: { "content-type": "text/plain" },
+          });
+        }
+        if (path === "/data/shops.csv") {
+          return new Response(csv, {
+            headers: { "content-type": "text/csv; charset=utf-8" },
+          });
+        }
+        if (path === "/export") {
+          return new Response(xlsx, {
+            headers: {
+              "content-type": "application/octet-stream",
+              "content-disposition": 'attachment; filename="export.xlsx"',
+            },
+          });
+        }
+        if (path === "/private/secret.csv") {
+          return new Response("a,b\n1,2\n");
+        }
+        return new Response("not found", { status: 404 });
+      },
+    });
+  }, 180_000);
+
+  afterAll(async () => {
+    void server?.stop(true);
+    for (const file of stored) {
+      await getStorageAdapter()
+        .deleteFile(file.fileId, file.threadId)
+        .catch(() => undefined);
+    }
+    for (const account of [owner, stranger]) {
+      if (!account) {
+        continue;
+      }
+      // Text saves queue a billed embedding; let it settle before the
+      // account is deleted, or its charge races the deletion.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await enqueueBilledEmbedding(`user:${account.user.id}`, () =>
+        Promise.resolve(),
+      );
+      const nodes = await db
+        .select({ frontmatter: cortexNodes.frontmatter, path: cortexNodes.path, nodeType: cortexNodes.nodeType })
+        .from(cortexNodes)
+        .where(eq(cortexNodes.userId, account.user.id));
+      for (const node of nodes) {
+        const pointer = workspaceBinaryPointer(node);
+        const ref = pointer ? parseStorageFileRef(pointer.mediaUrl) : null;
+        if (ref) {
+          await getStorageAdapter()
+            .deleteFile(ref.filename.split(".")[0] ?? "", ref.threadId)
+            .catch(() => undefined);
+        }
+      }
+      await account.remove();
+    }
+    shutdownSandboxPool();
+  });
+
+  it("round-trips xlsx, docx and pdf through the Cortex", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const created = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import os, pandas as pd, docx
+from pypdf import PdfWriter
+os.makedirs("/documents/rt", exist_ok=True)
+pd.DataFrame({"a": [1, 2, 3]}).to_excel("/documents/rt/table.xlsx", index=False)
+d = docx.Document(); d.add_paragraph("Hello from run_code"); d.save("/documents/rt/letter.docx")
+w = PdfWriter(); w.add_blank_page(width=200, height=200); w.write("/documents/rt/page.pdf")
+pd.DataFrame({"a": [1]}).to_csv("/documents/rt/small.csv", index=False)
+open("/work/scratch.txt", "w").write("temp")
+print("made")
+`,
+      },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(created.success, created.success ? "" : created.message).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    expect(created.data.ok).toBe(true);
+    const paths = created.data.outputFiles.map((file) => file.path).toSorted();
+    expect(paths).toEqual([
+      "/documents/rt/letter.docx",
+      "/documents/rt/page.pdf",
+      "/documents/rt/small.csv",
+      "/documents/rt/table.xlsx",
+    ]);
+    expect(created.data.notes.join("\n")).toContain("/work/scratch.txt");
+    const xlsx = created.data.outputFiles.find((f) => f.path.endsWith(".xlsx"));
+    expect(xlsx?.mimeType).toBe(XLSX_MIME);
+    expect(xlsx?.downloadUrl).toContain("download=true");
+
+    const nodes = await db
+      .select()
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, owner.user.id),
+          inArray(cortexNodes.path, paths),
+        ),
+      );
+    const csvNode = nodes.find((node) => node.path.endsWith(".csv"));
+    expect(csvNode?.content).toBe("a\n1\n");
+    for (const node of nodes.filter((n) => !n.path.endsWith(".csv"))) {
+      expect(workspaceBinaryPointer(node)).not.toBeNull();
+    }
+
+    // A fresh run reads the stored files back from their paths.
+    const read = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import pandas as pd, docx
+from pypdf import PdfReader
+print(int(pd.read_excel("/documents/rt/table.xlsx")["a"].sum()))
+print(docx.Document("/documents/rt/letter.docx").paragraphs[0].text)
+print(len(PdfReader("/documents/rt/page.pdf").pages))
+print(open("/documents/rt/small.csv").read().strip())
+`,
+      },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(read.success, read.success ? "" : read.message).toBe(true);
+    if (read.success) {
+      expect(read.data.error).toBeNull();
+      expect(read.data.stdout).toBe("6\nHello from run_code\n1\na\n1");
+      expect(read.data.outputFiles).toEqual([]);
+    }
+  }, 240_000);
+
+  it("reads an uploaded xlsx and bills the run", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const res = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import pandas as pd
+df = pd.read_excel("/inputs/shops.xlsx")
+print(",".join(df["state"]))
+`,
+        files: [ownXlsxUrl],
+      },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(res.success, res.success ? "" : res.message).toBe(true);
+    if (res.success) {
+      expect(res.data.error).toBeNull();
+      expect(res.data.stdout).toBe("Lagos,Oyo");
+    }
+
+    const wallets = await db
+      .select({ id: creditWallets.id })
+      .from(creditWallets)
+      .where(
+        or(
+          eq(creditWallets.userId, owner.user.id),
+          eq(creditWallets.leadId, owner.user.leadId),
+        ),
+      );
+    const rows = await db
+      .select({ feature: creditTransactions.feature, amount: creditTransactions.amount })
+      .from(creditTransactions)
+      .where(
+        and(
+          inArray(
+            creditTransactions.walletId,
+            wallets.map(({ id }) => id),
+          ),
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+          eq(creditTransactions.feature, RUN_CODE_ALIAS),
+        ),
+      );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.amount < 0)).toBe(true);
+  }, 240_000);
+
+  it("never opens another user's files", async () => {
+    if (!owner || !stranger) {
+      expect.unreachable("users not created");
+    }
+    const res = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import os
+print(sorted(os.listdir("/inputs")) if os.path.exists("/inputs") else [])
+print(os.path.exists("/documents/rt/table.xlsx"))
+`,
+        files: [strangerFileUrl],
+      },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(res.success, res.success ? "" : res.message).toBe(true);
+    if (res.success) {
+      expect(res.data.stdout).toBe("[]\nTrue");
+      expect(res.data.notes.join("\n")).toContain(strangerFileUrl);
+    }
+
+    // The stranger's sandbox has no trace of the owner's Cortex.
+    const theirs = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: 'import os\nprint(os.path.exists("/documents/rt/table.xlsx"), os.path.exists("/documents/rt/small.csv"))',
+      },
+      user: stranger.user,
+      toolExecutionContext: headless(),
+    });
+    expect(theirs.success).toBe(true);
+    if (theirs.success) {
+      expect(theirs.data.stdout).toBe("False False");
+    }
+  }, 240_000);
+
+  it("keeps incognito files lead-owned and out of the Cortex", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const res = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import os, pandas as pd
+df = pd.read_excel("/inputs/shops.xlsx")
+df.to_csv("/outputs/incognito.csv", index=False)
+os.makedirs("/documents", exist_ok=True)
+open("/documents/leak.txt", "w").write("x")
+`,
+        files: [ownXlsxUrl, "/documents/rt/small.csv"],
+      },
+      user: owner.user,
+      toolExecutionContext: {
+        ...makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+        rootFolderId: DefaultFolderId.INCOGNITO,
+      },
+    });
+    expect(res.success, res.success ? "" : res.message).toBe(true);
+    if (!res.success) {
+      return;
+    }
+    expect(res.data.error).toBeNull();
+    expect(res.data.outputFiles.map((f) => f.path)).toEqual(["/outputs/incognito.csv"]);
+    expect(res.data.notes.join("\n")).toContain("/documents/rt/small.csv");
+    expect(res.data.notes.join("\n")).toContain("/documents/leak.txt");
+    const ref = parseStorageFileRef(res.data.outputFiles[0]?.downloadUrl ?? "");
+    expect(ref).not.toBeNull();
+    if (ref) {
+      const fileId = ref.filename.split(".")[0] ?? "";
+      stored.push({ fileId, threadId: ref.threadId });
+      const metadata = await getStorageAdapter().getFileMetadata(fileId, ref.threadId);
+      expect(metadata?.leadId).toBe(owner.user.leadId);
+    }
+    const leaked = await db
+      .select({ id: cortexNodes.id })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, owner.user.id),
+          inArray(cortexNodes.path, ["/documents/leak.txt", "/outputs/incognito.csv"]),
+        ),
+      );
+    expect(leaked).toEqual([]);
+  }, 240_000);
+
+  it("fetch saveTo downloads raw files into the Cortex for run_code", async () => {
+    if (!owner || !server) {
+      expect.unreachable("setup missing");
+    }
+    const base = `http://127.0.0.1:${String(server.port)}`;
+    const { t: fetchT } = fetchTranslation.scopedT(defaultLocale);
+    const csv = await FetchUrlSaveRepository.saveToFile({
+      url: `${base}/data/shops.csv`,
+      saveTo: "/documents/fetched/",
+      user: owner.user,
+      locale: defaultLocale,
+      logger,
+      t: fetchT,
+      toolExecutionContext: headless(),
+      fetchImpl: globalThis.fetch,
+    });
+    expect(csv.success, csv.success ? "" : csv.message).toBe(true);
+    if (csv.success) {
+      expect(csv.data.savedPath).toBe("/documents/fetched/shops.csv");
+      expect(csv.data.savedMimeType).toBe("text/csv");
+    }
+
+    const binary = await FetchUrlSaveRepository.saveToFile({
+      url: `${base}/export`,
+      saveTo: "/documents/fetched/",
+      user: owner.user,
+      locale: defaultLocale,
+      logger,
+      t: fetchT,
+      toolExecutionContext: headless(),
+      fetchImpl: globalThis.fetch,
+    });
+    expect(binary.success, binary.success ? "" : binary.message).toBe(true);
+    if (binary.success) {
+      expect(binary.data.savedPath).toBe("/documents/fetched/export.xlsx");
+      expect(binary.data.savedMimeType).toBe(XLSX_MIME);
+    }
+
+    const robots = await FetchUrlSaveRepository.saveToFile({
+      url: `${base}/private/secret.csv`,
+      saveTo: "/documents/fetched/",
+      user: owner.user,
+      locale: defaultLocale,
+      logger,
+      t: fetchT,
+      toolExecutionContext: headless(),
+      fetchImpl: globalThis.fetch,
+    });
+    expect(robots.success).toBe(false);
+
+    const outside = await sendTestRequest({
+      endpoint: fetchDefinition.GET,
+      data: { url: "https://example.com/shops.csv", saveTo: "/threads/x.csv" },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(outside.success).toBe(false);
+
+    const processed = await sendTestRequest({
+      endpoint: runCodeDefinition.POST,
+      data: {
+        code: `
+import pandas as pd
+a = pd.read_csv("/documents/fetched/shops.csv")
+b = pd.read_excel("/documents/fetched/export.xlsx")
+a.sort_values("state").to_excel("/documents/fetched/sorted.xlsx", index=False)
+print(len(a), len(b))
+`,
+      },
+      user: owner.user,
+      toolExecutionContext: headless(),
+    });
+    expect(processed.success, processed.success ? "" : processed.message).toBe(true);
+    if (processed.success) {
+      expect(processed.data.error).toBeNull();
+      expect(processed.data.stdout).toBe("2 2");
+      expect(processed.data.outputFiles.map((f) => f.path)).toEqual([
+        "/documents/fetched/sorted.xlsx",
+      ]);
+    }
+  }, 240_000);
+});
