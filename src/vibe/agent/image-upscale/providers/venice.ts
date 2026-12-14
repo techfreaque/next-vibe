@@ -190,6 +190,13 @@ export async function upscaleWithVenice(params: {
         recovered: false,
         replacementError: message,
       });
+    } else if (abortSignal?.aborted && error === abortSignal.reason) {
+      // The caller stopped (user Stop, tool cancel, replaced run): prod
+      // 2026-12-14 dX3kFvYWoq12bCKb logged "user_cancelled" as a failure.
+      logger.info("[Upscale] Venice request cancelled by its caller", {
+        model: providerModel,
+        reason: message,
+      });
     } else {
       logger.error("[Upscale] Venice request failed", {
         model: providerModel,

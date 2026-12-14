@@ -59,3 +59,24 @@ it("keeps a throttle with no retry hint visible and does not resubmit it", async
     recovered: false,
   }));
 });
+
+it("logs a caller's Stop as a cancellation, not a failed request (prod dX3kFvYWoq12bCKb)", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const controller = new AbortController();
+  const send = mock((): Promise<Response> => {
+    controller.abort(new Error("user_cancelled"));
+    return Promise.reject(controller.signal.reason);
+  });
+  const result = await upscaleWithVenice({
+    providerModel: "upscaler", image: Buffer.from("fixture"), factor: 2,
+    logger, t, fetchImpl: Object.assign(send, { preconnect: fetch.preconnect }),
+    abortSignal: controller.signal,
+  });
+  expect(result.success).toBe(false);
+  expect(errors).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith("[Upscale] Venice request cancelled by its caller", {
+    model: "upscaler", reason: "user_cancelled",
+  });
+});
