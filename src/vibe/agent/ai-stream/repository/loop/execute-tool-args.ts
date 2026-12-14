@@ -36,6 +36,8 @@
 import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "next-vibe/agent/describe-image/constants";
+import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
+import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
 import { type WidgetData, WidgetDataSchema } from "next-vibe/core/utils/json";
 import {
   CallbackMode,
@@ -214,6 +216,20 @@ export function describeExecuteToolValidationStage(args: ArgsRecord): string {
 
 export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = args;
+
+  // MiniMax on ModelRun occasionally prefixes the envelope's `toolName` key
+  // with `input` (`inputtoolName`, prod 2026-12-14 ReElg3wFozBEHsjo, 35 occ:
+  // { inputtoolName: "..." }). Rename it when `toolName` is absent and the
+  // value is a non-empty string, before handling `inputinput` or stray fields.
+  if (
+    !Object.hasOwn(out, "toolName") &&
+    typeof out["inputtoolName"] === "string" &&
+    out["inputtoolName"].length > 0 &&
+    !Object.keys(out).some((key) => DISPATCH_CONTROL_LIKE.test(key))
+  ) {
+    const { inputtoolName: prefixedToolName, ...rest } = out;
+    out = { ...rest, toolName: prefixedToolName };
+  }
 
   // MiniMax occasionally duplicates the envelope's `input` key (`inputinput`,
   // prod 2026-12-13 TyRjKB_DrpXftADO: { toolName: "rename-thread", inputinput: { title, description } }).
@@ -448,6 +464,24 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     };
   }
 
+  // Models sometimes send explicit `null` for optional `inputMediaUrl` when
+  // generating from text only (uncensored-lm-v1.2, prod 2026-12-14
+  // T3WgBpmNrUKzS7oA, 4 occ: { prompt, inputMediaUrl: null }). Strip the null
+  // so optional mediaUrlSchema succeeds without a wasted validation round-trip.
+  const mediaTarget = out["toolName"];
+  const mediaInput = out["input"];
+  if (
+    typeof mediaTarget === "string" &&
+    isOptionalInputMediaTool(mediaTarget) &&
+    isRecord(mediaInput) &&
+    mediaInput["inputMediaUrl"] === null
+  ) {
+    out = {
+      ...out,
+      input: without(mediaInput, "inputMediaUrl"),
+    };
+  }
+
   const mode = out["callbackMode"];
   const renameTarget = out["toolName"];
   const renameInput = out["input"];
@@ -564,21 +598,38 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
 };
 
+function isOptionalInputMediaTool(toolName: string): boolean {
+  return (
+    toolName === IMAGE_GEN_ALIAS ||
+    toolName.endsWith(`__${IMAGE_GEN_ALIAS}`) ||
+    toolName === MUSIC_GEN_ALIAS ||
+    toolName.endsWith(`__${MUSIC_GEN_ALIAS}`)
+  );
+}
+
 export function renameToolFieldAliases(
   toolName: string,
   schemaFields: readonly string[],
   args: ArgsRecord,
 ): ArgsRecord {
+  let result = args;
+  if (
+    isOptionalInputMediaTool(toolName) &&
+    schemaFields.includes("inputMediaUrl") &&
+    result["inputMediaUrl"] === null
+  ) {
+    result = without(result, "inputMediaUrl");
+  }
   const tool = Object.keys(TOOL_FIELD_ALIASES).find(
     (name) => toolName === name || toolName.endsWith(`__${name}`),
   );
   const aliases = tool ? TOOL_FIELD_ALIASES[tool] : undefined;
   if (!aliases) {
-    return args;
+    return result;
   }
   let renamed: ArgsRecord | undefined;
   for (const [alias, canonical] of Object.entries(aliases)) {
-    const source = renamed ?? args;
+    const source = renamed ?? result;
     if (
       !Object.hasOwn(source, alias) ||
       Object.hasOwn(source, canonical) ||
@@ -590,7 +641,7 @@ export function renameToolFieldAliases(
     const { [alias]: value, ...rest } = source;
     renamed = { ...rest, [canonical]: value };
   }
-  return renamed ?? args;
+  return renamed ?? result;
 }
 
 /** Loop control reads the same envelope used for dispatch, not the display defaults. */

@@ -642,4 +642,75 @@ describe("renameToolFieldAliases", () => {
     const other = { path: "/a.md", new: "z" };
     expect(renameToolFieldAliases("cortex-write", editFields, other)).toBe(other);
   });
+
+  it("drops explicit null inputMediaUrl for image and music generation tools", () => {
+    // prod T3WgBpmNrUKzS7oA: uncensored-lm-v1.2 passed inputMediaUrl: null.
+    const mediaFields = ["prompt", "model", "aspectRatio", "inputMediaUrl"];
+    expect(
+      renameToolFieldAliases("generate_image", mediaFields, {
+        prompt: "mountain sunrise",
+        inputMediaUrl: null,
+      }),
+    ).toEqual({ prompt: "mountain sunrise" });
+    expect(
+      renameToolFieldAliases("generate_music", mediaFields, {
+        prompt: "ambient synth",
+        inputMediaUrl: null,
+      }),
+    ).toEqual({ prompt: "ambient synth" });
+    // Non-null invalid values still reach Zod validation.
+    const invalid = { prompt: "mountain sunrise", inputMediaUrl: 42 };
+    expect(renameToolFieldAliases("generate_image", mediaFields, invalid)).toBe(
+      invalid,
+    );
+  });
+});
+
+describe("normalizeExecuteToolArgs: inputtoolName and null inputMediaUrl (prod 2026-12-14)", () => {
+  it("repairs MiniMax inputtoolName prefix on execute-tool (prod ReElg3wFozBEHsjo)", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        inputtoolName: "memory-list",
+      }),
+    ).toEqual({ toolName: "memory-list" });
+    expect(
+      normalizeExecuteToolArgs({
+        inputtoolName: "generate_image",
+        input: { prompt: "sunset" },
+      }),
+    ).toEqual({ toolName: "generate_image", input: { prompt: "sunset" } });
+    expect(
+      normalizeExecuteToolArgs({
+        inputtoolName: "rename-thread",
+        inputinput: { title: "Plans", description: "Q1" },
+      }),
+    ).toEqual({
+      toolName: "rename-thread",
+      input: { title: "Plans", description: "Q1" },
+    });
+    // Ambiguous when toolName is already present.
+    const conflict = { toolName: "tool-help", inputtoolName: "memory-list" };
+    expect(normalizeExecuteToolArgs(conflict)).toEqual({
+      toolName: "tool-help",
+      input: { inputtoolName: "memory-list" },
+    });
+  });
+
+  it("strips explicit null inputMediaUrl inside execute-tool generate_image input (prod T3WgBpmNrUKzS7oA)", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { prompt: "night skyline", inputMediaUrl: null },
+      }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: { prompt: "night skyline" },
+    });
+    // Preserves non-null values (including invalid ones for validation).
+    const invalid = {
+      toolName: "generate_image",
+      input: { prompt: "night skyline", inputMediaUrl: "not-a-url" },
+    };
+    expect(normalizeExecuteToolArgs(invalid)).toEqual(invalid);
+  });
 });
