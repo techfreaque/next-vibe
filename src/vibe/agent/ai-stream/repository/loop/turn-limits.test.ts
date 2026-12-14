@@ -16,6 +16,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import executeToolDefinition from "next-vibe/execute-tool/definition";
 import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
+import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -464,6 +465,13 @@ function makeRenameReplay(
       leadId: crypto.randomUUID(),
       roles: [UserPermissionRole.CUSTOMER],
     };
+    // The fixture account has no users row, and a missing row reads as a
+    // revoked session (account-access.ts, 2026-12-13): stand in for an
+    // active account so the turn reaches the model.
+    const userId = p.user.id;
+    spyOn(accountAccess, "isAgentAccessSuspended").mockImplementation(
+      async (user) => !user.isPublic && user.id !== userId,
+    );
   }
   p.tools = {
     "execute-tool": createToolFromEndpoint(executeToolDefinition.POST, {
