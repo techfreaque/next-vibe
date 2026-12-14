@@ -148,6 +148,18 @@ warm_up() {
         ;;
     esac
   done
+  # Other locales load their own translation modules on first render. Without
+  # this, the first visitor per locale after a swap blocked the renderer for
+  # ~0.9 s (2026-12-14 19:17 UTC: readiness /robots.txt probe hit its 850 ms
+  # deadline twice 25 s after the handoff and the edge reported 503s).
+  # Best effort: a failure here never blocks the handoff.
+  local loc
+  for loc in ${HA_WARM_LOCALES:-de-DE pl-PL es-ES fr-FR it-IT sk-SK hi-IN id-ID pt-BR en-IN}; do
+    for p in "/$loc/threads/incognito/new" "/$loc/story"; do
+      curl -s -o /dev/null --max-time 60 -A unbottled-ha-warmup/1 \
+        -H "Cookie: $cookie" "${APP_URL}${p}" || true
+    done
+  done
   log "warm-up done ($APP_URL)"
 }
 
