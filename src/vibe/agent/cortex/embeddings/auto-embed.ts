@@ -26,6 +26,7 @@ import {
   embeddingCreditsForCost,
   type EmbeddingResult,
   embeddingUpstreamCost,
+  estimatedEmbeddingCredits,
   generateEmbeddingWithCost,
   MIN_EMBEDDING_CREDITS,
 } from "./service";
@@ -95,6 +96,8 @@ export type EmbeddingCreditReservation =
  */
 export async function reserveEmbeddingCredits(
   options?: EmbedOptions,
+  /** The text to embed: its estimated cost is held, not just the minimum. */
+  text?: string,
 ): Promise<EmbeddingCreditReservation> {
   if (!options?.billCredits || !options.user || !options.locale) {
     return { billed: false };
@@ -103,11 +106,15 @@ export async function reserveEmbeddingCredits(
   const { scopedTranslation: creditsScopedTranslation } =
     await import("@/credits/i18n");
   const { t: tCredits } = creditsScopedTranslation.scopedT(options.locale);
+  const required =
+    text === undefined
+      ? MIN_EMBEDDING_CREDITS
+      : estimatedEmbeddingCredits(text);
   const reservation = await CreditRepository.reserveModelRequest(
     {
       user: options.user,
-      desired: MIN_EMBEDDING_CREDITS,
-      minimum: MIN_EMBEDDING_CREDITS,
+      desired: required,
+      minimum: required,
     },
     options.logger,
     tCredits,
@@ -227,7 +234,7 @@ async function embedNode(
     // Never pay upstream OpenRouter for a user-billed background embedding when
     // the wallet cannot cover the minimum 0.01-credit charge. The cortex file
     // itself is already persisted and searchable via FTS.
-    reservation = await reserveEmbeddingCredits(options);
+    reservation = await reserveEmbeddingCredits(options, textToEmbed);
     if (reservation.billed && reservation.holdId === null) {
       const featureKey = options?.feature ?? CortexCreditFeature.EMBEDDING;
       options?.logger.info(
@@ -235,7 +242,7 @@ async function embedNode(
         {
           nodeId,
           feature: CORTEX_CREDIT_FEATURE[featureKey],
-          minCredits: MIN_EMBEDDING_CREDITS,
+          requiredCredits: estimatedEmbeddingCredits(textToEmbed),
         },
       );
       return;

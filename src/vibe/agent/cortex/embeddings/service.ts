@@ -122,6 +122,21 @@ export function embeddingCreditsForCost(costUsd: number): number {
 }
 
 /**
+ * Credits an embedding of `text` is expected to cost at the listed token
+ * price (estimateEmbeddingTokens is the chunker's conservative count), at
+ * least MIN_EMBEDDING_CREDITS. Reserved before the upstream call so a large
+ * write cannot run unbilled (prod 2026-12-14: a 0.05-credit memory write
+ * reserved only 0.01 and its debit was refused).
+ */
+export function estimatedEmbeddingCredits(text: string): number {
+  const costUsd =
+    (Math.max(1, estimateEmbeddingTokens(text)) *
+      EMBEDDING_USD_PER_MILLION_TOKENS) /
+    1_000_000;
+  return Math.max(MIN_EMBEDDING_CREDITS, embeddingCreditsForCost(costUsd));
+}
+
+/**
  * Compute a SHA-256 hash of the text that would be embedded (path + content).
  * Includes the model name — changing EMBEDDING_MODEL invalidates all hashes
  * so backfill automatically re-embeds every node (no user credit deduction).

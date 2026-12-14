@@ -158,6 +158,48 @@ describe("deductEmbeddingCredits", () => {
 });
 
 describe("reserveEmbeddingCredits", () => {
+  it("holds the text's estimated cost, not only the minimum (prod 12-14 RKgy30)", async () => {
+    const reserveSpy = vi
+      .spyOn(CreditRepository, "reserveModelRequest")
+      .mockResolvedValue(
+        success({
+          holdId: "hold-big",
+          granted: 1,
+          spendable: 1,
+          reserved: 0,
+          available: 1,
+        }),
+      );
+    try {
+      const { reserveEmbeddingCredits } = await import("./auto-embed");
+      const { estimatedEmbeddingCredits } = await import("./service");
+      const text = "memory ".repeat(400_000);
+      const required = estimatedEmbeddingCredits(text);
+      expect(required).toBeGreaterThan(MIN_EMBEDDING_CREDITS);
+      await reserveEmbeddingCredits(
+        {
+          billCredits: true,
+          user: {
+            isPublic: false,
+            id: "user-big",
+            leadId: "lead-big",
+            roles: [UserPermissionRole.CUSTOMER],
+          },
+          locale: "en-US",
+          logger: createEndpointLogger(false, "en-US"),
+          feature: CortexCreditFeature.WRITE,
+          toolExecutionContext: rootlessToolExecutionContext(),
+        },
+        text,
+      );
+      expect(reserveSpy.mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({ desired: required, minimum: required }),
+      );
+    } finally {
+      reserveSpy.mockRestore();
+    }
+  });
+
   it("bypasses credit lookup when billCredits is not enabled", async () => {
     const reserveSpy = vi.spyOn(CreditRepository, "reserveModelRequest");
     try {
@@ -257,7 +299,10 @@ describe("enqueueBilledEmbedding", () => {
         await new Promise<void>((resolve) => {
           setTimeout(resolve, delayMs);
         });
-        balance = Math.max(0, Number((balance - MIN_EMBEDDING_CREDITS).toFixed(2)));
+        balance = Math.max(
+          0,
+          Number((balance - MIN_EMBEDDING_CREDITS).toFixed(2)),
+        );
         billed.push(label);
         order.push(`end:${label}`);
       });
