@@ -513,16 +513,14 @@ export class CreditRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<CreditPool>> {
     const startedAt = Date.now();
-    let step = "find-guest-pool-members";
+    let step = "read-wallets";
     try {
-      const connectedLeadIds =
-        await CreditRepository.findGuestPoolLeadIds(leadId);
-
-      step = "read-wallets";
       let leadWallets = await db
         .select()
         .from(creditWallets)
-        .where(inArray(creditWallets.leadId, connectedLeadIds));
+        .where(
+          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
+        );
 
       if (leadWallets.length === 0) {
         step = "create-wallet";
@@ -584,16 +582,15 @@ export class CreditRepository {
           ? CreditRepository.getUserPoolReadOnly(ownerUserId, logger, t)
           : CreditRepository.getUserPool(ownerUserId, logger, t, locale);
       }
-      step = "find-guest-pool-members";
-      const connectedLeadIds =
-        await CreditRepository.findGuestPoolLeadIds(leadId);
-
-      // Get EXISTING wallets for all connected leads
+      // Get EXISTING wallets for all connected leads directly in SQL without
+      // round-tripping large shared-IP lead lists through the app process.
       step = "read-wallets";
       let leadWallets = await db
         .select()
         .from(creditWallets)
-        .where(inArray(creditWallets.leadId, connectedLeadIds));
+        .where(
+          sql`${creditWallets.leadId} IN (${guestPoolLeadIdsSql(leadId)})`,
+        );
 
       // If no wallets exist, create wallet for the PRIMARY lead only
       if (!readOnly && leadWallets.length === 0) {
@@ -1092,8 +1089,11 @@ export class CreditRepository {
       ...pool.leadWallets.map((w) => w.id),
     ].filter((id): id is string => id !== undefined);
 
-    // AUTOMATIC EXPIRATION: Expire old credits before calculating balance
-    await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
+    // AUTOMATIC EXPIRATION: Expire old credits before calculating balance.
+    // Guest lead pools hold no subscription packs.
+    if (pool.userWallet) {
+      await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
+    }
 
     const currentWallets =
       walletIds.length > 0
@@ -2321,6 +2321,21 @@ export class CreditRepository {
         });
       }
 
+      if (poolResult.data.poolType === "LEAD_POOL") {
+        // Reuse the lead wallets resolved by getLeadPool instead of re-walking
+        // guestPoolLeadIdsSql inside getPoolBalance.
+        const balance = await CreditRepository.calculatePoolBalance(
+          poolResult.data,
+          cap,
+          logger,
+        );
+        return success({
+          ...balance,
+          capacity: balance.capacity + (freeAllowance - cap),
+          freeStatus,
+        });
+      }
+
       // Atomic balance calc: expiry + aggregation in one PG call
       const result = await getPoolBalance.call(
         {
@@ -2384,6 +2399,15 @@ export class CreditRepository {
         poolResult.data,
         freeAllowance,
       );
+
+      if (poolResult.data.poolType === "LEAD_POOL") {
+        const balance = await CreditRepository.calculatePoolBalance(
+          poolResult.data,
+          cap,
+          logger,
+        );
+        return success(balance.total);
+      }
 
       // Atomic balance calc in one PG call
       const result = await getPoolBalance.call(
@@ -2477,6 +2501,22 @@ export class CreditRepository {
             cap,
             logger,
           )),
+          freeStatus,
+        });
+      }
+
+      if (poolResult.data.poolType === "LEAD_POOL") {
+        // Reuse the lead wallets resolved by getLeadPool instead of re-walking
+        // guestPoolLeadIdsSql inside getPoolBalance.
+        stage = "read-pool-balance";
+        const balance = await CreditRepository.calculatePoolBalance(
+          poolResult.data,
+          cap,
+          logger,
+        );
+        return success({
+          ...balance,
+          capacity: balance.capacity + (freeAllowance - cap),
           freeStatus,
         });
       }

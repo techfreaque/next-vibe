@@ -110,27 +110,6 @@ export const getPoolBalance = defineDbFunction({
         ),
       ),
 
-    /** Expired subscription packs for a lead's pool (connected leads) */
-    expiredPacksForLead: db
-      .select({
-        id: creditPacks.id,
-        walletId: creditPacks.walletId,
-        remaining: creditPacks.remaining,
-      })
-      .from(creditPacks)
-      .where(
-        and(
-          sql`${creditPacks.walletId} IN (
-            SELECT cw.id FROM ${creditWallets} cw
-            WHERE cw.lead_id IN (${guestPoolLeadIdsSql(p.p_lead_id)})
-          )`,
-          eq(creditPacks.type, "enums.packType.subscription"),
-          isNotNull(creditPacks.expiresAt),
-          lt(creditPacks.expiresAt, sql`NOW()`),
-          gt(creditPacks.remaining, 0),
-        ),
-      ),
-
     // ── Aggregation (wallet subquery) ─────────────────────────────────────
 
     /** Full wallet rows for a user's pool (includes current session lead even if not yet in userLeadLinks) */
@@ -219,9 +198,8 @@ export const getPoolBalance = defineDbFunction({
     const isUserPool = p_user_id !== null;
 
     // ── Step 2: Expire stale subscription packs atomically ────────────────
-    const expired = isUserPool
-      ? q.expiredPacksForUser()
-      : q.expiredPacksForLead();
+    // Guest pools spend free credits only and hold no subscription packs.
+    const expired = isUserPool ? q.expiredPacksForUser() : [];
 
     for (const ep of expired) {
       plv8.execute(
