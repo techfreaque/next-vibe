@@ -5241,4 +5241,75 @@ describe("request id propagation", () => {
       }),
     );
   });
+
+  it("defers callApi: non-JSON response on a retryable GET 504 so a recovered retry counts as HTTP_RETRY (prod nunLuzzjIudEUUL0)", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { visibilityState: "visible" },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => true,
+    });
+    try {
+      const { callApi } = await import("./call-api");
+      const { OperationalOutcome } = await import(
+        "../../logger/operational-outcomes"
+      );
+      const rows: LogRow[] = [];
+      const beforeCalls = sentHeaders.length;
+      queuedResponses.push(
+        new Response("<html><title>504 Gateway Timeout</title></html>", {
+          status: 504,
+          headers: { "content-type": "text/html" },
+        }),
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result.success).toBe(true);
+      expect(sentHeaders.length - beforeCalls).toBe(2);
+      expect(
+        rows.filter((row) => row.message === "callApi: non-JSON response"),
+      ).toHaveLength(0);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "info",
+          message: OperationalOutcome.HTTP_RETRY,
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+      if (documentDescriptor) {
+        Object.defineProperty(globalThis, "document", documentDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+      if (navigatorDescriptor) {
+        Object.defineProperty(navigator, "onLine", navigatorDescriptor);
+      }
+    }
+  });
 });

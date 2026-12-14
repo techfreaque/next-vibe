@@ -108,6 +108,8 @@ export interface ApiMutationOptions<TRequest, TResponse, TUrlVariables> {
     logger: EndpointLogger;
   }) => void | Promise<void>;
   invalidateQueries?: string[]; // List of queries to invalidate after mutation
+  /** Retry once on a transport drop when this write is strictly idempotent. */
+  retryIdempotentTransport?: boolean;
 }
 
 /**

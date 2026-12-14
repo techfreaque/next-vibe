@@ -538,6 +538,7 @@ export const apiClient = {
                 logger: context.logger,
               })
           : undefined,
+        retryIdempotentTransport: options.retryIdempotentTransport,
       },
     });
   },

@@ -420,6 +420,8 @@ interface CallDiagnostics {
   thrown?: Error;
   /** The failure was already logged with full detail at its origin. */
   alreadyLogged?: boolean;
+  /** Non-JSON GET failure held until its retry settles (prod nunLuzzjIudEUUL0). */
+  deferredNonJsonDetails?: Record<string, LoggerMetadata>;
   unexpectedHttpError?: boolean;
   /** Sent as x-request-id; the server stamps it on its rows for this call. */
   requestId: string;
@@ -1388,6 +1390,20 @@ function reportApiFailure(
   }
   if (diag.lostResponseAdmitted) {
     logger.info(OperationalOutcome.HTTP_WRITE_ADMITTED_RESPONSE_LOST, context);
+    return;
+  }
+  if (diag.deferredNonJsonDetails !== undefined) {
+    logger.error("callApi: non-JSON response", {
+      ...diag.deferredNonJsonDetails,
+      ...(diag.retryOutcome
+        ? {
+            retryOutcome: diag.retryOutcome.outcome,
+            retryRequestId: diag.retryOutcome.requestId,
+            retryStatus: diag.retryOutcome.status,
+          }
+        : {}),
+    });
+    onTransportFailureReported?.(diag.requestId);
     return;
   }
   if (isContentBlockedWebVitalsResponse(receiptEvidence)) {
@@ -2555,11 +2571,17 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           poweredBy,
           servedBy,
         });
+      if (!response.redirected && response.status === 404) {
+        diag.unexpectedHttpError = true;
+      }
+      const deferRetryableGetNonJson =
+        endpoint.method === Methods.GET && diag.unexpectedHttpError === true;
       if (isNetworkPortalIntercept) {
         logger.info(
           OperationalOutcome.NETWORK_PORTAL_INTERCEPTED,
           nonJsonDetails,
         );
+        diag.alreadyLogged = true;
       } else if (
         isForeignProxyRateLimitResponse({
           status: response.status,
@@ -2577,6 +2599,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           OperationalOutcome.FOREIGN_PROXY_RATE_LIMITED,
           nonJsonDetails,
         );
+        diag.alreadyLogged = true;
       } else if (
         !body.networkFilter &&
         isForeignProxyGatewayTimeoutWebVitalsResponse({
@@ -2597,12 +2620,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         })
       ) {
         logger.info(OperationalOutcome.WEB_VITALS_REQUEUED, nonJsonDetails);
+        diag.alreadyLogged = true;
+      } else if (deferRetryableGetNonJson) {
+        // Hold the error until callApi's built-in GET retry settles: if the
+        // retry answers 200 JSON, reportApiFailure logs HTTP_RETRY instead of
+        // an eager error on a recovered transient gateway page (prod nunLuzzjIudEUUL0).
+        diag.deferredNonJsonDetails = nonJsonDetails;
       } else {
         logger.error("callApi: non-JSON response", nonJsonDetails);
-      }
-      diag.alreadyLogged = true;
-      if (!response.redirected && response.status === 404) {
-        diag.unexpectedHttpError = true;
+        diag.alreadyLogged = true;
       }
       const { t } = hooksTranslation.scopedT(locale);
       return fail({

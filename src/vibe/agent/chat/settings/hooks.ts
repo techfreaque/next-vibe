@@ -160,6 +160,7 @@ export function useChatSettings(
         updates,
         undefined,
         locale,
+        { retryIdempotentTransport: true },
       );
       const error = result.success ? null : result;
       if (error) {
