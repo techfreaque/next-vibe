@@ -33,9 +33,10 @@ import { sanitizeRoutePath } from "./request-diagnostics";
 const NEXT_BUNDLE_PATH =
   /^\/_next\/static\/(?:chunks|css|media)\/[A-Za-z0-9_./~%()[\]@-]+\.(?:js|css|woff2?|ttf|otf)$/;
 // Keep shipped public badge filenames (no user data) so every directory badge
-// stays identifiable instead of collapsing into /images/badges/:id.
+// stays identifiable instead of collapsing into /images/badges/:id. Shipped
+// names are words joined by hyphens: a name with digits is an opaque id.
 const PUBLIC_BADGE_PATH =
-  /^\/images\/badges\/[a-z0-9-]+\.(?:png|svg|jpg|jpeg|webp)$/;
+  /^\/images\/badges\/[a-z]+(?:-[a-z]+)*\.(?:png|svg|jpg|jpeg|webp)$/;
 // Resource error events have no request ID. A tab can retain an entry for
 // the same script long after its first successful load.
 const RECENT_RESOURCE_END_MS = 60_000;

@@ -1487,7 +1487,7 @@ export class AiStreamRepository {
     // ================================================================
     if (
       data.userMessageId &&
-      isDuplicateIncognitoSend(data, userId ?? user.leadId)
+      (await isDuplicateIncognitoSend(data, userId ?? user.leadId))
     ) {
       logger.info("[AI Stream] Duplicate incognito send ignored", {
         messageId: data.userMessageId,
