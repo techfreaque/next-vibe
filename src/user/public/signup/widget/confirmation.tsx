@@ -63,6 +63,17 @@ function untilVisible(): Promise<boolean> {
   });
 }
 
+export function normalizeConfirmationNewEmail(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = definition.PATCH.requestSchema.safeParse({
+    newEmail: trimmed,
+  });
+  return parsed.success ? (parsed.data.newEmail ?? null) : null;
+}
+
 export function SignupConfirmationWidget(): React.JSX.Element {
   const data = useWidgetValue<typeof definition.PATCH>();
   const t = useWidgetTranslation<typeof definition.PATCH>();
@@ -346,7 +357,12 @@ export function SignupConfirmationStep({
       return;
     }
     if (editing && address.trim()) {
-      void run({ pendingId, newEmail: address });
+      const normalized = normalizeConfirmationNewEmail(address);
+      if (!normalized) {
+        setError(t("post.fields.email.validation.invalid"));
+        return;
+      }
+      void run({ pendingId, newEmail: normalized });
     } else if (!editing && code.length === 6) {
       void run({ pendingId, code });
     }
@@ -430,8 +446,14 @@ export function SignupConfirmationStep({
                   value={editing ? address : code}
                   onChangeText={
                     editing
-                      ? setAddress
-                      : (value) => setCode(value.replace(/\D/g, "").slice(0, 6))
+                      ? (value): void => {
+                          setAddress(value);
+                          if (error) {
+                            setError("");
+                          }
+                        }
+                      : (value): void =>
+                          setCode(value.replace(/\D/g, "").slice(0, 6))
                   }
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -456,7 +478,9 @@ export function SignupConfirmationStep({
                 disabled={
                   busy ||
                   (editing
-                    ? !address.trim() || address.trim() === status?.address
+                    ? !address.trim() ||
+                      address.trim().toLowerCase() ===
+                        status?.address.toLowerCase()
                     : code.length !== 6)
                 }
                 onClick={submit}
