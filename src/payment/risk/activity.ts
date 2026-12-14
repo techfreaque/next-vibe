@@ -187,7 +187,7 @@ export async function loadPaymentAttemptActivity({
         cardholderKey: whop.cardholderKey ?? source?.cardholderKey,
         attemptedAt: paymentEvidenceDate(whop.attemptedAt) ?? row.createdAt,
         failureCode: row.failureCode,
-        failed: !isOpenStatus || Boolean(row.failureCode),
+        failed: (!isOpenStatus && !isPaidStatus) || Boolean(row.failureCode),
         open: isOpenStatus && !row.failureCode,
         relatedAccount,
       };
