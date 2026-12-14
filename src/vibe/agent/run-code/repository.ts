@@ -213,8 +213,6 @@ export class RunCodeRepository {
       user,
       locale,
       logger,
-      toolExecutionContext,
-      platform,
     });
 
     logger.info(`${LOG_TAG} Run finished`, {
@@ -269,85 +267,39 @@ export class RunCodeRepository {
   }
 
   /**
-   * CPU time past the included seconds, billed like the endpoint's base
-   * price: same feature id, same usage channel, metered (never deducted) for
-   * an owner run. A refused charge (empty wallet) keeps the result: the run
-   * already happened.
+   * CPU time past the included seconds, billed like web-search's settlement
+   * charge: same feature id as the base price, through the committed credit
+   * path (the request's usage channel applies). A refused charge (empty
+   * wallet) keeps the result: the run already happened.
    */
   private static async chargeOvertime({
     cpuSeconds,
     user,
     locale,
     logger,
-    toolExecutionContext,
-    platform,
   }: {
     cpuSeconds: number;
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     logger: EndpointLogger;
-    toolExecutionContext: ToolExecutionContext;
-    platform: Platform;
   }): Promise<void> {
     const credits = runCodeOvertimeCredits(cpuSeconds);
     if (credits <= 0) {
       return;
     }
-    const { scopedTranslation: creditsScopedTranslation } =
-      await import("@/credits/i18n");
+    const [{ scopedTranslation: creditsScopedTranslation }, { CreditRepository }] =
+      await Promise.all([
+        import("@/credits/i18n"),
+        import("@/credits/repository"),
+      ]);
     const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
-    const { getOwnerNestedMeter, settleOwnerNestedUsage } =
-      await import("next-vibe/agent/usage-meter/nested");
-    const meter = toolExecutionContext.ownerUsageRun
-      ? getOwnerNestedMeter(user, toolExecutionContext)
-      : null;
-    if (meter) {
-      const metered = await settleOwnerNestedUsage({
-        meter,
-        feature: `${RUN_CODE_ALIAS}-cpu`,
-        amount: credits,
-        logger,
-        failureMessage: tCredits("errors.deductCreditsFailed"),
-      });
-      if (!metered.success) {
-        logger.error(`${LOG_TAG} Owner CPU usage not recorded`, {
-          credits,
-          cpuSeconds,
-        });
-      }
-      return;
-    }
-    const [
-      { endpointCreditUsageChannel, runWithCreditUsageChannel },
-      { runWithCreditUsageSurface },
-      { CreditRepository },
-    ] = await Promise.all([
-      import("@/credits/usage-channel-context"),
-      import("@/credits/usage-context"),
-      import("@/credits/repository"),
-    ]);
-    const channel = endpointCreditUsageChannel({
-      platform,
-      tool: RUN_CODE_ALIAS,
-      headers: undefined,
-      context: toolExecutionContext,
-      taskId: toolExecutionContext.cronTaskId,
-      isPublic: user.isPublic,
-      leadId: user.leadId,
-    });
-    const charged = await runWithCreditUsageChannel(channel, () =>
-      runWithCreditUsageSurface(
-        toolExecutionContext.cronTaskId ? { surface: "task" } : undefined,
-        () =>
-          CreditRepository.deductCreditsForFeature(
-            user,
-            credits,
-            RUN_CODE_ALIAS,
-            logger,
-            tCredits,
-            locale,
-          ),
-      ),
+    const charged = await CreditRepository.deductCreditsForFeature(
+      user,
+      credits,
+      RUN_CODE_ALIAS,
+      logger,
+      tCredits,
+      locale,
     );
     if (!charged.success) {
       logger.info(`${LOG_TAG} CPU overtime not charged`, {
