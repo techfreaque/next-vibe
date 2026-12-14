@@ -310,6 +310,12 @@ export async function processStreamingResponseWithToolCalls(
    *  when they name one of these (no false positives on JSON answers). */
   tools?: readonly OpenAITool[],
   requestedModel?: string,
+  /** Optional single retry when the upstream closes an HTTP 200 stream before
+   *  emitting any output or error frame (prod 2026-12-14 ndO5A98IfI5vyAVb). */
+  retryEmptyStream?: {
+    readonly signal?: AbortSignal | null;
+    readonly resend: () => Promise<Response>;
+  },
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
@@ -661,8 +667,9 @@ export async function processStreamingResponseWithToolCalls(
         return;
       }
 
-      const reader = response.body.getReader();
-      const openedAt = performance.now();
+      let activeResponse = response;
+      let reader = response.body.getReader();
+      let openedAt = performance.now();
       let firstChunkAt: number | null = null;
       let lastChunkAt: number | null = null;
       let receivedChunks = 0;
@@ -673,6 +680,7 @@ export async function processStreamingResponseWithToolCalls(
       let upstreamReason: ReturnType<typeof providerErrorTranslationKey> = null;
       let malformedEvents = 0;
       let missingChoiceIndexEvents = 0;
+      let retriedEmptyStream = false;
 
       try {
         while (true) {
@@ -952,6 +960,110 @@ export async function processStreamingResponseWithToolCalls(
                 accumulatedContent.length > 0 &&
                 forwardedUpTo === accumulatedContent.length &&
                 !hasDetectedToolCalls;
+              const canRetryEmpty =
+                !retriedEmptyStream &&
+                retryEmptyStream !== undefined &&
+                !retryEmptyStream.signal?.aborted &&
+                !recoveredTextOnly &&
+                !upstreamErrorReceived &&
+                accumulatedContent.length === 0 &&
+                forwardedUpTo === 0 &&
+                !hasDetectedToolCalls;
+              const closedAt = performance.now();
+              const buildIncompleteEvidence = (
+                recovered: boolean,
+                emittedIncompleteError: boolean,
+                retrying?: boolean,
+              ): Record<string, LoggerMetadata> => ({
+                providerName,
+                model: requestedModel ?? model,
+                providerModel: model || undefined,
+                responseHost: URL.parse(activeResponse.url)?.hostname,
+                upstreamFailureKind: upstreamErrorReceived
+                  ? "wire-error"
+                  : "missing-finish",
+                upstreamErrorCode,
+                upstreamReason,
+                recovered,
+                ...(retrying !== undefined ? { retrying } : {}),
+                accumulatedChars: accumulatedContent.length,
+                forwardedChars: forwardedUpTo,
+                toolMarkupDetected: hasDetectedToolCalls,
+                usageReceived: usage !== undefined,
+                bufferedTailChars,
+                sawDoneMarker,
+                streamFailureEvidence: {
+                  malformedEvents,
+                  missingChoiceIndexEvents,
+                  recoveredTextOnly,
+                  dataAfterDone,
+                  sentFinalChunks: hasSentFinalChunks,
+                  finishReason,
+                  upstreamErrorReceived,
+                  emittedIncompleteError,
+                  httpStatus: activeResponse.status,
+                  providerModelReported: model !== "",
+                  requestedModel,
+                  responseId: readStreamTraceId(baseId),
+                  proxyRequestId:
+                    readStreamTraceId(
+                      activeResponse.headers.get("sb-request-id"),
+                    ) ??
+                    readStreamTraceId(
+                      activeResponse.headers.get("x-request-id"),
+                    ),
+                  edgeRayId: readStreamTraceId(
+                    activeResponse.headers.get("cf-ray"),
+                  ),
+                  receivedChunks,
+                  streamElapsedMs: Math.round(closedAt - openedAt),
+                  firstChunkMs:
+                    firstChunkAt === null
+                      ? null
+                      : Math.round(firstChunkAt - openedAt),
+                  lastChunkAgoMs:
+                    lastChunkAt === null
+                      ? null
+                      : Math.round(closedAt - lastChunkAt),
+                  concurrentFailures: recordUpstreamStreamFailure(providerName),
+                },
+              });
+              if (canRetryEmpty) {
+                retriedEmptyStream = true;
+                const retryResponse = await retryEmptyStream
+                  .resend()
+                  .catch(() => null);
+                if (
+                  retryResponse &&
+                  retryResponse.ok &&
+                  retryResponse.body &&
+                  !retryEmptyStream.signal?.aborted
+                ) {
+                  logger.error(
+                    `[${providerName}] Upstream stream ended before the completion event`,
+                    buildIncompleteEvidence(true, false, true),
+                  );
+                  activeResponse = retryResponse;
+                  reader = retryResponse.body.getReader();
+                  buffer = "";
+                  openedAt = performance.now();
+                  firstChunkAt = null;
+                  lastChunkAt = null;
+                  receivedChunks = 0;
+                  sawDoneMarker = false;
+                  dataAfterDone = false;
+                  malformedEvents = 0;
+                  missingChoiceIndexEvents = 0;
+                  baseId = "";
+                  created = 0;
+                  model = "";
+                  usage = undefined;
+                  continue;
+                }
+                if (retryResponse) {
+                  void retryResponse.body?.cancel().catch(() => undefined);
+                }
+              }
               const signalIncomplete =
                 !recoveredTextOnly && !upstreamErrorReceived;
               if (signalIncomplete) {
@@ -971,54 +1083,11 @@ export async function processStreamingResponseWithToolCalls(
                   controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
                 }
               }
-              const closedAt = performance.now();
-              const evidence = {
-                providerName,
-                model: requestedModel ?? model,
-                providerModel: model || undefined,
-                responseHost: URL.parse(response.url)?.hostname,
-                upstreamFailureKind: upstreamErrorReceived
-                  ? "wire-error"
-                  : "missing-finish",
-                upstreamErrorCode,
-                upstreamReason,
-                recovered: recoveredTextOnly,
-                accumulatedChars: accumulatedContent.length,
-                forwardedChars: forwardedUpTo,
-                toolMarkupDetected: hasDetectedToolCalls,
-                usageReceived: usage !== undefined,
-                bufferedTailChars,
-                sawDoneMarker,
-                streamFailureEvidence: {
-                  malformedEvents,
-                  missingChoiceIndexEvents,
-                  recoveredTextOnly,
-                  dataAfterDone,
-                  sentFinalChunks: hasSentFinalChunks,
-                  finishReason,
-                  upstreamErrorReceived,
-                  emittedIncompleteError: signalIncomplete,
-                  httpStatus: response.status,
-                  providerModelReported: model !== "",
-                  requestedModel,
-                  responseId: readStreamTraceId(baseId),
-                  proxyRequestId:
-                    readStreamTraceId(response.headers.get("sb-request-id")) ??
-                    readStreamTraceId(response.headers.get("x-request-id")),
-                  edgeRayId: readStreamTraceId(response.headers.get("cf-ray")),
-                  receivedChunks,
-                  streamElapsedMs: Math.round(closedAt - openedAt),
-                  firstChunkMs:
-                    firstChunkAt === null
-                      ? null
-                      : Math.round(firstChunkAt - openedAt),
-                  lastChunkAgoMs:
-                    lastChunkAt === null
-                      ? null
-                      : Math.round(closedAt - lastChunkAt),
-                  concurrentFailures: recordUpstreamStreamFailure(providerName),
-                },
-              };
+              const evidence = buildIncompleteEvidence(
+                recoveredTextOnly,
+                signalIncomplete,
+                canRetryEmpty ? true : undefined,
+              );
               logger.error(
                 `[${providerName}] Upstream stream ended before the completion event`,
                 evidence,

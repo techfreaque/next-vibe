@@ -1176,4 +1176,64 @@ describe("Uncensored.ai billing and usage accounting", () => {
       clearRouteStalls();
     }
   });
+
+  it("retries once when UncensoredAI closes an HTTP 200 stream before emitting any output (prod ndO5A98IfI5vyAVb)", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    let calls = 0;
+    const fetchMock = mock(() => {
+      calls++;
+      if (calls === 1) {
+        return Promise.resolve(
+          new Response("", {
+            status: 200,
+            headers: {
+              "content-type": "text/event-stream",
+              "sb-request-id": "fixture-empty-1",
+            },
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          [
+            'data: {"id":"chatcmpl-rec","choices":[{"index":0,"delta":{"content":"Recovered reply"}}]}',
+            'data: {"id":"chatcmpl-rec","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":3,"total_tokens":13,"cost":0.01}}',
+            "data: [DONE]",
+          ].join("\n\n") + "\n\n",
+          {
+            status: 200,
+            headers: {
+              "content-type": "text/event-stream",
+              "sb-request-id": "fixture-empty-2",
+            },
+          },
+        ),
+      );
+    });
+    try {
+      const provider = createUncensoredAI(
+        logger,
+        Object.assign(fetchMock, { preconnect: fetch.preconnect }),
+        flatModel,
+      );
+      const result = streamText({
+        model: provider.chat("uncensored-lm"),
+        prompt: "Empty stream recovery",
+      });
+      expect(await result.text).toBe("Recovered reply");
+      expect(await result.finishReason).toBe("stop");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(error).toHaveBeenCalledWith(
+        "[UncensoredAI] Upstream stream ended before the completion event",
+        expect.objectContaining({
+          retrying: true,
+          recovered: true,
+          forwardedChars: 0,
+        }),
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
 });

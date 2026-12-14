@@ -903,7 +903,8 @@ export function createUncensoredAI(
     }
 
     // Make the actual request to uncensored AI API
-    let response = await fetchImpl(input, modifiedInit);
+    let activeInit: RequestInit = modifiedInit;
+    let response = await fetchImpl(input, activeInit);
     recordTraceHeaders(response);
 
     if (!response.ok && (response.status === 400 || response.status === 402)) {
@@ -987,7 +988,8 @@ export function createUncensoredAI(
           null,
           2,
         );
-        response = await fetchImpl(input, { ...init, body: fittedBody });
+        activeInit = { ...init, body: fittedBody };
+        response = await fetchImpl(input, activeInit);
         recordTraceHeaders(response);
       } else {
         response = new Response(errorText, {
@@ -1049,6 +1051,14 @@ export function createUncensoredAI(
         allowTools,
         parsedBody.tools,
         parsedBody.model,
+        {
+          signal: activeInit.signal,
+          resend: async () => {
+            const retried = await fetchImpl(input, activeInit);
+            recordTraceHeaders(retried);
+            return retried;
+          },
+        },
       );
     }
 
