@@ -16,7 +16,12 @@ const SAMPLED_SURFACES = [
 type Surface = (typeof SAMPLED_SURFACES)[number][0];
 type SurfaceBox = { element: Element; width: number; height: number };
 type SurfaceChange = "appeared" | "removed" | "replaced" | "resized" | "stable";
-type ObservationEnd = "repeat" | "two-frames" | "deadline" | "pagehide";
+type ObservationEnd =
+  | "repeat"
+  | "two-frames"
+  | "settled"
+  | "deadline"
+  | "pagehide";
 type ModelPickerSize = { width: number; height: number; scrollHeight: number };
 type TooltipLayout = { width: number; height: number; side: string | null };
 const CHAT_TOOLTIP_CONTROLS = [
@@ -53,6 +58,18 @@ export function isResizeObserverLoopMessage(message: string): boolean {
 export function isSettledResizeObserverDelivery(
   evidence: ResizeObserverDeliveryEvidence,
 ): boolean {
+  if (evidence.observation === "settled") {
+    // A surface kept resizing after the warning, then two consecutive frames
+    // measured the same sizes: the observer loop ended by itself (a popper
+    // laying out right after it opened). Replaced, appeared or removed
+    // surfaces are not a resize that settled.
+    const changes = Object.values(evidence.surfaceChanges ?? {});
+    return (
+      (evidence.animationFrames ?? 0) >= 3 &&
+      changes.length > 0 &&
+      changes.every((change) => change === "stable" || change === "resized")
+    );
+  }
   if (
     evidence.observation !== "two-frames" ||
     evidence.animationFrames !== 2 ||
@@ -133,7 +150,8 @@ function tooltipLayout(): {
       height: popup.offsetHeight,
       side: side && /^(?:top|right|bottom|left)$/.test(side) ? side : null,
     },
-    control: control && CHAT_TOOLTIP_CONTROLS.includes(control) ? control : null,
+    control:
+      control && CHAT_TOOLTIP_CONTROLS.includes(control) ? control : null,
   };
 }
 
@@ -222,13 +240,46 @@ export function observeResizeObserverDelivery(
       }),
     });
   };
+  let previousFrame = before.map(({ box }) =>
+    box ? `${box.width}x${box.height}` : "none",
+  );
   const sampleFrame = (): void => {
     animationFrames++;
-    if (animationFrames === 2) {
-      finish("two-frames");
-    } else {
-      animation = requestAnimationFrame(sampleFrame);
+    const frame = before.map(({ selector }) => {
+      const box = surfaceBox(selector);
+      return box ? `${box.width}x${box.height}` : "none";
+    });
+    const frameStable = frame.every(
+      (size, index) => size === previousFrame[index],
+    );
+    previousFrame = frame;
+    if (animationFrames >= 2) {
+      const changes = before.map(({ box, selector }) =>
+        surfaceChange(box, surfaceBox(selector)),
+      );
+      const onlyResizes = changes.every(
+        (change) =>
+          change === undefined || change === "stable" || change === "resized",
+      );
+      if (animationFrames === 2 && !changes.includes("resized")) {
+        finish("two-frames");
+        return;
+      }
+      if (
+        changes.includes("resized") &&
+        onlyResizes &&
+        frameStable &&
+        animationFrames >= 3
+      ) {
+        finish("settled");
+        return;
+      }
+      if (!onlyResizes) {
+        finish("two-frames");
+        return;
+      }
     }
+    animation = requestAnimationFrame(sampleFrame);
   };
   const deadline = setTimeout(() => finish("deadline"), DELIVERY_WINDOW_MS);
   const removePagehide = addWindowListener("pagehide", () =>

@@ -143,6 +143,49 @@ describe("ResizeObserver delivery diagnostics", () => {
     expect(JSON.stringify(reports)).not.toContain("private-dom-id");
   });
 
+  it("keeps sampling while a popper still resizes and reports it settled once two frames match", () => {
+    const popper = dom.window.document.createElement("div");
+    popper.setAttribute("data-radix-popper-content-wrapper", "");
+    dom.window.document.body.append(popper);
+    let height = 100;
+    popper.getBoundingClientRect = (): DOMRect =>
+      ({ width: 200, height }) as DOMRect;
+    const reports: Delivery[] = [];
+    observeResizeObserverDelivery(true, (sample) => {
+      reports.push(sample);
+    });
+    height = 120;
+    renderFrame();
+    height = 140;
+    renderFrame();
+    expect(reports).toHaveLength(0);
+    renderFrame();
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      observation: "settled",
+      animationFrames: 3,
+      surfaceChanges: { popper: "resized" },
+    });
+    expect(isSettledResizeObserverDelivery(reports[0] as Delivery)).toBe(true);
+  });
+
+  it("does not call a replaced surface a settled resize", () => {
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "settled",
+        animationFrames: 3,
+        surfaceChanges: { popper: "replaced" },
+      }),
+    ).toBe(false);
+    expect(
+      isSettledResizeObserverDelivery({
+        observation: "settled",
+        animationFrames: 2,
+        surfaceChanges: { popper: "resized" },
+      }),
+    ).toBe(false);
+  });
+
   it("reports every warning when a second native notice or pagehide ends observation", () => {
     const reports: Delivery[] = [];
     const report = (sample: Delivery): void => {
