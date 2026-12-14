@@ -2,11 +2,15 @@ import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { wrapErrorResponse } from "next-vibe/core/route/next-response";
-import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
 
 import { CreditRepository } from "@/credits/repository";
@@ -205,7 +209,12 @@ it.each([
     });
     if (handled && !result.success) {
       expect(result.expected).toBe(true);
-      const response = wrapErrorResponse(result, logger, locale, endpoints.POST);
+      const response = wrapErrorResponse(
+        result,
+        logger,
+        locale,
+        endpoints.POST,
+      );
       expect(response.status).toBe(404);
       expect(await response.json()).toMatchObject({
         message: expect.stringContaining("Lade das Bild hoch"),
@@ -294,6 +303,70 @@ it("policy-refusal on an unresolvable placeholder host keeps the warning and ret
         policyReason: "URL host does not resolve",
       }),
     }),
+  );
+});
+
+it("a direct link whose host does not exist (NXDOMAIN) is an info receipt, not a warning", async () => {
+  // Prod QwUKG2bot07kAVYP 2026-12-14: a model asked 8x for a made-up host.
+  const logger = createEndpointLogger(false, "en-US");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT("en-US");
+  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+    hasSystem: false,
+    forceSystem: false,
+  });
+  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+    imageVisionModelOptions[0] ?? null,
+  );
+  spyOn(CreditRepository, "getBalance").mockResolvedValue(
+    success({
+      total: 100,
+      free: 100,
+      expiring: 0,
+      permanent: 0,
+      earned: 0,
+      capacity: 100,
+      expiresAt: null,
+    }),
+  );
+  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+    ok: false,
+    evidence: {
+      host: "storage.made-up-host.test",
+      elapsedMs: 2,
+      disposition: "policy-refusal",
+      policyReason: UNKNOWN_HOST_REFUSAL,
+      redirectHops: 0,
+    },
+  });
+  const result = await DescribeImageRepository.describeImage(
+    { fileUrl: "https://storage.made-up-host.test/image.png" },
+    {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    "en-US",
+    logger,
+    t,
+    undefined,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  if (!result.success) {
+    expect(result.message).toContain("Upload the image");
+  }
+  expect(warn).not.toHaveBeenCalledWith(
+    "[DescribeImage] Remote media could not be loaded",
+    expect.anything(),
+  );
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN,
+    expect.objectContaining({ host: "storage.made-up-host.test" }),
   );
 });
 

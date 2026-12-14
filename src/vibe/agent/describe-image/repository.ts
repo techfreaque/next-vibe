@@ -15,7 +15,9 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { UNKNOWN_HOST_REFUSAL } from "next-vibe/core/utils/ssrf-guard";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
@@ -185,7 +187,27 @@ export class DescribeImageRepository {
         }
         const unresolvedHost =
           evidence.disposition === "policy-refusal" &&
-          evidence.policyReason === "URL host does not resolve";
+          (evidence.policyReason === "URL host does not resolve" ||
+            evidence.policyReason === UNKNOWN_HOST_REFUSAL);
+        // A direct link whose host does not exist in DNS points nowhere, like
+        // a direct 404 (prod QwUKG2bot07kAVYP: a model asked 8x for a made-up
+        // storage host). Not one of our hosts, not a transient DNS failure.
+        if (
+          evidence.disposition === "policy-refusal" &&
+          evidence.policyReason === UNKNOWN_HOST_REFUSAL &&
+          ownPath.ownPathKind === null
+        ) {
+          const { t: tAgent } = agentScopedTranslation.scopedT(locale);
+          logger.info(OperationalOutcome.REMOTE_IMAGE_HOST_UNKNOWN, {
+            tool: "describe-image",
+            host: evidence.host,
+          });
+          return fail({
+            message: tAgent("media.remoteImageMissing"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+            expected: true,
+          });
+        }
         const placeholderHost =
           remoteUrl !== null &&
           remoteUrl !== undefined &&

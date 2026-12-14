@@ -62,6 +62,9 @@ export function allowsPrivateTargets(): boolean {
   );
 }
 
+/** Refusal for a host name that does not exist in DNS (NXDOMAIN). */
+export const UNKNOWN_HOST_REFUSAL = "URL host does not exist";
+
 /**
  * Validation result for one hop. `pinnedAddress` is the resolved public
  * address the request must connect to, so a second DNS answer (rebinding to
@@ -97,10 +100,25 @@ async function inspectPublicHttpUrl(
   if (isIP(host.replace(/^\[|\]$/g, "")) !== 0) {
     return { refusal: null, pinnedAddress: null };
   }
-  const addresses = await lookup(host, { all: true }).catch(() => null);
+  let lookupErrorCode: string | undefined;
+  const addresses = await lookup(host, { all: true }).catch(
+    (error: Error & { code?: string }) => {
+      lookupErrorCode = error.code;
+      return null;
+    },
+  );
   const first = addresses?.[0];
   if (!addresses || !first) {
-    return { refusal: "URL host does not resolve", pinnedAddress: null };
+    // ENOTFOUND is the authoritative "no such name" (NXDOMAIN): the link
+    // points nowhere (e.g. a host a model invented). Every other lookup
+    // failure (EAI_AGAIN, resolver down) may be ours and stays generic.
+    return {
+      refusal:
+        lookupErrorCode === "ENOTFOUND"
+          ? UNKNOWN_HOST_REFUSAL
+          : "URL host does not resolve",
+      pinnedAddress: null,
+    };
   }
   if (addresses.some((entry) => isPrivateAddress(entry.address))) {
     return {
