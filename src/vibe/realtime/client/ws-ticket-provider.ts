@@ -25,6 +25,10 @@ export function createWsTicketProvider(
       pathParams: undefined,
       locale,
       user,
+      // Minting another ticket changes nothing, so a call the network lost
+      // right after a page resume is sent again once instead of logged
+      // (prod 3e4e9qnqGcdAcT_q: 68 ms early failure, trigger after-page-resume).
+      options: { retryIdempotentTransport: true },
     });
     return response.success ? response.data.ticket : null;
   };
