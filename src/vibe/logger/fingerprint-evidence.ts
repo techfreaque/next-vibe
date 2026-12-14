@@ -39,6 +39,25 @@ const SCRAPER_FAILURE = "Fetch URL error";
 const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
 const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
 const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
+/**
+ * AI/ML API image failures carry `failureClass` (overloaded, no image output,
+ * HTTP status, ...). Prompt length, size, reference flag and request ids vary
+ * per request: one Seedream HTTP 529 burst split into 4 groups and one
+ * end-user block into 16 (prod 2026-12-14). Group by model, status and class;
+ * the stored sample keeps the request detail.
+ */
+const AIMLAPI_IMAGE_FAILURES = new Set([
+  "[AIMLAPI Images] API error",
+  "[AIMLAPI Images] No image URL in response",
+  "[AIMLAPI Images] Request failed",
+  "[AIMLAPI Images] Reference image could not be read",
+]);
+/**
+ * Supplier blank-image failures: requested ratio, configured size and job ids
+ * split one Venice qwen-edit failure into a group per size (prod 2026-12-14).
+ */
+const IMAGE_ALL_BLACK =
+  "[ImageGen] Provider returned an all-black image - not billed";
 const TOOL_PERMISSION_REFUSAL =
   "[RouteExecute] execute-tool denied by permission cascade";
 const MICROPHONE_UNAVAILABLE = "[client] STT: Microphone stream unavailable";
@@ -229,6 +248,24 @@ function getEvidence(
 ): EvidenceValue[] | undefined {
   const fields = fingerprintFields(metadata);
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (AIMLAPI_IMAGE_FAILURES.has(message)) {
+    const failureClass = field("failureClass");
+    return typeof failureClass === "string"
+      ? [field("model"), field("status"), failureClass]
+      : undefined;
+  }
+
+  if (message === IMAGE_ALL_BLACK) {
+    const step = fields.get("providerStepEvidence");
+    const providerModel = isEvidenceRecord(step)
+      ? evidenceValue(fingerprintFields([step]).get("model"))
+      : null;
+    const provider = field("provider");
+    return typeof provider === "string"
+      ? [provider, field("model"), providerModel, field("operation")]
+      : undefined;
+  }
 
   if (message === PAYMENT_REVERSAL_UNRECOVERED) {
     const kind = field("kind");
@@ -1549,6 +1586,8 @@ export function fingerprintFromEvidence(
     message !== SCRAPER_SITE_REFUSAL &&
     message !== OPENROUTER_IMAGE_FAILURE &&
     message !== OPENROUTER_IMAGE_REFUSAL &&
+    !AIMLAPI_IMAGE_FAILURES.has(message) &&
+    message !== IMAGE_ALL_BLACK &&
     message !== INVALID_MODEL_TOOL_ARGS &&
     message !== TOOL_CALLS_JSON_FAILURE &&
     !TOOL_MARKUP_UNPARSED.test(message) &&

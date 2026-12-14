@@ -15,6 +15,7 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import { parseRetryAfterMs } from "../../shared/retry-after";
 import { scopedTranslation } from "../i18n";
 
 /**
@@ -40,6 +41,13 @@ const AIMLAPI_IMAGES_URL = "https://api.aimlapi.com/v1/images/generations";
 const AIMLAPI_IMAGE_EDITS_URL = "https://api.aimlapi.com/v1/images/edits";
 const AIMLAPI_SEEDREAM_55 = "aimlapi/seedream-5.5-uncensored";
 const AIMLAPI_5XX_RETRY_DELAY_MS = 1000;
+/**
+ * Longest supplier Retry-After we wait out before the single retry. A longer
+ * ask (an overload that outlasts a user's wait) fails with the header in the
+ * evidence instead of retrying blind after 1 s (prod 2026-12-14: Seedream
+ * HTTP 529 "temporarily overloaded" twice, 1 s apart).
+ */
+const AIMLAPI_MAX_RETRY_AFTER_MS = 30_000;
 
 type AimlapiImageFamily = "gemini" | "gptImage" | "sized";
 
@@ -229,21 +237,94 @@ const AIMLAPI_END_USER_BLOCK =
   /requests for this end user .{0,120}?are blocked until (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/i;
 const aimlapiBlockedUntil = new Map<string, number>();
 
-/** The reference as a multipart file part (data URI or https URL). */
+/**
+ * Stable class of a failed AI/ML API image reply for error grouping. The
+ * stored row keeps the full text; prompt length, size, reference flag and
+ * request ids vary per request and split one supplier failure into one
+ * error_logs group per request (prod 2026-12-14: 16 groups for one end-user
+ * block, 4 for one Seedream HTTP 529 burst, 5 for Nano Banana 3 HTTP 500).
+ */
+export function aimlapiImageFailureClass(
+  status: number,
+  errorMessage: string,
+): string {
+  if (/overloaded/i.test(errorMessage)) {
+    return "overloaded";
+  }
+  if (/completed without returning any image output/i.test(errorMessage)) {
+    return "no-image-output";
+  }
+  if (
+    /proxy read timeout|origin web server did not return a complete response/i.test(
+      errorMessage,
+    )
+  ) {
+    return "proxy-read-timeout";
+  }
+  if (/error while downloading:.*no such host/i.test(errorMessage)) {
+    return "staging-cdn-dns";
+  }
+  if (/error while downloading/i.test(errorMessage)) {
+    return "reference-download";
+  }
+  if (/requests for this end user .*are blocked until/i.test(errorMessage)) {
+    return "end-user-blocked";
+  }
+  if (/rate limit|too many requests/i.test(errorMessage) || status === 429) {
+    return "rate-limited";
+  }
+  return `http-${String(status)}`;
+}
+
+/** Why our own read of a reference link failed (logged, never sent). */
+interface ReferenceReadFailure {
+  host: string;
+  status: number | null;
+  reason: "http-status" | "dns" | "fetch-error";
+  error: string | null;
+}
+
+/**
+ * The reference as a multipart file part (data URI or https URL). We read it
+ * ourselves, before the provider sees anything: an unreachable link (prod
+ * 2026-12-14: a model-invented host, `getaddrinfo ENOTFOUND`) is a bad
+ * reference, never an AI/ML API failure.
+ */
 async function referenceFile(
   inputMediaUrl: string,
   fetchImpl: typeof globalThis.fetch,
-): Promise<File | null> {
-  const response = await fetchImpl(inputMediaUrl);
-  if (!response.ok) {
-    return null;
+): Promise<File | ReferenceReadFailure> {
+  const host = URL.canParse(inputMediaUrl)
+    ? new URL(inputMediaUrl).host
+    : "data";
+  try {
+    const response = await fetchImpl(inputMediaUrl);
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      return {
+        host,
+        status: response.status,
+        reason: "http-status",
+        error: null,
+      };
+    }
+    const type = response.headers.get("content-type")?.split(";")[0] ?? "";
+    const extension =
+      type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : "png";
+    return new File([await response.arrayBuffer()], `reference.${extension}`, {
+      type: type || "image/png",
+    });
+  } catch (error) {
+    const message = parseError(error).message;
+    return {
+      host,
+      status: null,
+      reason: /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(message)
+        ? "dns"
+        : "fetch-error",
+      error: message.slice(0, 200),
+    };
   }
-  const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-  const extension =
-    type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : "png";
-  return new File([await response.arrayBuffer()], `reference.${extension}`, {
-    type: type || "image/png",
-  });
 }
 
 /** One request for the model family: JSON generation or multipart edit. */
@@ -254,11 +335,14 @@ async function buildAimlapiImageRequest(params: {
   aspectRatio?: string;
   inputMediaUrl?: string;
   fetchImpl: typeof globalThis.fetch;
-}): Promise<{
-  url: string;
-  body: string | FormData;
-  submittedSize: string;
-} | null> {
+}): Promise<
+  | {
+      url: string;
+      body: string | FormData;
+      submittedSize: string;
+    }
+  | { referenceFailure: ReferenceReadFailure }
+> {
   const {
     providerModel,
     prompt,
@@ -300,8 +384,8 @@ async function buildAimlapiImageRequest(params: {
       };
     }
     const file = await referenceFile(inputMediaUrl, fetchImpl);
-    if (!file) {
-      return null;
+    if (!(file instanceof File)) {
+      return { referenceFailure: file };
     }
     const form = new FormData();
     form.append("model", providerModel);
@@ -399,6 +483,25 @@ export async function generateWithAimlapi(params: {
   }
 
   try {
+    // A reference link we cannot read ourselves (gone, 404, unknown host): the
+    // request never reaches AI/ML API, so it is a reference problem the user
+    // can fix (localized NOT_FOUND), logged with the reason, not a provider
+    // error.
+    const referenceUnreadable = (
+      failure: ReferenceReadFailure,
+    ): ResponseType<never> => {
+      logger.warn("[AIMLAPI Images] Reference image could not be read", {
+        model: providerModel,
+        referenceHost: failure.host,
+        referenceStatus: failure.status,
+        failureClass: `reference-${failure.reason}`,
+        referenceError: failure.error,
+      });
+      return fail({
+        message: t("post.errors.referenceUnavailable"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    };
     let request = await buildAimlapiImageRequest({
       providerModel,
       prompt,
@@ -407,14 +510,8 @@ export async function generateWithAimlapi(params: {
       inputMediaUrl,
       fetchImpl,
     });
-    if (!request) {
-      logger.warn("[AIMLAPI Images] Reference image could not be read", {
-        model: providerModel,
-      });
-      return fail({
-        message: t("post.errors.referenceUnavailable"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
-      });
+    if ("referenceFailure" in request) {
+      return referenceUnreadable(request.referenceFailure);
     }
     const { submittedSize } = request;
     logger.debug("[AIMLAPI Images] Generating image", {
@@ -438,6 +535,7 @@ export async function generateWithAimlapi(params: {
 
     let previousStatus: number | undefined;
     let previousProviderJobId: string | null | undefined;
+    let lastRetryAfterMs: number | null = null;
     let attempt = 0;
 
     for (; attempt < 2; attempt++) {
@@ -452,14 +550,8 @@ export async function generateWithAimlapi(params: {
           inputMediaUrl,
           fetchImpl,
         });
-        if (!rebuilt) {
-          logger.warn("[AIMLAPI Images] Reference image could not be read", {
-            model: providerModel,
-          });
-          return fail({
-            message: t("post.errors.referenceUnavailable"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+        if ("referenceFailure" in rebuilt) {
+          return referenceUnreadable(rebuilt.referenceFailure);
         }
         request = rebuilt;
       }
@@ -509,11 +601,21 @@ export async function generateWithAimlapi(params: {
           /error while downloading:\s*https?:\/\/mcdn\.freecdn\.io\/[^\s,]+.*no such host/i.test(
             errorMessage,
           );
+        // The supplier's own Retry-After (HTTP 529/503 overloads) beats our
+        // 1 s default; one longer than we can wait fails now with the header
+        // in the evidence instead of a blind retry.
+        const retryAfterMs = transientHttp5xx
+          ? parseRetryAfterMs(response.headers)
+          : null;
+        if (retryAfterMs !== null) {
+          lastRetryAfterMs = retryAfterMs;
+        }
         if (
           (transientHttp5xx ||
             transientProxyTimeout ||
             transientStagingDnsFailure) &&
-          attempt === 0
+          attempt === 0 &&
+          (retryAfterMs === null || retryAfterMs <= AIMLAPI_MAX_RETRY_AFTER_MS)
         ) {
           previousStatus = response.status;
           previousProviderJobId = providerJobId ?? null;
@@ -527,6 +629,7 @@ export async function generateWithAimlapi(params: {
               size: submittedSize,
               providerJobId: providerJobId ?? null,
               hasReference: Boolean(inputMediaUrl),
+              retryAfterMs,
               ...(!transientHttp5xx && {
                 reason: transientProxyTimeout
                   ? "proxy-read-timeout"
@@ -534,7 +637,7 @@ export async function generateWithAimlapi(params: {
               }),
             },
           );
-          await pollDelay(retryDelayMs, response);
+          await pollDelay(Math.max(retryDelayMs, retryAfterMs ?? 0), response);
           continue;
         }
         const endUserBlockUntil =
@@ -577,9 +680,11 @@ export async function generateWithAimlapi(params: {
           typeof error === "object" &&
           error?.code === "moderation_blocked" &&
           moderationStage === "input";
+        // A 400 refusal can arrive as plain text (no JSON body): the wording
+        // still decides. An HTTP 200 needs the parsed body.
         const refusalKind = inputModeration
           ? "inputModeration"
-          : data && (response.status === 400 || response.ok)
+          : response.status === 400 || (response.ok && data)
             ? AIMLAPI_POLICY_REFUSALS.find(({ pattern }) =>
                 pattern.test(errorMessage.trim()),
               )?.kind
@@ -591,12 +696,19 @@ export async function generateWithAimlapi(params: {
               errorMessage,
             )?.[1] ??
             null;
+          const refusalSpent = data?.meta?.usage?.usd_spent;
           const evidence = {
             status: response.status,
             model: providerModel,
             size: submittedSize,
             providerJobId,
             refusalKind,
+            // AI/ML API's own charge for the refused call, when it reports
+            // one (null: none reported); the user is never billed for it.
+            upstreamCostUsd:
+              typeof refusalSpent === "number" && Number.isFinite(refusalSpent)
+                ? refusalSpent
+                : null,
             ...(inputModeration && {
               moderationStage,
               errorCode: "moderation_blocked",
@@ -614,18 +726,16 @@ export async function generateWithAimlapi(params: {
                 : OperationalOutcome.AIMLAPI_SEEDREAM_USAGE_POLICY_REFUSED,
             );
           }
-          if (
-            inputModeration ||
-            refusalKind === "safetySystem" ||
-            response.ok
-          ) {
-            logger.error("[AIMLAPI Images] Provider content refusal", evidence);
-          } else {
-            logger.info(
-              OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
-              evidence,
-            );
-          }
+          // The provider's content decision, answered with the localized
+          // refusal and never billed: a handled outcome like OpenRouter's
+          // "[OpenRouter Image] Request refused" and the unbilled chat
+          // content-filter refusal, not a fault. The receipt (request id,
+          // kind, reported spend) stays on the info record. Repeated
+          // refusals end in an end-user block, which stays an error below.
+          logger.info(
+            OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+            evidence,
+          );
           return success({
             imageUrl: "",
             providerJobId: providerRequestId ?? undefined,
@@ -641,6 +751,10 @@ export async function generateWithAimlapi(params: {
           logger.error("[AIMLAPI Images] No image URL in response", {
             model: providerModel,
             status: response.status,
+            failureClass: aimlapiImageFailureClass(
+              response.status,
+              errorMessage,
+            ),
             providerJobId: providerJobId ?? null,
             error: errorMessage.slice(0, 300),
           });
@@ -655,6 +769,7 @@ export async function generateWithAimlapi(params: {
         // edits succeed; after the single retry above, log both job IDs.
         logger.error("[AIMLAPI Images] API error", {
           status: response.status,
+          failureClass: aimlapiImageFailureClass(response.status, errorMessage),
           error: detail.slice(0, 300),
           model: providerModel,
           size: submittedSize,
@@ -664,6 +779,7 @@ export async function generateWithAimlapi(params: {
             previousStatus,
             previousProviderJobId: previousProviderJobId ?? null,
           }),
+          retryAfterMs: lastRetryAfterMs,
           hasReference: Boolean(inputMediaUrl),
           promptLength: prompt.length,
         });
@@ -716,7 +832,15 @@ export async function generateWithAimlapi(params: {
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[AIMLAPI Images] Request failed", { error: errorMessage });
+    logger.error("[AIMLAPI Images] Request failed", {
+      model: providerModel,
+      failureClass: /ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(errorMessage)
+        ? "dns"
+        : /abort|timeout/i.test(errorMessage)
+          ? "aborted"
+          : "exception",
+      error: errorMessage,
+    });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

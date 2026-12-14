@@ -215,8 +215,9 @@ describe("generateWithAimlapi", () => {
     }
   });
 
-  test("gives a Flare safety refusal the localized result and retains the vendor error receipt", async () => {
+  test("gives a Flare safety refusal the localized result and keeps the vendor receipt on the refusal record", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       const { fetchImpl } = scriptedFetch([
         json(
@@ -241,8 +242,8 @@ describe("generateWithAimlapi", () => {
         success: true,
         data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
       });
-      expect(error).toHaveBeenCalledWith(
-        "[AIMLAPI Images] Provider content refusal",
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
         expect.objectContaining({
           status: 400,
           model: "openai/gpt-image-2.6-flare",
@@ -250,13 +251,16 @@ describe("generateWithAimlapi", () => {
           providerRequestId: "fixture-flare_1",
         }),
       );
+      expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
+      info.mockRestore();
     }
   });
 
   test("uses the input moderation code even when the vendor changes its wording", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       const requestId = "fixture-input-refusal";
       const body = {
@@ -283,8 +287,8 @@ describe("generateWithAimlapi", () => {
         success: true,
         data: { imageUrl: "", refusal: { kind: "contentPolicy", message: expect.any(String) } },
       });
-      expect(error).toHaveBeenCalledWith(
-        "[AIMLAPI Images] Provider content refusal",
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
         expect.objectContaining({
           status: 400,
           refusalKind: "inputModeration",
@@ -298,6 +302,7 @@ describe("generateWithAimlapi", () => {
       }
     } finally {
       error.mockRestore();
+      info.mockRestore();
     }
   });
 
@@ -343,9 +348,14 @@ describe("generateWithAimlapi", () => {
 
   test("classifies a successful HTTP response with a policy refusal and no image", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       const { fetchImpl } = scriptedFetch([
-        json({ data: [], message: "This request cannot be processed due to Provider's usage policy violation." }),
+        json({
+          data: [],
+          message: "This request cannot be processed due to Provider's usage policy violation.",
+          meta: { usage: { usd_spent: 0 } },
+        }),
         json({ data: [] }),
       ]);
       const params = {
@@ -360,17 +370,23 @@ describe("generateWithAimlapi", () => {
         success: true,
         data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
       });
-      expect(error).toHaveBeenLastCalledWith(
-        "[AIMLAPI Images] Provider content refusal",
-        expect.objectContaining({ status: 200, refusalKind: "usagePolicy" }),
+      expect(info).toHaveBeenLastCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        expect.objectContaining({
+          status: 200,
+          refusalKind: "usagePolicy",
+          upstreamCostUsd: 0,
+        }),
       );
+      expect(error).not.toHaveBeenCalled();
       expect((await generateWithAimlapi(params)).success).toBe(false);
       expect(error).toHaveBeenLastCalledWith(
         "[AIMLAPI Images] No image URL in response",
-        expect.objectContaining({ status: 200 }),
+        expect.objectContaining({ status: 200, failureClass: "http-200" }),
       );
     } finally {
       error.mockRestore();
+      info.mockRestore();
     }
   });
 
@@ -595,6 +611,7 @@ describe("generateWithAimlapi", () => {
 
   test("classifies GPT Image Sunburst safety refusal with safety_violations suffix", async () => {
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     try {
       const { fetchImpl } = scriptedFetch([
         Response.json(
@@ -619,8 +636,8 @@ describe("generateWithAimlapi", () => {
         success: true,
         data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
       });
-      expect(error).toHaveBeenCalledWith(
-        "[AIMLAPI Images] Provider content refusal",
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
         expect.objectContaining({
           status: 400,
           model: "openai/gpt-image-2.6-sunburst",
@@ -628,8 +645,130 @@ describe("generateWithAimlapi", () => {
           providerRequestId: "fixture-sunburst-1",
         }),
       );
+      expect(error).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  test("classifies a plain-text Sunburst safety refusal (no JSON body) as a refusal", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const { fetchImpl } = scriptedFetch([
+        new Response(
+          "Your request was rejected by the safety system. If you believe this is an error, contact us at help@aimlapi.com and include the request ID fixture-plain-1. safety_violations=[sexual].",
+          { status: 400, headers: { "content-type": "text/plain" } },
+        ),
+      ]);
+      const result = await generateWithAimlapi({
+        providerModel: "openai/gpt-image-2.6-sunburst",
+        prompt: "fixture",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+      });
+      expect(result).toMatchObject({
+        success: true,
+        data: { imageUrl: "", refusal: { kind: "contentPolicy" } },
+      });
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.AIMLAPI_IMAGE_POLICY_REFUSED,
+        expect.objectContaining({
+          refusalKind: "safetySystem",
+          providerRequestId: "fixture-plain-1",
+        }),
+      );
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  test("waits out the supplier Retry-After on an overload and fails without retry past the cap", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const overloaded = (retryAfter: string): Response =>
+        Response.json(
+          { error: { message: "The service is temporarily overloaded. Please retry shortly." } },
+          { status: 529, headers: { "retry-after": retryAfter } },
+        );
+      const { fetchImpl, calls } = scriptedFetch([
+        overloaded("0"),
+        json({ data: [{ url: "https://cdn.example.com/a.png" }] }),
+        overloaded("120"),
+      ]);
+      const params = {
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "x",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl,
+        retryDelayMs: 0,
+      } satisfies Parameters<typeof generateWithAimlapi>[0];
+      expect(await generateWithAimlapi(params)).toMatchObject({
+        success: true,
+        data: { imageUrl: "https://cdn.example.com/a.png" },
+      });
+      expect(info).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Retrying after transient upstream HTTP 5xx",
+        expect.objectContaining({ status: 529, retryAfterMs: 0 }),
+      );
+      expect((await generateWithAimlapi(params)).success).toBe(false);
+      expect(calls).toHaveLength(3);
+      expect(error).toHaveBeenLastCalledWith(
+        "[AIMLAPI Images] API error",
+        expect.objectContaining({
+          status: 529,
+          failureClass: "overloaded",
+          retryAfterMs: 120_000,
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      info.mockRestore();
+    }
+  });
+
+  test("an unreachable reference link is a reference problem, not a provider failure", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const calls: string[] = [];
+      const handler = async (input: RequestInfo | URL): Promise<Response> => {
+        calls.push(String(input));
+        throw new Error("getaddrinfo ENOTFOUND files.invalid");
+      };
+      const result = await generateWithAimlapi({
+        providerModel: "openai/gpt-image-2.6-sunburst",
+        prompt: "edit",
+        inputMediaUrl: "https://files.invalid/a.png",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+      });
+      expect(result.success).toBe(false);
+      expect(!result.success && result.errorType?.errorKey).toBe(
+        "errorTypes.not_found",
+      );
+      expect(calls).toEqual(["https://files.invalid/a.png"]);
+      expect(error).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        "[AIMLAPI Images] Reference image could not be read",
+        expect.objectContaining({
+          referenceHost: "files.invalid",
+          failureClass: "reference-dns",
+        }),
+      );
+    } finally {
+      error.mockRestore();
+      warn.mockRestore();
     }
   });
 

@@ -1611,3 +1611,87 @@ it("groups route failover provider errors by provider, route, kind, and recovery
     ),
   ).toBe(emptyFp);
 });
+
+it("groups AI/ML API image failures by model, status and class, not per request", () => {
+  const message = "[AIMLAPI Images] API error";
+  const legacy = {
+    status: 529,
+    model: "aimlapi/seedream-5.5-uncensored",
+    error: "The service is temporarily overloaded. Please retry shortly. (HTTP 529)",
+    size: "1088x1920",
+    hasReference: true,
+    promptLength: 640,
+    attempts: 2,
+    providerJobId: "job-a",
+    previousProviderJobId: "job-b",
+  };
+  const sample = { ...legacy, failureClass: "overloaded" };
+  const key = fingerprintFromEvidence("error", null, message, [
+    { locale: "en-GLOBAL" },
+    sample,
+  ]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { locale: "de-DE" },
+      {
+        ...sample,
+        size: "1440x1440",
+        hasReference: false,
+        promptLength: 876,
+        providerJobId: "job-c",
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, status: 500, failureClass: "no-image-output" },
+    ]),
+  ).not.toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, model: "google/gemini-nano-banana-3" },
+    ]),
+  ).not.toBe(key);
+  // Rows written before the class existed keep the general fingerprint.
+  expect(
+    fingerprintFromEvidence("error", null, message, [legacy]),
+  ).toBeUndefined();
+});
+
+it("groups an all-black supplier image by provider route and operation, not by size", () => {
+  const message = "[ImageGen] Provider returned an all-black image - not billed";
+  const sample = {
+    model: "qwen-edit",
+    provider: "venice-ai",
+    operation: "edit",
+    configuredSize: "post.size.square1024",
+    requestedAspectRatio: null,
+    width: 1024,
+    height: 1024,
+    providerStepEvidence: {
+      model: "qwen-edit-uncensored",
+      providerJobId: "job-a",
+    },
+  };
+  const key = fingerprintFromEvidence("error", null, message, [sample]);
+  expect(key).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      {
+        ...sample,
+        configuredSize: "post.size.portrait1792",
+        requestedAspectRatio: "9:16",
+        providerStepEvidence: {
+          model: "qwen-edit-uncensored",
+          providerJobId: "job-b",
+        },
+      },
+    ]),
+  ).toBe(key);
+  expect(
+    fingerprintFromEvidence("error", null, message, [
+      { ...sample, operation: "create" },
+    ]),
+  ).not.toBe(key);
+});
