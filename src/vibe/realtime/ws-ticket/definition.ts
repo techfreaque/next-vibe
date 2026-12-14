@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createEndpoint } from "../../core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   LayoutType,
   Methods,
   WidgetType,
@@ -15,6 +16,7 @@ import {
 import { UserRole } from "../../identity/roles/enum";
 import {
   objectField,
+  requestField,
   responseField,
 } from "../../unified-ui/_shared/utils-i18n";
 import { scopedTranslation } from "./i18n";
@@ -43,8 +45,14 @@ const { POST } = createEndpoint({
     type: WidgetType.CONTAINER,
     layoutType: LayoutType.GRID,
     columns: 12,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      reason: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        columns: 12,
+        schema: z.enum(["cookieless-upgrade"]),
+      }),
       ticket: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         schema: z.string().min(1),
@@ -101,6 +109,7 @@ const { POST } = createEndpoint({
   },
 
   examples: {
+    requests: { default: { reason: "cookieless-upgrade" } },
     responses: {
       default: { ticket: "eyJhbGciOiJIUzI1NiJ9.example", expiresInSeconds: 60 },
     },
@@ -109,6 +118,7 @@ const { POST } = createEndpoint({
 
 export const endpoints = { POST };
 
+export type WsTicketRequestOutput = typeof POST.types.RequestOutput;
 export type WsTicketResponseOutput = typeof POST.types.ResponseOutput;
 
 export default endpoints;

@@ -106721,9 +106721,32 @@
       "layoutType": "grid",
       "columns": 12,
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "reason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "cookieless-upgrade": "cookieless-upgrade"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "cookieless-upgrade": "cookieless-upgrade"
+            },
+            "options": ["cookieless-upgrade"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "ticket": {
           "type": "text",
           "schema": {

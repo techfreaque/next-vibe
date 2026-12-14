@@ -1054963,9 +1054963,32 @@
       "layoutType": "grid",
       "columns": 12,
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "reason": {
+          "type": "form_field",
+          "fieldType": "text",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "cookieless-upgrade": "cookieless-upgrade"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "cookieless-upgrade": "cookieless-upgrade"
+            },
+            "options": ["cookieless-upgrade"]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "ticket": {
           "type": "text",
           "schema": {
@@ -1064192,7 +1064215,8 @@
                                               "caller": "caller",
                                               "inFlight": "inFlight",
                                               "newcomers": "newcomers",
-                                              "highDemand": "highDemand"
+                                              "highDemand": "highDemand",
+                                              "slot": "slot"
                                             }
                                           },
                                           "type": "enum",
@@ -1064201,14 +1064225,16 @@
                                             "caller": "caller",
                                             "inFlight": "inFlight",
                                             "newcomers": "newcomers",
-                                            "highDemand": "highDemand"
+                                            "highDemand": "highDemand",
+                                            "slot": "slot"
                                           },
                                           "options": [
                                             "pool",
                                             "caller",
                                             "inFlight",
                                             "newcomers",
-                                            "highDemand"
+                                            "highDemand",
+                                            "slot"
                                           ]
                                         },
                                         "remaining": {
@@ -1064253,6 +1064279,47 @@
                                                 "type": "boolean"
                                               },
                                               "type": "boolean"
+                                            }
+                                          },
+                                          "type": "optional"
+                                        },
+                                        "dailyLimit": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "optional"
+                                        },
+                                        "freeTier": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "enum",
+                                                "entries": {
+                                                  "guest": "guest",
+                                                  "account": "account",
+                                                  "accountNewsletter": "accountNewsletter"
+                                                }
+                                              },
+                                              "type": "enum",
+                                              "enum": {
+                                                "guest": "guest",
+                                                "account": "account",
+                                                "accountNewsletter": "accountNewsletter"
+                                              },
+                                              "options": [
+                                                "guest",
+                                                "account",
+                                                "accountNewsletter"
+                                              ]
                                             }
                                           },
                                           "type": "optional"
@@ -1064670,7 +1064737,8 @@
                                             "caller": "caller",
                                             "inFlight": "inFlight",
                                             "newcomers": "newcomers",
-                                            "highDemand": "highDemand"
+                                            "highDemand": "highDemand",
+                                            "slot": "slot"
                                           }
                                         },
                                         "type": "enum",
@@ -1064679,14 +1064747,16 @@
                                           "caller": "caller",
                                           "inFlight": "inFlight",
                                           "newcomers": "newcomers",
-                                          "highDemand": "highDemand"
+                                          "highDemand": "highDemand",
+                                          "slot": "slot"
                                         },
                                         "options": [
                                           "pool",
                                           "caller",
                                           "inFlight",
                                           "newcomers",
-                                          "highDemand"
+                                          "highDemand",
+                                          "slot"
                                         ]
                                       },
                                       "remaining": {
@@ -1064731,6 +1064801,47 @@
                                               "type": "boolean"
                                             },
                                             "type": "boolean"
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "dailyLimit": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        },
+                                        "type": "optional"
+                                      },
+                                      "freeTier": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "enum",
+                                              "entries": {
+                                                "guest": "guest",
+                                                "account": "account",
+                                                "accountNewsletter": "accountNewsletter"
+                                              }
+                                            },
+                                            "type": "enum",
+                                            "enum": {
+                                              "guest": "guest",
+                                              "account": "account",
+                                              "accountNewsletter": "accountNewsletter"
+                                            },
+                                            "options": [
+                                              "guest",
+                                              "account",
+                                              "accountNewsletter"
+                                            ]
                                           }
                                         },
                                         "type": "optional"

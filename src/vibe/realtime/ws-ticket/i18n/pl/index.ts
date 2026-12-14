@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "Bilet WS",
       description:
         "Wystawia jednorazowy bilet ważny 60 sekund, dzięki któremu ta przeglądarka otworzy połączenie w czasie rzeczywistym, gdy jej żądanie nie niesie ciasteczek.",
+      reason: {
+        label: "Powód",
+        description: "Dlaczego strona prosi o bilet",
+      },
       ticket: {
         label: "Bilet",
         description: "Jednorazowe uprawnienie do adresu gniazda",

@@ -58372,6 +58372,7 @@ const chunk5: EndpointMeta[] = [
     subCategory: "remoteInstances",
     tags: ["Tempo real"],
     examples: {
+      inputs: { default: { reason: "cookieless-upgrade" } },
       responses: {
         default: {
           ticket: "eyJhbGciOiJIUzI1NiJ9.example",

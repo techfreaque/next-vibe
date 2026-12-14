@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "Tiket WS",
       description:
         "Vydá jednorazový tiket platný 60 sekúnd, vďaka ktorému tento prehliadač otvorí spojenie v reálnom čase, keď jeho požiadavka nenesie cookies.",
+      reason: {
+        label: "Dôvod",
+        description: "Prečo stránka žiada tiket",
+      },
       ticket: {
         label: "Tiket",
         description: "Jednorazové oprávnenie pre adresu socketu",

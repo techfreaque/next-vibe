@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "WS-Ticket",
       description:
         "Stellt ein Einmal-Ticket aus, 60 Sekunden gültig, mit dem dieser Browser seine Echtzeit-Verbindung öffnet, wenn der Upgrade-Request keine Cookies mitschickt.",
+      reason: {
+        label: "Grund",
+        description: "Warum die Seite ein Ticket anfordert",
+      },
       ticket: {
         label: "Ticket",
         description: "Einmal-Berechtigung für die Socket-URL",

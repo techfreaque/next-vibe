@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "Tiket WS",
       description:
         "Menerbitkan tiket sekali pakai yang berlaku 60 detik, agar browser ini bisa membuka koneksi waktu nyata saat permintaannya tidak membawa cookie.",
+      reason: {
+        label: "Alasan",
+        description: "Mengapa halaman meminta tiket",
+      },
       ticket: {
         label: "Tiket",
         description: "Kredensial sekali pakai untuk URL socket",

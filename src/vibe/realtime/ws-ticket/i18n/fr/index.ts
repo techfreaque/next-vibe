@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "Ticket WS",
       description:
         "Délivre un ticket à usage unique, valable 60 secondes, qui permet à ce navigateur d'ouvrir sa connexion temps réel quand sa requête n'envoie aucun cookie.",
+      reason: {
+        label: "Motif",
+        description: "Pourquoi la page demande un ticket",
+      },
       ticket: {
         label: "Ticket",
         description: "Jeton à usage unique pour l'URL du socket",

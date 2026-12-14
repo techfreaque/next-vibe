@@ -8,6 +8,10 @@ export const translations = {
       titleShort: "WS Ticket",
       description:
         "Issue a single-use ticket, valid for 60 seconds, that lets this browser open its realtime socket when its upgrade request carries no cookies.",
+      reason: {
+        label: "Reason",
+        description: "Why the page asks for a ticket",
+      },
       ticket: {
         label: "Ticket",
         description: "Single-use credential for the socket URL",

@@ -10,6 +10,10 @@ export const translations: typeof enTranslations = {
       titleShort: "WS टिकट",
       description:
         "60 सेकंड के लिए मान्य एक बार इस्तेमाल होने वाला टिकट जारी करता है, ताकि कुकी न भेजने वाला यह ब्राउज़र अपना रीयलटाइम कनेक्शन खोल सके।",
+      reason: {
+        label: "कारण",
+        description: "पेज टिकट क्यों मांग रहा है",
+      },
       ticket: {
         label: "टिकट",
         description: "सॉकेट URL के लिए एक बार की अनुमति",
