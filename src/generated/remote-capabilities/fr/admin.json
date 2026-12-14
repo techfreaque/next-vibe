@@ -235736,6 +235736,10 @@
               "label": "enums.metric.refunds"
             },
             {
+              "value": "enums.metric.protectiveRefunds",
+              "label": "enums.metric.protectiveRefunds"
+            },
+            {
               "value": "enums.metric.upstreamCost",
               "label": "enums.metric.upstreamCost"
             },
@@ -235823,6 +235827,7 @@
                     "NOWPAYMENTS_REVENUE": "enums.metric.nowpaymentsRevenue",
                     "NET_REVENUE": "enums.metric.netRevenue",
                     "REFUNDS": "enums.metric.refunds",
+                    "PROTECTIVE_REFUNDS": "enums.metric.protectiveRefunds",
                     "UPSTREAM_COST": "enums.metric.upstreamCost",
                     "INTERNAL_BILLED": "enums.metric.internalBilled",
                     "GROSS_MARGIN_USD": "enums.metric.grossMarginUsd",
@@ -235850,6 +235855,7 @@
                   "NOWPAYMENTS_REVENUE": "enums.metric.nowpaymentsRevenue",
                   "NET_REVENUE": "enums.metric.netRevenue",
                   "REFUNDS": "enums.metric.refunds",
+                  "PROTECTIVE_REFUNDS": "enums.metric.protectiveRefunds",
                   "UPSTREAM_COST": "enums.metric.upstreamCost",
                   "INTERNAL_BILLED": "enums.metric.internalBilled",
                   "GROSS_MARGIN_USD": "enums.metric.grossMarginUsd",
@@ -235875,6 +235881,7 @@
                   "enums.metric.nowpaymentsRevenue",
                   "enums.metric.netRevenue",
                   "enums.metric.refunds",
+                  "enums.metric.protectiveRefunds",
                   "enums.metric.upstreamCost",
                   "enums.metric.internalBilled",
                   "enums.metric.grossMarginUsd",
@@ -237335,6 +237342,22 @@
                       "type": "number",
                       "isFinite": true
                     },
+                    "customerRefundsUsd": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "protectiveRefundsUsd": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
                     "disputesUsd": {
                       "def": {
                         "type": "number",
@@ -237455,6 +237478,22 @@
                     "isFinite": true
                   },
                   "refundsUsd": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "customerRefundsUsd": {
+                    "def": {
+                      "type": "number",
+                      "checks": []
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "protectiveRefundsUsd": {
                     "def": {
                       "type": "number",
                       "checks": []
@@ -591118,7 +591157,8 @@
                               "PAYMENT_FAILED": "enums.cancellationTrigger.paymentFailed",
                               "PAYMENT_DISPUTED": "enums.cancellationTrigger.paymentDisputed",
                               "RETENTION_POLICY": "enums.cancellationTrigger.retentionPolicy",
-                              "ISSUER_ALERT_REFUND": "enums.cancellationTrigger.issuerAlertRefund"
+                              "ISSUER_ALERT_REFUND": "enums.cancellationTrigger.issuerAlertRefund",
+                              "PROTECTIVE_REFUND": "enums.cancellationTrigger.protectiveRefund"
                             }
                           },
                           "type": "enum",
@@ -591127,14 +591167,16 @@
                             "PAYMENT_FAILED": "enums.cancellationTrigger.paymentFailed",
                             "PAYMENT_DISPUTED": "enums.cancellationTrigger.paymentDisputed",
                             "RETENTION_POLICY": "enums.cancellationTrigger.retentionPolicy",
-                            "ISSUER_ALERT_REFUND": "enums.cancellationTrigger.issuerAlertRefund"
+                            "ISSUER_ALERT_REFUND": "enums.cancellationTrigger.issuerAlertRefund",
+                            "PROTECTIVE_REFUND": "enums.cancellationTrigger.protectiveRefund"
                           },
                           "options": [
                             "enums.cancellationTrigger.customerRequest",
                             "enums.cancellationTrigger.paymentFailed",
                             "enums.cancellationTrigger.paymentDisputed",
                             "enums.cancellationTrigger.retentionPolicy",
-                            "enums.cancellationTrigger.issuerAlertRefund"
+                            "enums.cancellationTrigger.issuerAlertRefund",
+                            "enums.cancellationTrigger.protectiveRefund"
                           ]
                         }
                       },
