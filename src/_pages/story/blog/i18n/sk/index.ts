@@ -594,6 +594,10 @@ export const translations: typeof enTranslations = {
     compareEyebrow: "Priame porovnanie",
     compareTitle: "{{a}} vs. {{b}}",
     compareExcerpt: "Cena, kontext a úroveň obsahu vedľa seba.",
+    relatedSkills: "Špecializovaní AI agenti na vyskúšanie",
+    relatedSkillsIntro:
+      "Hotoví špecialisti s vlastným promptom, modelom a nástrojmi. Vyber si jedného a začni rovno v prehliadači.",
+    skillEyebrow: "AI agent",
   },
   topics: {
     uncensored: {

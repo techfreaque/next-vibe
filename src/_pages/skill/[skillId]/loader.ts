@@ -72,6 +72,11 @@ import type {
   ResolvedVariantInfo,
   SkillFaqItem,
 } from "./page-client";
+import {
+  firstParagraph,
+  isSeoTitleSkillId,
+  SEO_TITLE_KEYS,
+} from "./seo-titles";
 export interface SkillPageProps {
   params: Promise<{ locale: CountryLanguage; skillId: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -84,39 +89,6 @@ const REF_RE = /^[\w-]{1,64}$/;
 const MAX_RELATED = 6;
 const MAX_PROMPTS = 4;
 const TITLE_MAX = 70;
-
-/**
- * Built-in skills with a hand-written search title (page i18n `seoTitles`):
- * the pages with real "<job> AI agent" search demand. Everything else gets
- * "<name>: <role>".
- */
-const SEO_TITLE_KEYS = {
-  "uncensored-agent": "uncensoredAgent",
-  "uncensored-coder": "uncensoredCoder",
-  "fanfic-writer": "fanficWriter",
-  "game-master": "gameMaster",
-  "contract-reviewer": "contractReviewer",
-  coder: "coder",
-  "legal-assistant": "legalAssistant",
-  "financial-advisor": "financialAdvisor",
-  "business-advisor": "businessAdvisor",
-  "health-wellness": "healthWellness",
-  hacker: "hacker",
-  "uncensored-writer": "uncensoredWriter",
-  "roleplay-skill": "roleplaySkill",
-  "devils-advocate": "devilsAdvocate",
-} as const;
-
-type SeoTitleSkillId = keyof typeof SEO_TITLE_KEYS;
-
-function isSeoTitleSkillId(id: string): id is SeoTitleSkillId {
-  return Object.hasOwn(SEO_TITLE_KEYS, id);
-}
-
-/** First paragraph of a skill description (the rest is the "About" story). */
-function firstParagraph(text: string | null | undefined): string {
-  return (text ?? "").trim().split(/\n\s*\n/u)[0] ?? "";
-}
 
 type SkillRoleKey =
   | "companion"

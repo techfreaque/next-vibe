@@ -32,6 +32,7 @@ import {
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
+import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
 import {
   KEY_FACT_IDS,
   type KeyFactId,
@@ -149,6 +150,11 @@ describe("llms.txt", () => {
     for (const slug of slugs) {
       expect(text).toContain(`/${locale}/story/blog/${slug})`);
     }
+    expect(text).toContain("## Specialized AI agents");
+    for (const skillId of PRIORITY_SKILL_IDS) {
+      expect(text).toContain(`/${locale}/skill/${skillId}): `);
+    }
+    expect(text).toContain(`/${locale}/skill/researcher): `);
     const faqData = await loadUncensoredFaqData(locale);
     const liveUncensored = faqData.models.length;
     // The Models line's tier counts and the live list below it both cover

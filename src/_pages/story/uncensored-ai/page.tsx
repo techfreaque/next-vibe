@@ -43,10 +43,12 @@ import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
 import { SearchTopicLinks } from "../_shared/search-topics/content";
-import { GuideCardGrid } from "../blog/guide-links";
+import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
+import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
 import { getBlogPostCard } from "../blog/posts-cards";
 import {
   HUB_GUIDES,
+  HUB_SKILLS,
   TOPIC_HUB_PATHS,
   UNCENSORED_AI_FAQ_PATH,
 } from "../blog/topics";
@@ -171,6 +173,7 @@ export function TanstackPage({
   const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const { t: faqT } = faqScopedTranslation.scopedT(locale);
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
+  const { t: blogT } = blogScopedTranslation.scopedT(locale);
   const crumbs = [{ name: t("breadcrumb"), path: TOPIC_HUB_PATHS.uncensored }];
   const firstModel = models[0];
   // The "truly uncensored" example comes from the live catalog, never copy.
@@ -435,6 +438,13 @@ export function TanstackPage({
           .
         </P>
         <GuideCardGrid locale={locale} slugs={HUB_GUIDES.uncensored} />
+      </PageSection>
+      <PageSection
+        id="specialized-agents"
+        title={blogT("labels.relatedSkills")}
+        intro={blogT("labels.relatedSkillsIntro")}
+      >
+        <SkillCardGrid locale={locale} skillIds={HUB_SKILLS.uncensored} />
       </PageSection>
       {comparisons.length > 0 && (
         <PageSection

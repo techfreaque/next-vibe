@@ -1417,7 +1417,8 @@ export const translations: typeof enTranslations = {
     },
     researcher: {
       name: "Forscher",
-      description: "Forschungsspezialist mit akademischer Genauigkeit",
+      description:
+        "Ein KI-Recherche-Assistent für Literaturanalysen, Quellenprüfung und Vergleiche zu kontroversen Themen, mit klaren Belegen und Grenzen.\n\nFüg Studien, Notizen oder widersprüchliche Thesen ein: Er trennt Fakten von Meinungen, benennt Verzerrungen und zeigt Forschungslücken. Läuft auf offenen Modellen, die auch heikle Themen sachlich prüfen.",
       tagline: "Akademische Genauigkeit",
       shortDesc: "Forschung und akademisches Schreiben",
       suggestedPrompts: {
@@ -2306,7 +2307,7 @@ export const translations: typeof enTranslations = {
     roleplaySkill: {
       name: "Rollenspiel-Charakter",
       description:
-        "Ein unzensierter KI-Rollenspielpartner, der jede Figur in jedem Setting verkörpert und auch in langen Szenen in der Rolle bleibt.\n\nFantasy, Sci-Fi, Romance, Horror oder Alltag: Beschreib, wer er sein soll, und starte die Szene. Düstere, erwachsene Handlungen zwischen volljährigen Figuren bleiben so düster, wie du sie schreibst.",
+        "Ein unzensierter KI-Rollenspiel-Chat, der jede Figur in jedem Setting spielt, ohne Ablehnungen und mit festem Gedächtnis in langen Szenen.\n\nFantasy, Sci-Fi, Romance, Horror oder Alltag: Beschreib, wer er sein soll, und starte die Szene. Düstere, erwachsene Handlungen zwischen volljährigen Figuren bleiben so düster, wie du sie schreibst.",
       tagline: "Jeder werden",
       shortDesc: "Authentisches Charakter-Rollenspiel und Szenarien",
       suggestedPrompts: {
@@ -2748,7 +2749,7 @@ export const translations: typeof enTranslations = {
     uncensoredAgent: {
       name: "Unzensierter Agent",
       description:
-        "Ein unzensierter KI-Assistent, der jede Frage beantwortet und Aufgaben erledigt: Webrecherche, Dokumente, Pläne und Bilder, ohne Belehrungen und ohne Ablehnungen.\n\nFür Erwachsene, die es satt haben, dass Mainstream-Bots echten Fragen ausweichen. Er durchsucht das Web, liest Seiten, nennt seine Quellen und erstellt Bilder, alles auf Modellen, denen der Ablehnungsreflex abtrainiert wurde.",
+        "Ein unzensierter KI-Assistent, der jede Frage beantwortet und Aufgaben erledigt: Webrecherche, Dokumente, Pläne und Bilder, ohne Belehrungen und ohne Ablehnungen.\n\nFür Erwachsene, die es satt haben, dass Mainstream-Bots echten Fragen ausweichen. Dieser unzensierte KI-Agent durchsucht das Web, liest Seiten, nennt Quellen und erstellt Bilder auf abliterierten Modellen ohne Ablehnungen.",
       tagline: "Kein Nein. Nur Ergebnisse.",
       shortDesc: "Unzensierter Assistent mit Websuche und Bildern",
       suggestedPrompts: {
@@ -2786,7 +2787,7 @@ export const translations: typeof enTranslations = {
     uncensoredCoder: {
       name: "Unzensierter Coder",
       description:
-        "Ein unzensierter KI-Coding-Agent, der Code in jeder Sprache schreibt, debuggt und reviewt und nie eine Aufgabe ablehnt, nur weil ihm der Zweck des Codes nicht passt.\n\nScraper, Bots, Reverse Engineering, Game-Mods, Security-Proofs-of-Concept und Apps für Erwachsene behandelt er wie eine To-do-App: vollständiger, lauffähiger Code samt Begründung. Statt zu raten, prüft er die aktuelle Doku im Web.",
+        "Ein unzensierter KI-Programmierassistent, der Code in jeder Sprache schreibt, debuggt und prüft und keine Aufgabe wegen ihres Zwecks ablehnt.\n\nScraper, Bots, Reverse Engineering, Game-Mods, Security-Proofs-of-Concept und Apps für Erwachsene behandelt er wie eine To-do-App: vollständiger, lauffähiger Code samt Begründung. Statt zu raten, prüft er die aktuelle Doku im Web.",
       tagline: "Liefert Code statt Predigten",
       shortDesc: "Coding-Agent ohne Ablehnungen",
       suggestedPrompts: {

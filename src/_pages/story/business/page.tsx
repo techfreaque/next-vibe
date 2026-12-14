@@ -80,6 +80,9 @@ import {
 import { scopedTranslation as quickstartScopedTranslation } from "../_shared/quickstart/i18n";
 import { QUICKSTART_COMMANDS } from "../_shared/quickstart/quickstart";
 import { TerminalCard } from "../_shared/quickstart/terminal";
+import { SkillCardGrid } from "../blog/guide-links";
+import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
+import { BUSINESS_HUB_SKILLS } from "../blog/topics";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -476,6 +479,7 @@ export function TanstackPage({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: quickstartT } = quickstartScopedTranslation.scopedT(locale);
+  const { t: blogT } = blogScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const copy = {
     copyLabel: t("code.copy"),
@@ -845,6 +849,14 @@ export function TanstackPage({
             </Link>
           </P>
         </Div>
+      </PageSection>
+
+      <PageSection
+        id="specialized-agents"
+        title={blogT("labels.relatedSkills")}
+        intro={blogT("labels.relatedSkillsIntro")}
+      >
+        <SkillCardGrid locale={locale} skillIds={BUSINESS_HUB_SKILLS} />
       </PageSection>
 
       <PageSection

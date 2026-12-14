@@ -1437,7 +1437,8 @@ export const translations: typeof enTranslations = {
     },
     researcher: {
       name: "Chercheur",
-      description: "Spécialiste de la recherche, avec une rigueur académique",
+      description:
+        "Un assistant de recherche IA pour revues de littérature, critique des sources et analyses comparées sur des sujets débattus, avec sources claires.\n\nCollez articles, notes ou thèses opposées pour séparer faits et opinions, repérer les biais et pointer les angles morts. Tourne sur des modèles ouverts qui traitent les sujets sensibles sans faire la morale.",
       tagline: "Rigueur académique",
       shortDesc: "Recherche et rédaction académique",
       suggestedPrompts: {
@@ -2334,7 +2335,7 @@ export const translations: typeof enTranslations = {
     roleplaySkill: {
       name: "Jeu de rôle",
       description:
-        "Un partenaire de jeu de rôle IA non censuré qui devient n'importe quel personnage, dans n'importe quel univers, et garde son rôle sur de longues scènes.\n\nFantasy, science-fiction, romance, horreur ou tranche de vie : décrivez qui il doit incarner et lancez la scène. Les intrigues sombres et adultes entre personnages majeurs restent aussi sombres que vous les écrivez.",
+        "Un chat de jeu de rôle IA sans censure qui incarne tout personnage dans n'importe quel univers, sans refus et avec mémoire sur de longues scènes.\n\nFantasy, science-fiction, romance, horreur ou tranche de vie : décrivez qui il doit incarner et lancez la scène. Les intrigues sombres et adultes entre personnages majeurs restent aussi sombres que vous les écrivez.",
       tagline: "Devenez qui vous voulez",
       shortDesc: "Jeu de rôle et scénarios authentiques",
       suggestedPrompts: {
@@ -2786,7 +2787,7 @@ export const translations: typeof enTranslations = {
     uncensoredAgent: {
       name: "Agent sans censure",
       description:
-        "Un assistant IA sans censure qui répond à tout et fait le travail : recherche web, documents, plans et images, sans sermon ni refus.\n\nPensé pour les adultes lassés des chatbots grand public qui esquivent les vraies questions. Il cherche sur le web, lit les pages, cite ses sources et crée des images, avec des modèles débarrassés du réflexe de refus.",
+        "Un assistant IA sans censure qui répond à tout et fait le travail : recherche web, documents, plans et images, sans sermon ni refus.\n\nPensé pour les adultes lassés des chatbots qui esquivent les vraies questions. Cet agent IA sans censure cherche sur le web, lit les pages, cite ses sources et crée des images sur des modèles ablitérés, zéro refus.",
       tagline: "Zéro refus, que du concret",
       shortDesc: "Assistant sans censure avec recherche web et images",
       suggestedPrompts: {
@@ -2824,7 +2825,7 @@ export const translations: typeof enTranslations = {
     uncensoredCoder: {
       name: "Codeur sans censure",
       description:
-        "Un agent de code IA sans censure qui écrit, débogue et relit du code dans n'importe quel langage, sans jamais refuser une tâche à cause de son usage.\n\nScrapers, bots, rétro-ingénierie, mods de jeux, preuves de concept de sécurité et applis pour adultes sont traités comme une simple appli de to-do : du code complet, prêt à exécuter, avec le raisonnement derrière. Il consulte la doc à jour sur le web au lieu de deviner.",
+        "Un assistant de code IA sans censure qui écrit, débogue et relit du code dans tout langage, sans jamais refuser une tâche selon son usage.\n\nScrapers, bots, rétro-ingénierie, mods de jeux, preuves de concept de sécurité et applis pour adultes sont traités comme une simple appli de to-do : du code complet, prêt à exécuter, avec le raisonnement derrière. Il consulte la doc à jour sur le web au lieu de deviner.",
       tagline: "Du code, pas de morale",
       shortDesc: "Agent de code sans aucun refus",
       suggestedPrompts: {

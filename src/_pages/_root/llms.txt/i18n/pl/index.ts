@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
       "Krótkie odpowiedzi na pytania, które ludzie zadają o AI bez cenzury. Każda prowadzi do pełnej odpowiedzi z tabelami i źródłami.",
     more: "Pełna odpowiedź",
   },
+  skills: {
+    heading: "Wyspecjalizowani agenci AI",
+    intro:
+      "Wbudowani specjaliści z własnym promptem, doborem modeli (w tym wersji bez cenzury) i narzędziami. Pełny katalog: {{url}}",
+  },
   compare: {
     heading: "Porównania",
   },

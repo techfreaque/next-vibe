@@ -57,9 +57,11 @@ import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i
 import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
-import { GuideCardGrid } from "../blog/guide-links";
+import { GuideCardGrid, SkillCardGrid } from "../blog/guide-links";
+import { scopedTranslation as blogScopedTranslation } from "../blog/i18n";
 import {
   HUB_GUIDES,
+  HUB_SKILLS,
   TOPIC_HUB_PATHS,
   UNCENSORED_AI_FAQ_PATH,
 } from "../blog/topics";
@@ -207,6 +209,7 @@ export function TanstackPage({
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: uncensoredT } = uncensoredScopedTranslation.scopedT(locale);
   const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
+  const { t: blogT } = blogScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const crumbs = [
     { name: uncensoredT("breadcrumb"), path: TOPIC_HUB_PATHS.uncensored },
@@ -544,6 +547,13 @@ export function TanstackPage({
         intro={t("guidesIntro")}
       >
         <GuideCardGrid locale={locale} slugs={HUB_GUIDES.abliterated} />
+      </PageSection>
+      <PageSection
+        id="specialized-agents"
+        title={blogT("labels.relatedSkills")}
+        intro={blogT("labels.relatedSkillsIntro")}
+      >
+        <SkillCardGrid locale={locale} skillIds={HUB_SKILLS.abliterated} />
       </PageSection>
       <PageSection title={t("guides")} tone="muted" narrow>
         <Div className="flex flex-col items-start">

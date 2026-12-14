@@ -609,6 +609,10 @@ export const translations: typeof enTranslations = {
     compareEyebrow: "Face à face",
     compareTitle: "{{a}} vs {{b}}",
     compareExcerpt: "Prix, contexte et niveau de contenu côte à côte.",
+    relatedSkills: "Agents IA spécialisés à essayer",
+    relatedSkillsIntro:
+      "Des spécialistes prêts à l'emploi avec leur propre prompt, modèle et outils. Choisissez-en un et démarrez dans le navigateur.",
+    skillEyebrow: "Agent IA",
   },
   topics: {
     uncensored: {

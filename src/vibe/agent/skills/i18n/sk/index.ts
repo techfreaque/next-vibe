@@ -1441,7 +1441,8 @@ export const translations: typeof enTranslations = {
     },
     researcher: {
       name: "Výskumník",
-      description: "Výskumník, ktorý pracuje s akademickou dôslednosťou",
+      description:
+        "AI výskumný asistent na rešerš literatúry, hodnotenie zdrojov a porovnanie sporov, s jasnými citáciami a hranicami dôkazov.\n\nVlož štúdie, poznámky alebo protichodné tvrdenia: oddelí fakty od názorov, odhalí zaujatosť a ukáže medzery v dôkazoch. Beží na otvorených modeloch, ktoré skúmajú citlivé témy vecne a bez kázania.",
       tagline: "Akademická dôslednosť",
       shortDesc: "Výskum a akademické písanie",
       suggestedPrompts: {
@@ -2353,7 +2354,7 @@ export const translations: typeof enTranslations = {
     roleplaySkill: {
       name: "Hranie rolí",
       description:
-        "AI partner na roleplay bez cenzúry, ktorý sa stane akoukoľvek postavou v akomkoľvek svete a zostane v role aj počas dlhých scén.\n\nFantasy, sci-fi, romantika, horor či bežný život: opíš, kým má byť, a začni scénu. Temné a dospelé príbehy medzi dospelými postavami zostanú presne také temné, ako ich napíšeš.",
+        "AI roleplay chat bez cenzúry, ktorý zahrá akúkoľvek postavu v ľubovoľnom svete, bez odmietania a s pamäťou aj v dlhých scénach.\n\nFantasy, sci-fi, romantika, horor či bežný život: opíš, kým má byť, a začni scénu. Temné a dospelé príbehy medzi dospelými postavami zostanú presne také temné, ako ich napíšeš.",
       tagline: "Staň sa kýmkoľvek",
       shortDesc: "Presvedčivé hranie rolí a scenáre",
       suggestedPrompts: {
@@ -2804,7 +2805,7 @@ export const translations: typeof enTranslations = {
     uncensoredAgent: {
       name: "Agent bez cenzúry",
       description:
-        "AI asistent bez cenzúry, ktorý odpovie na čokoľvek a dotiahne úlohy do konca: rešerš na webe, dokumenty, plány aj obrázky, bez poúčania a bez odmietania.\n\nPre dospelých, ktorých už nebavia bežné boty, čo sa vyhýbajú skutočným otázkam. Prehľadáva web, číta stránky, uvádza zdroje a vytvára obrázky, a to všetko na modeloch, ktorým odstránili reflex odmietania.",
+        "AI asistent bez cenzúry, ktorý odpovie na čokoľvek a dotiahne úlohy do konca: rešerš na webe, dokumenty, plány aj obrázky, bez poúčania a bez odmietania.\n\nPre dospelých, ktorých už nebavia bežné boty, čo sa vyhýbajú skutočným otázkam. Tento AI agent bez cenzúry prehľadáva web, číta stránky, uvádza zdroje a tvorí obrázky na abliterovaných modeloch bez odmietania.",
       tagline: "Nepovie nie. Urobí to.",
       shortDesc: "Asistent bez cenzúry s vyhľadávaním na webe a obrázkami",
       suggestedPrompts: {
@@ -2842,7 +2843,7 @@ export const translations: typeof enTranslations = {
     uncensoredCoder: {
       name: "Programátor bez cenzúry",
       description:
-        "AI agent na programovanie bez cenzúry: píše, ladí a reviduje kód v akomkoľvek jazyku a nikdy neodmietne úlohu pre to, na čo má kód slúžiť.\n\nScraper, bot, reverzné inžinierstvo, herný mód, bezpečnostný proof of concept či aplikácia pre dospelých: všetko dostane rovnakú starostlivosť ako jednoduchý zoznam úloh. Kompletný, spustiteľný kód aj vysvetlenie postupu. Namiesto hádania si overí aktuálnu dokumentáciu na webe.",
+        "AI asistent na programovanie bez cenzúry: píše, ladí a kontroluje kód v akomkoľvek jazyku a nikdy neodmietne úlohu pre jej účel.\n\nScraper, bot, reverzné inžinierstvo, herný mód, bezpečnostný proof of concept či aplikácia pre dospelých: všetko dostane rovnakú starostlivosť ako jednoduchý zoznam úloh. Kompletný, spustiteľný kód aj vysvetlenie postupu. Namiesto hádania si overí aktuálnu dokumentáciu na webe.",
       tagline: "Kód áno, kázne nie",
       shortDesc: "Programovací agent bez odmietania",
       suggestedPrompts: {

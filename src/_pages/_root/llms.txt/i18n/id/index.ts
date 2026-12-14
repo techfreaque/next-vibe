@@ -97,6 +97,11 @@ export const translations: typeof enTranslations = {
       "Jawaban singkat untuk pertanyaan yang sering diajukan tentang AI tanpa sensor. Masing-masing menautkan ke jawaban lengkap dengan tabel dan sumber.",
     more: "Jawaban lengkap",
   },
+  skills: {
+    heading: "Agen AI khusus",
+    intro:
+      "Spesialis bawaan dengan prompt sendiri, pilihan model (termasuk versi tanpa sensor), dan alat khusus. Direktori lengkap: {{url}}",
+  },
   compare: {
     heading: "Perbandingan",
   },

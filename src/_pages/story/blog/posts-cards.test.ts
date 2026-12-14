@@ -6,11 +6,18 @@ import {
   buildBlogPostStructuredData,
   pageUrl,
 } from "../../_components/structured-data";
+import { PRIORITY_SKILL_IDS } from "../../skill/[skillId]/seo-titles";
 import { buildLlmsTxt } from "../../_root/llms.txt/build-llms";
-import { guideCards } from "./guide-links";
+import { guideCards, skillCards } from "./guide-links";
 import { getBlogPostCard, listBlogPostCards } from "./posts-cards";
 import { BLOG_POST_DATES, GUIDES_PENDING_PT_ID } from "./posts-meta";
-import { HUB_GUIDES, relatedGuides } from "./topics";
+import {
+  BUSINESS_HUB_SKILLS,
+  CURATED_SKILLS,
+  HUB_GUIDES,
+  HUB_SKILLS,
+  relatedGuides,
+} from "./topics";
 
 const locales: CountryLanguage[] = [
   "en-GLOBAL",
@@ -99,3 +106,44 @@ test.each(locales)(
   },
   60_000,
 );
+
+test("every priority skill receives at least 3 contextual inbound blog/hub links in all locales", () => {
+  const inboundCount = new Map<string, number>();
+  for (const id of PRIORITY_SKILL_IDS) {
+    inboundCount.set(id, 0);
+  }
+  const addLinks = (ids: readonly string[]): void => {
+    for (const id of new Set(ids)) {
+      inboundCount.set(id, (inboundCount.get(id) ?? 0) + 1);
+    }
+  };
+  for (const hubIds of Object.values(HUB_SKILLS)) {
+    addLinks(hubIds);
+  }
+  addLinks(BUSINESS_HUB_SKILLS);
+  for (const postIds of Object.values(CURATED_SKILLS)) {
+    if (postIds) {
+      addLinks(postIds);
+    }
+  }
+  for (const id of PRIORITY_SKILL_IDS) {
+    expect(inboundCount.get(id) ?? 0, id).toBeGreaterThanOrEqual(3);
+  }
+  for (const locale of locales) {
+    const cards = skillCards(locale, PRIORITY_SKILL_IDS);
+    expect(cards).toHaveLength(PRIORITY_SKILL_IDS.length);
+    for (const card of cards) {
+      expect(card.title.length, `${locale}/${card.id} title`).toBeGreaterThan(
+        10,
+      );
+      expect(
+        card.excerpt.length,
+        `${locale}/${card.id} excerpt`,
+      ).toBeGreaterThan(60);
+      expect(card.title).not.toContain("—");
+      expect(card.excerpt).not.toContain("—");
+      expect(card.title).not.toContain("{{");
+      expect(card.excerpt).not.toContain("{{");
+    }
+  }
+});

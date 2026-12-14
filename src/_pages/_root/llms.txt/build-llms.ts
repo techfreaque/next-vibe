@@ -5,6 +5,7 @@
  * constants, referral config), so the file never drifts from the pages.
  */
 
+import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
@@ -44,10 +45,15 @@ import {
 } from "../../models/_shared/model-facts";
 import { formatNumber, tierName } from "../../models/_shared/model-format";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
+import {
+  firstParagraph,
+  PRIORITY_SKILL_IDS,
+} from "../../skill/[skillId]/seo-titles";
 import { scopedTranslation as keyFactsTranslation } from "../../story/_shared/key-facts/i18n";
 import type { KeyFactId } from "../../story/_shared/key-facts/key-facts";
 import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { scopedTranslation as abliteratedChatTranslation } from "../../story/abliterated-ai-chat/i18n";
+import { skillCards } from "../../story/blog/guide-links";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
 import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import {
@@ -349,6 +355,18 @@ export async function buildLlmsTxt(
     link(card.title, page(card.path), card.excerpt),
   );
 
+  const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
+  const specializedAgents = [
+    ...skillCards(locale, PRIORITY_SKILL_IDS).map((card) =>
+      link(card.title, page(card.path), card.excerpt),
+    ),
+    link(
+      skillsT("skills.researcher.name"),
+      page("/skill/researcher"),
+      firstParagraph(skillsT("skills.researcher.description")),
+    ),
+  ];
+
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
   const comparisons = [
     link(
@@ -422,6 +440,9 @@ export async function buildLlmsTxt(
     ...answers,
     `## ${t("pages.heading")}`,
     pages.join("\n"),
+    `## ${t("skills.heading")}`,
+    t("skills.intro", { url: page("/skills") }),
+    specializedAgents.join("\n"),
     `## ${t("compare.heading")}`,
     comparisons.join("\n"),
     `## ${t("blog.heading")}`,

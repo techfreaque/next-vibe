@@ -1409,7 +1409,8 @@ export const translations = {
     },
     researcher: {
       name: "Researcher",
-      description: "Research specialist with academic rigor",
+      description:
+        "An AI research assistant for literature reviews, source evaluation and comparative analysis across contested topics, with clear citations and limits.\n\nPaste papers, notes or competing claims to separate verified facts from opinion, spot bias and surface gaps in the evidence. Runs on open models that examine controversial subjects without lectures.",
       tagline: "Academic Rigor",
       shortDesc: "Research and academic writing",
       suggestedPrompts: {
@@ -2287,7 +2288,7 @@ export const translations = {
     roleplaySkill: {
       name: "Roleplay Skill",
       description:
-        "An uncensored AI roleplay partner that becomes any character, in any setting, and stays in character through long scenes.\n\nFantasy, sci-fi, romance, horror or slice of life: describe who it should be and start the scene. Dark and mature storylines between adult characters stay as dark as you write them.",
+        "An uncensored AI roleplay chat partner that plays any character in any setting, with zero refusals and full continuity across long scenes.\n\nFantasy, sci-fi, romance, horror or slice of life: describe who it should be and start the scene. Dark and mature storylines between adult characters stay as dark as you write them.",
       tagline: "Become Anyone",
       shortDesc: "Authentic skill roleplay and scenarios",
       suggestedPrompts: {
@@ -2723,7 +2724,7 @@ export const translations = {
     uncensoredAgent: {
       name: "Uncensored Agent",
       description:
-        "An uncensored AI assistant that answers anything and gets tasks done: web research, documents, plans and images, without lectures or refusals.\n\nBuilt for adults who are tired of mainstream bots dodging real questions. It searches the web, reads pages, cites its sources and makes images, all on models with the refusal reflex removed.",
+        "An uncensored AI assistant that answers anything and gets tasks done: web research, documents, plans and images, without lectures or refusals.\n\nBuilt for adults who are tired of mainstream bots dodging real questions. This uncensored AI agent searches the web, reads pages, cites sources and makes images on abliterated models with zero refusals.",
       tagline: "Zero Refusals, Real Work",
       shortDesc: "Uncensored assistant with web search and images",
       suggestedPrompts: {
@@ -2761,7 +2762,7 @@ export const translations = {
     uncensoredCoder: {
       name: "Uncensored Coder",
       description:
-        "An uncensored AI coding agent that writes, debugs and reviews code in any language and never refuses a task because of what the code is for.\n\nScrapers, bots, reverse engineering, game mods, security proofs of concept and adult apps get the same treatment as a to-do app: complete, runnable code and the reasoning behind it. It checks current docs on the web instead of guessing.",
+        "An uncensored AI coding assistant that writes, debugs and reviews code in any language and never refuses a task because of what it is for.\n\nScrapers, bots, reverse engineering, game mods, security proofs of concept and adult apps get the same treatment as a to-do app: complete, runnable code and the reasoning behind it. It checks current docs on the web instead of guessing.",
       tagline: "Ships Code, Skips Lectures",
       shortDesc: "Coding agent with zero refusals",
       suggestedPrompts: {

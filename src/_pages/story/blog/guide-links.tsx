@@ -4,6 +4,7 @@
  * the hub pages' own translations, so every link reads the same everywhere.
  */
 
+import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
@@ -12,6 +13,12 @@ import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
+import { scopedTranslation as skillPageScopedTranslation } from "../../skill/[skillId]/i18n";
+import {
+  firstParagraph,
+  SEO_TITLE_KEYS,
+  type SeoTitleSkillId,
+} from "../../skill/[skillId]/seo-titles";
 import { scopedTranslation as abliteratedScopedTranslation } from "../abliterated-ai-chat/i18n";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
 import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
@@ -21,6 +28,7 @@ import type { BlogPostSlug } from "./posts-meta";
 import type { RelatedModelLink } from "./related-models-data";
 import {
   relatedGuides,
+  relatedSkills,
   TOPIC_HUB_PATHS,
   type TopicHub,
   UNCENSORED_AI_FAQ_PATH,
@@ -147,6 +155,88 @@ export function RelatedGuides({
             key={card.slug}
             href={`/${locale}${card.path}`}
             eyebrow={card.category}
+            title={card.title}
+            excerpt={card.excerpt}
+          />
+        ))}
+      </Div>
+    </Div>
+  );
+}
+
+export interface SkillLinkCard {
+  id: SeoTitleSkillId;
+  path: string;
+  title: string;
+  excerpt: string;
+}
+
+/** Localized descriptive anchor + first-paragraph excerpt for priority skills. */
+export function skillCards(
+  locale: CountryLanguage,
+  skillIds: readonly SeoTitleSkillId[],
+): SkillLinkCard[] {
+  const { t: pageT } = skillPageScopedTranslation.scopedT(locale);
+  const { t: skillsT } = skillsScopedTranslation.scopedT(locale);
+  return skillIds.map((id) => {
+    const key = SEO_TITLE_KEYS[id];
+    return {
+      id,
+      path: `/skill/${id}`,
+      title: pageT(`seoTitles.${key}`),
+      excerpt: firstParagraph(skillsT(`skills.${key}.description`)),
+    };
+  });
+}
+
+/** Grid of specialized AI agent cards (hub pages). */
+export function SkillCardGrid({
+  locale,
+  skillIds,
+}: {
+  locale: CountryLanguage;
+  skillIds: readonly SeoTitleSkillId[];
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {skillCards(locale, skillIds).map((card) => (
+        <GuideCard
+          key={card.id}
+          href={`/${locale}${card.path}`}
+          eyebrow={t("labels.skillEyebrow")}
+          title={card.title}
+          excerpt={card.excerpt}
+        />
+      ))}
+    </Div>
+  );
+}
+
+/** Contextually matched specialized AI agents for the end of a blog post. */
+export function RelatedSkills({
+  locale,
+  slug,
+}: {
+  locale: CountryLanguage;
+  slug: BlogPostSlug;
+}): JSX.Element | null {
+  const skillIds = relatedSkills(slug);
+  if (skillIds.length === 0) {
+    return null;
+  }
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div className="flex flex-col gap-5">
+      <H2 className="border-none pb-0 text-xl font-semibold tracking-tight md:text-2xl">
+        {t("labels.relatedSkills")}
+      </H2>
+      <Div className="grid gap-4 sm:grid-cols-2">
+        {skillCards(locale, skillIds).map((card) => (
+          <GuideCard
+            key={card.id}
+            href={`/${locale}${card.path}`}
+            eyebrow={t("labels.skillEyebrow")}
             title={card.title}
             excerpt={card.excerpt}
           />

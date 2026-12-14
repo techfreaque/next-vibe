@@ -99,6 +99,11 @@ export const translations: typeof enTranslations = {
       "Stručné odpovede na otázky, ktoré ľudia kladú o AI bez cenzúry. Každá odkazuje na úplnú odpoveď s tabuľkami a zdrojmi.",
     more: "Úplná odpoveď",
   },
+  skills: {
+    heading: "Špecializovaní AI agenti",
+    intro:
+      "Vstavaní špecialisti s vlastným promptom, výberom modelov (vrátane verzií bez cenzúry) a nástrojmi. Celý katalóg: {{url}}",
+  },
   compare: {
     heading: "Porovnania",
   },

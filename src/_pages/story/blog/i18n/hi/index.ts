@@ -586,6 +586,10 @@ export const translations: typeof enTranslations = {
     compareEyebrow: "आमने-सामने",
     compareTitle: "{{a}} बनाम {{b}}",
     compareExcerpt: "कीमत, कॉन्टेक्स्ट और कंटेंट लेवल एक साथ।",
+    relatedSkills: "आज़माने लायक विशेषज्ञ AI एजेंट",
+    relatedSkillsIntro:
+      "अपने प्रॉम्प्ट, मॉडल और टूल के साथ तैयार विशेषज्ञ। किसी एक को चुनें और सीधे ब्राउज़र में शुरू करें।",
+    skillEyebrow: "AI एजेंट",
   },
   topics: {
     uncensored: {

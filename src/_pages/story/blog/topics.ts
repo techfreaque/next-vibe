@@ -5,6 +5,7 @@
  * guides" block at the end of every post.
  */
 
+import type { SeoTitleSkillId } from "../../skill/[skillId]/seo-titles";
 import { BLOG_POST_SLUGS } from "./posts-cards";
 import type { BlogPostSlug } from "./posts-meta";
 
@@ -838,6 +839,215 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
 };
 
 const RELATED_LIMIT = 3;
+
+/** Priority specialized AI agents linked from each topic hub. */
+export const HUB_SKILLS: Record<TopicHub, readonly SeoTitleSkillId[]> = {
+  uncensored: [
+    "uncensored-agent",
+    "uncensored-coder",
+    "uncensored-writer",
+    "fanfic-writer",
+    "roleplay-skill",
+    "game-master",
+    "hacker",
+    "devils-advocate",
+    "coder",
+    "legal-assistant",
+    "contract-reviewer",
+    "financial-advisor",
+    "business-advisor",
+    "health-wellness",
+  ],
+  abliterated: [
+    "uncensored-agent",
+    "uncensored-coder",
+    "hacker",
+    "uncensored-writer",
+    "devils-advocate",
+    "contract-reviewer",
+  ],
+};
+
+/** Specialized AI agents linked from /story/business. */
+export const BUSINESS_HUB_SKILLS: readonly SeoTitleSkillId[] = [
+  "business-advisor",
+  "contract-reviewer",
+  "legal-assistant",
+  "financial-advisor",
+];
+
+/**
+ * Contextually matched priority skills shown at the end of relevant blog posts.
+ * Every one of the 14 priority skills gets >= 4 contextual inbound links across
+ * blog posts plus hub links, in every locale.
+ */
+export const CURATED_SKILLS: Partial<
+  Record<BlogPostSlug, readonly SeoTitleSkillId[]>
+> = {
+  "uncensored-ai-assistant": [
+    "uncensored-agent",
+    "contract-reviewer",
+    "legal-assistant",
+    "business-advisor",
+  ],
+  "best-uncensored-ai": [
+    "uncensored-agent",
+    "devils-advocate",
+    "health-wellness",
+  ],
+  "best-uncensored-llm": [
+    "uncensored-agent",
+    "uncensored-writer",
+    "uncensored-coder",
+  ],
+  "best-abliterated-models": [
+    "uncensored-agent",
+    "uncensored-coder",
+    "hacker",
+  ],
+  "uncensored-llm-leaderboard": [
+    "uncensored-agent",
+    "devils-advocate",
+    "uncensored-coder",
+  ],
+  "abliterated-vs-uncensored-models": [
+    "uncensored-agent",
+    "hacker",
+    "devils-advocate",
+  ],
+  "ai-with-no-restrictions": [
+    "uncensored-agent",
+    "legal-assistant",
+    "health-wellness",
+  ],
+  "ask-uncensored-ai": [
+    "uncensored-agent",
+    "health-wellness",
+    "legal-assistant",
+  ],
+  "unblocked-ai-chat": [
+    "uncensored-agent",
+    "health-wellness",
+    "roleplay-skill",
+  ],
+  "free-uncensored-ai": [
+    "uncensored-agent",
+    "health-wellness",
+    "financial-advisor",
+  ],
+  "ai-chat-no-sign-up": [
+    "uncensored-agent",
+    "uncensored-writer",
+    "roleplay-skill",
+  ],
+  "uncensored-ai-pricing-guide": [
+    "financial-advisor",
+    "business-advisor",
+    "contract-reviewer",
+  ],
+  "uncensored-models-for-claude-code": ["uncensored-coder", "coder", "hacker"],
+  "unbottled-api-in-coding-tools": ["coder", "uncensored-coder", "hacker"],
+  "openai-anthropic-compatible-api": ["coder", "uncensored-coder"],
+  "uncensored-llm-api": ["uncensored-coder", "hacker", "coder"],
+  "deepseek-uncensored-api-quickstart": ["uncensored-coder", "coder"],
+  "deepseek-uncensored": ["uncensored-coder", "hacker"],
+  "interactive-coding-agent": ["coder", "uncensored-coder"],
+  "type-checker-made-ai-stop-lying": ["coder", "uncensored-coder"],
+  "e2e-tests-found-real-bugs": ["coder", "hacker"],
+  "one-codebase-13-platforms": ["coder", "business-advisor"],
+  "uncensored-ai-writer": ["uncensored-writer", "fanfic-writer"],
+  "uncensored-ai-text-generator": [
+    "uncensored-writer",
+    "fanfic-writer",
+    "uncensored-agent",
+  ],
+  "ai-fanfiction-writing-workflow": [
+    "fanfic-writer",
+    "uncensored-writer",
+    "game-master",
+  ],
+  "ai-roleplay-without-filter": [
+    "roleplay-skill",
+    "game-master",
+    "fanfic-writer",
+  ],
+  "venice-uncensored-roleplay": ["roleplay-skill", "game-master"],
+  "spicychat-alternatives": ["roleplay-skill", "game-master", "fanfic-writer"],
+  "character-ai-alternatives": [
+    "roleplay-skill",
+    "fanfic-writer",
+    "game-master",
+  ],
+  "janitor-ai-alternatives": ["roleplay-skill", "game-master"],
+  "chub-ai-alternatives": ["roleplay-skill", "game-master"],
+  "crushon-ai-alternatives": ["roleplay-skill", "fanfic-writer"],
+  "sillytavern-alternatives": ["roleplay-skill", "game-master"],
+  "janitor-ai-vs-sillytavern": ["roleplay-skill", "game-master"],
+  "chub-ai-vs-character-ai": ["roleplay-skill", "fanfic-writer"],
+  "chatgpt-alternative-without-filters": [
+    "uncensored-agent",
+    "health-wellness",
+    "devils-advocate",
+  ],
+  "chatgpt-jailbreak-alternative": [
+    "uncensored-agent",
+    "hacker",
+    "uncensored-coder",
+  ],
+  "claude-without-filters": [
+    "uncensored-writer",
+    "uncensored-coder",
+    "uncensored-agent",
+  ],
+  "claude-alternatives": [
+    "contract-reviewer",
+    "legal-assistant",
+    "business-advisor",
+  ],
+  "poe-alternatives": [
+    "contract-reviewer",
+    "financial-advisor",
+    "business-advisor",
+  ],
+  "typingmind-alternatives": [
+    "business-advisor",
+    "contract-reviewer",
+    "coder",
+  ],
+  "azure-openai-alternatives": [
+    "contract-reviewer",
+    "legal-assistant",
+    "business-advisor",
+  ],
+  "bedrock-alternatives": [
+    "contract-reviewer",
+    "financial-advisor",
+    "business-advisor",
+  ],
+  "unbiased-ai-chatbot": ["devils-advocate", "uncensored-agent"],
+  "gab-ai-alternatives": ["devils-advocate", "uncensored-agent"],
+  "grok-alternative": ["devils-advocate", "uncensored-agent"],
+  "freedomgpt-alternatives": ["devils-advocate", "uncensored-agent"],
+  "nofiltergpt-alternatives": ["devils-advocate", "uncensored-agent"],
+  "payment-censorship": ["legal-assistant", "financial-advisor"],
+  "ai-agent-runs-a-startup": [
+    "business-advisor",
+    "financial-advisor",
+    "contract-reviewer",
+  ],
+  "ai-ops-agent-tudo-sobre-ia": ["business-advisor", "uncensored-agent"],
+  "dead-trading-bot-to-monitoring-engine": ["financial-advisor", "coder"],
+  "uncensored-models-what-each-is-good-at": [
+    "uncensored-writer",
+    "uncensored-coder",
+    "roleplay-skill",
+  ],
+};
+
+/** Contextually matched specialized AI agents for a blog post. */
+export function relatedSkills(slug: BlogPostSlug): readonly SeoTitleSkillId[] {
+  return CURATED_SKILLS[slug] ?? [];
+}
 
 /** Hub and sibling guides recommended at the end of a post. */
 export function relatedGuides(slug: BlogPostSlug): RelatedGuideSet {

@@ -37,6 +37,7 @@ import {
   ArticleP,
   ArticleSection,
 } from "../../_shared/article";
+import { scopedTranslation as skillPageScopedTranslation } from "../../../skill/[skillId]/i18n";
 import { ArticleCode } from "../../_shared/article-code";
 import {
   Callout,
@@ -65,6 +66,7 @@ const SLUG = "ai-fanfiction-writing-workflow";
 const SOURCES_CHECKED = "2026-12-03";
 
 /** Built-in fiction skills (src/vibe/agent/skills/default-skills). */
+const FANFIC_SKILL_ID = "fanfic-writer";
 const WRITER_SKILL_ID = "uncensored-writer";
 const STORYTELLER_SKILL_ID = "storyteller";
 
@@ -201,6 +203,7 @@ export function TanstackPage({
   relatedModels,
 }: FanfictionWorkflowPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: skillPageT } = skillPageScopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const stats = {
     ...us,
@@ -367,6 +370,10 @@ export function TanstackPage({
             ]}
           />
           <Div className="flex flex-col">
+            <CardLink
+              href={`/${locale}/skill/${FANFIC_SKILL_ID}`}
+              label={skillPageT("seoTitles.fanficWriter")}
+            />
             <CardLink
               href={`/${locale}/skill/${WRITER_SKILL_ID}`}
               label={t("models.writerSkill")}

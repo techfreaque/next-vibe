@@ -28,6 +28,7 @@ import {
   parseSitemapPart,
   SITEMAP_STATIC_PATHS,
   SITEMAP_TYPES,
+  SKILLS_UPDATED_DATE,
   sitemapType,
 } from "./build-sitemap";
 import * as rootRoute from "./root-route";
@@ -137,6 +138,18 @@ describe("sitemap.xml", () => {
       (entry) => entry.path === "/story/uncensored-ai-faq",
     );
     expect(faqEntry?.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const skillsIndexEntry = collectSitemapEntries(ALL, skillPages).find(
+      (entry) => entry.path === "/skills",
+    );
+    expect(skillsIndexEntry?.lastmod).toBe(SKILLS_UPDATED_DATE);
+    const builtInSkillEntry = collectSitemapEntries(ALL, skillPages).find(
+      (entry) => entry.path === "/skill/uncensored-agent",
+    );
+    expect(builtInSkillEntry?.lastmod).toBe(SKILLS_UPDATED_DATE);
+    const communitySkillEntry = collectSitemapEntries(ALL, skillPages).find(
+      (entry) => entry.path === "/skill/community-skill",
+    );
+    expect(communitySkillEntry?.lastmod).toBe("2026-11-01");
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.length).toBeGreaterThan(SITEMAP_STATIC_PATHS.length * n);
   });

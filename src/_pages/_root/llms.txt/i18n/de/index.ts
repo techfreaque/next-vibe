@@ -98,6 +98,11 @@ export const translations: typeof enTranslations = {
       "Kurze Antworten auf die häufigsten Fragen zu unzensierter KI. Jede verlinkt auf die vollständige Antwort mit Tabellen und Quellen.",
     more: "Vollständige Antwort",
   },
+  skills: {
+    heading: "Spezialisierte KI-Agenten",
+    intro:
+      "Eingebaute Spezialisten mit eigenem Prompt, passender Modellauswahl (auch unzensiert) und Werkzeugen. Alle Skills: {{url}}",
+  },
   compare: {
     heading: "Vergleiche",
   },

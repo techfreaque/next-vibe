@@ -602,6 +602,10 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     compareEyebrow: "Adu langsung",
     compareTitle: "{{a}} vs {{b}}",
     compareExcerpt: "Harga, konteks, dan tingkat konten berdampingan.",
+    relatedSkills: "Agen AI khusus untuk dicoba",
+    relatedSkillsIntro:
+      "Spesialis siap pakai dengan prompt, model, dan alat sendiri. Pilih satu lalu mulai langsung di browser.",
+    skillEyebrow: "Agen AI",
   },
   topics: {
     uncensored: {

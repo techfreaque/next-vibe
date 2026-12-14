@@ -1463,7 +1463,8 @@ export const translations: typeof enTranslations = {
     },
     researcher: {
       name: "Peneliti",
-      description: "Ahli riset dengan pendekatan akademis yang teliti",
+      description:
+        "Asisten riset AI untuk tinjauan pustaka, evaluasi sumber, dan analisis perbandingan topik kontroversial, lengkap dengan sitasi dan batasannya.\n\nTempel makalah, catatan, atau klaim yang bertentangan untuk memisahkan fakta dari opini, mendeteksi bias, dan menemukan celah bukti. Berjalan di model terbuka yang mengkaji topik sensitif tanpa ceramah.",
       tagline: "Riset seteliti kajian akademis",
       shortDesc: "Riset dan penulisan akademis",
       suggestedPrompts: {
@@ -2390,7 +2391,7 @@ export const translations: typeof enTranslations = {
     roleplaySkill: {
       name: "Skill bermain peran",
       description:
-        "Partner roleplay AI tanpa sensor yang bisa menjadi karakter apa pun, di latar apa pun, dan tetap dalam peran sepanjang adegan panjang.\n\nFantasi, fiksi ilmiah, romansa, horor, atau kisah sehari-hari: jelaskan siapa yang harus ia perankan, lalu mulai adegannya. Alur cerita gelap dan dewasa antara karakter dewasa tetap segelap yang Anda tulis.",
+        "Chat roleplay AI tanpa sensor yang memerankan karakter apa pun di latar mana pun, tanpa penolakan dan tetap konsisten di adegan panjang.\n\nFantasi, fiksi ilmiah, romansa, horor, atau kisah sehari-hari: jelaskan siapa yang harus ia perankan, lalu mulai adegannya. Alur cerita gelap dan dewasa antara karakter dewasa tetap segelap yang Anda tulis.",
       tagline: "Jadi siapa saja",
       shortDesc: "Menghidupkan tokoh dan skenario bermain peran",
       suggestedPrompts: {
@@ -2849,7 +2850,7 @@ export const translations: typeof enTranslations = {
     uncensoredAgent: {
       name: "Agen tanpa sensor",
       description:
-        "Asisten AI tanpa sensor yang menjawab apa saja dan menyelesaikan tugas: riset web, dokumen, rencana, dan gambar, tanpa ceramah dan tanpa penolakan.\n\nDibuat untuk orang dewasa yang sudah capek dengan bot populer yang suka mengelak dari pertanyaan serius. Ia mencari di web, membaca halaman, mencantumkan sumber, dan membuat gambar, semuanya dengan model yang sudah tidak punya refleks menolak.",
+        "Asisten AI tanpa sensor yang menjawab apa saja dan menyelesaikan tugas: riset web, dokumen, rencana, dan gambar, tanpa ceramah dan tanpa penolakan.\n\nDibuat untuk orang dewasa yang sudah capek dengan bot populer yang suka mengelak dari pertanyaan serius. Agen AI tanpa sensor ini mencari di web, membaca halaman, mencantumkan sumber, dan membuat gambar di model abliterated tanpa penolakan.",
       tagline: "Tanpa penolakan, langsung beres",
       shortDesc: "Asisten tanpa sensor dengan pencarian web dan gambar",
       suggestedPrompts: {
@@ -2887,7 +2888,7 @@ export const translations: typeof enTranslations = {
     uncensoredCoder: {
       name: "Programmer tanpa sensor",
       description:
-        "Agen coding AI tanpa sensor yang menulis, men-debug, dan meninjau kode dalam bahasa apa pun, dan tidak pernah menolak tugas karena tujuan kodenya.\n\nScraper, bot, reverse engineering, mod game, proof of concept keamanan, dan aplikasi dewasa diperlakukan sama seperti aplikasi to-do: kode lengkap yang siap dijalankan, beserta alasan di baliknya. Ia mengecek dokumentasi terbaru di web, bukan menebak-nebak.",
+        "Asisten coding AI tanpa sensor yang menulis, men-debug, dan meninjau kode dalam bahasa apa pun tanpa menolak tugas karena tujuannya.\n\nScraper, bot, reverse engineering, mod game, proof of concept keamanan, dan aplikasi dewasa diperlakukan sama seperti aplikasi to-do: kode lengkap yang siap dijalankan, beserta alasan di baliknya. Ia mengecek dokumentasi terbaru di web, bukan menebak-nebak.",
       tagline: "Langsung ngoding, tanpa ceramah",
       shortDesc: "Agen coding yang tidak pernah menolak",
       suggestedPrompts: {

@@ -605,6 +605,10 @@ export const translations: typeof enTranslations = {
     compareEyebrow: "Direktvergleich",
     compareTitle: "{{a}} vs. {{b}}",
     compareExcerpt: "Preis, Kontext und Inhaltsstufe im direkten Vergleich.",
+    relatedSkills: "Spezialisierte KI-Agenten zum Ausprobieren",
+    relatedSkillsIntro:
+      "Fertige Spezialisten mit eigenem Prompt, passendem Modell und Werkzeugen. Einfach auswählen und im Browser starten.",
+    skillEyebrow: "KI-Agent",
   },
   topics: {
     uncensored: {

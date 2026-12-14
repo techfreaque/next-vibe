@@ -45,6 +45,9 @@ import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
 import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
 
+/** Date of the latest built-in skill landing page and catalog update. */
+export const SKILLS_UPDATED_DATE = "2026-12-14";
+
 /** Public marketing pages (locale-less paths). */
 export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/story",
@@ -108,7 +111,12 @@ export function collectSitemapEntries(
 ): SitemapEntry[] {
   const entries: SitemapEntry[] = SITEMAP_STATIC_PATHS.map((path) => ({
     path,
-    lastmod: path === UNCENSORED_AI_FAQ_PATH ? FAQ_UPDATED_DATE : null,
+    lastmod:
+      path === UNCENSORED_AI_FAQ_PATH
+        ? FAQ_UPDATED_DATE
+        : path === "/skills"
+          ? SKILLS_UPDATED_DATE
+          : null,
   }));
 
   for (const [slug, date] of Object.entries(BLOG_POST_DATES)) {
@@ -139,7 +147,8 @@ export function collectSitemapEntries(
     seenSkills.add(skill.id);
     entries.push({
       path: `/skill/${encodeURIComponent(skill.id)}`,
-      lastmod: skill.updatedAt?.toISOString().slice(0, 10) ?? null,
+      lastmod:
+        skill.updatedAt?.toISOString().slice(0, 10) ?? SKILLS_UPDATED_DATE,
     });
   }
 

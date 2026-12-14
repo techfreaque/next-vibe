@@ -64,6 +64,7 @@ import {
 } from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
+import { scopedTranslation as skillPageScopedTranslation } from "../../../skill/[skillId]/i18n";
 import {
   ArticleBody,
   ArticleEnd,
@@ -327,6 +328,7 @@ export function TanstackPage({
 }: RoleplayPostPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
+  const { t: skillPageT } = skillPageScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const num = (value: number): string => formatNumber(value, locale);
@@ -562,6 +564,10 @@ export function TanstackPage({
             <CardLink
               href={`/${locale}/skill/${ROLEPLAY_SKILL_ID}`}
               label={t("setup.skillLink")}
+            />
+            <CardLink
+              href={`/${locale}/skill/game-master`}
+              label={skillPageT("seoTitles.gameMaster")}
             />
             <CardLink
               href={`/${locale}/story/blog/uncensored-ai-image-generator`}

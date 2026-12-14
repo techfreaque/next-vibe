@@ -95,6 +95,11 @@ export const translations = {
       "Short answers to the questions people ask about uncensored AI. Each one links to the full answer with tables and sources.",
     more: "Full answer",
   },
+  skills: {
+    heading: "Specialized AI agents",
+    intro:
+      "Built-in specialists with their own prompts, model picks (including uncensored versions) and tools. Full directory: {{url}}",
+  },
   compare: {
     heading: "Comparisons",
   },

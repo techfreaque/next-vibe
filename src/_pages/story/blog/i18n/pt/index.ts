@@ -607,6 +607,10 @@ export const translations: Omit<typeof enTranslations, "posts"> & {
     compareEyebrow: "Frente a frente",
     compareTitle: "{{a}} vs {{b}}",
     compareExcerpt: "Preço, contexto e nível de conteúdo lado a lado.",
+    relatedSkills: "Agentes de IA especializados para testar",
+    relatedSkillsIntro:
+      "Especialistas prontos com prompt, modelo e ferramentas próprios. Escolha um e comece direto no navegador.",
+    skillEyebrow: "Agente de IA",
   },
   topics: {
     uncensored: {

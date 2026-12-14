@@ -1405,7 +1405,8 @@ export const translations: typeof enTranslations = {
     },
     researcher: {
       name: "Badacz",
-      description: "Specjalista ds. badań z akademicką rzetelnością",
+      description:
+        "Asystent AI do badań, przeglądów literatury, oceny źródeł i porównań spornych tematów, z jasnymi cytowaniami i granicami wiedzy.\n\nWklej publikacje, notatki lub sprzeczne tezy: oddzieli fakty od opinii, wskaże stronniczość i luki w dowodach. Działa na otwartych modelach, które badają trudne tematy bez kazań.",
       tagline: "Rzetelność Akademicka",
       shortDesc: "Badania i pisanie akademickie",
       suggestedPrompts: {
@@ -2285,7 +2286,7 @@ export const translations: typeof enTranslations = {
     roleplaySkill: {
       name: "Skill do Odgrywania Ról",
       description:
-        "Partner AI do roleplayu bez cenzury, który wciela się w dowolną postać w dowolnym świecie i nie wychodzi z roli nawet w długich scenach.\n\nFantasy, sci-fi, romans, horror czy codzienność: opisz, kim ma być, i zacznij scenę. Mroczne, dojrzałe wątki między dorosłymi postaciami zostają tak mroczne, jak je napiszesz.",
+        "Czat roleplay AI bez cenzury, który wciela się w dowolną postać w każdym świecie, bez odmów i z ciągłością w długich scenach.\n\nFantasy, sci-fi, romans, horror czy codzienność: opisz, kim ma być, i zacznij scenę. Mroczne, dojrzałe wątki między dorosłymi postaciami zostają tak mroczne, jak je napiszesz.",
       tagline: "Bądź Kimkolwiek",
       shortDesc: "Autentyczne odgrywanie postaci i scenariusze",
       suggestedPrompts: {
@@ -2726,7 +2727,7 @@ export const translations: typeof enTranslations = {
     uncensoredAgent: {
       name: "Agent bez cenzury",
       description:
-        "Asystent AI bez cenzury, który odpowie na każde pytanie i załatwi sprawę: research w sieci, dokumenty, plany i obrazy, bez kazań i bez odmów.\n\nDla dorosłych, którzy mają dość botów z głównego nurtu, uciekających od prawdziwych pytań. Przeszukuje sieć, czyta strony, podaje źródła i tworzy obrazy, a wszystko na modelach, którym wyłączono odruch odmowy.",
+        "Asystent AI bez cenzury, który odpowie na każde pytanie i załatwi sprawę: research w sieci, dokumenty, plany i obrazy, bez kazań i bez odmów.\n\nDla dorosłych, którzy mają dość botów z głównego nurtu, uciekających od prawdziwych pytań. Ten agent AI bez cenzury przeszukuje sieć, czyta strony, podaje źródła i tworzy obrazy na modelach abliterowanych bez odmów.",
       tagline: "Zero odmów, konkretna robota",
       shortDesc: "Asystent bez cenzury z wyszukiwarką i obrazami",
       suggestedPrompts: {
@@ -2764,7 +2765,7 @@ export const translations: typeof enTranslations = {
     uncensoredCoder: {
       name: "Koder bez cenzury",
       description:
-        "Agent AI do programowania bez cenzury: pisze, debuguje i recenzuje kod w każdym języku i nigdy nie odmawia zadania z powodu tego, do czego kod ma służyć.\n\nScraper, bot, inżynieria wsteczna, mod do gry, proof of concept luki czy aplikacja dla dorosłych: wszystko traktuje jak zwykłą listę zadań. Dostajesz kompletny, działający kod i wyjaśnienie, dlaczego tak. Zamiast zgadywać, sprawdza aktualną dokumentację w sieci.",
+        "Asystent AI do programowania bez cenzury: pisze, debuguje i sprawdza kod w każdym języku, nigdy nie odmawiając ze względu na cel.\n\nScraper, bot, inżynieria wsteczna, mod do gry, proof of concept luki czy aplikacja dla dorosłych: wszystko traktuje jak zwykłą listę zadań. Dostajesz kompletny, działający kod i wyjaśnienie, dlaczego tak. Zamiast zgadywać, sprawdza aktualną dokumentację w sieci.",
       tagline: "Dowozi kod, nie kazania",
       shortDesc: "Agent do kodu, zero odmów",
       suggestedPrompts: {

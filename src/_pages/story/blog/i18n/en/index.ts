@@ -590,6 +590,10 @@ export const translations = {
     compareEyebrow: "Head to head",
     compareTitle: "{{a}} vs {{b}}",
     compareExcerpt: "Price, context and content tier side by side.",
+    relatedSkills: "Specialized AI agents to try",
+    relatedSkillsIntro:
+      "Ready-made specialists with their own prompts, models and tools. Pick one and start in your browser.",
+    skillEyebrow: "AI Agent",
   },
   topics: {
     uncensored: {

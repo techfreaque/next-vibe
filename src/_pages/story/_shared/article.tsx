@@ -25,7 +25,11 @@ import {
   blogPostBreadcrumbs,
   buildBlogPostStructuredData,
 } from "../../_components/structured-data";
-import { RelatedGuides, RelatedModels } from "../blog/guide-links";
+import {
+  RelatedGuides,
+  RelatedModels,
+  RelatedSkills,
+} from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
 import { type BlogPostSlug, formatPostDate } from "../blog/posts-meta";
 import type { RelatedModelLink } from "../blog/related-models-data";
@@ -380,6 +384,7 @@ export function ArticleEnd({
       )}
       {post !== undefined && (
         <>
+          <RelatedSkills locale={post.locale} slug={post.slug} />
           <RelatedGuides locale={post.locale} slug={post.slug} />
           <SearchTopicLinks
             path={`/story/blog/${post.slug}`}
