@@ -2,9 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import definitions from "../definition";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+
 import {
   canProveSendAdmission,
   isResendableApproval,
+  sendWithOneResend,
 } from "./confirm-admitted-send";
 
 const send = definitions.POST.requestSchema.parse(
@@ -84,5 +88,93 @@ describe("resendable tool approval", () => {
       }),
     ).toBe(false);
     expect(isResendableApproval({ ...approval, threadId: "" })).toBe(false);
+  });
+});
+
+describe("sendWithOneResend", () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const lost = { success: false, noHttpResponse: true } as const;
+  const ok = { success: true } as const;
+
+  const run = async (
+    data: typeof send,
+    admitted: boolean | undefined,
+    second: typeof lost | typeof ok = ok,
+  ): Promise<{ calls: number; result: { success: boolean } }> => {
+    const attempt: { requestId?: string; lostResponseAdmitted?: boolean } = {};
+    let calls = 0;
+    const result = await sendWithOneResend({
+      data,
+      attempt,
+      signal: new AbortController().signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls++;
+        if (calls === 1) {
+          attempt.lostResponseAdmitted = admitted;
+          return lost;
+        }
+        return second;
+      },
+    });
+    return { calls, result };
+  };
+
+  it("sends exactly once more, unchanged, when nothing was stored", async () => {
+    const { calls, result } = await run(send, false);
+    expect(calls).toBe(2);
+    expect(result.success).toBe(true);
+  });
+
+  it("never sends a third time", async () => {
+    const { calls } = await run(send, false, lost);
+    expect(calls).toBe(2);
+  });
+
+  it("does not resend when the server holds the message or proof was impossible", async () => {
+    expect((await run(send, true)).calls).toBe(1);
+    expect((await run(send, undefined)).calls).toBe(1);
+  });
+
+  it("never resends incognito or a thread still being created", async () => {
+    expect(
+      (await run({ ...send, rootFolderId: DefaultFolderId.INCOGNITO }, false))
+        .calls,
+    ).toBe(1);
+  });
+
+  it("does not resend after a user cancel or a server answer", async () => {
+    const attempt: { lostResponseAdmitted?: boolean } = {
+      lostResponseAdmitted: false,
+    };
+    const controller = new AbortController();
+    controller.abort();
+    let calls = 0;
+    await sendWithOneResend({
+      data: send,
+      attempt,
+      signal: controller.signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls++;
+        return lost;
+      },
+    });
+    expect(calls).toBe(1);
+    calls = 0;
+    await sendWithOneResend({
+      data: send,
+      attempt,
+      signal: new AbortController().signal,
+      logger,
+      isThreadPendingCreate: notPending,
+      sendPost: async () => {
+        calls++;
+        return { success: false };
+      },
+    });
+    expect(calls).toBe(1);
   });
 });

@@ -25,7 +25,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { preWarmChannel } from "next-vibe/realtime/client/client";
 import { buildWsChannel } from "next-vibe/realtime/core/channel";
 import { toast } from "next-vibe/ui/hooks/use-toast";
-import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { addDocumentListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import { isOnline } from "next-vibe/ui/lib/media";
 import {
   useWidgetLocale,
@@ -62,6 +62,7 @@ import {
   confirmSendAdmitted,
   followAdmittedSend,
   isResendableApproval,
+  sendWithOneResend,
 } from "./confirm-admitted-send";
 import { useAIStreamStore } from "./store";
 import {
@@ -277,6 +278,30 @@ export async function executeCancelStream({
   const onSafetyTimeout = (): void => {
     safetyTimeout = null;
     if (!isAborting(threadId)) {
+      return;
+    }
+    // A hidden tab suspends its WebSocket, so the courtesy stream-finished
+    // event cannot arrive. The acknowledged cancel is authoritative: settle
+    // it when the tab is visible again instead of waiting for a missed event
+    // and logging a warning for it (prod OlYB1B8C).
+    if (getVisibility() === "hidden") {
+      const stopWatching = addDocumentListener("visibilitychange", () => {
+        if (getVisibility() === "hidden") {
+          return;
+        }
+        stopWatching();
+        if (!isAborting(threadId)) {
+          return;
+        }
+        logger.info("Cancel settled from the acknowledged cancel on resume", {
+          threadId,
+          requestId: attempt.resend
+            ? attempt.resend.requestId
+            : attempt.requestId,
+          elapsedMs: Date.now() - cancelStartedAt,
+        });
+        clearThread(threadId);
+      });
       return;
     }
     const resend = attempt.resend;
@@ -688,26 +713,34 @@ export function useAIStream(): UseAIStreamReturn {
       const hasMultipartUpload =
         (requestData.attachments?.length ?? 0) > 0 ||
         Boolean(requestData.audioInput?.file);
-      const post = streamMutation.mutateAsync({
-        requestData,
-        // An approval lost while the page was hidden is sent again on return.
-        retryIdempotentTransport: isResendableApproval(requestData),
+      const sendPost = (): ReturnType<typeof streamMutation.mutateAsync> =>
+        streamMutation.mutateAsync({
+          requestData,
+          // An approval lost while the page was hidden is sent again on return.
+          retryIdempotentTransport: isResendableApproval(requestData),
+          signal: abortController.signal,
+          onRequestId: (id) => {
+            attempt.requestId = id;
+          },
+          onTransportFailureReported: (id) => {
+            attempt.transportFailureReportedId = id;
+          },
+          confirmLostWrite: async () => {
+            attempt.lostResponseAdmitted = await confirmSendAdmitted({
+              data: requestData,
+              logger,
+              user,
+              locale,
+            });
+            return attempt.lostResponseAdmitted;
+          },
+        });
+      const post = sendWithOneResend({
+        data: requestData,
+        attempt,
         signal: abortController.signal,
-        onRequestId: (id) => {
-          attempt.requestId = id;
-        },
-        onTransportFailureReported: (id) => {
-          attempt.transportFailureReportedId = id;
-        },
-        confirmLostWrite: async () => {
-          attempt.lostResponseAdmitted = await confirmSendAdmitted({
-            data: requestData,
-            logger,
-            user,
-            locale,
-          });
-          return attempt.lostResponseAdmitted;
-        },
+        sendPost,
+        logger,
       });
       const postStarted = post.then(
         (response) => response.success,

@@ -326,6 +326,70 @@ describe("executeCancelStream safety timeout lifecycle", () => {
   });
 });
 
+describe("executeCancelStream hidden tab", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    Reflect.deleteProperty(globalThis, "document");
+  });
+
+  it("settles an acknowledged cancel on resume instead of warning when the tab is hidden", async () => {
+    jest.useFakeTimers();
+    const { logger, infos, warnings } = createTestLogger();
+    const threadId = "cd5e9211-6ecd-40cc-9dc5-d88257364ff3";
+    let aborting = false;
+    let cleared = 0;
+    const listeners: Array<() => void> = [];
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener: (_type: string, fn: () => void): void => {
+        listeners.push(fn);
+      },
+      removeEventListener: (): void => {
+        listeners.length = 0;
+      },
+    };
+    Object.defineProperty(globalThis, "document", {
+      value: doc,
+      configurable: true,
+    });
+
+    await executeCancelStream({
+      threadId,
+      logger,
+      postAtCancel: null,
+      sendCancel: () => Promise.resolve(success({ cancelled: true })),
+      setAborting: (_id, value) => {
+        aborting = value;
+      },
+      clearThread: () => {
+        aborting = false;
+        cleared++;
+      },
+      isAborting: () => aborting,
+      isPending: () => false,
+      isIncognito: () => false,
+      stopAudio: () => undefined,
+      getOnline: () => true,
+      getVisibility: () => doc.visibilityState,
+    });
+
+    jest.advanceTimersByTime(30_000);
+    expect(warnings).toHaveLength(0);
+    expect(aborting).toBe(true);
+    expect(listeners).toHaveLength(1);
+
+    doc.visibilityState = "visible";
+    listeners[0]?.();
+    expect(aborting).toBe(false);
+    expect(cleared).toBe(1);
+    expect(infos).toContainEqual(
+      expect.objectContaining({
+        message: "Cancel settled from the acknowledged cancel on resume",
+      }),
+    );
+  });
+});
+
 describe("executeCancelStream pre-request resend", () => {
   it("asks callApi to resend a cancel that never left the browser, on the first send and on the resend", async () => {
     const { logger } = createTestLogger();

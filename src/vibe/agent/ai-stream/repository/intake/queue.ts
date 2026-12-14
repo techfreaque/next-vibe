@@ -87,6 +87,32 @@ export async function runAutoQueueBranch(params: {
     return null;
   }
 
+  // The browser sends a send again with the same userMessageId when the first
+  // upload died on the wire and the admission proof found nothing. If the
+  // first copy did arrive late, its message and run already exist: answer the
+  // copy as accepted instead of starting a second run.
+  const [alreadyStored] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, data.userMessageId),
+        eq(chatMessages.threadId, data.threadId),
+      ),
+    )
+    .limit(1);
+  if (alreadyStored) {
+    logger.info("[AI Stream] Duplicate send ignored (message already stored)", {
+      messageId: data.userMessageId,
+      threadId: data.threadId,
+    });
+    return success({
+      success: true,
+      messageId: data.userMessageId,
+      responseThreadId: data.threadId,
+    });
+  }
+
   // A stream is live iff the DB says so (streaming/waiting) — the cross-process
   // truth (was the in-process StreamRegistry.isActive, which only saw this
   // process's streams). Only queue when a stream is actually running for the thread.

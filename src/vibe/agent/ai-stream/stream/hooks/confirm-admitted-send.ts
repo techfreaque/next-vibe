@@ -62,6 +62,60 @@ export function isResendableApproval(data: AiStreamPostRequestOutput): boolean {
   );
 }
 
+/** Whether a send the server does not hold may be sent again unchanged. */
+export function canResendUnadmittedSend(
+  data: AiStreamPostRequestOutput,
+  isThreadPendingCreate: (threadId: string) => boolean = (id) =>
+    useChatStore.getState().isThreadPendingCreate(id),
+): boolean {
+  return canProveSendAdmission(data, isThreadPendingCreate);
+}
+
+/**
+ * A send into a stored thread whose upload died on the wire and whose user
+ * message the server does NOT hold (admission proof answered "not stored")
+ * never started a run. Send it once more with the same userMessageId; the
+ * server answers a copy of an already stored id as accepted without a second
+ * run (prod a_YdKZQAtIFQSIjI / p8jkhGbpP2IoS0Ok: 4 MB form-data POSTs,
+ * "Load failed", no receipt). Incognito sends are never stored, so they can
+ * not be proven and are never sent twice.
+ */
+export async function sendWithOneResend<
+  R extends { success: boolean; noHttpResponse?: boolean },
+>({
+  data,
+  attempt,
+  signal,
+  sendPost,
+  logger,
+  isThreadPendingCreate,
+}: {
+  data: AiStreamPostRequestOutput;
+  attempt: { requestId?: string; lostResponseAdmitted?: boolean };
+  signal: AbortSignal;
+  sendPost: () => Promise<R>;
+  logger: EndpointLogger;
+  isThreadPendingCreate?: (threadId: string) => boolean;
+}): Promise<R> {
+  const first = await sendPost();
+  if (
+    first.success ||
+    !first.noHttpResponse ||
+    attempt.lostResponseAdmitted !== false ||
+    signal.aborted ||
+    !canResendUnadmittedSend(data, isThreadPendingCreate)
+  ) {
+    return first;
+  }
+  logger.info("Stream send lost on the wire, sending again once", {
+    threadId: data.threadId,
+    userMessageId: data.userMessageId,
+    firstRequestId: attempt.requestId,
+  });
+  attempt.lostResponseAdmitted = undefined;
+  return sendPost();
+}
+
 export async function confirmSendAdmitted({
   data,
   logger,
