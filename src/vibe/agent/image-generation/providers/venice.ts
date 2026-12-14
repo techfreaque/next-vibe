@@ -11,6 +11,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withHttpFailureSource } from "next-vibe/logger/security-event";
+import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -543,6 +544,19 @@ function userCancelledResult(
     logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
       model: providerModel,
       cancelSource: error.cancelSource,
+    });
+    const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
+    return fail({
+      message: aiStreamT("errors.userDeclinedTool"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
+  // The tool call's own Stop (control channel): prod 2026-12-14
+  // hWFTpP2-q3_zgLTm logged it as a failed Venice request.
+  if (isToolCallCancelled(error, abortSignal)) {
+    logger.info(OperationalOutcome.VENICE_IMAGE_USER_CANCELLED, {
+      model: providerModel,
+      cancelSource: "tool-control",
     });
     const { t: aiStreamT } = aiStreamTranslation.scopedT(locale);
     return fail({

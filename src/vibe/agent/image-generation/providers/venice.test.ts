@@ -12,6 +12,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import sharp from "sharp";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
@@ -1168,6 +1169,37 @@ it("ends a user Stop during a Venice edit as a cancellation, not a provider erro
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
     { model: "qwen-edit-uncensored", cancelSource: "cancel-request" },
+  );
+});
+
+it("ends the tool call's own Stop (control channel) as a cancellation, not a provider error", async () => {
+  // Prod 2026-12-14 hWFTpP2-q3_zgLTm: abort reason Error("tool_cancelled").
+  const logger = createEndpointLogger(false, "en-US");
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+  const controller = new AbortController();
+  const dispatch = mock((): Promise<Response> => {
+    controller.abort(toolCancelledError());
+    return Promise.reject(controller.signal.reason);
+  });
+  const result = await generateWithVenice({
+    providerModel: "qwen-edit-uncensored",
+    prompt: "fixture",
+    size: ImageSize.SQUARE_1024,
+    inputMediaUrl: `data:image/png;base64,${Buffer.from([1, 2, 3, 4]).toString("base64")}`,
+    fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    abortSignal: controller.signal,
+    locale: "en-US",
+    logger,
+  });
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  expect(errors).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.VENICE_IMAGE_USER_CANCELLED,
+    { model: "qwen-edit-uncensored", cancelSource: "tool-control" },
   );
 });
 

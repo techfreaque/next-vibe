@@ -43,6 +43,7 @@ import type { RouteExecuteRequestOutput } from "../definition";
 // Type-only: the implementation is loaded on demand (see subscribe below), so
 // ./control-signals and its realtime dependency stay out of the headless graph.
 import type { ControlAction } from "./control-signals";
+import { toolCancelledError } from "../tool-cancel";
 import type { RouteExecuteContext } from "./types";
 
 /** A live control subscription raced against the target's execution. */
@@ -122,7 +123,7 @@ export class LocalControl {
       execPromise.then(() => ({ action: null }) as const),
       control.signal.then((action) => {
         if (action === "cancel") {
-          perCallAbort.abort(new Error("tool_cancelled"));
+          perCallAbort.abort(toolCancelledError());
         }
         return { action } as const;
       }),

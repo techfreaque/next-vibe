@@ -25,6 +25,7 @@ import {
   KeyedRemoteSignal,
   type KeyedSignalSubscription,
 } from "../../realtime/server/keyed-signal";
+import { toolCancelledError } from "../tool-cancel";
 import executeDefinition from "../definition";
 
 export type ControlAction = "cancel" | "detach" | "wakeUp";
@@ -108,7 +109,7 @@ export class ControlSignals {
         logger.info("[ControlSignals] remote caller cancelled the call", {
           callId,
         });
-        controller.abort(new Error("tool_cancelled"));
+        controller.abort(toolCancelledError());
       }
       return undefined;
     });
