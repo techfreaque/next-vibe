@@ -7,6 +7,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 
 import {
   canProveSendAdmission,
+  canResendUnadmittedSend,
   isResendableApproval,
   sendWithOneResend,
 } from "./confirm-admitted-send";
@@ -137,11 +138,15 @@ describe("sendWithOneResend", () => {
     expect((await run(send, undefined)).calls).toBe(1);
   });
 
-  it("never resends incognito or a thread still being created", async () => {
+  it("resends an incognito send once (the server claims its message id)", async () => {
     expect(
       (await run({ ...send, rootFolderId: DefaultFolderId.INCOGNITO }, false))
         .calls,
-    ).toBe(1);
+    ).toBe(2);
+  });
+
+  it("never resends a thread still being created", async () => {
+    expect(canResendUnadmittedSend(send, (id) => id === threadId)).toBe(false);
   });
 
   it("does not resend after a user cancel or a server answer", async () => {

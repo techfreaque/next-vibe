@@ -68,7 +68,26 @@ export function canResendUnadmittedSend(
   isThreadPendingCreate: (threadId: string) => boolean = (id) =>
     useChatStore.getState().isThreadPendingCreate(id),
 ): boolean {
-  return canProveSendAdmission(data, isThreadPendingCreate);
+  return (
+    canProveSendAdmission(data, isThreadPendingCreate) ||
+    isResendableIncognitoSend(data)
+  );
+}
+
+/**
+ * Incognito sends are never stored, so no admission proof exists, but the
+ * server claims each incognito userMessageId and answers a copy as accepted
+ * without a second run: sending the same send again is safe.
+ */
+export function isResendableIncognitoSend(
+  data: AiStreamPostRequestOutput,
+): boolean {
+  return (
+    data.operation === "send" &&
+    !!data.threadId &&
+    !!data.userMessageId &&
+    data.rootFolderId === DefaultFolderId.INCOGNITO
+  );
 }
 
 /**
