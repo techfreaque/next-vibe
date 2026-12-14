@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { loggableProviderReason } from "./openrouter";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
+
+import { agentEnv } from "../../env";
+import {
+  generateWithOpenRouter,
+  loggableProviderReason,
+  resolveReferenceRedirect,
+} from "./openrouter";
 
 describe("loggableProviderReason", () => {
   test("keeps the provider's reason with links masked (prod 7h1ml7Kt Seedream 400)", () => {
@@ -26,5 +34,94 @@ describe("loggableProviderReason", () => {
 
   test("returns null without any reason", () => {
     expect(loggableProviderReason([undefined, ""], "prompt text")).toBeNull();
+  });
+});
+
+describe("reference redirects (prod 7h1ml7KtzCostxw4)", () => {
+  const original = "https://203.0.113.10/share/cat.png";
+  const target = "https://203.0.113.11/files/cat.png";
+  const pageFetch = (input: RequestInfo | URL): Promise<Response> =>
+    Promise.resolve(
+      String(input).startsWith("https://203.0.113.10/")
+        ? new Response(null, { status: 302, headers: { location: target } })
+        : new Response(new Uint8Array([1, 2, 3]), {
+            status: 200,
+            headers: { "content-type": "image/png" },
+          }),
+    );
+
+  test("resolves a redirecting reference to the URL that answers", async () => {
+    expect(
+      await resolveReferenceRedirect(
+        original,
+        Object.assign(pageFetch, { preconnect: fetch.preconnect }),
+      ),
+    ).toEqual({ url: target, redirectHops: 1 });
+  });
+
+  test("leaves a reference without a redirect alone", async () => {
+    expect(
+      await resolveReferenceRedirect(
+        target,
+        Object.assign(pageFetch, { preconnect: fetch.preconnect }),
+      ),
+    ).toBeNull();
+  });
+
+  test("resends once with the resolved URL after the upstream refused the redirect", async () => {
+    const previousKey = agentEnv.OPENROUTER_API_KEY;
+    agentEnv.OPENROUTER_API_KEY = "test-key";
+    const sentReferences: string[] = [];
+    const dispatch = (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      if (!String(input).startsWith("https://openrouter.ai/")) {
+        return pageFetch(input);
+      }
+      const body = z
+        .object({
+          input_references: z.array(
+            z.object({ image_url: z.object({ url: z.string() }) }),
+          ),
+        })
+        .parse(JSON.parse(String(init?.body)));
+      const sent = body.input_references[0]?.image_url.url ?? "";
+      sentReferences.push(sent);
+      return Promise.resolve(
+        sent === original
+          ? new Response(
+              JSON.stringify({
+                error: {
+                  code: 400,
+                  message:
+                    "Black Forest Labs submit returned 400: Unable to extract dimensions from input image: input URL fetch failed: returned HTTP 302",
+                },
+              }),
+              { status: 400 },
+            )
+          : new Response(
+              JSON.stringify({
+                id: "gen-1",
+                data: [{ b64_json: "AAAA", media_type: "image/png" }],
+              }),
+              { status: 200 },
+            ),
+      );
+    };
+    try {
+      const result = await generateWithOpenRouter({
+        providerModel: "black-forest-labs/flux-3-image-klein",
+        prompt: "make it blue",
+        logger: createEndpointLogger(false, "en-US"),
+        locale: "en-US",
+        inputMediaUrl: original,
+        fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+      });
+      expect(sentReferences).toEqual([original, target]);
+      expect(result.success).toBe(true);
+    } finally {
+      agentEnv.OPENROUTER_API_KEY = previousKey;
+    }
   });
 });

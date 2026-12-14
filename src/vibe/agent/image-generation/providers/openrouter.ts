@@ -8,6 +8,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -120,6 +121,39 @@ function isAspectRatioRejection(status: number, message: string): boolean {
   return status >= 400 && status < 500 && /aspect[_ ]?ratio/i.test(message);
 }
 
+/** An upstream refusal of a reference URL that answered with a redirect. */
+const REFERENCE_REDIRECT_REFUSAL =
+  /(?:input|reference|image)[^"]{0,40}url[^"]{0,40}(?:returned|status)\D{0,10}HTTP 30[1278]/i;
+
+/**
+ * The URL a redirecting reference ends at, when every hop passes the public
+ * URL guard and the end answers 2xx. Null when it does not redirect or fails.
+ */
+export async function resolveReferenceRedirect(
+  url: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<{ url: string; redirectHops: number } | null> {
+  let finalUrl: string | undefined;
+  let redirectHops = 0;
+  try {
+    const response = await fetchPublicUrl(
+      url,
+      fetchImpl,
+      { method: "GET", signal: AbortSignal.timeout(10_000) },
+      (outcome) => {
+        finalUrl = outcome.finalUrl;
+        redirectHops = outcome.redirectHops;
+      },
+    );
+    void response?.body?.cancel().catch(() => undefined);
+    return response?.ok && finalUrl && redirectHops > 0 && finalUrl !== url
+      ? { url: finalUrl, redirectHops }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateWithOpenRouter(params: {
   providerModel: string;
   prompt: string;
@@ -164,6 +198,7 @@ export async function generateWithOpenRouter(params: {
     imageToImage: Boolean(inputMediaUrl),
   });
 
+  let referenceUrl = inputMediaUrl;
   const request = (withAspectRatio: boolean): Promise<Response> =>
     fetchImpl(OPENROUTER_IMAGES_URL, {
       method: "POST",
@@ -182,10 +217,10 @@ export async function generateWithOpenRouter(params: {
         ...(withAspectRatio && aspectRatio
           ? { aspect_ratio: aspectRatio }
           : {}),
-        ...(inputMediaUrl
+        ...(referenceUrl
           ? {
               input_references: [
-                { type: "image_url", image_url: { url: inputMediaUrl } },
+                { type: "image_url", image_url: { url: referenceUrl } },
               ],
             }
           : {}),
@@ -205,6 +240,26 @@ export async function generateWithOpenRouter(params: {
         status: response.status,
       });
       response = await request(false);
+      rawText = await response.text();
+    }
+
+    // The upstream fetches the reference itself and does not follow
+    // redirects (prod 2026-12-14 7h1ml7KtzCostxw4: Black Forest Labs "input
+    // URL fetch failed: returned HTTP 302"). Resolve the redirect behind the
+    // public-URL guard and send the URL that answers, once.
+    const redirectedReference =
+      referenceUrl &&
+      /^https?:\/\//i.test(referenceUrl) &&
+      REFERENCE_REDIRECT_REFUSAL.test(rawText)
+        ? await resolveReferenceRedirect(referenceUrl, fetchImpl)
+        : null;
+    if (redirectedReference) {
+      logger.info("[OpenRouter Image] Reference redirect resolved, resending", {
+        model: providerModel,
+        redirectHops: redirectedReference.redirectHops,
+      });
+      referenceUrl = redirectedReference.url;
+      response = await request(!retriedWithoutAspectRatio);
       rawText = await response.text();
     }
 

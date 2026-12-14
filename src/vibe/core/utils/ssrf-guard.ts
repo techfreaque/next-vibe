@@ -175,6 +175,8 @@ export async function fetchPublicUrl(
   onOutcome?: (evidence: {
     redirectHops: number;
     refusal: string | null;
+    /** The URL that answered (after redirects); set when no hop was refused. */
+    finalUrl?: string;
   }) => void,
 ): Promise<Response | null> {
   let current = url;
@@ -199,7 +201,7 @@ export async function fetchPublicUrl(
     const response = await fetchImpl(request.url, request.init);
     const location = response.headers.get("location");
     if (response.status < 300 || response.status >= 400 || !location) {
-      onOutcome?.({ redirectHops: hop, refusal: null });
+      onOutcome?.({ redirectHops: hop, refusal: null, finalUrl: current });
       return response;
     }
     void response.body?.cancel().catch(() => undefined);
