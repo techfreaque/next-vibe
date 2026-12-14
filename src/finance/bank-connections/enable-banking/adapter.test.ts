@@ -1,9 +1,13 @@
-import { describe,expect,it } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { generateKeyPairSync,verify } from "node:crypto";
+import { generateKeyPairSync, verify } from "node:crypto";
+
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { readBankSigningKey } from "../env";
+import { readFeedBalance } from "../repository";
 import { createEnableBankingAdapter, enableBankingBalance } from "./adapter";
 import { applicationAccess } from "./application";
 import { createEnableBankingTransport } from "./http";
@@ -127,5 +131,118 @@ describe("Enable Banking read access",()=>{
         invalidBookedAmounts: 1,
       },
     });
+  });
+
+  it("treats available-only PSD2 balance responses as unsupported without fabricating a booked balance or raising sync errors", async () => {
+    try {
+      const availableOnlyAdapter = createEnableBankingAdapter(
+        app,
+        pem,
+        app,
+        async () =>
+          Response.json(
+            {
+              balances: [
+                {
+                  balance_type: "ITAV",
+                  balance_amount: { amount: "420.50", currency: "EUR" },
+                },
+                {
+                  balance_type: "ITAV",
+                  balance_amount: { amount: "420.50", currency: "EUR" },
+                },
+              ],
+            },
+            { headers: { "x-request-id": "itav-only-receipt" } },
+          ),
+      );
+      expect(
+        await availableOnlyAdapter.readBalance?.("EUR", "2026-01-10"),
+      ).toEqual({
+        success: false,
+        reason: "bookedBalanceUnsupported",
+        providerRequestId: "itav-only-receipt",
+        observedTypes: ["ITAV"],
+        evidence: {
+          kind: "available-only-balances",
+          returned: 2,
+          inCurrency: 2,
+          inCurrencyTypes: ["ITAV"],
+        },
+      });
+
+      // A malformed available amount still surfaces as invalidResponse.
+      expect(
+        enableBankingBalance(
+          {
+            balances: [
+              {
+                balance_type: "ITAV",
+                balance_amount: { amount: "not-a-number", currency: "EUR" },
+              },
+            ],
+          },
+          "EUR",
+          "2026-01-10",
+        ),
+      ).toEqual({
+        success: false,
+        reason: "invalidResponse",
+        observedTypes: ["ITAV"],
+        evidence: {
+          kind: "no-eligible-balance",
+          returned: 1,
+          inCurrency: 1,
+          inCurrencyTypes: ["ITAV"],
+          invalidBookedAmounts: 0,
+        },
+      });
+
+      const logger = createEndpointLogger(false, defaultLocale);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const feed = {
+        institution: { name: "Fixture Bank", country: "DE" },
+        currency: "EUR",
+      };
+      await readFeedBalance(
+        availableOnlyAdapter,
+        "00000000-0000-0000-0000-000000000000",
+        feed,
+        "2026-01-10",
+        new Date("2026-01-10T06:52:00Z"),
+        logger,
+      );
+      expect(error).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[EnableBanking] Bank returned only available balances; booked balance unavailable",
+        expect.objectContaining({
+          reason: "bookedBalanceUnsupported",
+          providerRequestId: "itav-only-receipt",
+        }),
+      );
+
+      // Real upstream errors still log logger.error.
+      const failingAdapter = createEnableBankingAdapter(
+        app,
+        pem,
+        app,
+        async () => new Response(null, { status: 503 }),
+      );
+      await readFeedBalance(
+        failingAdapter,
+        "00000000-0000-0000-0000-000000000000",
+        feed,
+        "2026-01-10",
+        new Date("2026-01-10T06:52:00Z"),
+        logger,
+      );
+      expect(error).toHaveBeenCalledWith(
+        "Bank feed sync could not read the account balance",
+        expect.objectContaining({ reason: "unavailable" }),
+      );
+    } finally {
+      mock.restore();
+    }
   });
 });

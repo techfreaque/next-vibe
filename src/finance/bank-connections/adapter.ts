@@ -37,6 +37,16 @@ export type BankBalanceResult = {
   | { success: true; data: BankFeedBalance }
   | {
       success: false;
+      reason: "bookedBalanceUnsupported";
+      evidence: {
+        kind: "available-only-balances";
+        returned: number;
+        inCurrency: number;
+        inCurrencyTypes: string[];
+      };
+    }
+  | {
+      success: false;
       reason: BankFeedError;
       evidence?:
         | { kind: "invalid-balance-schema" }

@@ -193,7 +193,7 @@ function configuredAdapter(reference: string): BankFeedAdapter | undefined {
  * Store the bank's own balance for the day, so the balance check compares the books with the
  * bank without asking the owner. A failure never undoes the imported bookings.
  */
-async function readFeedBalance(
+export async function readFeedBalance(
   adapter: BankFeedAdapter,
   mappingId: string,
   feed: {
@@ -217,6 +217,22 @@ async function readFeedBalance(
     });
   }
   if (!balance.success) {
+    if (balance.reason === "bookedBalanceUnsupported") {
+      logger.info(
+        "[EnableBanking] Bank returned only available balances; booked balance unavailable",
+        {
+          provider: "enable-banking",
+          stage: "balance",
+          reason: balance.reason,
+          bankInstitution: feed.institution,
+          ...(balance.providerRequestId && {
+            providerRequestId: balance.providerRequestId,
+          }),
+          balanceEvidence: balance.evidence,
+        },
+      );
+      return;
+    }
     logger.error("Bank feed sync could not read the account balance", {
       provider: "enable-banking",
       stage: "balance",

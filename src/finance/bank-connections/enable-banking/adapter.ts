@@ -54,6 +54,13 @@ const balancesSchema = z.object({
   ),
 });
 
+const availableOnlyBalanceTypes: ReadonlySet<string> = new Set([
+  "CLAV",
+  "FWAV",
+  "ITAV",
+  "OPAV",
+]);
+
 const balanceTypeSchema = z.enum([
   ...bankBalanceTypes,
   "CLAV",
@@ -74,9 +81,12 @@ export function enableBankingBalance(
   today: string,
 ): BankBalanceResult {
   const observedTypes = [
-    ...new Set(data.balances.map(
-      (row) => balanceTypeSchema.safeParse(row.balance_type).data ?? "unknown",
-    )),
+    ...new Set(
+      data.balances.map(
+        (row) =>
+          balanceTypeSchema.safeParse(row.balance_type).data ?? "unknown",
+      ),
+    ),
   ].toSorted();
   const balance = pickBankBalance(
     data.balances.map((entry) => ({
@@ -98,6 +108,42 @@ export function enableBankingBalance(
   const inCurrency = data.balances.filter(
     (row) => !currency || row.balance_amount.currency === currency,
   );
+  const inCurrencyTypes = [
+    ...new Set(
+      inCurrency.map(
+        (row) =>
+          balanceTypeSchema.safeParse(row.balance_type).data ?? "unknown",
+      ),
+    ),
+  ].toSorted();
+  const invalidBookedAmounts = inCurrency.filter(
+    (row) =>
+      bankBalanceTypes.some((type) => type === row.balance_type) &&
+      !balanceAmount(row.balance_amount.amount),
+  ).length;
+  // Some PSD2 banks only publish available balances (ITAV/CLAV/OPAV/FWAV),
+  // which can include credit lines and must never be recorded as booked.
+  const onlyValidAvailableBalances =
+    inCurrency.length > 0 &&
+    invalidBookedAmounts === 0 &&
+    inCurrencyTypes.length > 0 &&
+    inCurrencyTypes.every((type) => availableOnlyBalanceTypes.has(type)) &&
+    inCurrency.every((row) =>
+      Boolean(balanceAmount(row.balance_amount.amount)),
+    );
+  if (onlyValidAvailableBalances) {
+    return {
+      success: false,
+      reason: "bookedBalanceUnsupported",
+      observedTypes,
+      evidence: {
+        kind: "available-only-balances",
+        returned: data.balances.length,
+        inCurrency: inCurrency.length,
+        inCurrencyTypes,
+      },
+    };
+  }
   return {
     success: false,
     reason: "invalidResponse",
@@ -106,19 +152,8 @@ export function enableBankingBalance(
       kind: "no-eligible-balance",
       returned: data.balances.length,
       inCurrency: inCurrency.length,
-      inCurrencyTypes: [
-        ...new Set(
-          inCurrency.map(
-            (row) =>
-              balanceTypeSchema.safeParse(row.balance_type).data ?? "unknown",
-          ),
-        ),
-      ].toSorted(),
-      invalidBookedAmounts: inCurrency.filter(
-        (row) =>
-          bankBalanceTypes.some((type) => type === row.balance_type) &&
-          !balanceAmount(row.balance_amount.amount),
-      ).length,
+      inCurrencyTypes,
+      invalidBookedAmounts,
     },
   };
 }
