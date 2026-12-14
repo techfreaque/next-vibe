@@ -69,7 +69,9 @@ export function AuthShell({
         >
           <Logo locale={locale} size="h-9" />
         </Div>
-        <Div className="w-full max-w-md">{children}</Div>
+        <Div className="w-full max-w-md" translate={navigationTranslation}>
+          {children}
+        </Div>
       </Div>
 
       <Div

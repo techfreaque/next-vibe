@@ -143,6 +143,21 @@ function elementPath(node: Node, root: Element): string {
   return parts.toReversed().join(">");
 }
 
+function isNextStreamingFlightTemplate(element: Element): boolean {
+  let current: Element | null = element;
+  while (current) {
+    if (
+      current.tagName === "DIV" &&
+      current.hasAttribute("hidden") &&
+      /^S:\d+$/.test(current.id)
+    ) {
+      return true;
+    }
+    current = current.parentElement;
+  }
+  return false;
+}
+
 /** Non-empty text nodes keyed by structural path plus ordinal in that parent. */
 function collectText(root: Element, doc: Document): Map<string, string> {
   const result = new Map<string, string>();
@@ -152,7 +167,12 @@ function collectText(root: Element, doc: Document): Map<string, string> {
   while (node) {
     const text = node.textContent?.trim() ?? "";
     const parent = node.parentElement;
-    if (text !== "" && parent && !SKIPPED_TAGS.has(parent.tagName)) {
+    if (
+      text !== "" &&
+      parent &&
+      !SKIPPED_TAGS.has(parent.tagName) &&
+      !isNextStreamingFlightTemplate(parent)
+    ) {
       const path = elementPath(node, root);
       const ordinal = ordinals.get(path) ?? 0;
       ordinals.set(path, ordinal + 1);

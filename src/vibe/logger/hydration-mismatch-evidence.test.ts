@@ -218,4 +218,20 @@ describe("isHydrationTextMismatch", () => {
       "Minified React error #419; visit https://react.dev/errors/418?args[]=text",
     )).toBeUndefined();
   });
+
+  it("ignores unexpanded Next.js streaming Suspense templates in server HTML (prod wMnShUjowj6KLwYx)", () => {
+    const server = new JSDOM(
+      '<!doctype html><body><main><div>Back to home</div></main><div hidden id="S:0"><div>Check your email</div></div></body>',
+    ).window.document;
+    const client = new JSDOM(
+      "<!doctype html><body><main><div>Back to home</div></main></body>",
+    ).window.document;
+    expect(compareHydratedText(server, client)).toEqual({
+      serverTextNodes: 1,
+      clientTextNodes: 1,
+      differenceCount: 0,
+      changedCount: 0,
+      differences: [],
+    });
+  });
 });
