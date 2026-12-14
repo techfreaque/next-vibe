@@ -13,6 +13,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import { ApiProvider } from "../../../models/models";
 import { createGabAI } from "../gab-ai";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import {
@@ -23,6 +24,8 @@ import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
+  promptResponseShape,
+  RESPONSE_SHAPE_METADATA_KEY,
   unfinishedToolCall,
   explainUnparsedToolCall,
   maskedMarkupShape,
@@ -142,9 +145,7 @@ describe("generateToolSystemPrompt", () => {
     expect(limited).toContain(
       '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":',
     );
-    expect(limited).toContain(
-      "keep `execute-tool` in the outer `name` field",
-    );
+    expect(limited).toContain("keep `execute-tool` in the outer `name` field");
     expect(limited).not.toContain('"name":"generate_image"');
     expect(promptFor("cortex-write")).not.toContain("generate_image");
   });
@@ -418,7 +419,9 @@ describe("processStreamingResponseWithToolCalls", () => {
         expect.objectContaining({ failureKind, lineChars: expect.any(Number) }),
       );
     }
-    expect(JSON.stringify(error.mock.calls)).not.toContain("private fixture text");
+    expect(JSON.stringify(error.mock.calls)).not.toContain(
+      "private fixture text",
+    );
   });
 
   it("reports a partial SSE data line at EOF and preserves the earlier answer", async () => {
@@ -549,7 +552,9 @@ describe("processStreamingResponseWithToolCalls", () => {
     const error = mock(() => undefined);
     const response = await processStreamingResponseWithToolCalls(
       upstream(
-        ['<tool_calls>[{"arguments": {"q": "fixture"}, "dangling" }]</tool_calls>'],
+        [
+          '<tool_calls>[{"arguments": {"q": "fixture"}, "dangling" }]</tool_calls>',
+        ],
         "stop",
       ),
       { ...logger, warn, error },
@@ -730,7 +735,10 @@ describe("processStreamingResponseWithToolCalls", () => {
     });
     // Unparsable or non-object arguments stay out of the call list.
     expect(
-      unparsedToolCall('[{"name": "web-search", "arguments": {"q": 1 2}]', tools),
+      unparsedToolCall(
+        '[{"name": "web-search", "arguments": {"q": 1 2}]',
+        tools,
+      ),
     ).toBeNull();
     expect(
       unparsedToolCall('[{"name": "web-search", "arguments": 5}]', tools),
@@ -874,5 +882,90 @@ describe("parseToolCalls entry validation", () => {
     expect(wrapped.headers.get("cf-ray")).toBe("1234567890abcdef-AMS");
     expect(wrapped.headers.get("x-unrelated-secret")).toBeNull();
     await wrapped.text();
+  });
+});
+
+describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7WET3)", () => {
+  it("names where the output went without carrying its text", () => {
+    expect(
+      promptResponseShape({
+        content: "<think>private fixture",
+        reasoningChars: 0,
+        visibleChars: 0,
+        toolMarkupDetected: false,
+        toolCallCount: 0,
+        echoedToolResults: 0,
+        finishReason: "stop",
+      }),
+    ).toEqual({
+      reasoningFieldChars: 0,
+      contentChars: 22,
+      visibleChars: 0,
+      whitespaceOnlyContent: false,
+      inlineThinkOpenTags: 1,
+      inlineThinkCloseTags: 0,
+      toolMarkupDetected: false,
+      toolCallCount: 0,
+      echoedToolResults: 0,
+      finishReason: "stop",
+    });
+  });
+
+  it("reaches the finish part of a Venice-style step that only reasoned", async () => {
+    const lines = [
+      {
+        id: "x",
+        choices: [
+          { index: 0, delta: { reasoning_content: "fixture reasoning" } },
+        ],
+      },
+      { id: "x", choices: [{ index: 0, delta: { content: "\n\n" } }] },
+      { id: "x", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      {
+        id: "x",
+        choices: [],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+        cost: { usd: 0.0001 },
+      },
+    ];
+    const send = mock(() =>
+      Promise.resolve(
+        new Response(
+          `${lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("")}data: [DONE]\n\n`,
+          { headers: { "Content-Type": "text/event-stream" } },
+        ),
+      ),
+    );
+    const provider = createPromptEngineeredProvider(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+      {
+        label: "Venice.ai",
+        provider: "venice-ai",
+        apiKey: "fixture",
+        logTag: "fixture",
+        url: () => "https://provider.invalid/chat/completions",
+        waitForUsage: true,
+        upstreamCostProvider: ApiProvider.VENICE_AI,
+      },
+    );
+    const result = streamText({
+      model: provider.compatibleChat("fixture-model"),
+      prompt: "offline fixture",
+    });
+    expect((await result.text).trim()).toBe("");
+    const metadata = await result.providerMetadata;
+    expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toEqual({
+      reasoningFieldChars: 17,
+      contentChars: 2,
+      visibleChars: 2,
+      whitespaceOnlyContent: true,
+      inlineThinkOpenTags: 0,
+      inlineThinkCloseTags: 0,
+      toolMarkupDetected: false,
+      toolCallCount: 0,
+      echoedToolResults: 0,
+      finishReason: "stop",
+    });
   });
 });

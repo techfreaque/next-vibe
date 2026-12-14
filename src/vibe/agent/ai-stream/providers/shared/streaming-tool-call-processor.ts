@@ -282,6 +282,49 @@ function calledToolName(body: string): string | null {
   return name ?? null;
 }
 
+/** Provider-metadata key of the finish part that carries the response shape. */
+export const RESPONSE_SHAPE_METADATA_KEY = "promptResponseShape";
+
+/** Text/reasoning shape of one finished prompt-engineered response (no text). */
+export interface PromptResponseShape {
+  [key: string]: string | number | boolean | null;
+  reasoningFieldChars: number;
+  contentChars: number;
+  visibleChars: number;
+  whitespaceOnlyContent: boolean;
+  inlineThinkOpenTags: number;
+  inlineThinkCloseTags: number;
+  toolMarkupDetected: boolean;
+  toolCallCount: number;
+  echoedToolResults: number;
+  finishReason: string | null;
+}
+
+export function promptResponseShape(input: {
+  content: string;
+  reasoningChars: number;
+  visibleChars: number;
+  toolMarkupDetected: boolean;
+  toolCallCount: number;
+  echoedToolResults: number;
+  finishReason: string | null;
+}): PromptResponseShape {
+  const lower = input.content.toLowerCase();
+  return {
+    reasoningFieldChars: input.reasoningChars,
+    contentChars: input.content.length,
+    visibleChars: input.visibleChars,
+    whitespaceOnlyContent:
+      input.content.length > 0 && input.content.trim() === "",
+    inlineThinkOpenTags: lower.split("<think>").length - 1,
+    inlineThinkCloseTags: lower.split("</think>").length - 1,
+    toolMarkupDetected: input.toolMarkupDetected,
+    toolCallCount: input.toolCallCount,
+    echoedToolResults: input.echoedToolResults,
+    finishReason: input.finishReason,
+  };
+}
+
 function readStreamTraceId(value: string | null): string | null {
   return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
 }
@@ -318,6 +361,11 @@ export async function processStreamingResponseWithToolCalls(
     readonly signal?: AbortSignal | null;
     readonly resend: () => Promise<Response>;
   },
+  /** The finished response's text/reasoning shape, without its text. The
+   *  turn's "ended without answer text" row carries it (prod 2026-12-14
+   *  H4g9I5BKynq7WET3: a Venice step ended "stop" after 312 reasoning tokens
+   *  with no visible text and nothing said where the other output went). */
+  onResponseShape?: (shape: PromptResponseShape) => void,
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
@@ -640,6 +688,18 @@ export async function processStreamingResponseWithToolCalls(
         );
       });
     }
+
+    onResponseShape?.(
+      promptResponseShape({
+        content: accumulatedContent,
+        reasoningChars: forwardedReasoningChars,
+        visibleChars: forwardedUpTo,
+        toolMarkupDetected: hasDetectedToolCalls,
+        toolCallCount: toolCalls?.length ?? 0,
+        echoedToolResults,
+        finishReason,
+      }),
+    );
 
     // Send finish chunk with usage data
     // Use "tool_calls" if we have tool calls, otherwise use "stop"

@@ -26,6 +26,7 @@ import {
   withNanoGptReceiptId,
 } from "../../../shared/provider-job-id";
 import type { OpenUncensoredCharge } from "../../providers/openuncensored";
+import { RESPONSE_SHAPE_METADATA_KEY } from "../../providers/shared/streaming-tool-call-processor";
 import { AbortReason, isStreamAbort, StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
 import {
@@ -974,12 +975,16 @@ export async function complete(
         : emptyAnswerKey;
       const errorMessageId = crypto.randomUUID();
       if (isEmptyAnswer) {
-        const [rawFinishReason, toolCalls] = await Promise.all([
-          completion
-            ? completion.rawFinishReason
-            : streamResult.rawFinishReason,
-          completion ? completion.toolCalls : streamResult.toolCalls,
-        ]);
+        const [rawFinishReason, toolCalls, finalProviderMetadata] =
+          await Promise.all([
+            completion
+              ? completion.rawFinishReason
+              : streamResult.rawFinishReason,
+            completion ? completion.toolCalls : streamResult.toolCalls,
+            completion
+              ? completion.providerMetadata
+              : streamResult.providerMetadata,
+          ]);
         // After a provider error part the error-part row already names the
         // provider, model and failure (prod 12-11: grok-4.7 "Stream ended
         // before a terminal response event" logged both). One event, one
@@ -1003,6 +1008,10 @@ export async function complete(
           creditCost: actualCreditCost,
           creditCostBeforeMarkupWaiver: fullCreditCost,
           providerStepEvidence,
+          // Prompt-engineered routes: where the final step's output went
+          // (reasoning field, whitespace, unclosed <think>, tool markup).
+          responseShape:
+            finalProviderMetadata?.[RESPONSE_SHAPE_METADATA_KEY] ?? null,
           streamFailureEvidence: {
             errorMessageId,
             presentedErrorKey: errorKey,

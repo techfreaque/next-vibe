@@ -28,7 +28,9 @@ import { logProviderRequest } from "./debug-file-logger";
 import type { ClientPromptCache } from "./prompt-cache";
 import {
   type OpenAIResponse,
+  type PromptResponseShape,
   processStreamingResponseWithToolCalls,
+  RESPONSE_SHAPE_METADATA_KEY,
   streamResponseSchema,
 } from "./streaming-tool-call-processor";
 import {
@@ -95,6 +97,8 @@ export interface PromptEngineeredProviderConfig {
 /** The real cost one model call reported, filled in by the custom fetch. */
 interface UpstreamCostCapture {
   costUsd: number | null;
+  /** Shape of the streamed response, read into the finish part. */
+  responseShape: PromptResponseShape | null;
   promptTools: CallOptions["tools"];
   toolsDisabled: boolean;
 }
@@ -109,9 +113,7 @@ type ChatConfig = ConstructorParameters<typeof OpenAIChatLanguageModel>[1];
 type CompatibleChatConfig = ConstructorParameters<
   typeof OpenAICompatibleChatLanguageModel
 >[1];
-type CallOptions = Parameters<
-  OpenAICompatibleChatLanguageModel["doStream"]
->[0];
+type CallOptions = Parameters<OpenAICompatibleChatLanguageModel["doStream"]>[0];
 type GenerateResult = Awaited<
   ReturnType<OpenAICompatibleChatLanguageModel["doGenerate"]>
 >;
@@ -130,6 +132,7 @@ function preparePromptEngineeredCall(options: CallOptions): {
   return {
     capture: {
       costUsd: null,
+      responseShape: null,
       promptTools: options.tools,
       toolsDisabled: options.toolChoice?.type === "none",
     },
@@ -194,13 +197,18 @@ class UpstreamCostChatModel extends OpenAICompatibleChatLanguageModel {
               part.type === "finish"
                 ? upstreamCostMetadata(costProvider, capture.costUsd)
                 : undefined;
+            const shapeMetadata =
+              part.type === "finish" && capture.responseShape
+                ? { [RESPONSE_SHAPE_METADATA_KEY]: capture.responseShape }
+                : undefined;
             controller.enqueue(
-              costMetadata && part.type === "finish"
+              (costMetadata || shapeMetadata) && part.type === "finish"
                 ? {
                     ...part,
                     providerMetadata: {
                       ...part.providerMetadata,
                       ...costMetadata,
+                      ...shapeMetadata,
                     },
                   }
                 : part,
@@ -486,6 +494,12 @@ export function createPromptEngineeredProvider(
       allowTools,
       tools,
       parsedBody.model,
+      undefined,
+      costCapture
+        ? (shape): void => {
+            costCapture.responseShape = shape;
+          }
+        : undefined,
     );
   };
 
