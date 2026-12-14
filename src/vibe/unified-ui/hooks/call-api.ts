@@ -2650,7 +2650,30 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     const parsedJson = jsonWidgetDataSchema.safeParse(await response.json());
     const json: WidgetData = parsedJson.success ? parsedJson.data : undefined;
     readingJsonResponse = undefined;
-    const parsedError = errorResponseSchema.safeParse(json);
+    let parsedError = errorResponseSchema.safeParse(json);
+    // Rolling-deploy skew tolerance (prod 2026-12-14 _zBSqYEqKLIkCKoS,
+    // 8VMlxVoemJTYvfUs): when a newer server adds a structured refusal enum
+    // value (e.g. allowance.scope = "highDemand") before an open tab reloads,
+    // keep the core localized error envelope (success/message/errorType)
+    // instead of turning a clean 402 into an unexpected HTTP 500 error.
+    if (
+      !parsedError.success &&
+      isJsonObject(json) &&
+      json["success"] === false &&
+      (Object.hasOwn(json, "allowance") ||
+        Object.hasOwn(json, "inferenceAccess") ||
+        Object.hasOwn(json, "cardPaymentAccess"))
+    ) {
+      const stripped = Object.fromEntries(
+        Object.entries(json).filter(
+          ([key]) =>
+            key !== "allowance" &&
+            key !== "inferenceAccess" &&
+            key !== "cardPaymentAccess",
+        ),
+      );
+      parsedError = errorResponseSchema.safeParse(stripped);
+    }
 
     if (!response.ok) {
       if (parsedError.success) {

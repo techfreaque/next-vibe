@@ -5483,4 +5483,59 @@ describe("request id propagation", () => {
       }
     }
   });
+
+  it("keeps a localized 402 error envelope when a newer server adds an unknown allowance scope (prod _zBSqYEqKLIkCKoS)", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    queuedResponses.push(
+      new Response(
+        JSON.stringify({
+          success: false,
+          message: "Daily limit reached",
+          errorType: {
+            errorKey: "errorTypes.payment_required",
+            errorCode: 402,
+          },
+          allowance: {
+            scope: "futureScopeNotInClientBundle",
+            remaining: 0,
+            resetsAt: "2026-12-15T00:00:00.000Z",
+          },
+        }),
+        {
+          status: 402,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(String(result.message)).toBe("Daily limit reached");
+        expect(result.errorType.errorKey).toBe("errorTypes.payment_required");
+        expect(result.errorType.errorCode).toBe(402);
+      }
+      expect(
+        rows.some(
+          (row) =>
+            row.level === "error" &&
+            row.message.startsWith("Endpoint call failed"),
+        ),
+      ).toBe(false);
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
 });
