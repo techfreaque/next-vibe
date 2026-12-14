@@ -60,9 +60,24 @@ export const folderProjectFragment: SystemPromptFragment = {
           `### ${f.name}${truncated ? " (truncated)" : ""}\n${body}`,
         );
       }
-      const access = isOwner
-        ? ` For the full text or a search across them use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_SEARCH_ALIAS}\` with path \`${ctx.knowledgeDir}\`.`
-        : "";
+      let access = "";
+      if (isOwner) {
+        // Only name cortex-read / cortex-search when this turn's resolved tool
+        // whitelist permits them (prod 2026-12-14 MwbIunhCX0owkpgc: a 2-tool
+        // skill in a project folder called cortex-read and was denied).
+        const { promptToolFilter } =
+          await import("../../ai-stream/system-prompt/tool-availability");
+        const mayCall = await promptToolFilter(params);
+        const canRead = mayCall(CORTEX_READ_ALIAS);
+        const canSearch = mayCall(CORTEX_SEARCH_ALIAS);
+        if (canRead && canSearch) {
+          access = ` For the full text or a search across them use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_SEARCH_ALIAS}\` with path \`${ctx.knowledgeDir}\`.`;
+        } else if (canRead) {
+          access = ` For the full text use \`${CORTEX_READ_ALIAS}\` with path \`${ctx.knowledgeDir}\`.`;
+        } else if (canSearch) {
+          access = ` To search across them use \`${CORTEX_SEARCH_ALIAS}\` with path \`${ctx.knowledgeDir}\`.`;
+        }
+      }
       parts.push(
         `## Project Knowledge\n\nReference documents attached to this folder. Use them as ground truth for questions about this project.${access}\n\n${rendered.join("\n\n")}${listedOnly.length > 0 ? `\n\nNot shown inline:\n${listedOnly.join("\n")}` : ""}`,
       );

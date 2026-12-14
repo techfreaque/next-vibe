@@ -40,6 +40,10 @@ let otherFolderId: string;
 async function promptFor(
   account: E2EAccount,
   folderId: string | null,
+  availableToolsOverride?: Array<{
+    toolId: string;
+    requiresConfirmation: boolean;
+  }>,
 ): Promise<string | null> {
   return folderProjectFragment.build({
     user: account.user,
@@ -51,7 +55,12 @@ async function promptFor(
     isIncognito: false,
     isExposedFolder: false,
     subAgentDepth: 0,
-    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    toolExecutionContext: {
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      ...(availableToolsOverride !== undefined
+        ? { availableToolsOverride }
+        : {}),
+    },
   });
 }
 
@@ -198,7 +207,20 @@ describe("Folder project", () => {
     const prompt = await promptFor(owner, subFolderId);
     expect(prompt).toContain("Project Knowledge");
     expect(prompt).toContain("Launch date is March 3rd.");
+    expect(prompt).toContain("cortex-read");
+    expect(prompt).toContain("cortex-search");
     expect(await promptFor(owner, otherFolderId)).toBeNull();
+
+    // Prod 2026-12-14 MwbIunhCX0owkpgc: a skill whitelist without cortex-read
+    // or cortex-search must still show inline knowledge without instructing
+    // the model to call tools the execute-tool cascade will refuse.
+    const restrictedPrompt = await promptFor(owner, subFolderId, [
+      { toolId: "web-search", requiresConfirmation: false },
+    ]);
+    expect(restrictedPrompt).toContain("Project Knowledge");
+    expect(restrictedPrompt).toContain("Launch date is March 3rd.");
+    expect(restrictedPrompt).not.toContain("cortex-read");
+    expect(restrictedPrompt).not.toContain("cortex-search");
 
     // Another folder cannot delete this folder's file by id
     const crossDelete = await sendTestRequest({
