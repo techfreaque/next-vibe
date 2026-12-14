@@ -614,6 +614,7 @@ class Evidence(unittest.TestCase):
                     "httpProtocol": "HTTP/2.0",
                     "edgeHop": "public-edge",
                     "requestClass": "media-range",
+                    "clientBuild": "none",
                 },
                 None,
             ),
@@ -630,6 +631,7 @@ class Evidence(unittest.TestCase):
                     "httpProtocol": "HTTP/1.1",
                     "edgeHop": "internal-loopback",
                     "requestClass": "media-range",
+                    "clientBuild": "none",
                 },
                 None,
             ),
@@ -646,6 +648,7 @@ class Evidence(unittest.TestCase):
                     "httpProtocol": "HTTP/1.1",
                     "edgeHop": "internal-loopback",
                     "requestClass": "admission-probe",
+                    "clientBuild": "none",
                 },
                 None,
             ),
@@ -661,6 +664,20 @@ class Evidence(unittest.TestCase):
         receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(wav_client), domain)
         self.assertEqual(receipt[2]["requestClass"], "rsc-navigation")
         self.assertEqual(receipt[2]["pageSection"], "chat")
+        self.assertEqual(receipt[2]["clientBuild"], "none")
+        request["headers"]["X-Deployment-Id"] = ["7317F56f1f9867982d9df2f1ed2968ff3e031400"]
+        receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(wav_client), domain)
+        self.assertEqual(receipt[2]["clientBuild"], "none")
+        request["headers"]["X-Deployment-Id"] = ["7317f56f1f9867982d9df2f1ed2968ff3e031400"]
+        wav_client["duration"] = 0.058
+        receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(wav_client), domain)
+        self.assertEqual(receipt[2]["clientBuild"], "7317f56f1f")
+        self.assertEqual(receipt[2]["durationBucket"], "under-100ms")
+        wav_client["duration"] = 0.8
+        receipt = host.runtime_diagnostic_receipt("caddy", json.dumps(wav_client), domain)
+        self.assertEqual(receipt[2]["durationBucket"], "over-500ms")
+        del wav_client["duration"]
+        del request["headers"]["X-Deployment-Id"]
         self.assertNotIn("private-thread", json.dumps(receipt))
         self.assertEqual(receipt[3], edge_id)
         request["headers"]["Next-Router-Segment-Prefetch"] = ["/_tree"]
@@ -700,6 +717,7 @@ class Evidence(unittest.TestCase):
                     "httpProtocol": "HTTP/2.0",
                     "edgeHop": "public-edge",
                     "requestClass": "page",
+                    "clientBuild": "none",
                     "pageSection": "story",
                 },
                 None,

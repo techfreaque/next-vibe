@@ -439,6 +439,20 @@ def incomplete_response_details(event, error_lower):
     else:
         req_class = "other"
     details["requestClass"] = req_class
+    # Evidence for "old open tabs" vs current clients and for server-attributable
+    # slowness: the client's build (Next deployment id, first 10 hex chars) and a
+    # duration bucket. Bounded values only, so reports still group.
+    deployment = next(
+        (v for v in (hdrs.get("x-deployment-id") or []) if isinstance(v, str)), ""
+    )
+    details["clientBuild"] = (
+        deployment[:10] if re.fullmatch(r"[0-9a-f]{10,64}", deployment) else "none"
+    )
+    duration = event.get("duration")
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool):
+        details["durationBucket"] = (
+            "under-100ms" if duration < 0.1 else "100-500ms" if duration < 0.5 else "over-500ms"
+        )
     if path and req_class in ("page", "rsc-prefetch", "rsc-navigation"):
         localized_path = LOCALE_PREFIX.sub("", path, count=1)
         section = localized_path.removeprefix("/").partition("/")[0]
