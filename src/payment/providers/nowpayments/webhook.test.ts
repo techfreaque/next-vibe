@@ -415,3 +415,76 @@ it("uses the provider plan interval when its unrelated fields are absent", async
     fetchSubscription.mockRestore();
   }
 });
+
+it("retries transient 502 responses when checking NOWPayments payment status", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const error = mock(logger.error).mockImplementation(() => undefined);
+  const html502 = "<!DOCTYPE html><html><title>api.nowpayments.io | 502: Bad gateway</title><body>Cloudflare</body></html>";
+  const fetchMock = spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      new Response(html502, {
+        status: 502,
+        headers: { "content-type": "text/html; charset=UTF-8" },
+      }),
+    )
+    .mockResolvedValueOnce(Response.json(apiPayment));
+  try {
+    const result = await new NOWPaymentsProvider().getPaymentStatus(
+      "99",
+      { ...logger, error },
+      locale,
+      "4242",
+      [0, 0],
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { payment_id: 99, payment_status: "finished" },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    fetchMock.mockRestore();
+  }
+});
+
+it("summarizes HTML 502 responses after NOWPayments retries are exhausted", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const error = mock(logger.error).mockImplementation(() => undefined);
+  const html502 =
+    "<!DOCTYPE html><html><head><title>api.nowpayments.io | 502: Bad gateway</title></head><body>Cloudflare Ray ID: 1234567890abcdef</body></html>";
+  const fetchMock = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async () =>
+        new Response(html502, {
+          status: 502,
+          headers: { "content-type": "text/html; charset=UTF-8" },
+        }),
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  try {
+    const result = await new NOWPaymentsProvider().getPaymentStatus(
+      "99",
+      { ...logger, error },
+      locale,
+      "4242",
+      [0, 0],
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(error).toHaveBeenCalledTimes(1);
+    const loggedMeta = error.mock.calls[0]?.[1];
+    expect(loggedMeta).toMatchObject({
+      paymentId: "99",
+      expectedInvoiceId: "4242",
+      status: 502,
+    });
+    expect(JSON.stringify(loggedMeta)).not.toContain("<!DOCTYPE html>");
+    expect(JSON.stringify(loggedMeta)).toContain("NOWPayments edge returned 502");
+  } finally {
+    fetchMock.mockRestore();
+  }
+});

@@ -9,6 +9,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
+import { summarizeUpstreamError } from "next-vibe/agent/ai-stream/providers/shared/upstream-error";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -962,32 +963,63 @@ export class NOWPaymentsProvider implements PaymentProvider {
    * Get payment status from NOWPayments API
    * Useful for manual status checks
    */
+  private static readonly STATUS_RETRY_DELAYS_MS = [500, 1500] as const;
+
   async getPaymentStatus(
     paymentId: string,
     logger: EndpointLogger,
     locale: CountryLanguage,
     expectedInvoiceId?: string,
+    retryDelaysMs: readonly number[] = NOWPaymentsProvider.STATUS_RETRY_DELAYS_MS,
   ): Promise<ResponseType<NOWPaymentsPaymentStatus>> {
     const { t } = scopedTranslation.scopedT(locale);
     const context = { paymentId, expectedInvoiceId, apiUrl: this.apiUrl };
     try {
-      // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-      const response = await fetch(`${this.apiUrl}/payment/${paymentId}`, {
-        method: "GET",
-        headers: {
-          ...this.getAuthHeaders(),
-        },
-      });
+      let response: Response | undefined;
+      let lastErrorText = "";
+      const maxAttempts = retryDelaysMs.length + 1;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        // oxlint-disable-next-line restricted/no-raw-fetch -- external API
+        response = await fetch(`${this.apiUrl}/payment/${paymentId}`, {
+          method: "GET",
+          headers: {
+            ...this.getAuthHeaders(),
+          },
+        });
+        if (response.ok) {
+          break;
+        }
+        lastErrorText = await response.text();
+        const isTransient =
+          response.status === 429 ||
+          (response.status >= 500 && response.status <= 599);
+        const delayMs = retryDelaysMs[attempt];
+        if (!isTransient || delayMs === undefined) {
+          break;
+        }
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, delayMs);
+        });
+      }
 
-      if (!response.ok) {
-        const errorText = await response.text();
+      if (!response || !response.ok) {
+        const status = response?.status ?? 502;
+        const upstream = response
+          ? summarizeUpstreamError(
+              "NOWPayments",
+              status,
+              response.headers,
+              lastErrorText,
+            )
+          : { isHtmlPage: false, summary: lastErrorText };
+        const detail = upstream.isHtmlPage ? upstream.summary : lastErrorText;
         logger.error("NOWPayments payment status request failed", {
           ...context,
-          status: response.status,
-          error: errorText,
+          status,
+          error: detail,
         });
         return fail({
-          message: t("errors.paymentStatusFailed.detail", { error: errorText }),
+          message: t("errors.paymentStatusFailed.detail", { error: detail }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
