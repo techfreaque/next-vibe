@@ -23,6 +23,8 @@ import { z } from "zod";
 
 import {
   CREDITS_PUBLIC_CAP_ALIAS,
+  HIGH_DEMAND_DAILY_LIMIT,
+  HIGH_DEMAND_START_SHARE,
   PUBLIC_CAP_CREDIT_UPPER_BOUND,
 } from "./constants";
 import { scopedTranslation } from "./i18n";
@@ -94,6 +96,26 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.perIpCap.content" as const,
         schema: z.number(),
+      }),
+      phase: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.phase.content" as const,
+        schema: z.enum(["normal", "limited"]),
+      }),
+      highDemandStartShare: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.highDemandStartShare.content" as const,
+        schema: z.number(),
+      }),
+      highDemandDailyLimit: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.highDemandDailyLimit.content" as const,
+        schema: z.number(),
+      }),
+      highDemandSwitchedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.highDemandSwitchedAt.content" as const,
+        schema: dateSchema.nullable(),
       }),
       topSpenders: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -172,8 +194,12 @@ const { GET } = createEndpoint({
         percentUsed: 24.6,
         lastResetAt: "2026-03-07T00:00:00.000Z",
         capExceeded: false,
-        perLeadCap: 20,
-        perIpCap: 40,
+        perLeadCap: 70,
+        perIpCap: 130,
+        phase: "normal",
+        highDemandStartShare: HIGH_DEMAND_START_SHARE,
+        highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
+        highDemandSwitchedAt: null,
         topSpenders: [{ kind: "lead", key: "lead-123", spend: 12.5 }],
         recentEvents: [
           {

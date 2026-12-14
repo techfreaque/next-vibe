@@ -71,4 +71,91 @@ describe("E2E: update the free-tier cap", () => {
       },
     );
   }
+
+  e2e.it(
+    "shows normal and high-demand limited phases with switch time on GET",
+    async (fixture) => {
+      const { page } = fixture;
+      const locale = "en-US" as const;
+      const { t } = scopedTranslation.scopedT(locale);
+      const current = definition.GET.responseSchema.parse(
+        definition.GET.examples.responses?.default,
+      );
+      let limited = false;
+      const switchedAt = "2026-12-14T09:15:00.000Z";
+      await page.route(
+        `**/api/${locale}/credits/public-cap*`,
+        async (route) => {
+          await route.fulfill({
+            json: {
+              success: true,
+              data: limited
+                ? {
+                    ...current,
+                    spendToday: 600,
+                    capAmount: 1000,
+                    remainingToday: 400,
+                    percentUsed: 60,
+                    phase: "limited",
+                    highDemandSwitchedAt: switchedAt,
+                    recentEvents: [
+                      {
+                        kind: "high-demand-cap",
+                        leadId: "lead-1",
+                        ipHash: "",
+                        model: "gpt-5",
+                        cost: 5,
+                        createdAt: "2026-12-14T09:30:00.000Z",
+                      },
+                      {
+                        kind: "threshold-50",
+                        leadId: "lead-1",
+                        ipHash: "",
+                        model: "",
+                        cost: 10,
+                        createdAt: switchedAt,
+                      },
+                    ],
+                  }
+                : current,
+            },
+          });
+        },
+      );
+      await authAtlas(fixture, await resolveTestAdminUser());
+
+      // Normal phase below 50%.
+      await fixture.goto("/tools/credits/public-cap", locale);
+      const phaseRow = page.getByTestId("public-cap-phase");
+      await phaseRow.waitFor();
+      expect(await phaseRow.textContent()).toContain(t("get.phaseNormal"));
+      expect(await phaseRow.textContent()).toContain("50%");
+
+      // Limited phase at/above 50% with switch timestamp and event labels.
+      limited = true;
+      await page.reload();
+      await phaseRow.waitFor();
+      const limitedText = await phaseRow.textContent();
+      expect(limitedText).toContain(
+        t("get.phaseLimited", { limit: String(current.highDemandDailyLimit) }),
+      );
+      expect(limitedText).toContain("Switched");
+      await page
+        .getByText(
+          t("get.highDemandCap", {
+            limit: String(current.highDemandDailyLimit),
+          }),
+          { exact: true },
+        )
+        .waitFor();
+      await page
+        .getByText(
+          t("get.threshold50", {
+            percent: String(Math.round(current.highDemandStartShare * 100)),
+          }),
+          { exact: true },
+        )
+        .waitFor();
+    },
+  );
 });

@@ -17,7 +17,11 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
-import { ipPoolKey, ipSubnetKey, parseIp } from "next-vibe/identity/lead/ip-key";
+import {
+  ipPoolKey,
+  ipSubnetKey,
+  parseIp,
+} from "next-vibe/identity/lead/ip-key";
 import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -543,10 +547,10 @@ export async function resolveRelatedFreePool(
       : await guests(
           tx,
           guestSubnetSqlFilter
-            ? and(
+            ? (and(
                 between(leads.createdAt, from, identity.createdAt),
                 guestSubnetSqlFilter,
-              ) ?? between(leads.createdAt, from, identity.createdAt)
+              ) ?? between(leads.createdAt, from, identity.createdAt))
             : between(leads.createdAt, from, identity.createdAt),
         );
     const match = candidates
@@ -597,6 +601,7 @@ export async function readRelatedFreeUsage(
   walletIds: string[],
   reader: Reader = db,
   includeHolds = false,
+  since?: Date,
 ): Promise<{
   spent: number;
   held: number;
@@ -621,7 +626,7 @@ export async function readRelatedFreeUsage(
   // The local balance routines still subtract old carryover rows. Return their
   // amount so callers can offset those rows against this network's real usage.
   const carryover =
-    hosting && walletIds.length > 0
+    hosting && !since && walletIds.length > 0
       ? sql`(SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)
         FROM ${creditTransactions}
         WHERE ${creditTransactions.freePeriodId} = ${pool.period}
@@ -645,9 +650,9 @@ export async function readRelatedFreeUsage(
       ${carryover} AS carryover
     FROM ${creditTransactions}
     JOIN ${creditWallets} ON ${creditWallets.id} = ${creditTransactions.walletId}
-    WHERE ${creditTransactions.freePeriodId} = ${pool.period}
+    WHERE ${since ? sql`${creditTransactions.createdAt} >= ${since}` : eq(creditTransactions.freePeriodId, pool.period)}
       AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
-      AND ${hosting ? notSignupCarryover : sql`true`}
+      AND ${hosting || since ? notSignupCarryover : sql`true`}
       AND ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
       AND ${creditWallets.leadId} IN (SELECT lead_id FROM peer_leads)
   `);
@@ -679,4 +684,25 @@ export async function readRelatedFreeUsage(
     carryover: query.rows[0]?.carryover ?? 0,
     shared: Boolean(peer),
   };
+}
+
+/** Pool keys of other members in the same related free pool (matches public_cap_reservations.pool_key). */
+export async function readRelatedFreePoolKeys(
+  pool: RelatedFreePool,
+  reader: Reader = db,
+): Promise<string[]> {
+  const rows = await reader
+    .select({
+      key: sql<string>`CASE WHEN left(${freePoolClaims.poolKey}, 4) = 'user' THEN 'USER_POOL:' ELSE 'LEAD_POOL:' END || substring(${freePoolClaims.poolKey} FROM 6)`,
+    })
+    .from(freePoolClaims)
+    .where(
+      and(
+        eq(freePoolClaims.kind, "related"),
+        eq(freePoolClaims.period, pool.period),
+        eq(freePoolClaims.subnet, pool.anchor),
+        ne(freePoolClaims.poolKey, pool.member),
+      ),
+    );
+  return rows.map((row) => row.key);
 }

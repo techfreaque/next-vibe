@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "Limite IP raggiunto",
     singleRequest: "Richiesta troppo costosa",
     taper: "Riduzione serale: proposto un modello più leggero",
+    highDemandCap: "Limite alta richiesta ({{limit}} crediti/visitatore)",
     newcomerOnly: "Riservato ai nuovi utenti",
     failClosed: "Bloccato, controllo del limite fallito",
     poolReserved: "Crediti riservati",
+    threshold50: "{{percent}}% del limite usato",
     threshold80: "80% del limite usato",
     threshold100: "Limite esaurito",
     other: "Altro",
@@ -56,6 +58,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Per-Lead Cap" },
     perIpCap: { content: "Per- IP Cap" },
+    phase: { content: "Fase attuale" },
+    highDemandStartShare: { content: "Soglia alta richiesta" },
+    highDemandDailyLimit: { content: "Limite alta richiesta" },
+    highDemandSwitchedAt: { content: "Attivata alle" },
+    phaseNormal: "Normale",
+    phaseLimited: "Limitata a {{limit}} per visitatore",
+    phaseSwitchedAt: "Attivata {{time}}",
+    phaseLimitedActive: "Attiva dal {{percent}}% del limite giornaliero",
+    phaseNormalHint:
+      "Passa a {{limit}} per visitatore al {{percent}}% ({{threshold}} crediti)",
+    limitedNowHint: "Ora limitato a {{limit}} crediti/giorno",
     topSpenders: { content: "I migliori trascorsi gratis oggi" },
     recentEvents: { content: "Recenti Cap Eventi" },
     noData: "Ancora oggi niente.",
@@ -183,8 +196,8 @@ export const translations: typeof enTranslations = {
       "La quota gratuita rimasta per oggi non basta per questa richiesta. Riprova domani o usa crediti a pagamento.",
     leadCapExceeded:
       "Limite gratuito giornaliero raggiunto su questo dispositivo o rete. I tuoi crediti gratuiti restano nel tuo account e tornano utilizzabili domani. I crediti a pagamento funzionano subito.",
-    newcomersOnly:
-      "I crediti gratuiti di oggi stanno per finire, quindi quelli rimasti vanno a chi arriva per la prima volta. I tuoi crediti gratuiti tornano dopo il reset giornaliero. Quelli a pagamento funzionano subito.",
+    highDemandLimit:
+      "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti. I limiti si azzerano alle 00:00 UTC. I piani a pagamento funzionano subito.",
     reservedByRunningReply:
       "I tuoi crediti gratuiti coprono ancora una risposta in corso. Aspetta che finisca, poi invia di nuovo.",
     heldByRunningReply:

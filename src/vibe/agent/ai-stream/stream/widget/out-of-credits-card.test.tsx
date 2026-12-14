@@ -191,20 +191,41 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain('data-testid="daily-limit-lighter"');
   });
 
-  it("newcomer reserve: says the rest of today's pool goes to first-time visitors", async () => {
+  it("high-demand limit: explains 20-credit cap, 00:00 UTC reset, and offers plans", async () => {
     const t = await texts();
-    const member = await render({ scope: "newcomers", remaining: 0, resetsAt });
+    const member = await render({ scope: "highDemand", remaining: 0, resetsAt });
     expect(member).toContain(t("outOfCredits.dailyLimit.title"));
-    expect(member).toContain(t("outOfCredits.dailyLimit.whyNewcomers"));
+    expect(member).toContain("demand is high");
+    expect(member).toContain("20 credits");
+    expect(member).toContain("00:00 UTC");
     expect(member).not.toContain(t("outOfCredits.dailyLimit.whyCaller"));
     expect(member).toContain('data-testid="credit-offers"');
 
     const guest = await render(
-      { scope: "newcomers", remaining: 0, resetsAt },
+      { scope: "highDemand", remaining: 0, resetsAt },
       true,
     );
-    expect(guest).toContain(t("outOfCredits.dailyLimit.whyNewcomers"));
+    expect(guest).toContain("demand is high");
+    expect(guest).toContain("00:00 UTC");
     expect(guest).toContain("/user/signup?callbackUrl=");
+
+    const partial = await render({
+      scope: "highDemand",
+      remaining: 5,
+      requestedCredits: 8,
+      resetsAt,
+    });
+    expect(partial).toContain(t("outOfCredits.dailyLimit.requestTitle"));
+    expect(partial).toContain("demand is high");
+    expect(partial).toContain("00:00 UTC");
+    expect(partial).toContain("8");
+    expect(partial).toContain("5");
+    expect(partial).toContain('data-testid="daily-limit-lighter"');
+
+    // Legacy stored newcomer scope renders the same high-demand explanation.
+    const legacy = await render({ scope: "newcomers", remaining: 0, resetsAt });
+    expect(legacy).toContain("demand is high");
+    expect(legacy).toContain("00:00 UTC");
   });
 
   it("daily limit for a guest points to an account, not plan tiles", async () => {

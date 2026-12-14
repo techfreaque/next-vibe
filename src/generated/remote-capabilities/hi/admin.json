@@ -188410,6 +188410,197 @@
           },
           "schemaType": "primitive"
         },
+        "phase": {
+          "type": "text",
+          "label": "वर्तमान चरण",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "normal": "normal",
+                "limited": "limited"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "normal": "normal",
+              "limited": "limited"
+            },
+            "options": ["normal", "limited"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandStartShare": {
+          "type": "text",
+          "label": "अधिक मांग की शुरुआत",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandDailyLimit": {
+          "type": "text",
+          "label": "अधिक मांग सीमा",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandSwitchedAt": {
+          "type": "text",
+          "label": "बदलाव का समय",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "topSpenders": {
           "type": "text",
           "label": "आज सबसे ज़्यादा फ़्री खर्च करने वाले",
@@ -1059754,7 +1059945,8 @@
                                               "pool": "pool",
                                               "caller": "caller",
                                               "inFlight": "inFlight",
-                                              "newcomers": "newcomers"
+                                              "newcomers": "newcomers",
+                                              "highDemand": "highDemand"
                                             }
                                           },
                                           "type": "enum",
@@ -1059762,13 +1059954,15 @@
                                             "pool": "pool",
                                             "caller": "caller",
                                             "inFlight": "inFlight",
-                                            "newcomers": "newcomers"
+                                            "newcomers": "newcomers",
+                                            "highDemand": "highDemand"
                                           },
                                           "options": [
                                             "pool",
                                             "caller",
                                             "inFlight",
-                                            "newcomers"
+                                            "newcomers",
+                                            "highDemand"
                                           ]
                                         },
                                         "remaining": {
@@ -1060217,7 +1060411,8 @@
                                             "pool": "pool",
                                             "caller": "caller",
                                             "inFlight": "inFlight",
-                                            "newcomers": "newcomers"
+                                            "newcomers": "newcomers",
+                                            "highDemand": "highDemand"
                                           }
                                         },
                                         "type": "enum",
@@ -1060225,13 +1060420,15 @@
                                           "pool": "pool",
                                           "caller": "caller",
                                           "inFlight": "inFlight",
-                                          "newcomers": "newcomers"
+                                          "newcomers": "newcomers",
+                                          "highDemand": "highDemand"
                                         },
                                         "options": [
                                           "pool",
                                           "caller",
                                           "inFlight",
-                                          "newcomers"
+                                          "newcomers",
+                                          "highDemand"
                                         ]
                                       },
                                       "remaining": {

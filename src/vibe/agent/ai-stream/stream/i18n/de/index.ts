@@ -815,8 +815,10 @@ export const translations: typeof enTranslations = {
       whyCaller: "Gratis-Credits haben ein Tageslimit pro Gerät und Netzwerk.",
       whyPool:
         "Alle Besucher teilen sich ein Tageslimit für Gratis-Credits, und das ist für heute aufgebraucht.",
-      whyNewcomers:
-        "Das Gratis-Kontingent für heute ist fast leer. Was übrig ist, bekommen Erstbesucher.",
+      whyHighDemand:
+        "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt.",
+      whyHighDemandRequest:
+        "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt (Reset um 00:00 UTC). Diese Nachricht braucht etwa {{required}} Credits, du hast heute noch {{remaining}} übrig.",
       kept: "Deine {{balance}} Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",
       keptNoBalance:
         "Deine Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",

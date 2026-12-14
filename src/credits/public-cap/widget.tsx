@@ -20,6 +20,7 @@ import { Progress, ProgressIndicator } from "next-vibe/ui/components/progress";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -42,6 +43,7 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useRef } from "react";
 
+import { HIGH_DEMAND_DAILY_LIMIT, HIGH_DEMAND_START_SHARE } from "./constants";
 import definition from "./definition";
 
 type CapT = ReturnType<typeof useWidgetTranslation<typeof definition.GET>>;
@@ -62,6 +64,14 @@ const KIND_KEYS = {
 } as const;
 
 function kindLabel(t: CapT, kind: string): string {
+  if (kind === "threshold-50") {
+    return t("get.threshold50", {
+      percent: Math.round(HIGH_DEMAND_START_SHARE * 100),
+    });
+  }
+  if (kind === "high-demand-cap") {
+    return t("get.highDemandCap", { limit: HIGH_DEMAND_DAILY_LIMIT });
+  }
   const key = Object.entries(KIND_KEYS).find(([k]) => k === kind)?.[1];
   return key ? t(key) : t("get.other");
 }
@@ -128,10 +138,16 @@ export function PublicCapContainer(): JSX.Element {
   }
 
   const percent = Math.min(100, Math.max(0, cap.percentUsed));
+  const isLimited = cap.phase === "limited";
+  const sharePercent = Math.round(cap.highDemandStartShare * 100);
+  const limitFormatted = credits.format(cap.highDemandDailyLimit);
+  const switchThreshold = credits.format(
+    cap.capAmount * cap.highDemandStartShare,
+  );
   const tone =
     cap.capExceeded || percent >= 90
       ? "negative"
-      : percent >= 70
+      : isLimited || percent >= 70
         ? "warning"
         : "positive";
   const barColor =
@@ -166,6 +182,38 @@ export function PublicCapContainer(): JSX.Element {
         <Progress value={percent} className="bg-muted">
           <ProgressIndicator value={percent} className={barColor} />
         </Progress>
+        <Div
+          data-testid="public-cap-phase"
+          className="flex flex-wrap items-center justify-between gap-2 pt-1"
+        >
+          <Div className="flex flex-wrap items-center gap-2">
+            <Span className="text-xs text-muted-foreground">
+              {t("get.phase.content")}
+            </Span>
+            <StatusPill
+              status={cap.phase}
+              variant={isLimited ? "warning" : "success"}
+              label={
+                isLimited
+                  ? t("get.phaseLimited", { limit: limitFormatted })
+                  : t("get.phaseNormal")
+              }
+            />
+          </Div>
+          <Span className="text-xs text-muted-foreground">
+            {isLimited
+              ? cap.highDemandSwitchedAt
+                ? t("get.phaseSwitchedAt", {
+                    time: time.format(new Date(cap.highDemandSwitchedAt)),
+                  })
+                : t("get.phaseLimitedActive", { percent: sharePercent })
+              : t("get.phaseNormalHint", {
+                  limit: limitFormatted,
+                  percent: sharePercent,
+                  threshold: switchThreshold,
+                })}
+          </Span>
+        </Div>
       </Div>
 
       <KpiGrid columns={4}>
@@ -184,13 +232,21 @@ export function PublicCapContainer(): JSX.Element {
           label={t("get.perLeadCap.content")}
           value={cap.perLeadCap}
           locale={locale}
-          hint={t("get.perDayUnit")}
+          hint={
+            isLimited
+              ? t("get.limitedNowHint", { limit: limitFormatted })
+              : t("get.perDayUnit")
+          }
         />
         <KpiTile
           label={t("get.perIpCap.content")}
           value={cap.perIpCap}
           locale={locale}
-          hint={t("get.perDayUnit")}
+          hint={
+            isLimited
+              ? t("get.limitedNowHint", { limit: limitFormatted })
+              : t("get.perDayUnit")
+          }
         />
       </KpiGrid>
 

@@ -831,8 +831,10 @@ export const translations: typeof enTranslations = {
         "Los créditos gratis tienen un límite diario por dispositivo y red.",
       whyPool:
         "Todos los visitantes comparten un límite diario de créditos gratis, y el de hoy ya se agotó.",
-      whyNewcomers:
-        "El fondo gratuito de hoy está casi agotado. Lo que queda es para quienes llegan por primera vez.",
+      whyHighDemand:
+        "Debido a la alta demanda, el uso gratuito hoy está limitado a {{limit}} créditos. El límite se reinicia a las 00:00 UTC.",
+      whyHighDemandRequest:
+        "Debido a la alta demanda, el uso gratuito hoy está limitado a {{limit}} créditos (se reinicia a las 00:00 UTC). Este mensaje necesita unos {{required}} créditos y hoy te quedan {{remaining}}.",
       kept: "Tus {{balance}} créditos gratis siguen siendo tuyos y vuelven a funcionar a las {{time}} ({{relative}}).",
       keptNoBalance:
         "Tus créditos gratis siguen siendo tuyos y vuelven a funcionar a las {{time}} ({{relative}}).",

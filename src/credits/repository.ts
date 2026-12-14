@@ -244,7 +244,7 @@ export function freeTierPoolKey(
   return `${pool.poolType}:${pool.relatedFreePool?.member.slice(5) ?? pool.poolId}`;
 }
 
-/** Where the newcomer reserve reads a pool's free-credit usage. */
+/** Where the high-demand daily cap reads a pool's free-credit usage. */
 function freeHistoryOf(pool: CreditPool): PublicCapFreeHistory {
   return {
     leadWalletIds: pool.leadWallets.map((wallet) => wallet.id),

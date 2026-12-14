@@ -814,8 +814,10 @@ export const translations = {
       whyCaller: "Free credits have a daily limit per device and network.",
       whyPool:
         "Free credits share one daily limit across all visitors, and today's is used up.",
-      whyNewcomers:
-        "Today's free pool is almost used up. What is left goes to first-time visitors.",
+      whyHighDemand:
+        "Free usage is limited to {{limit}} credits today because demand is high. It resets at 00:00 UTC.",
+      whyHighDemandRequest:
+        "Free usage is limited to {{limit}} credits today because demand is high (resets at 00:00 UTC). This message needs about {{required}} credits, and you have {{remaining}} left today.",
       kept: "Your {{balance}} free credits stay yours and work again at {{time}} ({{relative}}).",
       keptNoBalance:
         "Your free credits stay yours and work again at {{time}} ({{relative}}).",

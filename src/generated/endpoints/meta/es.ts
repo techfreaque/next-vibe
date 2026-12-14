@@ -10871,8 +10871,12 @@ const chunk1: EndpointMeta[] = [
           percentUsed: 24.6,
           lastResetAt: "2026-03-07T00:00:00.000Z",
           capExceeded: false,
-          perLeadCap: 20,
-          perIpCap: 40,
+          perLeadCap: 70,
+          perIpCap: 130,
+          phase: "normal",
+          highDemandStartShare: 0.5,
+          highDemandDailyLimit: 20,
+          highDemandSwitchedAt: null,
           topSpenders: [{ kind: "lead", key: "lead-123", spend: 12.5 }],
           recentEvents: [
             {

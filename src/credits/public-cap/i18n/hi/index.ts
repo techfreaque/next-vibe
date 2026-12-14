@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "IP की सीमा पूरी हो गई",
     singleRequest: "रिक्वेस्ट बहुत महँगी है",
     taper: "सीमा: हल्का मॉडल सुझाया गया",
+    highDemandCap: "अधिक मांग सीमा ({{limit}} क्रेडिट/विज़िटर)",
     newcomerOnly: "नए यूज़र्स के लिए रिज़र्व",
     failClosed: "ब्लॉक किया गया, सीमा की जाँच विफल रही",
     poolReserved: "क्रेडिट रिज़र्व किए गए",
+    threshold50: "सीमा का {{percent}}% इस्तेमाल हुआ",
     threshold80: "सीमा का 80% इस्तेमाल हुआ",
     threshold100: "सीमा पूरी तरह इस्तेमाल हो गई",
     other: "अन्य",
@@ -53,6 +55,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "प्रति विज़िटर" },
     perIpCap: { content: "प्रति IP एड्रेस" },
+    phase: { content: "वर्तमान चरण" },
+    highDemandStartShare: { content: "अधिक मांग की शुरुआत" },
+    highDemandDailyLimit: { content: "अधिक मांग सीमा" },
+    highDemandSwitchedAt: { content: "बदलाव का समय" },
+    phaseNormal: "सामान्य",
+    phaseLimited: "प्रति विज़िटर {{limit}} तक सीमित",
+    phaseSwitchedAt: "{{time}} को बदला गया",
+    phaseLimitedActive: "दैनिक सीमा के {{percent}}% से सक्रिय",
+    phaseNormalHint:
+      "{{percent}}% ({{threshold}} क्रेडिट) पर प्रति विज़िटर {{limit}} लागू होगा",
+    limitedNowHint: "अभी {{limit}} क्रेडिट/दिन लागू है",
     topSpenders: { content: "आज सबसे ज़्यादा फ़्री खर्च करने वाले" },
     recentEvents: { content: "हाल की सीमा से जुड़ी घटनाएँ" },
     noData: "आज अभी तक कुछ नहीं।",
@@ -178,8 +191,8 @@ export const translations: typeof enTranslations = {
       "आज का फ़्री कोटा इस रिक्वेस्ट के लिए काफ़ी नहीं है। कल दोबारा कोशिश करें या पेड क्रेडिट इस्तेमाल करें।",
     leadCapExceeded:
       "इस डिवाइस या नेटवर्क पर आज की फ़्री सीमा पूरी हो गई है। आपके फ़्री क्रेडिट आपके अकाउंट में बने रहते हैं और कल फिर से काम करेंगे। पेड क्रेडिट तुरंत काम करते हैं।",
-    newcomersOnly:
-      "आज के फ़्री क्रेडिट लगभग खत्म हो गए हैं, इसलिए बाकी क्रेडिट पहली बार आने वालों के लिए रखे गए हैं। आपके फ़्री क्रेडिट रोज़ के रीसेट के बाद फिर काम करेंगे। पेड क्रेडिट तुरंत काम करते हैं।",
+    highDemandLimit:
+      "ज़्यादा मांग के कारण आज फ़्री उपयोग {{limit}} क्रेडिट तक सीमित है। सीमाएँ 00:00 UTC पर रीसेट होती हैं। पेड प्लान तुरंत काम करते हैं।",
     reservedByRunningReply:
       "आपके फ़्री क्रेडिट अभी एक चल रहे जवाब में लगे हैं। उसे पूरा होने दें, फिर दोबारा भेजें।",
     heldByRunningReply:

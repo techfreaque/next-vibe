@@ -9,14 +9,21 @@ import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { leads } from "next-vibe/identity/lead/db";
+import { LeadSource } from "next-vibe/identity/lead/enum";
 import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { freePoolClaims } from "../anti-farming/db";
 import { creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
-import { PUBLIC_CAP_CREDIT_UPPER_BOUND } from "./constants";
+import {
+  HIGH_DEMAND_DAILY_LIMIT,
+  HIGH_DEMAND_START_SHARE,
+  PUBLIC_CAP_CREDIT_UPPER_BOUND,
+} from "./constants";
 import {
   publicCapEvents,
   publicCapReservations,
@@ -25,7 +32,6 @@ import {
 } from "./db";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
-import { NEWCOMER_FREE_CREDITS } from "./newcomer";
 import { PublicCapRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -36,31 +42,34 @@ const testLeads: string[] = [];
 const testIpHashes: string[] = [];
 const testPools: string[] = [];
 const testWallets: string[] = [];
+const testDbLeadIds: string[] = [];
+const testClaimAnchors: string[] = [];
 
-/** A pool that has not used any free credits yet (served past 80%). */
-const newcomer = { leadWalletIds: [] };
-
-/** A wallet whose history holds `used` free credits, split over two months. */
-async function walletWithFreeUse(used: number): Promise<string> {
+/** A wallet with free usage recorded at `createdAt` (defaults to now). */
+async function walletWithFreeUse(
+  used: number,
+  options?: { leadId?: string; createdAt?: Date },
+): Promise<string> {
   const [wallet] = await db
     .insert(creditWallets)
-    .values({ freeCreditsRemaining: 0 })
+    .values({
+      freeCreditsRemaining: 0,
+      ...(options?.leadId ? { leadId: options.leadId } : {}),
+    })
     .returning({ id: creditWallets.id });
   assert(wallet, "test wallet missing");
   testWallets.push(wallet.id);
-  await db.insert(creditTransactions).values(
-    [
-      { period: "2026-01", part: used / 2 },
-      { period: "2026-02", part: used / 2 },
-    ].map(({ period, part }) => ({
-      walletId: wallet.id,
-      amount: -part,
-      balanceAfter: 0,
-      type: CreditTransactionType.USAGE,
-      freePeriodId: period,
-      metadata: { cost: part, freeCreditsUsed: part, packCreditsUsed: 0 },
-    })),
-  );
+  const createdAt = options?.createdAt ?? new Date();
+  const period = createdAt.toISOString().slice(0, 7);
+  await db.insert(creditTransactions).values({
+    walletId: wallet.id,
+    amount: -used,
+    balanceAfter: 0,
+    type: CreditTransactionType.USAGE,
+    freePeriodId: period,
+    createdAt,
+    metadata: { cost: used, freeCreditsUsed: used, packCreditsUsed: 0 },
+  });
   return wallet.id;
 }
 
@@ -134,6 +143,14 @@ afterAll(async () => {
       .delete(creditWallets)
       .where(inArray(creditWallets.id, testWallets));
   }
+  if (testDbLeadIds.length > 0) {
+    await db.delete(leads).where(inArray(leads.id, testDbLeadIds));
+  }
+  if (testClaimAnchors.length > 0) {
+    await db
+      .delete(freePoolClaims)
+      .where(inArray(freePoolClaims.subnet, testClaimAnchors));
+  }
 });
 
 describe("PublicCapRepository", () => {
@@ -146,7 +163,7 @@ describe("PublicCapRepository", () => {
     expect(updated.success).toBe(true);
 
     const leadId = lead("high-spend");
-    const ipAddress = "192.0.2.121";
+    const ipAddress = `192.0.2.${String(Math.floor(Math.random() * 200) + 10)}`;
     testIpHashes.push(PublicCapRepository.hashIp(ipAddress));
     const poolKey = pool("high-spend");
     const cost = 10_000.5;
@@ -187,16 +204,26 @@ describe("PublicCapRepository", () => {
         ]),
       },
     });
-    const [event] = await db
+    const events = await db
       .select()
       .from(publicCapEvents)
       .where(eq(publicCapEvents.leadId, leadId));
-    expect(event).toMatchObject({
-      kind: "threshold-80",
-      cost,
-      spendToday: 20_000.25,
-      capAmount: 25_000,
-    });
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "threshold-50",
+          cost,
+          spendToday: 20_000.25,
+          capAmount: 25_000,
+        }),
+        expect.objectContaining({
+          kind: "threshold-80",
+          cost,
+          spendToday: 20_000.25,
+          capAmount: 25_000,
+        }),
+      ]),
+    );
   });
 
   it.each(["capAmount", "perLeadCap", "perIpCap"])(
@@ -269,7 +296,6 @@ describe("PublicCapRepository", () => {
         ipAddress: undefined,
         expectedCost: 8,
         model: "m",
-        freeHistory: newcomer,
       },
       logger,
       defaultLocale,
@@ -288,7 +314,6 @@ describe("PublicCapRepository", () => {
         ipAddress: undefined,
         expectedCost: 1.3,
         model: "m",
-        freeHistory: newcomer,
       },
       logger,
       defaultLocale,
@@ -304,7 +329,6 @@ describe("PublicCapRepository", () => {
         ipAddress: undefined,
         expectedCost: 5,
         model: "m",
-        freeHistory: newcomer,
       },
       logger,
       defaultLocale,
@@ -322,7 +346,6 @@ describe("PublicCapRepository", () => {
         ipAddress: undefined,
         expectedCost: 0.5,
         model: "m",
-        freeHistory: newcomer,
       },
       logger,
       defaultLocale,
@@ -419,7 +442,6 @@ describe("PublicCapRepository", () => {
       leadId: lead("exact-taper"),
       ipAddress: undefined,
       model: "fixture",
-      freeHistory: newcomer,
     };
 
     const refused = await PublicCapRepository.gate(
@@ -491,7 +513,6 @@ describe("PublicCapRepository", () => {
       leadId: lead("retry-after-shared-cap"),
       ipAddress: undefined,
       model: "fixture",
-      freeHistory: newcomer,
     };
 
     const reservation = { poolKey: pool("retry-after-taper"), spendable: 0.25 };
@@ -839,124 +860,336 @@ describe("PublicCapRepository", () => {
     ).toBe(true);
   });
 
-  it("serves everyone below 80% of the pool, newcomer or not", async () => {
-    await setRow({ spendToday: 3999, capAmount: 5000, perLeadCap: 5000 });
-    const veteran = await walletWithFreeUse(60);
-    const res = await PublicCapRepository.gate(
+  it("applies normal per-visitor/IP limits below 50%, then switches to 20/day and reports phase", async () => {
+    await setRow({
+      spendToday: 400,
+      capAmount: 1000,
+      perLeadCap: 70,
+      perIpCap: 130,
+    });
+    const statusBefore = await PublicCapRepository.getStatus(logger, t);
+    assert(statusBefore.success);
+    expect(statusBefore.data).toMatchObject({
+      phase: "normal",
+      highDemandStartShare: HIGH_DEMAND_START_SHARE,
+      highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
+      highDemandSwitchedAt: null,
+    });
+
+    // Below 50% (400 / 1000): a user who already spent 30 today can still spend more.
+    const heavyUser = lead("heavy-before-50");
+    await PublicCapRepository.incrementSpend(30, logger, { leadId: heavyUser });
+    const stillNormal = await PublicCapRepository.gate(
       {
-        leadId: lead("below-newcomer-share"),
+        leadId: heavyUser,
         ipAddress: undefined,
-        expectedCost: 5,
+        expectedCost: 10,
         model: "fixture",
-        freeHistory: { leadWalletIds: [veteran] },
       },
       logger,
       defaultLocale,
     );
-    expect(res.success).toBe(true);
-  });
+    expect(stillNormal.success).toBe(true);
 
-  it("keeps the last 20% of the pool for people within their first free credits", async () => {
-    await setRow({ spendToday: 4000, capAmount: 5000, perLeadCap: 5000 });
-    const request = { ipAddress: undefined, model: "fixture" };
+    // Another user spends 15 before the switch.
+    const partialUser = lead("partial-before-50");
+    await PublicCapRepository.incrementSpend(15, logger, {
+      leadId: partialUser,
+    });
 
-    // Used 20 free credits over two months: no longer new, waits for the reset.
-    const veteran = await walletWithFreeUse(NEWCOMER_FREE_CREDITS);
-    const refused = await PublicCapRepository.gate(
+    // Pool crosses 50% (445 + 60 = 505 / 1000): threshold-50 event records the switch time.
+    const pusher = lead("pool-pusher");
+    await PublicCapRepository.incrementSpend(60, logger, { leadId: pusher });
+    const statusAfter = await PublicCapRepository.getStatus(logger, t);
+    assert(statusAfter.success);
+    expect(statusAfter.data).toMatchObject({
+      phase: "limited",
+      highDemandStartShare: HIGH_DEMAND_START_SHARE,
+      highDemandDailyLimit: HIGH_DEMAND_DAILY_LIMIT,
+    });
+    expect(statusAfter.data.highDemandSwitchedAt).toBeInstanceOf(Date);
+
+    // User who used 30 before the switch is now blocked for the rest of the UTC day.
+    const blockedHeavy = await PublicCapRepository.gate(
       {
-        ...request,
-        leadId: lead("veteran"),
+        leadId: heavyUser,
+        ipAddress: undefined,
         expectedCost: 0.2,
-        freeHistory: { leadWalletIds: [veteran] },
+        model: "fixture",
       },
       logger,
       defaultLocale,
     );
-    assert(!refused.success);
-    expect(refused.message).toBe(
-      "Today's free credits are almost gone, so the rest is kept for first-time visitors. Your free credits work again after the daily reset. Paid credits work right away.",
+    assert(!blockedHeavy.success);
+    expect(blockedHeavy.message).toBe(
+      t("repository.highDemandLimit", { limit: HIGH_DEMAND_DAILY_LIMIT }),
     );
-    expect(refused.allowance).toEqual({
-      scope: "newcomers",
+    expect(blockedHeavy.allowance).toEqual({
+      scope: "highDemand",
       remaining: 0,
       resetsAt: expect.any(String),
     });
 
-    // No free history at all: served.
-    const fresh = await PublicCapRepository.gate(
-      {
-        ...request,
-        leadId: lead("fresh"),
-        expectedCost: 5,
-        freeHistory: newcomer,
-      },
-      logger,
-      defaultLocale,
-    );
-    expect(fresh.success).toBe(true);
-
-    // 16 of the first 20 used: a 5-credit turn no longer fits, 4 credits do.
-    const almost = await walletWithFreeUse(16);
-    const history = { leadWalletIds: [almost] };
+    // User who used 15 before the switch gets 5 more (6 refused, 5 allowed, then 0 left).
     const tooBig = await PublicCapRepository.gate(
       {
-        ...request,
-        leadId: lead("almost"),
-        expectedCost: 5,
-        freeHistory: history,
+        leadId: partialUser,
+        ipAddress: undefined,
+        expectedCost: 6,
+        model: "fixture",
       },
       logger,
       defaultLocale,
     );
     assert(!tooBig.success);
     expect(tooBig.allowance).toEqual({
-      scope: "newcomers",
-      remaining: 4,
-      requestedCredits: 5,
+      scope: "highDemand",
+      remaining: 5,
+      requestedCredits: 6,
       resetsAt: expect.any(String),
     });
+
     const fits = await PublicCapRepository.gate(
       {
-        ...request,
-        leadId: lead("almost-fits"),
-        expectedCost: 4,
-        freeHistory: history,
+        leadId: partialUser,
+        ipAddress: undefined,
+        expectedCost: 5,
+        model: "fixture",
       },
       logger,
       defaultLocale,
     );
-    expect(fits.success).toBe(true);
+    assert(fits.success);
+    expect(fits.data.remaining).toBeCloseTo(5, 6);
+    await PublicCapRepository.incrementSpend(5, logger, {
+      leadId: partialUser,
+    });
 
-    // A caller without a known history is not treated as new.
-    const unknown = await PublicCapRepository.gate(
-      { ...request, leadId: lead("unknown-history"), expectedCost: 0.2 },
+    const exhausted = await PublicCapRepository.gate(
+      {
+        leadId: partialUser,
+        ipAddress: undefined,
+        expectedCost: 0.1,
+        model: "fixture",
+      },
       logger,
       defaultLocale,
     );
-    assert(!unknown.success);
-    expect(unknown.allowance?.scope).toBe("newcomers");
+    assert(!exhausted.success);
+    expect(exhausted.allowance).toEqual({
+      scope: "highDemand",
+      remaining: 0,
+      resetsAt: expect.any(String),
+    });
+
+    // Returning user who spent 60 YESTERDAY (not today) still gets up to 20 credits today.
+    const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
+    const veteranWallet = await walletWithFreeUse(60, { createdAt: yesterday });
+    const veteranToday = await PublicCapRepository.gate(
+      {
+        leadId: lead("returning-user-today"),
+        ipAddress: undefined,
+        expectedCost: 20,
+        model: "fixture",
+        freeHistory: { leadWalletIds: [veteranWallet] },
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(veteranToday.success).toBe(true);
   });
 
-  it("counts a pool's live reservations against its newcomer credits", async () => {
-    await setRow({ spendToday: 4000, capAmount: 5000, perLeadCap: 5000 });
-    const reservation = { poolKey: pool("newcomer-parallel"), spendable: 20 };
+  it("enforces the 20-credit high-demand cap across linked IP pools and related accounts", async () => {
+    await setRow({
+      spendToday: 500,
+      capAmount: 1000,
+      perLeadCap: 70,
+      perIpCap: 130,
+    });
+
+    // Linked IP pool: lead A spends 12 on one IP, lead B on the same IP gets only 8 more.
+    const sharedIp = `198.51.100.${String(Math.floor(Math.random() * 200) + 10)}`;
+    testIpHashes.push(PublicCapRepository.hashIp(sharedIp));
+    await PublicCapRepository.incrementSpend(12, logger, {
+      leadId: lead("ip-pool-a"),
+      ipAddress: sharedIp,
+    });
+    const overIpLimit = await PublicCapRepository.gate(
+      {
+        leadId: lead("ip-pool-b"),
+        ipAddress: sharedIp,
+        expectedCost: 9,
+        model: "fixture",
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!overIpLimit.success);
+    expect(overIpLimit.allowance).toEqual({
+      scope: "highDemand",
+      remaining: 8,
+      requestedCredits: 9,
+      resetsAt: expect.any(String),
+    });
+    const fitsIpLimit = await PublicCapRepository.gate(
+      {
+        leadId: lead("ip-pool-b-fits"),
+        ipAddress: sharedIp,
+        expectedCost: 8,
+        model: "fixture",
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(fitsIpLimit.success).toBe(true);
+    await PublicCapRepository.incrementSpend(8, logger, {
+      leadId: lead("ip-pool-b-fits"),
+      ipAddress: sharedIp,
+    });
+    const blockedIpPool = await PublicCapRepository.gate(
+      {
+        leadId: lead("ip-pool-c"),
+        ipAddress: sharedIp,
+        expectedCost: 0.5,
+        model: "fixture",
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!blockedIpPool.success);
+    expect(blockedIpPool.allowance?.scope).toBe("highDemand");
+    expect(blockedIpPool.allowance?.remaining).toBe(0);
+
+    // Related accounts linked via anti-farming on different IPs share the 20-credit cap today.
+    const [peerLead] = await db
+      .insert(leads)
+      .values({
+        businessName: "public-cap-test-peer",
+        country: "US",
+        language: "en",
+        source: LeadSource.WEBSITE,
+      })
+      .returning({ id: leads.id });
+    assert(peerLead, "test peer lead missing");
+    const peerLeadId = peerLead.id;
+    testDbLeadIds.push(peerLeadId);
+    const callerLeadId = crypto.randomUUID();
+    const anchor = `lead:${peerLeadId}`;
+    const period = new Date().toISOString().slice(0, 7);
+    testClaimAnchors.push(anchor);
+    await walletWithFreeUse(14, { leadId: peerLeadId });
+    await db.insert(freePoolClaims).values([
+      {
+        kind: "related",
+        subnet: anchor,
+        period,
+        poolKey: `lead:${peerLeadId}`,
+        granted: true,
+      },
+      {
+        kind: "related",
+        subnet: anchor,
+        period,
+        poolKey: `lead:${callerLeadId}`,
+        granted: true,
+      },
+    ]);
+    const relatedFreePool = {
+      anchor,
+      member: `lead:${callerLeadId}`,
+      period,
+    };
+    const overRelated = await PublicCapRepository.gate(
+      {
+        leadId: lead("related-caller"),
+        ipAddress: undefined,
+        expectedCost: 7,
+        model: "fixture",
+        freeHistory: { leadWalletIds: [], relatedFreePool },
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!overRelated.success);
+    expect(overRelated.allowance).toEqual({
+      scope: "highDemand",
+      remaining: 6,
+      requestedCredits: 7,
+      resetsAt: expect.any(String),
+    });
+    const fitsRelated = await PublicCapRepository.gate(
+      {
+        leadId: lead("related-caller-fits"),
+        ipAddress: undefined,
+        expectedCost: 6,
+        model: "fixture",
+        freeHistory: { leadWalletIds: [], relatedFreePool },
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(fitsRelated.success).toBe(true);
+  });
+
+  it("resets the 50% high-demand limit on the next UTC day", async () => {
+    const yesterday = new Date(Date.now() - 36 * 60 * 60 * 1000);
+    const yesterdayDay = yesterday.toISOString().slice(0, 10);
+    const id = lead("next-day-reset");
+    await db.insert(publicCapSpenders).values({
+      day: yesterdayDay,
+      kind: "lead",
+      key: id,
+      spend: 35,
+    });
+    await setRow({
+      spendToday: 800,
+      capAmount: 1000,
+      perLeadCap: 70,
+      perIpCap: 130,
+      lastResetAt: yesterday,
+    });
+
+    // First request on the new UTC day lazily resets the daily pool back to normal phase.
+    const nextDayGate = await PublicCapRepository.gate(
+      {
+        leadId: id,
+        ipAddress: undefined,
+        expectedCost: 30,
+        model: "fixture",
+      },
+      logger,
+      defaultLocale,
+    );
+    expect(nextDayGate.success).toBe(true);
+
+    const status = await PublicCapRepository.getStatus(logger, t);
+    assert(status.success);
+    expect(status.data).toMatchObject({
+      spendToday: 0,
+      phase: "normal",
+      highDemandSwitchedAt: null,
+    });
+  });
+
+  it("counts a pool's live reservations against its 20-credit high-demand limit", async () => {
+    await setRow({ spendToday: 2500, capAmount: 5000, perLeadCap: 5000 });
+    const reservation = { poolKey: pool("high-demand-parallel"), spendable: 20 };
     const request = {
       ipAddress: undefined,
       model: "fixture",
       expectedCost: 8,
-      freeHistory: newcomer,
       reservation,
     };
     const results = await Promise.all(
       [1, 2, 3].map((n) =>
         PublicCapRepository.gate(
-          { ...request, leadId: lead(`newcomer-parallel-${n}`) },
+          { ...request, leadId: lead(`high-demand-parallel-${n}`) },
           logger,
           defaultLocale,
         ),
       ),
     );
-    // 8 + 8 fit into the first 20, a third 8 does not.
+    // 8 + 8 fit into 20, a third 8 does not.
     expect(results.filter((r) => r.success)).toHaveLength(2);
   });
 

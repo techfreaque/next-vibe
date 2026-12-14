@@ -176,10 +176,10 @@ it("records a local media wallet refusal before generation and accepts the exact
     );
     cap.mockResolvedValueOnce(
       fail({
-        message: t("repository.newcomersOnly"),
+        message: t("repository.highDemandLimit", { limit: 20 }),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         allowance: {
-          scope: "newcomers",
+          scope: "highDemand",
           remaining: 0,
           resetsAt: "2026-12-02T00:00:00.000Z",
         },

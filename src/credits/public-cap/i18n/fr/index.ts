@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "Limite IP atteinte",
     singleRequest: "Requête trop coûteuse",
     taper: "Plafond du soir : modèle plus léger proposé",
+    highDemandCap: "Limite de forte demande ({{limit}} crédits/visiteur)",
     newcomerOnly: "Réservé aux nouveaux",
     failClosed: "Bloqué, contrôle du plafond en échec",
     poolReserved: "Crédits réservés",
+    threshold50: "{{percent}} % du plafond utilisés",
     threshold80: "80 % du plafond utilisés",
     threshold100: "Plafond épuisé",
     other: "Autre",
@@ -55,6 +57,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Plafond par lead" },
     perIpCap: { content: "Plafond par IP" },
+    phase: { content: "Phase actuelle" },
+    highDemandStartShare: { content: "Seuil de forte demande" },
+    highDemandDailyLimit: { content: "Limite de forte demande" },
+    highDemandSwitchedAt: { content: "Basculé à" },
+    phaseNormal: "Normale",
+    phaseLimited: "Limité à {{limit}} par visiteur",
+    phaseSwitchedAt: "Basculé le {{time}}",
+    phaseLimitedActive: "Actif dès {{percent}} % du plafond quotidien",
+    phaseNormalHint:
+      "Passe à {{limit}} par visiteur à {{percent}} % ({{threshold}} crédits)",
+    limitedNowHint: "Limité à {{limit}} crédits/jour actuellement",
     topSpenders: { content: "Plus gros consommateurs gratuits du jour" },
     recentEvents: { content: "Événements récents du plafond" },
     noData: "Rien pour l'instant aujourd'hui.",
@@ -182,8 +195,8 @@ export const translations: typeof enTranslations = {
       "Le quota gratuit restant aujourd’hui ne suffit pas pour cette demande. Réessayez demain ou utilisez des crédits payants.",
     leadCapExceeded:
       "Limite gratuite du jour atteinte sur cet appareil ou ce réseau. Vos crédits gratuits restent sur votre compte et fonctionneront de nouveau demain. Les crédits payants marchent tout de suite.",
-    newcomersOnly:
-      "Les crédits gratuits du jour sont presque épuisés, le reste va aux personnes qui viennent pour la première fois. Vos crédits gratuits reviennent après la remise à zéro quotidienne. Les crédits payants marchent tout de suite.",
+    highDemandLimit:
+      "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui. Les limites sont réinitialisées à 00:00 UTC. Les forfaits payants fonctionnent tout de suite.",
     reservedByRunningReply:
       "Vos crédits gratuits couvrent encore une réponse en cours. Attendez qu'elle se termine, puis renvoyez.",
     heldByRunningReply:

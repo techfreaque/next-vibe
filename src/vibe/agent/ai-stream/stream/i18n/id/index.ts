@@ -823,8 +823,10 @@ export const translations: typeof enTranslations = {
         "Kredit gratis memiliki batas harian per perangkat dan jaringan.",
       whyPool:
         "Semua pengunjung berbagi satu batas kredit gratis harian. Jatah hari ini sudah habis.",
-      whyNewcomers:
-        "Jatah gratis hari ini hampir habis. Sisanya untuk orang yang baru pertama kali datang.",
+      whyHighDemand:
+        "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit. Batas diatur ulang pukul 00:00 UTC.",
+      whyHighDemandRequest:
+        "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit (diatur ulang pukul 00:00 UTC). Pesan ini memerlukan sekitar {{required}} kredit, sedangkan sisa jatah Anda hari ini {{remaining}}.",
       kept: "{{balance}} kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",
       keptNoBalance:
         "Kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",

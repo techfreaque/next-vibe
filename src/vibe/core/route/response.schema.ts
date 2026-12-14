@@ -396,10 +396,11 @@ export type ErrorResponseType<
  * - `pool`: the allowance shared by every free caller cannot cover the request.
  * - `caller`: this caller's own daily share (device / network) is used up.
  * - `inFlight`: the caller's credits are held by a request still running.
- * - `newcomers`: the rest of the shared pool is kept for first-time users.
+ * - `highDemand`: shared pool is past 50%, so free usage is limited to 20 credits today.
+ * - `newcomers`: legacy scope kept for persisted chat messages.
  */
 export const allowanceRefusalSchema = z.object({
-  scope: z.enum(["pool", "caller", "inFlight", "newcomers"]),
+  scope: z.enum(["pool", "caller", "inFlight", "newcomers", "highDemand"]),
   /** Credits still spendable under the allowance today (0 when none). */
   remaining: z.number(),
   /** Estimated turn cost when the remaining daily allowance cannot cover it. */

@@ -31,6 +31,7 @@ import type { CreditPolicyReason } from "@/credits/anti-farming/reason";
 import { FreeCreditsStatus } from "@/credits/enum";
 import { useCreditsTotal, useFreeCreditsStatus } from "@/credits/hooks";
 import { scopedTranslation as creditMessages } from "@/credits/i18n";
+import { HIGH_DEMAND_DAILY_LIMIT } from "@/credits/public-cap/constants";
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
 import { useNewsletterCreditBonus } from "@/newsletter/credit-bonus/hooks";
 import { formatCreditAmount } from "@/products/credit-money";
@@ -246,16 +247,27 @@ function DailyLimitBody({
           }
         : null;
   const requestedCredits = allowance.requestedCredits;
+  const isHighDemand =
+    allowance.scope === "highDemand" || allowance.scope === "newcomers";
+  const highDemandLimit = formatCreditAmount(HIGH_DEMAND_DAILY_LIMIT, locale);
   const why =
     requestedCredits !== undefined
-      ? t("outOfCredits.dailyLimit.whyRequest", {
-          required: formatCreditAmount(requestedCredits, locale),
-          remaining: formatCreditAmount(allowance.remaining, locale),
-        })
+      ? isHighDemand
+        ? t("outOfCredits.dailyLimit.whyHighDemandRequest", {
+            limit: highDemandLimit,
+            required: formatCreditAmount(requestedCredits, locale),
+            remaining: formatCreditAmount(allowance.remaining, locale),
+          })
+        : t("outOfCredits.dailyLimit.whyRequest", {
+            required: formatCreditAmount(requestedCredits, locale),
+            remaining: formatCreditAmount(allowance.remaining, locale),
+          })
       : allowance.scope === "pool"
         ? t("outOfCredits.dailyLimit.whyPool")
-        : allowance.scope === "newcomers"
-          ? t("outOfCredits.dailyLimit.whyNewcomers")
+        : isHighDemand
+          ? t("outOfCredits.dailyLimit.whyHighDemand", {
+              limit: highDemandLimit,
+            })
           : t("outOfCredits.dailyLimit.whyCaller");
   const kept =
     balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE

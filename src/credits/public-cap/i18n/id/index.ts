@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "Batas IP tercapai",
     singleRequest: "Permintaan terlalu mahal",
     taper: "Pembatasan: model lebih ringan ditawarkan",
+    highDemandCap: "Batas permintaan tinggi ({{limit}} kredit/pengunjung)",
     newcomerOnly: "Khusus pengguna baru",
     failClosed: "Diblokir, pemeriksaan batas gagal",
     poolReserved: "Kredit dicadangkan",
+    threshold50: "{{percent}}% batas terpakai",
     threshold80: "80% batas terpakai",
     threshold100: "Batas terpakai penuh",
     other: "Lainnya",
@@ -53,6 +55,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Per pengunjung" },
     perIpCap: { content: "Per alamat IP" },
+    phase: { content: "Fase saat ini" },
+    highDemandStartShare: { content: "Ambang permintaan tinggi" },
+    highDemandDailyLimit: { content: "Batas permintaan tinggi" },
+    highDemandSwitchedAt: { content: "Beralih pada" },
+    phaseNormal: "Normal",
+    phaseLimited: "Dibatasi {{limit}} per pengunjung",
+    phaseSwitchedAt: "Beralih {{time}}",
+    phaseLimitedActive: "Aktif mulai {{percent}}% dari batas harian",
+    phaseNormalHint:
+      "Beralih ke {{limit}} per pengunjung pada {{percent}}% ({{threshold}} kredit)",
+    limitedNowHint: "Saat ini dibatasi {{limit}} kredit/hari",
     topSpenders: { content: "Pemakai kredit gratis terbanyak hari ini" },
     recentEvents: { content: "Aktivitas batas terbaru" },
     noData: "Belum ada data hari ini.",
@@ -180,8 +193,8 @@ export const translations: typeof enTranslations = {
       "Jatah gratis hari ini tidak cukup untuk permintaan ini. Coba lagi besok atau gunakan kredit berbayar.",
     leadCapExceeded:
       "Batas gratis harian di perangkat atau jaringan ini sudah tercapai. Kredit gratis tetap tersimpan di akun Anda dan bisa dipakai lagi besok. Kredit berbayar bisa langsung dipakai.",
-    newcomersOnly:
-      "Kredit gratis hari ini hampir habis, jadi sisanya untuk orang yang baru pertama kali datang. Kredit gratismu kembali setelah reset harian. Kredit berbayar langsung bisa dipakai.",
+    highDemandLimit:
+      "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit. Batas diatur ulang pukul 00:00 UTC. Paket berbayar langsung bisa dipakai.",
     reservedByRunningReply:
       "Kredit gratis Anda masih dipakai untuk balasan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     heldByRunningReply:

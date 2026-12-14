@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "Limit IP dosiahnutý",
     singleRequest: "Požiadavka je príliš drahá",
     taper: "Obmedzenie: ponúknutý ľahší model",
+    highDemandCap: "Limit pri vysokom dopyte ({{limit}} kreditov/návštevníka)",
     newcomerOnly: "Vyhradené pre nováčikov",
     failClosed: "Zablokované, kontrola limitu zlyhala",
     poolReserved: "Kredity rezervované",
+    threshold50: "Využitých {{percent}} % limitu",
     threshold80: "Využitých 80 % limitu",
     threshold100: "Limit vyčerpaný",
     other: "Iné",
@@ -54,6 +56,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Limit na kontakt" },
     perIpCap: { content: "Limit na IP adresu" },
+    phase: { content: "Aktuálna fáza" },
+    highDemandStartShare: { content: "Prah vysokého dopytu" },
+    highDemandDailyLimit: { content: "Limit pri vysokom dopyte" },
+    highDemandSwitchedAt: { content: "Prepnuté o" },
+    phaseNormal: "Normálna",
+    phaseLimited: "Obmedzené na {{limit}} na návštevníka",
+    phaseSwitchedAt: "Prepnuté {{time}}",
+    phaseLimitedActive: "Aktívne od {{percent}} % denného limitu",
+    phaseNormalHint:
+      "Prepne sa na {{limit}} na návštevníka pri {{percent}} % ({{threshold}} kreditov)",
+    limitedNowHint: "Teraz platí {{limit}} kreditov denne",
     topSpenders: { content: "Najvyššia spotreba bezplatných kreditov dnes" },
     recentEvents: { content: "Nedávne udalosti limitu" },
     noData: "Dnes zatiaľ bez udalostí.",
@@ -182,8 +195,8 @@ export const translations: typeof enTranslations = {
       "Dnešný bezplatný limit na túto požiadavku nestačí. Skús to zajtra alebo použi platené kredity.",
     leadCapExceeded:
       "Denný bezplatný limit na tomto zariadení alebo v tejto sieti je vyčerpaný. Tvoje bezplatné kredity ti zostávajú a zajtra zase fungujú. Platené kredity fungujú hneď.",
-    newcomersOnly:
-      "Dnešné bezplatné kredity sú takmer minuté, zvyšok preto dostanú ľudia, ktorí sú tu prvýkrát. Tvoje bezplatné kredity sa vrátia po dennom resete. Platené fungujú hneď.",
+    highDemandLimit:
+      "Pre vysoký dopyt je bezplatné používanie dnes obmedzené na {{limit}} kreditov. Limity sa obnovia o 00:00 UTC. Platené plány fungujú hneď.",
     reservedByRunningReply:
       "Tvoje bezplatné kredity ešte pokrývajú rozpracovanú odpoveď. Počkaj, kým skončí, a potom pošli znova.",
     heldByRunningReply:

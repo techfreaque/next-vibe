@@ -14,9 +14,12 @@ export const translations: typeof enTranslations = {
     ipCap: "Limit IP osiągnięty",
     singleRequest: "Zapytanie za drogie",
     taper: "Ograniczenie: zaproponowano lżejszy model",
+    highDemandCap:
+      "Limit przy dużym obciążeniu ({{limit}} kredytów/odwiedzającego)",
     newcomerOnly: "Zarezerwowane dla nowych",
     failClosed: "Zablokowane, sprawdzenie limitu nie powiodło się",
     poolReserved: "Kredyty zarezerwowane",
+    threshold50: "Zużyto {{percent}}% limitu",
     threshold80: "Zużyto 80% limitu",
     threshold100: "Limit wyczerpany",
     other: "Inne",
@@ -55,6 +58,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Limit na leada" },
     perIpCap: { content: "Limit na IP" },
+    phase: { content: "Bieżąca faza" },
+    highDemandStartShare: { content: "Próg dużego obciążenia" },
+    highDemandDailyLimit: { content: "Limit przy dużym obciążeniu" },
+    highDemandSwitchedAt: { content: "Przełączono o" },
+    phaseNormal: "Normalna",
+    phaseLimited: "Ograniczenie do {{limit}} na odwiedzającego",
+    phaseSwitchedAt: "Przełączono {{time}}",
+    phaseLimitedActive: "Aktywne od {{percent}}% dziennego limitu",
+    phaseNormalHint:
+      "Przełącza się na {{limit}} na odwiedzającego przy {{percent}}% ({{threshold}} kredytów)",
+    limitedNowHint: "Teraz obowiązuje {{limit}} kredytów/dzień",
     topSpenders: { content: "Najwięksi darmowi użytkownicy dziś" },
     recentEvents: { content: "Ostatnie zdarzenia limitu" },
     noData: "Dziś jeszcze nic.",
@@ -181,8 +195,8 @@ export const translations: typeof enTranslations = {
       "Na to zapytanie nie wystarczy już darmowych kredytów z dzisiejszej puli. Spróbuj jutro lub skorzystaj z płatnych kredytów.",
     leadCapExceeded:
       "Dzienny darmowy limit na tym urządzeniu lub w tej sieci jest wyczerpany. Twoje darmowe kredyty zostają na koncie i znowu zadziałają jutro. Płatne kredyty działają od razu.",
-    newcomersOnly:
-      "Darmowe kredyty na dziś prawie się skończyły, więc reszta trafia do osób, które są u nas pierwszy raz. Twoje darmowe kredyty wrócą po dziennym resecie. Płatne działają od razu.",
+    highDemandLimit:
+      "Z powodu dużego obciążenia darmowe korzystanie jest dziś ograniczone do {{limit}} kredytów. Limity resetują się o 00:00 UTC. Płatne plany działają od razu.",
     reservedByRunningReply:
       "Twoje darmowe kredyty pokrywają jeszcze trwającą odpowiedź. Poczekaj, aż się skończy, i wyślij ponownie.",
     heldByRunningReply:

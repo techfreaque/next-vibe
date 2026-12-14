@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "IP-Limit erreicht",
     singleRequest: "Anfrage zu teuer",
     taper: "Drosselung: leichteres Modell angeboten",
+    highDemandCap: "Nachfragelimit ({{limit}} Credits/Besucher)",
     newcomerOnly: "Reserve für Erstnutzer",
     failClosed: "Blockiert, Limitprüfung fehlgeschlagen",
     poolReserved: "Credits reserviert",
+    threshold50: "{{percent}} % des Limits verbraucht",
     threshold80: "80 % des Limits verbraucht",
     threshold100: "Limit ausgeschöpft",
     other: "Sonstiges",
@@ -53,6 +55,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Limit pro Lead" },
     perIpCap: { content: "Limit pro IP" },
+    phase: { content: "Aktuelle Phase" },
+    highDemandStartShare: { content: "Schwelle für Nachfragelimit" },
+    highDemandDailyLimit: { content: "Nachfragelimit" },
+    highDemandSwitchedAt: { content: "Umgeschaltet um" },
+    phaseNormal: "Normal",
+    phaseLimited: "Begrenzt auf {{limit}} pro Besucher",
+    phaseSwitchedAt: "Umgeschaltet {{time}}",
+    phaseLimitedActive: "Aktiv ab {{percent}} % des Tageslimits",
+    phaseNormalHint:
+      "Schaltet bei {{percent}} % ({{threshold}} Credits) auf {{limit}} pro Besucher um",
+    limitedNowHint: "Aktuell auf {{limit}} Credits/Tag begrenzt",
     topSpenders: { content: "Größte Gratis-Nutzer heute" },
     recentEvents: { content: "Letzte Limit-Ereignisse" },
     noData: "Heute noch nichts.",
@@ -180,8 +193,8 @@ export const translations: typeof enTranslations = {
       "Das heutige Gratiskontingent reicht für diese Anfrage nicht aus. Versuch es morgen erneut oder nutze bezahlte Credits.",
     leadCapExceeded:
       "Tageslimit für Gratis-Nutzung auf diesem Gerät oder Netzwerk erreicht. Deine Gratis-Credits bleiben erhalten und funktionieren morgen wieder. Bezahlte Credits gehen sofort.",
-    newcomersOnly:
-      "Die Gratis-Credits für heute sind fast aufgebraucht, der Rest bleibt Erstbesuchern vorbehalten. Deine Gratis-Credits funktionieren nach dem täglichen Reset wieder. Bezahlte Credits gehen sofort.",
+    highDemandLimit:
+      "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt. Mit einem bezahlten Tarif geht es sofort weiter.",
     reservedByRunningReply:
       "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
     heldByRunningReply:

@@ -188410,6 +188410,197 @@
           },
           "schemaType": "primitive"
         },
+        "phase": {
+          "type": "text",
+          "label": "Aktuelle Phase",
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "normal": "normal",
+                "limited": "limited"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "normal": "normal",
+              "limited": "limited"
+            },
+            "options": ["normal", "limited"]
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandStartShare": {
+          "type": "text",
+          "label": "Schwelle für Nachfragelimit",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandDailyLimit": {
+          "type": "text",
+          "label": "Nachfragelimit",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "highDemandSwitchedAt": {
+          "type": "text",
+          "label": "Umgeschaltet um",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "date"
+                      },
+                      "type": "date"
+                    },
+                    {
+                      "def": {
+                        "type": "number",
+                        "coerce": true,
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  ]
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "topSpenders": {
           "type": "text",
           "label": "Größte Gratis-Nutzer heute",
@@ -1059770,7 +1059961,8 @@
                                               "pool": "pool",
                                               "caller": "caller",
                                               "inFlight": "inFlight",
-                                              "newcomers": "newcomers"
+                                              "newcomers": "newcomers",
+                                              "highDemand": "highDemand"
                                             }
                                           },
                                           "type": "enum",
@@ -1059778,13 +1059970,15 @@
                                             "pool": "pool",
                                             "caller": "caller",
                                             "inFlight": "inFlight",
-                                            "newcomers": "newcomers"
+                                            "newcomers": "newcomers",
+                                            "highDemand": "highDemand"
                                           },
                                           "options": [
                                             "pool",
                                             "caller",
                                             "inFlight",
-                                            "newcomers"
+                                            "newcomers",
+                                            "highDemand"
                                           ]
                                         },
                                         "remaining": {
@@ -1060233,7 +1060427,8 @@
                                             "pool": "pool",
                                             "caller": "caller",
                                             "inFlight": "inFlight",
-                                            "newcomers": "newcomers"
+                                            "newcomers": "newcomers",
+                                            "highDemand": "highDemand"
                                           }
                                         },
                                         "type": "enum",
@@ -1060241,13 +1060436,15 @@
                                           "pool": "pool",
                                           "caller": "caller",
                                           "inFlight": "inFlight",
-                                          "newcomers": "newcomers"
+                                          "newcomers": "newcomers",
+                                          "highDemand": "highDemand"
                                         },
                                         "options": [
                                           "pool",
                                           "caller",
                                           "inFlight",
-                                          "newcomers"
+                                          "newcomers",
+                                          "highDemand"
                                         ]
                                       },
                                       "remaining": {

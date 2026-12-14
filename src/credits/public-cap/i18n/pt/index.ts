@@ -14,9 +14,11 @@ export const translations: typeof enTranslations = {
     ipCap: "Limite por IP atingido",
     singleRequest: "Solicitação cara demais",
     taper: "Redução: modelo mais leve sugerido",
+    highDemandCap: "Limite por alta demanda ({{limit}} créditos/visitante)",
     newcomerOnly: "Reservado para novatos",
     failClosed: "Bloqueado, falha na checagem do limite",
     poolReserved: "Créditos reservados",
+    threshold50: "{{percent}}% do limite usado",
     threshold80: "80% do limite usado",
     threshold100: "Limite totalmente usado",
     other: "Outro",
@@ -56,6 +58,17 @@ export const translations: typeof enTranslations = {
     },
     perLeadCap: { content: "Por visitante" },
     perIpCap: { content: "Por endereço IP" },
+    phase: { content: "Fase atual" },
+    highDemandStartShare: { content: "Gatilho de alta demanda" },
+    highDemandDailyLimit: { content: "Limite por alta demanda" },
+    highDemandSwitchedAt: { content: "Ativado em" },
+    phaseNormal: "Normal",
+    phaseLimited: "Limitado a {{limit}} por visitante",
+    phaseSwitchedAt: "Ativado em {{time}}",
+    phaseLimitedActive: "Ativo a partir de {{percent}}% do limite diário",
+    phaseNormalHint:
+      "Muda para {{limit}} por visitante em {{percent}}% ({{threshold}} créditos)",
+    limitedNowHint: "Limitado a {{limit}} créditos/dia agora",
     topSpenders: { content: "Maiores gastos gratuitos de hoje" },
     recentEvents: { content: "Eventos recentes do limite" },
     noData: "Nada ainda hoje.",
@@ -183,8 +196,8 @@ export const translations: typeof enTranslations = {
       "A cota gratuita de hoje não cobre esta solicitação. Tente de novo amanhã ou use créditos pagos.",
     leadCapExceeded:
       "Limite diário gratuito atingido neste dispositivo ou rede. Seus créditos gratuitos continuam na conta e voltam a funcionar amanhã. Créditos pagos funcionam na hora.",
-    newcomersOnly:
-      "Os créditos grátis de hoje estão quase no fim, então o que sobrou fica para quem chega pela primeira vez. Seus créditos grátis voltam depois do reset diário. Os pagos funcionam na hora.",
+    highDemandLimit:
+      "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos. Os limites reiniciam às 00:00 UTC. Os planos pagos funcionam na hora.",
     reservedByRunningReply:
       "Seus créditos gratuitos ainda cobrem uma resposta em andamento. Espere ela terminar e envie de novo.",
     heldByRunningReply:

@@ -12,9 +12,11 @@ export const translations = {
     ipCap: "IP limit reached",
     singleRequest: "Request too expensive",
     taper: "Taper: lighter model offered",
+    highDemandCap: "High-demand limit ({{limit}} credits/visitor)",
     newcomerOnly: "Reserved for newcomers",
     failClosed: "Blocked, cap check failed",
     poolReserved: "Credits reserved",
+    threshold50: "{{percent}}% of cap used",
     threshold80: "80% of cap used",
     threshold100: "Cap fully used",
     other: "Other",
@@ -51,6 +53,17 @@ export const translations = {
     },
     perLeadCap: { content: "Per visitor" },
     perIpCap: { content: "Per IP address" },
+    phase: { content: "Current phase" },
+    highDemandStartShare: { content: "High-demand trigger" },
+    highDemandDailyLimit: { content: "High-demand limit" },
+    highDemandSwitchedAt: { content: "Switched at" },
+    phaseNormal: "Normal",
+    phaseLimited: "Limited to {{limit}} per visitor",
+    phaseSwitchedAt: "Switched {{time}}",
+    phaseLimitedActive: "Active from {{percent}}% of daily cap",
+    phaseNormalHint:
+      "Switches to {{limit}} per visitor at {{percent}}% ({{threshold}} credits)",
+    limitedNowHint: "{{limit}} credits/day active now",
     topSpenders: { content: "Top free spenders today" },
     recentEvents: { content: "Recent cap events" },
     noData: "Nothing yet today.",
@@ -176,8 +189,8 @@ export const translations = {
       "Today's free allowance can't cover this request. Try again tomorrow or use paid credits.",
     leadCapExceeded:
       "Daily free limit reached on this device or network. Your free credits stay in your account and work again tomorrow. Paid credits work right away.",
-    newcomersOnly:
-      "Today's free credits are almost gone, so the rest is kept for first-time visitors. Your free credits work again after the daily reset. Paid credits work right away.",
+    highDemandLimit:
+      "Free usage is limited to {{limit}} credits today because demand is high. Limits reset at 00:00 UTC. Paid plans work right away.",
     reservedByRunningReply:
       "Your free credits are still covering a reply in progress. Let it finish, then send again.",
     heldByRunningReply:
