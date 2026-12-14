@@ -33,6 +33,7 @@ import { isJsonRecord } from "../../providers/openrouter/routing";
 import { reserveFixtureOrdinals } from "../../testing/fetch-cache";
 import {
   attachmentIdOfPart,
+  isOverNativeCapPart,
   formatBridgedAttachmentText,
 } from "../context/bridged-attachment";
 import type { MessageDbWriter } from "../core/message-db-writer";
@@ -262,7 +263,9 @@ export class GapFillExecutor {
           const modality: Modality = mime.startsWith("video/")
             ? "video"
             : "audio";
-          return !activeModel.inputs.includes(modality);
+          return (
+            !activeModel.inputs.includes(modality) || isOverNativeCapPart(p)
+          );
         });
 
         if (!hasImages && !hasFiles) {
@@ -325,7 +328,10 @@ export class GapFillExecutor {
               const modality: Modality = mime.startsWith("video/")
                 ? "video"
                 : "audio";
-              if (activeModel.inputs.includes(modality)) {
+              if (
+                activeModel.inputs.includes(modality) &&
+                !isOverNativeCapPart(part)
+              ) {
                 return part;
               }
               return GapFillExecutor.bridgeToTextPart({
@@ -591,7 +597,10 @@ export class GapFillExecutor {
           const modality: Modality = mime.startsWith("video/")
             ? "video"
             : "audio";
-          if (!activeModel.inputs.includes(modality)) {
+          if (
+            !activeModel.inputs.includes(modality) ||
+            isOverNativeCapPart(part)
+          ) {
             keys.push(`p1:${msgIndex}:${partIndex}`);
           }
         }

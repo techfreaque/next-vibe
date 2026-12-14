@@ -18,6 +18,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import type { AgentEnvAvailability } from "../../../env-availability";
+import { ApiProvider } from "../../../models/models";
 import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
 import type { MessageVariant } from "../core/modality-resolver";
@@ -25,8 +26,12 @@ import {
   attachmentIdOfPart,
   attachmentPartOptions,
   cachedAttachmentDescription,
+  isOverNativeCapPart,
 } from "./bridged-attachment";
-import { supportsAttachmentNatively } from "./attachments";
+import {
+  supportsAttachmentNatively,
+  videoAttachmentsOverNativeCap,
+} from "./attachments";
 import { toAiSdkMessage, toAiSdkMessages } from "./convert";
 
 function variant(content: string, attachmentId?: string): MessageVariant {
@@ -84,14 +89,21 @@ const video = {
 
 describe("cachedAttachmentDescription", () => {
   it("picks the variant tagged with the attachment id", () => {
-    const variants = [variant("audio text", "att-audio"), variant("video text", "att-video")];
-    expect(cachedAttachmentDescription(variants, "att-video", 2)).toBe("video text");
+    const variants = [
+      variant("audio text", "att-audio"),
+      variant("video text", "att-video"),
+    ];
+    expect(cachedAttachmentDescription(variants, "att-video", 2)).toBe(
+      "video text",
+    );
     expect(cachedAttachmentDescription(variants, "att-other", 2)).toBeNull();
   });
 
   it("uses an untagged legacy variant only for a single attachment", () => {
     const variants = [variant("legacy text")];
-    expect(cachedAttachmentDescription(variants, "att-audio", 1)).toBe("legacy text");
+    expect(cachedAttachmentDescription(variants, "att-audio", 1)).toBe(
+      "legacy text",
+    );
     expect(cachedAttachmentDescription(variants, "att-audio", 2)).toBeNull();
   });
 
@@ -111,7 +123,10 @@ describe("toAiSdkMessages reuses cached bridge descriptions", () => {
       [
         userMessage(
           [audio, video],
-          [variant("lo-fi hip-hop, 88 BPM", "att-audio"), variant("a spinning cube", "att-video")],
+          [
+            variant("lo-fi hip-hop, 88 BPM", "att-audio"),
+            variant("a spinning cube", "att-video"),
+          ],
         ),
       ],
       createEndpointLogger(false, defaultLocale),
@@ -228,7 +243,10 @@ it("supplies the exact stored reference for each attached image on the Qwen tool
   const secondUrl = buildStorageFilePath(threadId, "second.png");
   const png = "iVBORw0KGgo=";
   const attachments = [
-    { ...imageAttachment("first.png", png), url: `https://storage.invalid${firstUrl}?credential=fixture` },
+    {
+      ...imageAttachment("first.png", png),
+      url: `https://storage.invalid${firstUrl}?credential=fixture`,
+    },
     { ...imageAttachment("second.png", png), url: secondUrl },
     imageAttachment("pending.png", png),
   ];
@@ -247,7 +265,10 @@ it("supplies the exact stored reference for each attached image on the Qwen tool
       { type: "image", image: expect.stringContaining(png) },
       { type: "text", text: expect.stringContaining(secondUrl) },
       { type: "image", image: expect.stringContaining(png) },
-      { type: "text", text: expect.stringContaining("Do not construct /uploads/<filename>") },
+      {
+        type: "text",
+        text: expect.stringContaining("Do not construct /uploads/<filename>"),
+      },
       { type: "image", image: expect.stringContaining(png) },
     ],
   });
@@ -256,7 +277,10 @@ it("supplies the exact stored reference for each attached image on the Qwen tool
   expect(serialized).not.toContain("credential=fixture");
 });
 
-function imageAttachment(filename: string, data: string): {
+function imageAttachment(
+  filename: string,
+  data: string,
+): {
   id: string;
   filename: string;
   url: string;
@@ -264,5 +288,83 @@ function imageAttachment(filename: string, data: string): {
   size: number;
   data: string;
 } {
-  return { id: filename, filename, url: "", mimeType: "image/png", size: 8, data };
+  return {
+    id: filename,
+    filename,
+    url: "",
+    mimeType: "image/png",
+    size: 8,
+    data,
+  };
 }
+
+describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
+  const nanoVideoModel = chatModelOptionsPool.find(
+    (option) =>
+      option.apiProvider === ApiProvider.NANO_GPT &&
+      option.inputs.includes("video"),
+  );
+  const clip = (
+    n: number,
+  ): NonNullable<
+    NonNullable<ChatMessage["metadata"]>["attachments"]
+  >[number] => ({
+    ...video,
+    id: `att-video-${n}`,
+    url: "",
+    filename: `clip-${n}.mp4`,
+    data: Buffer.from(`not-a-real-video-${n}`).toString("base64"),
+  });
+
+  it("bridges every video before the 2 newest", () => {
+    expect(nanoVideoModel).toBeDefined();
+    if (!nanoVideoModel) {
+      return;
+    }
+    const over = videoAttachmentsOverNativeCap(
+      [userMessage([clip(1)], []), userMessage([clip(2), clip(3)], [])],
+      nanoVideoModel,
+    );
+    expect([...over]).toEqual(["att-video-1"]);
+    expect(
+      videoAttachmentsOverNativeCap(
+        [userMessage([clip(1), clip(2)], [])],
+        nanoVideoModel,
+      ).size,
+    ).toBe(0);
+  });
+
+  it("sends the oldest of 3 videos as its cached description, the 2 newest natively", async () => {
+    if (!nanoVideoModel) {
+      return;
+    }
+    const result = await toAiSdkMessages(
+      [
+        userMessage(
+          [clip(1), clip(2), clip(3)],
+          [variant("a red ball bouncing", "att-video-1")],
+        ),
+      ],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      nanoVideoModel,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const serialized = JSON.stringify(result);
+    expect(serialized).toContain("a red ball bouncing");
+    expect(serialized.match(/"type":"file"/g)?.length).toBe(2);
+  });
+
+  it("marks an over-cap part so gap-fill bridges it", () => {
+    expect(
+      isOverNativeCapPart({
+        providerOptions: attachmentPartOptions("a", true),
+      }),
+    ).toBe(true);
+    expect(
+      isOverNativeCapPart({ providerOptions: attachmentPartOptions("a") }),
+    ).toBe(false);
+  });
+});

@@ -48,7 +48,10 @@ import {
   decodeAttachmentText,
   stripPromptUnsafeControls,
 } from "./attachment-text";
-import { supportsAttachmentNatively } from "./attachments";
+import {
+  supportsAttachmentNatively,
+  videoAttachmentsOverNativeCap,
+} from "./attachments";
 import {
   attachmentPartOptions,
   bridgeLabelsFor,
@@ -295,6 +298,12 @@ export async function toAiSdkMessage(
   /** Fixture-aware fetch for attachment/media downloads; defaults to live fetch. */
   // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
   fetchImpl: typeof globalThis.fetch = fetch,
+  /**
+   * Attachments the model takes natively but the request cannot carry
+   * natively (route cap, videoAttachmentsOverNativeCap): they reach it as
+   * bridged text like an unsupported modality.
+   */
+  overNativeCapIds: ReadonlySet<string> = new Set(),
 ): Promise<ModelMessage | ModelMessage[] | null> {
   switch (message.role) {
     case ChatMessageRole.USER: {
@@ -339,10 +348,14 @@ export async function toAiSdkMessage(
         // tagged with the attachment id so gap-fill caches its description.
         const metadata = message.metadata;
         const attachments = metadata.attachments ?? [];
-        const needsBridge = (attachment: { mimeType: string }): boolean =>
+        const needsBridge = (attachment: {
+          id: string;
+          mimeType: string;
+        }): boolean =>
           modelConfig !== undefined &&
           bridgeLabelsFor(attachment.mimeType) !== null &&
-          !supportsAttachmentNatively(attachment, modelConfig);
+          (!supportsAttachmentNatively(attachment, modelConfig) ||
+            overNativeCapIds.has(attachment.id));
         const bridgeableCount = attachments.filter(needsBridge).length;
 
         // Add attachments
@@ -386,7 +399,12 @@ export async function toAiSdkMessage(
             continue;
           }
           const partOptions = bridgeLabels
-            ? { providerOptions: attachmentPartOptions(attachment.id) }
+            ? {
+                providerOptions: attachmentPartOptions(
+                  attachment.id,
+                  overNativeCapIds.has(attachment.id),
+                ),
+              }
             : {};
 
           // Get base64 data - either from attachment.data or from URL
@@ -897,6 +915,8 @@ export async function toAiSdkMessages(
   // re-dispatches the tool. Marking the original as resolved lets us render a
   // terminal "completed, result delivered below" status instead.
   const resolvedDispatchToolCallIds = new Set<string>();
+  // Videos beyond the route's per-request cap go in as bridged text.
+  const overNativeCapIds = videoAttachmentsOverNativeCap(messages, modelConfig);
   // taskId each async dispatch returned, keyed by its toolCallId - named in
   // the note that marks the deferred delivery (see deferredDeliveryNote).
   const dispatchTaskIds = new Map<string, string>();
@@ -1216,6 +1236,7 @@ export async function toAiSdkMessages(
       undefined,
       resolvedDispatchToolCallIds,
       fetchImpl,
+      overNativeCapIds,
     );
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too

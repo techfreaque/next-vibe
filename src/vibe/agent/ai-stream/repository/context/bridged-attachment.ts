@@ -72,9 +72,30 @@ export function cachedAttachmentDescription(
   return null;
 }
 
-/** providerOptions tagging an image/file part with its attachment id. */
-export function attachmentPartOptions(attachmentId: string): ProviderOptions {
-  return { [PART_META_NAMESPACE]: { attachmentId } };
+/**
+ * providerOptions tagging an image/file part with its attachment id.
+ * `overNativeCap`: the model takes this modality, but the request already
+ * carries as many parts of it as the route accepts, so gap-fill bridges this
+ * one to text like an unsupported attachment.
+ */
+export function attachmentPartOptions(
+  attachmentId: string,
+  overNativeCap = false,
+): ProviderOptions {
+  return {
+    [PART_META_NAMESPACE]: overNativeCap
+      ? { attachmentId, overNativeCap: true }
+      : { attachmentId },
+  };
+}
+
+/** True for a part the converter marked as over its route's native cap. */
+export function isOverNativeCapPart(part: {
+  providerOptions?: ProviderOptions;
+}): boolean {
+  return (
+    part.providerOptions?.[PART_META_NAMESPACE]?.["overNativeCap"] === true
+  );
 }
 
 /** The attachment id a part was tagged with by the converter, if any. */

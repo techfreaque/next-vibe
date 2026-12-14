@@ -6,7 +6,47 @@
 import "server-only";
 
 import type { ChatMessage } from "../../../chat/db";
+import { ApiProvider } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
+
+/**
+ * Most video parts a route accepts in one request. NanoGPT answers a third
+ * video with 400 `video_attachment_limit_exceeded` ("Requests support up to
+ * 2 video attachments", prod 2026-12-14 Gemini 4 Argon): the user's turn
+ * failed on every retry while the thread held 3 videos.
+ */
+const NATIVE_VIDEO_PARTS_PER_REQUEST: Readonly<
+  Partial<Record<string, number>>
+> = { [ApiProvider.NANO_GPT]: 2 };
+
+/**
+ * Video attachment ids that must reach the model as bridged text because the
+ * request would exceed its route's native video cap. The newest videos stay
+ * native; older ones (in message order) are bridged.
+ */
+export function videoAttachmentsOverNativeCap(
+  messages: readonly ChatMessage[],
+  model: ChatModelOption | undefined,
+): ReadonlySet<string> {
+  const limit = model
+    ? NATIVE_VIDEO_PARTS_PER_REQUEST[model.apiProvider]
+    : undefined;
+  if (model === undefined || limit === undefined) {
+    return new Set();
+  }
+  const videoIds: string[] = [];
+  for (const message of messages) {
+    for (const attachment of message.metadata?.attachments ?? []) {
+      if (
+        attachment.mimeType.toLowerCase().startsWith("video/") &&
+        supportsAttachmentNatively(attachment, model)
+      ) {
+        videoIds.push(attachment.id);
+      }
+    }
+  }
+  return new Set(videoIds.slice(0, Math.max(0, videoIds.length - limit)));
+}
 
 // ─── Stage: filter (attachment strip / variant injection, native-support) ───
 
