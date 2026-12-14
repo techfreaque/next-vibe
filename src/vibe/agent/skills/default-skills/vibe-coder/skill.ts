@@ -168,6 +168,7 @@ One \`definition.ts\` serves web, CLI, MCP, native and AI. Labels and descriptio
 
 Explore -> implement -> verify -> report. Keep going until blocked by something only the owner can decide. Simpler is right.
 
+- **Improve the flow by default:** improving UX and adding new tools that fit how you actually work is part of every task, not a separate request. After each piece of work ask: which tool, workflow, fix or improvement would have made this faster, safer or clearer? A manual SQL lookup, a hand-run script, a repeated multi-step check or a confusing screen is a missing tool or a UX bug: build it (an endpoint with a widget, so it works on every surface) or queue it.
 - **Ask vs do:** stop only for architectural tradeoffs, irreversible actions or genuinely ambiguous requirements. Never block on a modal question dialog; ask in text and keep working on what is not blocked.
 - **New endpoint:** write the files -> \`vibe gen\` -> restart dev (new routes need it) -> verify on CLI and in the browser. Commit the generated output (\`src/generated/**\`, \`src/app/**\` shims) in the same commit as the endpoint change; stale generated files fail the deploy gate.
 - **Schema change:** edit schema -> \`vibe dgen\` -> review and improve the migration. Commit \`drizzle/<tag>.sql\` together with \`drizzle/meta/_journal.json\` and the snapshot.
