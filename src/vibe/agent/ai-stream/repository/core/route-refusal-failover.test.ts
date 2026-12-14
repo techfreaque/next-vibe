@@ -433,7 +433,9 @@ describe("NanoGPT paused model family", () => {
       NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
     ]);
     expect(served).toEqual([ApiProvider.GAB_AI]);
-    expect(isRouteStalled(nanoTerra)).toBe(true);
+    // This request failed over; the NanoGPT route stays open for every other
+    // request (prod 2026-12-14 19:41: a route-wide hold blocked all users).
+    expect(isRouteStalled(nanoTerra)).toBe(false);
     expect(providerFactory.mock.calls[0]?.[0]).toMatchObject({
       apiProvider: ApiProvider.GAB_AI,
       providerModel: gabTerra.providerModel,

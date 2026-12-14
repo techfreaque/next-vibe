@@ -1135,18 +1135,17 @@ export function createNanoGPT(
           );
         }
         if (repeatedEmptyResponse) {
-          const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
-            kind: "upstream-empty-after-retries",
-            providerRequestId: response.headers.get("x-request-id"),
-            attemptElapsedMs,
-          });
+          // Only THIS request shape fails: it fails over on its own (the
+          // repeated-empty header -> route refusal failover). The route stays
+          // open for every other request: a route-wide hold here took
+          // GPT-6.1 Terra's NanoGPT route away from all users for 15 minutes
+          // while NanoGPT kept answering other Terra requests (prod
+          // 2026-12-14 19:41-19:56, AhlhmdWJJ-r3cgVn -> mkSRk2m1oBpS0RlU).
           logger.info(
-            "[NanoGPT] Repeated empty_response for request shape: route held for failover",
+            "[NanoGPT] Repeated empty_response for request shape: this request fails over",
             {
               model: requestModel,
               shapeKey: emptyShapeKey,
-              holdMs: record.holdMs,
-              stalls: record.stalls,
             },
           );
         }

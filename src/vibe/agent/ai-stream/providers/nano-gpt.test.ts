@@ -738,7 +738,7 @@ describe("NanoGPT upstream errors", () => {
     }));
   });
 
-  it("stops repeated 502 empty_response for the same shape after 2 attempts and holds the route", async () => {
+  it("stops repeated 502 empty_response for the same shape after 2 attempts without holding the route", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);
@@ -778,12 +778,14 @@ describe("NanoGPT upstream errors", () => {
       },
     });
     expect(send).toHaveBeenCalledTimes(2);
+    // One request shape's empty answers never close the route for others
+    // (prod 2026-12-14: NanoGPT kept serving other Terra requests).
     expect(
       isRouteStalled({
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "fixture-empty-repeat",
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] API Error",
