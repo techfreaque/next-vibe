@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
         "Acrescente um nome de arquivo ao caminho da pasta, como notes.md.",
       skillNotFound:
         "Nenhuma skill tem este nome de arquivo. Crie primeiro a skill com skill-create e depois grave o arquivo dela.",
+      outsideWritableRoots:
+        "Este caminho está fora das pastas graváveis do Cortex. Grave em {{documentsRoot}} ou {{memoriesRoot}}.",
+      readOnlyMount:
+        "Esta pasta do Cortex é somente leitura. Grave em {{documentsRoot}} ou {{memoriesRoot}}.",
       validation: {
         title: "Dados inválidos",
         description: "Confira o caminho e o conteúdo",

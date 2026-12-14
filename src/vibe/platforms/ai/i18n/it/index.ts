@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Nessuna istanza collegata "{{instanceId}}". Togli instanceId per eseguire "{{toolName}}" qui, oppure usa l\'id di una delle tue connessioni.',
         },
+        remoteToolNotFound: {
+          detail:
+            'Lo strumento "{{toolName}}" non è disponibile sull\'istanza "{{instanceId}}". Controlla gli strumenti disponibili su quell\'istanza con tool-help (instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Errore di esecuzione",
           description:

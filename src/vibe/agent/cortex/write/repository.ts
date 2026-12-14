@@ -26,7 +26,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { markHttpRefusalReported } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
@@ -38,6 +38,7 @@ import type {
 } from "../mounts/resolver";
 import {
   ensureParentDirs,
+  getLocaleRootsSync,
   getMountPrefix,
   getNode,
   getPathValidationError,
@@ -243,17 +244,46 @@ export class CortexWriteRepository {
 
     if (!isWritablePath(path, locale)) {
       const mountPrefix = getMountPrefix(path, locale);
-      logger.warn("Cortex write denied", {
+      const reason =
+        mountPrefix || path === "/" ? "read-only-mount" : "outside-mounts";
+      const roots = getLocaleRootsSync(locale);
+      const message =
+        reason === "read-only-mount"
+          ? t("post.errors.readOnlyMount", {
+              documentsRoot: `${roots.documents}/`,
+              memoriesRoot: `${roots.memories}/`,
+            })
+          : t("post.errors.outsideWritableRoots", {
+              documentsRoot: `${roots.documents}/`,
+              memoriesRoot: `${roots.memories}/`,
+            });
+      const logContext = {
         endpoint: "cortex-write",
         mount: mountPrefix ?? undefined,
         relayed,
         pathDepth: path.split("/").length - 1,
         refusalDetail: pathDetail,
-        reason:
-          mountPrefix || path === "/" ? "read-only-mount" : "outside-mounts",
-      });
+        reason,
+      };
+      // An AI model writing outside writable roots or into a read-only mount
+      // (prod 2026-12-14 Tfv8-tAVBHi_MMeo: model read bare "Read-Only" and
+      // retried 29ms later) now receives the locale's writable roots; the
+      // refusal is the whole outcome. Non-AI and relayed callers stay warnings.
+      if (platform === Platform.AI && !relayed) {
+        logger.info(
+          OperationalOutcome.CORTEX_WRITE_UNWRITABLE_PATH_REFUSED,
+          logContext,
+        );
+        const refusal = fail({
+          message,
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+        markHttpRefusalReported(refusal);
+        return refusal;
+      }
+      logger.warn("Cortex write denied", logContext);
       return fail({
-        message: t("post.errors.forbidden.title"),
+        message,
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }

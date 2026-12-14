@@ -49,6 +49,10 @@ export const translations: typeof enTranslations = {
         "Dodaj nazwę pliku do ścieżki folderu, np. notatki.md.",
       skillNotFound:
         "Żaden skill nie ma takiej nazwy pliku. Najpierw utwórz skill przez skill-create, potem zapisz jego plik.",
+      outsideWritableRoots:
+        "Ta ścieżka znajduje się poza zapisywalnymi folderami Cortex. Zapisz plik w {{documentsRoot}} lub {{memoriesRoot}}.",
+      readOnlyMount:
+        "Ten folder Cortex jest tylko do odczytu. Zapisz plik w {{documentsRoot}} lub {{memoriesRoot}}.",
       validation: {
         title: "Błędne dane",
         description: "Sprawdź ścieżkę i treść",

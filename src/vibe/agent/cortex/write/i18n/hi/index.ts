@@ -49,6 +49,10 @@ export const translations: typeof enTranslations = {
       pathNeedsFileName: "फ़ोल्डर के पाथ में फ़ाइल का नाम जोड़ें, जैसे notes.md।",
       skillNotFound:
         "इस फ़ाइल नाम वाला कोई skill नहीं है। पहले skill-create से skill बनाएँ, फिर उसकी फ़ाइल लिखें।",
+      outsideWritableRoots:
+        "यह पाथ लिखने योग्य Cortex फ़ोल्डरों से बाहर है। {{documentsRoot}} या {{memoriesRoot}} के अंदर लिखें।",
+      readOnlyMount:
+        "यह Cortex फ़ोल्डर केवल-पढ़ने योग्य है। इसके बजाय {{documentsRoot}} या {{memoriesRoot}} में लिखें।",
       validation: { title: "गलत इनपुट", description: "पाथ और कंटेंट जाँचें" },
       network: { title: "ऑफ़लाइन", description: "सर्वर तक नहीं पहुँच पा रहे" },
       unauthorized: { title: "लॉग इन नहीं हैं", description: "पहले लॉग इन करें" },

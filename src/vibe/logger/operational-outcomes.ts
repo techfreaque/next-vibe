@@ -88,6 +88,8 @@ export const OperationalOutcome = {
     "Chat delete of a message the store no longer held removed it locally",
   CORTEX_SKILL_FILE_WITHOUT_SKILL:
     "Cortex write of a skill file with no such skill answered not found",
+  CORTEX_WRITE_UNWRITABLE_PATH_REFUSED:
+    "Cortex write outside writable roots answered with writable prefixes",
   CORTEX_READ_DIRECTORY_REFUSED:
     "Cortex read of a folder answered with the tool that lists it",
   MISSING_THREAD_ATTACHMENT_NAVIGATED:
@@ -190,6 +192,8 @@ export const OperationalOutcome = {
     "[RouteExecute] Model asked for a tool the user's settings deny",
   MODEL_UNKNOWN_INSTANCE_REFUSED:
     "[RouteExecute] Model named an instance the user never connected",
+  MODEL_UNKNOWN_REMOTE_TOOL_REFUSED:
+    "[RouteExecute] Model named a tool not listed in the peer's capability snapshot",
   REMOTE_WAIT_CALLER_CANCELLED:
     "[RouteExecute] Remote wait ended because its caller stopped",
   CSRF_GOOGLE_PROXY_REJECTED:

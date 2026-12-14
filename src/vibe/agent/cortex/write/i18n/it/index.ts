@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
         "Aggiungi al percorso della cartella un nome di file, ad esempio note.md.",
       skillNotFound:
         "Nessuna skill ha questo nome di file. Crea prima la skill con skill-create, poi scrivi il suo file.",
+      outsideWritableRoots:
+        "Questo percorso è fuori dalle cartelle Cortex scrivibili. Scrivi in {{documentsRoot}} o {{memoriesRoot}}.",
+      readOnlyMount:
+        "Questa cartella Cortex è di sola lettura. Scrivi invece in {{documentsRoot}} o {{memoriesRoot}}.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso e il contenuto",

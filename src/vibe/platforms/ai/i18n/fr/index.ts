@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Aucune instance connectée "{{instanceId}}". Retire instanceId pour lancer "{{toolName}}" ici, ou prends l\'id d\'une de tes connexions.',
         },
+        remoteToolNotFound: {
+          detail:
+            'L\'outil "{{toolName}}" n\'est pas disponible sur l\'instance "{{instanceId}}". Vérifie les outils disponibles sur cette instance avec tool-help (instanceId : "{{instanceId}}").',
+        },
         server: {
           title: "Erreur d'exécution",
           description: "La route cible a rencontré une erreur serveur",

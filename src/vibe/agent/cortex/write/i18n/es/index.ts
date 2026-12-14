@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
         "Agrega un nombre de archivo a la ruta de la carpeta, por ejemplo notas.md.",
       skillNotFound:
         "Ningún skill tiene este nombre de archivo. Crea primero el skill con skill-create y luego escribe su archivo.",
+      outsideWritableRoots:
+        "Esta ruta está fuera de las carpetas editables de Cortex. Escribe en {{documentsRoot}} o {{memoriesRoot}}.",
+      readOnlyMount:
+        "Esta carpeta de Cortex es de solo lectura. Escribe en {{documentsRoot}} o {{memoriesRoot}}.",
       validation: {
         title: "Mala entrada",
         description: "Ver ruta y contenido",

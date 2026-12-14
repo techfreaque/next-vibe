@@ -80,6 +80,10 @@ export const translations = {
           detail:
             'No connected instance "{{instanceId}}". Drop instanceId to run "{{toolName}}" here, or use an instance id from your connections.',
         },
+        remoteToolNotFound: {
+          detail:
+            'Tool "{{toolName}}" is not available on instance "{{instanceId}}". Check available tools on that instance with tool-help (pass instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Execution Error",
           description: "The target route encountered a server error",

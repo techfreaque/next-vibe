@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Brak połączonej instancji "{{instanceId}}". Pomiń instanceId, żeby uruchomić "{{toolName}}" tutaj, albo użyj id instancji z twoich połączeń.',
         },
+        remoteToolNotFound: {
+          detail:
+            'Narzędzie "{{toolName}}" nie jest dostępne na instancji "{{instanceId}}". Sprawdź dostępne narzędzia na tej instancji przez tool-help (instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Błąd wykonania",
           description: "Docelowa trasa napotkała błąd serwera",

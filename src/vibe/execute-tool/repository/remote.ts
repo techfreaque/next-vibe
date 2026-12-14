@@ -263,32 +263,51 @@ export class RemoteDispatch {
           toolName,
         );
       if (!capCheck?.known) {
-        logger.warn(
-          "[RouteExecute] toolName not in capability snapshot - rejecting",
-          {
-            toolName,
-            instanceId,
-            knownCount: capCheck?.knownCount ?? 0,
-            capabilitySnapshot:
-              capCheck?.capabilitySnapshot ?? "connection-changed",
-            refusalDetail: {
-              snapshotVersion: /^[a-f0-9]{7,64}$/i.test(
-                capCheck?.capabilitiesVersion ?? "",
-              )
-                ? capCheck?.capabilitiesVersion
-                : undefined,
-              lastSyncedAt: capCheck?.lastSyncedAt?.toISOString(),
-              toolNameWasNormalized: data.toolName !== toolName,
-              requestTransport: connInfo.transportMode,
-              resultTransport: connInfo.remoteTransportMode,
-              callbackMode: data.callbackMode ?? CallbackMode.WAIT,
-            },
+        const knownCount = capCheck?.knownCount ?? 0;
+        const capabilitySnapshot =
+          capCheck?.capabilitySnapshot ?? "connection-changed";
+        // When the peer's capability snapshot is populated and simply does not
+        // list the tool name the model invented (prod 2026-12-14
+        // zi7P6IALRTNyiPyU: model called "shell" on a peer with 688 synced
+        // tools), name the peer and tool-help so it discovers the real tool
+        // instead of guessing. Empty/missing/stale snapshots stay warnings.
+        const modelNamedUnknownRemoteTool =
+          capabilitySnapshot === "tool-not-listed" && knownCount > 0;
+        const logMessage = modelNamedUnknownRemoteTool
+          ? OperationalOutcome.MODEL_UNKNOWN_REMOTE_TOOL_REFUSED
+          : "[RouteExecute] toolName not in capability snapshot - rejecting";
+        const logContext = {
+          toolName,
+          instanceId,
+          knownCount,
+          capabilitySnapshot,
+          refusalDetail: {
+            snapshotVersion: /^[a-f0-9]{7,64}$/i.test(
+              capCheck?.capabilitiesVersion ?? "",
+            )
+              ? capCheck?.capabilitiesVersion
+              : undefined,
+            lastSyncedAt: capCheck?.lastSyncedAt?.toISOString(),
+            toolNameWasNormalized: data.toolName !== toolName,
+            requestTransport: connInfo.transportMode,
+            resultTransport: connInfo.remoteTransportMode,
+            callbackMode: data.callbackMode ?? CallbackMode.WAIT,
           },
-        );
+        };
+        if (modelNamedUnknownRemoteTool) {
+          logger.info(logMessage, logContext);
+        } else {
+          logger.warn(logMessage, logContext);
+        }
         return {
           kind: "return",
           value: fail({
-            message: t("executeTool.post.errors.notFound.detail", { toolName }),
+            message: modelNamedUnknownRemoteTool
+              ? t("executeTool.post.errors.remoteToolNotFound.detail", {
+                  toolName,
+                  instanceId,
+                })
+              : t("executeTool.post.errors.notFound.detail", { toolName }),
             errorType: ErrorResponseTypes.NOT_FOUND,
           }),
         };

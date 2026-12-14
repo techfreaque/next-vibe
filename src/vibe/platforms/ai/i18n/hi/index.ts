@@ -82,6 +82,10 @@ export const translations: typeof enTranslations = {
           detail:
             '"{{instanceId}}" नाम की कोई कनेक्टेड इंस्टेंस नहीं है। "{{toolName}}" यहीं चलाने के लिए instanceId हटाएँ, या अपने कनेक्शन में से कोई इंस्टेंस id लें।',
         },
+        remoteToolNotFound: {
+          detail:
+            'टूल "{{toolName}}" इंस्टेंस "{{instanceId}}" पर उपलब्ध नहीं है। उस इंस्टेंस के उपलब्ध टूल देखने के लिए tool-help चलाएँ (instanceId: "{{instanceId}}")।',
+        },
         server: {
           title: "एक्ज़ीक्यूशन एरर",
           description: "टारगेट रूट पर सर्वर एरर हुआ",

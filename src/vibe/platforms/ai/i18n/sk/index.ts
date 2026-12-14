@@ -84,6 +84,10 @@ export const translations: typeof enTranslations = {
           detail:
             "Žiadna pripojená inštancia „{{instanceId}}“. Vynechajte instanceId, aby „{{toolName}}“ bežal tu, alebo použite id inštancie z vašich pripojení.",
         },
+        remoteToolNotFound: {
+          detail:
+            "Nástroj „{{toolName}}“ nie je dostupný na inštancii „{{instanceId}}“. Skontrolujte dostupné nástroje na tejto inštancii cez tool-help (instanceId: „{{instanceId}}“).",
+        },
         server: {
           title: "Chyba pri vykonávaní",
           description: "Cieľový koncový bod vrátil chybu servera",

@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
         "K ceste priečinka pridaj názov súboru, napríklad poznamky.md.",
       skillNotFound:
         "Žiadny skill nemá tento názov súboru. Najprv vytvor skill cez skill-create, potom zapíš jeho súbor.",
+      outsideWritableRoots:
+        "Táto cesta je mimo zapisovateľných priečinkov Cortex. Zapisuj do {{documentsRoot}} alebo {{memoriesRoot}}.",
+      readOnlyMount:
+        "Tento priečinok Cortex je len na čítanie. Namiesto toho zapisuj do {{documentsRoot}} alebo {{memoriesRoot}}.",
       validation: {
         title: "Neplatný vstup",
         description: "Skontroluj cestu a obsah.",

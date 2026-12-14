@@ -84,6 +84,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Tidak ada instance terhubung bernama "{{instanceId}}". Hapus instanceId agar "{{toolName}}" berjalan di sini, atau pakai id instance dari koneksi Anda.',
         },
+        remoteToolNotFound: {
+          detail:
+            'Alat "{{toolName}}" tidak tersedia di instance "{{instanceId}}". Periksa alat yang tersedia di instance tersebut dengan tool-help (instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Kesalahan eksekusi",
           description: "Rute tujuan mengalami kesalahan server",

@@ -81,6 +81,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Keine verbundene Instanz "{{instanceId}}". Lass instanceId weg, damit "{{toolName}}" hier läuft, oder nimm eine Instanz-ID aus deinen Verbindungen.',
         },
+        remoteToolNotFound: {
+          detail:
+            'Tool "{{toolName}}" ist auf Instanz "{{instanceId}}" nicht verfügbar. Prüfe die verfügbaren Tools dort mit tool-help (instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Ausführungsfehler",
           description: "Die Zielroute hat einen Serverfehler gemeldet",

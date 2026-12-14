@@ -51,6 +51,10 @@ export const translations: typeof enTranslations = {
         "Ajoutez un nom de fichier au chemin du dossier, par exemple notes.md.",
       skillNotFound:
         "Aucun skill ne porte ce nom de fichier. Créez d'abord le skill avec skill-create, puis écrivez son fichier.",
+      outsideWritableRoots:
+        "Ce chemin se trouve en dehors des dossiers Cortex modifiables. Écrivez dans {{documentsRoot}} ou {{memoriesRoot}}.",
+      readOnlyMount:
+        "Ce dossier Cortex est en lecture seule. Écrivez plutôt dans {{documentsRoot}} ou {{memoriesRoot}}.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez le chemin et le contenu",

@@ -48,6 +48,10 @@ export const translations = {
         "Add a file name to the folder path, such as notes.md.",
       skillNotFound:
         "No skill has this file name. Create the skill with skill-create first, then write its file.",
+      outsideWritableRoots:
+        "This path is outside writable Cortex folders. Write under {{documentsRoot}} or {{memoriesRoot}}.",
+      readOnlyMount:
+        "This Cortex folder is read-only. Write under {{documentsRoot}} or {{memoriesRoot}} instead.",
       validation: { title: "Bad Input", description: "Check path and content" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },

@@ -230,6 +230,123 @@ it("tells a model the instance it named is not connected and counts it", async (
   }
 });
 
+it("counts a model naming a tool absent from a populated remote snapshot and points to tool-help", async () => {
+  const { RemoteConnectionRepository } =
+    await import("../../remote-connection/repository");
+  const lookup = spyOn(
+    RemoteConnectionRepository,
+    "getConnectionTransportForInstance",
+  ).mockResolvedValue({
+    id: "00000000-0000-4000-8000-000000000099",
+    transportMode: "reverse-ws",
+    remoteTransportMode: "direct-http",
+    remoteUrl: "https://peer.example.test",
+    localUrl: null,
+    token: "fixture-token",
+    leadId: "00000000-0000-4000-8000-000000000002",
+    isReverseEntry: false,
+  });
+  const capCheck = spyOn(
+    RemoteConnectionRepository,
+    "checkRemoteToolCapability",
+  ).mockResolvedValue({
+    known: false,
+    knownCount: 688,
+    capabilitySnapshot: "tool-not-listed",
+    capabilitiesVersion: "903f0e8b02af",
+    lastSyncedAt: new Date("2026-12-14T12:25:47.060Z"),
+  });
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const controller = new AbortController();
+  try {
+    const result = await RemoteDispatch.dispatch({
+      ctx: {
+        user,
+        toolName: "shell",
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: makeHeadlessContext(
+          controller.signal,
+          undefined,
+          "UTC",
+        ),
+        resolvedModelId: null,
+        platform: Platform.AI,
+      },
+      data: {
+        toolName: "shell",
+        callbackMode: CallbackMode.WAIT,
+        input: {},
+      },
+      input: {},
+      instanceId: "peer-a",
+    });
+    expect(result).toMatchObject({
+      kind: "return",
+      value: {
+        success: false,
+        message: t("executeTool.post.errors.remoteToolNotFound.detail", {
+          toolName: "shell",
+          instanceId: "peer-a",
+        }),
+      },
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.MODEL_UNKNOWN_REMOTE_TOOL_REFUSED,
+      expect.objectContaining({
+        toolName: "shell",
+        instanceId: "peer-a",
+        knownCount: 688,
+        capabilitySnapshot: "tool-not-listed",
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+
+    // Empty / unsynced snapshot still warns so sync failures stay visible.
+    capCheck.mockResolvedValueOnce({
+      known: false,
+      knownCount: 0,
+      capabilitySnapshot: "empty",
+      capabilitiesVersion: null,
+      lastSyncedAt: null,
+    });
+    await RemoteDispatch.dispatch({
+      ctx: {
+        user,
+        toolName: "shell",
+        locale: defaultLocale,
+        logger,
+        t,
+        toolExecutionContext: makeHeadlessContext(
+          controller.signal,
+          undefined,
+          "UTC",
+        ),
+        resolvedModelId: null,
+        platform: Platform.AI,
+      },
+      data: {
+        toolName: "shell",
+        callbackMode: CallbackMode.WAIT,
+        input: {},
+      },
+      input: {},
+      instanceId: "peer-a",
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+  } finally {
+    controller.abort();
+    lookup.mockRestore();
+    capCheck.mockRestore();
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
 it("aborts a received WAIT call when its remote caller cancels", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const info = spyOn(logger, "info").mockImplementation(() => undefined);

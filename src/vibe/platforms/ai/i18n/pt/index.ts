@@ -83,6 +83,10 @@ export const translations: typeof enTranslations = {
           detail:
             'Nenhuma instância conectada "{{instanceId}}". Remova instanceId para executar "{{toolName}}" aqui, ou use o id de uma das suas conexões.',
         },
+        remoteToolNotFound: {
+          detail:
+            'A ferramenta "{{toolName}}" não está disponível na instância "{{instanceId}}". Verifique as ferramentas disponíveis nessa instância com tool-help (instanceId: "{{instanceId}}").',
+        },
         server: {
           title: "Erro de execução",
           description: "A rota de destino retornou um erro de servidor",

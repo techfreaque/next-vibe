@@ -85,3 +85,89 @@ it("accepts underscores in Cortex paths and escapes SQL LIKE wildcards", async (
     "/documents/my\\_dir/a\\%b\\\\c",
   );
 });
+
+it("gives AI callers writable roots and counts unwritable-path refusals, while keeping non-AI warnings", async () => {
+  const { CortexWriteRepository } = await import("./repository");
+  const { OperationalOutcome } =
+    await import("next-vibe/logger/operational-outcomes");
+  const { Platform } = await import("next-vibe/platforms/platforms");
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn, info };
+  const userId = crypto.randomUUID();
+  const user = {
+    id: userId,
+    isPublic: false as const,
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.CUSTOMER],
+  };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+
+  // Prod 2026-12-14 Tfv8-tAVBHi_MMeo: AI wrote outside mounts without a leading
+  // slash, got bare "Read-Only" and retried immediately.
+  const aiOutside = await CortexWriteRepository.writeFile({
+    userId,
+    user,
+    locale: defaultLocale,
+    path: "notes/work/summary.md",
+    content: "Fixture content",
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    platform: Platform.AI,
+  });
+  expect(aiOutside).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    message:
+      "This path is outside writable Cortex folders. Write under /documents/ or /memories/.",
+  });
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.CORTEX_WRITE_UNWRITABLE_PATH_REFUSED,
+    expect.objectContaining({
+      endpoint: "cortex-write",
+      reason: "outside-mounts",
+      relayed: false,
+    }),
+  );
+  expect(warn).not.toHaveBeenCalled();
+
+  const aiReadOnly = await CortexWriteRepository.writeFile({
+    userId,
+    user,
+    locale: defaultLocale,
+    path: "/threads/sample.md",
+    content: "Fixture content",
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    platform: Platform.AI,
+  });
+  expect(aiReadOnly).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    message:
+      "This Cortex folder is read-only. Write under /documents/ or /memories/ instead.",
+  });
+  expect(warn).not.toHaveBeenCalled();
+
+  // Non-AI callers keep the warning log while still getting the clearer message.
+  const webOutside = await CortexWriteRepository.writeFile({
+    userId,
+    user,
+    locale: defaultLocale,
+    path: "notes/work/summary.md",
+    content: "Fixture content",
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    platform: Platform.NEXT_API,
+  });
+  expect(webOutside).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.FORBIDDEN,
+    message:
+      "This path is outside writable Cortex folders. Write under /documents/ or /memories/.",
+  });
+  expect(warn).toHaveBeenCalledTimes(1);
+});

@@ -50,6 +50,10 @@ export const translations: typeof enTranslations = {
         "Ergänze den Ordnerpfad um einen Dateinamen wie notizen.md.",
       skillNotFound:
         "Zu diesem Dateinamen gibt es keinen Skill. Lege den Skill zuerst mit skill-create an und schreib dann seine Datei.",
+      outsideWritableRoots:
+        "Dieser Pfad liegt außerhalb der beschreibbaren Cortex-Ordner. Schreibe unter {{documentsRoot}} oder {{memoriesRoot}}.",
+      readOnlyMount:
+        "Dieser Cortex-Ordner ist schreibgeschützt. Schreibe stattdessen unter {{documentsRoot}} oder {{memoriesRoot}}.",
       validation: {
         title: "Ungültige Eingabe",
         description: "Pfad und Inhalt prüfen",
