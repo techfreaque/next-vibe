@@ -431,3 +431,42 @@ describe("Card payment risk", () => {
     expect(emailDomainCountry("mail.example.ai")).toBeNull();
   });
 });
+
+describe("Early upsell", () => {
+  const dispute1214: PaymentRiskFacts = {
+    ...missingEvidence,
+    processorScore: 33,
+    threeDsVerified: false,
+    cardCountry: "CA",
+    billingCountry: "CA",
+    accountIpCountry: "CA",
+    emailDomainFirstSeenDays: 0,
+    avsZipFailed: true,
+    earlyRisingAttempts: 0,
+    usageCredits: 635,
+    paymentDelayMinutes: 805,
+  };
+  it("sends a day-one pack with failed ZIP and no 3DS to identity review", () => {
+    const result = scorePaymentRisk(dispute1214);
+    expect(result.score).toBe(53);
+    expect(result.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+    expect(result.action).toBe(PaymentRiskAction.IDENTITY_REVIEW);
+    expect(result.signals.map(({ code }) => code)).toContain(
+      PaymentRiskSignalCode.EARLY_UPSELL,
+    );
+  });
+  it("ignores a first purchase, a later purchase and a passed address check", () => {
+    for (const change of [
+      { usageCredits: null },
+      { paymentDelayMinutes: 2000 },
+      { avsZipFailed: false },
+      { threeDsVerified: true },
+    ]) {
+      expect(
+        scorePaymentRisk({ ...dispute1214, ...change }).signals.map(
+          ({ code }) => code,
+        ),
+      ).not.toContain(PaymentRiskSignalCode.EARLY_UPSELL);
+    }
+  });
+});

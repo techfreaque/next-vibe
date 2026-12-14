@@ -49,6 +49,7 @@ export const translations: typeof enTranslations = {
     ladder: "साइनअप के तुरंत बाद कई खरीदारी",
     lowUsage: "खरीद से पहले कम क्रेडिट इस्तेमाल हुए",
     fastPayment: "साइनअप के तुरंत बाद भुगतान",
+    earlyUpsell: "साइनअप के पहले दिन अपग्रेड या पैक, कार्ड जांच विफल",
     repeatedPayments: "कम समय में कई भुगतान",
     paymentIdentities: "एक से ज़्यादा कार्ड या भुगतान खाते",
     cardNameChurn: "एक ही कार्ड अलग-अलग नामों से इस्तेमाल हुआ",

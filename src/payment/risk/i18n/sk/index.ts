@@ -51,6 +51,7 @@ export const translations: typeof enTranslations = {
     ladder: "Nákupy v rýchlom slede po registrácii",
     lowUsage: "Nízka spotreba kreditov pred nákupom",
     fastPayment: "Platba krátko po registrácii",
+    earlyUpsell: "Upgrade alebo balík v prvý deň, overenie karty zlyhalo",
     repeatedPayments: "Viac platieb za krátky čas",
     paymentIdentities: "Viac kariet alebo účtov u spracovateľa",
     cardNameChurn: "Rovnaká karta použitá pod rôznymi menami",

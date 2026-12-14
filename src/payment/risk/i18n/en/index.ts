@@ -48,6 +48,7 @@ export const translations = {
     ladder: "Rapid checkout sequence after signup",
     lowUsage: "Low credit usage before purchase",
     fastPayment: "Fast payment after signup",
+    earlyUpsell: "Upgrade or pack within a day of signup, card check failed",
     repeatedPayments: "Several closely spaced payments",
     paymentIdentities: "Multiple cards or provider accounts",
     cardNameChurn: "Same card used under different names",

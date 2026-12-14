@@ -50,6 +50,7 @@ export const translations: typeof enTranslations = {
     ladder: "Pembelian beruntun setelah mendaftar",
     lowUsage: "Sedikit kredit terpakai sebelum pembelian",
     fastPayment: "Pembayaran segera setelah mendaftar",
+    earlyUpsell: "Upgrade atau paket di hari pertama, verifikasi kartu gagal",
     repeatedPayments: "Beberapa pembayaran dalam waktu singkat",
     paymentIdentities: "Beberapa kartu atau akun penyedia",
     cardNameChurn: "Satu kartu dipakai dengan nama berbeda",

@@ -51,6 +51,8 @@ export const translations: typeof enTranslations = {
     ladder: "Compras em sequência logo após o cadastro",
     lowUsage: "Poucos créditos usados antes da compra",
     fastPayment: "Pagamento logo após o cadastro",
+    earlyUpsell:
+      "Upgrade ou pacote no primeiro dia, verificação do cartão falhou",
     repeatedPayments: "Vários pagamentos em pouco tempo",
     paymentIdentities: "Vários cartões ou contas na processadora",
     cardNameChurn: "Mesmo cartão usado com nomes diferentes",

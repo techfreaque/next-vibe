@@ -52,6 +52,7 @@ export const translations: typeof enTranslations = {
     ladder: "Acquisti ravvicinati dopo la registrazione",
     lowUsage: "Pochi crediti usati prima dell’acquisto",
     fastPayment: "Pagamento subito dopo l’iscrizione",
+    earlyUpsell: "Upgrade o pacchetto il primo giorno, verifica carta fallita",
     repeatedPayments: "Più pagamenti ravvicinati",
     paymentIdentities: "Più carte o account del gestore",
     cardNameChurn: "Stessa carta usata con nomi diversi",

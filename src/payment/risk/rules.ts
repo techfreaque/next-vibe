@@ -76,7 +76,8 @@ export interface PaymentRiskAssessment {
 }
 
 export const LOW_USAGE_CREDITS = 25;
-export const PAYMENT_RISK_RULES_VERSION = 6;
+export const EARLY_UPSELL_WINDOW_MINUTES = 24 * 60;
+export const PAYMENT_RISK_RULES_VERSION = 7;
 
 /** Provider-agnostic scoring. Missing evidence cannot fire a signal. */
 export function scorePaymentRisk(
@@ -251,6 +252,21 @@ export function scorePaymentRisk(
       code: PaymentRiskSignalCode.FAST_PAYMENT,
       points: 15,
       evidence: { minutes: paymentDelayMinutes },
+    });
+  }
+  // A later purchase (usageCredits is set only after an earlier paid purchase)
+  // within a day of signup, with a failed address/ZIP check and no 3DS.
+  if (
+    avsFailed &&
+    threeDsVerified === false &&
+    usageCredits !== null &&
+    paymentDelayMinutes !== undefined &&
+    paymentDelayMinutes <= EARLY_UPSELL_WINDOW_MINUTES
+  ) {
+    signals.push({
+      code: PaymentRiskSignalCode.EARLY_UPSELL,
+      points: 10,
+      evidence: { minutes: Math.round(paymentDelayMinutes) },
     });
   }
   const identityChanges =
