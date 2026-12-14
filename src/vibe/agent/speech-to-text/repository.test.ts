@@ -623,3 +623,87 @@ describe("STT upload type", () => {
     expect(parsed.success).toBe(true);
   });
 });
+
+describe("STT network failure diagnostics and failover", () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it("logs non-empty details and fails over when an upstream timeout rejects with an empty message", async () => {
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const fixture = setup(() => {
+      const timeoutError = new DOMException("", "TimeoutError");
+      return Promise.reject(timeoutError);
+    });
+    const logger = createEndpointLogger(false, locale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const result = await SpeechToTextRepository.submit(
+      sttEndpoints.POST.requestSchema.parse({
+        fileUpload: {
+          files: [
+            new File(
+              [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+              "speech.webm",
+              { type: "audio/webm" },
+            ),
+          ],
+        },
+        modelId: SttModelId.WHISPER_LARGE_V3,
+        language: "en",
+      }),
+      user,
+      locale,
+      logger,
+      rootlessToolExecutionContext(),
+    );
+    expect(result.success).toBe(true);
+    expect(fixture.calls[0]).toBe(nanoUrl);
+    expect(fixture.calls).toContain(EDEN_AI_URLS.upload);
+    expect(warn).toHaveBeenCalledWith(
+      "[STT] Transcription route network failure",
+      expect.objectContaining({
+        provider: ApiProvider.NANO_GPT,
+        error: "TimeoutError",
+        errorName: "TimeoutError",
+        timedOut: true,
+        retryable: true,
+      }),
+    );
+  });
+
+  it("does not warn or try alternates when the caller aborts the transcription", async () => {
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const controller = new AbortController();
+    const fixture = setup(() => {
+      controller.abort();
+      return Promise.reject(new DOMException("", "AbortError"));
+    });
+    const logger = createEndpointLogger(false, locale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const result = await SpeechToTextRepository.submit(
+      sttEndpoints.POST.requestSchema.parse({
+        fileUpload: {
+          files: [
+            new File(
+              [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+              "speech.webm",
+              { type: "audio/webm" },
+            ),
+          ],
+        },
+        modelId: SttModelId.WHISPER_LARGE_V3,
+        language: "en",
+      }),
+      user,
+      locale,
+      logger,
+      { ...rootlessToolExecutionContext(), abortSignal: controller.signal },
+    );
+    expect(result.success).toBe(false);
+    expect(fixture.calls).toEqual([nanoUrl]);
+    expect(warn).not.toHaveBeenCalledWith(
+      "[STT] Transcription route network failure",
+      expect.anything(),
+    );
+  });
+});

@@ -163,6 +163,43 @@ interface SttChunkResult {
   segments?: SttSegment[];
 }
 
+const errorCodeSchema = z.object({ code: z.string() });
+
+function describeSttNetworkError(error: Error): {
+  detail: string;
+  errorName: string;
+  errorCode: string | undefined;
+  causeName: string | undefined;
+  causeCode: string | undefined;
+  causeMessage: string | undefined;
+} {
+  const parsedMessage = parseError(error).message.trim();
+  const errorName = error.name.trim() || "Error";
+  const parsedErrorCode = errorCodeSchema.safeParse(error);
+  const errorCode = parsedErrorCode.success
+    ? parsedErrorCode.data.code.trim() || undefined
+    : undefined;
+  const cause = error.cause instanceof Error ? error.cause : undefined;
+  const causeName = cause?.name.trim() || undefined;
+  const causeMessage = cause?.message.trim() || undefined;
+  const parsedCauseCode = cause
+    ? errorCodeSchema.safeParse(cause)
+    : undefined;
+  const causeCode = parsedCauseCode?.success
+    ? parsedCauseCode.data.code.trim() || undefined
+    : undefined;
+  const detail =
+    parsedMessage || causeMessage || errorCode || causeCode || errorName;
+  return {
+    detail,
+    errorName,
+    errorCode,
+    causeName,
+    causeCode,
+    causeMessage,
+  };
+}
+
 /**
  * Speech-to-Text Repository
  */
@@ -780,6 +817,7 @@ export class SpeechToTextRepository {
       const runNext = async (): Promise<void> => {
         while (!failed && index < files.length) {
           const i = index++;
+          const chunkStartedAt = performance.now();
           const result = await SpeechToTextRepository.transcribeChunk(
             files[i],
             model,
@@ -790,21 +828,54 @@ export class SpeechToTextRepository {
             options.task,
             onProviderJobId,
           ).catch((error: Error): SttChunkResponse => {
-            const message = parseError(error).message;
+            const elapsedMs = Math.round(performance.now() - chunkStartedAt);
+            const {
+              detail,
+              errorName,
+              errorCode,
+              causeName,
+              causeCode,
+              causeMessage,
+            } = describeSttNetworkError(error);
+            if (toolExecutionContext.abortSignal.aborted) {
+              logger.debug("[STT] Transcription cancelled by caller", {
+                provider: model.apiProvider,
+                model: model.id,
+                errorName,
+                elapsedMs,
+              });
+              return fail({
+                message: t("post.errors.transcriptionFailed", {
+                  error: detail,
+                }),
+                errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+              });
+            }
+            const timedOut =
+              errorName === "TimeoutError" || errorName === "AbortError";
+            const retryable = timedOut || isRetryableTtsNetworkError(error);
             logger.warn("[STT] Transcription route network failure", {
               provider: model.apiProvider,
               model: model.id,
               node: hostname(),
-              error: message,
+              error: detail,
+              errorName,
+              ...(errorCode ? { errorCode } : {}),
+              ...(causeName ? { causeName } : {}),
+              ...(causeCode ? { causeCode } : {}),
+              ...(causeMessage ? { causeMessage } : {}),
+              timedOut,
+              retryable,
+              elapsedMs,
             });
             return {
               ...fail({
                 message: t("post.errors.transcriptionFailed", {
-                  error: message,
+                  error: detail,
                 }),
                 errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
               }),
-              availabilityFailure: isRetryableTtsNetworkError(error)
+              availabilityFailure: retryable
                 ? { kind: "retryable-network" }
                 : undefined,
             };
