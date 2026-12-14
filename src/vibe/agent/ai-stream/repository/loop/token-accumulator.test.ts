@@ -620,6 +620,59 @@ describe("TokenAccumulator actual upstream cost billing", () => {
     }
   });
 
+  it("logs zero-billed error steps without usage at info instead of a fallback-billing warning", () => {
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    try {
+      const ctx = freshCounters();
+      const credits = TokenAccumulator.recordUpstreamCost(
+        ctx,
+        {
+          id: ChatModelId.GLM_5_3_UNCENSORED,
+          apiProvider: ApiProvider.NANO_GPT,
+          providerModel: "z-ai/glm-5.3-uncensored",
+          creditCost: calculateCreditCost,
+          inputTokenCost: 0.55,
+          outputTokenCost: 1.4,
+        },
+        {
+          inputTokens: 0,
+          outputTokens: 0,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
+        },
+        readStepUpstreamCost({
+          [ApiProvider.NANO_GPT]: {
+            chunkCount: 1,
+            sawUsage: false,
+            sawPricing: false,
+          },
+        }),
+        logger,
+        {
+          finishReason: "error",
+          providerRequestId: "req_fixture-failed-step",
+          deliveredText: true,
+          deliveredToolCalls: 0,
+          deliveredFiles: 0,
+        },
+      );
+      expect(credits).toBe(0);
+      expect(ctx.upstreamCostMissingSteps).toBe(0);
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        "[AI Stream] Failed step reported no usage - not billed",
+        expect.objectContaining({
+          fallbackUsd: 0,
+          upstreamCostEvidence: "usage-missing",
+        }),
+      );
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
   it("uses the buffered OpenRouter price when no step reported a cost", () => {
     const warn = spyOn(logger, "warn");
     const ctx = freshCounters();

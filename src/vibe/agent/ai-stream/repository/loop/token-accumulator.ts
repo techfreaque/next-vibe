@@ -552,14 +552,23 @@ export class TokenAccumulator {
       listedUsd,
     );
     const fallbackUsd = fallbackPricing?.fallbackUsd ?? listedUsd;
-    ctx.upstreamFallbackCostUsd += fallbackUsd;
-    ctx.upstreamCostMissingSteps += 1;
     const credits =
       typeof flatCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : fallbackPricing
           ? upstreamCostToCredits(fallbackUsd, modelConfig)
           : listedCostToCredits(fallbackUsd, modelConfig);
+    const unbilledFailedStep =
+      completedStep?.finishReason === "error" &&
+      upstream.reportedUsage === null &&
+      step.inputTokens === 0 &&
+      step.outputTokens === 0 &&
+      fallbackUsd === 0 &&
+      credits === 0;
+    ctx.upstreamFallbackCostUsd += fallbackUsd;
+    if (!unbilledFailedStep) {
+      ctx.upstreamCostMissingSteps += 1;
+    }
     if (!usesInvoice) {
       return credits;
     }
@@ -688,6 +697,11 @@ export class TokenAccumulator {
     } else if (providerFailedStep) {
       logger.info(
         OperationalOutcome.OPENUNCENSORED_FAILED_STEP_ESTIMATE,
+        billingEvidence,
+      );
+    } else if (unbilledFailedStep) {
+      logger.info(
+        "[AI Stream] Failed step reported no usage - not billed",
         billingEvidence,
       );
     } else {
