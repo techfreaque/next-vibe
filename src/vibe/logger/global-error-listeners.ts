@@ -759,6 +759,53 @@ const PAGE_TRANSLATOR_MARKERS: readonly string[] = [
  * rewriting this page: its class, `<font>` wrappers or node markers are
  * present, or `<html lang>` names another language than the path locale.
  */
+/**
+ * Next.js App Router encodes server `redirect()` calls inside a streamed RSC
+ * response as a Flight error (`Minified React error #441`) whose own `digest`
+ * is `NEXT_REDIRECT;<replace|push>;<destination>;<3xx>;` (prod
+ * `8681kHU8rSGuFG-p`: signed-in customer on `/user/signup` redirected home).
+ * Return only the safe method and status code — never the destination path.
+ */
+export function parseNextRedirectFlightError(
+  error: Error,
+): { redirectType: "replace" | "push"; redirectStatus: number } | null {
+  if (
+    !error.message.startsWith("Minified React error #441;") ||
+    !("digest" in error) ||
+    !Object.hasOwn(error, "digest")
+  ) {
+    return null;
+  }
+  const digest = error.digest;
+  if (typeof digest !== "string") {
+    return null;
+  }
+  const parts = digest.split(";");
+  const errorCode = parts[0];
+  const type = parts[1];
+  const status = parts.at(-2);
+  const trailing = parts.at(-1);
+  if (
+    errorCode !== "NEXT_REDIRECT" ||
+    (type !== "replace" && type !== "push") ||
+    trailing !== "" ||
+    parts.length < 5
+  ) {
+    return null;
+  }
+  const statusCode = Number(status);
+  if (
+    statusCode !== 301 &&
+    statusCode !== 302 &&
+    statusCode !== 303 &&
+    statusCode !== 307 &&
+    statusCode !== 308
+  ) {
+    return null;
+  }
+  return { redirectType: type, redirectStatus: statusCode };
+}
+
 export function isBrowserTranslatedPage(params: {
   translatedClass: boolean;
   fontWrapperCount: number;
@@ -2400,6 +2447,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       logger.info(OperationalOutcome.TRANSLATOR_RECURSION_EXCEPTION, {
         source: "window.onerror",
         fontWrapperCount: dom.fontWrapperCount,
+      });
+      return;
+    }
+    const nextRedirect = parseNextRedirectFlightError(error);
+    if (nextRedirect !== null) {
+      logger.info(OperationalOutcome.NEXT_REDIRECT_FLIGHT_ERROR, {
+        source: "window.onerror",
+        redirectType: nextRedirect.redirectType,
+        redirectStatus: nextRedirect.redirectStatus,
       });
       return;
     }

@@ -30,6 +30,8 @@ export const OperationalOutcome = {
     "[browser] Page translator script rejected a promise",
   RESIZE_OBSERVER_SETTLED:
     "[browser] ResizeObserver deferred delivery settled within two frames",
+  NEXT_REDIRECT_FLIGHT_ERROR:
+    "[browser] Next.js streamed redirect control-flow error observed",
   DOM_ADJUSTED: "[dom-guard] Foreign DOM mutation repaired",
   // React removed a node the browser translator had already taken out on a
   // page that translator rewrote; any leftover there is the translator's text.
@@ -391,6 +393,7 @@ const CLIENT_OUTCOMES = new Set<string>([
   OperationalOutcome.TRANSLATED_HYDRATION_MISMATCH,
   OperationalOutcome.TRANSLATOR_SCRIPT_REJECTION,
   OperationalOutcome.RESIZE_OBSERVER_SETTLED,
+  OperationalOutcome.NEXT_REDIRECT_FLIGHT_ERROR,
   OperationalOutcome.DOM_ADJUSTED,
   OperationalOutcome.DOM_TRANSLATOR_DETACHED,
   OperationalOutcome.MARKDOWN_IMAGE_FALLBACK,

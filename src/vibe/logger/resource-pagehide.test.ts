@@ -33,6 +33,7 @@ import {
   isRetryableEdgeBadgeBody,
   isTranslatedPageHydrationMismatch,
   isTranslatorDisabledRejection,
+  parseNextRedirectFlightError,
   shouldLogResourceFailureAsInfo,
 } from "./global-error-listeners";
 import {
@@ -1295,5 +1296,37 @@ describe("429 from a proxy outside our edge", () => {
         }),
       ).toBe(false);
     }
+  });
+
+  it("recognizes Next.js streamed NEXT_REDIRECT Flight control-flow errors without leaking paths (prod 8681kHU8rSGuFG-p)", () => {
+    const redirectError = Object.assign(
+      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      { digest: "NEXT_REDIRECT;replace;/en-GLOBAL/;307;" },
+    );
+    expect(parseNextRedirectFlightError(redirectError)).toEqual({
+      redirectType: "replace",
+      redirectStatus: 307,
+    });
+    expect(
+      isClientOperationalOutcome(OperationalOutcome.NEXT_REDIRECT_FLIGHT_ERROR),
+    ).toBe(true);
+
+    const numericError = Object.assign(
+      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      { digest: "123456789" },
+    );
+    expect(parseNextRedirectFlightError(numericError)).toBeNull();
+
+    const notFoundError = Object.assign(
+      new Error("Minified React error #441; visit https://react.dev/errors/441"),
+      { digest: "NEXT_HTTP_ERROR_FALLBACK;404" },
+    );
+    expect(parseNextRedirectFlightError(notFoundError)).toBeNull();
+
+    const otherReactError = Object.assign(
+      new Error("Minified React error #418; visit https://react.dev/errors/418"),
+      { digest: "NEXT_REDIRECT;replace;/en-GLOBAL/;307;" },
+    );
+    expect(parseNextRedirectFlightError(otherReactError)).toBeNull();
   });
 });

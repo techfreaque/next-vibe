@@ -5202,4 +5202,43 @@ describe("request id propagation", () => {
       expect(call.ignoreKeys?.has("node")).toBe(true);
     }
   });
+
+  it("notifies onTransportFailureReported when callApi logs a non-JSON response so chat error bubbles do not double-log (prod Q2TUyzO5T8gPRtIR)", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const reportedIds: string[] = [];
+    queuedResponses.push(
+      new Response("<html><title>504 Gateway Timeout</title></html>", {
+        status: 504,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const result = await callApi<CreateApiEndpointAny>(
+      creditsDefinition.GET,
+      recordingLogger(rows),
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      "en-GLOBAL",
+      undefined,
+      undefined,
+      undefined,
+      {
+        onTransportFailureReported: (id) => {
+          reportedIds.push(id);
+        },
+      },
+    );
+    expect(result.success).toBe(false);
+    expect(reportedIds).toHaveLength(1);
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "callApi: non-JSON response",
+      }),
+    );
+  });
 });

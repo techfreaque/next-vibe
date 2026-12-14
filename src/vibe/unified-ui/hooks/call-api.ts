@@ -1131,7 +1131,11 @@ function reportApiFailure(
   readKey: string | null = null,
 ): void {
   const endpointPath = endpoint.path.join("/");
-  if (diag.alreadyLogged || endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
+  if (diag.alreadyLogged) {
+    onTransportFailureReported?.(diag.requestId);
+    return;
+  }
+  if (endpointPath === CLIENT_LOG_ENDPOINT_PATH) {
     return;
   }
   // A browser-side route (incognito storage) answered an outcome it marked
