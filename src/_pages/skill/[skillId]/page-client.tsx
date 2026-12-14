@@ -9,7 +9,7 @@ import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { DollarSign } from "next-vibe/ui/components/icons/DollarSign";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
-import { P } from "next-vibe/ui/components/typography";
+import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX } from "react";
@@ -44,6 +44,11 @@ export interface ResolvedSkillModels {
 export interface LeadMagnetConfigData {
   headline: string | null;
   buttonText: string | null;
+}
+
+export interface SkillFaqItem {
+  question: string;
+  answer: string;
 }
 
 export interface RelatedSkill {
@@ -87,7 +92,8 @@ export function SkillLandingPage({
   activeVariantId,
   skillData: skill,
   examplePrompts,
-  categoryLabel,
+  roleLabel,
+  faq,
   relatedSkills,
   creatorSkills,
   structuredData,
@@ -131,7 +137,7 @@ export function SkillLandingPage({
         : null,
     summary,
     more: more.length > 0 ? more.join("\n\n") : null,
-    categoryLabel,
+    roleLabel,
     variants,
     active: variants.find((v) => v.id === activeVariantId) ?? null,
     prompts: examplePrompts,
@@ -161,6 +167,25 @@ export function SkillLandingPage({
 
   const extras = (
     <>
+      {faq.length > 0 && (
+        <Div data-testid="skill-faq">
+          <H2 className="m-0 mb-4 border-none pb-0 text-xl font-semibold tracking-tight">
+            {t("faq.title", { name: view.plainName })}
+          </H2>
+          <Div className="flex flex-col gap-5">
+            {faq.map((item) => (
+              <Div key={item.question}>
+                <H3 className="m-0 text-base font-semibold text-foreground">
+                  {item.question}
+                </H3>
+                <P className="mb-0 mt-1.5 text-muted-foreground">
+                  {item.answer}
+                </P>
+              </Div>
+            ))}
+          </Div>
+        </Div>
+      )}
       <Div
         className={cn(
           "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",

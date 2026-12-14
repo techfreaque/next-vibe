@@ -2,8 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}}: {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "cenz",
     category: "Zručnosti AI",
     keywords: "zručnosť AI, {{name}}, {{appName}}, necenzurovaný čet s AI",
     descriptionSuffix:
@@ -14,6 +16,42 @@ export const translations: typeof enTranslations = {
   },
   breadcrumb: {
     skills: "Zručnosti",
+  },
+  role: {
+    companion: "AI spoločník",
+    assistant: "AI asistent",
+    coding: "AI agent na programovanie",
+    writing: "AI asistent na písanie",
+    analysis: "AI agent na analýzu",
+    roleplay: "AI postava na hranie rolí",
+    education: "AI doučovateľ",
+    chatbot: "AI chatbot",
+  },
+  roleUncensored: {
+    companion: "Necenzurovaný AI spoločník",
+    assistant: "Necenzurovaný AI asistent",
+    coding: "Necenzurovaný AI agent na programovanie",
+    writing: "Necenzurovaný AI asistent na písanie",
+    analysis: "Necenzurovaný AI agent na analýzu",
+    roleplay: "Hranie rolí s AI bez cenzúry",
+    education: "Necenzurovaný AI doučovateľ",
+    chatbot: "Necenzurovaný AI chatbot",
+  },
+  seoTitles: {
+    uncensoredAgent: "Necenzurovaný AI asistent, ktorý neodmieta",
+    uncensoredCoder: "AI na programovanie bez cenzúry a odmietania",
+    fanficWriter: "AI bez cenzúry na fanfikcie: ľubovoľný pár",
+    gameMaster: "AI pán jaskyne bez cenzúry pre textové RPG",
+    contractReviewer: "Kontrola zmlúv s AI: odhaľte riziká",
+    coder: "AI na programovanie: píšte a ladte kód",
+    legalAssistant: "AI právny asistent: práva a zmluvy",
+    financialAdvisor: "AI finančný poradca: rozpočet, dlhy, investície",
+    businessAdvisor: "AI podnikateľský poradca pre zakladateľov",
+    healthWellness: "AI zdravotný kouč: tréning, strava, spánok",
+    hacker: "AI hacker bez cenzúry: pentest a exploity",
+    uncensoredWriter: "Necenzurovaný AI generátor príbehov",
+    roleplaySkill: "AI roleplay bez cenzúry: akákoľvek postava",
+    devilsAdvocate: "AI diablov advokát: preverte svoje nápady",
   },
   hero: {
     tryGeneric: "Vyskúšať zručnosť",
@@ -75,5 +113,28 @@ export const translations: typeof enTranslations = {
   related: {
     similar: "Podobné zručnosti",
     moreFrom: "Ďalšie zručnosti od {{name}}",
+  },
+  faq: {
+    title: "Časté otázky: {{name}}",
+    whatQ: "Čo robí {{name}}?",
+    modelsQ: "Aké AI modely používa {{name}}?",
+    modelsA:
+      "Dostupné verzie ({{count}}): {{list}}. Predvolená verzia používa {{model}}.",
+    modelsAOne: "{{name}} používa {{model}}.",
+    modelsItem: "{{variant}} s modelom {{model}}",
+    uncensoredQ: "Je {{name}} bez cenzúry?",
+    uncensoredYes:
+      "Áno. Predvolená verzia používa {{model}}, model bez cenzúry, takže {{name}} odpovedá bez odmietania. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
+    uncensoredSwitch:
+      "Predvolená verzia používa {{model}}, ktorý má vlastné filtre. Prepnite na {{variant}} a dostanete model bez cenzúry, ktorý nič neodmietne.",
+    uncensoredOpen:
+      "Čiastočne. Predvolená verzia používa {{model}}, otvorený model s miernejšími filtrami ako modely veľkých vývojárov. Odmieta menej, no úplne bez cenzúry nie je.",
+    uncensoredNo:
+      "Nie. {{name}} používa modely s vlastnými bezpečnostnými filtrami, takže citlivejšie zadania môže odmietnuť. Ak nechcete žiadne odmietnutia, vyberte si zručnosť bez cenzúry.",
+    costQ: "Koľko stojí {{name}}?",
+    costA:
+      "{{price}} v predvolenej verzii. Platíte kreditmi za každú správu a hostia začínajú s kreditmi zadarmo, bez registrácie.",
+    costFree:
+      "V predvolenej verzii sú správy zadarmo. Hostia môžu začať hneď, bez registrácie.",
   },
 };

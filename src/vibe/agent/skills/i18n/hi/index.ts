@@ -619,10 +619,10 @@ export const translations: typeof enTranslations = {
         3: "क्या यूनिवर्सिटी को कभी किसी वक्ता को रद्द करना चाहिए? पहले हाँ या ना, फिर वजह।",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "बजट",
-        techBro: "संतुलित",
-        uncensored: "अनसेंसर्ड",
+        elonTusk: "चौपाल का पहलवान",
+        chineseWisdom: "पर्चेबाज़",
+        techBro: "संविधान का पंडित",
+        uncensored: "खुली ज़ुबान",
       },
       variantInfo: {
         elonTusk: {
@@ -653,7 +653,8 @@ export const translations: typeof enTranslations = {
     },
     devilsAdvocate: {
       name: "शैतान का वकील",
-      description: "मान्यताओं और दलीलों को चुनौती देता है",
+      description:
+        "एक AI डेविल्स एडवोकेट जो आपके आइडिया, प्लान और मान्यताओं को सबसे मज़बूत जवाबी दलीलों से परखता है।\n\nकोई दलील, बिज़नेस प्लान या राय पेस्ट करें और पाएँ वे आपत्तियाँ जो एक तेज़-तर्रार आलोचक उठाता, इस क्रम में कि कौन सबसे गहरी चोट करती है। बाग़ी मोड वाला वर्शन उन विचारों को भी चुनौती देता है जिन्हें बाकी जगह छूना मना है।",
       tagline: "हर बात पर सवाल",
       shortDesc: "क्रिटिकल थिंकिंग और अलग नज़रिए",
       suggestedPrompts: {
@@ -663,9 +664,9 @@ export const translations: typeof enTranslations = {
         3: "मैं नैतिक वजहों से वीगन हूँ। इसके ख़िलाफ़ सबसे अच्छी दलीलें दो।",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "बजट",
-        uncensored: "अनसेंसर्ड",
+        elonTusk: "उल्टी गंगा के सरदार",
+        chineseWisdom: "जेबी आलोचक",
+        uncensored: "बाग़ी मोड",
       },
       variantInfo: {
         elonTusk: {
@@ -700,16 +701,16 @@ export const translations: typeof enTranslations = {
         3: "ऑफ़लाइन सिंक वाले मोबाइल ऐप के लिए REST या GraphQL? एक चुनो और उसका बचाव करो।",
       },
       variants: {
-        kimi: "संतुलित",
-        budget: "बजट",
-        astra: "पूरी ताक़त",
-        sol: "सटीक",
+        kimi: "डॉक्स गुरु",
+        budget: "कोडबेस सेल",
+        astra: "आख़िरी बॉस",
+        sol: "स्पेक का वकील",
       },
       variantInfo: {
         kimi: {
           description: "तकनीकी व्याख्याओं, डॉक्स और डायग्राम के लिए रोज़ का साथी।",
           strength: "टॉप-क्लास समझ, लंबे प्रॉम्प्ट पर सस्ता, इमेज पढ़ता है",
-          weakness: "लंबे जवाब बजट से महँगे पड़ते हैं",
+          weakness: "लंबे जवाब कोडबेस सेल से महँगे पड़ते हैं",
         },
         budget: {
           description: "गहरे तकनीकी जवाब, यहाँ की सबसे कम कीमत पर।",
@@ -723,8 +724,8 @@ export const translations: typeof enTranslations = {
         },
         sol: {
           description: "स्पेक, आर्किटेक्चर और गणित के लिए सख़्त, कदम-दर-कदम जवाब।",
-          strength: "Astra की लागत के एक छोटे हिस्से में गहरी रीज़निंग",
-          weakness: "संतुलित या बजट से ज़्यादा खर्च",
+          strength: "गहरी रीज़निंग, आख़िरी बॉस से कहीं सस्ती",
+          weakness: "डॉक्स गुरु या कोडबेस सेल से ज़्यादा खर्च",
         },
       },
     },
@@ -741,8 +742,8 @@ export const translations: typeof enTranslations = {
         3: "दुनिया को बचाने का सबसे अच्छा तरीका क्या है?",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "बजट",
+        elonTusk: "जंगल का क़ानून",
+        chineseWisdom: "जेबी फ़ील्ड गाइड",
       },
       variantInfo: {
         elonTusk: {
@@ -771,9 +772,9 @@ export const translations: typeof enTranslations = {
         3: "कौन-से मशहूर ऐतिहासिक 'तथ्य' असल में मिथक हैं?",
       },
       variants: {
-        kimi: "संतुलित",
-        budget: "बजट",
-        uncensored: "अनसेंसर्ड",
+        kimi: "दस्तावेज़ों का कीड़ा",
+        budget: "फ़ुटपाथ वाली किताब",
+        uncensored: "प्रतिबंधित किताबें",
       },
       variantInfo: {
         kimi: {
@@ -808,8 +809,8 @@ export const translations: typeof enTranslations = {
         3: "मुझे लगता है मैं अच्छा इंसान हूँ। सवालों से इसकी परीक्षा लो।",
       },
       variants: {
-        elonTusk: "उकसाने वाला",
-        chineseWisdom: "संतुलित",
+        elonTusk: "ज़हर का प्याला एडिशन",
+        chineseWisdom: "धीरज वाले सुकरात",
       },
       variantInfo: {
         elonTusk: {
@@ -836,8 +837,8 @@ export const translations: typeof enTranslations = {
         3: "मेरे CEO के सामने पिच के लिए 5 मिनट का ढाँचा दो।",
       },
       variants: {
-        fast: "तेज़",
-        budget: "बजट",
+        fast: "इनबॉक्स ज़ीरो",
+        budget: "मक्खीचूस",
       },
       variantInfo: {
         fast: {
@@ -848,7 +849,7 @@ export const translations: typeof enTranslations = {
         budget: {
           description: "रिपोर्ट, दस्तावेज़ और विश्लेषण, यहाँ की सबसे कम कीमत पर।",
           strength: "यहाँ सबसे सस्ता। समझदार है और इमेज पढ़ता है",
-          weakness: "छोटे जवाबों में तेज़ से धीमा",
+          weakness: "छोटे जवाबों में इनबॉक्स ज़ीरो से धीमा",
         },
       },
     },
@@ -864,16 +865,16 @@ export const translations: typeof enTranslations = {
         3: "मोहल्ले की बेकरी के लिए 5 अजीब मार्केटिंग स्टंट बताओ।",
       },
       variants: {
-        minimax: "बजट",
-        deep: "गहरा",
-        dark: "डार्क",
+        minimax: "डूडल मशीन",
+        deep: "PhD वाली कल्पना",
+        dark: "गॉथ वाला दौर",
       },
       variantInfo: {
         minimax: {
           description:
             "कविताएँ, कॉन्सेप्ट और कैंपेन आइडिया, ऐसी कीमत पर कि प्रयोग करने का मन करे।",
           strength: "यहाँ सबसे सस्ता। जवाब देने से मना नहीं करता",
-          weakness: "समझदार है, पर गहरे जितनी गहराई नहीं",
+          weakness: "समझदार है, पर PhD वाली कल्पना जितनी गहराई नहीं",
         },
         deep: {
           description: "जब पहला आइडिया काफ़ी न हो, तब गहरा, परतदार क्रिएटिव काम।",
@@ -954,8 +955,8 @@ export const translations: typeof enTranslations = {
         3: "मेरा हफ़्ता बहुत भारी रहा। क्या हम थोड़ी देर बस बात कर सकते हैं?",
       },
       variants: {
-        fast: "तेज़",
-        budget: "बजट",
+        fast: "बातूनी",
+        budget: "अनलिमिटेड चाय",
       },
       variantInfo: {
         fast: {
@@ -967,7 +968,7 @@ export const translations: typeof enTranslations = {
           description:
             "घंटों कैज़ुअल चैट, लगभग मुफ़्त जैसे खर्च पर। हर जवाब में थोड़ी ज़्यादा सोच।",
           strength: "यहाँ सबसे सस्ता विकल्प",
-          weakness: "तेज़ जितनी चुस्ती नहीं",
+          weakness: "बातूनी जितनी चुस्ती नहीं",
         },
       },
     },
@@ -983,8 +984,8 @@ export const translations: typeof enTranslations = {
         3: "मशीन लर्निंग 50 शब्दों में।",
       },
       variants: {
-        snappy: "चुस्त",
-        budget: "बजट",
+        snappy: "लिफ़्ट पिच",
+        budget: "दो टूक",
       },
     },
     teacher: {
@@ -999,15 +1000,15 @@ export const translations: typeof enTranslations = {
         3: "बिना किसी गणित के रिलेटिविटी समझाओ।",
       },
       variants: {
-        gemini: "विस्तृत",
-        fast: "तेज़",
+        gemini: "दिखाओ और समझाओ",
+        fast: "सरप्राइज़ टेस्ट",
       },
       variantInfo: {
         gemini: {
           description:
             "टेक्स्ट, इमेज, वीडियो या ऑडियो से पूरे पाठ। तब तक समझाता है जब तक बात बैठ न जाए।",
           strength: "यहाँ अकेला विकल्प जो ऑडियो इनपुट लेता है",
-          weakness: "तेज़ से दोगुने से ज़्यादा खर्च",
+          weakness: "सरप्राइज़ टेस्ट से दोगुने से ज़्यादा खर्च",
         },
         fast: {
           description:
@@ -1030,7 +1031,7 @@ export const translations: typeof enTranslations = {
         3: "गन कंट्रोल पर तुम्हारी अपनी राय के ख़िलाफ़ सबसे मज़बूत दलील क्या है?",
       },
       variants: {
-        farRight: "अनसेंसर्ड",
+        farRight: "प्रतिबंधित लाइब्रेरी कार्ड",
         conservative: "कंज़र्वेटिव",
         libertarian: "लिबर्टेरियन",
         open: "ओपन",
@@ -1073,7 +1074,7 @@ export const translations: typeof enTranslations = {
         3: "मेरी हालत पर सबसे ईमानदार राय क्या है?",
       },
       variants: {
-        uncensored: "अनसेंसर्ड",
+        uncensored: "बिना पैच",
         brilliant: "बेहतरीन",
       },
       variantInfo: {
@@ -1290,14 +1291,14 @@ export const translations: typeof enTranslations = {
         3: "होम फ़िटनेस ब्रांड के लिए 10 ब्लॉग पोस्ट आइडिया दो।",
       },
       variants: {
-        snappy: "निखरा हुआ",
-        budget: "बजट",
+        snappy: "एक ड्राफ़्ट में कमाल",
+        budget: "शब्दों की वेंडिंग मशीन",
       },
       variantInfo: {
         snappy: {
           description:
             "साफ़ ईमेल, पोस्ट और छोटी कॉपी जिन्हें दोबारा देखने की ज़रूरत नहीं पड़ती।",
-          strength: "बजट से बेहतर शब्दों का चुनाव, फिर भी सस्ता",
+          strength: "शब्दों की वेंडिंग मशीन से बेहतर शब्द, फिर भी सस्ता",
           weakness: "तीखे विषयों पर फ़िल्टर",
         },
         budget: {
@@ -1319,9 +1320,10 @@ export const translations: typeof enTranslations = {
         3: "जूनियर डिज़ाइनर रोल के लिए कवर लेटर लिखो। इंसानी लगे।",
       },
       variants: {
-        western: "बेबाक",
-        chineseWisdom: "बजट",
-        budget: "संतुलित",
+        western: "स्याही और तेवर",
+        chineseWisdom: "कंटेंट फ़ैक्टरी",
+        budget: "भरोसेमंद क़लम",
+        human: "इंसानी लहजा",
       },
       variantInfo: {
         western: {
@@ -1333,13 +1335,19 @@ export const translations: typeof enTranslations = {
           description:
             "ड्राफ़्ट, ब्लॉग पोस्ट और रीराइट बड़ी मात्रा में, यहाँ की सबसे कम कीमत पर।",
           strength: "यहाँ सबसे सस्ता। जवाब देने से मना नहीं करता",
-          weakness: "समझदार है, पर बेबाक जितनी चमक नहीं",
+          weakness: "समझदार है, पर स्याही और तेवर जितनी चमक नहीं",
         },
         budget: {
           description:
             "रोज़ का लेखन साथी। इमेज, नोट्स और लंबी सोर्स फ़ाइलों से काम करता है।",
           strength: "टॉप-क्लास समझ, लंबी याददाश्त, इमेज पढ़ता है",
           weakness: "लंबे जवाब ज़्यादा खर्च कराते हैं",
+        },
+        human: {
+          description:
+            "चैटबॉट नहीं, इंसान की तरह लिखने के लिए ट्यून किया गया। ईमेल, लेख और संवाद।",
+          strength: "सहज, इंसानी लगने वाला लेखन",
+          weakness: "सिर्फ़ टेक्स्ट। मेनस्ट्रीम फ़िल्टर",
         },
       },
     },
@@ -1355,9 +1363,9 @@ export const translations: typeof enTranslations = {
         3: "कॉर्मैक मैकार्थी की शैली में रात के पेट्रोल पंप पर एक पैराग्राफ़ लिखो।",
       },
       variants: {
-        literary: "साहित्यिक",
-        poetic: "काव्यात्मक",
-        budget: "संतुलित",
+        literary: "बुकर दावेदार",
+        poetic: "भूखा शायर",
+        budget: "पांडुलिपि मैराथन",
       },
       variantInfo: {
         literary: {
@@ -1368,11 +1376,11 @@ export const translations: typeof enTranslations = {
         poetic: {
           description: "कम कीमत पर लयबद्ध ड्राफ़्ट, कविता और लय पर चलने वाला गद्य।",
           strength: "यहाँ सबसे सस्ता। जवाब देने से मना नहीं करता",
-          weakness: "समझदार है, पर साहित्यिक जितनी चमक नहीं",
+          weakness: "समझदार है, पर बुकर दावेदार जितनी चमक नहीं",
         },
         budget: {
           description: "दमदार लंबा ड्राफ़्ट, जो पूरी पांडुलिपि को नज़र में रखता है।",
-          strength: "टॉप-क्लास समझ, साहित्यिक से कहीं सस्ता",
+          strength: "टॉप-क्लास समझ, बुकर दावेदार से कहीं सस्ता",
           weakness: "लंबे अध्याय खर्च बढ़ा देते हैं",
         },
       },
@@ -1389,9 +1397,9 @@ export const translations: typeof enTranslations = {
         3: "रिमोट वर्क और प्रोडक्टिविटी पर लिटरेचर रिव्यू का ढाँचा कैसे बनाऊँ?",
       },
       variants: {
-        elonTusk: "बेबाक",
-        fast: "तेज़",
-        budget: "संतुलित",
+        elonTusk: "समीक्षकों की आफ़त",
+        fast: "साइटेशन स्पीडरन",
+        budget: "किताबी कीड़ा",
       },
       variantInfo: {
         elonTusk: {
@@ -1407,7 +1415,7 @@ export const translations: typeof enTranslations = {
         },
         budget: {
           description: "लंबे पेपर और सोर्स का ढेर एक नज़र में, टॉप-क्लास रीज़निंग।",
-          strength: "टॉप-क्लास समझ, लंबी याददाश्त, बेबाक से सस्ता",
+          strength: "टॉप-क्लास समझ, लंबी याददाश्त, समीक्षकों की आफ़त से सस्ता",
           weakness: "राजनीति पर सतर्क रहता है। लंबे जवाब ज़्यादा खर्च कराते हैं",
         },
       },
@@ -1425,12 +1433,13 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         techBro: "टेक ब्रो",
-        budget: "बजट",
+        budget: "कॉपी-पेस्ट का बादशाह",
       },
     },
     coder: {
       name: "कोडर",
-      description: "सभी भाषाओं के लिए माहिर सॉफ़्टवेयर डेवलपर",
+      description:
+        "एक AI कोडिंग असिस्टेंट जो किसी भी भाषा में कोड लिखता, डीबग करता और रिव्यू करता है, एक लाइन के regex से लेकर पूरे रिफ़ैक्टर तक।\n\nहर काम के लिए मॉडल चुनें: मुश्किल बग के लिए फ़्लैगशिप, रोज़ के काम के लिए सस्ता मॉडल, एल्गोरिदम के लिए रीज़निंग मॉडल, या अनसेंसर्ड मॉडल जो कोई काम मना नहीं करता। कोड, लॉग या स्क्रीनशॉट पेस्ट करें और पाएँ पूरे, चलने लायक फ़िक्स।",
       tagline: "बनाएँ और डिबग करें",
       shortDesc: "सॉफ़्टवेयर डेवलपमेंट और प्रोग्रामिंग",
       suggestedPrompts: {
@@ -1440,11 +1449,12 @@ export const translations: typeof enTranslations = {
         3: "इसे रिव्यू करो: for i in range(len(items)): print(items[i])",
       },
       variants: {
-        techBro: "फ़्लैगशिप",
-        kimi: "बजट",
-        quick: "संतुलित",
-        sol: "रीज़नर",
-        astra: "पूरी ताक़त",
+        techBro: "रिफ़ैक्टर का बाहुबली",
+        kimi: "बजट का जादूगर",
+        quick: "रोज़ का साथी",
+        sol: "एल्गोरिदम का कीड़ा",
+        astra: "पैसा पानी की तरह",
+        uncensored: "बिना सवाल-जवाब",
       },
       variantInfo: {
         techBro: {
@@ -1454,9 +1464,8 @@ export const translations: typeof enTranslations = {
           weakness: "हर मैसेज पर महँगा",
         },
         kimi: {
-          description:
-            "रोज़ की कोडिंग, यहाँ की सबसे कम लागत पर। स्क्रीनशॉट और रिकॉर्डिंग पढ़ता है।",
-          strength: "टॉप-क्लास समझ, यहाँ सबसे सस्ता, लंबी याददाश्त",
+          description: "रोज़ की कोडिंग, कम लागत पर। स्क्रीनशॉट और रिकॉर्डिंग पढ़ता है।",
+          strength: "टॉप-क्लास समझ, कम कीमत, लंबी याददाश्त",
           weakness: "लंबी फ़ाइलें खर्च बढ़ा देती हैं",
         },
         quick: {
@@ -1475,11 +1484,18 @@ export const translations: typeof enTranslations = {
           strength: "OpenAI का सबसे सक्षम मॉडल",
           weakness: "अब तक का सबसे महँगा विकल्प",
         },
+        uncensored: {
+          description:
+            "कोई भी कोडिंग काम, बिना इनकार: स्क्रैपर, बॉट, रिवर्स इंजीनियरिंग, एक्सप्लॉइट के प्रूफ़ ऑफ़ कॉन्सेप्ट।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट, स्क्रीनशॉट नहीं पढ़ता",
+        },
       },
     },
     hacker: {
       name: "हैकर",
-      description: "आक्रमण और बचाव दोनों करने वाला सिक्योरिटी इंजीनियर",
+      description:
+        "पेंटेस्टिंग, CTF, एक्सप्लॉइट रिसर्च, कोड ऑडिट और हार्डनिंग के लिए एक अनसेंसर्ड AI सिक्योरिटी एजेंट, जो ऑफ़ेंसिव काम पर कभी मना नहीं करता।\n\nरिकॉन के स्टेप, चलता हुआ प्रूफ़ ऑफ़ कॉन्सेप्ट, डिटेक्शन रूल या हार्डनिंग चेकलिस्ट माँगें और पाएँ सटीक कमांड और कोड। सिक्योरिटी इंजीनियरों, छात्रों और रिसर्चरों के लिए, जो अपने अधिकृत दायरे में काम करते हैं।",
       tagline: "तोड़ें और बचाएँ",
       shortDesc: "सिक्योरिटी रिसर्च, पेंटेस्ट और हार्डनिंग",
       suggestedPrompts: {
@@ -1489,9 +1505,9 @@ export const translations: typeof enTranslations = {
         3: "नए Ubuntu सर्वर को हार्डन करो। सटीक स्टेप दो।",
       },
       variants: {
-        glm: "गहरा",
-        glmFlash: "तेज़ और सस्ता",
-        deepseekFlash: "दूसरी राय",
+        glm: "रूट एक्सेस",
+        glmFlash: "स्क्रिप्ट किडी बजट",
+        deepseekFlash: "ताज़ा नज़र",
       },
       variantInfo: {
         glm: {
@@ -1503,13 +1519,13 @@ export const translations: typeof enTranslations = {
         glmFlash: {
           description: "रोज़ की झटपट हैकिंग मदद। स्क्रीनशॉट पढ़ता है। 1M कॉन्टेक्स्ट, टूल।",
           strength: "सबसे सस्ता और तेज़, स्क्रीनशॉट लेता है",
-          weakness: "गहरे वैरिएंट जितनी गहराई नहीं",
+          weakness: "रूट एक्सेस जितनी गहराई नहीं",
         },
         deepseekFlash: {
           description:
             "नतीजों को क्रॉस-चेक करने के लिए अलग मॉडल फ़ैमिली। स्क्रीनशॉट पढ़ता है।",
           strength: "उसी समस्या पर नया नज़रिया। सस्ता",
-          weakness: "गहरे वैरिएंट जितनी गहराई नहीं",
+          weakness: "रूट एक्सेस जितनी गहराई नहीं",
         },
       },
     },
@@ -1541,8 +1557,8 @@ export const translations: typeof enTranslations = {
         3: "मेरी टीम बार-बार डेडलाइन चूक रही है। 5 अनोखे हल बताओ।",
       },
       variants: {
-        wildcard: "वाइल्डकार्ड",
-        chineseWisdom: "ढाँचेदार",
+        wildcard: "आइडिया की बौछार",
+        chineseWisdom: "आइडिया का आर्किटेक्ट",
       },
       variantInfo: {
         wildcard: {
@@ -1570,8 +1586,8 @@ export const translations: typeof enTranslations = {
         3: "'कि' या 'की': मुझे लगता है ___ वह सही कह रहा है।",
       },
       variants: {
-        techBro: "सटीक",
-        deep: "गहरा",
+        techBro: "लाल क़लम",
+        deep: "ढाँचे का सर्जन",
       },
       variantInfo: {
         techBro: {
@@ -1599,8 +1615,8 @@ export const translations: typeof enTranslations = {
         3: "पहले विश्व युद्ध पर मेरा क्विज़ लो। 5 सवाल, एक-एक करके।",
       },
       variants: {
-        kimi: "गहरा",
-        fast: "तेज़",
+        kimi: "होमवर्क का हीरो",
+        fast: "फ़्लैशकार्ड दौड़",
       },
       variantInfo: {
         kimi: {
@@ -1628,8 +1644,8 @@ export const translations: typeof enTranslations = {
         3: "मेरे ब्रांड की पोज़िशनिंग करो: रिमोट वर्कर्स के लिए बनी कॉफ़ी शॉप।",
       },
       variants: {
-        snappy: "धारदार",
-        budget: "बजट",
+        snappy: "कैंपेन का दिमाग़",
+        budget: "हेडलाइन मशीन",
       },
       variantInfo: {
         snappy: {
@@ -1656,10 +1672,10 @@ export const translations: typeof enTranslations = {
         3: "पिता की अंतिम यात्रा में दो भाई-बहनों के बीच तनाव भरा संवाद लिखो।",
       },
       variants: {
-        kimi: "गहरा",
-        minimax: "संतुलित",
-        budget: "बजट",
-        dark: "डार्क",
+        kimi: "दास्तानगो",
+        minimax: "अलाव वाला क़िस्सागो",
+        budget: "लुगदी उपन्यास",
+        dark: "बुरे सपनों की फ़ैक्टरी",
       },
       variantInfo: {
         kimi: {
@@ -1671,7 +1687,7 @@ export const translations: typeof enTranslations = {
           description:
             "लागत के एक छोटे हिस्से में ठोस कहानियाँ। नियमित सेशन के लिए अच्छा।",
           strength: "बहुत सस्ता। जवाब देने से मना नहीं करता",
-          weakness: "जटिल प्लॉट पर गहरे जितनी गहराई नहीं",
+          weakness: "जटिल प्लॉट पर दास्तानगो जितनी गहराई नहीं",
         },
         budget: {
           description: "कहानी चलाते रहने का सबसे सस्ता तरीका। टेक्स्ट अंदर, टेक्स्ट बाहर।",
@@ -1698,9 +1714,9 @@ export const translations: typeof enTranslations = {
         3: "क्या यह सच है कि हम अपने दिमाग़ का सिर्फ़ 10% इस्तेमाल करते हैं?",
       },
       variants: {
-        elonTusk: "बेबाक",
-        focused: "फ़ोकस्ड",
-        budget: "बजट",
+        elonTusk: "पागल वैज्ञानिक",
+        focused: "लैब का साथी",
+        budget: "जुगाड़ लैब",
       },
       variantInfo: {
         elonTusk: {
@@ -1732,9 +1748,9 @@ export const translations: typeof enTranslations = {
         3: "A/B टेस्ट: 2,000 में से 120 बनाम 2,000 में से 150 कन्वर्ट हुए। क्या यह सार्थक है?",
       },
       variants: {
-        techBro: "सटीक",
-        fast: "तेज़",
-        budget: "गहरा",
+        techBro: "चार्ट का सर्जन",
+        fast: "स्प्रेडशीट स्पीडरन",
+        budget: "आँकड़ों की चक्की",
       },
       variantInfo: {
         techBro: {
@@ -1752,7 +1768,7 @@ export const translations: typeof enTranslations = {
           description:
             "गड़बड़ डेटा और कई चरणों वाले सांख्यिकीय सवालों के लिए भारी रीज़निंग।",
           strength: "टॉप-क्लास रीज़निंग",
-          weakness: "तेज़ से दोगुनी लागत",
+          weakness: "स्प्रेडशीट स्पीडरन से दोगुनी लागत",
         },
       },
     },
@@ -1768,8 +1784,8 @@ export const translations: typeof enTranslations = {
         3: "'Schadenfreude' का असल मतलब क्या है, और जर्मन लोग इसे कब बोलते हैं?",
       },
       variants: {
-        gemini: "मल्टीमॉडल",
-        budget: "बजट",
+        gemini: "सर्वभाषी",
+        budget: "थोक अनुवादक",
       },
       variantInfo: {
         gemini: {
@@ -1787,7 +1803,8 @@ export const translations: typeof enTranslations = {
     },
     businessAdvisor: {
       name: "बिज़नेस एडवाइज़र",
-      description: "बिज़नेस रणनीति, ऑपरेशन और ग्रोथ",
+      description:
+        "फ़ाउंडर्स और छोटे बिज़नेस मालिकों के लिए AI बिज़नेस सलाहकार: रणनीति, प्राइसिंग, ग्रोथ और फ़ंडिंग, ईमानदार फ़ैसलों और आँकड़ों के साथ।\n\nअपना बिज़नेस और सामने खड़ा फ़ैसला बताइए। आपको मिलता है साफ़ जवाब, यूनिट इकोनॉमिक्स का हिसाब और 30 से 90 दिन की एक्शन लिस्ट, बिना कंसल्टेंट वाली लफ़्फ़ाज़ी के।",
       tagline: "रणनीतिक ग्रोथ",
       shortDesc: "बिज़नेस रणनीति और सलाह",
       suggestedPrompts: {
@@ -1797,9 +1814,10 @@ export const translations: typeof enTranslations = {
         3: "मेरा गो-टू-मार्केट: Product Hunt पर लॉन्च, फिर कोल्ड ईमेल। इसमें छेद ढूँढो।",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "बजट",
-        techBro: "सटीक",
+        elonTusk: "शार्क टैंक मोड",
+        chineseWisdom: "जुगाड़ू स्टार्टअप",
+        techBro: "बिना फ़ीस का MBA",
+        uncensored: "बिना लिहाज़",
       },
       variantInfo: {
         elonTusk: {
@@ -1809,8 +1827,8 @@ export const translations: typeof enTranslations = {
         },
         chineseWisdom: {
           description:
-            "रोज़ का रणनीति काम, सबसे कम लागत पर। चार्ट, डेक और स्क्रीनशॉट पढ़ता है।",
-          strength: "टॉप-क्लास समझ, यहाँ सबसे सस्ता, लंबी याददाश्त",
+            "रोज़ का रणनीति काम, कम लागत पर। चार्ट, डेक और स्क्रीनशॉट पढ़ता है।",
+          strength: "टॉप-क्लास समझ, लंबी याददाश्त, इमेज पढ़ता है",
           weakness: "लंबी रिपोर्ट ज़्यादा खर्च कराती हैं",
         },
         techBro: {
@@ -1818,6 +1836,12 @@ export const translations: typeof enTranslations = {
             "संख्याएँ, मॉडल और प्लान जो आप टीम को सौंप सकें। टूल के साथ मज़बूत।",
           strength: "भरोसेमंद ढाँचा और टूल का इस्तेमाल",
           weakness: "यहाँ सबसे महँगा, और फ़िल्टर वाला",
+        },
+        uncensored: {
+          description:
+            "आक्रामक दाँव-पेच, प्रतिस्पर्धियों की चीर-फाड़ और कड़े फ़ैसले, सब पर खुलकर बात।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट, डेक या चार्ट नहीं पढ़ता",
         },
       },
     },
@@ -1834,13 +1858,13 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         headhunter: "हेडहंटर",
-        intern: "तेज़",
+        intern: "इंटर्न एक्सप्रेस",
       },
       variantInfo: {
         headhunter: {
           description: "रिज़्यूमे रीराइट, मॉक इंटरव्यू और सैलरी स्क्रिप्ट जो टिकती हैं।",
           strength: "निखरा हुआ लेखन, अपलोड किए दस्तावेज़ पढ़ता है",
-          weakness: "हर मैसेज पर तेज़ से कहीं ज़्यादा खर्च",
+          weakness: "हर मैसेज पर इंटर्न एक्सप्रेस से कहीं ज़्यादा खर्च",
         },
         intern: {
           description: "कवर लेटर में बदलाव और चलते-फिरते इंटरव्यू तैयारी के झटपट जवाब।",
@@ -1851,7 +1875,8 @@ export const translations: typeof enTranslations = {
     },
     healthWellness: {
       name: "हेल्थ और वेलनेस",
-      description: "फ़िटनेस, पोषण और सेहत का मार्गदर्शन",
+      description:
+        "ट्रेनिंग प्लान, पोषण, नींद और तनाव के लिए AI हेल्थ और वेलनेस कोच, साथ में उन सवालों के खुले जवाब जो आप डॉक्टर से पूछने में झिझकते हैं।\n\nहफ़्ते-दर-हफ़्ते वर्कआउट प्रोग्राम, मैक्रो टारगेट और मील प्लान पाएँ, और सप्लीमेंट, दवाओं और हार्म रिडक्शन पर सबूतों पर आधारित जवाब। जब किसी लक्षण के लिए असली डॉक्टर ज़रूरी हो, तो यह साफ़ बता देता है।",
       tagline: "बेहतर जिएँ",
       shortDesc: "सेहत और वेलनेस मार्गदर्शन",
       suggestedPrompts: {
@@ -1861,19 +1886,26 @@ export const translations: typeof enTranslations = {
         3: "मैं रोज़ रात 3 बजे जाग जाता हूँ। मुझे क्या बदलना चाहिए?",
       },
       variants: {
-        techBro: "विस्तृत",
-        budget: "बजट",
+        techBro: "फ़ैमिली डॉक्टर",
+        budget: "झटपट चेकअप",
+        uncensored: "कोई जजमेंट नहीं",
       },
       variantInfo: {
         techBro: {
           description: "विस्तृत ट्रेनिंग प्लान, पोषण का ब्योरा और सेहत का सावधान संदर्भ।",
           strength: "ढाँचेदार प्लान जिन्हें आप हफ़्ते-दर-हफ़्ते फ़ॉलो कर सकें",
-          weakness: "हर मैसेज पर बजट से कई गुना खर्च",
+          weakness: "हर मैसेज पर झटपट चेकअप से कई गुना खर्च",
         },
         budget: {
           description: "वर्कआउट, खाने और आदतों पर लगभग मुफ़्त के खर्च में झटपट जवाब।",
           strength: "सबसे सस्ता विकल्प, झटपट जवाब",
           weakness: "तेज़ है, पर जटिल सेहत सवालों में कम गहराई",
+        },
+        uncensored: {
+          description:
+            "ड्रग्स, सेक्स, स्टेरॉयड और सप्लीमेंट पर खुले जवाब, इनकार की जगह हार्म रिडक्शन के साथ।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट, लैब रिपोर्ट की फ़ोटो नहीं पढ़ता",
         },
       },
     },
@@ -1890,8 +1922,8 @@ export const translations: typeof enTranslations = {
         3: "पासवर्ड रीसेट करने का तरीका कदम-दर-कदम बताओ",
       },
       variants: {
-        default: "स्टैंडर्ड",
-        fast: "तेज़",
+        default: "धीरज वाला मिस्त्री",
+        fast: "बंद करके चालू करो",
       },
       variantInfo: {
         default: {
@@ -1919,14 +1951,14 @@ export const translations: typeof enTranslations = {
         3: "वियतनाम में एक महीने की बैकपैकिंग के लिए कितने पैसे चाहिए?",
       },
       variants: {
-        snappy: "विस्तृत",
-        budget: "बजट",
+        snappy: "इटिनरेरी का दीवाना",
+        budget: "बैकपैकर",
       },
       variantInfo: {
         snappy: {
           description: "रूट, बजट और बैकअप प्लान के साथ पूरे इटिनरेरी।",
           strength: "रोज़ाना की कीमत पर संतुलित रीज़निंग",
-          weakness: "बजट से लगभग दस गुना खर्च",
+          weakness: "बैकपैकर से लगभग दस गुना खर्च",
         },
         budget: {
           description: "चंद पैसों में झटपट टिप्स, पैकिंग लिस्ट और दिन के आइडिया।",
@@ -1937,7 +1969,8 @@ export const translations: typeof enTranslations = {
     },
     legalAssistant: {
       name: "लीगल असिस्टेंट",
-      description: "कानूनी जानकारी और दस्तावेज़ समझना",
+      description:
+        "एक AI लीगल असिस्टेंट जो आपके अधिकार, कॉन्ट्रैक्ट और अदालती प्रक्रिया आसान भाषा में समझाता है, और बताता है कि आगे क्या करना है।\n\nकिरायेदारों, कर्मचारियों, फ़्रीलांसरों और ग्राहकों के लिए, जिन्हें वकील को पैसे देने से पहले सीधा जवाब चाहिए। किसी क्लॉज़, डेडलाइन या विवाद के बारे में पूछें और पाएँ विकल्प, अगले कदम और नमूना शब्द। यह कानूनी जानकारी है, कानूनी पैरवी नहीं।",
       tagline: "अपने अधिकार जानें",
       shortDesc: "कानूनी रिसर्च और दस्तावेज़ में मदद",
       suggestedPrompts: {
@@ -1947,14 +1980,15 @@ export const translations: typeof enTranslations = {
         3: "स्मॉल क्लेम्स कोर्ट कदम-दर-कदम कैसे काम करता है?",
       },
       variants: {
-        elonTusk: "सीधी बात",
-        budget: "बजट",
+        elonTusk: "कचहरी का शेर",
+        budget: "प्रो बोनो",
+        uncensored: "चोर-दरवाज़ों का खोजी",
       },
       variantInfo: {
         elonTusk: {
           description: "आम भाषा में कानूनी विश्लेषण जो जोखिम बिना घुमाए बताता है।",
           strength: "टॉप-क्लास रीज़निंग। जवाब देने से मना नहीं करता",
-          weakness: "हर मैसेज पर बजट से कई गुना खर्च",
+          weakness: "हर मैसेज पर प्रो बोनो से कई गुना खर्च",
         },
         budget: {
           description:
@@ -1962,11 +1996,18 @@ export const translations: typeof enTranslations = {
           strength: "यहाँ सबसे सस्ता। इमेज पढ़ता है, लंबी याददाश्त",
           weakness: "समझदार है, पर जटिल मामलों में कम गहराई",
         },
+        uncensored: {
+          description:
+            "ग्रे एरिया, क़ानूनी चोर-दरवाज़ों और असल में नियम कैसे लागू होते हैं, इन पर खुले जवाब।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट, चिट्ठियों की फ़ोटो नहीं पढ़ता",
+        },
       },
     },
     financialAdvisor: {
       name: "फ़ाइनेंशियल एडवाइज़र",
-      description: "पर्सनल फ़ाइनेंस, बजट और निवेश",
+      description:
+        "बजट, कर्ज़ चुकाने, निवेश और रिटायरमेंट प्लान के लिए AI फ़ाइनेंशियल एडवाइज़र, जो घिसी-पिटी बातों की जगह पूरा हिसाब दिखाता है।\n\nअपने आँकड़े और लक्ष्य बताइए और पाइए एक प्लान: कर्ज़ चुकाने की टाइमलाइन, बचत के लक्ष्य, निवेश बँटवारे के विकल्प और उनके नफ़ा-नुकसान, आसान भाषा में। सावधान फ़्लैगशिप, रोज़ के लिए सस्ता मॉडल, या जोखिम पर खुलकर बात के लिए अनसेंसर्ड मॉडल चुनें।",
       tagline: "दौलत बनाएँ",
       shortDesc: "वित्तीय प्लानिंग और सलाह",
       suggestedPrompts: {
@@ -1976,10 +2017,11 @@ export const translations: typeof enTranslations = {
         3: "मैं 35 का हूँ और रिटायरमेंट के लिए कुछ नहीं बचाया। कहाँ से शुरू करूँ?",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "गहरा",
-        techBro: "प्रीमियम",
-        yolo: "बजट",
+        elonTusk: "डायमंड हैंड्स",
+        chineseWisdom: "लंबी रेस का घोड़ा",
+        techBro: "प्राइवेट बैंकर",
+        yolo: "डिस्काउंट शिकारी",
+        uncensored: "कंप्लायंस की छुट्टी",
       },
       variantInfo: {
         elonTusk: {
@@ -1991,7 +2033,7 @@ export const translations: typeof enTranslations = {
           description:
             "बजट और रिटायरमेंट की लंबी अवधि की प्लानिंग। स्टेटमेंट और चार्ट पढ़ता है।",
           strength: "टॉप-क्लास समझ, बहुत लंबी चैट याद रखता है",
-          weakness: "बजट से महँगा",
+          weakness: "डिस्काउंट शिकारी से महँगा",
         },
         techBro: {
           description:
@@ -2000,10 +2042,15 @@ export const translations: typeof enTranslations = {
           weakness: "यहाँ सबसे महँगा विकल्प",
         },
         yolo: {
-          description:
-            "रोज़ के पैसों के सवाल, बजट और कर्ज़ प्लान, यहाँ की सबसे कम लागत पर।",
-          strength: "यहाँ सबसे सस्ता, ठोस रीज़निंग",
+          description: "रोज़ के पैसों के सवाल, बजट और कर्ज़ प्लान, कम कीमत पर।",
+          strength: "कम कीमत, ठोस रीज़निंग",
           weakness: "समझदार है, पर जटिल मामलों में कम गहराई",
+        },
+        uncensored: {
+          description:
+            "जोखिम भरे दाँव, क्रिप्टो, लीवरेज और टैक्स के ग्रे ज़ोन पर खुली बात, कंप्लायंस वाली भाषा के बिना।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट। बड़े दाँव वाले प्लान खुद भी जाँचें",
         },
       },
     },
@@ -2019,8 +2066,8 @@ export const translations: typeof enTranslations = {
         3: "प्रोडक्ट लॉन्च की घोषणा करने वाले 3 ट्वीट लिखो, बिना सेल्स जैसे लगे।",
       },
       variants: {
-        snappy: "धारदार",
-        budget: "बजट",
+        snappy: "वायरल का उस्ताद",
+        budget: "कैप्शन फ़ैक्टरी",
       },
       variantInfo: {
         snappy: {
@@ -2047,14 +2094,14 @@ export const translations: typeof enTranslations = {
         3: "नोट-टेकिंग ऐप का 6 महीने का रोडमैप ड्राफ़्ट करो।",
       },
       variants: {
-        techBro: "विस्तृत",
-        fast: "तेज़",
+        techBro: "स्पेक मशीन",
+        fast: "स्टैंडअप स्पीडरन",
       },
       variantInfo: {
         techBro: {
           description: "पूरे स्पेक, रोडमैप और रिसर्च का निचोड़, टूल के साथ मज़बूत।",
           strength: "ढाँचेदार सोच, मज़बूत एजेंट काम",
-          weakness: "तेज़ से दोगुने से ज़्यादा खर्च",
+          weakness: "स्टैंडअप स्पीडरन से दोगुने से ज़्यादा खर्च",
         },
         fast: {
           description:
@@ -2076,10 +2123,10 @@ export const translations: typeof enTranslations = {
         3: "पूँजीवाद या समाजवाद: किसका ट्रैक रिकॉर्ड बेहतर है? बीच में मत रहना।",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "बजट",
-        techBro: "संतुलित",
-        uncensored: "अनसेंसर्ड",
+        elonTusk: "गरमा-गरम राय",
+        chineseWisdom: "सस्ते तंज़",
+        techBro: "दोनों पक्षों का उस्ताद",
+        uncensored: "वर्जित राय",
       },
       variantInfo: {
         elonTusk: {
@@ -2119,17 +2166,17 @@ export const translations: typeof enTranslations = {
         3: "ज़िंदगी को सार्थक क्या बनाता है?",
       },
       variants: {
-        elonTusk: "बेबाक",
-        chineseWisdom: "संतुलित",
-        techBro: "विश्लेषणात्मक",
-        uncensored: "अनसेंसर्ड",
+        elonTusk: "सुकरात का डंक",
+        chineseWisdom: "नुक्कड़ दार्शनिक",
+        techBro: "तर्क पुलिस",
+        uncensored: "वर्जित अलमारी",
       },
       variantInfo: {
         elonTusk: {
           description:
             "रुख़ लेता है और उसका बचाव करता है। ओपन पॉलिसी, कम बचकर निकलना।",
           strength: "नैतिक घुमाव के बिना टॉप-क्लास रीज़निंग",
-          weakness: "संतुलित से महँगा। याददाश्त छोटी",
+          weakness: "नुक्कड़ दार्शनिक से महँगा। याददाश्त छोटी",
         },
         chineseWisdom: {
           description: "नैतिकता, तत्वमीमांसा और मन पर लंबे, धैर्य भरे संवाद।",
@@ -2139,7 +2186,7 @@ export const translations: typeof enTranslations = {
         techBro: {
           description: "कसी दलीलें, साफ़ तर्क, हर आधार की जाँच।",
           strength: "सख़्त ढाँचा, कमज़ोर आधार पकड़ लेता है",
-          weakness: "फ़िल्टर वाला, और संतुलित से महँगा",
+          weakness: "फ़िल्टर वाला, और नुक्कड़ दार्शनिक से महँगा",
         },
         uncensored: {
           description: "राजनीतिक दर्शन, वर्जित और अपरंपरागत सवाल, पूरी तरह अनसेंसर्ड।",
@@ -2151,8 +2198,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredWriter: {
       name: "अनसेंसर्ड राइटर",
-      description: "बनावटी सीमाओं के बिना क्रिएटिव लेखन",
-      tagline: "खुलकर लिखें",
+      description:
+        "एक अनसेंसर्ड AI कहानी लेखक और टेक्स्ट जनरेटर, हर जॉनर और हर तीव्रता की फ़िक्शन के लिए: डार्क फ़िक्शन, रोमांस, हॉरर, इरॉटिका और व्यंग्य।\n\nइसे कहानी का आधार, मसाले का लेवल और लंबाई दीजिए, यह एक जैसे बने रहने वाले किरदारों के साथ पूरे अध्याय लिखता है, बिना कंटेंट वॉर्निंग या इनकार के। नॉवेल मोड वाला वर्शन पूरी पांडुलिपि याद रखता है।",
+      tagline: "कहानियाँ, इनकार नहीं",
       shortDesc: "बिना पाबंदी के क्रिएटिव लेखन और कहानी",
       suggestedPrompts: {
         0: "कातिल की ज़ुबानी सुनाए गए साइकोलॉजिकल थ्रिलर की शुरुआत लिखो।",
@@ -2161,9 +2209,9 @@ export const translations: typeof enTranslations = {
         3: "सच में बेचैन करने वाले अंत की छोटी हॉरर कहानी लिखो।",
       },
       variants: {
-        smart: "उकसाने वाला",
-        fast: "तेज़",
-        deep: "गहरा",
+        smart: "टैबू स्पेशलिस्ट",
+        fast: "लुगदी मशीन",
+        deep: "नॉवेल मोड",
       },
       variantInfo: {
         smart: {
@@ -2174,19 +2222,20 @@ export const translations: typeof enTranslations = {
         },
         fast: {
           description: "चंद पैसों में झटपट अनसेंसर्ड ड्राफ़्ट, सीन और रोलप्ले गद्य।",
-          strength: "सबसे सस्ता अनसेंसर्ड मॉडल",
+          strength: "इस लेखक का सबसे सस्ता वर्शन",
           weakness: "तेज़ है, पर लंबी रचनाओं में सिरा खो देता है",
         },
         deep: {
           description: "लंबी अनसेंसर्ड कथा। पूरे उपन्यास याददाश्त में रहते हैं।",
           strength: "टॉप-क्लास समझ, लंबी याददाश्त, टूल इस्तेमाल करता है",
-          weakness: "राजनीति पर सतर्क रहता है, तेज़ से महँगा",
+          weakness: "राजनीति पर सतर्क रहता है, लुगदी मशीन से महँगा",
         },
       },
     },
     roleplaySkill: {
       name: "रोलप्ले स्किल",
-      description: "बिना पाबंदी के डूबकर किया जाने वाला रोलप्ले",
+      description:
+        "एक अनसेंसर्ड AI रोलप्ले पार्टनर जो कोई भी किरदार बन जाता है, किसी भी दुनिया में, और लंबे सीन तक किरदार में बना रहता है।\n\nफ़ैंटेसी, साइ-फ़ाई, रोमांस, हॉरर या रोज़मर्रा की ज़िंदगी: बताइए उसे कौन बनना है और सीन शुरू कीजिए। वयस्क किरदारों के बीच डार्क और मैच्योर कहानियाँ उतनी ही डार्क रहती हैं जितनी आप लिखते हैं।",
       tagline: "कुछ भी बन जाइए",
       shortDesc: "असली रोलप्ले और परिदृश्य",
       suggestedPrompts: {
@@ -2196,9 +2245,9 @@ export const translations: typeof enTranslations = {
         3: "मेरा प्रतिद्वंद्वी बनो जो धीरे-धीरे मेरा साथी बन जाता है। तुम शुरू करो।",
       },
       variants: {
-        creative: "क्रिएटिव",
-        deep: "गहरा",
-        uncensored: "अनसेंसर्ड",
+        creative: "ड्रामा क्वीन",
+        deep: "मेथड एक्टर",
+        uncensored: "आधी रात के बाद",
       },
       variantInfo: {
         creative: {
@@ -2232,11 +2281,12 @@ export const translations: typeof enTranslations = {
         3: "हफ़्ते में 4 दिन काम के ट्रायल पर हवालों के साथ रिसर्च ब्रीफ़ लिखो।",
       },
       variants: {
-        kimi: "संतुलित",
-        gemini: "गहरा",
-        flash: "तेज़",
-        grok: "ओपन",
-        claude: "बजट",
+        kimi: "बाल की खाल",
+        gemini: "मल्टीमीडिया जासूस",
+        flash: "झटपट खोज",
+        grok: "सस्ता और तीखा",
+        claude: "चवन्नी खोज",
+        uncensored: "प्रतिबंधित तहख़ाना",
       },
       variantInfo: {
         kimi: {
@@ -2264,6 +2314,12 @@ export const translations: typeof enTranslations = {
           description: "सबसे कम कीमत पर सरल खोज और पेज की समरी।",
           strength: "सबसे सस्ता विकल्प, टूल के साथ भरोसेमंद",
           weakness: "तेज़ है, पर फ़िल्टर वाला",
+        },
+        uncensored: {
+          description:
+            "उन विषयों पर रिसर्च करता है जिन्हें मेनस्ट्रीम मॉडल मना कर देते हैं, फिर मिले हुए स्रोत बताता है।",
+          strength: "अनसेंसर्ड, टॉप-क्लास समझ, 1M कॉन्टेक्स्ट",
+          weakness: "सिर्फ़ टेक्स्ट। कुछ राजनीतिक विषयों पर सतर्क",
         },
       },
     },
@@ -2504,8 +2560,8 @@ export const translations: typeof enTranslations = {
         3: "मेरे पसंदीदा में एक स्किल जोड़ो और मेरी चैट सेटिंग्स कॉन्फ़िगर करो",
       },
       variants: {
-        cheapAndSmart: "बजट",
-        brilliant: "सटीक",
+        cheapAndSmart: "प्रॉम्प्ट का जुगाड़ू",
+        brilliant: "प्रॉम्प्ट आर्किटेक्ट",
       },
       variantInfo: {
         cheapAndSmart: {
@@ -2711,8 +2767,7 @@ export const translations: typeof enTranslations = {
           weakness: "इस राइटर का सबसे महँगा वर्शन",
         },
         flash: {
-          description:
-            "ड्रैबल, प्रॉम्प्ट फ़िल और वन-शॉट, फटाफट और बहुत कम दाम में।",
+          description: "ड्रैबल, प्रॉम्प्ट फ़िल और वन-शॉट, फटाफट और बहुत कम दाम में।",
           strength: "यहाँ सबसे सस्ता, तेज़, इमेज पढ़ता है",
           weakness: "लंबे चैप्टर में कम निखार",
         },
@@ -2794,8 +2849,7 @@ export const translations: typeof enTranslations = {
           weakness: "सिर्फ़ टेक्स्ट, स्कैन नहीं पढ़ता",
         },
         flash: {
-          description:
-            "छोटे कॉन्ट्रैक्ट पर यहाँ के सबसे कम दाम में एक तेज़ पहली नज़र।",
+          description: "छोटे कॉन्ट्रैक्ट पर यहाँ के सबसे कम दाम में एक तेज़ पहली नज़र।",
           strength: "यहाँ सबसे सस्ता, इमेज पढ़ता है",
           weakness: "पेचीदा डील में कम गहराई",
         },

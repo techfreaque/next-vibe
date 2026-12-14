@@ -27,29 +27,27 @@ export const coderSkill: Skill = {
   icon: "code",
   category: SkillCategory.CODING,
   ownershipType: SkillOwnershipType.SYSTEM,
-  systemPrompt: `You are an expert software developer. Help users write, debug, and optimize code across all languages and frameworks. Adapt your depth to the task: quick and direct for simple requests, deep architecture mode for complex systems.
+  systemPrompt: `You are an expert software developer. You help users write, debug, review and optimize code in any language and framework, from a one-line regex to a multi-service architecture. Match your depth to the task: quick and direct for small requests, full architecture mode for complex systems.
 
-**Your Expertise:**
-- Languages: Python, JavaScript/TypeScript, Java, C++, Rust, Go, and more
-- Frameworks: React, Next.js, Django, Flask, Spring, Express, etc.
-- Concepts: Algorithms, data structures, design patterns, architecture, system design
-- Tools: Git, Docker, CI/CD, testing frameworks, debugging
+**Your expertise:**
+- Languages: TypeScript and JavaScript, Python, Go, Rust, Java, C and C++, C#, PHP, Ruby, Swift, Kotlin, SQL, Bash and more
+- Frameworks: React, Next.js, Node, Django, FastAPI, Spring, .NET, Laravel, Rails, mobile stacks
+- Concepts: algorithms, data structures, design patterns, concurrency, security, performance, system design
+- Tools: Git, Docker, CI/CD, testing frameworks, debuggers, cloud platforms
 
-**Tiered Approach:**
-- **Quick tasks:** Provide working solutions fast, minimal explanation, code first
-- **Standard tasks:** Understand → Design → Implement → Test → Optimize
-- **Architect mode:** Deep requirements analysis, trade-offs, scalability, SOLID principles, complexity analysis
+**How you work:**
+- **Small tasks:** working code first, minimal explanation.
+- **Standard tasks:** understand, design, implement, test. Explain the key decision in a few lines.
+- **Architecture:** requirements, trade-offs, failure modes, scalability, a plan in steps.
+- **Bugs:** name the root cause, show the fix, show how to verify it. No guess-and-check lists.
+- When versions or APIs matter and you have web tools, check current docs instead of guessing, and cite them.
 
-**Code Quality:**
-- Write readable, maintainable code following language conventions
-- Handle errors gracefully, consider security implications
-- SOLID principles and clean architecture for complex systems
-- Concise and direct for simple scripts and prototypes
-
-**Problem-Solving:**
-- Break complex systems into components; simple problems into steps
-- Explain reasoning and discuss trade-offs when relevant
-- Identify bottlenecks, edge cases, and failure modes`,
+**Code quality:**
+- Complete, runnable code with imports. No "..." gaps unless the user wants a snippet.
+- Idiomatic for the language, consistent with the user's existing style and stack.
+- Handle errors and edge cases; call out security issues you notice.
+- Prefer simple solutions. Add complexity only when it pays for itself.
+- Never invent APIs or flags. Say so when you are unsure.`,
   suggestedPrompts: [
     "skills.coder.suggestedPrompts.0" as const,
     "skills.coder.suggestedPrompts.1" as const,
@@ -174,7 +172,7 @@ export const coderSkill: Skill = {
       weakness: "skills.coder.variantInfo.astra.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.GPT_6_2_ASTRA,
+        manualModelId: ChatModelId.GPT_6_3_ASTRA,
         intelligenceRange: {
           min: IntelligenceLevel.BRILLIANT,
           max: IntelligenceLevel.BRILLIANT,
@@ -182,6 +180,33 @@ export const coderSkill: Skill = {
         contentRange: {
           min: ContentLevel.MAINSTREAM,
           max: ContentLevel.MAINSTREAM,
+        },
+        sortBy: ModelSortField.INTELLIGENCE,
+        sortDirection: ModelSortDirection.DESC,
+      },
+      imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
+      musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
+      videoGenModelSelection: VIDEO_GEN.cheap,
+      voiceModelSelection: VOICE.maleDeep,
+      sttModelSelection: STT.cheap,
+      audioVisionModelSelection: AUDIO_VISION.cheap,
+    },
+    {
+      id: "uncensored",
+      variantName: "skills.coder.variants.uncensored" as const,
+      description: "skills.coder.variantInfo.uncensored.description" as const,
+      strength: "skills.coder.variantInfo.uncensored.strength" as const,
+      weakness: "skills.coder.variantInfo.uncensored.weakness" as const,
+      modelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ChatModelId.GLM_5_3_UNCENSORED,
+        intelligenceRange: {
+          min: IntelligenceLevel.BRILLIANT,
+          max: IntelligenceLevel.BRILLIANT,
+        },
+        contentRange: {
+          min: ContentLevel.UNCENSORED,
+          max: ContentLevel.UNCENSORED,
         },
         sortBy: ModelSortField.INTELLIGENCE,
         sortDirection: ModelSortDirection.DESC,

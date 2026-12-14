@@ -110,7 +110,7 @@ export const technicalSkill: Skill = {
       weakness: "skills.technical.variantInfo.astra.weakness" as const,
       modelSelection: {
         selectionType: ModelSelectionType.MANUAL,
-        manualModelId: ChatModelId.GPT_6_2_ASTRA,
+        manualModelId: ChatModelId.GPT_6_3_ASTRA,
         intelligenceRange: {
           min: IntelligenceLevel.BRILLIANT,
           max: IntelligenceLevel.BRILLIANT,

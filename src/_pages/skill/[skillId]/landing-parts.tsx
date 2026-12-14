@@ -47,7 +47,8 @@ export interface LandingView {
   summary: string;
   /** Remaining paragraphs, if any. */
   more: string | null;
-  categoryLabel: string | null;
+  /** "Uncensored AI Coding Agent": what the skill is. */
+  roleLabel: string;
   variants: ResolvedVariantInfo[];
   active: ResolvedVariantInfo | null;
   prompts: string[];

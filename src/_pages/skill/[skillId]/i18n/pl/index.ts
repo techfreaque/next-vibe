@@ -2,8 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}}: {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "cenzur",
     category: "Skille AI",
     keywords: "skill AI, {{name}}, {{appName}}, czat AI bez cenzury",
     descriptionSuffix:
@@ -14,6 +16,42 @@ export const translations: typeof enTranslations = {
   },
   breadcrumb: {
     skills: "Skille",
+  },
+  role: {
+    companion: "Towarzysz AI",
+    assistant: "Asystent AI",
+    coding: "Agent AI do programowania",
+    writing: "Asystent AI do pisania",
+    analysis: "Agent AI do analizy",
+    roleplay: "Postać AI do roleplayu",
+    education: "Korepetytor AI",
+    chatbot: "Chatbot AI",
+  },
+  roleUncensored: {
+    companion: "Towarzysz AI bez cenzury",
+    assistant: "Asystent AI bez cenzury",
+    coding: "Agent AI do programowania bez cenzury",
+    writing: "Asystent AI do pisania bez cenzury",
+    analysis: "Agent AI do analizy bez cenzury",
+    roleplay: "Roleplay AI bez cenzury",
+    education: "Korepetytor AI bez cenzury",
+    chatbot: "Chatbot AI bez cenzury",
+  },
+  seoTitles: {
+    uncensoredAgent: "Asystent AI bez cenzury, zero odmów",
+    uncensoredCoder: "AI do programowania bez cenzury, zero odmów",
+    fanficWriter: "AI bez cenzury do fanfików: dowolny ship",
+    gameMaster: "Mistrz gry AI bez cenzury do RPG tekstowych",
+    contractReviewer: "Sprawdzanie umów z AI: wyłap ryzyka",
+    coder: "AI do programowania: pisz i debuguj kod",
+    legalAssistant: "Asystent prawny AI: prawa i umowy",
+    financialAdvisor: "Doradca finansowy AI: budżet, długi, inwestycje",
+    businessAdvisor: "Doradca biznesowy AI dla założycieli firm",
+    healthWellness: "Trener zdrowia AI: trening, dieta, sen",
+    hacker: "Haker AI bez cenzury: pentesty i exploity",
+    uncensoredWriter: "Generator opowiadań AI bez cenzury",
+    roleplaySkill: "Roleplay AI bez cenzury: dowolna postać",
+    devilsAdvocate: "AI adwokat diabła: przetestuj swoje pomysły",
   },
   hero: {
     tryGeneric: "Wypróbuj ten skill",
@@ -76,5 +114,28 @@ export const translations: typeof enTranslations = {
   related: {
     similar: "Podobne skille",
     moreFrom: "Więcej od {{name}}",
+  },
+  faq: {
+    title: "Pytania o {{name}}",
+    whatQ: "Co robi {{name}}?",
+    modelsQ: "Jakich modeli AI używa {{name}}?",
+    modelsA:
+      "Dostępne wersje ({{count}}): {{list}}. Domyślna wersja działa na {{model}}.",
+    modelsAOne: "{{name}} działa na {{model}}.",
+    modelsItem: "{{variant}} na {{model}}",
+    uncensoredQ: "Czy {{name}} jest bez cenzury?",
+    uncensoredYes:
+      "Tak. Domyślna wersja działa na {{model}}, modelu bez cenzury, więc {{name}} odpowiada bez odmów. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
+    uncensoredSwitch:
+      "Domyślna wersja działa na {{model}}, który ma własne filtry. Przełącz na {{variant}}, a dostaniesz model bez cenzury i zero odmów.",
+    uncensoredOpen:
+      "Częściowo. Domyślna wersja działa na {{model}}, otwartym modelu z lżejszymi filtrami niż u wielkich firm. Odmawia rzadziej, ale nie jest w pełni bez cenzury.",
+    uncensoredNo:
+      "Nie. {{name}} działa na modelach z własnymi filtrami bezpieczeństwa, więc drażliwe prośby może odrzucić. Nie chcesz odmów? Wybierz skill bez cenzury.",
+    costQ: "Ile kosztuje {{name}}?",
+    costA:
+      "{{price}} w domyślnej wersji. Płacisz kredytami za każdą wiadomość, a goście startują z darmowymi kredytami, bez rejestracji.",
+    costFree:
+      "W domyślnej wersji wiadomości są darmowe. Goście zaczynają od razu, bez rejestracji.",
   },
 };

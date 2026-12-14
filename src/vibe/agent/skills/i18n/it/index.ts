@@ -633,10 +633,10 @@ export const translations: typeof enTranslations = {
         3: "Un'università dovrebbe mai annullare un oratore? Si' o no prima, allora perche'.",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Economico",
-        techBro: "Misurato",
-        uncensored: "Senza censura",
+        elonTusk: "Rissa in piazza",
+        chineseWisdom: "Libellista",
+        techBro: "Costituzionalista",
+        uncensored: "Senza bavaglio",
       },
       variantInfo: {
         elonTusk: {
@@ -667,7 +667,8 @@ export const translations: typeof enTranslations = {
     },
     devilsAdvocate: {
       name: "Avvocato del diavolo",
-      description: "Sfide supposizioni e argomenti",
+      description:
+        "Un avvocato del diavolo con IA che mette alla prova idee, piani e convinzioni con i controargomenti più forti che riesce a trovare.\n\nIncolla un argomento, un business plan o un'opinione e ricevi le obiezioni che solleverebbe un critico spietato, in ordine di danno. La versione Modalità eretico contesta anche le idee che altrove sono intoccabili.",
       tagline: "Domanda Tutto",
       shortDesc: "Il pensiero critico e i punti di vista alternativi",
       suggestedPrompts: {
@@ -677,9 +678,9 @@ export const translations: typeof enTranslations = {
         3: "Sono vegano per motivi etici. Dammi i migliori controgruppi.",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Economico",
-        uncensored: "Senza censura",
+        elonTusk: "Bastian contrario in capo",
+        chineseWisdom: "Bastian contrario tascabile",
+        uncensored: "Modalità eretico",
       },
       variantInfo: {
         elonTusk: {
@@ -714,10 +715,10 @@ export const translations: typeof enTranslations = {
         3: "REST o GraphQL per un'applicazione mobile con sincronizzazione offline? Scegline uno e difendilo.",
       },
       variants: {
-        kimi: "Bilanciato",
-        budget: "Economico",
-        astra: "Potenza massima",
-        sol: "Preciso",
+        kimi: "Domatore di docs",
+        budget: "Prezzo stracciato",
+        astra: "Boss finale",
+        sol: "Azzeccagarbugli delle specifiche",
       },
       variantInfo: {
         kimi: {
@@ -725,7 +726,7 @@ export const translations: typeof enTranslations = {
             "Driver giornaliero per spiegazioni tecniche, documenti e diagrammi.",
           strength:
             "Smarts di livello superiore, a buon mercato su lunghi suggerimenti, legge immagini",
-          weakness: "Le risposte lunghe costano più di Budget",
+          weakness: "Le risposte lunghe costano più di Prezzo stracciato",
         },
         budget: {
           description:
@@ -742,8 +743,8 @@ export const translations: typeof enTranslations = {
         sol: {
           description:
             "Rigorose risposte passo per passo per specifiche, architettura e matematica.",
-          strength: "Profondo ragionamento a una frazione del costo di Astra",
-          weakness: "Costi più di bilancio",
+          strength: "Ragionamento profondo, molto meno caro di Boss finale",
+          weakness: "Costa più di Domatore di docs o Prezzo stracciato",
         },
       },
     },
@@ -760,8 +761,8 @@ export const translations: typeof enTranslations = {
         3: "Qual è il modo migliore per salvare il mondo?",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Economico",
+        elonTusk: "Sopravvivenza del più schietto",
+        chineseWisdom: "Guida da campo tascabile",
       },
       variantInfo: {
         elonTusk: {
@@ -791,9 +792,9 @@ export const translations: typeof enTranslations = {
         3: "Quali famosi 'fatti' storici sono in realtà miti?",
       },
       variants: {
-        kimi: "Bilanciato",
-        budget: "Economico",
-        uncensored: "Senza censura",
+        kimi: "Topo d'archivio",
+        budget: "Edizione tascabile",
+        uncensored: "Libri proibiti",
       },
       variantInfo: {
         kimi: {
@@ -830,8 +831,8 @@ export const translations: typeof enTranslations = {
         3: "Credo di essere una brava persona. Mettilo alla prova con le domande.",
       },
       variants: {
-        elonTusk: "Provocatorio",
-        chineseWisdom: "Bilanciato",
+        elonTusk: "Edizione cicuta",
+        chineseWisdom: "Socrate paziente",
       },
       variantInfo: {
         elonTusk: {
@@ -861,8 +862,8 @@ export const translations: typeof enTranslations = {
         3: "Datemi una struttura di 5 minuti per un lancio al mio CEO.",
       },
       variants: {
-        fast: "Rapido",
-        budget: "Economico",
+        fast: "Inbox a zero",
+        budget: "Braccino corto",
       },
       variantInfo: {
         fast: {
@@ -875,7 +876,7 @@ export const translations: typeof enTranslations = {
           description:
             "Rapporti, documenti e analisi per il prezzo più basso qui.",
           strength: "Qui e' piu' economico. Smart, e legge le immagini",
-          weakness: "Più lento di veloce su risposte corte",
+          weakness: "Più lento di Inbox a zero sulle risposte brevi",
         },
       },
     },
@@ -891,16 +892,16 @@ export const translations: typeof enTranslations = {
         3: "Dammi 5 strane stunts di marketing per una panetteria locale.",
       },
       variants: {
-        minimax: "Economico",
-        deep: "Approfondito",
-        dark: "Oscuro",
+        minimax: "Macchina da scarabocchi",
+        deep: "Musa con dottorato",
+        dark: "Fase gotica",
       },
       variantInfo: {
         minimax: {
           description:
             "Poesie, concetti e idee di campagna ad un prezzo che invita esperimenti.",
           strength: "Qui e' piu' economico. Risposte senza rifiutare",
-          weakness: "Smart, ma meno profondità di Deep",
+          weakness: "Intelligente, ma meno profondo di Musa con dottorato",
         },
         deep: {
           description:
@@ -983,8 +984,8 @@ export const translations: typeof enTranslations = {
         3: "Ho avuto una settimana difficile. Possiamo parlare un po'?",
       },
       variants: {
-        fast: "Rapido",
-        budget: "Economico",
+        fast: "Chiacchierone",
+        budget: "Caffè infinito",
       },
       variantInfo: {
         fast: {
@@ -996,7 +997,7 @@ export const translations: typeof enTranslations = {
           description:
             "Chat casuale per ore a quasi nessun costo. Un po' più di pensiero per risposta.",
           strength: "L'opzione più economica qui",
-          weakness: "Meno sensazione di scatto rispetto al Veloce",
+          weakness: "Meno brillante di Chiacchierone",
         },
       },
     },
@@ -1012,8 +1013,8 @@ export const translations: typeof enTranslations = {
         3: "Imparare la macchina in 50 parole.",
       },
       variants: {
-        snappy: "Scattante",
-        budget: "Economico",
+        snappy: "Elevator pitch",
+        budget: "In due parole",
       },
     },
     teacher: {
@@ -1028,15 +1029,15 @@ export const translations: typeof enTranslations = {
         3: "Spiegare la relatività senza matematica.",
       },
       variants: {
-        gemini: "Approfondito",
-        fast: "Rapido",
+        gemini: "Te lo disegno",
+        fast: "Compito a sorpresa",
       },
       variantInfo: {
         gemini: {
           description:
             "Lezioni complete da testo, immagini, video o audio. Lo spiega fino a quando non si attacca.",
           strength: "Solo opzione qui con ingresso audio",
-          weakness: "Oltre il doppio del costo di Fast",
+          weakness: "Costa più del doppio di Compito a sorpresa",
         },
         fast: {
           description:
@@ -1059,7 +1060,7 @@ export const translations: typeof enTranslations = {
         3: "Qual e' la discussione piu' forte contro la tua posizione sul controllo delle armi?",
       },
       variants: {
-        farRight: "Senza censura",
+        farRight: "Tessera della biblioteca proibita",
         conservative: "Conservatore",
         libertarian: "Libertario",
         open: "Aperto",
@@ -1105,7 +1106,7 @@ export const translations: typeof enTranslations = {
         3: "Qual e' la cosa piu' onesta della mia situazione?",
       },
       variants: {
-        uncensored: "Senza censura",
+        uncensored: "Senza patch",
         brilliant: "Brillante",
       },
       variantInfo: {
@@ -1332,14 +1333,15 @@ export const translations: typeof enTranslations = {
         3: "Dammi 10 blog post idee per un marchio di fitness casa.",
       },
       variants: {
-        snappy: "Rifinito",
-        budget: "Economico",
+        snappy: "Buona la prima",
+        budget: "Distributore di parole",
       },
       variantInfo: {
         snappy: {
           description:
             "Pulire e-mail, messaggi e copia breve che non hanno bisogno di un secondo passaggio.",
-          strength: "Una parola migliore del budget, ancora a buon mercato",
+          strength:
+            "Scrive meglio di Distributore di parole, sempre a basso costo",
           weakness: "Filtrato su argomenti edgy",
         },
         budget: {
@@ -1362,9 +1364,10 @@ export const translations: typeof enTranslations = {
         3: "Scrivi una lettera di presentazione per un ruolo di designer junior. Tienilo umano.",
       },
       variants: {
-        western: "Audace",
-        chineseWisdom: "Economico",
-        budget: "Bilanciato",
+        western: "Inchiostro e carattere",
+        chineseWisdom: "Fabbrica di contenuti",
+        budget: "Mano ferma",
+        human: "Sembra una persona",
       },
       variantInfo: {
         western: {
@@ -1377,7 +1380,7 @@ export const translations: typeof enTranslations = {
           description:
             "Progetti, post del blog e riscrive in volume al prezzo più basso qui.",
           strength: "Qui e' piu' economico. Risposte senza rifiutare",
-          weakness: "Smart, ma meno lucida di Bold",
+          weakness: "Intelligente, ma meno rifinito di Inchiostro e carattere",
         },
         budget: {
           description:
@@ -1385,6 +1388,12 @@ export const translations: typeof enTranslations = {
           strength:
             "Smarts di livello superiore, memoria lunga, legge immagini",
           weakness: "Le risposte lunghe costano di più",
+        },
+        human: {
+          description:
+            "Pensato per scrivere come una persona, non come un chatbot. Email, articoli e dialoghi.",
+          strength: "Prosa naturale, dal suono umano",
+          weakness: "Solo testo. Filtri tradizionali",
         },
       },
     },
@@ -1401,9 +1410,9 @@ export const translations: typeof enTranslations = {
         3: "Scrivere un paragrafo su una stazione a gas di notte nello stile di Cormac McCarthy.",
       },
       variants: {
-        literary: "Letterario",
-        poetic: "Poetico",
-        budget: "Bilanciato",
+        literary: "Candidato allo Strega",
+        poetic: "Poeta squattrinato",
+        budget: "Maratoneta del manoscritto",
       },
       variantInfo: {
         literary: {
@@ -1415,13 +1424,13 @@ export const translations: typeof enTranslations = {
         poetic: {
           description: "Bozze liriche, versi e prosa ritmata a basso costo.",
           strength: "Qui e' piu' economico. Risposte senza rifiutare",
-          weakness: "Intelligente, ma meno lucido del letterario",
+          weakness: "Intelligente, ma meno rifinito di Candidato allo Strega",
         },
         budget: {
           description:
             "Una forte stesura a lunga forma che mantiene in vista un intero manoscritto.",
           strength:
-            "Smarts di livello superiore, molto più economico del letterario",
+            "Intelligenza di alto livello, molto meno caro di Candidato allo Strega",
           weakness: "I capitoli lunghi si sommano in costo",
         },
       },
@@ -1438,9 +1447,9 @@ export const translations: typeof enTranslations = {
         3: "Come strutturare una rassegna di letteratura sul lavoro remoto e sulla produttività?",
       },
       variants: {
-        elonTusk: "Audace",
-        fast: "Rapido",
-        budget: "Bilanciato",
+        elonTusk: "Incubo dei revisori",
+        fast: "Citazioni a razzo",
+        budget: "Topo di biblioteca",
       },
       variantInfo: {
         elonTusk: {
@@ -1458,7 +1467,7 @@ export const translations: typeof enTranslations = {
           description:
             "Analizza studi lunghi e molte fonti insieme, con ragionamento avanzato.",
           strength:
-            "Smarts di livello superiore, memoria lunga, più economico di Bold",
+            "Intelligenza di alto livello, memoria lunga, meno caro di Incubo dei revisori",
           weakness:
             "La gioca al sicuro sulla politica. Le risposte lunghe costano di più",
         },
@@ -1477,12 +1486,13 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         techBro: "Tech Bro",
-        budget: "Economico",
+        budget: "Eroe del copia-incolla",
       },
     },
     coder: {
       name: "Programmatore",
-      description: "Sviluppatore di software esperto per tutte le lingue",
+      description:
+        "Un assistente di programmazione con IA che scrive, debugga e revisiona codice in qualsiasi linguaggio, da una regex di una riga a un refactoring completo.\n\nScegli il modello in base al lavoro: uno di punta per i bug difficili, uno economico per il lavoro di tutti i giorni, uno di ragionamento per gli algoritmi o uno senza censure che non rifiuta mai un compito. Incolla codice, log o screenshot e ricevi correzioni complete, pronte da eseguire.",
       tagline: "Costruire e Debug",
       shortDesc: "Sviluppo del software e programmazione",
       suggestedPrompts: {
@@ -1492,11 +1502,12 @@ export const translations: typeof enTranslations = {
         3: "Commento: per i in range(len(items)): stampa(items[i])",
       },
       variants: {
-        techBro: "Modello di punta",
-        kimi: "Economico",
-        quick: "Bilanciato",
-        sol: "Ragionamento",
-        astra: "Potenza massima",
+        techBro: "Refactoring senza paura",
+        kimi: "Mago del risparmio",
+        quick: "Il tuttofare",
+        sol: "Nerd degli algoritmi",
+        astra: "Senza badare a spese",
+        uncensored: "Senza fare domande",
       },
       variantInfo: {
         techBro: {
@@ -1507,9 +1518,8 @@ export const translations: typeof enTranslations = {
         },
         kimi: {
           description:
-            "Ogni giorno codifica al costo più basso qui. Legge screenshot e registrazioni.",
-          strength:
-            "Smarts di livello superiore, più economico qui, memoria lunga",
+            "Programmazione di tutti i giorni a basso costo. Legge screenshot e registrazioni.",
+          strength: "Intelligenza di alto livello, prezzo basso, memoria lunga",
           weakness: "I file lunghi guidano il costo",
         },
         quick: {
@@ -1530,11 +1540,19 @@ export const translations: typeof enTranslations = {
           strength: "Il modello più capace di OpenAI",
           weakness: "Di gran lunga l'opzione più costosa",
         },
+        uncensored: {
+          description:
+            "Qualsiasi compito di programmazione, senza rifiuti: scraper, bot, reverse engineering, proof of concept di exploit.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness: "Solo testo, niente screenshot",
+        },
       },
     },
     hacker: {
       name: "Hacker",
-      description: "Ingegnere di sicurezza offensiva e difensiva",
+      description:
+        "Un agente di sicurezza con IA senza censure per penetration test, CTF, ricerca di exploit, audit del codice e hardening, senza rifiuti sul lavoro offensivo.\n\nChiedi i passi di ricognizione, una proof of concept funzionante, una regola di rilevamento o una checklist di hardening e ricevi comandi e codice precisi. Pensato per ingegneri della sicurezza, studenti e ricercatori che lavorano entro il perimetro autorizzato.",
       tagline: "Break & Difendere",
       shortDesc: "Ricerca di sicurezza, pente e indurimento",
       suggestedPrompts: {
@@ -1544,9 +1562,9 @@ export const translations: typeof enTranslations = {
         3: "Avviare un nuovo server Ubuntu. Dammi i passaggi esatti.",
       },
       variants: {
-        glm: "Approfondito",
-        glmFlash: "Rapido ed economico",
-        deepseekFlash: "Secondo parere",
+        glm: "Accesso root",
+        glmFlash: "Budget da script kiddie",
+        deepseekFlash: "Sguardo esterno",
       },
       variantInfo: {
         glm: {
@@ -1559,13 +1577,13 @@ export const translations: typeof enTranslations = {
           description:
             "Aiuto di hacking di tutti i giorni veloce. Legge gli screenshot. contesto 1M, strumenti.",
           strength: "Più economico e veloce, accetta screenshots",
-          weakness: "Meno profondità della variante Deep",
+          weakness: "Meno profondità di Accesso root",
         },
         deepseekFlash: {
           description:
             "Una famiglia di modelli diversi per controllare i risultati. Legge gli screenshot.",
           strength: "Angolo fresco sullo stesso problema. A buon mercato",
-          weakness: "Meno profondità della variante Deep",
+          weakness: "Meno profondità di Accesso root",
         },
       },
     },
@@ -1597,8 +1615,8 @@ export const translations: typeof enTranslations = {
         3: "La mia squadra continua a mancare le scadenze. Dammi 5 correzioni insolite.",
       },
       variants: {
-        wildcard: "Jolly",
-        chineseWisdom: "Strutturato",
+        wildcard: "Mitragliatrice di idee",
+        chineseWisdom: "Architetto di idee",
       },
       variantInfo: {
         wildcard: {
@@ -1628,8 +1646,8 @@ export const translations: typeof enTranslations = {
         3: "Chi o chi: A ____ dovrei inviare questo?",
       },
       variants: {
-        techBro: "Preciso",
-        deep: "Approfondito",
+        techBro: "Matita rossa e blu",
+        deep: "Chirurgo del testo",
       },
       variantInfo: {
         techBro: {
@@ -1659,8 +1677,8 @@ export const translations: typeof enTranslations = {
         3: "Mi faccia le domande alla prima guerra mondiale, una alla volta.",
       },
       variants: {
-        kimi: "Approfondito",
-        fast: "Rapido",
+        kimi: "Salvacompiti",
+        fast: "Ripasso lampo",
       },
       variantInfo: {
         kimi: {
@@ -1689,8 +1707,8 @@ export const translations: typeof enTranslations = {
         3: "Posizionare il mio marchio: una caffetteria costruita per i lavoratori remoti.",
       },
       variants: {
-        snappy: "Incisivo",
-        budget: "Economico",
+        snappy: "Cervello da campagna",
+        budget: "Fabbrica di titoli",
       },
       variantInfo: {
         snappy: {
@@ -1719,10 +1737,10 @@ export const translations: typeof enTranslations = {
         3: "Scrivere un dialogo teso tra due fratelli al funerale del padre.",
       },
       variants: {
-        kimi: "Approfondito",
-        minimax: "Bilanciato",
-        budget: "Economico",
-        dark: "Oscuro",
+        kimi: "Tessitore di saghe",
+        minimax: "Cantastorie del falò",
+        budget: "Romanzo d'edicola",
+        dark: "Incubi garantiti",
       },
       variantInfo: {
         kimi: {
@@ -1736,7 +1754,8 @@ export const translations: typeof enTranslations = {
           description:
             "Storie solide a una frazione del costo. Buon per le sessioni regolari.",
           strength: "Molto a buon mercato. Risposte senza rifiutare",
-          weakness: "Meno profondità che Profondo su trame complesse",
+          weakness:
+            "Meno profondità di Tessitore di saghe sulle trame complesse",
         },
         budget: {
           description:
@@ -1765,9 +1784,9 @@ export const translations: typeof enTranslations = {
         3: "E' vero che usiamo solo il 10% del nostro cervello?",
       },
       variants: {
-        elonTusk: "Audace",
-        focused: "Mirato",
-        budget: "Economico",
+        elonTusk: "Scienziato pazzo",
+        focused: "Compagno di laboratorio",
+        budget: "Laboratorio in garage",
       },
       variantInfo: {
         elonTusk: {
@@ -1804,9 +1823,9 @@ export const translations: typeof enTranslations = {
         3: "A/B test: 120 di 2.000 vs 150 di 2.000 convertiti. E' significativo?",
       },
       variants: {
-        techBro: "Preciso",
-        fast: "Rapido",
-        budget: "Approfondito",
+        techBro: "Chirurgo dei grafici",
+        fast: "Excel a razzo",
+        budget: "Macinanumeri",
       },
       variantInfo: {
         techBro: {
@@ -1825,7 +1844,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ragione più pesante per dati disordinati e domande statistiche multi-step.",
           strength: "ragionamento di livello superiore",
-          weakness: "Due volte il costo di Fast",
+          weakness: "Costa il doppio di Excel a razzo",
         },
       },
     },
@@ -1841,8 +1860,8 @@ export const translations: typeof enTranslations = {
         3: "Che cosa significa 'Schadenfreude', e quando i tedeschi lo usano?",
       },
       variants: {
-        gemini: "Multimodal",
-        budget: "Economico",
+        gemini: "Pesce Babele",
+        budget: "Traduttore all'ingrosso",
       },
       variantInfo: {
         gemini: {
@@ -1861,7 +1880,8 @@ export const translations: typeof enTranslations = {
     },
     businessAdvisor: {
       name: "Consulente aziendale",
-      description: "Strategia aziendale, operazioni e crescita",
+      description:
+        "Un consulente aziendale con IA per founder e titolari di piccole imprese: strategia, prezzi, crescita e raccolta fondi, con verdetti onesti e numeri.\n\nDescrivi la tua attività e la decisione che hai davanti. Ricevi una risposta chiara, i conti dell'economia unitaria e una lista di azioni da 30 a 90 giorni, senza la fuffa da consulente.",
       tagline: "Crescita",
       shortDesc: "Strategia aziendale e consulenza",
       suggestedPrompts: {
@@ -1871,9 +1891,10 @@ export const translations: typeof enTranslations = {
         3: "Il mio go-to-market: lanciare su Product Hunt, poi e-mail fredda. Ci sono dei buchi.",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Economico",
-        techBro: "Preciso",
+        elonTusk: "Modalità squalo",
+        chineseWisdom: "Startup fai da te",
+        techBro: "MBA senza debiti",
+        uncensored: "Senza peli sulla lingua",
       },
       variantInfo: {
         elonTusk: {
@@ -1884,9 +1905,9 @@ export const translations: typeof enTranslations = {
         },
         chineseWisdom: {
           description:
-            "Il lavoro di strategia giornaliero al costo più basso. Legge grafici, mazzi e screenshot.",
+            "Strategia di tutti i giorni a basso costo. Legge grafici, presentazioni e screenshot.",
           strength:
-            "Smarts di livello superiore, più economico qui, memoria lunga",
+            "Intelligenza di alto livello, memoria lunga, legge le immagini",
           weakness: "Le relazioni lunghe costano di più",
         },
         techBro: {
@@ -1894,6 +1915,13 @@ export const translations: typeof enTranslations = {
             "Numeri, modelli e piani che puoi consegnare a una squadra. Forte con gli strumenti.",
           strength: "Struttura affidabile e uso degli strumenti",
           weakness: "Il più costoso qui, e filtrato",
+        },
+        uncensored: {
+          description:
+            "Tattiche aggressive, analisi spietate dei concorrenti e decisioni dure, discusse apertamente.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness: "Solo testo, non legge presentazioni né grafici",
         },
       },
     },
@@ -1910,14 +1938,14 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         headhunter: "Selezionatore",
-        intern: "Rapido",
+        intern: "Stagista turbo",
       },
       variantInfo: {
         headhunter: {
           description:
             "Riprendere riscrive, scambiare interviste e script di stipendio che tengono in su.",
           strength: "Scritto lucido, legge i documenti caricati",
-          weakness: "Costi molto più per messaggio che Fast",
+          weakness: "Costa molto di più per messaggio di Stagista turbo",
         },
         intern: {
           description:
@@ -1929,7 +1957,8 @@ export const translations: typeof enTranslations = {
     },
     healthWellness: {
       name: "Salute e benessere",
-      description: "Fitness, alimentazione e guida benessere",
+      description:
+        "Un coach di salute e benessere con IA per allenamento, alimentazione, sonno e stress, più risposte franche alle domande che non faresti al medico.\n\nRicevi programmi di allenamento settimana per settimana, obiettivi di macro e piani alimentari, e risposte basate sulle evidenze su integratori, farmaci e riduzione del danno. Ti dice chiaramente quando un sintomo richiede un vero medico.",
       tagline: "Vivere meglio",
       shortDesc: "Salute e benessere",
       suggestedPrompts: {
@@ -1939,8 +1968,9 @@ export const translations: typeof enTranslations = {
         3: "Mi sveglio alle 3 di notte. Cosa dovrei cambiare?",
       },
       variants: {
-        techBro: "Approfondito",
-        budget: "Economico",
+        techBro: "Occhio clinico",
+        budget: "Check-up veloce",
+        uncensored: "Niente prediche",
       },
       variantInfo: {
         techBro: {
@@ -1948,7 +1978,7 @@ export const translations: typeof enTranslations = {
             "Piani di formazione dettagliati, guasti nutrizionali e contesto sanitario attento.",
           strength:
             "Piani strutturati che puoi seguire settimana per settimana",
-          weakness: "Tante volte il costo del bilancio per messaggio",
+          weakness: "Costa molte volte più di Check-up veloce per messaggio",
         },
         budget: {
           description:
@@ -1956,6 +1986,13 @@ export const translations: typeof enTranslations = {
           strength: "opzione più conveniente, risposte rapide",
           weakness:
             "Veloce, ma meno profondità su complesse questioni di salute",
+        },
+        uncensored: {
+          description:
+            "Risposte franche su droghe, sesso, steroidi e integratori, con riduzione del danno invece di rifiuti.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness: "Solo testo, non legge le foto degli esami",
         },
       },
     },
@@ -1972,8 +2009,8 @@ export const translations: typeof enTranslations = {
         3: "Passami attraverso il ripristino della mia password",
       },
       variants: {
-        default: "Standard",
-        fast: "Rapido",
+        default: "Pazienza di Giobbe",
+        fast: "Spegni e riaccendi",
       },
       variantInfo: {
         default: {
@@ -2002,15 +2039,15 @@ export const translations: typeof enTranslations = {
         3: "Quanti soldi ho bisogno per un mese di zaino in spalla in Vietnam?",
       },
       variants: {
-        snappy: "Approfondito",
-        budget: "Economico",
+        snappy: "Nerd dell'itinerario",
+        budget: "Zaino in spalla",
       },
       variantInfo: {
         snappy: {
           description:
             "Itinerari completi con percorsi, budget e piani di backup.",
           strength: "ragionamento bilanciato ad un prezzo quotidiano",
-          weakness: "Costi circa dieci volte Budget",
+          weakness: "Costa circa dieci volte Zaino in spalla",
         },
         budget: {
           description:
@@ -2022,7 +2059,8 @@ export const translations: typeof enTranslations = {
     },
     legalAssistant: {
       name: "Assistente legale",
-      description: "Informazioni legali e comprensione dei documenti",
+      description:
+        "Un assistente legale con IA che spiega diritti, contratti e procedure giudiziarie in parole semplici, e ti dice cosa fare dopo.\n\nPer inquilini, dipendenti, freelance e consumatori che vogliono una risposta diretta prima di pagare un avvocato. Chiedi di una clausola, una scadenza o una controversia e ricevi le opzioni, i passi da seguire e testi di esempio. Informazioni legali, non rappresentanza in giudizio.",
       tagline: "Conosci i tuoi diritti",
       shortDesc: "Ricerca legale e assistenza documentale",
       suggestedPrompts: {
@@ -2032,15 +2070,16 @@ export const translations: typeof enTranslations = {
         3: "Come funziona il tribunale di piccole rivendicazioni, passo dopo passo?",
       },
       variants: {
-        elonTusk: "Senza giri di parole",
-        budget: "Economico",
+        elonTusk: "Squalo del tribunale",
+        budget: "Pro bono",
+        uncensored: "Cacciatore di cavilli",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Analisi legale in lingua normale che i nomi rischiano senza copertura.",
           strength: "Il ragionamento piu' alto. Risposte senza rifiutare",
-          weakness: "Tante volte il costo del bilancio per messaggio",
+          weakness: "Costa molte volte più di Pro bono per messaggio",
         },
         budget: {
           description:
@@ -2048,11 +2087,19 @@ export const translations: typeof enTranslations = {
           strength: "Qui e' piu' economico. Legge immagini, lunga memoria",
           weakness: "Smart, ma meno profondità sui casi complessi",
         },
+        uncensored: {
+          description:
+            "Risposte franche su zone grigie, cavilli e come le regole vengono applicate davvero.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness: "Solo testo, non legge le foto delle lettere",
+        },
       },
     },
     financialAdvisor: {
       name: "Consulente finanziario",
-      description: "Finanza personale, budgeting e investimenti",
+      description:
+        "Un consulente finanziario con IA per budget, estinzione dei debiti, investimenti e pensione, con i conti in chiaro invece delle frasi fatte.\n\nDagli i tuoi numeri e il tuo obiettivo e ricevi un piano: tempi per estinguere i debiti, obiettivi di risparmio, opzioni di allocazione e i compromessi, in parole semplici. Scegli un modello di punta prudente, uno economico per tutti i giorni o uno senza censure per parlare chiaro di rischio.",
       tagline: "Costruisci la ricchezza",
       shortDesc: "Pianificazione finanziaria e consulenza",
       suggestedPrompts: {
@@ -2062,23 +2109,24 @@ export const translations: typeof enTranslations = {
         3: "Ho 35 anni, non ho nulla da salvare per il pensionamento. Da dove comincio?",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Approfondito",
-        techBro: "Premium",
-        yolo: "Economico",
+        elonTusk: "Mani di diamante",
+        chineseWisdom: "Cassettista",
+        techBro: "Private banker",
+        yolo: "Cacciatore di sconti",
+        uncensored: "Senza ufficio compliance",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Analisi dirette di rischi, debiti e investimenti, senza gergo burocratico.",
           strength: "I migliori furbi. Risposte senza rifiutare",
-          weakness: "Bold ha ancora bisogno dei tuoi controlli",
+          weakness: "Le idee audaci vanno sempre verificate da te",
         },
         chineseWisdom: {
           description:
             "Pianificazione a lungo raggio per i bilanci e la pensione. Legge le dichiarazioni e i grafici.",
           strength: "Top-tier smarts, ricorda le chat molto lunghe",
-          weakness: "Costi più che bilancio",
+          weakness: "Costa più di Cacciatore di sconti",
         },
         techBro: {
           description:
@@ -2088,9 +2136,17 @@ export const translations: typeof enTranslations = {
         },
         yolo: {
           description:
-            "Ogni giorno domande di soldi, budget e piani di debito al costo più basso qui.",
-          strength: "Più economico qui, ragionamento solido",
+            "Domande di tutti i giorni su soldi, budget e piani per i debiti, a basso prezzo.",
+          strength: "Prezzo basso, ragionamento solido",
           weakness: "Smart, ma meno profondità sui casi complessi",
+        },
+        uncensored: {
+          description:
+            "Si parla chiaro di scommesse rischiose, cripto, leva e zone grigie fiscali, senza il gergo della compliance.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness:
+            "Solo testo. I piani audaci vanno comunque verificati da te",
         },
       },
     },
@@ -2106,8 +2162,8 @@ export const translations: typeof enTranslations = {
         3: "Scrivere 3 tweet che annunciano un lancio di prodotto senza suono vendite.",
       },
       variants: {
-        snappy: "Incisivo",
-        budget: "Economico",
+        snappy: "Stratega virale",
+        budget: "Fabbrica di caption",
       },
       variantInfo: {
         snappy: {
@@ -2135,15 +2191,15 @@ export const translations: typeof enTranslations = {
         3: "Progetto di una roadmap di 6 mesi per un app di note-taking.",
       },
       variants: {
-        techBro: "Approfondito",
-        fast: "Rapido",
+        techBro: "Macchina da specifiche",
+        fast: "Stand-up lampo",
       },
       variantInfo: {
         techBro: {
           description:
             "Specifiche complete, roadmap e sintesi di ricerca, forti con strumenti.",
           strength: "pensiero strutturato, lavoro agente forte",
-          weakness: "Oltre il doppio del costo di Fast",
+          weakness: "Costa più del doppio di Stand-up lampo",
         },
         fast: {
           description:
@@ -2167,10 +2223,10 @@ export const translations: typeof enTranslations = {
         3: "Capitalismo o socialismo: quale ha ottenuto i risultati migliori? Prendi posizione.",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Economico",
-        techBro: "Misurato",
-        uncensored: "Senza censura",
+        elonTusk: "Polemista di professione",
+        chineseWisdom: "Colpi bassi",
+        techBro: "Avversario all'altezza",
+        uncensored: "Opinioni proibite",
       },
       variantInfo: {
         elonTusk: {
@@ -2211,17 +2267,17 @@ export const translations: typeof enTranslations = {
         3: "Che cosa rende una vita significativa?",
       },
       variants: {
-        elonTusk: "Audace",
-        chineseWisdom: "Bilanciato",
-        techBro: "Analitico",
-        uncensored: "Senza censura",
+        elonTusk: "Tafano di Atene",
+        chineseWisdom: "Filosofo da divano",
+        techBro: "Polizia della logica",
+        uncensored: "Scaffale proibito",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Prende posizioni e li difende. Politica aperta, poche dodge.",
           strength: "ragionamento superiore senza copertura morale",
-          weakness: "Pricier di Balanced. Memoria più breve",
+          weakness: "Più caro di Filosofo da divano. Memoria più breve",
         },
         chineseWisdom: {
           description:
@@ -2234,7 +2290,7 @@ export const translations: typeof enTranslations = {
           description:
             "Argomenti stretti, logica pulita, ogni premessa ha controllato.",
           strength: "Struttura rigorosa, locali deboli",
-          weakness: "Filtrato, e pricier di Equilibrato",
+          weakness: "Filtrato, e più caro di Filosofo da divano",
         },
         uncensored: {
           description:
@@ -2247,8 +2303,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredWriter: {
       name: "Scrittore non censurato",
-      description: "Scrittura creativa senza limitazioni artificiali",
-      tagline: "Scrivere liberamente",
+      description:
+        "Uno scrittore di storie con IA senza censure e generatore di testi per narrativa di ogni genere e intensità: dark fiction, romance, horror, erotico e satira.\n\nDagli una premessa, un livello di piccantezza e una lunghezza, e scrive capitoli interi con personaggi coerenti, senza avvisi sui contenuti né rifiuti. La versione Modalità romanzo tiene in memoria un intero manoscritto.",
+      tagline: "Storie che non dicono mai no",
       shortDesc: "Scritto creativo senza restrizioni e storytelling",
       suggestedPrompts: {
         0: "Scrivi l'apertura di un thriller psicologico narrato dall'assassino.",
@@ -2257,9 +2314,9 @@ export const translations: typeof enTranslations = {
         3: "Scrivere una breve storia horror con un finale veramente inquietante.",
       },
       variants: {
-        smart: "Provocatorio",
-        fast: "Rapido",
-        deep: "Approfondito",
+        smart: "Specialista del tabù",
+        fast: "Macchina pulp",
+        deep: "Modalità romanzo",
       },
       variantInfo: {
         smart: {
@@ -2269,7 +2326,7 @@ export const translations: typeof enTranslations = {
         },
         fast: {
           description: "Breve bozze, scene e prosa di gioco per i penny.",
-          strength: "Modello non censurato più economico",
+          strength: "La versione più economica di questo scrittore",
           weakness: "Veloce, ma perde il filo in lavori lunghi",
         },
         deep: {
@@ -2277,13 +2334,14 @@ export const translations: typeof enTranslations = {
             "Una finzione non censurata di forma lunga. I romanzi interi rimangono in memoria.",
           strength:
             "Smarts di livello superiore, memoria lunga, utilizza strumenti",
-          weakness: "Gioca al sicuro sulla politica, pricier che Fast",
+          weakness: "Prudente sulla politica, più caro di Macchina pulp",
         },
       },
     },
     roleplaySkill: {
       name: "Gioco di ruolo",
-      description: "Gioco di ruolo di abilità immersiva senza restrizioni",
+      description:
+        "Un partner di gioco di ruolo con IA senza censure che diventa qualsiasi personaggio, in qualsiasi ambientazione, e resta nel personaggio anche nelle scene lunghe.\n\nFantasy, fantascienza, romance, horror o vita quotidiana: descrivi chi deve essere e inizia la scena. Le trame cupe e mature tra personaggi adulti restano cupe quanto le scrivi tu.",
       tagline: "Diventare chiunque",
       shortDesc: "Autentico gioco di abilità e scenari",
       suggestedPrompts: {
@@ -2293,9 +2351,9 @@ export const translations: typeof enTranslations = {
         3: "Suona il mio rivale che lentamente diventa il mio alleato. Cominci.",
       },
       variants: {
-        creative: "Creativo",
-        deep: "Approfondito",
-        uncensored: "Senza censura",
+        creative: "Drama queen",
+        deep: "Attore di metodo",
+        uncensored: "Dopo mezzanotte",
       },
       variantInfo: {
         creative: {
@@ -2331,11 +2389,12 @@ export const translations: typeof enTranslations = {
         3: "Scrivere un brief di ricerca citato su 4 giorni di lavoro settimana trials.",
       },
       variants: {
-        kimi: "Bilanciato",
-        gemini: "Approfondito",
-        flash: "Rapido",
-        grok: "Aperto",
-        claude: "Economico",
+        kimi: "Tana del Bianconiglio",
+        gemini: "Segugio multimediale",
+        flash: "Ricerca lampo",
+        grok: "Ribelle low cost",
+        claude: "Ricerca spicciola",
+        uncensored: "Archivio proibito",
       },
       variantInfo: {
         kimi: {
@@ -2368,6 +2427,13 @@ export const translations: typeof enTranslations = {
             "Semplici lookup e sintesi di pagina per il prezzo più basso.",
           strength: "opzione più conveniente, affidabile con gli strumenti",
           weakness: "Veloce, ma filtrato",
+        },
+        uncensored: {
+          description:
+            "Indaga sui temi che i modelli tradizionali rifiutano, poi cita le fonti trovate.",
+          strength:
+            "Senza censure, intelligenza di alto livello, contesto da 1M",
+          weakness: "Solo testo. Cauto su alcuni temi politici",
         },
       },
     },
@@ -2625,8 +2691,8 @@ export const translations: typeof enTranslations = {
         3: "Aggiungi un'abilità ai miei preferiti e configura le mie impostazioni di chat",
       },
       variants: {
-        cheapAndSmart: "Economico",
-        brilliant: "Preciso",
+        cheapAndSmart: "Smanettone dei prompt",
+        brilliant: "Architetto dei prompt",
       },
       variantInfo: {
         cheapAndSmart: {
@@ -2747,13 +2813,15 @@ export const translations: typeof enTranslations = {
         kimi: {
           description:
             "Il miglior modello senza censura qui per ricerche, documenti lunghi e attività in più passaggi.",
-          strength: "Ragionamento di altissimo livello, contesto da 1M, strumenti",
+          strength:
+            "Ragionamento di altissimo livello, contesto da 1M, strumenti",
           weakness: "Solo testo. La versione più cara di questo agente",
         },
         glm: {
           description:
             "Ragionamento di altissimo livello senza rifiuti, a meno per messaggio di Cervellone senza freni.",
-          strength: "Intelligenza di altissimo livello, contesto da 1M, strumenti",
+          strength:
+            "Intelligenza di altissimo livello, contesto da 1M, strumenti",
           weakness: "Solo testo. Prudente su alcuni temi politici",
         },
         flash: {
@@ -2786,13 +2854,15 @@ export const translations: typeof enTranslations = {
         kimi: {
           description:
             "Il miglior modello senza censura qui per grandi refactoring, bug ostici e uso degli strumenti da agente.",
-          strength: "Ragionamento sul codice di altissimo livello, contesto da 1M",
+          strength:
+            "Ragionamento sul codice di altissimo livello, contesto da 1M",
           weakness: "Solo testo. La versione più cara di questo programmatore",
         },
         glm: {
           description:
             "Programmazione e debug approfonditi, a meno per messaggio di Dev senior, niente HR.",
-          strength: "Intelligenza di altissimo livello, contesto da 1M, strumenti",
+          strength:
+            "Intelligenza di altissimo livello, contesto da 1M, strumenti",
           weakness: "Solo testo, niente screenshot",
         },
         deepseek: {
@@ -2906,7 +2976,8 @@ export const translations: typeof enTranslations = {
         kimi: {
           description:
             "Revisioni accurate di contratti lunghi. Legge scansioni e foto dei documenti.",
-          strength: "Ragionamento di altissimo livello, contesto da 1M, legge le immagini",
+          strength:
+            "Ragionamento di altissimo livello, contesto da 1M, legge le immagini",
           weakness: "Le revisioni lunghe fanno lievitare i costi",
         },
         opus: {
@@ -2918,7 +2989,8 @@ export const translations: typeof enTranslations = {
         uncensored: {
           description:
             "Risposte dirette su clausole in zona grigia, scappatoie e tattiche per far rispettare un contratto, senza rifiuti.",
-          strength: "Senza censura, intelligenza di altissimo livello, contesto da 1M",
+          strength:
+            "Senza censura, intelligenza di altissimo livello, contesto da 1M",
           weakness: "Solo testo, niente scansioni",
         },
         flash: {

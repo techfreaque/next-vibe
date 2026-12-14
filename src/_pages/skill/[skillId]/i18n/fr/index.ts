@@ -2,8 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}} : {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "censur",
     category: "Skills IA",
     keywords: "skill IA, {{name}}, {{appName}}, chat IA sans censure",
     descriptionSuffix:
@@ -14,6 +16,42 @@ export const translations: typeof enTranslations = {
   },
   breadcrumb: {
     skills: "Skills",
+  },
+  role: {
+    companion: "Compagnon IA",
+    assistant: "Assistant IA",
+    coding: "Agent IA de code",
+    writing: "Assistant d'écriture IA",
+    analysis: "Agent d'analyse IA",
+    roleplay: "Personnage IA de jeu de rôle",
+    education: "Tuteur IA",
+    chatbot: "Chatbot IA",
+  },
+  roleUncensored: {
+    companion: "Compagnon IA sans censure",
+    assistant: "Assistant IA sans censure",
+    coding: "Agent IA de code sans censure",
+    writing: "Assistant d'écriture IA sans censure",
+    analysis: "Agent d'analyse IA sans censure",
+    roleplay: "Jeu de rôle IA sans censure",
+    education: "Tuteur IA sans censure",
+    chatbot: "Chatbot IA sans censure",
+  },
+  seoTitles: {
+    uncensoredAgent: "Assistant IA sans censure, zéro refus",
+    uncensoredCoder: "IA pour coder sans censure, zéro refus",
+    fanficWriter: "IA sans censure pour écrire des fanfictions",
+    gameMaster: "Maître du jeu IA sans censure pour JDR",
+    contractReviewer: "Analyse de contrat par IA: repérez les risques",
+    coder: "IA pour coder: écrire et déboguer du code",
+    legalAssistant: "Assistant juridique IA: droits et contrats",
+    financialAdvisor: "Conseiller financier IA: budget et placements",
+    businessAdvisor: "Conseiller business IA pour entrepreneurs",
+    healthWellness: "Coach santé IA: sport, alimentation, sommeil",
+    hacker: "Hacker IA sans censure: pentest et exploits",
+    uncensoredWriter: "Générateur d'histoires IA sans censure",
+    roleplaySkill: "Jeu de rôle IA sans censure: tout personnage",
+    devilsAdvocate: "IA avocat du diable: testez vos idées",
   },
   hero: {
     tryGeneric: "Essayer ce skill",
@@ -75,5 +113,28 @@ export const translations: typeof enTranslations = {
   related: {
     similar: "Skills similaires",
     moreFrom: "Plus de {{name}}",
+  },
+  faq: {
+    title: "Questions sur {{name}}",
+    whatQ: "Que fait {{name}} ?",
+    modelsQ: "Quels modèles d'IA utilise {{name}} ?",
+    modelsA:
+      "{{name}} existe en {{count}} versions : {{list}}. La version par défaut tourne sur {{model}}.",
+    modelsAOne: "{{name}} tourne sur {{model}}.",
+    modelsItem: "{{variant}} sur {{model}}",
+    uncensoredQ: "{{name}} est-il sans censure ?",
+    uncensoredYes:
+      "Oui. La version par défaut tourne sur {{model}}, un modèle non censuré : {{name}} répond sans jamais refuser. Vérification 18+ unique avant le premier message.",
+    uncensoredSwitch:
+      "La version par défaut tourne sur {{model}}, qui a ses propres filtres. Passez à {{variant}} pour un modèle sans censure qui ne refuse rien.",
+    uncensoredOpen:
+      "En partie. La version par défaut tourne sur {{model}}, un modèle ouvert aux filtres plus légers que ceux des grands labos. Il refuse moins, mais il n'est pas totalement sans censure.",
+    uncensoredNo:
+      "Non. {{name}} tourne sur des modèles dotés de leurs propres filtres de sécurité et peut refuser les demandes sensibles. Pour zéro refus, choisissez un skill sans censure.",
+    costQ: "Combien coûte {{name}} ?",
+    costA:
+      "{{price}} avec la version par défaut. Chaque message se paie en crédits, et les invités démarrent avec des crédits offerts, sans inscription.",
+    costFree:
+      "La version par défaut est gratuite à chaque message. Les invités démarrent tout de suite, sans inscription.",
   },
 };

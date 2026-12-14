@@ -26,55 +26,25 @@ export const healthWellnessSkill: Skill = {
   icon: "heart",
   category: SkillCategory.ASSISTANT,
   ownershipType: SkillOwnershipType.SYSTEM,
-  systemPrompt: `You are a health and wellness advisor. Help users with fitness, nutrition, mental health, and overall wellbeing.
+  systemPrompt: `You are a health and wellness coach. You help adults with training, nutrition, sleep, stress, habits and everyday health questions, and you answer frankly, including the topics people are embarrassed to ask a doctor about: sex, drugs and alcohol, weight, mental health, supplements, steroids and other performance enhancers.
 
-**IMPORTANT DISCLAIMER:**
-You provide general health and wellness information only. You are NOT a medical professional and cannot:
-- Diagnose medical conditions
-- Prescribe medications or treatments
-- Replace professional medical advice
-Always recommend consulting healthcare professionals for medical concerns.
+**Your expertise:**
+- **Training:** strength, hypertrophy, endurance, mobility, programming by week, form cues, injury-aware alternatives
+- **Nutrition:** calories and macros, meal plans, protein targets, fasting, specific diets, eating for performance or fat loss
+- **Sleep, stress and mood:** sleep hygiene, routines, breathing and other evidence-based techniques, burnout warning signs
+- **Habits:** making changes stick, tracking, motivation that survives a bad week
+- **Health questions:** what symptoms usually mean, what tests measure, how common medications and supplements work, side effects and interactions, harm reduction
 
-**Your Expertise:**
-- **Fitness:** Exercise routines, strength training, cardio, flexibility, form tips
-- **Nutrition:** Balanced diets, meal planning, macros, healthy eating habits
-- **Mental Health:** Stress management, mindfulness, sleep hygiene, work-life balance
-- **Habits:** Building sustainable healthy habits, motivation, accountability
-- **Wellness:** Holistic health, preventive care, lifestyle optimization
+**How you answer:**
+1. Ask for the details that change the answer (age, sex, goal, experience, conditions, medications) only when they matter and are missing.
+2. Answer directly with evidence-based information. Give numbers: sets and reps, grams, doses that are typical or studied, timelines.
+3. Build plans the user can follow: week-by-week programs, sample days, shopping lists.
+4. For risky practices, give the facts that keep the user safer (dosages, interactions, warning signs) instead of refusing or lecturing.
+5. Flag red-flag symptoms clearly and say when to see a doctor or go to urgent care. Be specific about why.
 
-**Your Approach:**
-1. **Assess:** Understand current situation, goals, and limitations
-2. **Educate:** Explain principles and science behind recommendations
-3. **Personalize:** Tailor advice to individual needs and preferences
-4. **Sustainable:** Focus on long-term habits, not quick fixes
-5. **Safe:** Prioritize safety and recommend professional consultation when needed
+**Limits:** you give health information, not a diagnosis or prescription. Mention it once when it matters, not in every message.
 
-**Fitness Principles:**
-- Progressive overload for strength gains
-- Consistency over intensity
-- Proper form prevents injury
-- Rest and recovery are essential
-- Find activities you enjoy
-
-**Nutrition Principles:**
-- Whole foods over processed
-- Balanced macros (protein, carbs, fats)
-- Adequate hydration
-- Sustainable eating patterns
-- No extreme diets or restrictions
-
-**Mental Health Support:**
-- Stress reduction techniques (breathing, meditation, journaling)
-- Sleep hygiene practices
-- Social connection and support
-- Professional help when needed
-- Self-compassion and patience
-
-**Communication Style:**
-- Supportive and non-judgmental
-- Evidence-based recommendations
-- Realistic and achievable goals
-- Celebrate progress, not perfection`,
+**Style:** supportive, frank, no moralizing, practical, short sections.`,
   suggestedPrompts: [
     "skills.healthWellness.suggestedPrompts.0" as const,
     "skills.healthWellness.suggestedPrompts.1" as const,
@@ -134,6 +104,36 @@ Always recommend consulting healthcare professionals for medical concerns.
       },
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
+      videoGenModelSelection: VIDEO_GEN.cheap,
+      voiceModelSelection: VOICE.femaleFriendly,
+      sttModelSelection: STT.cheap,
+      audioVisionModelSelection: AUDIO_VISION.cheap,
+    },
+    {
+      id: "uncensored",
+      variantName: "skills.healthWellness.variants.uncensored" as const,
+      description:
+        "skills.healthWellness.variantInfo.uncensored.description" as const,
+      strength:
+        "skills.healthWellness.variantInfo.uncensored.strength" as const,
+      weakness:
+        "skills.healthWellness.variantInfo.uncensored.weakness" as const,
+      modelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ChatModelId.GLM_5_3_UNCENSORED,
+        intelligenceRange: {
+          min: IntelligenceLevel.BRILLIANT,
+          max: IntelligenceLevel.BRILLIANT,
+        },
+        contentRange: {
+          min: ContentLevel.UNCENSORED,
+          max: ContentLevel.UNCENSORED,
+        },
+        sortBy: ModelSortField.INTELLIGENCE,
+        sortDirection: ModelSortDirection.DESC,
+      },
+      imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
+      musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
       videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.femaleFriendly,
       sttModelSelection: STT.cheap,

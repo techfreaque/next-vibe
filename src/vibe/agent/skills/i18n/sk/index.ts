@@ -620,10 +620,10 @@ export const translations: typeof enTranslations = {
         3: "Mala by univerzita niekedy odvolať pozvanie rečníka? Najprv odpovedzte áno alebo nie, potom to zdôvodnite.",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Úsporný",
-        techBro: "Uvážlivý",
-        uncensored: "Bez cenzúry",
+        elonTusk: "Rebel z námestia",
+        chineseWisdom: "Šíriteľ letákov",
+        techBro: "Ústavný znalec",
+        uncensored: "Bez náhubku",
       },
       variantInfo: {
         elonTusk: {
@@ -658,7 +658,8 @@ export const translations: typeof enTranslations = {
     },
     devilsAdvocate: {
       name: "Diablov advokát",
-      description: "Spochybňuje predpoklady a argumenty",
+      description:
+        "AI advokát diabla, ktorý preverí tvoje nápady, plány a presvedčenia najsilnejšími protiargumentmi, aké nájde.\n\nVlož argument, podnikateľský plán alebo názor a dostaneš námietky, ktoré by vzniesol ostrý kritik, zoradené podľa toho, koľko škody narobia. Variant Kacírsky režim spochybní aj názory, ktoré sú inde tabu.",
       tagline: "Spochybni všetko",
       shortDesc: "Kritické myslenie a alternatívne názory",
       suggestedPrompts: {
@@ -668,9 +669,9 @@ export const translations: typeof enTranslations = {
         3: "Z etických dôvodov sa stravujem vegánsky. Predložte najsilnejšie protiargumenty.",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Úsporný",
-        uncensored: "Bez cenzúry",
+        elonTusk: "Šéf proti prúdu",
+        chineseWisdom: "Vreckový frfloš",
+        uncensored: "Kacírsky režim",
       },
       variantInfo: {
         elonTusk: {
@@ -708,10 +709,10 @@ export const translations: typeof enTranslations = {
         3: "Pre mobilnú aplikáciu s offline synchronizáciou vyberte REST alebo GraphQL. Výber zdôvodnite.",
       },
       variants: {
-        kimi: "Vyvážený",
-        budget: "Úsporný",
-        astra: "Maximálny výkon",
-        sol: "Presný",
+        kimi: "Šepkár dokumentácie",
+        budget: "Repozitár vo výpredaji",
+        astra: "Finálny boss",
+        sol: "Paragrafista špecifikácií",
       },
       variantInfo: {
         kimi: {
@@ -719,7 +720,8 @@ export const translations: typeof enTranslations = {
             "Na každodenné technické vysvetlenia, dokumentáciu a diagramy.",
           strength:
             "Špičkové schopnosti, nízka cena pri dlhých zadaniach, analýza obrázkov",
-          weakness: "Dlhé odpovede stoja viac než pri variante Úsporný.",
+          weakness:
+            "Dlhé odpovede stoja viac než pri variante Repozitár vo výpredaji.",
         },
         budget: {
           description:
@@ -736,8 +738,10 @@ export const translations: typeof enTranslations = {
         sol: {
           description:
             "Dôsledné odpovede krok za krokom pri špecifikáciách, architektúre a matematike.",
-          strength: "Dôkladné uvažovanie za zlomok ceny modelu Astra",
-          weakness: "Stojí viac než varianty Vyvážený a Úsporný.",
+          strength:
+            "Dôkladné uvažovanie, oveľa lacnejšie než variant Finálny boss",
+          weakness:
+            "Stojí viac než varianty Šepkár dokumentácie a Repozitár vo výpredaji.",
         },
       },
     },
@@ -754,8 +758,8 @@ export const translations: typeof enTranslations = {
         3: "Aký je najlepší spôsob, ako zachrániť svet?",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Úsporný",
+        elonTusk: "Darwin bez servítky",
+        chineseWisdom: "Vreckový atlas",
       },
       variantInfo: {
         elonTusk: {
@@ -787,9 +791,9 @@ export const translations: typeof enTranslations = {
         3: 'Ktoré slávne historické "skutočnosti" sú vlastne mýty?',
       },
       variants: {
-        kimi: "Vyvážený",
-        budget: "Úsporný",
-        uncensored: "Bez cenzúry",
+        kimi: "Archívna myš",
+        budget: "Vreckové vydanie",
+        uncensored: "Zakázané knihy",
       },
       variantInfo: {
         kimi: {
@@ -827,8 +831,8 @@ export const translations: typeof enTranslations = {
         3: "Myslím si, že som dobrý človek. Preverte to otázkami.",
       },
       variants: {
-        elonTusk: "Provokatívny",
-        chineseWisdom: "Vyvážený",
+        elonTusk: "Edícia s bolehlavom",
+        chineseWisdom: "Trpezlivý Sokrates",
       },
       variantInfo: {
         elonTusk: {
@@ -859,8 +863,8 @@ export const translations: typeof enTranslations = {
         3: "Navrhnite osnovu päťminútovej prezentácie pre generálneho riaditeľa.",
       },
       variants: {
-        fast: "Rýchly",
-        budget: "Úsporný",
+        fast: "Prázdna schránka",
+        budget: "Skrblík",
       },
       variantInfo: {
         fast: {
@@ -873,7 +877,8 @@ export const translations: typeof enTranslations = {
           description:
             "Správy, dokumenty a analýzy za najnižšiu cenu spomedzi variantov.",
           strength: "Najlacnejší variant. Dobre uvažuje a analyzuje obrázky.",
-          weakness: "Pri krátkych odpovediach je pomalší než variant Rýchly.",
+          weakness:
+            "Pri krátkych odpovediach je pomalší než variant Prázdna schránka.",
         },
       },
     },
@@ -889,9 +894,9 @@ export const translations: typeof enTranslations = {
         3: "Navrhnite päť netradičných reklamných akcií pre miestnu pekáreň.",
       },
       variants: {
-        minimax: "Úsporný",
-        deep: "Do hĺbky",
-        dark: "Temný",
+        minimax: "Čmáracia mašina",
+        deep: "Múza s doktorátom",
+        dark: "Gotická fáza",
       },
       variantInfo: {
         minimax: {
@@ -899,7 +904,7 @@ export const translations: typeof enTranslations = {
             "Básne, koncepty a nápady na kampane za cenu, pri ktorej môžeš experimentovať.",
           strength: "Najlacnejší variant. Odpovedá bez odmietania.",
           weakness:
-            "Dobré nápady. Rozpracuje ich menej podrobne než variant Do hĺbky.",
+            "Dobré nápady. Rozpracuje ich menej podrobne než variant Múza s doktorátom.",
         },
         deep: {
           description:
@@ -982,8 +987,8 @@ export const translations: typeof enTranslations = {
         3: "Mám za sebou náročný týždeň. Môžeme sa chvíľu rozprávať?",
       },
       variants: {
-        fast: "Rýchly",
-        budget: "Úsporný",
+        fast: "Trkotačka",
+        budget: "Káva bez dna",
       },
       variantInfo: {
         fast: {
@@ -995,7 +1000,7 @@ export const translations: typeof enTranslations = {
           description:
             "Hodiny nenúteného rozhovoru takmer zadarmo. Na každú odpoveď si nechá trochu viac času.",
           strength: "Najlacnejší variant",
-          weakness: "Odpovedá menej svižne než variant Rýchly.",
+          weakness: "Odpovedá menej svižne než variant Trkotačka.",
         },
       },
     },
@@ -1011,8 +1016,8 @@ export const translations: typeof enTranslations = {
         3: "Vysvetlite strojové učenie v 50 slovách.",
       },
       variants: {
-        snappy: "Svižný",
-        budget: "Úsporný",
+        snappy: "Pitch vo výťahu",
+        budget: "Troška do mlyna",
       },
     },
     teacher: {
@@ -1027,15 +1032,15 @@ export const translations: typeof enTranslations = {
         3: "Vysvetlite teóriu relativity bez matematiky.",
       },
       variants: {
-        gemini: "Dôkladný",
-        fast: "Rýchly",
+        gemini: "Názorná ukážka",
+        fast: "Päťminútovka",
       },
       variantInfo: {
         gemini: {
           description:
             "Celé lekcie z textu, obrázkov, videa či zvuku. Vysvetľuje, kým učivu neporozumieš.",
           strength: "Jediný variant so zvukovým vstupom",
-          weakness: "Stojí viac než dvojnásobok ceny variantu Rýchly.",
+          weakness: "Stojí viac než dvojnásobok ceny variantu Päťminútovka.",
         },
         fast: {
           description:
@@ -1058,7 +1063,7 @@ export const translations: typeof enTranslations = {
         3: "Aký je najsilnejší argument proti vášmu vlastnému názoru na reguláciu zbraní?",
       },
       variants: {
-        farRight: "Bez cenzúry",
+        farRight: "Preukaz do zakázanej knižnice",
         conservative: "Konzervatívny",
         libertarian: "Libertariánsky",
         open: "Otvorené",
@@ -1104,7 +1109,7 @@ export const translations: typeof enTranslations = {
         3: "Aký je najčestnejší názor na moju situáciu?",
       },
       variants: {
-        uncensored: "Bez cenzúry",
+        uncensored: "Bez záplat",
         brilliant: "Pokročilý",
       },
       variantInfo: {
@@ -1333,14 +1338,14 @@ export const translations: typeof enTranslations = {
         3: "Navrhnite desať tém na blog značky zameranej na domáce cvičenie.",
       },
       variants: {
-        snappy: "Vyladený",
-        budget: "Úsporný",
+        snappy: "Na prvý pokus",
+        budget: "Automat na slová",
       },
       variantInfo: {
         snappy: {
           description: "Hotové e-maily, príspevky a krátke texty na prvýkrát.",
           strength:
-            "Lepšie formulácie než pri variante Úsporný, stále za nízku cenu",
+            "Lepšie formulácie než pri variante Automat na slová, stále za nízku cenu",
           weakness: "Kontroverzné témy filtruje.",
         },
         budget: {
@@ -1362,9 +1367,10 @@ export const translations: typeof enTranslations = {
         3: "Napíšte prirodzený motivačný list na juniorskú pozíciu v dizajne.",
       },
       variants: {
-        western: "Odvážny",
-        chineseWisdom: "Úsporný",
-        budget: "Vyvážený",
+        western: "Pero s postojom",
+        chineseWisdom: "Továreň na obsah",
+        budget: "Istá ruka",
+        human: "Znie ako človek",
       },
       variantInfo: {
         western: {
@@ -1378,13 +1384,19 @@ export const translations: typeof enTranslations = {
             "Návrhy, blogové články a prepisy vo veľkom za najnižšiu cenu spomedzi variantov.",
           strength: "Najlacnejší variant. Odpovedá bez odmietania.",
           weakness:
-            "Dobré nápady, menej vyladený štýl než pri variante Odvážny",
+            "Dobré nápady, menej vyladený štýl než pri variante Pero s postojom",
         },
         budget: {
           description:
             "Partner na každodenné písanie. Vychádza z obrázkov, poznámok aj dlhých zdrojových súborov.",
           strength: "Špičkové schopnosti, dlhý kontext, analýza obrázkov",
           weakness: "Dlhé odpovede stoja viac",
+        },
+        human: {
+          description:
+            "Vyladený tak, aby písal ako človek, nie ako chatbot. E-maily, články a dialógy.",
+          strength: "Prirodzený text, ktorý znie ľudsky",
+          weakness: "Len text. Bežné filtre",
         },
       },
     },
@@ -1400,9 +1412,9 @@ export const translations: typeof enTranslations = {
         3: "Napíšte odsek o nočnej čerpacej stanici v štýle Cormaca McCarthyho.",
       },
       variants: {
-        literary: "Literárny",
-        poetic: "Poetický",
-        budget: "Vyvážený",
+        literary: "Na Anasoft literu",
+        poetic: "Hladný básnik",
+        budget: "Rukopisný maratónec",
       },
       variantInfo: {
         literary: {
@@ -1416,13 +1428,13 @@ export const translations: typeof enTranslations = {
             "Lyrické návrhy, verše aj próza s výrazným rytmom za nízku cenu.",
           strength: "Najlacnejší variant. Odpovedá bez odmietania.",
           weakness:
-            "Dobré nápady, menej vyladený štýl než pri variante Literárny",
+            "Dobré nápady, menej vyladený štýl než pri variante Na Anasoft literu",
         },
         budget: {
           description:
             "Spoľahlivo píše dlhé texty a nestráca pritom prehľad o celom rukopise.",
           strength:
-            "Špičkové schopnosti za výrazne nižšiu cenu ako variant Literárny",
+            "Špičkové schopnosti za výrazne nižšiu cenu ako variant Na Anasoft literu",
           weakness: "Dlhé kapitoly zvyšujú náklady.",
         },
       },
@@ -1439,9 +1451,9 @@ export const translations: typeof enTranslations = {
         3: "Ako usporiadať prehľad odbornej literatúry o práci na diaľku a produktivite?",
       },
       variants: {
-        elonTusk: "Odvážny",
-        fast: "Rýchly",
-        budget: "Vyvážený",
+        elonTusk: "Postrach recenzentov",
+        fast: "Citačný šprint",
+        budget: "Knihomoľ",
       },
       variantInfo: {
         elonTusk: {
@@ -1459,7 +1471,7 @@ export const translations: typeof enTranslations = {
           description:
             "Spracuje dlhé štúdie aj viacero zdrojov naraz. Špičkové uvažovanie.",
           strength:
-            "Špičkové schopnosti, dlhý kontext, lacnejší než variant Odvážny",
+            "Špičkové schopnosti, dlhý kontext, lacnejší než variant Postrach recenzentov",
           weakness:
             "Pri politike volí opatrné formulácie. Dlhé odpovede stoja viac.",
         },
@@ -1478,12 +1490,13 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         techBro: "Technologický nadšenec",
-        budget: "Úsporný",
+        budget: "Majster kopíruj-vlož",
       },
     },
     coder: {
       name: "Programátor",
-      description: "Skúsený vývojár pre všetky programovacie jazyky",
+      description:
+        "AI asistent na programovanie, ktorý píše, ladí a reviduje kód v akomkoľvek jazyku, od jednoriadkového regexu po kompletný refaktoring.\n\nVyber si model podľa úlohy: vlajkovú loď na ťažké bugy, lacného ťahúňa na rutinu, uvažujúci model na algoritmy alebo model bez cenzúry, ktorý žiadnu úlohu neodmietne. Vlož kód, logy alebo snímky obrazovky a dostaneš kompletné opravy, ktoré rovno spustíš.",
       tagline: "Tvorba a ladenie kódu",
       shortDesc: "Vývoj a programovanie softvéru",
       suggestedPrompts: {
@@ -1493,11 +1506,12 @@ export const translations: typeof enTranslations = {
         3: "Skontrolujte tento kód: for i in range(len(items)): print(items[i])",
       },
       variants: {
-        techBro: "Špičkový",
-        kimi: "Úsporný",
-        quick: "Vyvážený",
-        sol: "Premýšľavý",
-        astra: "Maximálny výkon",
+        techBro: "Demolátor monolitov",
+        kimi: "Rozpočtový čarodej",
+        quick: "Denný ťahúň",
+        sol: "Algoritmický nerd",
+        astra: "Na peniazoch nezáleží",
+        uncensored: "Bez zbytočných otázok",
       },
       variantInfo: {
         techBro: {
@@ -1508,9 +1522,8 @@ export const translations: typeof enTranslations = {
         },
         kimi: {
           description:
-            "Každodenné programovanie za najnižšiu cenu spomedzi variantov. Spracuje snímky obrazovky aj nahrávky.",
-          strength:
-            "Špičkové schopnosti a dlhý kontext, najnižšia cena medzi variantmi",
+            "Každodenné programovanie za nízku cenu. Číta snímky obrazovky aj nahrávky.",
+          strength: "Špičkové schopnosti, nízka cena, dlhý kontext",
           weakness: "Dlhé súbory zvyšujú náklady.",
         },
         quick: {
@@ -1533,12 +1546,18 @@ export const translations: typeof enTranslations = {
           strength: "Najschopnejší model od OpenAI",
           weakness: "S výrazným náskokom najdrahší variant",
         },
+        uncensored: {
+          description:
+            "Akákoľvek programátorská úloha bez odmietania: scrapery, boty, reverzné inžinierstvo, PoC exploitov.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text, bez snímok obrazovky",
+        },
       },
     },
     hacker: {
       name: "Hacker",
       description:
-        "Špecialista na ofenzívnu a defenzívnu kybernetickú bezpečnosť",
+        "AI bezpečnostný agent bez cenzúry na pentesty, CTF, výskum exploitov, audity kódu a hardening, bez odmietania pri ofenzívnej práci.\n\nPožiadaj o kroky prieskumu, funkčný proof of concept, detekčné pravidlo alebo checklist na hardening a dostaneš presné príkazy a kód. Pre bezpečnostných inžinierov, študentov a výskumníkov, ktorí pracujú v rámci povoleného rozsahu.",
       tagline: "Prever bezpečnosť a posilni obranu",
       shortDesc:
         "Výskum bezpečnosti, penetračné testovanie a zabezpečovanie systémov",
@@ -1549,9 +1568,9 @@ export const translations: typeof enTranslations = {
         3: "Ako zabezpečiť čerstvo nainštalovaný server Ubuntu? Uveďte presný postup.",
       },
       variants: {
-        glm: "Do hĺbky",
-        glmFlash: "Rýchly a lacný",
-        deepseekFlash: "Druhé stanovisko",
+        glm: "Root prístup",
+        glmFlash: "Rozpočet script kiddie",
+        deepseekFlash: "Čerstvé oči",
       },
       variantInfo: {
         glm: {
@@ -1565,13 +1584,13 @@ export const translations: typeof enTranslations = {
             "Rýchla pomoc pri bežnom testovaní zabezpečenia. Spracúva snímky obrazovky, má kontext až milión tokenov a podporuje nástroje.",
           strength:
             "Najlacnejší variant, odpovedá rýchlo a spracúva snímky obrazovky",
-          weakness: "Rieši úlohy menej do hĺbky než variant Do hĺbky.",
+          weakness: "Rieši úlohy menej do hĺbky než variant Root prístup.",
         },
         deepseekFlash: {
           description:
             "Model z inej rodiny na nezávislé overenie zistení. Spracúva snímky obrazovky.",
           strength: "Nový pohľad na ten istý problém za nízku cenu.",
-          weakness: "Rieši úlohy menej do hĺbky než variant Do hĺbky.",
+          weakness: "Rieši úlohy menej do hĺbky než variant Root prístup.",
         },
       },
     },
@@ -1603,8 +1622,8 @@ export const translations: typeof enTranslations = {
         3: "Môj tím opakovane nestíha termíny. Navrhnite mi 5 netradičných riešení.",
       },
       variants: {
-        wildcard: "Nepredvídateľný",
-        chineseWisdom: "Systematický",
+        wildcard: "Gejzír nápadov",
+        chineseWisdom: "Architekt nápadov",
       },
       variantInfo: {
         wildcard: {
@@ -1635,8 +1654,8 @@ export const translations: typeof enTranslations = {
         3: "Kedy v angličtine použiť who a kedy whom? Doplňte: To ___ should I send this?",
       },
       variants: {
-        techBro: "Presný",
-        deep: "Do hĺbky",
+        techBro: "Červené pero",
+        deep: "Chirurg štruktúry",
       },
       variantInfo: {
         techBro: {
@@ -1665,8 +1684,8 @@ export const translations: typeof enTranslations = {
         3: "Vyskúšajte ma z prvej svetovej vojny. Položte mi päť otázok po jednej.",
       },
       variants: {
-        kimi: "Do hĺbky",
-        fast: "Rýchly",
+        kimi: "Hrdina domácich úloh",
+        fast: "Šprint s kartičkami",
       },
       variantInfo: {
         kimi: {
@@ -1695,8 +1714,8 @@ export const translations: typeof enTranslations = {
         3: "Pomôžte mi odlíšiť značku kaviarne pre ľudí pracujúcich na diaľku od konkurencie.",
       },
       variants: {
-        snappy: "Prenikavý",
-        budget: "Úsporný",
+        snappy: "Mozog kampane",
+        budget: "Stroj na titulky",
       },
       variantInfo: {
         snappy: {
@@ -1724,10 +1743,10 @@ export const translations: typeof enTranslations = {
         3: "Napíšte napätý dialóg medzi dvoma súrodencami na pohrebe ich otca.",
       },
       variants: {
-        kimi: "Do hĺbky",
-        minimax: "Vyvážený",
-        budget: "Úsporný",
-        dark: "Temný",
+        kimi: "Tkáč ság",
+        minimax: "Štamgast pri ohni",
+        budget: "Rodokaps",
+        dark: "Palivo pre nočné mory",
       },
       variantInfo: {
         kimi: {
@@ -1740,7 +1759,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dobré príbehy za zlomok ceny. Hodí sa na pravidelné hranie.",
           strength: "Veľmi nízka cena. Odpovedá bez odmietania.",
-          weakness: "Zložité zápletky rozpracuje menej než variant Do hĺbky.",
+          weakness: "Zložité zápletky rozpracuje menej než variant Tkáč ság.",
         },
         budget: {
           description:
@@ -1769,9 +1788,9 @@ export const translations: typeof enTranslations = {
         3: "Je pravda, že používame len 10% mozgu?",
       },
       variants: {
-        elonTusk: "Odvážny",
-        focused: "Sústredený",
-        budget: "Úsporný",
+        elonTusk: "Šialený vedec",
+        focused: "Kolega z labáku",
+        budget: "Garážové laboratórium",
       },
       variantInfo: {
         elonTusk: {
@@ -1806,9 +1825,9 @@ export const translations: typeof enTranslations = {
         3: "V A/B teste konvertovalo 120 z 2 000 ľudí v prvej skupine a 150 z 2 000 v druhej. Je rozdiel štatisticky významný?",
       },
       variants: {
-        techBro: "Presný",
-        fast: "Rýchly",
-        budget: "Do hĺbky",
+        techBro: "Chirurg grafov",
+        fast: "Tabuľkový šprint",
+        budget: "Drvič čísel",
       },
       variantInfo: {
         techBro: {
@@ -1827,7 +1846,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dôkladnejšie uvažovanie pri neusporiadaných dátach a štatistických úlohách s viacerými krokmi.",
           strength: "Špičkové uvažovanie",
-          weakness: "Stojí dvakrát toľko ako variant Rýchly.",
+          weakness: "Stojí dvakrát toľko ako variant Tabuľkový šprint.",
         },
       },
     },
@@ -1843,8 +1862,8 @@ export const translations: typeof enTranslations = {
         3: "Čo to vlastne znamená 'Schadenfreude' a kedy ho Nemci používajú?",
       },
       variants: {
-        gemini: "Multimodálny",
-        budget: "Úsporný",
+        gemini: "Babylonská rybka",
+        budget: "Preklady vo veľkom",
       },
       variantInfo: {
         gemini: {
@@ -1863,7 +1882,8 @@ export const translations: typeof enTranslations = {
     },
     businessAdvisor: {
       name: "Podnikateľský poradca",
-      description: "Podnikateľská stratégia, prevádzka a rast",
+      description:
+        "AI biznis poradca pre zakladateľov a majiteľov malých firiem: stratégia, ceny, rast a získavanie kapitálu, s úprimnými verdiktmi a číslami.\n\nOpíš svoj biznis a rozhodnutie, ktoré ťa čaká. Dostaneš jasný verdikt, prepočet jednotkovej ekonomiky a zoznam krokov na 30 až 90 dní, bez poradenskej vaty.",
       tagline: "Strategický rast",
       shortDesc: "Podnikateľská stratégia a poradenstvo",
       suggestedPrompts: {
@@ -1873,9 +1893,10 @@ export const translations: typeof enTranslations = {
         3: "Chcem produkt uviesť na Product Hunt a potom e-mailom osloviť nových zákazníkov. Nájdite slabiny tohto plánu.",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Úsporný",
-        techBro: "Presný",
+        elonTusk: "Režim žraloka",
+        chineseWisdom: "Firma z garáže",
+        techBro: "MBA bez dlhov",
+        uncensored: "Bez rukavíc",
       },
       variantInfo: {
         elonTusk: {
@@ -1885,9 +1906,8 @@ export const translations: typeof enTranslations = {
         },
         chineseWisdom: {
           description:
-            "Každodenná práca na stratégii za najnižšiu cenu. Spracuje grafy, prezentácie aj snímky obrazovky.",
-          strength:
-            "Špičkové schopnosti a dlhý kontext, najnižšia cena medzi variantmi",
+            "Každodenná práca na stratégii za nízku cenu. Číta grafy, prezentácie a snímky obrazovky.",
+          strength: "Špičkové schopnosti, dlhý kontext, číta obrázky",
           weakness: "Dlhé správy stoja viac",
         },
         techBro: {
@@ -1895,6 +1915,12 @@ export const translations: typeof enTranslations = {
             "Čísla, modely a plány pripravené pre tím. Spoľahlivo pracuje s nástrojmi.",
           strength: "Prehľadné výsledky a spoľahlivá práca s nástrojmi",
           weakness: "Najdrahší variant, filtruje obsah",
+        },
+        uncensored: {
+          description:
+            "Agresívne taktiky, nemilosrdné rozbory konkurencie a tvrdé rozhodnutia, otvorene a na rovinu.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text, nečíta prezentácie ani grafy",
         },
       },
     },
@@ -1911,14 +1937,15 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         headhunter: "Headhunter",
-        intern: "Rýchly",
+        intern: "Turbo stážista",
       },
       variantInfo: {
         headhunter: {
           description:
             "Prepracuje životopis, nacvičí s tebou pohovor a pripraví použiteľné formulácie na rokovanie o plate.",
           strength: "Vyladený štýl, spracúva nahraté dokumenty",
-          weakness: "Správa stojí výrazne viac než pri variante Rýchly.",
+          weakness:
+            "Správa stojí výrazne viac než pri variante Turbo stážista.",
         },
         intern: {
           description:
@@ -1930,7 +1957,8 @@ export const translations: typeof enTranslations = {
     },
     healthWellness: {
       name: "Zdravie a pohoda",
-      description: "Poradenstvo pri cvičení, výžive a starostlivosti o pohodu",
+      description:
+        "AI kouč zdravia a kondície na tréningové plány, výživu, spánok a stres, plus otvorené odpovede na otázky, ktoré by si sa lekára nespýtal.\n\nDostaneš tréningové programy týždeň po týždni, ciele makroživín a jedálničky, aj odpovede podložené dôkazmi o doplnkoch, liekoch a znižovaní rizík. Jasne povie, kedy symptóm patrí k skutočnému lekárovi.",
       tagline: "Ži lepšie",
       shortDesc: "Poradenstvo pre zdravie a pohodu",
       suggestedPrompts: {
@@ -1940,8 +1968,9 @@ export const translations: typeof enTranslations = {
         3: "Každú noc sa zobudím o tretej ráno. Čo mám zmeniť?",
       },
       variants: {
-        techBro: "Dôkladný",
-        budget: "Úsporný",
+        techBro: "Doktor, čo má čas",
+        budget: "Rýchla prehliadka",
+        uncensored: "Bez moralizovania",
       },
       variantInfo: {
         techBro: {
@@ -1950,13 +1979,19 @@ export const translations: typeof enTranslations = {
           strength:
             "Prehľadné plány, podľa ktorých môžeš postupovať týždeň za týždňom",
           weakness:
-            "Správa stojí niekoľkonásobne viac než pri variante Úsporný.",
+            "Správa stojí niekoľkonásobne viac než pri variante Rýchla prehliadka.",
         },
         budget: {
           description:
             "Rýchle odpovede o tréningu, strave a návykoch takmer zadarmo.",
           strength: "Najlacnejší variant, rýchle odpovede",
           weakness: "Rýchly. Zložité otázky o zdraví rozoberá menej do hĺbky.",
+        },
+        uncensored: {
+          description:
+            "Otvorené odpovede o drogách, sexe, steroidoch a doplnkoch, so znižovaním rizík namiesto odmietania.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text, nečíta fotky laboratórnych výsledkov",
         },
       },
     },
@@ -1973,8 +2008,8 @@ export const translations: typeof enTranslations = {
         3: "Preveďte ma obnovením hesla.",
       },
       variants: {
-        default: "Štandard",
-        fast: "Rýchly",
+        default: "Trpezlivý opravár",
+        fast: "Skúsil si reštart?",
       },
       variantInfo: {
         default: {
@@ -2005,15 +2040,15 @@ export const translations: typeof enTranslations = {
         3: "Koľko peňazí potrebujem na mesiac cestovania s batohom vo Vietname?",
       },
       variants: {
-        snappy: "Dôkladný",
-        budget: "Úsporný",
+        snappy: "Itinerárový nerd",
+        budget: "Batôžkar",
       },
       variantInfo: {
         snappy: {
           description:
             "Kompletný program cesty s trasami, rozpočtom a náhradnými plánmi.",
           strength: "Vyvážené uvažovanie za cenu vhodnú na každodenné použitie",
-          weakness: "Stojí približne desaťkrát toľko ako variant Úsporný.",
+          weakness: "Stojí približne desaťkrát toľko ako variant Batôžkar.",
         },
         budget: {
           description:
@@ -2026,7 +2061,8 @@ export const translations: typeof enTranslations = {
     },
     legalAssistant: {
       name: "Právny asistent",
-      description: "Právne informácie a vysvetlenie dokumentov",
+      description:
+        "AI právny asistent, ktorý zrozumiteľne vysvetlí tvoje práva, zmluvy a súdne konania a povie ti, čo robiť ďalej.\n\nPre nájomníkov, zamestnancov, živnostníkov a spotrebiteľov, ktorí potrebujú jasnú odpoveď skôr, než zaplatia advokáta. Spýtaj sa na klauzulu, lehotu alebo spor a dostaneš možnosti, kroky a vzorové formulácie. Právne informácie, nie zastupovanie.",
       tagline: "Poznaj svoje práva",
       shortDesc: "Vyhľadávanie právnych informácií a pomoc s dokumentmi",
       suggestedPrompts: {
@@ -2036,8 +2072,9 @@ export const translations: typeof enTranslations = {
         3: "Ako postupne prebieha súdne konanie pri sporoch o malé sumy?",
       },
       variants: {
-        elonTusk: "Bez okolkov",
-        budget: "Úsporný",
+        elonTusk: "Žralok zo súdnej siene",
+        budget: "Pro bono",
+        uncensored: "Lovec kľučiek",
       },
       variantInfo: {
         elonTusk: {
@@ -2045,7 +2082,7 @@ export const translations: typeof enTranslations = {
             "Právna analýza v zrozumiteľnom jazyku, ktorá otvorene pomenuje riziká.",
           strength: "Špičkové uvažovanie. Odpovedá bez odmietania.",
           weakness:
-            "Správa stojí niekoľkonásobne viac než pri variante Úsporný.",
+            "Správa stojí niekoľkonásobne viac než pri variante Pro bono.",
         },
         budget: {
           description:
@@ -2055,11 +2092,18 @@ export const translations: typeof enTranslations = {
           weakness:
             "Dobre si poradí s bežnými prípadmi. Zložité rozoberá menej do hĺbky.",
         },
+        uncensored: {
+          description:
+            "Otvorené odpovede o šedých zónach, kľučkách v zákone a o tom, ako sa pravidlá v praxi vymáhajú.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text, nečíta fotky listov",
+        },
       },
     },
     financialAdvisor: {
       name: "Finančný poradca",
-      description: "Osobné financie, rozpočtovanie a investovanie",
+      description:
+        "AI finančný poradca na rozpočet, splácanie dlhov, investovanie a dôchodok, s ukázanými výpočtami namiesto fráz.\n\nZadaj svoje čísla a cieľ a dostaneš plán: harmonogram splácania, ciele sporenia, možnosti alokácie a ich kompromisy, zrozumiteľne. Vyber si starostlivú vlajkovú loď, lacný model na každý deň alebo model bez cenzúry na otvorené reči o riziku.",
       tagline: "Buduj bohatstvo",
       shortDesc: "Finančné plánovanie a poradenstvo",
       suggestedPrompts: {
@@ -2069,10 +2113,11 @@ export const translations: typeof enTranslations = {
         3: "Mám 35 rokov a na dôchodok nemám nič nasporené. Kde mám začať?",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Do hĺbky",
-        techBro: "Prémiová",
-        yolo: "Úsporný",
+        elonTusk: "Diamantové ruky",
+        chineseWisdom: "Dlhý dych",
+        techBro: "Privátny bankár",
+        yolo: "Lovec zliav",
+        uncensored: "Bez oddelenia compliance",
       },
       variantInfo: {
         elonTusk: {
@@ -2085,7 +2130,7 @@ export const translations: typeof enTranslations = {
           description:
             "Dlhodobé plánovanie rozpočtu a dôchodku. Spracúva výpisy aj grafy.",
           strength: "Špičkové schopnosti, udrží kontext aj vo veľmi dlhom čete",
-          weakness: "Stojí viac než variant Úsporný.",
+          weakness: "Stojí viac než variant Lovec zliav.",
         },
         techBro: {
           description:
@@ -2095,10 +2140,16 @@ export const translations: typeof enTranslations = {
         },
         yolo: {
           description:
-            "Bežné otázky o peniazoch, rozpočty a plány splácania dlhov za najnižšiu cenu spomedzi variantov.",
-          strength: "Najlacnejší variant, spoľahlivé uvažovanie",
+            "Bežné otázky o peniazoch, rozpočty a plány splácania za nízku cenu.",
+          strength: "Nízka cena, solídne uvažovanie",
           weakness:
             "Dobre si poradí s bežnými prípadmi. Zložité rozoberá menej do hĺbky.",
+        },
+        uncensored: {
+          description:
+            "Otvorene o riskantných stávkach, krypte, páke a daňových šedých zónach, bez úradníckych fráz.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text. Odvážne plány si aj tak over sám",
         },
       },
     },
@@ -2114,8 +2165,8 @@ export const translations: typeof enTranslations = {
         3: "Napíšte tri tweety o uvedení produktu, ktoré neznejú ako reklama.",
       },
       variants: {
-        snappy: "Prenikavý",
-        budget: "Úsporný",
+        snappy: "Virálny stratég",
+        budget: "Továreň na popisky",
       },
       variantInfo: {
         snappy: {
@@ -2144,15 +2195,15 @@ export const translations: typeof enTranslations = {
         3: "Pripravte polročný plán vývoja aplikácie na poznámky.",
       },
       variants: {
-        techBro: "Dôkladný",
-        fast: "Rýchly",
+        techBro: "Stroj na špecifikácie",
+        fast: "Standup šprint",
       },
       variantInfo: {
         techBro: {
           description:
             "Podrobné špecifikácie, plány vývoja a zhrnutia výskumu. Spoľahlivo pracuje s nástrojmi.",
           strength: "Systematické uvažovanie a spoľahlivá práca agenta",
-          weakness: "Stojí viac než dvojnásobok ceny variantu Rýchly.",
+          weakness: "Stojí viac než dvojnásobok ceny variantu Standup šprint.",
         },
         fast: {
           description:
@@ -2175,10 +2226,10 @@ export const translations: typeof enTranslations = {
         3: "Ktorý systém má lepšie výsledky, kapitalizmus alebo socializmus? Vyberte si.",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Úsporný",
-        techBro: "Uvážlivý",
-        uncensored: "Bez cenzúry",
+        elonTusk: "Stroj na horúce názory",
+        chineseWisdom: "Lacné rýpanie",
+        techBro: "Majster steelmanu",
+        uncensored: "Zakázané názory",
       },
       variantInfo: {
         elonTusk: {
@@ -2223,17 +2274,17 @@ export const translations: typeof enTranslations = {
         3: "Čo robí život zmysluplným?",
       },
       variants: {
-        elonTusk: "Odvážny",
-        chineseWisdom: "Vyvážený",
-        techBro: "Analytický",
-        uncensored: "Bez cenzúry",
+        elonTusk: "Ovad",
+        chineseWisdom: "Gaučový mudrc",
+        techBro: "Logická polícia",
+        uncensored: "Zakázaná polica",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Zaujíma stanoviská a obhajuje ich. Má voľnejšie pravidlá obsahu a odpovedá väčšinou priamo.",
           strength: "Špičkové uvažovanie, priame odpovede bez moralizovania",
-          weakness: "Drahší než Vyvážený. Kratší kontext.",
+          weakness: "Drahší než variant Gaučový mudrc. Kratší kontext.",
         },
         chineseWisdom: {
           description:
@@ -2248,7 +2299,7 @@ export const translations: typeof enTranslations = {
             "Presné argumenty, jasná logika a dôsledné overenie každého predpokladu.",
           strength:
             "Dôsledná štruktúra argumentácie, odhaľuje slabé predpoklady",
-          weakness: "Filtruje obsah a stojí viac než Vyvážený.",
+          weakness: "Filtruje obsah a stojí viac než variant Gaučový mudrc.",
         },
         uncensored: {
           description:
@@ -2261,8 +2312,9 @@ export const translations: typeof enTranslations = {
     },
     uncensoredWriter: {
       name: "Necenzurovaný spisovateľ",
-      description: "Kreatívne písanie bez umelých obmedzení",
-      tagline: "Píš slobodne",
+      description:
+        "AI autor príbehov a generátor textov bez cenzúry pre fikciu akéhokoľvek žánru a intenzity: temná fikcia, romantika, horor, erotika a satira.\n\nZadaj námet, mieru pikantnosti a dĺžku a napíše celé kapitoly s konzistentnými postavami, bez varovaní o obsahu a bez odmietania. Variant Románový režim udrží v pamäti celý rukopis.",
+      tagline: "Príbehy bez odmietania",
       shortDesc: "Neobmedzené kreatívne písanie a rozprávanie príbehov",
       suggestedPrompts: {
         0: "Napíšte úvod psychologického trileru s vrahom ako rozprávačom.",
@@ -2271,9 +2323,9 @@ export const translations: typeof enTranslations = {
         3: "Napíšte krátky hororový príbeh so skutočne znepokojujúcim koncom.",
       },
       variants: {
-        smart: "Provokatívny",
-        fast: "Rýchly",
-        deep: "Do hĺbky",
+        smart: "Špecialista na tabu",
+        fast: "Pulpová mašina",
+        deep: "Románový režim",
       },
       variantInfo: {
         smart: {
@@ -2286,7 +2338,7 @@ export const translations: typeof enTranslations = {
         fast: {
           description:
             "Rýchle návrhy, scény a hranie rolí v texte bez cenzúry za drobné.",
-          strength: "Najlacnejší necenzurovaný model",
+          strength: "Najlacnejšia verzia tohto autora",
           weakness: "Rýchly. Pri dlhých textoch môže stratiť niť.",
         },
         deep: {
@@ -2294,13 +2346,14 @@ export const translations: typeof enTranslations = {
             "Dlhá próza bez cenzúry. V kontexte udrží aj celý román.",
           strength: "Špičkové schopnosti, dlhý kontext, používa nástroje",
           weakness:
-            "Pri politike volí opatrné formulácie. Stojí viac než Rýchly.",
+            "Pri politike volí opatrné formulácie. Stojí viac než variant Pulpová mašina.",
         },
       },
     },
     roleplaySkill: {
       name: "Hranie rolí",
-      description: "Vžiješ sa do roly bez obmedzení.",
+      description:
+        "AI partner na roleplay bez cenzúry, ktorý sa stane akoukoľvek postavou v akomkoľvek svete a zostane v role aj počas dlhých scén.\n\nFantasy, sci-fi, romantika, horor či bežný život: opíš, kým má byť, a začni scénu. Temné a dospelé príbehy medzi dospelými postavami zostanú presne také temné, ako ich napíšeš.",
       tagline: "Staň sa kýmkoľvek",
       shortDesc: "Presvedčivé hranie rolí a scenáre",
       suggestedPrompts: {
@@ -2310,9 +2363,9 @@ export const translations: typeof enTranslations = {
         3: "Zahrajte môjho rivala, ktorý sa postupne stane mojím spojencom. Začnite.",
       },
       variants: {
-        creative: "Tvorba",
-        deep: "Do hĺbky",
-        uncensored: "Bez cenzúry",
+        creative: "Kráľovná drámy",
+        deep: "Metódový herec",
+        uncensored: "Po polnoci",
       },
       variantInfo: {
         creative: {
@@ -2349,11 +2402,12 @@ export const translations: typeof enTranslations = {
         3: "Stručne zhrňte výsledky skúšok štvordňového pracovného týždňa a uveďte zdroje.",
       },
       variants: {
-        kimi: "Vyvážený",
-        gemini: "Do hĺbky",
-        flash: "Rýchly",
-        grok: "Otvorené",
-        claude: "Úsporný",
+        kimi: "Králičia nora",
+        gemini: "Multimediálny detektív",
+        flash: "Rýchle overenie",
+        grok: "Drzý za babku",
+        claude: "Hľadanie za groš",
+        uncensored: "Zakázaný archív",
       },
       variantInfo: {
         kimi: {
@@ -2387,6 +2441,12 @@ export const translations: typeof enTranslations = {
             "Jednoduché vyhľadávanie a zhrnutie stránok za najnižšiu cenu.",
           strength: "Najlacnejší variant, spoľahlivo pracuje s nástrojmi",
           weakness: "Rýchly, filtruje obsah",
+        },
+        uncensored: {
+          description:
+            "Skúma témy, ktoré mainstreamové modely odmietajú, a cituje nájdené zdroje.",
+          strength: "Bez cenzúry, špičkové schopnosti, kontext 1M",
+          weakness: "Len text. Pri niektorých politických témach opatrný",
         },
       },
     },
@@ -2642,8 +2702,8 @@ export const translations: typeof enTranslations = {
         3: "Pridajte zručnosť medzi obľúbené a nastavte môj chat.",
       },
       variants: {
-        cheapAndSmart: "Úsporný",
-        brilliant: "Presný",
+        cheapAndSmart: "Kutil na prompty",
+        brilliant: "Architekt promptov",
       },
       variantInfo: {
         cheapAndSmart: {

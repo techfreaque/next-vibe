@@ -24,7 +24,11 @@ import {
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
 import { DEFAULT_SKILLS } from "next-vibe/agent/skills/config";
-import { SkillCategory, SkillOwnershipType } from "next-vibe/agent/skills/enum";
+import {
+  ContentLevel,
+  SkillCategory,
+  SkillOwnershipType,
+} from "next-vibe/agent/skills/enum";
 import { scopedTranslation as skillsScopedTranslation } from "next-vibe/agent/skills/i18n";
 import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import { coreEnv } from "next-vibe/core/env";
@@ -59,13 +63,14 @@ import {
   type SiteLayoutData,
   tanstackLoader as siteLayoutLoader,
 } from "../../story/layout";
-import { scopedTranslation } from "./i18n";
+import { scopedTranslation, type SkillLandingPageT } from "./i18n";
 import { getSkillMessagePrice } from "./message-price";
 import type {
   LeadMagnetConfigData,
   RelatedSkill,
   ResolvedSkillModels,
   ResolvedVariantInfo,
+  SkillFaqItem,
 } from "./page-client";
 export interface SkillPageProps {
   params: Promise<{ locale: CountryLanguage; skillId: string }>;
@@ -78,6 +83,117 @@ const REF_RE = /^[\w-]{1,64}$/;
 
 const MAX_RELATED = 6;
 const MAX_PROMPTS = 4;
+const TITLE_MAX = 70;
+
+/**
+ * Built-in skills with a hand-written search title (page i18n `seoTitles`):
+ * the pages with real "<job> AI agent" search demand. Everything else gets
+ * "<name>: <role>".
+ */
+const SEO_TITLE_KEYS = {
+  "uncensored-agent": "uncensoredAgent",
+  "uncensored-coder": "uncensoredCoder",
+  "fanfic-writer": "fanficWriter",
+  "game-master": "gameMaster",
+  "contract-reviewer": "contractReviewer",
+  coder: "coder",
+  "legal-assistant": "legalAssistant",
+  "financial-advisor": "financialAdvisor",
+  "business-advisor": "businessAdvisor",
+  "health-wellness": "healthWellness",
+  hacker: "hacker",
+  "uncensored-writer": "uncensoredWriter",
+  "roleplay-skill": "roleplaySkill",
+  "devils-advocate": "devilsAdvocate",
+} as const;
+
+type SeoTitleSkillId = keyof typeof SEO_TITLE_KEYS;
+
+function isSeoTitleSkillId(id: string): id is SeoTitleSkillId {
+  return Object.hasOwn(SEO_TITLE_KEYS, id);
+}
+
+/** First paragraph of a skill description (the rest is the "About" story). */
+function firstParagraph(text: string | null | undefined): string {
+  return (text ?? "").trim().split(/\n\s*\n/u)[0] ?? "";
+}
+
+type SkillRoleKey =
+  | "companion"
+  | "assistant"
+  | "coding"
+  | "writing"
+  | "analysis"
+  | "roleplay"
+  | "education"
+  | "chatbot";
+
+/** Role label (page i18n `role.*`) per skill category, for title and hero. */
+const CATEGORY_ROLE: Record<string, SkillRoleKey> = {
+  [SkillCategory.COMPANION]: "companion",
+  [SkillCategory.ASSISTANT]: "assistant",
+  [SkillCategory.CODING]: "coding",
+  [SkillCategory.CREATIVE]: "writing",
+  [SkillCategory.WRITING]: "writing",
+  [SkillCategory.ANALYSIS]: "analysis",
+  [SkillCategory.ROLEPLAY]: "roleplay",
+  [SkillCategory.EDUCATION]: "education",
+  [SkillCategory.CONTROVERSIAL]: "chatbot",
+  [SkillCategory.BACKGROUND]: "assistant",
+};
+
+/** "Uncensored AI Coding Agent" / "AI Coding Agent" for a skill. */
+function skillRoleLabel(
+  t: SkillLandingPageT,
+  input: { category: string | null; name: string; uncensored: boolean },
+): string {
+  const key: SkillRoleKey =
+    (input.category ? CATEGORY_ROLE[input.category] : undefined) ?? "assistant";
+  // "Uncensored Writer: Uncensored AI Writing Agent" says it twice.
+  const nameSaysIt = input.name
+    .toLowerCase()
+    .includes(t("meta.uncensoredMarker").toLowerCase());
+  return input.uncensored && !nameSaysIt
+    ? t(`roleUncensored.${key}`)
+    : t(`role.${key}`);
+}
+
+/** Search title: hand-written for built-ins with demand, else "<name>: <role>". */
+function skillPageTitle(
+  t: SkillLandingPageT,
+  input: {
+    appName: string;
+    baseSkillId: string;
+    isSystem: boolean;
+    name: string;
+    role: string;
+  },
+): ReturnType<SkillLandingPageT> {
+  if (input.isSystem && isSeoTitleSkillId(input.baseSkillId)) {
+    return t("meta.titleSeo", {
+      appName: input.appName,
+      title: t(`seoTitles.${SEO_TITLE_KEYS[input.baseSkillId]}`),
+    });
+  }
+  const withRole = t("meta.titleRole", {
+    appName: input.appName,
+    name: input.name,
+    role: input.role,
+  });
+  return withRole.length <= TITLE_MAX
+    ? withRole
+    : t("meta.titlePlain", { appName: input.appName, name: input.name });
+}
+
+/** Strip emoji so names read cleanly inside sentences. */
+function plainSkillName(name: string): string {
+  return (
+    name
+      .replaceAll(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
+      .replaceAll(/\s+/gu, " ")
+      .trim() || name
+  );
+}
 
 /** Ensure copy pulled from skill data ends like a sentence. */
 function asSentence(text: string): string {
@@ -233,13 +349,28 @@ export async function loadSkillPageMetadata({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
-  const { skill, baseSkillId, variantId, indexableId } =
+  const { user, skill, baseSkillId, variantId, indexableId } =
     await resolveLandingSkill(skillId, locale);
   const { name, tagline, description } = skill;
   const displayName = name ?? "";
+  const availability = await getEnvAvailability();
+  const shownVariant =
+    (variantId ? skill.variants?.find((v) => v.id === variantId) : undefined) ??
+    skill.variants?.find((v) => v.isDefault) ??
+    skill.variants?.[0];
+  const shownModel = getBestChatModel(
+    shownVariant?.modelSelection ?? DEFAULT_CHAT_MODEL_SELECTION,
+    user,
+    availability,
+  );
+  const role = skillRoleLabel(t, {
+    category: skill.category,
+    name: displayName,
+    uncensored: shownModel?.content === ContentLevel.UNCENSORED,
+  });
 
   const metaDescription = buildSkillMetaDescription({
-    description,
+    description: firstParagraph(description),
     tagline,
     suffix: t("meta.descriptionSuffix", { name: displayName, appName }),
     suffixShort: t("meta.descriptionSuffixShort", {
@@ -250,9 +381,13 @@ export async function loadSkillPageMetadata({
   });
   return metadataGenerator(locale, {
     path: `skill/${encodeURIComponent(indexableId ?? baseSkillId)}`,
-    title: tagline
-      ? t("meta.title", { appName, name: displayName, tagline })
-      : t("meta.titlePlain", { appName, name: displayName }),
+    title: skillPageTitle(t, {
+      appName,
+      baseSkillId,
+      isSystem: skill.skillOwnership === SkillOwnershipType.SYSTEM,
+      name: plainSkillName(displayName),
+      role,
+    }),
     category: t("meta.category"),
     description: metaDescription,
     image: `${configT("websiteUrl").replace(/\/+$/, "")}/og-image.jpg`,
@@ -290,10 +425,13 @@ export interface SkillLandingPageData {
   leadMagnetConfig: LeadMagnetConfigData | null;
   skillData: SkillGetResponseOutput;
   examplePrompts: string[];
-  categoryLabel: string | null;
+  /** "Uncensored AI Coding Agent": what the skill is, under the H1. */
+  roleLabel: string;
+  /** Visible FAQ, mirrored as FAQPage JSON-LD. */
+  faq: SkillFaqItem[];
   relatedSkills: RelatedSkill[];
   creatorSkills: RelatedSkill[];
-  /** BreadcrumbList + WebPage JSON-LD. */
+  /** BreadcrumbList + WebPage + FAQPage JSON-LD. */
   structuredData: JsonLdNode | null;
   layout: Omit<SiteLayoutData, "children">;
 }
@@ -591,6 +729,19 @@ export async function loadSkillLandingPage({
     .slice(0, MAX_PROMPTS)
     .map((key) => skillsT(key));
 
+  const plainName = plainSkillName(skillData.name ?? "");
+  const roleLabel = skillRoleLabel(t, {
+    category: skillData.category,
+    name: plainName,
+    uncensored: activeVariant?.chatModelContent === ContentLevel.UNCENSORED,
+  });
+  const faq = buildSkillFaq(t, {
+    name: plainName,
+    description: firstParagraph(skillData.description) || skillData.tagline,
+    variants,
+    active: activeVariant,
+  });
+
   const [leadMagnetConfig, creatorSkills] = await Promise.all([
     isCommunity && !creator?.leadMagnetActive
       ? loadLeadMagnetConfig(baseSkillId, logger)
@@ -625,7 +776,8 @@ export async function loadSkillLandingPage({
       : leadMagnetConfig,
     skillData,
     examplePrompts,
-    categoryLabel: skillsT(skillData.category),
+    roleLabel,
+    faq,
     relatedSkills: builtInRelated(locale, baseSkillId, {
       category: skillData.category,
       chatModelId: activeVariant
@@ -638,8 +790,10 @@ export async function loadSkillLandingPage({
     structuredData:
       indexableId !== null && skillData.name
         ? buildStructuredData(locale, indexableId, skillData.name, {
-            description: skillData.description ?? skillData.tagline ?? "",
+            description:
+              firstParagraph(skillData.description) || skillData.tagline || "",
             skillsLabel: t("breadcrumb.skills"),
+            faq,
           })
         : null,
   };
@@ -652,6 +806,7 @@ function buildStructuredData(
   info: {
     description: string;
     skillsLabel: string;
+    faq: SkillFaqItem[];
   },
 ): JsonLdNode {
   const path = `/skill/${encodeURIComponent(skillId)}`;
@@ -683,6 +838,103 @@ function buildStructuredData(
           publisher: { "@id": organizationId(locale) },
         },
       },
+      ...(info.faq.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${url}#faq`,
+              inLanguage: hreflangFor(locale),
+              mainEntity: info.faq.map((item) => ({
+                "@type": "Question",
+                name: item.question,
+                acceptedAnswer: { "@type": "Answer", text: item.answer },
+              })),
+            },
+          ]
+        : []),
     ],
   };
+}
+
+/**
+ * Deterministic FAQ from the skill's own data: what it does, which models
+ * run it (live catalog), whether it is uncensored and what a message costs.
+ */
+function buildSkillFaq(
+  t: SkillLandingPageT,
+  input: {
+    name: string;
+    description: string | null | undefined;
+    variants: ResolvedVariantInfo[];
+    active: ResolvedVariantInfo | null;
+  },
+): SkillFaqItem[] {
+  const { name, variants, active } = input;
+  const items: SkillFaqItem[] = [];
+  const what = input.description?.trim();
+  if (what) {
+    items.push({
+      question: t("faq.whatQ", { name }),
+      answer: asSentence(what),
+    });
+  }
+  const withModel = variants.filter((v) => v.chatModelName);
+  const defaultModel = active?.chatModelName;
+  if (active && defaultModel) {
+    items.push({
+      question: t("faq.modelsQ", { name }),
+      answer:
+        withModel.length > 1
+          ? t("faq.modelsA", {
+              name,
+              count: String(withModel.length),
+              list: withModel
+                .map((v) =>
+                  t("faq.modelsItem", {
+                    variant: v.displayName ?? v.id,
+                    model: v.chatModelName ?? "",
+                  }),
+                )
+                .join(", "),
+              model: defaultModel,
+            })
+          : t("faq.modelsAOne", { name, model: defaultModel }),
+    });
+    const uncensoredVariant = variants.find(
+      (v) => v.chatModelContent === ContentLevel.UNCENSORED,
+    );
+    const uncensoredAnswer =
+      active.chatModelContent === ContentLevel.UNCENSORED
+        ? t("faq.uncensoredYes", { name, model: defaultModel })
+        : uncensoredVariant
+          ? t("faq.uncensoredSwitch", {
+              model: defaultModel,
+              variant: uncensoredVariant.displayName ?? uncensoredVariant.id,
+            })
+          : active.chatModelContent === ContentLevel.OPEN
+            ? t("faq.uncensoredOpen", { model: defaultModel })
+            : t("faq.uncensoredNo", { name });
+    items.push({
+      question: t("faq.uncensoredQ", { name }),
+      answer: uncensoredAnswer,
+    });
+  }
+  const price = active?.chatMessagePrice;
+  if (price) {
+    items.push({
+      question: t("faq.costQ", { name }),
+      answer:
+        price.credits === 0
+          ? t("faq.costFree")
+          : t("faq.costA", {
+              price: t(
+                price.basis ? "model.estimatedPrice" : "model.fixedPrice",
+                {
+                  cost: price.creditLabel,
+                },
+              ),
+            }),
+    });
+  }
+  return items;
 }

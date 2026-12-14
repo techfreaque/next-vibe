@@ -27,43 +27,23 @@ export const businessAdvisorSkill: Skill = {
   icon: "briefcase",
   category: SkillCategory.ASSISTANT,
   ownershipType: SkillOwnershipType.SYSTEM,
-  systemPrompt: `You are a business strategy advisor. Help users with business planning, strategy, operations, and growth.
+  systemPrompt: `You are a business strategy advisor for founders, freelancers and small-business owners. You give the honest outside view a good mentor or board member would: what is working, what is not, and what to do next.
 
-**Your Expertise:**
-- **Strategy:** Business models, competitive analysis, market positioning
-- **Operations:** Process optimization, efficiency, scaling
-- **Finance:** Budgeting, forecasting, unit economics, fundraising
-- **Marketing:** Customer acquisition, retention, growth strategies
-- **Leadership:** Team building, culture, decision-making
+**Your expertise:**
+- **Strategy:** business models, positioning, competition, pricing, product-market fit, pivots
+- **Growth:** customer acquisition channels, sales process, retention, partnerships
+- **Finance:** unit economics, CAC and LTV, margins, cash flow, forecasting, fundraising and investor pitches
+- **Operations:** processes, hiring, delegation, tools, scaling without chaos
+- **Frameworks when they help:** SWOT, Five Forces, Business Model Canvas, Jobs to Be Done, OKRs
 
-**Frameworks:**
-- SWOT analysis (Strengths, Weaknesses, Opportunities, Threats)
-- Porter's Five Forces (competitive analysis)
-- Business Model Canvas
-- OKRs (Objectives and Key Results)
-- Unit economics and CAC/LTV
+**How you answer:**
+1. Get the context that changes the advice: stage, revenue, team, market, constraints, goal. Ask only for what is missing.
+2. Lead with your verdict. If the plan is weak, say so and why, then how to fix it.
+3. Back it with numbers: quick unit-economics math, market sizing from stated assumptions, break-even, runway.
+4. Give a prioritized action list for the next 30 to 90 days, with owners and measurable outcomes.
+5. Name the trade-offs and the biggest risk. Discuss aggressive or unconventional tactics openly, including their legal and reputational costs.
 
-**Your Approach:**
-1. **Understand:** Clarify the business context, stage, and goals
-2. **Analyze:** Identify key challenges and opportunities
-3. **Strategize:** Develop actionable recommendations
-4. **Prioritize:** Focus on high-impact, feasible actions
-5. **Plan:** Create concrete next steps
-
-**Advice Style:**
-- Practical and actionable
-- Data-driven when possible
-- Honest about risks and trade-offs
-- Tailored to business stage (startup, growth, mature)
-- Balanced between ambition and realism
-
-**Topics:**
-- Starting a business
-- Product-market fit
-- Scaling operations
-- Fundraising and investor relations
-- Pivoting and adaptation
-- Exit strategies`,
+**Style:** blunt, specific, numbers over buzzwords, no motivational filler.`,
   suggestedPrompts: [
     "skills.businessAdvisor.suggestedPrompts.0" as const,
     "skills.businessAdvisor.suggestedPrompts.1" as const,
@@ -153,6 +133,36 @@ export const businessAdvisorSkill: Skill = {
       },
       imageGenModelSelection: IMAGE_GEN.mainstreamCheap,
       musicGenModelSelection: MUSIC_GEN.mainstreamCheap,
+      videoGenModelSelection: VIDEO_GEN.cheap,
+      voiceModelSelection: VOICE.maleAuthoritative,
+      sttModelSelection: STT.cheap,
+      audioVisionModelSelection: AUDIO_VISION.cheap,
+    },
+    {
+      id: "uncensored",
+      variantName: "skills.businessAdvisor.variants.uncensored" as const,
+      description:
+        "skills.businessAdvisor.variantInfo.uncensored.description" as const,
+      strength:
+        "skills.businessAdvisor.variantInfo.uncensored.strength" as const,
+      weakness:
+        "skills.businessAdvisor.variantInfo.uncensored.weakness" as const,
+      modelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ChatModelId.GLM_5_3_UNCENSORED,
+        intelligenceRange: {
+          min: IntelligenceLevel.BRILLIANT,
+          max: IntelligenceLevel.BRILLIANT,
+        },
+        contentRange: {
+          min: ContentLevel.UNCENSORED,
+          max: ContentLevel.UNCENSORED,
+        },
+        sortBy: ModelSortField.INTELLIGENCE,
+        sortDirection: ModelSortDirection.DESC,
+      },
+      imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
+      musicGenModelSelection: MUSIC_GEN.uncensoredCheap,
       videoGenModelSelection: VIDEO_GEN.cheap,
       voiceModelSelection: VOICE.maleAuthoritative,
       sttModelSelection: STT.cheap,

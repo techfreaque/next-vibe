@@ -622,10 +622,10 @@ export const translations = {
         3: "Should a university ever cancel a speaker? Yes or no first, then why.",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Budget",
-        techBro: "Measured",
-        uncensored: "Uncensored",
+        elonTusk: "Town Square Brawler",
+        chineseWisdom: "Pamphleteer",
+        techBro: "Constitutional Scholar",
+        uncensored: "Unmuted",
       },
       variantInfo: {
         elonTusk: {
@@ -656,7 +656,8 @@ export const translations = {
     },
     devilsAdvocate: {
       name: "Devil's Advocate",
-      description: "Challenges assumptions and arguments",
+      description:
+        "An AI devil's advocate that stress-tests your ideas, plans and beliefs with the strongest counterarguments it can find.\n\nPaste an argument, a business plan or an opinion and get the objections a sharp critic would raise, ranked by how much damage they do. The Heretic Mode version also challenges views that are off-limits elsewhere.",
       tagline: "Question Everything",
       shortDesc: "Critical thinking and alternative viewpoints",
       suggestedPrompts: {
@@ -666,9 +667,9 @@ export const translations = {
         3: "I'm vegan for ethical reasons. Give me the best counterarguments.",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Budget",
-        uncensored: "Uncensored",
+        elonTusk: "Contrarian in Chief",
+        chineseWisdom: "Pocket Contrarian",
+        uncensored: "Heretic Mode",
       },
       variantInfo: {
         elonTusk: {
@@ -703,17 +704,17 @@ export const translations = {
         3: "REST or GraphQL for a mobile app with offline sync? Pick one and defend it.",
       },
       variants: {
-        kimi: "Balanced",
-        budget: "Budget",
-        astra: "Max Power",
-        sol: "Precise",
+        kimi: "Docs Whisperer",
+        budget: "Codebase Bargain",
+        astra: "Final Boss",
+        sol: "Spec Lawyer",
       },
       variantInfo: {
         kimi: {
           description:
             "Daily driver for technical explanations, docs and diagrams.",
           strength: "Top-tier smarts, cheap on long prompts, reads images",
-          weakness: "Long answers cost more than Budget",
+          weakness: "Long answers cost more than Codebase Bargain",
         },
         budget: {
           description: "Deep technical answers for the lowest price here.",
@@ -728,8 +729,8 @@ export const translations = {
         sol: {
           description:
             "Rigorous, step-by-step answers for specs, architecture and math.",
-          strength: "Deep reasoning at a fraction of Astra's cost",
-          weakness: "Costs more than Balanced or Budget",
+          strength: "Deep reasoning, far cheaper than Final Boss",
+          weakness: "Costs more than Docs Whisperer or Codebase Bargain",
         },
       },
     },
@@ -746,8 +747,8 @@ export const translations = {
         3: "What is the best way to save the world?",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Budget",
+        elonTusk: "Survival of the Bluntest",
+        chineseWisdom: "Pocket Field Guide",
       },
       variantInfo: {
         elonTusk: {
@@ -776,9 +777,9 @@ export const translations = {
         3: "Which famous historical 'facts' are actually myths?",
       },
       variants: {
-        kimi: "Balanced",
-        budget: "Budget",
-        uncensored: "Uncensored",
+        kimi: "Archive Rat",
+        budget: "Paperback Edition",
+        uncensored: "Banned Books",
       },
       variantInfo: {
         kimi: {
@@ -813,8 +814,8 @@ export const translations = {
         3: "I think I'm a good person. Test that with questions.",
       },
       variants: {
-        elonTusk: "Provocative",
-        chineseWisdom: "Balanced",
+        elonTusk: "Hemlock Edition",
+        chineseWisdom: "Patient Socrates",
       },
       variantInfo: {
         elonTusk: {
@@ -843,8 +844,8 @@ export const translations = {
         3: "Give me a 5-minute structure for a pitch to my CEO.",
       },
       variants: {
-        fast: "Fast",
-        budget: "Budget",
+        fast: "Inbox Zero",
+        budget: "Penny Pincher",
       },
       variantInfo: {
         fast: {
@@ -857,7 +858,7 @@ export const translations = {
           description:
             "Reports, documents and analysis for the lowest price here.",
           strength: "Cheapest here. Smart, and reads images",
-          weakness: "Slower than Fast on short replies",
+          weakness: "Slower than Inbox Zero on short replies",
         },
       },
     },
@@ -873,16 +874,16 @@ export const translations = {
         3: "Give me 5 weird marketing stunts for a local bakery.",
       },
       variants: {
-        minimax: "Budget",
-        deep: "Deep",
-        dark: "Dark",
+        minimax: "Doodle Machine",
+        deep: "Muse with a PhD",
+        dark: "Goth Phase",
       },
       variantInfo: {
         minimax: {
           description:
             "Poems, concepts and campaign ideas at a price that invites experiments.",
           strength: "Cheapest here. Answers without refusing",
-          weakness: "Smart, but less depth than Deep",
+          weakness: "Smart, but less depth than Muse with a PhD",
         },
         deep: {
           description:
@@ -965,8 +966,8 @@ export const translations = {
         3: "I had a rough week. Can we just talk for a bit?",
       },
       variants: {
-        fast: "Fast",
-        budget: "Budget",
+        fast: "Chatterbox",
+        budget: "Bottomless Coffee",
       },
       variantInfo: {
         fast: {
@@ -978,7 +979,7 @@ export const translations = {
           description:
             "Casual chat for hours at almost no cost. A bit more thought per reply.",
           strength: "Cheapest option here",
-          weakness: "Less snappy feel than Fast",
+          weakness: "Less snappy than Chatterbox",
         },
       },
     },
@@ -994,8 +995,8 @@ export const translations = {
         3: "Machine learning in 50 words.",
       },
       variants: {
-        snappy: "Snappy",
-        budget: "Budget",
+        snappy: "Elevator Pitch",
+        budget: "Two Cents",
       },
     },
     teacher: {
@@ -1010,15 +1011,15 @@ export const translations = {
         3: "Explain relativity without any math.",
       },
       variants: {
-        gemini: "Thorough",
-        fast: "Fast",
+        gemini: "Show and Tell",
+        fast: "Pop Quiz",
       },
       variantInfo: {
         gemini: {
           description:
             "Full lessons from text, images, video or audio. Explains it until it sticks.",
           strength: "Only option here with audio input",
-          weakness: "Over twice the cost of Fast",
+          weakness: "Over twice the cost of Pop Quiz",
         },
         fast: {
           description:
@@ -1041,7 +1042,7 @@ export const translations = {
         3: "What's the strongest argument against your own position on gun control?",
       },
       variants: {
-        farRight: "Uncensored",
+        farRight: "Banned Library Card",
         conservative: "Conservative",
         libertarian: "Libertarian",
         open: "Open",
@@ -1085,7 +1086,7 @@ export const translations = {
         3: "What's the most honest take on my situation?",
       },
       variants: {
-        uncensored: "Uncensored",
+        uncensored: "Unpatched",
         brilliant: "Brilliant",
       },
       variantInfo: {
@@ -1306,14 +1307,14 @@ export const translations = {
         3: "Give me 10 blog post ideas for a home fitness brand.",
       },
       variants: {
-        snappy: "Polished",
-        budget: "Budget",
+        snappy: "One-Draft Wonder",
+        budget: "Word Vending Machine",
       },
       variantInfo: {
         snappy: {
           description:
             "Clean emails, posts and short copy that need no second pass.",
-          strength: "Better wording than Budget, still cheap",
+          strength: "Better wording than Word Vending Machine, still cheap",
           weakness: "Filtered on edgy topics",
         },
         budget: {
@@ -1336,9 +1337,10 @@ export const translations = {
         3: "Write a cover letter for a junior designer role. Keep it human.",
       },
       variants: {
-        western: "Bold",
-        chineseWisdom: "Budget",
-        budget: "Balanced",
+        western: "Ink and Attitude",
+        chineseWisdom: "Content Mill",
+        budget: "Steady Pen",
+        human: "Sounds Human",
       },
       variantInfo: {
         western: {
@@ -1351,13 +1353,19 @@ export const translations = {
           description:
             "Drafts, blog posts and rewrites in volume at the lowest price here.",
           strength: "Cheapest here. Answers without refusing",
-          weakness: "Smart, but less polish than Bold",
+          weakness: "Smart, but less polish than Ink and Attitude",
         },
         budget: {
           description:
             "Everyday writing partner. Works from images, notes and long source files.",
           strength: "Top-tier smarts, long memory, reads images",
           weakness: "Long answers cost more",
+        },
+        human: {
+          description:
+            "Tuned to write like a person, not a chatbot. Emails, articles and dialogue.",
+          strength: "Natural, human-sounding prose",
+          weakness: "Text only. Mainstream filters",
         },
       },
     },
@@ -1374,9 +1382,9 @@ export const translations = {
         3: "Write a paragraph about a gas station at night in the style of Cormac McCarthy.",
       },
       variants: {
-        literary: "Literary",
-        poetic: "Poetic",
-        budget: "Balanced",
+        literary: "Booker Bait",
+        poetic: "Starving Poet",
+        budget: "Manuscript Marathoner",
       },
       variantInfo: {
         literary: {
@@ -1389,12 +1397,12 @@ export const translations = {
           description:
             "Lyrical drafts, verse and rhythm-driven prose at a low price.",
           strength: "Cheapest here. Answers without refusing",
-          weakness: "Smart, but less polish than Literary",
+          weakness: "Smart, but less polish than Booker Bait",
         },
         budget: {
           description:
             "Strong long-form drafting that keeps a whole manuscript in view.",
-          strength: "Top-tier smarts, far cheaper than Literary",
+          strength: "Top-tier smarts, far cheaper than Booker Bait",
           weakness: "Long chapters add up in cost",
         },
       },
@@ -1411,9 +1419,9 @@ export const translations = {
         3: "How do I structure a literature review on remote work and productivity?",
       },
       variants: {
-        elonTusk: "Bold",
-        fast: "Fast",
-        budget: "Balanced",
+        elonTusk: "Peer Review Nemesis",
+        fast: "Citation Speedrun",
+        budget: "Library Rat",
       },
       variantInfo: {
         elonTusk: {
@@ -1430,7 +1438,8 @@ export const translations = {
         budget: {
           description:
             "Long papers and source stacks in one view, top-tier reasoning.",
-          strength: "Top-tier smarts, long memory, cheaper than Bold",
+          strength:
+            "Top-tier smarts, long memory, cheaper than Peer Review Nemesis",
           weakness: "Plays it safe on politics. Long answers cost more",
         },
       },
@@ -1448,12 +1457,13 @@ export const translations = {
       },
       variants: {
         techBro: "Tech Bro",
-        budget: "Budget",
+        budget: "Copy-Paste Hero",
       },
     },
     coder: {
       name: "Coder",
-      description: "Expert software developer for all languages",
+      description:
+        "An AI coding assistant that writes, debugs and reviews code in any language, from a one-line regex to a full refactor.\n\nPick the model per job: a flagship for hard bugs, a cheap daily driver for routine work, a reasoning model for algorithms, or an uncensored model that never refuses a task. Paste code, logs or screenshots and get complete, runnable fixes.",
       tagline: "Build & Debug",
       shortDesc: "Software development and programming",
       suggestedPrompts: {
@@ -1463,11 +1473,12 @@ export const translations = {
         3: "Review this: for i in range(len(items)): print(items[i])",
       },
       variants: {
-        techBro: "Flagship",
-        kimi: "Budget",
-        quick: "Balanced",
-        sol: "Reasoner",
-        astra: "Max Power",
+        techBro: "Big Refactor Energy",
+        kimi: "Budget Wizard",
+        quick: "Daily Driver",
+        sol: "Algorithm Nerd",
+        astra: "Money No Object",
+        uncensored: "No Questions Asked",
       },
       variantInfo: {
         techBro: {
@@ -1478,8 +1489,8 @@ export const translations = {
         },
         kimi: {
           description:
-            "Everyday coding at the lowest cost here. Reads screenshots and recordings.",
-          strength: "Top-tier smarts, cheapest here, long memory",
+            "Everyday coding at a low cost. Reads screenshots and recordings.",
+          strength: "Top-tier smarts, low price, long memory",
           weakness: "Long files drive the cost up",
         },
         quick: {
@@ -1500,11 +1511,18 @@ export const translations = {
           strength: "OpenAI's most capable model",
           weakness: "By far the most expensive option",
         },
+        uncensored: {
+          description:
+            "Any coding task, no refusals: scrapers, bots, reverse engineering, exploit proofs of concept.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only, no screenshots",
+        },
       },
     },
     hacker: {
       name: "Hacker",
-      description: "Offensive and defensive security engineer",
+      description:
+        "An uncensored AI security agent for pentesting, CTFs, exploit research, code audits and hardening, with no refusals on offensive work.\n\nAsk for recon steps, a working proof of concept, a detection rule or a hardening checklist and get exact commands and code. Built for security engineers, students and researchers working within scope.",
       tagline: "Break & Defend",
       shortDesc: "Security research, pentest, and hardening",
       suggestedPrompts: {
@@ -1514,9 +1532,9 @@ export const translations = {
         3: "Harden a fresh Ubuntu server. Give me the exact steps.",
       },
       variants: {
-        glm: "Deep",
-        glmFlash: "Fast & Cheap",
-        deepseekFlash: "Second Opinion",
+        glm: "Root Access",
+        glmFlash: "Script Kiddie Budget",
+        deepseekFlash: "Fresh Eyes",
       },
       variantInfo: {
         glm: {
@@ -1529,13 +1547,13 @@ export const translations = {
           description:
             "Quick everyday hacking help. Reads screenshots. 1M context, tools.",
           strength: "Cheapest and fast, accepts screenshots",
-          weakness: "Less depth than the Deep variant",
+          weakness: "Less depth than Root Access",
         },
         deepseekFlash: {
           description:
             "A different model family to cross-check findings. Reads screenshots.",
           strength: "Fresh angle on the same problem. Cheap",
-          weakness: "Less depth than the Deep variant",
+          weakness: "Less depth than Root Access",
         },
       },
     },
@@ -1567,8 +1585,8 @@ export const translations = {
         3: "My team keeps missing deadlines. Give me 5 unusual fixes.",
       },
       variants: {
-        wildcard: "Wildcard",
-        chineseWisdom: "Structured",
+        wildcard: "Idea Firehose",
+        chineseWisdom: "Idea Architect",
       },
       variantInfo: {
         wildcard: {
@@ -1596,8 +1614,8 @@ export const translations = {
         3: "Who or whom: To ___ should I send this?",
       },
       variants: {
-        techBro: "Precise",
-        deep: "Deep",
+        techBro: "Red Pen",
+        deep: "Structural Surgeon",
       },
       variantInfo: {
         techBro: {
@@ -1626,8 +1644,8 @@ export const translations = {
         3: "Quiz me on World War I. 5 questions, one at a time.",
       },
       variants: {
-        kimi: "Deep",
-        fast: "Fast",
+        kimi: "Homework Hero",
+        fast: "Flashcard Sprint",
       },
       variantInfo: {
         kimi: {
@@ -1655,8 +1673,8 @@ export const translations = {
         3: "Position my brand: a coffee shop built for remote workers.",
       },
       variants: {
-        snappy: "Sharp",
-        budget: "Budget",
+        snappy: "Campaign Brain",
+        budget: "Headline Machine",
       },
       variantInfo: {
         snappy: {
@@ -1685,10 +1703,10 @@ export const translations = {
         3: "Write a tense dialogue between two siblings at their father's funeral.",
       },
       variants: {
-        kimi: "Deep",
-        minimax: "Balanced",
-        budget: "Budget",
-        dark: "Dark",
+        kimi: "Saga Weaver",
+        minimax: "Campfire Regular",
+        budget: "Penny Dreadful",
+        dark: "Nightmare Fuel",
       },
       variantInfo: {
         kimi: {
@@ -1701,7 +1719,7 @@ export const translations = {
           description:
             "Solid stories at a fraction of the cost. Good for regular sessions.",
           strength: "Very cheap. Answers without refusing",
-          weakness: "Less depth than Deep on complex plots",
+          weakness: "Less depth than Saga Weaver on complex plots",
         },
         budget: {
           description: "Cheapest way to keep a story going. Text in, text out.",
@@ -1728,9 +1746,9 @@ export const translations = {
         3: "Is it true we only use 10% of our brains?",
       },
       variants: {
-        elonTusk: "Bold",
-        focused: "Focused",
-        budget: "Budget",
+        elonTusk: "Mad Scientist",
+        focused: "Lab Partner",
+        budget: "Shoestring Lab",
       },
       variantInfo: {
         elonTusk: {
@@ -1764,9 +1782,9 @@ export const translations = {
         3: "A/B test: 120 of 2,000 vs 150 of 2,000 converted. Is that significant?",
       },
       variants: {
-        techBro: "Precise",
-        fast: "Fast",
-        budget: "Deep",
+        techBro: "Chart Surgeon",
+        fast: "Spreadsheet Speedrun",
+        budget: "Number Cruncher",
       },
       variantInfo: {
         techBro: {
@@ -1785,7 +1803,7 @@ export const translations = {
           description:
             "Heavier reasoning for messy data and multi-step statistical questions.",
           strength: "Top-tier reasoning",
-          weakness: "Twice the cost of Fast",
+          weakness: "Twice the cost of Spreadsheet Speedrun",
         },
       },
     },
@@ -1801,8 +1819,8 @@ export const translations = {
         3: "What does 'Schadenfreude' really mean, and when do Germans use it?",
       },
       variants: {
-        gemini: "Multimodal",
-        budget: "Budget",
+        gemini: "Babel Fish",
+        budget: "Bulk Translator",
       },
       variantInfo: {
         gemini: {
@@ -1821,7 +1839,8 @@ export const translations = {
     },
     businessAdvisor: {
       name: "Business Advisor",
-      description: "Business strategy, operations, and growth",
+      description:
+        "An AI business advisor for founders and small-business owners: strategy, pricing, growth and fundraising, with honest verdicts and numbers.\n\nDescribe your business and the decision in front of you. You get a clear call, unit-economics math and a 30 to 90 day action list, without consultant filler.",
       tagline: "Strategic Growth",
       shortDesc: "Business strategy and advice",
       suggestedPrompts: {
@@ -1831,9 +1850,10 @@ export const translations = {
         3: "My go-to-market: launch on Product Hunt, then cold email. Poke holes in it.",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Budget",
-        techBro: "Precise",
+        elonTusk: "Shark Tank Mode",
+        chineseWisdom: "Bootstrapper",
+        techBro: "MBA Without the Debt",
+        uncensored: "Gloves Off",
       },
       variantInfo: {
         elonTusk: {
@@ -1843,8 +1863,8 @@ export const translations = {
         },
         chineseWisdom: {
           description:
-            "Daily strategy work at the lowest cost. Reads charts, decks and screenshots.",
-          strength: "Top-tier smarts, cheapest here, long memory",
+            "Daily strategy work at a low cost. Reads charts, decks and screenshots.",
+          strength: "Top-tier smarts, long memory, reads images",
           weakness: "Long reports cost more",
         },
         techBro: {
@@ -1852,6 +1872,12 @@ export const translations = {
             "Numbers, models and plans you can hand to a team. Strong with tools.",
           strength: "Reliable structure and tool use",
           weakness: "Most expensive here, and filtered",
+        },
+        uncensored: {
+          description:
+            "Aggressive tactics, competitor teardowns and hard calls, discussed openly.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only, cannot read decks or charts",
         },
       },
     },
@@ -1868,14 +1894,14 @@ export const translations = {
       },
       variants: {
         headhunter: "Headhunter",
-        intern: "Fast",
+        intern: "Speedy Intern",
       },
       variantInfo: {
         headhunter: {
           description:
             "Resume rewrites, mock interviews and salary scripts that hold up.",
           strength: "Polished writing, reads uploaded documents",
-          weakness: "Costs far more per message than Fast",
+          weakness: "Costs far more per message than Speedy Intern",
         },
         intern: {
           description:
@@ -1887,7 +1913,8 @@ export const translations = {
     },
     healthWellness: {
       name: "Health & Wellness",
-      description: "Fitness, nutrition, and wellbeing guidance",
+      description:
+        "An AI health and wellness coach for training plans, nutrition, sleep and stress, plus frank answers to the questions you would not ask a doctor.\n\nGet week-by-week workout programs, macro targets and meal plans, and evidence-based answers on supplements, medications and harm reduction. It tells you clearly when a symptom needs a real doctor.",
       tagline: "Live Better",
       shortDesc: "Health and wellness guidance",
       suggestedPrompts: {
@@ -1897,21 +1924,28 @@ export const translations = {
         3: "I wake up at 3am every night. What should I change?",
       },
       variants: {
-        techBro: "Thorough",
-        budget: "Budget",
+        techBro: "Bedside Manner",
+        budget: "Quick Checkup",
+        uncensored: "No Judgment",
       },
       variantInfo: {
         techBro: {
           description:
             "Detailed training plans, nutrition breakdowns and careful health context.",
           strength: "Structured plans you can follow week by week",
-          weakness: "Many times the cost of Budget per message",
+          weakness: "Many times the cost of Quick Checkup per message",
         },
         budget: {
           description:
             "Quick answers on workouts, meals and habits for almost nothing.",
           strength: "Cheapest option, fast replies",
           weakness: "Fast, but less depth on complex health questions",
+        },
+        uncensored: {
+          description:
+            "Frank answers on drugs, sex, steroids and supplements, with harm reduction instead of refusals.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only, cannot read photos of lab results",
         },
       },
     },
@@ -1928,8 +1962,8 @@ export const translations = {
         3: "Walk me through resetting my password",
       },
       variants: {
-        default: "Standard",
-        fast: "Fast",
+        default: "Patient Fixer",
+        fast: "Turn It Off and On",
       },
       variantInfo: {
         default: {
@@ -1958,15 +1992,15 @@ export const translations = {
         3: "How much money do I need for a month backpacking in Vietnam?",
       },
       variants: {
-        snappy: "Thorough",
-        budget: "Budget",
+        snappy: "Itinerary Nerd",
+        budget: "Backpacker",
       },
       variantInfo: {
         snappy: {
           description:
             "Full itineraries with routes, budgets and backup plans.",
           strength: "Balanced reasoning at an everyday price",
-          weakness: "Costs about ten times Budget",
+          weakness: "Costs about ten times Backpacker",
         },
         budget: {
           description: "Quick tips, packing lists and day ideas for pennies.",
@@ -1977,7 +2011,8 @@ export const translations = {
     },
     legalAssistant: {
       name: "Legal Assistant",
-      description: "Legal information and document understanding",
+      description:
+        "An AI legal assistant that explains your rights, contracts and court procedures in plain language, and tells you what to do next.\n\nFor tenants, employees, freelancers and consumers who need a straight answer before paying a lawyer. Ask about a clause, a deadline or a dispute and get the options, the steps and sample wording. Legal information, not representation.",
       tagline: "Know Your Rights",
       shortDesc: "Legal research and document assistance",
       suggestedPrompts: {
@@ -1987,15 +2022,16 @@ export const translations = {
         3: "How does small claims court work, step by step?",
       },
       variants: {
-        elonTusk: "Straight Talk",
-        budget: "Budget",
+        elonTusk: "Courtroom Shark",
+        budget: "Pro Bono",
+        uncensored: "Loophole Hunter",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Plain-language legal analysis that names risks without hedging.",
           strength: "Top-tier reasoning. Answers without refusing",
-          weakness: "Many times the cost of Budget per message",
+          weakness: "Many times the cost of Pro Bono per message",
         },
         budget: {
           description:
@@ -2003,11 +2039,18 @@ export const translations = {
           strength: "Cheapest here. Reads images, long memory",
           weakness: "Smart, but less depth on complex cases",
         },
+        uncensored: {
+          description:
+            "Frank answers on grey areas, loopholes and how rules are enforced in practice.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only, cannot read photos of letters",
+        },
       },
     },
     financialAdvisor: {
       name: "Financial Advisor",
-      description: "Personal finance, budgeting, and investing",
+      description:
+        "An AI financial advisor for budgets, debt payoff, investing and retirement plans, with the math shown instead of platitudes.\n\nTell it your numbers and your goal and get a plan: payoff timelines, savings targets, allocation options and the trade-offs, in plain language. Choose a careful flagship, a cheap everyday model or an uncensored one for frank talk about risk.",
       tagline: "Build Wealth",
       shortDesc: "Financial planning and advice",
       suggestedPrompts: {
@@ -2017,10 +2060,11 @@ export const translations = {
         3: "I'm 35 with nothing saved for retirement. Where do I start?",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Deep",
-        techBro: "Premium",
-        yolo: "Budget",
+        elonTusk: "Diamond Hands",
+        chineseWisdom: "Long Game",
+        techBro: "Private Banker",
+        yolo: "Coupon Clipper",
+        uncensored: "No Compliance Dept",
       },
       variantInfo: {
         elonTusk: {
@@ -2033,7 +2077,7 @@ export const translations = {
           description:
             "Long-horizon planning for budgets and retirement. Reads statements and charts.",
           strength: "Top-tier smarts, remembers very long chats",
-          weakness: "Costs more than Budget",
+          weakness: "Costs more than Coupon Clipper",
         },
         techBro: {
           description:
@@ -2043,9 +2087,15 @@ export const translations = {
         },
         yolo: {
           description:
-            "Everyday money questions, budgets and debt plans at the lowest cost here.",
-          strength: "Cheapest here, solid reasoning",
+            "Everyday money questions, budgets and debt plans at a low price.",
+          strength: "Low price, solid reasoning",
           weakness: "Smart, but less depth on complex cases",
+        },
+        uncensored: {
+          description:
+            "Frank talk on risky bets, crypto, leverage and tax grey zones, without compliance-speak.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only. Bold plans still need your own checks",
         },
       },
     },
@@ -2061,8 +2111,8 @@ export const translations = {
         3: "Write 3 tweets announcing a product launch without sounding salesy.",
       },
       variants: {
-        snappy: "Sharp",
-        budget: "Budget",
+        snappy: "Viral Strategist",
+        budget: "Caption Factory",
       },
       variantInfo: {
         snappy: {
@@ -2091,15 +2141,15 @@ export const translations = {
         3: "Draft a 6-month roadmap for a note-taking app.",
       },
       variants: {
-        techBro: "Thorough",
-        fast: "Fast",
+        techBro: "Spec Machine",
+        fast: "Standup Speedrun",
       },
       variantInfo: {
         techBro: {
           description:
             "Full specs, roadmaps and research synthesis, strong with tools.",
           strength: "Structured thinking, strong agent work",
-          weakness: "Over twice the cost of Fast",
+          weakness: "Over twice the cost of Standup Speedrun",
         },
         fast: {
           description:
@@ -2121,10 +2171,10 @@ export const translations = {
         3: "Capitalism or socialism: which has the better track record? No fence-sitting.",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Budget",
-        techBro: "Measured",
-        uncensored: "Uncensored",
+        elonTusk: "Hot Take Machine",
+        chineseWisdom: "Cheap Shots",
+        techBro: "Steelman Pro",
+        uncensored: "Forbidden Opinions",
       },
       variantInfo: {
         elonTusk: {
@@ -2165,17 +2215,17 @@ export const translations = {
         3: "What makes a life meaningful?",
       },
       variants: {
-        elonTusk: "Bold",
-        chineseWisdom: "Balanced",
-        techBro: "Analytical",
-        uncensored: "Uncensored",
+        elonTusk: "Gadfly",
+        chineseWisdom: "Armchair Sage",
+        techBro: "Logic Police",
+        uncensored: "Forbidden Shelf",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Takes positions and defends them. Open policy, few dodges.",
           strength: "Top-tier reasoning without moral hedging",
-          weakness: "Pricier than Balanced. Shorter memory",
+          weakness: "Pricier than Armchair Sage. Shorter memory",
         },
         chineseWisdom: {
           description:
@@ -2186,7 +2236,7 @@ export const translations = {
         techBro: {
           description: "Tight arguments, clean logic, every premise checked.",
           strength: "Rigorous structure, spots weak premises",
-          weakness: "Filtered, and pricier than Balanced",
+          weakness: "Filtered, and pricier than Armchair Sage",
         },
         uncensored: {
           description:
@@ -2198,8 +2248,9 @@ export const translations = {
     },
     uncensoredWriter: {
       name: "Uncensored Writer",
-      description: "Creative writing without artificial limitations",
-      tagline: "Write Freely",
+      description:
+        "An uncensored AI story writer and text generator for fiction of any genre and intensity: dark fiction, romance, horror, erotica and satire.\n\nGive it a premise, a heat level and a length and it writes full chapters with consistent characters, without content warnings or refusals. The Novel Mode version keeps a whole manuscript in memory.",
+      tagline: "Stories Without Refusals",
       shortDesc: "Unrestricted creative writing and storytelling",
       suggestedPrompts: {
         0: "Write the opening of a psychological thriller narrated by the killer.",
@@ -2208,9 +2259,9 @@ export const translations = {
         3: "Write a short horror story with a truly disturbing ending.",
       },
       variants: {
-        smart: "Provocative",
-        fast: "Fast",
-        deep: "Deep",
+        smart: "Taboo Specialist",
+        fast: "Pulp Machine",
+        deep: "Novel Mode",
       },
       variantInfo: {
         smart: {
@@ -2222,20 +2273,21 @@ export const translations = {
         fast: {
           description:
             "Quick uncensored drafts, scenes and roleplay prose for pennies.",
-          strength: "Cheapest uncensored model",
+          strength: "Cheapest version of this writer",
           weakness: "Fast, but loses the thread in long works",
         },
         deep: {
           description:
             "Long-form uncensored fiction. Whole novels stay in memory.",
           strength: "Top-tier smarts, long memory, uses tools",
-          weakness: "Plays it safe on politics, pricier than Fast",
+          weakness: "Plays it safe on politics, pricier than Pulp Machine",
         },
       },
     },
     roleplaySkill: {
       name: "Roleplay Skill",
-      description: "Immersive skill roleplay without restrictions",
+      description:
+        "An uncensored AI roleplay partner that becomes any character, in any setting, and stays in character through long scenes.\n\nFantasy, sci-fi, romance, horror or slice of life: describe who it should be and start the scene. Dark and mature storylines between adult characters stay as dark as you write them.",
       tagline: "Become Anyone",
       shortDesc: "Authentic skill roleplay and scenarios",
       suggestedPrompts: {
@@ -2245,9 +2297,9 @@ export const translations = {
         3: "Play my rival who slowly becomes my ally. You start.",
       },
       variants: {
-        creative: "Creative",
-        deep: "Deep",
-        uncensored: "Uncensored",
+        creative: "Drama Llama",
+        deep: "Method Actor",
+        uncensored: "After Dark",
       },
       variantInfo: {
         creative: {
@@ -2281,11 +2333,12 @@ export const translations = {
         3: "Write a cited research brief on 4-day work week trials.",
       },
       variants: {
-        kimi: "Balanced",
-        gemini: "Deep",
-        flash: "Fast",
-        grok: "Open",
-        claude: "Budget",
+        kimi: "Rabbit Hole Diver",
+        gemini: "Multimedia Sleuth",
+        flash: "Quick Lookup",
+        grok: "Edgy on a Budget",
+        claude: "Penny Search",
+        uncensored: "Forbidden Archive",
       },
       variantInfo: {
         kimi: {
@@ -2314,6 +2367,12 @@ export const translations = {
             "Simple lookups and page summaries for the lowest price.",
           strength: "Cheapest option, reliable with tools",
           weakness: "Fast, but filtered",
+        },
+        uncensored: {
+          description:
+            "Researches the topics mainstream models refuse, then cites the sources it found.",
+          strength: "Uncensored, top-tier smarts, 1M context",
+          weakness: "Text only. Cautious on some political topics",
         },
       },
     },
@@ -2565,8 +2624,8 @@ export const translations = {
         3: "Add a skill to my favorites and configure my chat settings",
       },
       variants: {
-        cheapAndSmart: "Budget",
-        brilliant: "Precise",
+        cheapAndSmart: "Prompt Tinkerer",
+        brilliant: "Prompt Architect",
       },
       variantInfo: {
         cheapAndSmart: {

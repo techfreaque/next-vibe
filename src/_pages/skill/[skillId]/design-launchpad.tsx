@@ -184,11 +184,7 @@ export function LaunchpadDesign({
                   <H1 className="m-0 text-3xl font-semibold tracking-tight text-balance text-foreground md:text-5xl lg:text-6xl md:leading-[1.05]">
                     {name}
                   </H1>
-                  {view.categoryLabel && (
-                    <Eyebrow className="mt-2 lg:mt-3">
-                      {view.categoryLabel}
-                    </Eyebrow>
-                  )}
+                  <Eyebrow className="mt-2 lg:mt-3">{view.roleLabel}</Eyebrow>
                 </Div>
               </Div>
               {view.tagline && (

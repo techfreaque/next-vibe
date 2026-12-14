@@ -623,10 +623,10 @@ export const translations: typeof enTranslations = {
         3: "Adakah situasi ketika kampus patut membatalkan undangan pembicara? Jawab ya atau tidak dulu, baru jelaskan alasannya.",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Hemat",
-        techBro: "Terukur",
-        uncensored: "Tanpa sensor",
+        elonTusk: "Jagoan alun-alun",
+        chineseWisdom: "Penyebar pamflet",
+        techBro: "Pakar konstitusi",
+        uncensored: "Lakban dicopot",
       },
       variantInfo: {
         elonTusk: {
@@ -661,7 +661,8 @@ export const translations: typeof enTranslations = {
     },
     devilsAdvocate: {
       name: "Penentang arus",
-      description: "Menguji asumsi dan argumen",
+      description:
+        "Advokat setan berbasis AI yang menguji ide, rencana, dan keyakinan Anda dengan bantahan terkuat yang bisa ia temukan.\n\nTempel argumen, rencana bisnis, atau opini, lalu dapatkan keberatan yang akan diajukan kritikus tajam, diurutkan dari yang paling menghancurkan. Versi Mode Pembangkang juga menggugat pandangan yang dianggap tabu di tempat lain.",
       tagline: "Pertanyakan semua asumsi",
       shortDesc: "Berpikir kritis dan melihat dari sudut lain",
       suggestedPrompts: {
@@ -671,9 +672,9 @@ export const translations: typeof enTranslations = {
         3: "Saya vegan karena alasan etika. Beri sanggahan paling kuat.",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Hemat",
-        uncensored: "Tanpa sensor",
+        elonTusk: "Ketua tukang bantah",
+        chineseWisdom: "Tukang bantah hemat",
+        uncensored: "Mode Pembangkang",
       },
       variantInfo: {
         elonTusk: {
@@ -710,10 +711,10 @@ export const translations: typeof enTranslations = {
         3: "REST atau GraphQL untuk aplikasi seluler yang perlu sinkronisasi offline? Pilih satu dan jelaskan alasannya.",
       },
       variants: {
-        kimi: "Seimbang",
-        budget: "Hemat",
-        astra: "Performa maksimal",
-        sol: "Presisi",
+        kimi: "Pawang dokumentasi",
+        budget: "Obral kode",
+        astra: "Bos terakhir",
+        sol: "Polisi spek",
       },
       variantInfo: {
         kimi: {
@@ -721,7 +722,7 @@ export const translations: typeof enTranslations = {
             "Pilihan harian untuk penjelasan teknis, dokumentasi, dan diagram.",
           strength:
             "Penalaran unggul, hemat untuk prompt panjang, dan bisa membaca gambar.",
-          weakness: "Jawaban panjang lebih mahal daripada varian Hemat.",
+          weakness: "Jawaban panjang lebih mahal daripada varian Obral kode.",
         },
         budget: {
           description:
@@ -740,8 +741,9 @@ export const translations: typeof enTranslations = {
         sol: {
           description:
             "Menjawab selangkah demi selangkah untuk spesifikasi, arsitektur, dan matematika.",
-          strength: "Penalaran mendalam dengan biaya jauh di bawah Astra.",
-          weakness: "Biayanya di atas varian Seimbang dan Hemat.",
+          strength: "Penalaran mendalam, jauh lebih murah dari Bos terakhir.",
+          weakness:
+            "Biayanya di atas varian Pawang dokumentasi dan Obral kode.",
         },
       },
     },
@@ -758,8 +760,8 @@ export const translations: typeof enTranslations = {
         3: "Apa cara terbaik menyelamatkan dunia?",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Hemat",
+        elonTusk: "Hukum rimba",
+        chineseWisdom: "Buku saku alam",
       },
       variantInfo: {
         elonTusk: {
@@ -791,9 +793,9 @@ export const translations: typeof enTranslations = {
         3: "Fakta sejarah terkenal mana saja yang ternyata mitos?",
       },
       variants: {
-        kimi: "Seimbang",
-        budget: "Hemat",
-        uncensored: "Tanpa sensor",
+        kimi: "Tikus arsip",
+        budget: "Edisi loakan",
+        uncensored: "Buku terlarang",
       },
       variantInfo: {
         kimi: {
@@ -830,8 +832,8 @@ export const translations: typeof enTranslations = {
         3: "Saya merasa orang baik. Ajukan pertanyaan untuk mengujinya.",
       },
       variants: {
-        elonTusk: "Provokatif",
-        chineseWisdom: "Seimbang",
+        elonTusk: "Edisi cawan racun",
+        chineseWisdom: "Socrates sabar",
       },
       variantInfo: {
         elonTusk: {
@@ -863,8 +865,8 @@ export const translations: typeof enTranslations = {
         3: "Susun alur presentasi 5 menit untuk menawarkan ide ke CEO saya.",
       },
       variants: {
-        fast: "Cepat",
-        budget: "Hemat",
+        fast: "Inbox nol",
+        budget: "Si paling irit",
       },
       variantInfo: {
         fast: {
@@ -880,7 +882,7 @@ export const translations: typeof enTranslations = {
           strength:
             "Tarif terendah di sini. Penalarannya baik dan bisa membaca gambar.",
           weakness:
-            "Lebih lambat dari varian Cepat saat memberi jawaban singkat.",
+            "Lebih lambat dari varian Inbox nol saat memberi jawaban singkat.",
         },
       },
     },
@@ -896,9 +898,9 @@ export const translations: typeof enTranslations = {
         3: "Beri 5 ide promosi nyeleneh untuk toko roti lokal.",
       },
       variants: {
-        minimax: "Hemat",
-        deep: "Mendalam",
-        dark: "Gelap",
+        minimax: "Mesin corat-coret",
+        deep: "Muse bergelar S3",
+        dark: "Masa emo",
       },
       variantInfo: {
         minimax: {
@@ -906,7 +908,7 @@ export const translations: typeof enTranslations = {
             "Puisi, konsep, dan ide kampanye dengan biaya yang terjangkau untuk bereksperimen.",
           strength: "Tarif terendah di sini. Menjawab tanpa menolak.",
           weakness:
-            "Penalarannya baik. Kedalaman bahasannya di bawah varian Mendalam.",
+            "Penalarannya baik. Kedalaman bahasannya di bawah varian Muse bergelar S3.",
         },
         deep: {
           description:
@@ -991,8 +993,8 @@ export const translations: typeof enTranslations = {
         3: "Minggu ini berat. Bisa ngobrol sebentar?",
       },
       variants: {
-        fast: "Cepat",
-        budget: "Hemat",
+        fast: "Si cerewet",
+        budget: "Ngopi sampai pagi",
       },
       variantInfo: {
         fast: {
@@ -1004,7 +1006,7 @@ export const translations: typeof enTranslations = {
           description:
             "Ngobrol berjam-jam dengan biaya nyaris nol. Balasan sedikit lebih dipikirkan.",
           strength: "Pilihan termurah di sini",
-          weakness: "Obrolan terasa kurang lincah dibanding varian Cepat.",
+          weakness: "Obrolan terasa kurang lincah dibanding varian Si cerewet.",
         },
       },
     },
@@ -1020,8 +1022,8 @@ export const translations: typeof enTranslations = {
         3: "Jelaskan pembelajaran mesin dalam 50 kata.",
       },
       variants: {
-        snappy: "Gesit",
-        budget: "Hemat",
+        snappy: "Pitch dalam lift",
+        budget: "Receh tapi jelas",
       },
     },
     teacher: {
@@ -1036,15 +1038,15 @@ export const translations: typeof enTranslations = {
         3: "Jelaskan relativitas tanpa rumus matematika.",
       },
       variants: {
-        gemini: "Menyeluruh",
-        fast: "Cepat",
+        gemini: "Guru alat peraga",
+        fast: "Kuis dadakan",
       },
       variantInfo: {
         gemini: {
           description:
             "Mengajar lewat teks, gambar, video, atau audio. Menjelaskan sampai konsepnya benar-benar dipahami.",
           strength: "Satu-satunya pilihan di sini yang menerima input audio.",
-          weakness: "Biayanya lebih dari dua kali lipat varian Cepat.",
+          weakness: "Biayanya lebih dari dua kali lipat varian Kuis dadakan.",
         },
         fast: {
           description:
@@ -1067,7 +1069,7 @@ export const translations: typeof enTranslations = {
         3: "Apa sanggahan terkuat terhadap pandanganmu sendiri tentang pengendalian senjata api?",
       },
       variants: {
-        farRight: "Tanpa sensor",
+        farRight: "Kartu perpustakaan terlarang",
         conservative: "Konservatif",
         libertarian: "Libertarian",
         open: "Terbuka",
@@ -1115,7 +1117,7 @@ export const translations: typeof enTranslations = {
         3: "Beri pendapat sejujur-jujurnya tentang situasi saya.",
       },
       variants: {
-        uncensored: "Tanpa sensor",
+        uncensored: "Tanpa tambalan",
         brilliant: "Cemerlang",
       },
       variantInfo: {
@@ -1354,15 +1356,15 @@ export const translations: typeof enTranslations = {
         3: "Beri 10 ide artikel blog untuk merek perlengkapan olahraga di rumah.",
       },
       variants: {
-        snappy: "Rapi",
-        budget: "Hemat",
+        snappy: "Sekali tulis jadi",
+        budget: "Mesin jual kata",
       },
       variantInfo: {
         snappy: {
           description:
             "Email, postingan, dan naskah singkat yang langsung siap pakai.",
           strength:
-            "Pilihan katanya lebih baik dari varian Hemat dan biayanya tetap rendah.",
+            "Pilihan katanya lebih baik dari varian Mesin jual kata dan biayanya tetap rendah.",
           weakness: "Memakai filter untuk topik sensitif.",
         },
         budget: {
@@ -1386,9 +1388,10 @@ export const translations: typeof enTranslations = {
         3: "Tulis surat lamaran untuk posisi desainer junior. Pakai bahasa yang wajar.",
       },
       variants: {
-        western: "Berani",
-        chineseWisdom: "Hemat",
-        budget: "Seimbang",
+        western: "Tinta dan nyali",
+        chineseWisdom: "Pabrik konten",
+        budget: "Pena andalan",
+        human: "Bukan robot",
       },
       variantInfo: {
         western: {
@@ -1402,7 +1405,7 @@ export const translations: typeof enTranslations = {
             "Membuat banyak draf, artikel blog, dan tulisan ulang dengan tarif terendah di sini.",
           strength: "Tarif terendah di sini. Menjawab tanpa menolak.",
           weakness:
-            "Penalarannya baik, dengan hasil tulisan yang kurang rapi dibanding varian Berani.",
+            "Penalarannya baik, dengan hasil tulisan yang kurang rapi dibanding varian Tinta dan nyali.",
         },
         budget: {
           description:
@@ -1410,6 +1413,12 @@ export const translations: typeof enTranslations = {
           strength:
             "Penalaran unggul, ingatan panjang, dan bisa membaca gambar.",
           weakness: "Jawaban panjang lebih mahal.",
+        },
+        human: {
+          description:
+            "Disetel untuk menulis seperti manusia, bukan chatbot. Email, artikel, dan dialog.",
+          strength: "Tulisan alami yang terasa manusiawi",
+          weakness: "Hanya teks. Filter arus utama",
         },
       },
     },
@@ -1425,9 +1434,9 @@ export const translations: typeof enTranslations = {
         3: "Tulis satu paragraf tentang pom bensin di malam hari dengan gaya Cormac McCarthy.",
       },
       variants: {
-        literary: "Sastra",
-        poetic: "Puitis",
-        budget: "Seimbang",
+        literary: "Pemburu penghargaan",
+        poetic: "Penyair kere",
+        budget: "Maraton naskah",
       },
       variantInfo: {
         literary: {
@@ -1441,13 +1450,13 @@ export const translations: typeof enTranslations = {
             "Menyusun draf liris, puisi, dan prosa berirama dengan biaya rendah.",
           strength: "Tarif terendah di sini. Menjawab tanpa menolak.",
           weakness:
-            "Penalarannya baik, dengan hasil tulisan yang kurang rapi dibanding varian Sastra.",
+            "Penalarannya baik, dengan hasil tulisan yang kurang rapi dibanding varian Pemburu penghargaan.",
         },
         budget: {
           description:
             "Menulis draf panjang sambil menjaga kesinambungan seluruh naskah.",
           strength:
-            "Penalaran unggul dengan biaya jauh di bawah varian Sastra.",
+            "Penalaran unggul dengan biaya jauh di bawah varian Pemburu penghargaan.",
           weakness: "Biaya bertambah untuk bab-bab panjang.",
         },
       },
@@ -1464,9 +1473,9 @@ export const translations: typeof enTranslations = {
         3: "Bagaimana cara menyusun tinjauan pustaka tentang kerja jarak jauh dan produktivitas?",
       },
       variants: {
-        elonTusk: "Berani",
-        fast: "Cepat",
-        budget: "Seimbang",
+        elonTusk: "Momok peer review",
+        fast: "Kilat sitasi",
+        budget: "Kutu buku",
       },
       variantInfo: {
         elonTusk: {
@@ -1484,7 +1493,7 @@ export const translations: typeof enTranslations = {
           description:
             "Membaca makalah panjang dan banyak sumber sekaligus dengan penalaran unggul.",
           strength:
-            "Penalaran unggul, ingatan panjang, dan lebih hemat dari varian Berani.",
+            "Penalaran unggul, ingatan panjang, dan lebih hemat dari varian Momok peer review.",
           weakness: "Bermain aman soal politik. Jawaban panjang lebih mahal.",
         },
       },
@@ -1502,12 +1511,13 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         techBro: "Tech Bro",
-        budget: "Hemat",
+        budget: "Jagoan copas",
       },
     },
     coder: {
       name: "Programmer",
-      description: "Ahli pengembangan perangkat lunak dalam berbagai bahasa",
+      description:
+        "Asisten coding AI yang menulis, men-debug, dan meninjau kode dalam bahasa apa pun, dari regex satu baris sampai refactor besar.\n\nPilih model sesuai pekerjaan: model unggulan untuk bug yang bandel, model murah untuk kerja rutin, model penalaran untuk algoritma, atau model tanpa sensor yang tidak pernah menolak tugas. Tempel kode, log, atau tangkapan layar, lalu dapatkan perbaikan lengkap yang siap dijalankan.",
       tagline: "Buat dan perbaiki kode",
       shortDesc: "Pengembangan perangkat lunak dan pemrograman",
       suggestedPrompts: {
@@ -1517,11 +1527,12 @@ export const translations: typeof enTranslations = {
         3: "Tinjau kode ini: for i in range(len(items)): print(items[i])",
       },
       variants: {
-        techBro: "Unggulan",
-        kimi: "Hemat",
-        quick: "Seimbang",
-        sol: "Penalar",
-        astra: "Performa maksimal",
+        techBro: "Raja bongkar pasang",
+        kimi: "Penyihir hemat",
+        quick: "Andalan harian",
+        sol: "Anak olimpiade",
+        astra: "Mode sultan",
+        uncensored: "Tanpa banyak tanya",
       },
       variantInfo: {
         techBro: {
@@ -1532,9 +1543,8 @@ export const translations: typeof enTranslations = {
         },
         kimi: {
           description:
-            "Untuk pemrograman sehari-hari dengan tarif terendah di sini. Bisa membaca tangkapan layar dan rekaman.",
-          strength:
-            "Penalaran unggul, tarif terendah di sini, dan ingatan panjang.",
+            "Untuk coding sehari-hari dengan biaya rendah. Bisa membaca tangkapan layar dan rekaman.",
+          strength: "Penalaran unggul, harga rendah, dan ingatan panjang.",
           weakness: "File panjang membuat biaya naik.",
         },
         quick: {
@@ -1556,11 +1566,18 @@ export const translations: typeof enTranslations = {
           strength: "Model OpenAI yang paling mumpuni",
           weakness: "Jauh lebih mahal dari semua pilihan lain.",
         },
+        uncensored: {
+          description:
+            "Tugas coding apa pun, tanpa penolakan: scraper, bot, rekayasa balik, proof of concept eksploit.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks, tidak bisa membaca screenshot",
+        },
       },
     },
     hacker: {
       name: "Peretas",
-      description: "Ahli keamanan ofensif dan defensif",
+      description:
+        "Agen keamanan AI tanpa sensor untuk pentest, CTF, riset eksploit, audit kode, dan hardening, tanpa penolakan untuk pekerjaan ofensif.\n\nMinta langkah recon, proof of concept yang benar-benar jalan, aturan deteksi, atau checklist hardening, lalu dapatkan perintah dan kode yang persis. Dibuat untuk security engineer, mahasiswa, dan peneliti yang bekerja dalam lingkup yang diizinkan.",
       tagline: "Uji dan perkuat pertahanan",
       shortDesc: "Riset keamanan, uji penetrasi, dan penguatan sistem",
       suggestedPrompts: {
@@ -1570,9 +1587,9 @@ export const translations: typeof enTranslations = {
         3: "Beri langkah terperinci untuk mengamankan server Ubuntu yang baru dipasang.",
       },
       variants: {
-        glm: "Mendalam",
-        glmFlash: "Cepat dan hemat",
-        deepseekFlash: "Pendapat kedua",
+        glm: "Akses root",
+        glmFlash: "Bujet script kiddie",
+        deepseekFlash: "Mata segar",
       },
       variantInfo: {
         glm: {
@@ -1585,14 +1602,14 @@ export const translations: typeof enTranslations = {
           description:
             "Cepat membantu tugas peretasan sehari-hari. Bisa membaca tangkapan layar. Mendukung konteks 1M dan alat.",
           strength: "Termurah dan cepat, serta menerima tangkapan layar.",
-          weakness: "Analisisnya kurang mendalam dibanding varian Mendalam.",
+          weakness: "Analisisnya kurang mendalam dibanding varian Akses root.",
         },
         deepseekFlash: {
           description:
             "Model dari keluarga lain untuk mengecek ulang temuan. Bisa membaca tangkapan layar.",
           strength:
             "Sudut pandang lain untuk masalah yang sama. Biayanya rendah.",
-          weakness: "Analisisnya kurang mendalam dibanding varian Mendalam.",
+          weakness: "Analisisnya kurang mendalam dibanding varian Akses root.",
         },
       },
     },
@@ -1624,8 +1641,8 @@ export const translations: typeof enTranslations = {
         3: "Tim saya sering melewati tenggat. Beri 5 solusi yang jarang terpikir.",
       },
       variants: {
-        wildcard: "Tak terduga",
-        chineseWisdom: "Terstruktur",
+        wildcard: "Hujan ide",
+        chineseWisdom: "Arsitek ide",
       },
       variantInfo: {
         wildcard: {
@@ -1657,8 +1674,8 @@ export const translations: typeof enTranslations = {
         3: "Mana yang tepat, who atau whom? To ___ should I send this?",
       },
       variants: {
-        techBro: "Presisi",
-        deep: "Mendalam",
+        techBro: "Pena merah",
+        deep: "Dokter bedah naskah",
       },
       variantInfo: {
         techBro: {
@@ -1689,8 +1706,8 @@ export const translations: typeof enTranslations = {
         3: "Beri kuis tentang Perang Dunia I. Ajukan 5 pertanyaan satu per satu.",
       },
       variants: {
-        kimi: "Mendalam",
-        fast: "Cepat",
+        kimi: "Penyelamat PR",
+        fast: "Sistem kebut semalam",
       },
       variantInfo: {
         kimi: {
@@ -1719,8 +1736,8 @@ export const translations: typeof enTranslations = {
         3: "Tentukan cara memosisikan merek saya, kedai kopi bagi pekerja jarak jauh.",
       },
       variants: {
-        snappy: "Tajam",
-        budget: "Hemat",
+        snappy: "Otak kampanye",
+        budget: "Mesin judul",
       },
       variantInfo: {
         snappy: {
@@ -1750,10 +1767,10 @@ export const translations: typeof enTranslations = {
         3: "Tulis dialog tegang antara kakak dan adik di pemakaman ayah mereka.",
       },
       variants: {
-        kimi: "Mendalam",
-        minimax: "Seimbang",
-        budget: "Hemat",
-        dark: "Gelap",
+        kimi: "Penenun hikayat",
+        minimax: "Pendongeng api unggun",
+        budget: "Cerita picisan",
+        dark: "Bahan mimpi buruk",
       },
       variantInfo: {
         kimi: {
@@ -1767,7 +1784,7 @@ export const translations: typeof enTranslations = {
             "Cerita yang rapi dengan biaya jauh lebih rendah. Cocok untuk sesi rutin.",
           strength: "Sangat hemat. Menjawab tanpa menolak.",
           weakness:
-            "Kurang mendalam dibanding varian Mendalam untuk alur rumit.",
+            "Kurang mendalam dibanding varian Penenun hikayat untuk alur rumit.",
         },
         budget: {
           description:
@@ -1797,9 +1814,9 @@ export const translations: typeof enTranslations = {
         3: "Benarkah kita hanya memakai 10% otak kita?",
       },
       variants: {
-        elonTusk: "Berani",
-        focused: "Fokus",
-        budget: "Hemat",
+        elonTusk: "Ilmuwan gila",
+        focused: "Teman lab",
+        budget: "Lab modal nekat",
       },
       variantInfo: {
         elonTusk: {
@@ -1835,9 +1852,9 @@ export const translations: typeof enTranslations = {
         3: "Dalam uji A/B, 120 dari 2.000 orang melakukan tindakan yang ditargetkan di kelompok pertama dan 150 dari 2.000 di kelompok kedua. Apakah selisihnya signifikan?",
       },
       variants: {
-        techBro: "Presisi",
-        fast: "Cepat",
-        budget: "Mendalam",
+        techBro: "Dokter bedah grafik",
+        fast: "Kebut spreadsheet",
+        budget: "Penggiling angka",
       },
       variantInfo: {
         techBro: {
@@ -1858,7 +1875,7 @@ export const translations: typeof enTranslations = {
           description:
             "Menalar lebih dalam saat data berantakan atau pertanyaan statistik perlu beberapa langkah.",
           strength: "Penalaran unggul",
-          weakness: "Biayanya dua kali lipat varian Cepat.",
+          weakness: "Biayanya dua kali lipat varian Kebut spreadsheet.",
         },
       },
     },
@@ -1874,8 +1891,8 @@ export const translations: typeof enTranslations = {
         3: "Apa arti sebenarnya dari 'Schadenfreude' dan kapan orang Jerman menggunakannya?",
       },
       variants: {
-        gemini: "Multimodal",
-        budget: "Hemat",
+        gemini: "Lidah seribu bahasa",
+        budget: "Terjemahan grosiran",
       },
       variantInfo: {
         gemini: {
@@ -1895,7 +1912,8 @@ export const translations: typeof enTranslations = {
     },
     businessAdvisor: {
       name: "Penasihat bisnis",
-      description: "Strategi, operasional, dan pertumbuhan bisnis",
+      description:
+        "Penasihat bisnis AI untuk pendiri dan pemilik usaha kecil: strategi, harga, pertumbuhan, dan pendanaan, dengan penilaian jujur dan angka yang jelas.\n\nCeritakan bisnis Anda dan keputusan yang sedang dihadapi. Anda mendapat rekomendasi yang tegas, hitungan unit economics, dan daftar aksi 30 sampai 90 hari, tanpa basa-basi ala konsultan.",
       tagline: "Rencanakan pertumbuhan bisnis",
       shortDesc: "Strategi dan saran bisnis",
       suggestedPrompts: {
@@ -1905,9 +1923,10 @@ export const translations: typeof enTranslations = {
         3: "Rencana saya masuk pasar lewat Product Hunt, lalu mengirim email ke calon pelanggan baru. Cari kelemahannya.",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Hemat",
-        techBro: "Presisi",
+        elonTusk: "Mode Shark Tank",
+        chineseWisdom: "Modal dengkul",
+        techBro: "MBA tanpa cicilan",
+        uncensored: "Blak-blakan",
       },
       variantInfo: {
         elonTusk: {
@@ -1918,9 +1937,9 @@ export const translations: typeof enTranslations = {
         },
         chineseWisdom: {
           description:
-            "Membantu menyusun strategi harian dengan tarif terendah. Bisa membaca grafik, presentasi, dan tangkapan layar.",
+            "Membantu menyusun strategi harian dengan biaya rendah. Bisa membaca grafik, presentasi, dan tangkapan layar.",
           strength:
-            "Penalaran unggul, tarif terendah di sini, dan ingatan panjang.",
+            "Penalaran unggul, ingatan panjang, dan bisa membaca gambar.",
           weakness: "Laporan panjang lebih mahal.",
         },
         techBro: {
@@ -1928,6 +1947,12 @@ export const translations: typeof enTranslations = {
             "Menyiapkan angka, model, dan rencana yang siap dibagikan ke tim. Mahir menggunakan alat.",
           strength: "Andal menata informasi dan menggunakan alat.",
           weakness: "Pilihan termahal di sini dan masih memakai filter.",
+        },
+        uncensored: {
+          description:
+            "Taktik agresif, membedah pesaing, dan keputusan sulit, dibahas terang-terangan.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks, tidak bisa membaca presentasi atau grafik",
         },
       },
     },
@@ -1944,7 +1969,7 @@ export const translations: typeof enTranslations = {
       },
       variants: {
         headhunter: "Perekrut",
-        intern: "Cepat",
+        intern: "Anak magang ngebut",
       },
       variantInfo: {
         headhunter: {
@@ -1952,7 +1977,8 @@ export const translations: typeof enTranslations = {
             "Menulis ulang CV, mengadakan simulasi wawancara, dan menyiapkan kalimat untuk negosiasi gaji.",
           strength:
             "Hasil tulisan rapi dan bisa membaca dokumen yang diunggah.",
-          weakness: "Biaya per pesan jauh lebih tinggi dari varian Cepat.",
+          weakness:
+            "Biaya per pesan jauh lebih tinggi dari varian Anak magang ngebut.",
         },
         intern: {
           description:
@@ -1964,7 +1990,8 @@ export const translations: typeof enTranslations = {
     },
     healthWellness: {
       name: "Kesehatan dan kebugaran",
-      description: "Panduan olahraga, gizi, dan kesehatan sehari-hari",
+      description:
+        "Pelatih kesehatan dan kebugaran AI untuk program latihan, gizi, tidur, dan stres, plus jawaban blak-blakan untuk pertanyaan yang sungkan Anda tanyakan ke dokter.\n\nDapatkan program latihan per minggu, target makro, dan rencana makan, serta jawaban berbasis bukti soal suplemen, obat, dan pengurangan risiko. Ia akan bilang dengan jelas kapan sebuah gejala perlu diperiksa dokter sungguhan.",
       tagline: "Bangun kebiasaan sehat",
       shortDesc: "Panduan menjaga kesehatan dan kebugaran",
       suggestedPrompts: {
@@ -1974,15 +2001,16 @@ export const translations: typeof enTranslations = {
         3: "Saya selalu terbangun jam 3 pagi. Kebiasaan apa yang perlu saya ubah?",
       },
       variants: {
-        techBro: "Menyeluruh",
-        budget: "Hemat",
+        techBro: "Dokter keluarga",
+        budget: "Cek kilat",
+        uncensored: "Tanpa menghakimi",
       },
       variantInfo: {
         techBro: {
           description:
             "Menyusun rencana latihan terperinci, menguraikan gizi, dan mempertimbangkan kondisi kesehatan dengan cermat.",
           strength: "Rencana terstruktur yang bisa diikuti minggu demi minggu.",
-          weakness: "Biaya per pesan berkali-kali lipat varian Hemat.",
+          weakness: "Biaya per pesan berkali-kali lipat varian Cek kilat.",
         },
         budget: {
           description:
@@ -1990,6 +2018,12 @@ export const translations: typeof enTranslations = {
           strength: "Pilihan termurah dengan balasan cepat.",
           weakness:
             "Cepat, dengan penjelasan yang kurang mendalam untuk pertanyaan kesehatan yang rumit.",
+        },
+        uncensored: {
+          description:
+            "Jawaban blak-blakan soal narkoba, seks, steroid, dan suplemen, dengan pengurangan risiko, bukan penolakan.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks, tidak bisa membaca foto hasil lab",
         },
       },
     },
@@ -2006,8 +2040,8 @@ export const translations: typeof enTranslations = {
         3: "Pandu saya mengatur ulang kata sandi.",
       },
       variants: {
-        default: "Standar",
-        fast: "Cepat",
+        default: "Tukang servis sabar",
+        fast: "Coba restart dulu",
       },
       variantInfo: {
         default: {
@@ -2039,8 +2073,8 @@ export const translations: typeof enTranslations = {
         3: "Berapa biaya untuk sebulan backpacking di Vietnam?",
       },
       variants: {
-        snappy: "Menyeluruh",
-        budget: "Hemat",
+        snappy: "Maniak itinerary",
+        budget: "Backpacker",
       },
       variantInfo: {
         snappy: {
@@ -2048,7 +2082,8 @@ export const translations: typeof enTranslations = {
             "Jadwal perjalanan lengkap dengan rute, anggaran, dan rencana cadangan.",
           strength:
             "Penalaran seimbang dengan tarif yang cocok untuk pemakaian harian.",
-          weakness: "Biayanya sekitar sepuluh kali lipat dari varian Hemat.",
+          weakness:
+            "Biayanya sekitar sepuluh kali lipat dari varian Backpacker.",
         },
         budget: {
           description:
@@ -2061,7 +2096,8 @@ export const translations: typeof enTranslations = {
     },
     legalAssistant: {
       name: "Asisten hukum",
-      description: "Menjelaskan informasi hukum dan membantu memahami dokumen",
+      description:
+        "Asisten hukum AI yang menjelaskan hak Anda, kontrak, dan prosedur pengadilan dengan bahasa sederhana, lalu memberi tahu langkah berikutnya.\n\nUntuk penyewa, karyawan, pekerja lepas, dan konsumen yang butuh jawaban lugas sebelum membayar pengacara. Tanyakan soal klausul, tenggat, atau sengketa, lalu dapatkan pilihan, langkah, dan contoh kalimat. Ini informasi hukum, bukan pendampingan hukum.",
       tagline: "Kenali hak Anda",
       shortDesc: "Riset hukum dan bantuan memahami dokumen",
       suggestedPrompts: {
@@ -2071,15 +2107,16 @@ export const translations: typeof enTranslations = {
         3: "Apa saja tahapan penyelesaian perkara gugatan sederhana di pengadilan?",
       },
       variants: {
-        elonTusk: "Bicara lugas",
-        budget: "Hemat",
+        elonTusk: "Hiu ruang sidang",
+        budget: "Pro bono",
+        uncensored: "Pemburu celah",
       },
       variantInfo: {
         elonTusk: {
           description:
             "Menganalisis masalah hukum dengan bahasa sehari-hari dan menyebut risikonya secara jelas.",
           strength: "Penalaran unggul. Menjawab tanpa menolak.",
-          weakness: "Biaya per pesan berkali-kali lipat varian Hemat.",
+          weakness: "Biaya per pesan berkali-kali lipat varian Pro bono.",
         },
         budget: {
           description:
@@ -2089,11 +2126,18 @@ export const translations: typeof enTranslations = {
           weakness:
             "Penalarannya baik, dengan analisis yang kurang mendalam untuk perkara rumit.",
         },
+        uncensored: {
+          description:
+            "Jawaban blak-blakan soal area abu-abu, celah hukum, dan cara aturan ditegakkan di lapangan.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks, tidak bisa membaca foto surat",
+        },
       },
     },
     financialAdvisor: {
       name: "Penasihat keuangan",
-      description: "Keuangan pribadi, anggaran, dan investasi",
+      description:
+        "Penasihat keuangan AI untuk anggaran, pelunasan utang, investasi, dan rencana pensiun, lengkap dengan hitungannya, bukan nasihat klise.\n\nSebutkan angka dan tujuan Anda, lalu dapatkan rencana: jadwal pelunasan, target tabungan, pilihan alokasi, beserta untung-ruginya, dalam bahasa sederhana. Pilih model unggulan yang hati-hati, model murah untuk sehari-hari, atau model tanpa sensor untuk bicara terus terang soal risiko.",
       tagline: "Tata keuangan jangka panjang",
       shortDesc: "Perencanaan dan saran keuangan",
       suggestedPrompts: {
@@ -2103,10 +2147,11 @@ export const translations: typeof enTranslations = {
         3: "Umur saya 35 tahun dan belum punya tabungan pensiun. Mulai dari mana?",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Mendalam",
-        techBro: "Premium",
-        yolo: "Hemat",
+        elonTusk: "Tangan berlian",
+        chineseWisdom: "Napas panjang",
+        techBro: "Bankir pribadi",
+        yolo: "Pemburu diskon",
+        uncensored: "Bebas compliance",
       },
       variantInfo: {
         elonTusk: {
@@ -2120,7 +2165,7 @@ export const translations: typeof enTranslations = {
             "Menyusun anggaran dan rencana pensiun jangka panjang. Bisa membaca laporan keuangan dan grafik.",
           strength:
             "Penalaran unggul dan bisa mengingat percakapan yang sangat panjang.",
-          weakness: "Lebih mahal dibanding varian Hemat.",
+          weakness: "Lebih mahal dibanding varian Pemburu diskon.",
         },
         techBro: {
           description:
@@ -2130,10 +2175,16 @@ export const translations: typeof enTranslations = {
         },
         yolo: {
           description:
-            "Menjawab soal uang sehari-hari, anggaran, dan pelunasan utang dengan tarif terendah di sini.",
-          strength: "Pilihan termurah di sini dengan penalaran yang baik.",
+            "Menjawab soal uang sehari-hari, anggaran, dan pelunasan utang dengan harga rendah.",
+          strength: "Harga rendah dengan penalaran yang baik.",
           weakness:
             "Penalarannya baik, dengan analisis yang kurang mendalam untuk perkara rumit.",
+        },
+        uncensored: {
+          description:
+            "Bicara terus terang soal taruhan berisiko, kripto, leverage, dan area abu-abu pajak, tanpa bahasa compliance.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks. Rencana nekat tetap perlu Anda cek sendiri",
         },
       },
     },
@@ -2149,8 +2200,8 @@ export const translations: typeof enTranslations = {
         3: "Tulis 3 cuitan untuk mengumumkan peluncuran produk tanpa terdengar seperti iklan.",
       },
       variants: {
-        snappy: "Tajam",
-        budget: "Hemat",
+        snappy: "Ahli bikin viral",
+        budget: "Pabrik caption",
       },
       variantInfo: {
         snappy: {
@@ -2179,15 +2230,15 @@ export const translations: typeof enTranslations = {
         3: "Buat draf peta jalan 6 bulan untuk aplikasi catatan.",
       },
       variants: {
-        techBro: "Menyeluruh",
-        fast: "Cepat",
+        techBro: "Mesin spek",
+        fast: "Kebut standup",
       },
       variantInfo: {
         techBro: {
           description:
             "Menyusun spesifikasi lengkap dan peta jalan, serta merangkum hasil riset. Mahir menggunakan alat.",
           strength: "Berpikir terstruktur dan andal sebagai agen.",
-          weakness: "Biayanya lebih dari dua kali lipat varian Cepat.",
+          weakness: "Biayanya lebih dari dua kali lipat varian Kebut standup.",
         },
         fast: {
           description:
@@ -2211,10 +2262,10 @@ export const translations: typeof enTranslations = {
         3: "Kapitalisme atau sosialisme, mana yang rekam jejaknya lebih baik? Pilih satu.",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Hemat",
-        techBro: "Terukur",
-        uncensored: "Tanpa sensor",
+        elonTusk: "Mesin opini panas",
+        chineseWisdom: "Sindiran murah",
+        techBro: "Pembela kubu lawan",
+        uncensored: "Opini terlarang",
       },
       variantInfo: {
         elonTusk: {
@@ -2259,10 +2310,10 @@ export const translations: typeof enTranslations = {
         3: "Apa yang membuat hidup terasa bermakna?",
       },
       variants: {
-        elonTusk: "Berani",
-        chineseWisdom: "Seimbang",
-        techBro: "Analitis",
-        uncensored: "Tanpa sensor",
+        elonTusk: "Lalat pengganggu",
+        chineseWisdom: "Filsuf warung kopi",
+        techBro: "Polisi logika",
+        uncensored: "Rak terlarang",
       },
       variantInfo: {
         elonTusk: {
@@ -2270,7 +2321,7 @@ export const translations: typeof enTranslations = {
             "Mengambil sikap dan mempertahankannya. Kebijakannya terbuka dan jarang mengelak.",
           strength: "Penalaran unggul dan lugas dalam membahas moral.",
           weakness:
-            "Lebih mahal dibanding varian Seimbang. Ingatannya lebih pendek.",
+            "Lebih mahal dibanding varian Filsuf warung kopi. Ingatannya lebih pendek.",
         },
         chineseWisdom: {
           description:
@@ -2284,7 +2335,8 @@ export const translations: typeof enTranslations = {
           description:
             "Menyusun argumen padat dengan logika yang jelas dan memeriksa tiap premis.",
           strength: "Strukturnya ketat dan bisa menemukan premis yang lemah.",
-          weakness: "Memakai filter dan lebih mahal dibanding varian Seimbang.",
+          weakness:
+            "Memakai filter dan lebih mahal dibanding varian Filsuf warung kopi.",
         },
         uncensored: {
           description:
@@ -2298,8 +2350,8 @@ export const translations: typeof enTranslations = {
     uncensoredWriter: {
       name: "Penulis tanpa sensor",
       description:
-        "Membantu menulis karya kreatif tanpa batasan yang dipaksakan",
-      tagline: "Tulis sebebasnya",
+        "Penulis cerita AI tanpa sensor dan generator teks untuk fiksi segala genre dan intensitas: fiksi gelap, romansa, horor, erotika, dan satire.\n\nBerikan premis, tingkat kepedasan, dan panjang cerita, lalu ia menulis bab utuh dengan tokoh yang konsisten, tanpa peringatan konten atau penolakan. Versi Mode Novel menyimpan seluruh naskah dalam ingatan.",
+      tagline: "Cerita tanpa penolakan",
       shortDesc: "Penulisan kreatif dan cerita tanpa batasan",
       suggestedPrompts: {
         0: "Tulis pembuka thriller psikologis dari sudut pandang sang pembunuh.",
@@ -2308,9 +2360,9 @@ export const translations: typeof enTranslations = {
         3: "Tulis cerita horor pendek dengan akhir yang benar-benar bikin merinding.",
       },
       variants: {
-        smart: "Provokatif",
-        fast: "Cepat",
-        deep: "Mendalam",
+        smart: "Spesialis tabu",
+        fast: "Novel stensilan",
+        deep: "Mode Novel",
       },
       variantInfo: {
         smart: {
@@ -2323,7 +2375,7 @@ export const translations: typeof enTranslations = {
         fast: {
           description:
             "Cepat menulis draf, adegan, dan prosa bermain peran tanpa sensor dengan biaya sangat rendah.",
-          strength: "Model tanpa sensor paling hemat",
+          strength: "Versi termurah dari penulis ini",
           weakness: "Cepat, namun mudah kehilangan alur dalam karya panjang.",
         },
         deep: {
@@ -2331,13 +2383,14 @@ export const translations: typeof enTranslations = {
             "Fiksi panjang tanpa sensor. Bisa mengingat satu novel utuh.",
           strength: "Penalaran unggul, ingatan panjang, dan bisa memakai alat.",
           weakness:
-            "Bermain aman soal politik dan lebih mahal dari varian Cepat.",
+            "Bermain aman soal politik dan lebih mahal dari varian Novel stensilan.",
         },
       },
     },
     roleplaySkill: {
       name: "Skill bermain peran",
-      description: "Bermain peran dengan penghayatan penuh dan tanpa batasan",
+      description:
+        "Partner roleplay AI tanpa sensor yang bisa menjadi karakter apa pun, di latar apa pun, dan tetap dalam peran sepanjang adegan panjang.\n\nFantasi, fiksi ilmiah, romansa, horor, atau kisah sehari-hari: jelaskan siapa yang harus ia perankan, lalu mulai adegannya. Alur cerita gelap dan dewasa antara karakter dewasa tetap segelap yang Anda tulis.",
       tagline: "Jadi siapa saja",
       shortDesc: "Menghidupkan tokoh dan skenario bermain peran",
       suggestedPrompts: {
@@ -2347,9 +2400,9 @@ export const translations: typeof enTranslations = {
         3: "Perankan saingan saya yang perlahan jadi sekutu. Mulai duluan.",
       },
       variants: {
-        creative: "Kreatif",
-        deep: "Mendalam",
-        uncensored: "Tanpa sensor",
+        creative: "Ratu drama",
+        deep: "Totalitas akting",
+        uncensored: "Lewat tengah malam",
       },
       variantInfo: {
         creative: {
@@ -2388,11 +2441,12 @@ export const translations: typeof enTranslations = {
         3: "Tulis ringkasan riset uji coba 4 hari kerja per minggu. Cantumkan rujukannya.",
       },
       variants: {
-        kimi: "Seimbang",
-        gemini: "Mendalam",
-        flash: "Cepat",
-        grok: "Terbuka",
-        claude: "Hemat",
+        kimi: "Kepo sampai dasar",
+        gemini: "Detektif multimedia",
+        flash: "Cari kilat",
+        grok: "Nyeleneh tapi hemat",
+        claude: "Cari receh",
+        uncensored: "Arsip terlarang",
       },
       variantInfo: {
         kimi: {
@@ -2424,6 +2478,12 @@ export const translations: typeof enTranslations = {
             "Pencarian sederhana dan ringkasan halaman dengan tarif terendah.",
           strength: "Pilihan termurah dan andal menggunakan alat.",
           weakness: "Cepat dan memakai filter.",
+        },
+        uncensored: {
+          description:
+            "Meriset topik yang ditolak model arus utama, lalu mengutip sumber yang ditemukannya.",
+          strength: "Tanpa sensor, kecerdasan kelas atas, konteks 1M",
+          weakness: "Hanya teks. Hati-hati di beberapa topik politik",
         },
       },
     },
@@ -2686,8 +2746,8 @@ export const translations: typeof enTranslations = {
         3: "Tambahkan satu skill ke favorit saya dan bantu atur chat saya.",
       },
       variants: {
-        cheapAndSmart: "Hemat",
-        brilliant: "Presisi",
+        cheapAndSmart: "Tukang oprek prompt",
+        brilliant: "Arsitek prompt",
       },
       variantInfo: {
         cheapAndSmart: {

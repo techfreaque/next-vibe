@@ -148,5 +148,32 @@ export const writerSkill: Skill = {
       sttModelSelection: STT.cheap,
       audioVisionModelSelection: AUDIO_VISION.cheap,
     },
+    {
+      id: "human",
+      variantName: "skills.writer.variants.human" as const,
+      description: "skills.writer.variantInfo.human.description" as const,
+      strength: "skills.writer.variantInfo.human.strength" as const,
+      weakness: "skills.writer.variantInfo.human.weakness" as const,
+      modelSelection: {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ChatModelId.HEMMINGWAY_1_5,
+        intelligenceRange: {
+          min: IntelligenceLevel.SMART,
+          max: IntelligenceLevel.SMART,
+        },
+        contentRange: {
+          min: ContentLevel.MAINSTREAM,
+          max: ContentLevel.MAINSTREAM,
+        },
+        sortBy: ModelSortField.INTELLIGENCE,
+        sortDirection: ModelSortDirection.DESC,
+      },
+      imageGenModelSelection: IMAGE_GEN.openSmart,
+      musicGenModelSelection: MUSIC_GEN.openCheap,
+      videoGenModelSelection: VIDEO_GEN.smart,
+      voiceModelSelection: VOICE.femaleCalm,
+      sttModelSelection: STT.cheap,
+      audioVisionModelSelection: AUDIO_VISION.cheap,
+    },
   ],
 };

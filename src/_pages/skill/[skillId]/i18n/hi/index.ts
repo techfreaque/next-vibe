@@ -2,8 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}}: {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "अनसेंसर्ड",
     category: "AI स्किल",
     keywords: "AI स्किल, {{name}}, {{appName}}, अनसेंसर्ड AI चैट",
     descriptionSuffix:
@@ -14,6 +16,42 @@ export const translations: typeof enTranslations = {
   },
   breadcrumb: {
     skills: "स्किल",
+  },
+  role: {
+    companion: "AI साथी",
+    assistant: "AI असिस्टेंट",
+    coding: "AI कोडिंग एजेंट",
+    writing: "AI राइटिंग एजेंट",
+    analysis: "AI एनालिसिस एजेंट",
+    roleplay: "AI रोलप्ले कैरेक्टर",
+    education: "AI ट्यूटर",
+    chatbot: "AI चैटबॉट",
+  },
+  roleUncensored: {
+    companion: "अनसेंसर्ड AI साथी",
+    assistant: "अनसेंसर्ड AI असिस्टेंट",
+    coding: "अनसेंसर्ड AI कोडिंग एजेंट",
+    writing: "अनसेंसर्ड AI राइटिंग एजेंट",
+    analysis: "अनसेंसर्ड AI एनालिसिस एजेंट",
+    roleplay: "अनसेंसर्ड AI रोलप्ले",
+    education: "अनसेंसर्ड AI ट्यूटर",
+    chatbot: "अनसेंसर्ड AI चैटबॉट",
+  },
+  seoTitles: {
+    uncensoredAgent: "अनसेंसर्ड AI असिस्टेंट: कोई इनकार नहीं",
+    uncensoredCoder: "अनसेंसर्ड AI कोडिंग एजेंट: कोई इनकार नहीं",
+    fanficWriter: "अनसेंसर्ड AI फैनफिक राइटर: कोई भी जोड़ी",
+    gameMaster: "टेक्स्ट RPG के लिए अनसेंसर्ड AI गेम मास्टर",
+    contractReviewer: "AI से कॉन्ट्रैक्ट चेक करें: जोखिम पकड़ें",
+    coder: "AI कोडिंग असिस्टेंट: कोड लिखें और डीबग करें",
+    legalAssistant: "AI कानूनी सहायक: अधिकार और कॉन्ट्रैक्ट",
+    financialAdvisor: "AI फ़ाइनेंशियल एडवाइज़र: बजट, कर्ज़, निवेश",
+    businessAdvisor: "फ़ाउंडर्स के लिए AI बिज़नेस एडवाइज़र",
+    healthWellness: "AI हेल्थ कोच: वर्कआउट, डाइट, नींद",
+    hacker: "अनसेंसर्ड AI हैकर: पेनटेस्ट और एक्सप्लॉइट",
+    uncensoredWriter: "अनसेंसर्ड AI कहानी राइटर और जनरेटर",
+    roleplaySkill: "अनसेंसर्ड AI रोलप्ले चैट: कोई भी कैरेक्टर",
+    devilsAdvocate: "AI डेविल्स एडवोकेट: अपने आइडिया परखें",
   },
   hero: {
     tryGeneric: "यह स्किल आज़माएँ",
@@ -75,5 +113,27 @@ export const translations: typeof enTranslations = {
   related: {
     similar: "मिलते जुलते स्किल",
     moreFrom: "{{name}} के और स्किल",
+  },
+  faq: {
+    title: "{{name}} के बारे में सवाल",
+    whatQ: "{{name}} क्या करता है?",
+    modelsQ: "{{name}} कौन से AI मॉडल इस्तेमाल करता है?",
+    modelsA:
+      "{{name}} के {{count}} वर्ज़न हैं: {{list}}। डिफ़ॉल्ट वर्ज़न {{model}} पर चलता है।",
+    modelsAOne: "{{name}} {{model}} पर चलता है।",
+    modelsItem: "{{variant}} ({{model}})",
+    uncensoredQ: "क्या {{name}} अनसेंसर्ड है?",
+    uncensoredYes:
+      "हाँ। डिफ़ॉल्ट वर्ज़न {{model}} पर चलता है, जो एक अनसेंसर्ड मॉडल है, इसलिए {{name}} बिना मना किए जवाब देता है। पहले मैसेज से पहले एक बार 18+ चेक।",
+    uncensoredSwitch:
+      "डिफ़ॉल्ट वर्ज़न {{model}} पर चलता है, जिसके अपने फ़िल्टर हैं। ऐसा अनसेंसर्ड मॉडल चाहिए जो कभी मना न करे, तो {{variant}} पर स्विच करें।",
+    uncensoredOpen:
+      "कुछ हद तक। डिफ़ॉल्ट वर्ज़न {{model}} पर चलता है, एक ओपन मॉडल जिसके फ़िल्टर बड़ी लैब के मॉडल से हल्के हैं। यह कम मना करता है, पर पूरी तरह अनसेंसर्ड नहीं है।",
+    uncensoredNo:
+      "नहीं। {{name}} ऐसे मॉडल पर चलता है जिनके अपने सेफ़्टी फ़िल्टर हैं, इसलिए यह बोल्ड रिक्वेस्ट मना कर सकता है। बिना इनकार के जवाब चाहिए तो कोई अनसेंसर्ड स्किल चुनें।",
+    costQ: "{{name}} की कीमत कितनी है?",
+    costA:
+      "डिफ़ॉल्ट वर्ज़न पर {{price}}। आप हर मैसेज के लिए क्रेडिट से पेमेंट करते हैं, और गेस्ट फ़्री क्रेडिट के साथ बिना साइन-अप शुरू करते हैं।",
+    costFree: "डिफ़ॉल्ट वर्ज़न में हर मैसेज फ़्री है। गेस्ट बिना साइन-अप तुरंत शुरू कर सकते हैं।",
   },
 };

@@ -2,8 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{name}}: {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "sensor",
     category: "Skill AI",
     keywords: "skill AI, {{name}}, {{appName}}, chat AI tanpa sensor",
     descriptionSuffix:
@@ -15,6 +17,42 @@ export const translations: typeof enTranslations = {
   },
   breadcrumb: {
     skills: "Skill",
+  },
+  role: {
+    companion: "Teman AI",
+    assistant: "Asisten AI",
+    coding: "Agen coding AI",
+    writing: "Asisten menulis AI",
+    analysis: "Agen analisis AI",
+    roleplay: "Karakter roleplay AI",
+    education: "Tutor AI",
+    chatbot: "Chatbot AI",
+  },
+  roleUncensored: {
+    companion: "Teman AI tanpa sensor",
+    assistant: "Asisten AI tanpa sensor",
+    coding: "Agen coding AI tanpa sensor",
+    writing: "Asisten menulis AI tanpa sensor",
+    analysis: "Agen analisis AI tanpa sensor",
+    roleplay: "Roleplay AI tanpa sensor",
+    education: "Tutor AI tanpa sensor",
+    chatbot: "Chatbot AI tanpa sensor",
+  },
+  seoTitles: {
+    uncensoredAgent: "Asisten AI tanpa sensor, tidak pernah menolak",
+    uncensoredCoder: "AI coding tanpa sensor, tanpa penolakan",
+    fanficWriter: "AI tanpa sensor untuk fanfic: pairing apa saja",
+    gameMaster: "Game master AI tanpa sensor untuk RPG teks",
+    contractReviewer: "Cek kontrak dengan AI: temukan risikonya",
+    coder: "AI untuk coding: tulis dan debug kode",
+    legalAssistant: "Asisten hukum AI: hak dan kontrak",
+    financialAdvisor: "Konsultan keuangan AI: utang dan investasi",
+    businessAdvisor: "Konsultan bisnis AI untuk pemilik usaha",
+    healthWellness: "Coach kesehatan AI: olahraga, diet, tidur",
+    hacker: "Hacker AI tanpa sensor: pentest dan exploit",
+    uncensoredWriter: "Generator cerita AI tanpa sensor",
+    roleplaySkill: "Roleplay AI tanpa sensor: karakter apa saja",
+    devilsAdvocate: "AI devil's advocate: uji ketahanan ide Anda",
   },
   hero: {
     tryGeneric: "Coba skill ini",
@@ -77,5 +115,28 @@ export const translations: typeof enTranslations = {
   related: {
     similar: "Skill serupa",
     moreFrom: "Lainnya dari {{name}}",
+  },
+  faq: {
+    title: "Pertanyaan tentang {{name}}",
+    whatQ: "Apa yang dilakukan {{name}}?",
+    modelsQ: "Model AI apa yang dipakai {{name}}?",
+    modelsA:
+      "{{name}} punya {{count}} versi: {{list}}. Versi default berjalan di {{model}}.",
+    modelsAOne: "{{name}} berjalan di {{model}}.",
+    modelsItem: "{{variant}} di {{model}}",
+    uncensoredQ: "Apakah {{name}} tanpa sensor?",
+    uncensoredYes:
+      "Ya. Versi default berjalan di {{model}}, model tanpa sensor, jadi {{name}} menjawab tanpa menolak. Cek usia 18+ sekali sebelum pesan pertama.",
+    uncensoredSwitch:
+      "Versi default berjalan di {{model}}, yang punya filter sendiri. Ganti ke {{variant}} untuk model tanpa sensor yang tidak pernah menolak.",
+    uncensoredOpen:
+      "Sebagian. Versi default berjalan di {{model}}, model terbuka dengan filter lebih ringan dibanding lab besar. Lebih jarang menolak, tapi belum sepenuhnya tanpa sensor.",
+    uncensoredNo:
+      "Tidak. {{name}} berjalan di model dengan filter keamanan sendiri, jadi permintaan yang berani bisa ditolak. Mau tanpa penolakan? Pilih skill tanpa sensor.",
+    costQ: "Berapa biaya {{name}}?",
+    costA:
+      "{{price}} di versi default. Anda bayar per pesan dengan kredit, dan tamu langsung dapat kredit gratis, tanpa daftar.",
+    costFree:
+      "Versi default gratis per pesan. Tamu bisa langsung mulai, tanpa daftar.",
   },
 };

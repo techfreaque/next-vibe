@@ -1,7 +1,9 @@
 export const translations = {
   meta: {
-    title: "{{name}}: {{tagline}} | {{appName}}",
     titlePlain: "{{name}} | {{appName}}",
+    titleRole: "{{name}}: {{role}} | {{appName}}",
+    titleSeo: "{{title}} | {{appName}}",
+    uncensoredMarker: "uncensored",
     category: "AI Skills",
     keywords: "AI skill, {{name}}, {{appName}}, uncensored AI chat",
     descriptionSuffix:
@@ -12,6 +14,42 @@ export const translations = {
   },
   breadcrumb: {
     skills: "Skills",
+  },
+  role: {
+    companion: "AI Companion",
+    assistant: "AI Assistant",
+    coding: "AI Coding Agent",
+    writing: "AI Writing Agent",
+    analysis: "AI Analysis Agent",
+    roleplay: "AI Roleplay Character",
+    education: "AI Tutor",
+    chatbot: "AI Chatbot",
+  },
+  roleUncensored: {
+    companion: "Uncensored AI Companion",
+    assistant: "Uncensored AI Assistant",
+    coding: "Uncensored AI Coding Agent",
+    writing: "Uncensored AI Writing Agent",
+    analysis: "Uncensored AI Analysis Agent",
+    roleplay: "Uncensored AI Roleplay",
+    education: "Uncensored AI Tutor",
+    chatbot: "Uncensored AI Chatbot",
+  },
+  seoTitles: {
+    uncensoredAgent: "Uncensored AI Assistant: Zero Refusals",
+    uncensoredCoder: "Uncensored AI Coding Agent: Zero Refusals",
+    fanficWriter: "Uncensored AI Fanfic Writer: Any Pairing",
+    gameMaster: "Uncensored AI Game Master for Text RPGs",
+    contractReviewer: "AI Contract Review Assistant: Flag Risks",
+    coder: "AI Coding Assistant: Write & Debug Code",
+    legalAssistant: "AI Legal Assistant: Rights & Contracts",
+    financialAdvisor: "AI Financial Advisor: Budget, Debt, Invest",
+    businessAdvisor: "AI Business Advisor for Founders",
+    healthWellness: "AI Health Coach: Training, Diet, Sleep",
+    hacker: "Uncensored AI Hacker: Pentest & Exploits",
+    uncensoredWriter: "Uncensored AI Story Writer & Generator",
+    roleplaySkill: "Uncensored AI Roleplay Chat: Any Character",
+    devilsAdvocate: "AI Devil's Advocate: Stress-Test Ideas",
   },
   hero: {
     tryGeneric: "Try this skill",
@@ -73,5 +111,28 @@ export const translations = {
   related: {
     similar: "Similar skills",
     moreFrom: "More from {{name}}",
+  },
+  faq: {
+    title: "Questions about {{name}}",
+    whatQ: "What does {{name}} do?",
+    modelsQ: "Which AI models does {{name}} use?",
+    modelsA:
+      "{{name}} has {{count}} versions: {{list}}. The default version runs on {{model}}.",
+    modelsAOne: "{{name}} runs on {{model}}.",
+    modelsItem: "{{variant}} on {{model}}",
+    uncensoredQ: "Is {{name}} uncensored?",
+    uncensoredYes:
+      "Yes. The default version runs on {{model}}, an uncensored model, so {{name}} answers without refusals. A one-time 18+ check applies before the first message.",
+    uncensoredSwitch:
+      "The default version runs on {{model}}, which has its own filters. Switch to {{variant}} for an uncensored model with zero refusals.",
+    uncensoredOpen:
+      "Partly. The default version runs on {{model}}, an open model with lighter filters than the big labs. It refuses less, but it is not fully uncensored.",
+    uncensoredNo:
+      "No. {{name}} runs on models with their own safety filters, so it may decline edgy requests. Pick an uncensored skill for zero refusals.",
+    costQ: "How much does {{name}} cost?",
+    costA:
+      "{{price}} on the default version. You pay per message in credits, and guests start with free credits, no sign-up needed.",
+    costFree:
+      "The default version is free per message. Guests can start right away, no sign-up needed.",
   },
 };
