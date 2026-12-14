@@ -77,10 +77,13 @@ export async function resolveRouteRefusalFailover(
     (option) =>
       (option.apiProvider === refused.apiProvider &&
         option.providerModel === refused.providerModel) ||
-      isRouteStalled(option),
+      isRouteStalled(option, undefined, threadId ?? undefined),
   );
   // The availability filter already left out routes without a key here.
-  if (next.apiProvider === refused.apiProvider || isRouteStalled(next)) {
+  if (
+    next.apiProvider === refused.apiProvider ||
+    isRouteStalled(next, undefined, threadId ?? undefined)
+  ) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,
       source,

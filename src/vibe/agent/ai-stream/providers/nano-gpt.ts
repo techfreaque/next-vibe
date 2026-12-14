@@ -57,6 +57,7 @@ import {
   recordProviderAccountHold,
   recordProviderFamilyHold,
   recordRouteStall,
+  routeStallRequester,
   ROUTE_STALL_HOLD_MS,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
@@ -1348,13 +1349,13 @@ export function createNanoGPT(
         },
         // A stalled NanoGPT route passes new turns to the model's next route.
         onUpstreamStall: (evidence) => {
-          const record = recordRouteStall(
-            ApiProvider.NANO_GPT,
-            requestModel,
-            evidence,
-          );
+          const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
+            ...evidence,
+            requester: routeStallRequester(logger),
+          });
           logger.info("[NanoGPT] Upstream stall: route held for new turns", {
             model: requestModel,
+            holdScope: record.scope,
             ...evidence,
             stallsInHold: record.stalls,
           });

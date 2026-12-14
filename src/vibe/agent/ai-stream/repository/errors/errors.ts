@@ -1439,6 +1439,9 @@ export class StreamErrorHandler {
         kind: "provider-terms-refused",
         providerRequestId:
           params.streamFailureEvidence.providerRequestIds.at(-1) ?? null,
+        // One thread's prompt can be the refused one: other threads keep the
+        // route until a second thread is refused too.
+        requester: threadId,
       });
     }
 

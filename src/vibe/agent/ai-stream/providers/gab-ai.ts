@@ -34,6 +34,7 @@ import {
   providerAccountHoldRetryAfterSeconds,
   recordProviderAccountHold,
   recordRouteStall,
+  routeStallRequester,
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { createPromptEngineeredProvider } from "./shared/openai-compatible-provider";
@@ -295,13 +296,13 @@ export function createGabAI(
           },
           // A stalled Gab route passes new turns to the model's next route.
           onUpstreamStall: (evidence) => {
-            const record = recordRouteStall(
-              ApiProvider.GAB_AI,
-              requestModel,
-              evidence,
-            );
+            const record = recordRouteStall(ApiProvider.GAB_AI, requestModel, {
+              ...evidence,
+              requester: routeStallRequester(logger),
+            });
             logger.info("[GabAI] Upstream stall: route held for new turns", {
               model: requestModel,
+              holdScope: record.scope,
               ...evidence,
               stallsInHold: record.stalls,
             });

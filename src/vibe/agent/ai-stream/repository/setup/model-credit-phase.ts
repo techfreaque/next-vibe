@@ -163,13 +163,16 @@ export async function runModelCreditPhase(params: {
   // A flat-rate plan route (Gab Plus, catalog `quotaFirst`) leads while its
   // plan quota is above the reserve (providers/quota-routes.ts; never waits
   // on the provider).
+  // Routes only THIS thread saw fail are skipped for it, not for others.
+  const stallRequester =
+    toolExecutionContext?.threadId ?? toolExecutionContext?.parentThreadId;
   const primaryRoute = getChatModelForUser(data.model, user, availability);
   const fixtureReplay = await hasActiveFixtureReplay(toolExecutionContext);
   const failoverRoute = getChatModelForUser(
     data.model,
     user,
     availability,
-    (option) => isRouteStalled(option),
+    (option) => isRouteStalled(option, undefined, stallRequester),
   );
   // Tests keep the price order: a live plan balance must not change which
   // route a recorded fixture or an assertion sees.
@@ -181,7 +184,7 @@ export async function runModelCreditPhase(params: {
           data.model,
           user,
           availability,
-          (option) => isRouteStalled(option),
+          (option) => isRouteStalled(option, undefined, stallRequester),
           (option) => isQuotaRouteOpen(option, logger),
         );
   const failover = failoverRoute !== primaryRoute && !fixtureReplay;
@@ -303,12 +306,12 @@ export async function runModelCreditPhase(params: {
           availability,
           (option) =>
             option.apiProvider !== ApiProvider.NANO_GPT ||
-            isRouteStalled(option),
+            isRouteStalled(option, undefined, stallRequester),
         )
       : undefined;
   const midStreamFailoverRoute =
     nextRoute?.apiProvider === ApiProvider.NANO_GPT &&
-    !isRouteStalled(nextRoute) &&
+    !isRouteStalled(nextRoute, undefined, stallRequester) &&
     (getMissingProviderKeyMessage(nextRoute) === null ||
       (await hasActiveFixtureReplay(toolExecutionContext)))
       ? nextRoute

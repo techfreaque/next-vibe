@@ -66,7 +66,7 @@ import {
   RouteFailoverAttempts,
   type RouteFailoverCharge,
 } from "./route-failover";
-import { recordRouteStall } from "./route-stall-breaker";
+import { recordRouteStall, routeStallRequester } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { fileToolRepetitionPrompt } from "./shared/file-tool-repetition";
 import type { ClientPromptCache } from "./shared/prompt-cache";
@@ -1942,14 +1942,14 @@ export function createOpenUncensored(
         // New turns on this model fail over to its next route (NanoGPT for
         // GLM 5.3 Uncensored) while the stall holds.
         onUpstreamStall: (evidence) => {
-          const record = recordRouteStall(
-            ApiProvider.OPENUNCENSORED,
-            modelId,
-            evidence,
-          );
+          const record = recordRouteStall(ApiProvider.OPENUNCENSORED, modelId, {
+            ...evidence,
+            requester: routeStallRequester(logger),
+          });
           logger.info(
             "[OpenUncensored] Upstream stall: route held for new turns",
             {
+              holdScope: record.scope,
               model: modelId,
               ...evidence,
               stallsInHold: record.stalls,

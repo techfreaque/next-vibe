@@ -29,6 +29,8 @@
  * stalls its own requests saw.
  */
 
+import type { EndpointLogger } from "next-vibe/logger/types";
+
 /** How long a route with an evidenced stall is skipped by new turns. */
 export const ROUTE_STALL_HOLD_MS = 15 * 60_000;
 /** Cap for stepped hold backoff when consecutive re-probes stall immediately. */
@@ -75,6 +77,15 @@ export interface RouteStallEvidence {
     // onto their alternative route during the vendor-stated window.
     | "upstream-overloaded";
   readonly providerRequestId?: string | null;
+  /**
+   * Who sent the failed request (thread id, else user/lead). A failure of a
+   * request-scoped kind only holds the route for this requester until a
+   * second, different requester sees one in the window
+   * (ROUTE_WIDE_STALL_KINDS hold for everyone at once). Every production
+   * caller passes it (routeStallRequester); absent = unknown scope, held
+   * route-wide as before.
+   */
+  readonly requester?: string;
   readonly attemptElapsedMs?: number;
   readonly lastEventAgeMs?: number | null;
   /** Optional vendor-stated hold duration (defaults to ROUTE_STALL_HOLD_MS). */
@@ -85,6 +96,8 @@ interface RouteStallRecord {
   readonly stalledAt: number;
   readonly stalls: number;
   readonly holdMs: number;
+  /** "route": every request skips it; "requester": only the one that failed. */
+  readonly scope: "route" | "requester";
   readonly evidence: RouteStallEvidence;
 }
 
@@ -100,8 +113,115 @@ function routeKey(apiProvider: string, providerModel: string): string {
   return `${apiProvider}\u0000${providerModel}`;
 }
 
-/** Record an evidenced upstream stall on one provider route. */
+/**
+ * Kinds that prove the ROUTE (not one request) cannot serve: the vendor said
+ * the model is overloaded or rate limited, our plan/key was refused, or no
+ * model host was reachable. Every other kind can come from one request (its
+ * prompt, its shape, its size): prod 2026-12-14 19:41, two empty answers to
+ * one thread's request held NanoGPT's GPT-6.1 Terra route for every user on
+ * the node for 15 minutes while NanoGPT served other Terra requests.
+ */
+export const ROUTE_WIDE_STALL_KINDS: ReadonlySet<RouteStallEvidence["kind"]> =
+  new Set<RouteStallEvidence["kind"]>([
+    "upstream-overloaded",
+    "plan-route-refused",
+    "keycheck-throttled",
+    "front-proxy-unavailable",
+  ]);
+
+/** Distinct requesters needed before a request-scoped kind holds the route. */
+export const ROUTE_STALL_DISTINCT_REQUESTERS = 2;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeRequesterStalls: Map<string, Map<string, number>> | undefined;
+  // eslint-disable-next-line no-var
+  var __vibeRouteStallRequesters: WeakMap<EndpointLogger, string> | undefined;
+}
+
+/** Per route: requester -> time of its last request-scoped failure. */
+const requesterStalls: Map<
+  string,
+  Map<string, number>
+> = (globalThis.__vibeRequesterStalls ??= new Map<
+  string,
+  Map<string, number>
+>());
+
+const requestersByLogger: WeakMap<EndpointLogger, string> =
+  (globalThis.__vibeRouteStallRequesters ??= new WeakMap<
+    EndpointLogger,
+    string
+  >());
+
+/**
+ * Bind the requester (thread id, else user/lead id) to the request's logger
+ * when its provider is created, so provider-level stall evidence can name it.
+ */
+export function bindRouteStallRequester(
+  logger: EndpointLogger,
+  requester: string | undefined,
+): void {
+  if (requester) {
+    requestersByLogger.set(logger, requester);
+  }
+}
+
+/** The requester bound to this request's logger, if any. */
+export function routeStallRequester(
+  logger: EndpointLogger,
+): string | undefined {
+  return requestersByLogger.get(logger);
+}
+
+/** Requesters with a request-scoped failure on the route inside the window. */
+function recentRequesters(key: string, now: number): Map<string, number> {
+  const byRequester = requesterStalls.get(key) ?? new Map<string, number>();
+  for (const [requester, at] of byRequester) {
+    if (now - at >= ROUTE_STALL_HOLD_MS) {
+      byRequester.delete(requester);
+    }
+  }
+  if (byRequester.size === 0) {
+    requesterStalls.delete(key);
+  }
+  return byRequester;
+}
+
+/**
+ * Record an evidenced upstream stall on one provider route. A request-scoped
+ * kind with a known requester holds the route for that requester only, until
+ * ROUTE_STALL_DISTINCT_REQUESTERS different requesters failed on it inside
+ * ROUTE_STALL_HOLD_MS: then it holds for everyone.
+ */
 export function recordRouteStall(
+  apiProvider: string,
+  providerModel: string,
+  evidence: RouteStallEvidence,
+  now: number = Date.now(),
+): RouteStallRecord {
+  if (
+    evidence.requester !== undefined &&
+    !ROUTE_WIDE_STALL_KINDS.has(evidence.kind)
+  ) {
+    const key = routeKey(apiProvider, providerModel);
+    const byRequester = recentRequesters(key, now);
+    byRequester.set(evidence.requester, now);
+    requesterStalls.set(key, byRequester);
+    if (byRequester.size < ROUTE_STALL_DISTINCT_REQUESTERS) {
+      return {
+        stalledAt: now,
+        stalls: 0,
+        holdMs: 0,
+        scope: "requester",
+        evidence,
+      };
+    }
+  }
+  return recordRouteWideStall(apiProvider, providerModel, evidence, now);
+}
+
+function recordRouteWideStall(
   apiProvider: string,
   providerModel: string,
   evidence: RouteStallEvidence,
@@ -132,6 +252,7 @@ export function recordRouteStall(
       ? Math.max(requestedHoldMs, ROUTE_STALL_HOLD_MS)
       : requestedHoldMs;
   const record: RouteStallRecord = {
+    scope: "route",
     stalledAt: now,
     stalls:
       previous &&
@@ -366,6 +487,8 @@ export function familyHoldDisplayName(
 export function isRouteStalled(
   route: { readonly apiProvider: string; readonly providerModel: string },
   now: number = Date.now(),
+  /** The asking requester also skips routes only IT saw fail. */
+  requester?: string,
 ): boolean {
   if (
     activeProviderAccountHold(route.apiProvider, now) ||
@@ -374,6 +497,9 @@ export function isRouteStalled(
     return true;
   }
   const key = routeKey(route.apiProvider, route.providerModel);
+  if (requester !== undefined && recentRequesters(key, now).has(requester)) {
+    return true;
+  }
   const record = stalls.get(key);
   if (!record) {
     return false;
@@ -460,6 +586,7 @@ export function hasRecordedEmptyResponseShapes(): boolean {
 /** Test helper: forget every recorded stall. */
 export function clearRouteStalls(): void {
   stalls.clear();
+  requesterStalls.clear();
   accountHolds.clear();
   familyHolds.clear();
   emptyResponseShapes.clear();

@@ -37,6 +37,7 @@ import {
   withIgnoredProvider,
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
+import { bindRouteStallRequester } from "../../providers/route-stall-breaker";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import { waitForProviderStream } from "../../providers/shared/stream-transport";
@@ -88,6 +89,14 @@ export class ProviderFactory {
         /** Every OpenRouter HTTP attempt of this provider (ids, streamed cost). */
         generationAttempts: OpenRouterGenerationAttempts;
       } {
+    // Stall evidence from this request names its requester, so a failure of
+    // one request never holds the route for everyone (route-stall-breaker).
+    bindRouteStallRequester(
+      logger,
+      toolExecutionContext.threadId ??
+        toolExecutionContext.parentThreadId ??
+        `request:${crypto.randomUUID()}`,
+    );
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const fetchImpl =
       mode === "chat-stream"

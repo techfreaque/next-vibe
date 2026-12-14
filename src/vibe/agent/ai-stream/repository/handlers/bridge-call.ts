@@ -44,6 +44,7 @@ import {
   activeProviderAccountHold,
   isRouteStalled,
   recordRouteStall,
+  routeStallRequester,
 } from "../../providers/route-stall-breaker";
 import {
   type AudioVisionModelId,
@@ -593,6 +594,7 @@ async function attemptBridgeModel(params: {
         recordRouteStall(model.apiProvider, model.providerModel, {
           kind: "provider-terms-refused",
           providerRequestId: record.upstreamRequestId ?? null,
+          requester: routeStallRequester(logger),
         });
       }
       attempts.push({

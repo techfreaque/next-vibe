@@ -29,6 +29,9 @@ import {
   recordRouteStall,
   ROUTE_STALL_HOLD_MS,
   type RouteStallEvidence,
+  bindRouteStallRequester,
+  ROUTE_WIDE_STALL_KINDS,
+  routeStallRequester,
 } from "./route-stall-breaker";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
 
@@ -292,7 +295,9 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
       .text()
       .catch(() => "");
     expect(resend).toHaveBeenCalledTimes(1);
-    expect(seen.map((evidence) => evidence.kind)).toEqual(["malformed-on-retry"]);
+    expect(seen.map((evidence) => evidence.kind)).toEqual([
+      "malformed-on-retry",
+    ]);
   });
 
   it("keeps the route when the busy retry answered", async () => {
@@ -396,7 +401,8 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     expect(again.opened).toBe(false);
     expect(again.hold.episodeStartedAt).toBe(now);
     // A new day's refusal after a quiet hour is a new episode.
-    const later = reprobe + PROVIDER_HOLD_EPISODE_MS + PROVIDER_BALANCE_REPROBE_MS;
+    const later =
+      reprobe + PROVIDER_HOLD_EPISODE_MS + PROVIDER_BALANCE_REPROBE_MS;
     expect(
       recordProviderAccountHold(
         ApiProvider.NANO_GPT,
@@ -498,11 +504,14 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     const malformedChunk = data({
       error: {
         code: "malformed_tool_call",
-        message: "Partial response received, but the final tool call was malformed.",
+        message:
+          "Partial response received, but the final tool call was malformed.",
       },
     });
     const busyChunk = data({
-      error: { message: "Service temporarily unavailable. Please try again later." },
+      error: {
+        message: "Service temporarily unavailable. Please try again later.",
+      },
     });
     const stream = withBufferedToolCalls(sse([partial, malformedChunk]), {
       provider: "NanoGPT",
@@ -519,5 +528,90 @@ describe("GLM 5.3 Uncensored route failover on an evidenced stall", () => {
     await stream.text();
     expect(seen.map((e) => e.kind)).toContain("busy-on-retry");
     clearRouteStalls();
+  });
+});
+
+describe("request-scoped failures never hold a route for everyone (prod 2026-12-14 19:41)", () => {
+  const terra = {
+    apiProvider: ApiProvider.NANO_GPT,
+    providerModel: "openai/gpt-6.1-terra",
+  };
+
+  it("holds the route only for the requester until a second requester fails", () => {
+    clearRouteStalls();
+    const now = 1_000_000;
+    const first = recordRouteStall(
+      terra.apiProvider,
+      terra.providerModel,
+      { kind: "upstream-empty-after-retries", requester: "thread-a" },
+      now,
+    );
+    expect(first.scope).toBe("requester");
+    expect(isRouteStalled(terra, now + 1)).toBe(false);
+    expect(isRouteStalled(terra, now + 1, "thread-b")).toBe(false);
+    expect(isRouteStalled(terra, now + 1, "thread-a")).toBe(true);
+
+    // The same thread failing again is still one requester.
+    recordRouteStall(
+      terra.apiProvider,
+      terra.providerModel,
+      { kind: "provider-terms-refused", requester: "thread-a" },
+      now + 10,
+    );
+    expect(isRouteStalled(terra, now + 11)).toBe(false);
+
+    // A second, different thread inside the window: route-wide evidence.
+    const second = recordRouteStall(
+      terra.apiProvider,
+      terra.providerModel,
+      { kind: "eof-before-finish", requester: "thread-b" },
+      now + 20,
+    );
+    expect(second.scope).toBe("route");
+    expect(isRouteStalled(terra, now + 21)).toBe(true);
+    clearRouteStalls();
+  });
+
+  it("forgets a requester's failure after the hold window", () => {
+    clearRouteStalls();
+    const now = 2_000_000;
+    recordRouteStall(
+      terra.apiProvider,
+      terra.providerModel,
+      { kind: "interrupted", requester: "thread-a" },
+      now,
+    );
+    const later = now + ROUTE_STALL_HOLD_MS;
+    expect(isRouteStalled(terra, later, "thread-a")).toBe(false);
+    recordRouteStall(
+      terra.apiProvider,
+      terra.providerModel,
+      { kind: "interrupted", requester: "thread-b" },
+      later,
+    );
+    expect(isRouteStalled(terra, later + 1)).toBe(false);
+    clearRouteStalls();
+  });
+
+  it("holds at once on route-wide evidence (overload, plan, key, front proxy)", () => {
+    for (const kind of ROUTE_WIDE_STALL_KINDS) {
+      clearRouteStalls();
+      const record = recordRouteStall(
+        terra.apiProvider,
+        terra.providerModel,
+        { kind, requester: "thread-a" },
+        3_000_000,
+      );
+      expect(record.scope).toBe("route");
+      expect(isRouteStalled(terra, 3_000_001)).toBe(true);
+    }
+    clearRouteStalls();
+  });
+
+  it("names the requester bound to a request's logger", () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    expect(routeStallRequester(logger)).toBeUndefined();
+    bindRouteStallRequester(logger, "thread-a");
+    expect(routeStallRequester(logger)).toBe("thread-a");
   });
 });
