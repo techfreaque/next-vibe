@@ -16,6 +16,35 @@ import { readEdgeRequestId } from "@/vibe/realtime/core/proxy-timing";
  * can bypass endpointsHandler entirely. Record the route template and the
  * proxy's incoming request ID, which is absent from such a 500 response.
  */
+const PIPE_DISCONNECT_CODES = new Set([
+  "ECONNRESET",
+  "EPIPE",
+  "ERR_STREAM_PREMATURE_CLOSE",
+]);
+
+function isClientPipeDisconnect(error: Error): boolean {
+  if (error.message !== "failed to pipe response") {
+    return false;
+  }
+  let current: Error | undefined = error;
+  for (let depth = 0; depth < 4 && current; depth++) {
+    const nextCause: Error | undefined =
+      current.cause instanceof Error ? current.cause : undefined;
+    if (!nextCause) {
+      break;
+    }
+    const code = "code" in nextCause ? nextCause.code : undefined;
+    if (
+      (typeof code === "string" && PIPE_DISCONNECT_CODES.has(code)) ||
+      nextCause.message === "aborted"
+    ) {
+      return true;
+    }
+    current = nextCause;
+  }
+  return false;
+}
+
 export const onRequestError: Instrumentation.onRequestError = async (
   error,
   request,
@@ -38,16 +67,21 @@ export const onRequestError: Instrumentation.onRequestError = async (
     const requestId = readEdgeRequestId(
       typeof forwardedRequestId === "string" ? forwardedRequestId : undefined,
     );
+    const meta = {
+      requestId,
+      digest,
+      method: request.method,
+      routePath: context.routePath,
+      routerKind: context.routerKind,
+    };
+    if (error instanceof Error && isClientPipeDisconnect(error)) {
+      logger.info("[Next] Client disconnected while piping route response", meta);
+      return;
+    }
     logger.error(
       "API Error: Next route threw outside endpoint handling",
       error instanceof Error ? error : String(error),
-      {
-        requestId,
-        digest,
-        method: request.method,
-        routePath: context.routePath,
-        routerKind: context.routerKind,
-      },
+      meta,
     );
     return;
   }
