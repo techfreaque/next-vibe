@@ -273,27 +273,17 @@ export class PublicCapRepository {
     const limit = event.subCap ?? event.capAmount;
     const used =
       event.subCap === undefined ? event.spendToday : event.subCapSpend;
-    // pool-reserved = user's own reply in flight is holding their free-tier
-    // credits (OutOfCreditsCard shows the inFlight spinner). taper = the
-    // planned end-of-day allocation sent an expensive request to a lighter
-    // model (the card offers one). high-demand-cap = past 50% of the pool
-    // every free visitor is limited to 20 credits that UTC day (planned, the
-    // card explains it and offers paid plans). threshold-50 = planned phase
-    // switch into high-demand mode. signed-in lead-cap / ip-cap = a signed-in
-    // free user hit their personal or shared-IP daily free allowance. Keep
-    // threshold-80/100, fail-closed, global-cap, and guest lead-cap/ip-cap
-    // refusals at warn.
+    // Planned refusals are Max's deliberate free-tier policy, not faults:
+    // pool-reserved, taper, high-demand-cap, global-cap, single-request,
+    // lead-cap, ip-cap and the thresholds (the 100% alert mail is the
+    // signal). They log at info so the error log can reach zero; counts stay
+    // in public_cap_events for the cap widget. Only fail-closed (the cap check
+    // could not read the DB and refused) stays a warning.
     const isSignedInLeadCap =
       event.kind === "lead-cap" && event.actor?.isSignedIn === true;
     const isSignedInIpCap =
       event.kind === "ip-cap" && event.actor?.isSignedIn === true;
-    const isInfoEvent =
-      event.kind === "pool-reserved" ||
-      event.kind === "taper" ||
-      event.kind === "high-demand-cap" ||
-      event.kind === "threshold-50" ||
-      isSignedInLeadCap ||
-      isSignedInIpCap;
+    const isInfoEvent = event.kind !== "fail-closed";
     const logMessage = isSignedInLeadCap
       ? OperationalOutcome.PUBLIC_CAP_SIGNED_IN_LEAD_REFUSED
       : isSignedInIpCap

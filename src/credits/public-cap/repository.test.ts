@@ -318,6 +318,39 @@ describe("PublicCapRepository", () => {
     expect(got.data.phase).toBe("exhausted");
   });
 
+  it("logs planned pool refusals (global-cap, single-request) at info, never warn", async () => {
+    const info = vi.spyOn(logger, "info");
+    const warn = vi.spyOn(logger, "warn");
+    try {
+      await setRow({ spendToday: 99, capAmount: 100, perLeadCap: 100 });
+      const single = await PublicCapRepository.gate(
+        { leadId: lead("plan-a"), ipAddress: undefined, expectedCost: 5, model: "m" },
+        logger,
+        defaultLocale,
+      );
+      expect(single.success).toBe(false);
+      await setRow({ spendToday: 100, capAmount: 100 });
+      const global = await PublicCapRepository.gate(
+        { leadId: lead("plan-b"), ipAddress: undefined, expectedCost: 1, model: "m" },
+        logger,
+        defaultLocale,
+      );
+      expect(global.success).toBe(false);
+      expect(info).toHaveBeenCalledWith(
+        "[PublicCap] single-request: free-tier request refused",
+        expect.objectContaining({ kind: "single-request" }),
+      );
+      expect(info).toHaveBeenCalledWith(
+        "[PublicCap] global-cap: free-tier request refused",
+        expect.objectContaining({ kind: "global-cap" }),
+      );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
   it("tapers expensive requests once 80% of the pool is spent", async () => {
     await setRow({ spendToday: 4800, capAmount: 5000, perLeadCap: 5000 });
     // 200 left: the ceiling is 2 credits per request.
@@ -565,7 +598,7 @@ describe("PublicCapRepository", () => {
     expect(retry.success).toBe(true);
   });
 
-  it("counts a signed-in lead-cap refusal at info with pool math while keeping guest lead-cap at warn", async () => {
+  it("counts a signed-in lead-cap refusal at info with pool math and guest lead-cap too", async () => {
     await setRow({ spendToday: 0, capAmount: 1000, perLeadCap: 10 });
     const id = lead("signed-in");
     await PublicCapRepository.incrementSpend(9.5, logger, { leadId: id });
@@ -617,7 +650,8 @@ describe("PublicCapRepository", () => {
         defaultLocale,
       );
       expect(guestBlocked.success).toBe(false);
-      expect(warn).toHaveBeenCalledWith(
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
         "[PublicCap] lead-cap: guest request refused",
         expect.objectContaining({
           kind: "lead-cap",
@@ -630,7 +664,7 @@ describe("PublicCapRepository", () => {
     }
   });
 
-  it("counts a signed-in ip-cap refusal at info with pool math while keeping guest ip-cap at warn", async () => {
+  it("counts a signed-in ip-cap refusal at info with pool math and guest ip-cap too", async () => {
     await setRow({
       spendToday: 0,
       capAmount: 1000,
@@ -691,7 +725,8 @@ describe("PublicCapRepository", () => {
         defaultLocale,
       );
       expect(guestBlocked.success).toBe(false);
-      expect(warn).toHaveBeenCalledWith(
+      expect(warn).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
         "[PublicCap] ip-cap: guest request refused",
         expect.objectContaining({
           kind: "ip-cap",

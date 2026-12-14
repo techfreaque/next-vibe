@@ -270,18 +270,18 @@ it("mails again on a second 80% and 100% crossing after raising the cap mid-day,
   );
 });
 
-it("triggers mail and keeps the warning log on incrementSpend crossings across a mid-day cap raise", async () => {
+it("triggers mail and keeps the info log on incrementSpend crossings across a mid-day cap raise", async () => {
   const todayReset = new Date().toISOString();
   await setCap(6000);
   await spend(4700, todayReset);
-  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
   try {
     // First 80% crossing at cap 6000.
     await PublicCapRepository.incrementSpend(100, logger, {
       leadId: "lead-cross-1",
     });
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toBe(
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info.mock.calls[0]?.[0]).toBe(
       "[PublicCap] threshold-80: shared free-tier pool spend crossed",
     );
     expect(send).toHaveBeenCalledTimes(1);
@@ -304,8 +304,8 @@ it("triggers mail and keeps the warning log on incrementSpend crossings across a
     await PublicCapRepository.incrementSpend(2600, logger, {
       leadId: "lead-cross-2",
     });
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn.mock.calls[1]?.[0]).toBe(
+    expect(info).toHaveBeenCalledTimes(2);
+    expect(info.mock.calls[1]?.[0]).toBe(
       "[PublicCap] threshold-80: shared free-tier pool spend crossed",
     );
     expect(send).toHaveBeenCalledTimes(2);
@@ -327,7 +327,7 @@ it("triggers mail and keeps the warning log on incrementSpend crossings across a
       { kind: "threshold-80", cap_amount: 9500 },
     ]);
   } finally {
-    warn.mockRestore();
+    info.mockRestore();
   }
 });
 
