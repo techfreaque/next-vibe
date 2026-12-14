@@ -17,6 +17,7 @@ import type {
   ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -67,7 +68,14 @@ export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
  * describe_image the user ended 1.7 s in another way was logged as a failed
  * vision model (prod 12-10 20:25); the Venice image tool had the same gap.
  */
-function isUserStop(abort: Error | undefined): boolean {
+function isUserStop(
+  abort: Error | undefined,
+  callerSignal: AbortSignal | undefined,
+): boolean {
+  // The user's per-call Stop on the describe tool itself (tool-cancel.ts).
+  if (isToolCallCancelled(abort, callerSignal)) {
+    return true;
+  }
   if (!(abort instanceof Error) || !isStreamAbort(abort)) {
     return false;
   }
@@ -238,9 +246,9 @@ export async function describeWithVisionFallback<
         cancelled &&
         !isFallback &&
         current.apiProvider === ApiProvider.NANO_GPT &&
-        isUserStop(abort) &&
+        isUserStop(abort, callerSignal) &&
         error instanceof Error &&
-        error.name === "AbortError"
+        (error.name === "AbortError" || error === abort)
       ) {
         logger.info(OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED, {
           modelId: current.id,
@@ -270,6 +278,11 @@ export async function describeWithVisionFallback<
                 ? "deadline"
                 : undefined,
             ...callerAbort,
+            // Who cancelled when it was not a stream abort (prod 12-14
+            // GHz8AF: caller-cancelled after 3.3 s with no stream reason).
+            ...(cancelled && !callerAbort && abort
+              ? { callerAbortMessage: abort.message.slice(0, 120) }
+              : {}),
             mediaDownload: readMediaDownload?.(),
           },
           mediaSource,

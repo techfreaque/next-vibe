@@ -1,5 +1,6 @@
 import type { generateText } from "ai";
 import { describe, expect, mock, test } from "bun:test";
+import { toolCancelledError } from "next-vibe/execute-tool/tool-cancel";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -271,6 +272,34 @@ describe("describeWithVisionFallback", () => {
       );
     });
   }
+
+  test("counts the user's per-call Stop on the describe tool as the user's (prod 12-14 GHz8AF)", async () => {
+    if (!primary) {
+      expect.unreachable("expected a vision route");
+    }
+    const caller = new AbortController();
+    const cancel = toolCancelledError();
+    const warn = mock<typeof logger.warn>();
+    const info = mock<typeof logger.info>();
+    const outcome = await describeWithVisionFallback({
+      model: { ...primary, apiProvider: ApiProvider.NANO_GPT },
+      mediaSource: "storage-file",
+      resolveFallback: () => null,
+      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      run: () => {
+        caller.abort(cancel);
+        return Promise.reject(cancel);
+      },
+      logger: { ...logger, info, warn },
+      logTag: "[DescribeImage]",
+    });
+    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled", cancelledByUser: true });
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.VISION_DESCRIPTION_USER_CANCELLED,
+      expect.anything(),
+    );
+  });
 
   test("a stop the user did not make keeps the warning and names its reason", async () => {
     if (!primary) {

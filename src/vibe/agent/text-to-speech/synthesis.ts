@@ -351,6 +351,21 @@ export class TtsSynthesis {
         return success({ ...result.data, model });
       } catch (error) {
         const { message } = parseError(error);
+        // Our own caller ended the request (prod 12-14 gJl_aA: the turn
+        // paused for a tool confirmation 5.8 s in): no provider failed.
+        if (signal.aborted) {
+          logger.info("[TTS] Synthesis cancelled by its caller", {
+            provider: model.apiProvider,
+            modelId: model.id,
+            node: NODE,
+            caller: params.caller.kind,
+            elapsedMs: Math.round(performance.now() - startedAt),
+          });
+          return fail({
+            message: t("post.errors.conversionFailed", { error: message }),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        }
         logger.error("[TTS] Synthesis attempt failed", {
           provider: model.apiProvider,
           modelId: model.id,
@@ -360,7 +375,6 @@ export class TtsSynthesis {
             ...transport,
             elapsedMs: Math.round(performance.now() - startedAt),
             errorName: error instanceof Error ? error.name : null,
-            cancellationSource: signal.aborted ? "caller" : null,
             caller: params.caller.kind,
             inputChars: params.text.length,
           },

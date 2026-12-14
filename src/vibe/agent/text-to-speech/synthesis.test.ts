@@ -393,7 +393,6 @@ describe("shared TTS synthesis fallback", () => {
             lastResponseLastBodyAtMs: expect.any(Number),
             providerRequestId: "interrupted-audio-fixture",
             errorName: "TimeoutError",
-            cancellationSource: null,
             caller: "endpoint",
             inputChars: text.length,
           }),
@@ -672,6 +671,11 @@ describe("shared TTS synthesis fallback", () => {
       // Our caller's abort is no vendor failure: info receipt, no error row
       expect(logError).not.toHaveBeenCalledWith(
         "[TTS] Eden AI TTS API network error",
+        expect.anything(),
+      );
+      // Nor a failed synthesis attempt (prod 12-14 gJl_aA: tool confirmation).
+      expect(logError).not.toHaveBeenCalledWith(
+        "[TTS] Synthesis attempt failed",
         expect.anything(),
       );
       expect(logInfo).toHaveBeenCalledWith(
