@@ -288,6 +288,7 @@ export const translations: typeof enTranslations = {
     eventKind: {
       charge: "Carga",
       refund: "Reembolso",
+      protectiveRefund: "Reembolso preventivo",
       dispute: "Controversias",
       cancellation: "Cancelación",
       payout: "Pagos",
@@ -370,7 +371,8 @@ export const translations: typeof enTranslations = {
       stripeRevenue: "Ingresos de Stripe (en cifras brutas, $)",
       nowpaymentsRevenue: "Ingresos de NOWPayments (en cifras brutas, $)",
       netRevenue: "Ingresos netos ($)",
-      refunds: "Reembolsos ($)",
+      refunds: "Reembolsos de clientes ($)",
+      protectiveRefunds: "Reembolsos preventivos ($)",
       upstreamCost: "Gastos corrientes ($)",
       internalBilled: "Facturación a los usuarios ($)",
       grossMarginUsd: "Margen bruta ($)",

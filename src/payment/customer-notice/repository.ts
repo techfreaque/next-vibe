@@ -34,7 +34,7 @@ import { z } from "zod";
 import { configScopedTranslation } from "@/env/i18n";
 import type { Subscription } from "@/subscription/db";
 import {
-  DISPUTE_CANCELLATION_TRIGGERS,
+  NON_CHURN_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
@@ -284,7 +284,7 @@ export class CustomerNoticeRepository {
       !subscription.userId ||
       NOTICE_PROVIDERS[subscription.provider] === undefined ||
       (subscription.cancellationTrigger !== null &&
-        DISPUTE_CANCELLATION_TRIGGERS.includes(
+        NON_CHURN_CANCELLATION_TRIGGERS.includes(
           subscription.cancellationTrigger,
         ))
     ) {

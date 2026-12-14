@@ -283,6 +283,7 @@ export const translations: typeof enTranslations = {
     eventKind: {
       charge: "Tagihan",
       refund: "Pengembalian dana",
+      protectiveRefund: "Pengembalian preventif",
       dispute: "Sengketa",
       cancellation: "Pembatalan",
       payout: "Pencairan",
@@ -368,7 +369,8 @@ export const translations: typeof enTranslations = {
       stripeRevenue: "Kas masuk dari Stripe (bruto, $)",
       nowpaymentsRevenue: "Kas masuk dari NOWPayments (bruto, $)",
       netRevenue: "Kas masuk bersih setelah pengembalian dana ($)",
-      refunds: "Kas yang dikembalikan ($)",
+      refunds: "Pengembalian dana pelanggan ($)",
+      protectiveRefunds: "Pengembalian preventif ($)",
       upstreamCost: "Pengeluaran ke penyedia dari pembacaan saldo ($)",
       internalBilled: "Kredit terpakai berdasarkan harga daftar ($)",
       grossMarginUsd: "Margin cakupan versi lama ($)",

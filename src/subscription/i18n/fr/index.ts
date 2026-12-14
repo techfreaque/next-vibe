@@ -770,10 +770,13 @@ export const translations: typeof enTranslations = {
       retentionPolicy: "Résiliation automatique",
       issuerAlertRefund:
         "Remboursé après une alerte de litige de la banque émettrice",
+      protectiveRefund: "Remboursement préventif (protection contre la fraude)",
     },
     cancellationSource: {
       provider: "Prestataire de paiement",
       inApp: "Dans l'app",
+      admin: "Admin",
+      system: "Système",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

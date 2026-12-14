@@ -130,16 +130,16 @@ async function hasExistingCreditsPurchase(
   );
 }
 
-async function loadRelatedAccounts(
+export async function loadRelatedAccountIds(
   userId: string,
   observedAt: Date,
   provider: (typeof paymentTransactions.$inferSelect)["provider"],
-  evidence: CardPaymentEvidence,
+  evidence: CardPaymentEvidence | undefined,
   logger: EndpointLogger,
-): Promise<number> {
+): Promise<{ count: number; userIds: string[] }> {
   const at = observedAt.toISOString();
-  const cardKeys =
-    provider === PaymentProvider.WHOP
+  const cardKeys = evidence
+    ? provider === PaymentProvider.WHOP
       ? [
           evidence.cardIdentity,
           evidence.providerAccount
@@ -150,7 +150,8 @@ async function loadRelatedAccounts(
           evidence.cardIdentity
             ? cardIdentityKey("stripe-card", evidence.cardIdentity)
             : undefined,
-        ];
+        ]
+    : [];
   const [existing, related] = await Promise.all([
     db.execute<QueryResultRow & { account_id: string }>(sql`
     select substring(account_key from 6) as account_id
@@ -180,12 +181,16 @@ async function loadRelatedAccounts(
       observedAt,
     ),
   ]);
-  return (
-    new Set([
+  const userIds = [
+    ...new Set([
       ...existing.rows.map(({ account_id }) => account_id),
       ...related.userIds,
-    ]).size + related.deletedUserRefs.length
-  );
+    ]),
+  ];
+  return {
+    count: userIds.length + related.deletedUserRefs.length,
+    userIds,
+  };
 }
 
 async function loadHistory(
@@ -298,9 +303,8 @@ async function assessPayment(
     emailDomainFirstSeenDays,
     hadCredits,
     observedUsageCredits,
-    relatedAccounts,
+    related,
     history,
-    activity,
   ] = await Promise.all([
     loadBillingCountries(userId, logger),
     loadEarlyPurchaseActivity(
@@ -320,20 +324,28 @@ async function assessPayment(
     firstSeenEmailDomainDays(domain, paidAt),
     hasExistingCreditsPurchase(payment, userId, paidAt),
     loadCreditUsageBefore(userId, paidAt),
-    loadRelatedAccounts(userId, observedAt, payment.provider, evidence, logger),
-    loadHistory(userId, paidAt),
-    loadPaymentAttemptActivity({
+    loadRelatedAccountIds(
       userId,
-      provider:
-        payment.provider === PaymentProvider.WHOP
-          ? PaymentProvider.WHOP
-          : PaymentProvider.STRIPE,
       observedAt,
-      currentEvidence: evidence,
-      currentPaymentId: payment.id,
-      earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
-    }),
+      payment.provider,
+      evidence,
+      logger,
+    ),
+    loadHistory(userId, paidAt),
   ]);
+  const relatedAccounts = related.count;
+  const activity = await loadPaymentAttemptActivity({
+    userId,
+    relatedUserIds: related.userIds,
+    provider:
+      payment.provider === PaymentProvider.WHOP
+        ? PaymentProvider.WHOP
+        : PaymentProvider.STRIPE,
+    observedAt,
+    currentEvidence: evidence,
+    currentPaymentId: payment.id,
+    earlyWindow: { signedUpAt: user.createdAt, currentPaidAt: paidAt },
+  });
   const { recentPaidCount, earlyAvsFailedPayments, ...attemptActivity } =
     activity;
   const billingCountry = knownCountry(evidence.country);

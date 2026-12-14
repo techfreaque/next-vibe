@@ -141,6 +141,7 @@ import {
   createStripePort,
   excludeOwnerSelfPurchaseEvents,
   loadLocalLedger,
+  loadProtectiveStripeRefundRefs,
   type NowPaymentsPort,
   pullLocalPaymentLedger,
   pullNowPayments,
@@ -433,8 +434,10 @@ interface DayComputation {
 interface DayRevenue {
   grossUsd: number;
   refundsUsd: number;
+  protectiveRefundsUsd: number;
   disputesUsd: number;
   refundCount: number;
+  protectiveRefundCount: number;
   disputeCount: number;
   paymentCount: number;
   cancellationCount: number;
@@ -446,8 +449,10 @@ interface DayRevenue {
 const emptyDay = (): DayRevenue => ({
   grossUsd: 0,
   refundsUsd: 0,
+  protectiveRefundsUsd: 0,
   disputesUsd: 0,
   refundCount: 0,
+  protectiveRefundCount: 0,
   disputeCount: 0,
   paymentCount: 0,
   cancellationCount: 0,
@@ -476,6 +481,12 @@ export function aggregateEvents(
       case RevenueEventKind.REFUND:
         day.refundsUsd += ev.amountUsd;
         day.refundCount += 1;
+        break;
+      case RevenueEventKind.PROTECTIVE_REFUND:
+        day.refundsUsd += ev.amountUsd;
+        day.refundCount += 1;
+        day.protectiveRefundsUsd += ev.amountUsd;
+        day.protectiveRefundCount += 1;
         break;
       case RevenueEventKind.DISPUTE:
         day.disputesUsd += ev.amountUsd;
@@ -1573,7 +1584,11 @@ export class FinanceRepository {
       // diverges from our records, so revenue is never silently $0.
       return port
         ? reconcileWithLocalSales(
-            await pullStripe(port, since),
+            await pullStripe(
+              port,
+              since,
+              await loadProtectiveStripeRefundRefs(),
+            ),
             PaymentProvider.STRIPE,
             FinanceSource.STRIPE,
             since,
@@ -1831,8 +1846,10 @@ export class FinanceRepository {
           day: key,
           grossRevenueUsd: comp.revenue.grossUsd,
           refundsUsd: comp.revenue.refundsUsd,
+          protectiveRefundsUsd: comp.revenue.protectiveRefundsUsd,
           disputesUsd: comp.revenue.disputesUsd,
           refundCount: comp.revenue.refundCount,
+          protectiveRefundCount: comp.revenue.protectiveRefundCount,
           disputeCount: comp.revenue.disputeCount,
           cancellationCount: comp.revenue.cancellationCount,
           trailingAvgCancellations: trailingCancel,
@@ -1931,10 +1948,26 @@ export class FinanceRepository {
     refreshedSources?: ReadonlySet<typeof FinanceSourceValue>,
   ): Promise<DayRevenue> {
     const revenue = emptyDay();
-    const snaps = await db
-      .select()
-      .from(financeRevenueSnapshots)
-      .where(eq(financeRevenueSnapshots.day, dayStart));
+    const next = new Date(dayStart.getTime() + DAY_MS);
+    const [snaps, protectiveRows] = await Promise.all([
+      db
+        .select()
+        .from(financeRevenueSnapshots)
+        .where(eq(financeRevenueSnapshots.day, dayStart)),
+      db
+        .select({
+          source: financeRevenueEvents.source,
+          amountUsd: financeRevenueEvents.amountUsd,
+        })
+        .from(financeRevenueEvents)
+        .where(
+          and(
+            eq(financeRevenueEvents.kind, RevenueEventKind.PROTECTIVE_REFUND),
+            gte(financeRevenueEvents.occurredAt, dayStart),
+            lt(financeRevenueEvents.occurredAt, next),
+          ),
+        ),
+    ]);
     for (const s of snaps) {
       if (refreshedSources?.has(s.source)) {
         continue;
@@ -1942,14 +1975,23 @@ export class FinanceRepository {
       addDay(revenue, {
         grossUsd: s.grossUsd,
         refundsUsd: s.refundsUsd,
+        protectiveRefundsUsd: 0,
         disputesUsd: s.disputesUsd,
         refundCount: s.refundCount,
+        protectiveRefundCount: 0,
         disputeCount: s.disputeCount,
         paymentCount: s.paymentCount,
         cancellationCount: s.cancellationCount,
         payoutsUsd: s.payoutsUsd,
         feesUsd: s.feesUsd,
       });
+    }
+    for (const row of protectiveRows) {
+      if (refreshedSources?.has(row.source)) {
+        continue;
+      }
+      revenue.protectiveRefundsUsd += row.amountUsd;
+      revenue.protectiveRefundCount += 1;
     }
     return revenue;
   }
@@ -2056,6 +2098,10 @@ export class FinanceRepository {
         day: dayKey(dayStart),
         grossRevenueUsd: round2(revenue.grossUsd),
         refundsUsd: round2(revenue.refundsUsd),
+        customerRefundsUsd: round2(
+          Math.max(0, revenue.refundsUsd - revenue.protectiveRefundsUsd),
+        ),
+        protectiveRefundsUsd: round2(revenue.protectiveRefundsUsd),
         disputesUsd: round2(revenue.disputesUsd),
         netRevenueUsd,
         processorFeesUsd,
@@ -2993,8 +3039,10 @@ function addDay(target: DayRevenue, add: DayRevenue | undefined): void {
   }
   target.grossUsd += add.grossUsd;
   target.refundsUsd += add.refundsUsd;
+  target.protectiveRefundsUsd += add.protectiveRefundsUsd;
   target.disputesUsd += add.disputesUsd;
   target.refundCount += add.refundCount;
+  target.protectiveRefundCount += add.protectiveRefundCount;
   target.disputeCount += add.disputeCount;
   target.paymentCount += add.paymentCount;
   target.cancellationCount += add.cancellationCount;

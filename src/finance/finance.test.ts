@@ -88,6 +88,7 @@ import {
   trailingSpendRate,
 } from "./logic";
 import {
+  aggregateEvents,
   defaultFinanceDeps,
   type FinanceDeps,
   FinanceRepository,
@@ -97,7 +98,7 @@ import {
   UNCENSORED_CREDIT_UNIT,
 } from "./sources/dashboard";
 import type { FinanceHttp, HttpRequest, HttpResult } from "./sources/http";
-import type { StripeLedgerPort } from "./sources/revenue";
+import { pullStripe, type StripeLedgerPort } from "./sources/revenue";
 
 type TestCurrency = "USD" | "EUR" | "PLN";
 
@@ -761,7 +762,7 @@ describe("detectProviderAnomalies", () => {
 });
 
 describe("detectDayAnomalies", () => {
-  const quiet = {
+  const quiet: Parameters<typeof detectDayAnomalies>[0] = {
     day: "2031-03-03",
     grossRevenueUsd: 200,
     refundsUsd: 0,
@@ -774,7 +775,9 @@ describe("detectDayAnomalies", () => {
     upstreamCostUsd: 60,
     internalBilledUsd: 80,
   };
-  const types = (over: Partial<typeof quiet>): string[] =>
+  const types = (
+    over: Partial<Parameters<typeof detectDayAnomalies>[0]>,
+  ): string[] =>
     detectDayAnomalies({ ...quiet, ...over }, DEFAULT_THRESHOLDS).map(
       (a) => a.type,
     );
@@ -820,6 +823,136 @@ describe("detectDayAnomalies", () => {
     expect(types({ upstreamCostUsd: 60, internalBilledUsd: 20 })).toContain(
       FinanceAlertType.BILLING_GAP,
     );
+  });
+
+  it("excludes protective refunds from refund-spike alerts and reports them separately", () => {
+    // 78% total refunds, all protective -> no customer refund spike.
+    expect(
+      types({
+        grossRevenueUsd: 200,
+        refundsUsd: 156,
+        protectiveRefundsUsd: 156,
+        refundCount: 4,
+        protectiveRefundCount: 4,
+      }),
+    ).not.toContain(FinanceAlertType.REFUND_SPIKE);
+
+    // 78% total refunds, 5% customer + 73% protective -> still under 10% customer limit.
+    expect(
+      types({
+        grossRevenueUsd: 200,
+        refundsUsd: 156,
+        protectiveRefundsUsd: 146,
+        refundCount: 5,
+        protectiveRefundCount: 4,
+      }),
+    ).not.toContain(FinanceAlertType.REFUND_SPIKE);
+
+    // Customer refunds above 10% alert and show protective refunds separately.
+    const alerts = detectDayAnomalies(
+      {
+        ...quiet,
+        grossRevenueUsd: 200,
+        refundsUsd: 120,
+        protectiveRefundsUsd: 90,
+        refundCount: 5,
+        protectiveRefundCount: 3,
+      },
+      DEFAULT_THRESHOLDS,
+    );
+    const spike = alerts.find((a) => a.type === FinanceAlertType.REFUND_SPIKE);
+    expect(spike).toBeDefined();
+    expect(spike?.message).toContain("$30.00 customer-refunded");
+    expect(spike?.message).toContain("15.0%");
+    expect(spike?.message).toContain("excludes $90.00 in protective refunds");
+    expect(spike?.metadata).toMatchObject({
+      refundsUsd: 120,
+      customerRefundsUsd: 30,
+      protectiveRefundsUsd: 90,
+      refundRatePct: 15,
+      refundCount: 5,
+      customerRefundCount: 2,
+      protectiveRefundCount: 3,
+    });
+  });
+
+  it("splits protective and customer refunds in aggregateEvents and pullStripe", async () => {
+    const day = new Date("2026-12-13T12:00:00Z");
+    const agg = aggregateEvents([
+      {
+        source: FinanceSource.WHOP,
+        kind: RevenueEventKind.CHARGE,
+        externalId: "pay_1",
+        amountUsd: 100,
+        feeUsd: 0,
+        currency: "usd",
+        occurredAt: day,
+      },
+      {
+        source: FinanceSource.WHOP,
+        kind: RevenueEventKind.PROTECTIVE_REFUND,
+        externalId: "rf_prot",
+        amountUsd: 78,
+        feeUsd: 0,
+        currency: "usd",
+        occurredAt: day,
+      },
+      {
+        source: FinanceSource.WHOP,
+        kind: RevenueEventKind.REFUND,
+        externalId: "rf_cust",
+        amountUsd: 5,
+        feeUsd: 0,
+        currency: "usd",
+        occurredAt: day,
+      },
+    ]);
+    const dayTotals = agg.get(FinanceSource.WHOP)?.get("2026-12-13");
+    expect(dayTotals).toMatchObject({
+      grossUsd: 100,
+      refundsUsd: 83,
+      protectiveRefundsUsd: 78,
+      refundCount: 2,
+      protectiveRefundCount: 1,
+    });
+
+    const stripePull = await pullStripe(
+      {
+        listBalanceTransactions: async () => [
+          {
+            id: "txn_prot",
+            reportingCategory: "refund",
+            amount: -2000,
+            fee: 0,
+            currency: "usd",
+            createdUnix: Math.floor(day.getTime() / 1000),
+            sourceId: "re_prot",
+            chargeId: "ch_prot",
+            paymentIntentId: "pi_prot",
+          },
+          {
+            id: "txn_cust",
+            reportingCategory: "refund",
+            amount: -1000,
+            fee: 0,
+            currency: "usd",
+            createdUnix: Math.floor(day.getTime() / 1000),
+            sourceId: "re_cust",
+            chargeId: "ch_cust",
+            paymentIntentId: "pi_cust",
+          },
+        ],
+        listCancellations: async () => [],
+      },
+      new Date("2026-12-12T00:00:00Z"),
+      new Set(["ch_prot"]),
+    );
+    expect(
+      stripePull.events.map((e) => ({ id: e.externalId, kind: e.kind })),
+    ).toEqual([
+      { id: "txn_prot", kind: RevenueEventKind.PROTECTIVE_REFUND },
+      { id: "txn_cust", kind: RevenueEventKind.REFUND },
+    ]);
   });
 
   // Free-tier / credit-prepaid economics must NOT trip the margin or billing-gap

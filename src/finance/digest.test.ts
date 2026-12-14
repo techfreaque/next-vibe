@@ -113,6 +113,7 @@ describe("finance digest", () => {
           },
         ],
         "FROM finance_daily_rollups": [{ net: 100, cost: 30, fees: 5 }],
+        "FROM finance_revenue_events": [{ customer: 12.5, protective: 80 }],
         "DISTINCT ON (provider)": [
           {
             provider: FinanceSource.GAB,
@@ -140,6 +141,7 @@ describe("finance digest", () => {
     );
     expect(body).not.toContain("Stripe: FALLBACK");
     expect(body).toContain("Processor fees MTD: $5.00");
+    expect(body).toContain("Refunds MTD: $12.50 customer, $80.00 protective");
     expect(body).not.toContain("Gross margin MTD");
     expect(body).toContain(
       "Gab AI: flat-rate plan $16.67/month (counted in cost)",

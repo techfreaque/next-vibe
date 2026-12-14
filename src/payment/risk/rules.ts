@@ -253,11 +253,14 @@ export function scorePaymentRisk(
       evidence: { minutes: paymentDelayMinutes },
     });
   }
-  const identityChanges = recentCardCount >= 2 || recentWhopAccountCount >= 2;
+  const identityChanges =
+    recentCardCount >= 2 ||
+    recentWhopAccountCount >= 2 ||
+    differentCardholderNames;
   if (identityChanges) {
     signals.push({
       code: PaymentRiskSignalCode.PAYMENT_IDENTITIES,
-      points: differentCardholderNames && recentCardCount >= 2 ? 25 : 15,
+      points: differentCardholderNames ? 25 : 15,
       evidence: {
         cardCount: recentCardCount,
         differentCardholderNames,
@@ -361,6 +364,7 @@ export function scorePaymentRisk(
   const needsIdentityReview =
     score >= 50 ||
     cardNameChurn ||
+    differentCardholderNames ||
     facts.differentWhopAccountNames === true ||
     fastRiskyPayment ||
     (elevatedProcessorRisk &&

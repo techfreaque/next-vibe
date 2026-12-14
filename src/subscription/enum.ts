@@ -107,6 +107,7 @@ export const {
   PAYMENT_DISPUTED: "enums.cancellationTrigger.paymentDisputed",
   RETENTION_POLICY: "enums.cancellationTrigger.retentionPolicy",
   ISSUER_ALERT_REFUND: "enums.cancellationTrigger.issuerAlertRefund",
+  PROTECTIVE_REFUND: "enums.cancellationTrigger.protectiveRefund",
 });
 
 /**
@@ -119,6 +120,8 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   PROVIDER: "enums.cancellationSource.provider",
   IN_APP: "enums.cancellationSource.inApp",
+  ADMIN: "enums.cancellationSource.admin",
+  SYSTEM: "enums.cancellationSource.system",
 });
 
 /**
@@ -167,6 +170,7 @@ export const CancellationTriggerDB = [
   CancellationTrigger.PAYMENT_DISPUTED,
   CancellationTrigger.RETENTION_POLICY,
   CancellationTrigger.ISSUER_ALERT_REFUND,
+  CancellationTrigger.PROTECTIVE_REFUND,
 ] as const;
 
 /** Ended because the card issuer flagged or disputed the payment: never a normal churn. */
@@ -177,7 +181,14 @@ export const DISPUTE_CANCELLATION_TRIGGERS: ReadonlyArray<
   CancellationTrigger.ISSUER_ALERT_REFUND,
 ];
 
+/** Ended by card-fraud protection or card-issuer dispute: never a customer churn. */
+export const NON_CHURN_CANCELLATION_TRIGGERS: ReadonlyArray<
+  typeof CancellationTriggerValue
+> = [...DISPUTE_CANCELLATION_TRIGGERS, CancellationTrigger.PROTECTIVE_REFUND];
+
 export const CancellationSourceDB = [
   CancellationSource.PROVIDER,
   CancellationSource.IN_APP,
+  CancellationSource.ADMIN,
+  CancellationSource.SYSTEM,
 ] as const;

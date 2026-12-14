@@ -594,7 +594,10 @@ export function detectCreditLowBalance(input: {
               : {
                   unassignedCredits: input.unassigned.credits,
                   recoveryShortfallUsd: round2(
-                    Math.max(0, warningFloor - balance - input.unassigned.balance),
+                    Math.max(
+                      0,
+                      warningFloor - balance - input.unassigned.balance,
+                    ),
                   ),
                 }),
           },
@@ -1028,10 +1031,14 @@ export interface DayFacts {
   variableSpendByProvider?: Record<string, number>;
   day: string;
   grossRevenueUsd: number;
+  /** Total refunds (customer + protective), subtracted when computing net revenue. */
   refundsUsd: number;
+  /** Share of refundsUsd issued by card-fraud protection (excluded from refund-spike alerts). */
+  protectiveRefundsUsd?: number;
   disputesUsd: number;
   processorFeesUsd: number;
   refundCount: number;
+  protectiveRefundCount?: number;
   disputeCount: number;
   cancellationCount: number;
   trailingAvgCancellations: number;
@@ -1121,21 +1128,43 @@ export function detectDayAnomalies(
     });
   }
 
+  const protectiveRefundsUsd = round2(
+    Math.min(facts.refundsUsd, Math.max(0, facts.protectiveRefundsUsd ?? 0)),
+  );
+  const customerRefundsUsd = round2(
+    Math.max(0, facts.refundsUsd - protectiveRefundsUsd),
+  );
+  const protectiveRefundCount = Math.min(
+    facts.refundCount,
+    Math.max(0, facts.protectiveRefundCount ?? 0),
+  );
+  const customerRefundCount = Math.max(
+    0,
+    facts.refundCount - protectiveRefundCount,
+  );
   if (facts.grossRevenueUsd >= th.minRevenueUsd) {
-    const refundRate = (facts.refundsUsd / facts.grossRevenueUsd) * 100;
+    const refundRate = (customerRefundsUsd / facts.grossRevenueUsd) * 100;
     if (refundRate > th.refundRatePct) {
+      const protectiveNote =
+        protectiveRefundsUsd > 0
+          ? ` (excludes ${money(protectiveRefundsUsd)} in protective refunds)`
+          : "";
       out.push({
         type: FinanceAlertType.REFUND_SPIKE,
         severity: AlertSeverity.WARNING,
         subject: facts.day,
         dedupKey: `${FinanceAlertType.REFUND_SPIKE}:${facts.day}`,
-        message: `Refund spike on ${facts.day}: ${money(facts.refundsUsd)} refunded of ${money(facts.grossRevenueUsd)} charged (${refundRate.toFixed(1)}%, limit ${th.refundRatePct}%).`,
+        message: `Refund spike on ${facts.day}: ${money(customerRefundsUsd)} customer-refunded of ${money(facts.grossRevenueUsd)} charged (${refundRate.toFixed(1)}%, limit ${th.refundRatePct}%)${protectiveNote}.`,
         metadata: {
           day: facts.day,
           refundsUsd: round2(facts.refundsUsd),
+          customerRefundsUsd,
+          protectiveRefundsUsd,
           grossRevenueUsd: round2(facts.grossRevenueUsd),
           refundRatePct: round2(refundRate),
           refundCount: facts.refundCount,
+          customerRefundCount,
+          protectiveRefundCount,
         },
       });
     }

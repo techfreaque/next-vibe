@@ -760,10 +760,13 @@ export const translations: typeof enTranslations = {
       paymentDisputed: "Płatność zakwestionowana",
       retentionPolicy: "Automatyczne anulowanie",
       issuerAlertRefund: "Zwrot po alercie sporu z banku wydawcy karty",
+      protectiveRefund: "Zwrot zapobiegawczy (ochrona przed oszustwami)",
     },
     cancellationSource: {
       provider: "Operator płatności",
       inApp: "W aplikacji",
+      admin: "Admin",
+      system: "System",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

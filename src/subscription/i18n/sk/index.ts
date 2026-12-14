@@ -762,10 +762,13 @@ export const translations: typeof enTranslations = {
       retentionPolicy: "Automatické zrušenie",
       issuerAlertRefund:
         "Vrátené po upozornení na spor od banky vydavateľa karty",
+      protectiveRefund: "Ochranné vrátenie platby (ochrana pred podvodmi)",
     },
     cancellationSource: {
       provider: "Platobná brána",
       inApp: "V aplikácii",
+      admin: "Admin",
+      system: "Systém",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

@@ -284,6 +284,7 @@ export const translations: typeof enTranslations = {
     eventKind: {
       charge: "Platba",
       refund: "Vrátenie platby",
+      protectiveRefund: "Ochranné vrátenie platby",
       dispute: "Spor o platbu",
       cancellation: "Zrušenie",
       payout: "Výplata",
@@ -370,7 +371,8 @@ export const translations: typeof enTranslations = {
       stripeRevenue: "Peňažné príjmy cez Stripe (hrubé, $)",
       nowpaymentsRevenue: "Peňažné príjmy cez NOWPayments (hrubé, $)",
       netRevenue: "Čisté peňažné príjmy po vrátených platbách ($)",
-      refunds: "Vrátené platby ($)",
+      refunds: "Vrátené platby zákazníkom ($)",
+      protectiveRefunds: "Ochranné vrátenia ($)",
       upstreamCost: "Výdavky na poskytovateľov podľa zmien zostatku ($)",
       internalBilled: "Spotrebované kredity v cenníkovej cene ($)",
       grossMarginUsd: "Krycia marža, starší výpočet ($)",

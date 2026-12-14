@@ -24,6 +24,7 @@ export const whopBillingAddress = sql`(${whopPaymentData}->'billing_address')`;
 const whopChecks = sql`(${whopPaymentData}->'verification_checks')`;
 const stripeChargeData = sql`${webhookPayload(paymentWebhooks.data)}->'data'->'object'`;
 const stripeChargeEvent = sql`${paymentWebhooks.eventType} in ('charge.succeeded', 'charge.updated')`;
+const stripeAllChargeEvents = sql`${paymentWebhooks.eventType} in ('charge.succeeded', 'charge.updated', 'charge.failed', 'charge.pending')`;
 const riskScoreSchema = z.number().min(0).max(100).nullish().catch(null);
 const textField = z.string().nullish().catch(null);
 const riskLevelSchema = z
@@ -42,6 +43,8 @@ const cardEvidenceSchema = z.object({
   paidAt: textField,
   method: textField,
   cardIdentity: textField,
+  /** In-memory only for spelling/prefix name comparison; never persisted. */
+  cardholderName: textField,
   cardholderTokens: z.array(z.string()).optional(),
   whopCard: whopFingerprintCardSchema.nullish().catch(null),
   cardholderKey: textField,
@@ -67,6 +70,7 @@ export function whopAvsFailed(value: string | null | undefined): boolean {
 
 export async function loadWhopEvidence(
   paymentIds: readonly string[],
+  options?: { includeAllEvents?: boolean },
 ): Promise<Map<string, CardPaymentEvidence>> {
   const evidence = new Map<string, CardPaymentEvidence>();
   if (paymentIds.length === 0) {
@@ -99,10 +103,12 @@ export async function loadWhopEvidence(
           paymentWebhooks.providerEventId,
           paymentIds.map((id) => `${WHOP_PAYMENT_PREFIX}${id}`),
         ),
-        inArray(paymentWebhooks.eventType, [
-          "checkout.session.completed",
-          "invoice.paid",
-        ]),
+        options?.includeAllEvents
+          ? undefined
+          : inArray(paymentWebhooks.eventType, [
+              "checkout.session.completed",
+              "invoice.paid",
+            ]),
       ),
     );
   // The signed body is recorded before fulfillment, which includes sending the mail.
@@ -115,6 +121,7 @@ export async function loadWhopEvidence(
       evidence.set(row.id.slice(WHOP_PAYMENT_PREFIX.length), {
         ...cardEvidence,
         cardIdentity: fingerprint,
+        cardholderName,
         cardholderTokens: cardholderTokenKeys(cardholderName),
         cardholderKey: cardholderComparisonKey(cardholderName),
         avsAddressFailed: whopAvsFailed(avsAddressCheck),
@@ -131,7 +138,7 @@ export async function loadWhopEvidence(
 
 const stripeChargeSchema = z.object({
   created: z.number().int().nonnegative(),
-  paid: z.literal(true),
+  paid: z.boolean(),
   payment_method_details: z.object({
     type: z.string(),
     card: z
@@ -162,9 +169,10 @@ const stripeChargeSchema = z.object({
 
 export function stripeCardEvidence(
   charge: z.infer<ReturnType<typeof z.json>> | StripeChargeInput,
+  options?: { allowUnpaid?: boolean },
 ): CardPaymentEvidence | undefined {
   const parsed = stripeChargeSchema.safeParse(charge);
-  if (!parsed.success) {
+  if (!parsed.success || (!options?.allowUnpaid && !parsed.data.paid)) {
     return undefined;
   }
   const { created, billing_details, outcome, payment_method_details } =
@@ -179,6 +187,8 @@ export function stripeCardEvidence(
     threeDsVerified: card ? threeDs === "authenticated" : null,
     cardCountry: card?.country,
     cardIdentity: card?.fingerprint,
+    cardholderName: billing_details?.name,
+    cardholderTokens: cardholderTokenKeys(billing_details?.name),
     cardholderKey: cardholderComparisonKey(billing_details?.name),
     country: billing_details?.address?.country,
     city: billing_details?.address?.city,
@@ -194,6 +204,7 @@ type StripeChargeInput = Pick<
 
 export async function loadStripeEvidence(
   intentId: string,
+  options?: { includeUnpaid?: boolean },
 ): Promise<CardPaymentEvidence | undefined> {
   const [row] = await db
     .select({
@@ -202,14 +213,18 @@ export async function loadStripeEvidence(
     .from(paymentWebhooks)
     .where(
       and(
-        stripeChargeEvent,
+        options?.includeUnpaid ? stripeAllChargeEvents : stripeChargeEvent,
         eq(stripeChargeIntent(paymentWebhooks.data), intentId),
-        sql`${stripeChargeData}->'paid' = 'true'::jsonb`,
+        options?.includeUnpaid
+          ? undefined
+          : sql`${stripeChargeData}->'paid' = 'true'::jsonb`,
       ),
     )
     .orderBy(desc(paymentWebhooks.createdAt))
     .limit(1);
-  return row ? stripeCardEvidence(row.charge) : undefined;
+  return row
+    ? stripeCardEvidence(row.charge, { allowUnpaid: options?.includeUnpaid })
+    : undefined;
 }
 
 export function paymentEvidenceDate(

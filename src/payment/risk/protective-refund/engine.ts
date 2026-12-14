@@ -16,7 +16,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { subscriptions } from "@/subscription/db";
-import { SubscriptionStatus } from "@/subscription/enum";
+import {
+  CancellationSource,
+  CancellationTrigger,
+  SubscriptionStatus,
+} from "@/subscription/enum";
 
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
@@ -629,6 +633,18 @@ async function finalizeMembership(membership: Membership): Promise<void> {
   }
   await db.transaction(async (tx) => {
     const now = new Date();
+    const [caseRow] = await tx
+      .select({
+        trigger: protectiveRefundCases.trigger,
+        actorUserId: protectiveRefundCases.actorUserId,
+      })
+      .from(protectiveRefundCases)
+      .where(eq(protectiveRefundCases.id, membership.caseId))
+      .limit(1);
+    const cancellationSource =
+      caseRow?.trigger === "blocked_card" && !caseRow.actorUserId
+        ? CancellationSource.SYSTEM
+        : CancellationSource.ADMIN;
     const match = providerSubscriptionId
       ? eq(subscriptions.providerSubscriptionId, providerSubscriptionId)
       : localSubscriptionId && currentPeriodStart
@@ -647,6 +663,8 @@ async function finalizeMembership(membership: Membership): Promise<void> {
         canceledAt: sql`coalesce(${subscriptions.canceledAt}, ${now.toISOString()}::timestamptz)`,
         endedAt: sql`coalesce(${subscriptions.endedAt}, ${now.toISOString()}::timestamptz)`,
         currentPeriodEnd: sql`least(${subscriptions.currentPeriodEnd}, ${now.toISOString()}::timestamptz)`,
+        cancellationTrigger: CancellationTrigger.PROTECTIVE_REFUND,
+        cancellationSource,
         paymentFailedAt: null,
         gracePeriodEndsAt: null,
         updatedAt: now,

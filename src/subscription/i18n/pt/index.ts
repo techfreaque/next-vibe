@@ -767,10 +767,13 @@ export const translations: typeof enTranslations = {
       retentionPolicy: "Cancelamento automático",
       issuerAlertRefund:
         "Reembolsado após alerta de contestação do banco emissor",
+      protectiveRefund: "Reembolso preventivo (proteção contra fraude)",
     },
     cancellationSource: {
       provider: "Provedor de pagamento",
       inApp: "No app",
+      admin: "Admin",
+      system: "Sistema",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

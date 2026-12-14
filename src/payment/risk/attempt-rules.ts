@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { areDifferentCardholderNames } from "./card-identity/names";
+import {
+  areSamePersonNames,
+  type CardholderNameEvidence,
+  hasMultipleUnrelatedCardholderNames,
+} from "./card-identity/names";
 
 export const ATTEMPT_REVIEW_WINDOW_MINUTES = 15;
 export const CARD_IDENTITY_WINDOW_DAYS = 30;
@@ -71,8 +75,14 @@ export interface PaymentAttemptObservation {
   providerAccount: string | null | undefined;
   cardholderKey: string | null | undefined;
   cardholderTokens?: readonly string[];
+  /** In-memory only for spelling/prefix variant comparison; never persisted. */
+  cardholderName?: string | null;
   failureCode: string | null;
   failed: boolean;
+  /** True for open/pending/processing attempts (not yet paid or declined). */
+  open?: boolean;
+  /** True when observed on a related account rather than the subject account itself. */
+  relatedAccount?: boolean;
 }
 
 export function summarizePaymentAttempts(
@@ -84,10 +94,10 @@ export function summarizePaymentAttempts(
   const historical = end - CARD_IDENTITY_WINDOW_DAYS * 86_400_000;
   const cards = new Set<string>();
   const profiles = new Set<string>();
-  const namesByCard = new Map<string, Set<string>>();
+  const allNames: CardholderNameEvidence[] = [];
   const profilesWithNames: {
     providerAccount: string;
-    cardholderTokens: readonly string[];
+    name: CardholderNameEvidence;
   }[] = [];
   const counts: PaymentAttemptActivity = {
     observedAt: end,
@@ -105,31 +115,36 @@ export function summarizePaymentAttempts(
     if (at < historical || at > end) {
       continue;
     }
+    const nameEvidence: CardholderNameEvidence = {
+      rawName: attempt.cardholderName,
+      tokens: attempt.cardholderTokens,
+      key: attempt.cardholderKey,
+    };
+    allNames.push(nameEvidence);
+    if (attempt.relatedAccount) {
+      continue;
+    }
     if (attempt.cardIdentity) {
       cards.add(attempt.cardIdentity);
-      if (attempt.cardholderKey) {
-        const names = namesByCard.get(attempt.cardIdentity) ?? new Set();
-        names.add(attempt.cardholderKey);
-        namesByCard.set(attempt.cardIdentity, names);
-      }
     }
     if (attempt.providerAccount) {
       profiles.add(attempt.providerAccount);
-      if (!attempt.failed && attempt.cardholderTokens?.length) {
-        const { providerAccount, cardholderTokens } = attempt;
+      if (
+        !attempt.failed &&
+        !attempt.open &&
+        (attempt.cardholderName || attempt.cardholderTokens?.length)
+      ) {
+        const { providerAccount } = attempt;
         if (
           profilesWithNames.some(
             (other) =>
               providerAccount !== other.providerAccount &&
-              areDifferentCardholderNames(
-                cardholderTokens,
-                other.cardholderTokens,
-              ),
+              areSamePersonNames(nameEvidence, other.name) === false,
           )
         ) {
           counts.differentWhopAccountNames = true;
         }
-        profilesWithNames.push({ providerAccount, cardholderTokens });
+        profilesWithNames.push({ providerAccount, name: nameEvidence });
       }
     }
     if (at < recent || !attempt.failed) {
@@ -151,11 +166,7 @@ export function summarizePaymentAttempts(
   }
   counts.recentCardCount = cards.size;
   counts.recentWhopAccountCount = profiles.size;
-  const cardNames = [...namesByCard.values()];
-  counts.differentCardholderNames = cardNames.some((names, index) =>
-    cardNames
-      .slice(index + 1)
-      .some((other) => ![...names].some((name) => other.has(name))),
-  );
+  counts.differentCardholderNames =
+    hasMultipleUnrelatedCardholderNames(allNames);
   return counts;
 }

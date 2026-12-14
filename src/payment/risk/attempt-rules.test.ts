@@ -1,10 +1,10 @@
+import { cardholderTokenKeys } from "./card-identity/name-tokens";
 import { describe, expect, it } from "bun:test";
 
 import {
   type PaymentAttemptObservation,
   summarizePaymentAttempts,
 } from "./attempt-rules";
-import { cardholderTokenKeys } from "./card-identity/name-tokens";
 
 const now = new Date("2026-01-03T12:15:00Z");
 
@@ -55,65 +55,176 @@ describe("processor attempts", () => {
     });
   });
 
-  it("deduplicates paid and declined cards across profiles and compares names across distinct cards", () => {
+  it("deduplicates paid and declined cards across profiles and detects unrelated names across all attempts", () => {
     const one = { cardIdentity: "card-a", providerAccount: "whop-a" };
     const two = { cardIdentity: "card-b", providerAccount: "whop-b" };
-    const rows = [
-      attempt(5, "do_not_honor", { ...one, cardholderKey: "name-a" }),
-      attempt(4, "insufficient_funds", { ...one, cardholderKey: "name-b" }),
-      attempt(0, null, two),
-      attempt(-2, null, { ...two, cardholderKey: "name-b" }),
-    ];
-    expect(summarizePaymentAttempts(rows, now)).toMatchObject({
+    const three = { cardIdentity: "card-c", providerAccount: "whop-c" };
+
+    // Same person across multiple attempts (future attempt is ignored).
+    expect(
+      summarizePaymentAttempts(
+        [
+          attempt(5, "do_not_honor", {
+            ...one,
+            cardholderName: "Alice Carter",
+            cardholderKey: "name-a",
+          }),
+          attempt(4, "insufficient_funds", {
+            ...two,
+            cardholderName: "Ms. Alice M. Carter",
+            cardholderKey: "name-a-variant",
+          }),
+          attempt(0, null, two),
+          attempt(-2, null, {
+            ...three,
+            cardholderName: "Unrelated Future",
+            cardholderKey: "name-future",
+          }),
+        ],
+        now,
+      ),
+    ).toMatchObject({
       recentCardCount: 2,
       recentWhopAccountCount: 2,
       differentCardholderNames: false,
     });
-    rows.push(attempt(6, "do_not_honor", { ...two, cardholderKey: "name-c" }));
-    expect(summarizePaymentAttempts(rows, now)).toMatchObject({
-      recentCardCount: 2,
-      recentWhopAccountCount: 2,
+
+    // Three different cards under three unrelated names from three Whop accounts.
+    expect(
+      summarizePaymentAttempts(
+        [
+          attempt(10, null, {
+            ...one,
+            cardholderName: "Alice Carter",
+            cardholderTokens: cardholderTokenKeys("Alice Carter"),
+          }),
+          attempt(5, "do_not_honor", {
+            ...two,
+            cardholderName: "Daniel Brooks",
+            cardholderTokens: cardholderTokenKeys("Daniel Brooks"),
+          }),
+          attempt(1, null, {
+            ...three,
+            open: true,
+            cardholderName: "Martin Reid",
+            cardholderTokens: cardholderTokenKeys("Martin Reid"),
+          }),
+        ],
+        now,
+      ),
+    ).toMatchObject({
+      recentCardCount: 3,
+      recentWhopAccountCount: 3,
       differentCardholderNames: true,
+      softDeclines: 1,
     });
+  });
+
+  it("compares names across paid, failed, open and related-account attempts without requiring card fingerprints", () => {
+    // Open attempt without card fingerprint + paid attempt with unrelated name.
+    const openAndPaid = summarizePaymentAttempts(
+      [
+        attempt(5, null, {
+          open: true,
+          cardholderName: "Alice Carter",
+          cardholderTokens: cardholderTokenKeys("Alice Carter"),
+        }),
+        attempt(1, null, {
+          cardIdentity: "card-a",
+          cardholderName: "Daniel Brooks",
+          cardholderTokens: cardholderTokenKeys("Daniel Brooks"),
+        }),
+      ],
+      now,
+    );
+    expect(openAndPaid.differentCardholderNames).toBe(true);
+    expect(openAndPaid.otherDeclines).toBe(0);
+
+    // Related account uses an unrelated cardholder name; subject decline/card counts stay isolated.
+    const withRelated = summarizePaymentAttempts(
+      [
+        attempt(3, null, {
+          cardIdentity: "card-a",
+          providerAccount: "whop-a",
+          cardholderName: "Alice Carter",
+        }),
+        attempt(2, "do_not_honor", {
+          cardIdentity: "card-rel",
+          providerAccount: "whop-rel",
+          cardholderName: "Martin Reid",
+          relatedAccount: true,
+        }),
+      ],
+      now,
+    );
+    expect(withRelated.differentCardholderNames).toBe(true);
+    expect(withRelated.recentCardCount).toBe(1);
+    expect(withRelated.recentWhopAccountCount).toBe(1);
+    expect(withRelated.softDeclines).toBe(0);
+  });
+
+  it("ignores spelling, prefix, honorific, initial and accent variants of one person", () => {
+    const samePersonPairs: ReadonlyArray<readonly [string, string]> = [
+      ["Alice Carter", "Ms. Alice Carter"],
+      ["John Smith", "Mr. John Smith Jr."],
+      ["John Smith", "Jon Smith"],
+      ["John Smith", "J. Smith"],
+      ["Alex Johnson", "Alexander Johnson"],
+      ["Sara Miller", "Sarah Miller"],
+      ["Alice Carter", "Alice M. Carter"],
+      ["Áda", "Ada Sample"],
+    ];
+    for (const [first, second] of samePersonPairs) {
+      expect(
+        summarizePaymentAttempts(
+          [
+            attempt(5, null, {
+              cardholderName: first,
+              cardholderTokens: cardholderTokenKeys(first),
+            }),
+            attempt(2, "do_not_honor", {
+              cardholderName: second,
+              cardholderTokens: cardholderTokenKeys(second),
+            }),
+          ],
+          now,
+        ).differentCardholderNames,
+      ).toBe(false);
+    }
+
+    const distinctPairs: ReadonlyArray<readonly [string, string]> = [
+      ["Alice Carter", "Daniel Brooks"],
+      ["John Smith", "Jane Smith"],
+      ["Bob Smith", "Rob Smith"],
+    ];
+    for (const [first, second] of distinctPairs) {
+      expect(
+        summarizePaymentAttempts(
+          [
+            attempt(5, null, {
+              cardholderName: first,
+              cardholderTokens: cardholderTokenKeys(first),
+            }),
+            attempt(2, null, {
+              cardholderName: second,
+              cardholderTokens: cardholderTokenKeys(second),
+            }),
+          ],
+          now,
+        ).differentCardholderNames,
+      ).toBe(true);
+    }
   });
 });
 
+
 it("separates other paying Whop profiles only when the names differ", () => {
   const observedAt = new Date("2026-12-10T10:00:00Z");
-  const base = {
-    attemptedAt: observedAt,
-    failed: false,
-    cardIdentity: "card",
-    cardholderKey: null,
-    failureCode: null,
-  };
-  const first = {
-    ...base,
-    providerAccount: "fixture-one",
-    cardholderTokens: cardholderTokenKeys("Áda"),
-  };
-  const abbreviated = {
-    ...base,
-    providerAccount: "fixture-two",
-    cardholderTokens: cardholderTokenKeys("Ada Fixture"),
-  };
-  const different = {
-    ...base,
-    providerAccount: "fixture-two",
-    cardholderTokens: cardholderTokenKeys("Different Name"),
-  };
-  expect(
-    summarizePaymentAttempts([first, abbreviated], observedAt)
-      .differentWhopAccountNames,
-  ).toBeUndefined();
-  expect(
-    summarizePaymentAttempts(
-      [first, { ...different, failed: true }],
-      observedAt,
-    ).differentWhopAccountNames,
-  ).toBeUndefined();
-  expect(
-    summarizePaymentAttempts([first, different], observedAt)
-      .differentWhopAccountNames,
-  ).toBe(true);
+  const base = { attemptedAt: observedAt, failed: false, cardIdentity: "card", cardholderKey: null, failureCode: null };
+  const first = { ...base, providerAccount: "fixture-one", cardholderTokens: cardholderTokenKeys("Áda") };
+  const abbreviated = { ...base, providerAccount: "fixture-two", cardholderTokens: cardholderTokenKeys("Ada Fixture") };
+  const different = { ...base, providerAccount: "fixture-two", cardholderTokens: cardholderTokenKeys("Different Name") };
+  expect(summarizePaymentAttempts([first, abbreviated], observedAt).differentWhopAccountNames).toBeUndefined();
+  expect(summarizePaymentAttempts([first, { ...different, failed: true }], observedAt).differentWhopAccountNames).toBeUndefined();
+  expect(summarizePaymentAttempts([first, different], observedAt).differentWhopAccountNames).toBe(true);
 });

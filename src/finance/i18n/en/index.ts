@@ -274,6 +274,7 @@ export const translations = {
     eventKind: {
       charge: "Charge",
       refund: "Refund",
+      protectiveRefund: "Protective refund",
       dispute: "Dispute",
       cancellation: "Cancellation",
       payout: "Payout",
@@ -349,7 +350,8 @@ export const translations = {
       stripeRevenue: "Cash in: Stripe (gross, $)",
       nowpaymentsRevenue: "Cash in: NOWPayments (gross, $)",
       netRevenue: "Net cash in after refunds ($)",
-      refunds: "Cash refunded ($)",
+      refunds: "Customer refunds ($)",
+      protectiveRefunds: "Protective refunds ($)",
       upstreamCost: "Provider spend from balance readings ($)",
       internalBilled: "Credits consumed at list price ($)",
       grossMarginUsd: "Coverage margin, legacy ($)",

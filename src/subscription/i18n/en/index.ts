@@ -755,10 +755,13 @@ export const translations = {
       paymentDisputed: "Payment Disputed",
       retentionPolicy: "Automatic Cancellation",
       issuerAlertRefund: "Refunded after card issuer dispute alert",
+      protectiveRefund: "Protective refund (card fraud protection)",
     },
     cancellationSource: {
       provider: "Payment Provider",
       inApp: "In App",
+      admin: "Admin",
+      system: "System",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

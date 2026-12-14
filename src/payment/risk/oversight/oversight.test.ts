@@ -320,6 +320,20 @@ it("counts repeated blocks and payment identities independently for the mail sub
       recentCardCount: 2,
     }),
   ).toBe(1);
+  expect(
+    strongSignalCount(undefined, undefined, {
+      ...attemptActivity,
+      differentCardholderNames: true,
+    }),
+  ).toBe(1);
+  expect(
+    strongSignalCount(undefined, undefined, {
+      ...attemptActivity,
+      recentCardCount: 3,
+      recentWhopAccountCount: 3,
+      differentCardholderNames: true,
+    }),
+  ).toBe(2);
 });
 
 it("localizes evidence values and excludes fields outside the safe evidence list", () => {

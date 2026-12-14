@@ -17,7 +17,16 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -26,8 +35,13 @@ import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentRefunds, paymentTransactions } from "../payment/db";
-import { PaymentStatus } from "../payment/enum";
+import { PaymentStatus, RefundStatus } from "../payment/enum";
+import { decimalToMinor, minorToDecimal } from "../payment/money";
 import type { WebhookCancellationDetails } from "../payment/providers/types";
+import {
+  protectiveRefundCases,
+  protectiveRefundMemberships,
+} from "../payment/risk/protective-refund/db";
 import {
   hasCancellationData,
   normalizeCancellation,
@@ -36,9 +50,11 @@ import {
 import { type Subscription, subscriptions } from "./db";
 import {
   CancellationSource,
+  type CancellationSourceValue,
   CancellationTrigger,
   type CancellationTriggerValue,
   DISPUTE_CANCELLATION_TRIGGERS,
+  NON_CHURN_CANCELLATION_TRIGGERS,
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation, type SubscriptionTranslationKey } from "./i18n";
@@ -67,10 +83,24 @@ export function isDisputeTrigger(
   return trigger !== null && DISPUTE_CANCELLATION_TRIGGERS.includes(trigger);
 }
 
+/** Ended because card fraud protection issued a protective refund. */
+export function isProtectiveRefundTrigger(
+  trigger: typeof CancellationTriggerValue | null,
+): boolean {
+  return trigger === CancellationTrigger.PROTECTIVE_REFUND;
+}
+
+/** Ended by a card-issuer dispute/alert or protective refund (never customer churn). */
+export function isNonChurnTrigger(
+  trigger: typeof CancellationTriggerValue | null,
+): boolean {
+  return trigger !== null && NON_CHURN_CANCELLATION_TRIGGERS.includes(trigger);
+}
+
 /**
- * The stored trigger after a merge: a dispute trigger is never replaced by a
- * later non-dispute one (the provider's own cancel webhook says nothing about
- * the dispute).
+ * The stored trigger after a merge: a dispute or protective-refund trigger is
+ * never replaced by a later normal one (the provider's own cancel webhook says
+ * nothing about why we or the card issuer ended it).
  */
 export function mergeTrigger(
   stored: typeof CancellationTriggerValue | null,
@@ -79,7 +109,7 @@ export function mergeTrigger(
   if (!incoming) {
     return stored;
   }
-  if (isDisputeTrigger(stored) && !isDisputeTrigger(incoming)) {
+  if (isNonChurnTrigger(stored) && !isNonChurnTrigger(incoming)) {
     return stored;
   }
   return incoming;
@@ -119,7 +149,7 @@ export async function recordProviderCancellation(
 export async function storeCancellation(
   subscriptionId: string,
   value: NormalizedCancellation,
-  source: typeof CancellationSource.PROVIDER | typeof CancellationSource.IN_APP,
+  source: typeof CancellationSourceValue,
 ): Promise<void> {
   const [row] = await db
     .select({
@@ -142,9 +172,11 @@ export async function storeCancellation(
       cancellationFeedback: value.feedback ?? row.feedback,
       cancellationComment: value.comment ?? row.comment,
       cancellationTrigger: mergeTrigger(row.trigger, value.trigger),
-      // In-app stays in-app: Stripe echoes the reason we sent it.
+      // In-app / admin / system stay authoritative: provider webhooks echo back.
       cancellationSource:
-        source === CancellationSource.IN_APP ? source : (row.source ?? source),
+        source === CancellationSource.PROVIDER
+          ? (row.source ?? source)
+          : source,
     })
     .where(eq(subscriptions.id, subscriptionId));
 }
@@ -169,26 +201,144 @@ export async function clearCancellation(subscriptionId: string): Promise<void> {
     );
 }
 
-interface RevenueLine {
+export interface RevenueLine {
   currency: string;
-  amount: string;
+  gross: string;
+  refunded: string;
+  net: string;
 }
 
-async function revenueToDate(userId: string): Promise<RevenueLine[]> {
-  const rows = await db
+/** Per-currency lifetime gross paid, refunded and net revenue for one user. */
+export async function revenueToDate(userId: string): Promise<RevenueLine[]> {
+  const [txRows, refundRows] = await Promise.all([
+    db
+      .select({
+        id: paymentTransactions.id,
+        currency: paymentTransactions.currency,
+        amount: paymentTransactions.amount,
+        status: paymentTransactions.status,
+      })
+      .from(paymentTransactions)
+      .where(
+        and(
+          eq(paymentTransactions.userId, userId),
+          inArray(paymentTransactions.status, [
+            PaymentStatus.SUCCEEDED,
+            PaymentStatus.REFUNDED,
+          ]),
+        ),
+      ),
+    db
+      .select({
+        transactionId: paymentRefunds.transactionId,
+        amount: paymentRefunds.amount,
+      })
+      .from(paymentRefunds)
+      .where(
+        and(
+          eq(paymentRefunds.userId, userId),
+          eq(paymentRefunds.status, RefundStatus.SUCCEEDED),
+        ),
+      ),
+  ]);
+  const refundedByTx = new Map<string, number>();
+  for (const refund of refundRows) {
+    const minor = decimalToMinor(refund.amount) ?? 0;
+    refundedByTx.set(
+      refund.transactionId,
+      (refundedByTx.get(refund.transactionId) ?? 0) + minor,
+    );
+  }
+  const totals = new Map<
+    string,
+    { grossMinor: number; refundedMinor: number }
+  >();
+  for (const tx of txRows) {
+    const grossMinor = decimalToMinor(tx.amount) ?? 0;
+    const recordedRefund = refundedByTx.get(tx.id) ?? 0;
+    const refundedMinor =
+      recordedRefund > 0
+        ? Math.min(grossMinor, recordedRefund)
+        : tx.status === PaymentStatus.REFUNDED
+          ? grossMinor
+          : 0;
+    const entry = totals.get(tx.currency) ?? {
+      grossMinor: 0,
+      refundedMinor: 0,
+    };
+    entry.grossMinor += grossMinor;
+    entry.refundedMinor += refundedMinor;
+    totals.set(tx.currency, entry);
+  }
+  return [...totals.entries()]
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .map(([currency, { grossMinor, refundedMinor }]) => ({
+      currency,
+      gross: minorToDecimal(grossMinor),
+      refunded: minorToDecimal(refundedMinor),
+      net: minorToDecimal(grossMinor - refundedMinor),
+    }));
+}
+
+/** A protective-refund case that ended this subscription. */
+export interface ProtectiveRefundCancellation {
+  caseId: string;
+  trigger: "manual" | "blocked_card";
+  actorUserId: string | null;
+  createdAt: Date;
+}
+
+/** Protective-refund case that claimed this subscription, if any. */
+async function findProtectiveRefundCase(
+  subscription: Pick<
+    Subscription,
+    | "id"
+    | "userId"
+    | "provider"
+    | "providerSubscriptionId"
+    | "currentPeriodStart"
+  >,
+): Promise<ProtectiveRefundCancellation | null> {
+  if (!subscription.userId) {
+    return null;
+  }
+  const key = subscription.providerSubscriptionId
+    ? eq(
+        protectiveRefundMemberships.providerSubscriptionId,
+        subscription.providerSubscriptionId,
+      )
+    : subscription.currentPeriodStart
+      ? and(
+          isNull(protectiveRefundMemberships.providerSubscriptionId),
+          eq(protectiveRefundMemberships.localSubscriptionId, subscription.id),
+          eq(
+            protectiveRefundMemberships.currentPeriodStart,
+            subscription.currentPeriodStart,
+          ),
+        )
+      : sql`false`;
+  const [row] = await db
     .select({
-      currency: paymentTransactions.currency,
-      amount: sql<string>`coalesce(sum(${paymentTransactions.amount}), 0)::text`,
+      caseId: protectiveRefundCases.id,
+      trigger: protectiveRefundCases.trigger,
+      actorUserId: protectiveRefundCases.actorUserId,
+      createdAt: protectiveRefundCases.createdAt,
     })
-    .from(paymentTransactions)
+    .from(protectiveRefundMemberships)
+    .innerJoin(
+      protectiveRefundCases,
+      eq(protectiveRefundCases.id, protectiveRefundMemberships.caseId),
+    )
     .where(
       and(
-        eq(paymentTransactions.userId, userId),
-        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+        eq(protectiveRefundMemberships.userId, subscription.userId),
+        eq(protectiveRefundMemberships.provider, subscription.provider),
+        key,
       ),
     )
-    .groupBy(paymentTransactions.currency);
-  return rows.map((row) => ({ currency: row.currency, amount: row.amount }));
+    .orderBy(desc(protectiveRefundCases.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 /** A refund the provider made because the card issuer raised a dispute alert. */
@@ -236,12 +386,22 @@ export interface CancellationAlert {
   body: string;
 }
 
+function formatRevenueLines(
+  lines: RevenueLine[],
+  pick: (line: RevenueLine) => string,
+): string {
+  return lines.length
+    ? lines.map((line) => `${pick(line)} ${line.currency}`).join(" + ")
+    : "0";
+}
+
 /** Pure: subject + plain-text body (internal ops mail, English). */
 export function composeCancellationAlert(
   subscription: Subscription,
   revenue: RevenueLine[],
   now: Date,
   issuerRefund: IssuerAlertRefund | null = null,
+  protectiveRefund: ProtectiveRefundCancellation | null = null,
 ): CancellationAlert {
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const label = (value: SubscriptionTranslationKey | null): string =>
@@ -258,44 +418,68 @@ export function composeCancellationAlert(
   );
   const plan = `${label(subscription.planId)} ${label(subscription.billingInterval).toLowerCase()}`;
   const provider = label(subscription.provider);
-  const disputed = isDisputeTrigger(subscription.cancellationTrigger);
+  const protective =
+    protectiveRefund !== null ||
+    isProtectiveRefundTrigger(subscription.cancellationTrigger);
+  const disputed =
+    !protective && isDisputeTrigger(subscription.cancellationTrigger);
+  const protectiveActor =
+    protectiveRefund?.trigger === "blocked_card" &&
+    !protectiveRefund.actorUserId
+      ? "automatic blocked card"
+      : "by admin";
+  const protectiveTriggerText = `protective refund (card fraud protection), ${protectiveActor}`;
   const refundText = issuerRefund
     ? `${issuerRefund.amount} ${issuerRefund.currency}, ${issuerRefund.providerRefundId}`
     : null;
-  // The issuer's dispute is the cause; a reason the customer picked earlier
-  // (cancel at period end, then a dispute) comes second.
-  const why = disputed
-    ? `${label(subscription.cancellationTrigger)}${refundText ? ` (${refundText})` : ""}`
-    : subscription.cancellationReason
-      ? label(subscription.cancellationReason)
-      : subscription.cancellationTrigger
-        ? label(subscription.cancellationTrigger)
-        : "no reason given";
-  const subject = `[unbottled churn] ${plan} (${provider}) ${ended ? "canceled" : "cancels at period end"}: ${why}`;
-  const revenueText = revenue.length
-    ? revenue.map((line) => `${line.amount} ${line.currency}`).join(" + ")
-    : "0";
+  // The issuer's dispute or protective refund is the cause; a reason the
+  // customer picked earlier (cancel at period end, then a dispute) comes second.
+  const why = protective
+    ? `${protectiveTriggerText}${protectiveRefund ? ` (case ${protectiveRefund.caseId})` : ""}`
+    : disputed
+      ? `${label(subscription.cancellationTrigger)}${refundText ? ` (${refundText})` : ""}`
+      : subscription.cancellationReason
+        ? label(subscription.cancellationReason)
+        : subscription.cancellationTrigger
+          ? label(subscription.cancellationTrigger)
+          : "no reason given";
+  const subject = protective
+    ? `[unbottled protective refund] ${plan} (${provider}) canceled: ${why}`
+    : `[unbottled churn] ${plan} (${provider}) ${ended ? "canceled" : "cancels at period end"}: ${why}`;
+  const grossText = formatRevenueLines(revenue, (line) => line.gross);
+  const refundedText = formatRevenueLines(revenue, (line) => line.refunded);
+  const netText = formatRevenueLines(revenue, (line) => line.net);
   const body = [
-    `A subscription was ${ended ? "canceled" : "set to cancel at period end"}.`,
-    ...(disputed
+    protective
+      ? "A subscription was canceled by a protective refund (not a customer churn)."
+      : `A subscription was ${ended ? "canceled" : "set to cancel at period end"}.`,
+    ...(protective
       ? [
           "",
-          "NOT A NORMAL CHURN: the card issuer flagged or disputed the payment, the money went back and the plan ended. Do not send a feedback or win-back mail. If an earlier churn alert for this subscription said no reason given, this one replaces it.",
+          "NOT A CHURN: canceled by card fraud protection (protective refund). Do not count as churn or send a feedback or win-back mail.",
         ]
-      : []),
+      : disputed
+        ? [
+            "",
+            "NOT A NORMAL CHURN: the card issuer flagged or disputed the payment, the money went back and the plan ended. Do not send a feedback or win-back mail. If an earlier churn alert for this subscription said no reason given, this one replaces it.",
+          ]
+        : []),
     "",
     `Plan:          ${plan}`,
     `Provider:      ${provider} (${subscription.providerSubscriptionId ?? "-"})`,
     `Status:        ${label(subscription.status)}${ended ? "" : " until access ends"}`,
     `Access ends:   ${accessEnds ? accessEnds.toISOString() : "-"}`,
     `Subscribed:    ${subscription.createdAt.toISOString()} (${String(tenureDays)} days)`,
-    `Revenue to date (gross, all payments): ${revenueText}`,
+    `Gross paid:    ${grossText}`,
+    `Refunded:      ${refundedText}`,
+    `Net revenue:   ${netText}`,
     "",
-    `Trigger:       ${label(subscription.cancellationTrigger)}`,
+    `Trigger:       ${protective ? protectiveTriggerText : label(subscription.cancellationTrigger)}`,
     `Reason:        ${label(subscription.cancellationReason)}`,
     `Feedback:      ${subscription.cancellationFeedback ?? "-"}`,
     `Comment:       ${subscription.cancellationComment ?? "-"}`,
     `Reported via:  ${label(subscription.cancellationSource)}`,
+    ...(protectiveRefund ? [`Case id:       ${protectiveRefund.caseId}`] : []),
     ...(issuerRefund
       ? [
           `Refund:        ${issuerRefund.amount} ${issuerRefund.currency} (${issuerRefund.providerRefundId}) on ${issuerRefund.refundedAt.toISOString()}, card issuer dispute alert`,
@@ -347,14 +531,35 @@ export async function sendCancellationAlertOnce(
     if (!firstClaim?.userId) {
       return false;
     }
-    // An issuer-alert refund already on file names the cause, even when the
-    // provider's cancel webhook carried no reason.
-    const issuerRefund = await latestIssuerAlertRefund(
-      firstClaim.userId,
-      firstClaim.createdAt,
-    );
+    // A protective refund case or an issuer-alert refund already on file names
+    // the cause, even when the provider's cancel webhook carried no reason.
+    const [protectiveRefund, issuerRefund] = await Promise.all([
+      findProtectiveRefundCase(firstClaim),
+      latestIssuerAlertRefund(firstClaim.userId, firstClaim.createdAt),
+    ]);
     let claimed = firstClaim;
-    if (issuerRefund && !isDisputeTrigger(firstClaim.cancellationTrigger)) {
+    if (
+      protectiveRefund &&
+      !isProtectiveRefundTrigger(firstClaim.cancellationTrigger)
+    ) {
+      const source =
+        protectiveRefund.trigger === "blocked_card" &&
+        !protectiveRefund.actorUserId
+          ? CancellationSource.SYSTEM
+          : CancellationSource.ADMIN;
+      const [marked] = await db
+        .update(subscriptions)
+        .set({
+          cancellationTrigger: CancellationTrigger.PROTECTIVE_REFUND,
+          cancellationSource: source,
+        })
+        .where(eq(subscriptions.id, subscriptionId))
+        .returning();
+      claimed = marked ?? firstClaim;
+    } else if (
+      issuerRefund &&
+      !isNonChurnTrigger(firstClaim.cancellationTrigger)
+    ) {
       const [marked] = await db
         .update(subscriptions)
         .set({ cancellationTrigger: CancellationTrigger.ISSUER_ALERT_REFUND })
@@ -366,7 +571,8 @@ export async function sendCancellationAlertOnce(
       claimed,
       await revenueToDate(firstClaim.userId),
       now,
-      issuerRefund,
+      protectiveRefund ? null : issuerRefund,
+      protectiveRefund,
     );
     if (!cancellationAlertConfig.mailEnabled()) {
       logger.info("Cancellation alert (mail only on production)", {

@@ -30,6 +30,7 @@ import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
 import { loadPaymentAttemptActivity } from "@/payment/risk/activity";
+import { loadRelatedAccountIds } from "@/payment/risk/facts";
 import { paymentEvidenceDate } from "@/payment/risk/provider-evidence";
 import {
   cardRisk,
@@ -615,13 +616,22 @@ export async function loadConversionContext(
         evidence || input.whopPaymentId
           ? safe(
               "Whop attempt activity",
-              () =>
-                loadPaymentAttemptActivity({
+              async () => {
+                const related = await loadRelatedAccountIds(
+                  input.userId,
+                  paidAt,
+                  PaymentProvider.WHOP,
+                  evidence,
+                  logger,
+                );
+                return loadPaymentAttemptActivity({
                   userId: input.userId,
+                  relatedUserIds: related.userIds,
                   provider: PaymentProvider.WHOP,
                   observedAt: paidAt,
                   currentEvidence: evidence,
-                }),
+                });
+              },
               undefined,
               logger,
             )

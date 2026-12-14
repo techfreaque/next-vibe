@@ -770,10 +770,13 @@ export const translations: typeof enTranslations = {
       paymentDisputed: "Zahlung angefochten",
       retentionPolicy: "Automatische Kündigung",
       issuerAlertRefund: "Erstattet nach Streitfall-Warnung der Kartenbank",
+      protectiveRefund: "Schutzerstattung (Kartenbetrugsschutz)",
     },
     cancellationSource: {
       provider: "Zahlungsanbieter",
       inApp: "In der App",
+      admin: "Admin",
+      system: "System",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

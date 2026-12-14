@@ -41,6 +41,7 @@ import {
   whopRefundSchema,
 } from "@/payment/providers/whop/api";
 import { whopEnvelopeSchema } from "@/payment/providers/whop/events";
+import { protectiveRefundPayments } from "@/payment/risk/protective-refund/db";
 
 import { FINANCE_CONFIG } from "../config";
 import {
@@ -64,6 +65,10 @@ export interface StripeTxn {
   fee: number;
   currency: string;
   createdUnix: number;
+  /** Stripe object refs (refund / charge / payment intent) used to classify protective refunds. */
+  sourceId?: string | null;
+  chargeId?: string | null;
+  paymentIntentId?: string | null;
 }
 
 export interface StripeCancellation {
@@ -95,6 +100,25 @@ export function createStripePort(): StripeLedgerPort | null {
         created: { gte: sinceUnix(since) },
         limit: 100,
       })) {
+        const sourceId =
+          typeof bt.source === "string" ? bt.source : (bt.source?.id ?? null);
+        let chargeId: string | null = null;
+        let paymentIntentId: string | null = null;
+        if (bt.reporting_category === "refund" && sourceId?.startsWith("re_")) {
+          try {
+            const refund = await stripe.refunds.retrieve(sourceId);
+            chargeId =
+              typeof refund.charge === "string"
+                ? refund.charge
+                : (refund.charge?.id ?? null);
+            paymentIntentId =
+              typeof refund.payment_intent === "string"
+                ? refund.payment_intent
+                : (refund.payment_intent?.id ?? null);
+          } catch {
+            // Best-effort lookup; falls back to sourceId match.
+          }
+        }
         out.push({
           id: bt.id,
           reportingCategory: bt.reporting_category,
@@ -102,6 +126,9 @@ export function createStripePort(): StripeLedgerPort | null {
           fee: bt.fee,
           currency: bt.currency,
           createdUnix: bt.created,
+          sourceId,
+          chargeId,
+          paymentIntentId,
         });
         if (out.length >= MAX_ITEMS) {
           break;
@@ -158,17 +185,78 @@ const STRIPE_KIND: Readonly<Record<string, typeof RevenueEventKindValue>> = {
   fee: RevenueEventKind.FEE,
 };
 
+/** Stripe payment / refund object ids belonging to protective refunds. */
+export async function loadProtectiveStripeRefundRefs(): Promise<Set<string>> {
+  const refs = new Set<string>();
+  const [caseRows, refundRows] = await Promise.all([
+    db
+      .select({
+        intentId: paymentTransactions.providerPaymentIntentId,
+        receipts: protectiveRefundPayments.receipts,
+      })
+      .from(protectiveRefundPayments)
+      .innerJoin(
+        paymentTransactions,
+        eq(paymentTransactions.id, protectiveRefundPayments.paymentId),
+      )
+      .where(eq(paymentTransactions.provider, PaymentProvider.STRIPE)),
+    db
+      .select({
+        providerRefundId: paymentRefunds.providerRefundId,
+        intentId: paymentTransactions.providerPaymentIntentId,
+      })
+      .from(paymentRefunds)
+      .innerJoin(
+        paymentTransactions,
+        eq(paymentTransactions.id, paymentRefunds.transactionId),
+      )
+      .where(
+        and(
+          eq(paymentTransactions.provider, PaymentProvider.STRIPE),
+          sql`${paymentRefunds.metadata}->>'source' = 'protective'`,
+        ),
+      ),
+  ]);
+  for (const row of caseRows) {
+    if (row.intentId) {
+      refs.add(row.intentId);
+    }
+    for (const receipt of row.receipts ?? []) {
+      if (receipt.refundId) {
+        refs.add(receipt.refundId);
+      }
+    }
+  }
+  for (const row of refundRows) {
+    refs.add(row.providerRefundId);
+    if (row.intentId) {
+      refs.add(row.intentId);
+    }
+  }
+  return refs;
+}
+
 export async function pullStripe(
   port: StripeLedgerPort,
   since: Date,
+  protectiveRefs: ReadonlySet<string> = new Set(),
 ): Promise<RevenuePull> {
   const events: RevenueEventInput[] = [];
   let unconvertible = 0;
   for (const txn of await port.listBalanceTransactions(since)) {
-    const kind = STRIPE_KIND[txn.reportingCategory];
-    if (kind === undefined) {
+    const baseKind = STRIPE_KIND[txn.reportingCategory];
+    if (baseKind === undefined) {
       continue;
     }
+    const isProtectiveRefund =
+      baseKind === RevenueEventKind.REFUND &&
+      [txn.id, txn.sourceId, txn.chargeId, txn.paymentIntentId].some(
+        (ref): ref is string =>
+          typeof ref === "string" && protectiveRefs.has(ref),
+      );
+    const kind = isProtectiveRefund
+      ? RevenueEventKind.PROTECTIVE_REFUND
+      : baseKind;
     const amountUsd = minorToUsd(Math.abs(txn.amount), txn.currency);
     const feeUsd = minorToUsd(Math.abs(txn.fee), txn.currency);
     if (amountUsd === null || feeUsd === null) {
@@ -215,6 +303,8 @@ export interface NowPaymentsRefund {
   amount: number;
   currency: string;
   createdAt: Date;
+  /** True when the refund was issued by our card-fraud protective refund flow. */
+  protective?: boolean;
 }
 
 /** Env keys that switch NOWPayments revenue from the local fallback to the API. */
@@ -352,8 +442,13 @@ async function loadWebhookRefunds(
       sessionId: paymentTransactions.providerSessionId,
       amount: paymentTransactions.amount,
       currency: paymentTransactions.currency,
+      protectivePaymentId: protectiveRefundPayments.paymentId,
     })
     .from(paymentTransactions)
+    .leftJoin(
+      protectiveRefundPayments,
+      eq(protectiveRefundPayments.paymentId, paymentTransactions.id),
+    )
     .where(
       and(
         eq(paymentTransactions.provider, provider),
@@ -394,6 +489,7 @@ async function loadWebhookRefunds(
         amount: Math.min(saleMinor, reversedMinor) / 100,
         currency: sale.currency,
         createdAt: refund.receivedAt,
+        protective: sale.protectivePaymentId !== null,
       },
     ];
   });
@@ -414,7 +510,8 @@ export function excludeOwnerSelfPurchaseEvents(
   for (const event of events) {
     const isCustomerFlow =
       event.kind === RevenueEventKind.CHARGE ||
-      event.kind === RevenueEventKind.REFUND;
+      event.kind === RevenueEventKind.REFUND ||
+      event.kind === RevenueEventKind.PROTECTIVE_REFUND;
     if (!isCustomerFlow || !ownerExternalIds.has(event.externalId)) {
       filtered.push(event);
       continue;
@@ -448,11 +545,19 @@ export async function loadLocalLedger(
       ),
     );
   const refunds = await db
-    .select({ r: paymentRefunds })
+    .select({
+      r: paymentRefunds,
+      protectivePaymentId: protectiveRefundPayments.paymentId,
+      isProtectiveMetadata: sql<boolean>`(${paymentRefunds.metadata}->>'source' = 'protective')`,
+    })
     .from(paymentRefunds)
     .innerJoin(
       paymentTransactions,
       eq(paymentRefunds.transactionId, paymentTransactions.id),
+    )
+    .leftJoin(
+      protectiveRefundPayments,
+      eq(protectiveRefundPayments.paymentId, paymentRefunds.transactionId),
     )
     .where(
       and(
@@ -467,12 +572,17 @@ export async function loadLocalLedger(
       refund,
     ]),
   );
-  for (const { r } of refunds) {
+  for (const { r, protectivePaymentId, isProtectiveMetadata } of refunds) {
+    const existing = refundEvents.get(r.providerRefundId);
     refundEvents.set(r.providerRefundId, {
       id: r.providerRefundId,
       amount: Number(r.amount),
       currency: r.currency,
       createdAt: r.createdAt,
+      protective:
+        existing?.protective === true ||
+        protectivePaymentId !== null ||
+        isProtectiveMetadata,
     });
   }
   return {
@@ -624,7 +734,9 @@ function paymentLedgerEvents(
     }
     events.push({
       source,
-      kind: RevenueEventKind.REFUND,
+      kind: r.protective
+        ? RevenueEventKind.PROTECTIVE_REFUND
+        : RevenueEventKind.REFUND,
       externalId: r.id,
       amountUsd,
       feeUsd: 0,
@@ -678,11 +790,19 @@ export async function pullLocalPaymentLedger(
       ),
     );
   const refunds = await db
-    .select({ r: paymentRefunds })
+    .select({
+      r: paymentRefunds,
+      protectivePaymentId: protectiveRefundPayments.paymentId,
+      isProtectiveMetadata: sql<boolean>`(${paymentRefunds.metadata}->>'source' = 'protective')`,
+    })
     .from(paymentRefunds)
     .innerJoin(
       paymentTransactions,
       eq(paymentRefunds.transactionId, paymentTransactions.id),
+    )
+    .leftJoin(
+      protectiveRefundPayments,
+      eq(protectiveRefundPayments.paymentId, paymentRefunds.transactionId),
     )
     .where(
       and(
@@ -713,7 +833,7 @@ export async function pullLocalPaymentLedger(
       occurredAt: row.createdAt,
     });
   }
-  for (const { r } of refunds) {
+  for (const { r, protectivePaymentId, isProtectiveMetadata } of refunds) {
     const amountUsd = minorToUsd(
       Math.round(Number(r.amount) * 100),
       r.currency,
@@ -724,7 +844,10 @@ export async function pullLocalPaymentLedger(
     }
     events.push({
       source,
-      kind: RevenueEventKind.REFUND,
+      kind:
+        protectivePaymentId !== null || isProtectiveMetadata
+          ? RevenueEventKind.PROTECTIVE_REFUND
+          : RevenueEventKind.REFUND,
       externalId: r.id,
       amountUsd,
       feeUsd: 0,
@@ -769,7 +892,9 @@ export async function reconcileWithLocalSales(
   }
   const keep = external.events.filter(
     (e) =>
-      e.kind !== RevenueEventKind.CHARGE && e.kind !== RevenueEventKind.REFUND,
+      e.kind !== RevenueEventKind.CHARGE &&
+      e.kind !== RevenueEventKind.REFUND &&
+      e.kind !== RevenueEventKind.PROTECTIVE_REFUND,
   );
   const note = [
     external.note,

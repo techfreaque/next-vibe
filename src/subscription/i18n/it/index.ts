@@ -769,10 +769,13 @@ export const translations: typeof enTranslations = {
       retentionPolicy: "Disdetta automatica",
       issuerAlertRefund:
         "Rimborsato dopo un avviso di contestazione della banca emittente",
+      protectiveRefund: "Rimborso preventivo (protezione antifrode)",
     },
     cancellationSource: {
       provider: "Provider di pagamento",
       inApp: "Nell'app",
+      admin: "Admin",
+      system: "Sistema",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

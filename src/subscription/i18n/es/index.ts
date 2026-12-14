@@ -761,10 +761,13 @@ export const translations: typeof enTranslations = {
       paymentDisputed: "Pago disputado",
       retentionPolicy: "Cancelación automática",
       issuerAlertRefund: "Reembolsado tras alerta de disputa del banco emisor",
+      protectiveRefund: "Reembolso preventivo (protección contra fraude)",
     },
     cancellationSource: {
       provider: "Proveedor de pago",
       inApp: "En la app",
+      admin: "Admin",
+      system: "Sistema",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

@@ -17,7 +17,7 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import { parseIp } from "next-vibe/identity/lead/ip-key";
 
-import { isHostingAsn } from "./hosting-asns";
+import { isHostingAsn, isNonHostingAsn } from "./hosting-asns";
 
 const MAGIC = "ASN1";
 const ROWS_PER_SLICE = 4096;
@@ -290,7 +290,7 @@ export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
       (i) => (table.v4Starts[i] ?? 0) > key,
     );
     const asn = index < 0 ? 0 : (table.v4Asns[index] ?? 0);
-    return asn > 0 ? asn : null;
+    return asn > 0 && !isNonHostingAsn(asn) ? asn : null;
   }
   const key = v6Key(parsed.hextets);
   const index = floorIndex(
@@ -299,7 +299,7 @@ export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
       compareV6({ hi: table.v6Hi[i] ?? 0, lo: table.v6Lo[i] ?? 0 }, key) > 0,
   );
   const asn = index < 0 ? 0 : (table.v6Asns[index] ?? 0);
-  return asn > 0 ? asn : null;
+  return asn > 0 && !isNonHostingAsn(asn) ? asn : null;
 }
 
 /** Fill IPv4 /24 gaps when the offline table identifies one hosting ASN in it. */
@@ -323,7 +323,7 @@ export function lookupHostingSubnetAsn(
       break;
     }
     const candidate = table.v4Asns[i] ?? 0;
-    if (candidate === 0) {
+    if (candidate === 0 || isNonHostingAsn(candidate)) {
       continue;
     }
     if (asn !== 0 && candidate !== asn) {

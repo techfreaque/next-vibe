@@ -725,10 +725,13 @@ export const translations: typeof enTranslations = {
       paymentDisputed: "भुगतान पर विवाद",
       retentionPolicy: "स्वचालित रद्दीकरण",
       issuerAlertRefund: "कार्ड जारीकर्ता बैंक के विवाद अलर्ट के बाद रिफंड",
+      protectiveRefund: "सुरक्षात्मक रिफंड (कार्ड धोखाधड़ी सुरक्षा)",
     },
     cancellationSource: {
       provider: "भुगतान प्रदाता",
       inApp: "ऐप में",
+      admin: "एडमिन",
+      system: "सिस्टम",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

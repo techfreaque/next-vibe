@@ -66,14 +66,8 @@ describe("Card payment risk", () => {
   });
 
   it("requires an ID check for cardholder name churn with independent weights", () => {
-    for (const [count, points] of [
-      [2, 25],
-      [3, 35],
-    ]) {
-      const assessment = scorePaymentRisk({
-        ...missingEvidence,
-        globalCardholderNames: count,
-      });
+    for (const [count, points] of [[2, 25], [3, 35]]) {
+      const assessment = scorePaymentRisk({ ...missingEvidence, globalCardholderNames: count });
       expect(assessment.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
       expect(assessment.action).toBe(PaymentRiskAction.IDENTITY_REVIEW);
       expect(assessment.signals).toContainEqual({
@@ -82,13 +76,11 @@ describe("Card payment risk", () => {
         evidence: { count },
       });
     }
-    expect(
-      scorePaymentRisk({
-        ...missingEvidence,
-        recentWhopAccountCount: 2,
-        differentWhopAccountNames: true,
-      }).level,
-    ).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+    expect(scorePaymentRisk({
+      ...missingEvidence,
+      recentWhopAccountCount: 2,
+      differentWhopAccountNames: true,
+    }).level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
   });
 
   it("assigns zero points to a single blocked attempt", () => {
@@ -105,10 +97,22 @@ describe("Card payment risk", () => {
     });
   });
 
-  it("weights different names only when the evidence covers multiple cards", () => {
-    expect(
-      scorePaymentRisk({ ...missingEvidence, differentCardholderNames: true }),
-    ).toEqual(scorePaymentRisk(missingEvidence));
+  it("treats unrelated cardholder names as a strong multi-name signal requiring identity review", () => {
+    const standalone = scorePaymentRisk({
+      ...missingEvidence,
+      differentCardholderNames: true,
+    });
+    expect(standalone.level).toBe(PaymentRiskLevel.HIGH_UNCLEAR);
+    expect(standalone.action).toBe(PaymentRiskAction.IDENTITY_REVIEW);
+    expect(standalone.signals).toContainEqual({
+      code: PaymentRiskSignalCode.PAYMENT_IDENTITIES,
+      points: 25,
+      evidence: {
+        cardCount: 0,
+        providerAccountCount: 0,
+        differentCardholderNames: true,
+      },
+    });
     expect(
       scorePaymentRisk({
         ...missingEvidence,

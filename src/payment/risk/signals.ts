@@ -57,6 +57,7 @@ export function strongSignalCount(
     attempts && attempts.processorBlockedAttempts >= 2,
     attempts &&
       (attempts.recentCardCount >= 2 || attempts.recentWhopAccountCount >= 2),
+    attempts?.differentCardholderNames,
   ].filter(Boolean).length;
 }
 

@@ -263,6 +263,7 @@ export const translations: typeof enTranslations = {
     eventKind: {
       charge: "चार्ज",
       refund: "रिफ़ंड",
+      protectiveRefund: "सुरक्षात्मक रिफ़ंड",
       dispute: "डिस्प्यूट",
       cancellation: "रद्दीकरण",
       payout: "पेआउट",
@@ -336,7 +337,8 @@ export const translations: typeof enTranslations = {
       stripeRevenue: "कैश इन: Stripe (ग्रॉस, $)",
       nowpaymentsRevenue: "कैश इन: NOWPayments (ग्रॉस, $)",
       netRevenue: "रिफ़ंड के बाद नेट कैश इन ($)",
-      refunds: "रिफ़ंड किया गया कैश ($)",
+      refunds: "ग्राहक रिफ़ंड ($)",
+      protectiveRefunds: "सुरक्षात्मक रिफ़ंड ($)",
       upstreamCost: "बैलेंस रीडिंग से प्रोवाइडर खर्च ($)",
       internalBilled: "लिस्ट प्राइस पर खर्च हुए क्रेडिट ($)",
       grossMarginUsd: "कवरेज मार्जिन, लीगेसी ($)",

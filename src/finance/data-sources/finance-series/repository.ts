@@ -36,6 +36,7 @@ import {
   financeAlerts,
   financeDailyRollups,
   financeProviderSnapshots,
+  financeRevenueEvents,
   financeRevenueSnapshots,
 } from "../../db";
 import {
@@ -44,6 +45,7 @@ import {
   FinanceSource,
   ProviderFilter,
   type ProviderFilterValue,
+  RevenueEventKind,
 } from "../../enum";
 
 interface BucketRow {
@@ -259,6 +261,54 @@ export class FinanceSeriesRepository {
     return result.rows.map((r) => ({ bucket: r.bucket, value: r.value }));
   }
 
+  private static protectiveRefundSeries(
+    resolution: Resolution,
+    range: TimeRange,
+  ): Promise<BucketRow[]> {
+    return db
+      .select({
+        bucket: resolutionBucketExpr(
+          resolution,
+          financeRevenueEvents.occurredAt,
+        ).as("bucket"),
+        value: sql<number>`coalesce(sum(${financeRevenueEvents.amountUsd}), 0)`,
+      })
+      .from(financeRevenueEvents)
+      .where(
+        and(
+          eq(financeRevenueEvents.kind, RevenueEventKind.PROTECTIVE_REFUND),
+          gte(financeRevenueEvents.occurredAt, range.from),
+          lte(financeRevenueEvents.occurredAt, range.to),
+        ),
+      )
+      .groupBy(sql`1`)
+      .orderBy(sql`1`);
+  }
+
+  private static async customerRefundSeries(
+    resolution: Resolution,
+    range: TimeRange,
+  ): Promise<BucketRow[]> {
+    const [totals, protective] = await Promise.all([
+      FinanceSeriesRepository.rollupSeries(
+        financeDailyRollups.refundsUsd,
+        resolution,
+        range,
+      ),
+      FinanceSeriesRepository.protectiveRefundSeries(resolution, range),
+    ]);
+    const protectiveByBucket = new Map(
+      protective.map((row) => [row.bucket, Number(row.value ?? 0)]),
+    );
+    return totals.map((row) => ({
+      bucket: row.bucket,
+      value: Math.max(
+        0,
+        Number(row.value ?? 0) - (protectiveByBucket.get(row.bucket) ?? 0),
+      ),
+    }));
+  }
+
   private static rows(data: {
     resolution: Resolution;
     range: TimeRange;
@@ -298,8 +348,9 @@ export class FinanceSeriesRepository {
           range,
         );
       case FinanceMetric.REFUNDS:
-        return FinanceSeriesRepository.rollupSeries(
-          financeDailyRollups.refundsUsd,
+        return FinanceSeriesRepository.customerRefundSeries(resolution, range);
+      case FinanceMetric.PROTECTIVE_REFUNDS:
+        return FinanceSeriesRepository.protectiveRefundSeries(
           resolution,
           range,
         );

@@ -52,6 +52,8 @@ const REASON_TO_TRIGGER: Record<string, typeof CancellationTriggerValue> = {
   canceled_by_retention_policy: CancellationTrigger.RETENTION_POLICY,
   // Ours: the provider refunded because the card issuer raised a dispute alert.
   issuer_alert_refund: CancellationTrigger.ISSUER_ALERT_REFUND,
+  // Ours: card fraud protection refunded the payment and ended the plan.
+  protective_refund: CancellationTrigger.PROTECTIVE_REFUND,
 };
 
 const REASON_TO_STRIPE_FEEDBACK: Record<

@@ -140,6 +140,13 @@ const nodes: GraphConfig["nodes"] = {
     pane: PANE.cash,
     color: RED,
   },
+  cash_protective_refunded: {
+    endpointPath: FINANCE_SERIES_ALIAS,
+    resolution: day,
+    params: { metric: FinanceMetric.PROTECTIVE_REFUNDS },
+    pane: PANE.cash,
+    color: PURPLE,
+  },
 };
 
 // ── Pane 1: provider cost from our own usage records, one series per
@@ -317,7 +324,7 @@ Object.assign(nodes, {
       taskId: "vibe-sense-alert",
       status: "status.completed",
       summary:
-        "ALERT: Refunds exceeded the allowed share of Stripe revenue today. Possible fraud or billing issue.",
+        "ALERT: Customer refunds exceeded the allowed share of revenue today (excluding protective refunds). Possible billing issue.",
     },
   },
 } satisfies GraphConfig["nodes"]);

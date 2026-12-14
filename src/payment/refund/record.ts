@@ -154,15 +154,23 @@ export async function recordProviderRefund(
         input.issuerAlert && stored.issuerAlert !== true;
       const learnedReason =
         Boolean(input.providerReason) && stored.providerReason === undefined;
+      const learnedProtective =
+        input.source === "protective" && stored.source !== "protective";
       const storedMinor = decimalToMinor(existing.amount) ?? 0;
       const amountChanged = input.providerRefundId.startsWith("ch_")
         ? amountMinor > storedMinor
         : amountMinor !== storedMinor;
-      if (!amountChanged && !learnedIssuerAlert && !learnedReason) {
+      if (
+        !amountChanged &&
+        !learnedIssuerAlert &&
+        !learnedReason &&
+        !learnedProtective
+      ) {
         return "unchanged";
       }
       const merged: StoredRefundMetadata = {
         ...stored,
+        ...(learnedProtective ? { source: "protective" } : {}),
         ...(input.issuerAlert ? { issuerAlert: true } : {}),
         ...(input.providerReason && stored.providerReason === undefined
           ? { providerReason: input.providerReason }

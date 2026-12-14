@@ -27,19 +27,30 @@ import Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EmailSendingRepository } from "../messenger/providers/email/smtp-client/email-sending/repository";
-import { PaymentProvider, type PaymentProviderValue } from "../payment/enum";
+import { paymentRefunds, paymentTransactions } from "../payment/db";
+import {
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+  RefundStatus,
+} from "../payment/enum";
 import { StripeProvider } from "../payment/providers/stripe/repository";
 import {
   mapWhopWebhook,
   whopEnvelopeSchema,
 } from "../payment/providers/whop/events";
 import { WhopProvider } from "../payment/providers/whop/repository";
+import {
+  protectiveRefundCases,
+  protectiveRefundMemberships,
+} from "../payment/risk/protective-refund/db";
 import { ProductIds } from "../products/repository-client";
 import {
   CANCELLATION_ALERT_RECIPIENTS,
   cancellationAlertConfig,
   composeCancellationAlert,
   mergeTrigger,
+  revenueToDate,
 } from "./cancellation";
 import {
   normalizeCancellation,
@@ -602,6 +613,7 @@ it("composes a subject without the customer's email", () => {
     {
       id: "00000000-0000-4000-8000-000000000001",
       userId: "00000000-0000-4000-8000-000000000002",
+      deletedUserRef: null,
       status: SubscriptionStatus.ACTIVE,
       planId: SubscriptionPlan.PRO,
       billingInterval: BillingInterval.YEARLY,
@@ -631,14 +643,16 @@ it("composes a subject without the customer's email", () => {
       createdAt: new Date("2026-10-30T12:00:00.000Z"),
       updatedAt: now,
     },
-    [{ currency: "USD", amount: "100.00" }],
+    [{ currency: "USD", gross: "100.00", refunded: "0.00", net: "100.00" }],
     now,
   );
   expect(alert.subject).toBe(
     "[unbottled churn] Pro yearly (Whop) cancels at period end: Not Using It Enough",
   );
   expect(alert.body).toContain("(30 days)");
-  expect(alert.body).toContain("100.00 USD");
+  expect(alert.body).toContain("Gross paid:    100.00 USD");
+  expect(alert.body).toContain("Refunded:      0.00 USD");
+  expect(alert.body).toContain("Net revenue:   100.00 USD");
   expect(alert.body).toContain("Access ends:   2026-12-29T12:00:00.000Z");
 });
 
@@ -648,6 +662,7 @@ it("names an issuer-alert refund in subject and body, never as a normal churn", 
     {
       id: "00000000-0000-4000-8000-000000000001",
       userId: "00000000-0000-4000-8000-000000000002",
+      deletedUserRef: null,
       status: SubscriptionStatus.CANCELED,
       planId: SubscriptionPlan.PLUS,
       billingInterval: BillingInterval.MONTHLY,
@@ -677,7 +692,7 @@ it("names an issuer-alert refund in subject and body, never as a normal churn", 
       createdAt: new Date("2026-12-02T21:24:17.000Z"),
       updatedAt: now,
     },
-    [{ currency: "USD", amount: "20.00" }],
+    [{ currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" }],
     now,
     {
       providerRefundId: "rf_fixture",
@@ -694,11 +709,95 @@ it("names an issuer-alert refund in subject and body, never as a normal churn", 
   expect(alert.body).toContain(
     "Trigger:       Refunded after card issuer dispute alert",
   );
+  expect(alert.body).toContain("Gross paid:    20.00 USD");
+  expect(alert.body).toContain("Refunded:      20.00 USD");
+  expect(alert.body).toContain("Net revenue:   0.00 USD");
   expect(alert.body).toContain("Refund:        20.00 USD (rf_fixture)");
   expect(alert.body).not.toContain("\u2014");
 });
 
-it("keeps a dispute trigger when the provider's cancel webhook comes later", () => {
+it("labels protective-refund cancellations as non-churn with trigger, case id and per-currency gross/refunded/net", () => {
+  const now = new Date("2026-12-14T10:00:00.000Z");
+  const caseId = "00000000-0000-4000-8000-000000000099";
+  const base = {
+    id: "00000000-0000-4000-8000-000000000001",
+    userId: "00000000-0000-4000-8000-000000000002",
+    deletedUserRef: null,
+    status: SubscriptionStatus.CANCELED,
+    planId: SubscriptionPlan.PLUS,
+    billingInterval: BillingInterval.MONTHLY,
+    currentPeriodStart: null,
+    currentPeriodEnd: now,
+    cancelAtPeriodEnd: false,
+    cancelAt: null,
+    canceledAt: now,
+    endedAt: now,
+    cancellationReason: null,
+    cancellationFeedback: null,
+    cancellationComment: null,
+    cancellationTrigger: CancellationTrigger.PROTECTIVE_REFUND,
+    cancellationSource: CancellationSource.ADMIN,
+    cancellationAlertedAt: now,
+    paymentFailedAt: null,
+    gracePeriodEndsAt: null,
+    trialStart: null,
+    trialEnd: null,
+    productId: "subscription_plus",
+    interval: "month",
+    provider: PaymentProvider.WHOP,
+    providerSubscriptionId: "mem_fixture_prot",
+    providerPriceId: null,
+    providerProductId: null,
+    catalogProductId: null,
+    createdAt: new Date("2026-12-13T10:00:00.000Z"),
+    updatedAt: now,
+  };
+  const adminAlert = composeCancellationAlert(
+    base,
+    [
+      { currency: "EUR", gross: "10.00", refunded: "0.00", net: "10.00" },
+      { currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" },
+    ],
+    now,
+    null,
+    {
+      caseId,
+      trigger: "manual",
+      actorUserId: "00000000-0000-4000-8000-000000000010",
+      createdAt: now,
+    },
+  );
+  expect(adminAlert.subject).toBe(
+    `[unbottled protective refund] Plus monthly (Whop) canceled: protective refund (card fraud protection), by admin (case ${caseId})`,
+  );
+  expect(adminAlert.subject).not.toContain("[unbottled churn]");
+  expect(adminAlert.body).toContain("NOT A CHURN");
+  expect(adminAlert.body).toContain("Gross paid:    10.00 EUR + 20.00 USD");
+  expect(adminAlert.body).toContain("Refunded:      0.00 EUR + 20.00 USD");
+  expect(adminAlert.body).toContain("Net revenue:   10.00 EUR + 0.00 USD");
+  expect(adminAlert.body).toContain(
+    "Trigger:       protective refund (card fraud protection), by admin",
+  );
+  expect(adminAlert.body).toContain("Reported via:  Admin");
+  expect(adminAlert.body).toContain(`Case id:       ${caseId}`);
+
+  const autoAlert = composeCancellationAlert(
+    { ...base, cancellationSource: CancellationSource.SYSTEM },
+    [{ currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" }],
+    now,
+    null,
+    {
+      caseId,
+      trigger: "blocked_card",
+      actorUserId: null,
+      createdAt: now,
+    },
+  );
+  expect(autoAlert.subject).toContain("automatic blocked card");
+  expect(autoAlert.body).toContain("Reported via:  System");
+});
+
+it("keeps a dispute or protective-refund trigger when the provider's cancel webhook comes later", () => {
   expect(
     mergeTrigger(
       CancellationTrigger.ISSUER_ALERT_REFUND,
@@ -707,11 +806,137 @@ it("keeps a dispute trigger when the provider's cancel webhook comes later", () 
   ).toBe(CancellationTrigger.ISSUER_ALERT_REFUND);
   expect(
     mergeTrigger(
+      CancellationTrigger.PROTECTIVE_REFUND,
+      CancellationTrigger.CUSTOMER_REQUEST,
+    ),
+  ).toBe(CancellationTrigger.PROTECTIVE_REFUND);
+  expect(
+    mergeTrigger(
       CancellationTrigger.CUSTOMER_REQUEST,
       CancellationTrigger.ISSUER_ALERT_REFUND,
     ),
   ).toBe(CancellationTrigger.ISSUER_ALERT_REFUND);
+  expect(
+    mergeTrigger(
+      CancellationTrigger.CUSTOMER_REQUEST,
+      CancellationTrigger.PROTECTIVE_REFUND,
+    ),
+  ).toBe(CancellationTrigger.PROTECTIVE_REFUND);
   expect(mergeTrigger(CancellationTrigger.PAYMENT_DISPUTED, null)).toBe(
     CancellationTrigger.PAYMENT_DISPUTED,
   );
+});
+
+it("computes per-currency gross, refunded and net revenue including refunded transactions and tags protective-refund alerts", async () => {
+  const mail = stubMail();
+  await withSubscriber(PaymentProvider.WHOP, async ({ id, userId, providerId }) => {
+    const caseId = crypto.randomUUID();
+    try {
+      const [refundedTx] = await db
+        .insert(paymentTransactions)
+        .values({
+          userId,
+          amount: "20.00",
+          currency: "USD",
+          status: PaymentStatus.REFUNDED,
+          provider: PaymentProvider.WHOP,
+        })
+        .returning({ id: paymentTransactions.id });
+      const [partialTx] = await db
+        .insert(paymentTransactions)
+        .values({
+          userId,
+          amount: "15.00",
+          currency: "EUR",
+          status: PaymentStatus.SUCCEEDED,
+          provider: PaymentProvider.WHOP,
+        })
+        .returning({ id: paymentTransactions.id });
+      if (!refundedTx || !partialTx) {
+        throw new Error("missing fixture transactions");
+      }
+      await db.insert(paymentRefunds).values([
+        {
+          userId,
+          transactionId: refundedTx.id,
+          providerRefundId: `rf_full_${crypto.randomUUID()}`,
+          amount: "20.00",
+          currency: "USD",
+          status: RefundStatus.SUCCEEDED,
+          metadata: { source: "protective" },
+        },
+        {
+          userId,
+          transactionId: partialTx.id,
+          providerRefundId: `rf_part_${crypto.randomUUID()}`,
+          amount: "5.00",
+          currency: "EUR",
+          status: RefundStatus.SUCCEEDED,
+        },
+      ]);
+
+      expect(await revenueToDate(userId)).toEqual([
+        { currency: "EUR", gross: "15.00", refunded: "5.00", net: "10.00" },
+        { currency: "USD", gross: "20.00", refunded: "20.00", net: "0.00" },
+      ]);
+
+      await db.insert(protectiveRefundCases).values({
+        id: caseId,
+        userId,
+        actorUserId: null,
+        scope: "user",
+        trigger: "manual",
+      });
+      await db.insert(protectiveRefundMemberships).values({
+        caseId,
+        userId,
+        provider: PaymentProvider.WHOP,
+        providerSubscriptionId: providerId,
+        localSubscriptionId: id,
+        membershipKey: `${PaymentProvider.WHOP}:${providerId}`,
+      });
+
+      // Provider cancel webhook arrives with no reason: alert must still explain
+      // the protective refund, show gross/refunded/net, and suppress customer mail.
+      await SubscriptionRepository.handleProviderSubscriptionState(
+        {
+          id: providerId,
+          status: "canceled",
+          cancel_at_period_end: false,
+          current_period_start: Math.floor(Date.now() / 1000) - 86_400,
+          current_period_end: Math.floor(Date.now() / 1000),
+        },
+        logger,
+        "en-US",
+      );
+
+      const row = await rowOf(id);
+      expect(row.cancellationTrigger).toBe(CancellationTrigger.PROTECTIVE_REFUND);
+      expect(row.cancellationSource).toBe(CancellationSource.ADMIN);
+      // Ops alerts only: customer cancellation mail suppressed for protective refund.
+      expect(mail).toHaveBeenCalledTimes(CANCELLATION_ALERT_RECIPIENTS.length);
+      const sent = mail.mock.calls[0]?.[0];
+      expect(sent?.subject).toContain("[unbottled protective refund]");
+      expect(sent?.subject).toContain(caseId);
+      expect(sent?.text).toContain("Gross paid:    15.00 EUR + 20.00 USD");
+      expect(sent?.text).toContain("Refunded:      5.00 EUR + 20.00 USD");
+      expect(sent?.text).toContain("Net revenue:   10.00 EUR + 0.00 USD");
+      expect(sent?.text).toContain(
+        "Trigger:       protective refund (card fraud protection), by admin",
+      );
+      expect(sent?.text).toContain("Reported via:  Admin");
+      expect(sent?.text).toContain(`Case id:       ${caseId}`);
+    } finally {
+      await db
+        .delete(protectiveRefundMemberships)
+        .where(eq(protectiveRefundMemberships.caseId, caseId));
+      await db
+        .delete(protectiveRefundCases)
+        .where(eq(protectiveRefundCases.id, caseId));
+      await db.delete(paymentRefunds).where(eq(paymentRefunds.userId, userId));
+      await db
+        .delete(paymentTransactions)
+        .where(eq(paymentTransactions.userId, userId));
+    }
+  });
 });

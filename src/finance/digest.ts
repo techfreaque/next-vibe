@@ -14,7 +14,12 @@ import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { FINANCE_CONFIG } from "./config";
-import { FinanceSource, RevenueSources, SourceRunStatus } from "./enum";
+import {
+  FinanceSource,
+  RevenueEventKind,
+  RevenueSources,
+  SourceRunStatus,
+} from "./enum";
 
 export type DigestRow = Record<string, string | number | null>;
 
@@ -149,6 +154,19 @@ export async function collectFinanceDigestLines(
   );
   if (fees > 0) {
     lines.push(`Processor fees MTD: ${usd(fees)}`);
+  }
+  if (await run.tableExists("finance_revenue_events")) {
+    const [refundsMtd] = await run.rows(
+      `SELECT coalesce(sum(amount_usd) FILTER (WHERE kind = '${RevenueEventKind.REFUND}'), 0) AS customer, coalesce(sum(amount_usd) FILTER (WHERE kind = '${RevenueEventKind.PROTECTIVE_REFUND}'), 0) AS protective FROM finance_revenue_events WHERE occurred_at >= '${month}'`,
+      since,
+    );
+    const customerRefunds = num(refundsMtd, "customer") ?? 0;
+    const protectiveRefunds = num(refundsMtd, "protective") ?? 0;
+    if (customerRefunds > 0 || protectiveRefunds > 0) {
+      lines.push(
+        `Refunds MTD: ${usd(customerRefunds)} customer, ${usd(protectiveRefunds)} protective`,
+      );
+    }
   }
   // Cash arrives in lumps (monthly / yearly plans, packs) while providers bill
   // per call, so cash in minus provider cost is not a margin. The AI margin

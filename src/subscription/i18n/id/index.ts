@@ -761,10 +761,13 @@ export const translations: typeof enTranslations = {
       retentionPolicy: "Pembatalan otomatis",
       issuerAlertRefund:
         "Dikembalikan setelah peringatan sengketa dari bank penerbit kartu",
+      protectiveRefund: "Pengembalian preventif (perlindungan penipuan kartu)",
     },
     cancellationSource: {
       provider: "Penyedia pembayaran",
       inApp: "Dari aplikasi",
+      admin: "Admin",
+      system: "Sistem",
     },
     paymentProvider: {
       nowpayments: "NowPayments",

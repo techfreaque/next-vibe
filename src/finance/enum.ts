@@ -105,6 +105,7 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   CHARGE: "enums.eventKind.charge",
   REFUND: "enums.eventKind.refund",
+  PROTECTIVE_REFUND: "enums.eventKind.protectiveRefund",
   DISPUTE: "enums.eventKind.dispute",
   CANCELLATION: "enums.eventKind.cancellation",
   PAYOUT: "enums.eventKind.payout",
@@ -114,6 +115,7 @@ export const {
 export const RevenueEventKindDB = [
   RevenueEventKind.CHARGE,
   RevenueEventKind.REFUND,
+  RevenueEventKind.PROTECTIVE_REFUND,
   RevenueEventKind.DISPUTE,
   RevenueEventKind.CANCELLATION,
   RevenueEventKind.PAYOUT,
@@ -306,6 +308,7 @@ export const {
   NOWPAYMENTS_REVENUE: "enums.metric.nowpaymentsRevenue",
   NET_REVENUE: "enums.metric.netRevenue",
   REFUNDS: "enums.metric.refunds",
+  PROTECTIVE_REFUNDS: "enums.metric.protectiveRefunds",
   UPSTREAM_COST: "enums.metric.upstreamCost",
   INTERNAL_BILLED: "enums.metric.internalBilled",
   GROSS_MARGIN_USD: "enums.metric.grossMarginUsd",

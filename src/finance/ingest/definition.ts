@@ -54,6 +54,8 @@ const dayReportSchema = z.object({
   day: z.string(),
   grossRevenueUsd: z.number(),
   refundsUsd: z.number(),
+  customerRefundsUsd: z.number(),
+  protectiveRefundsUsd: z.number(),
   disputesUsd: z.number(),
   // Stripe per-charge + account-level fees, subtracted in the margin.
   processorFeesUsd: z.number(),
