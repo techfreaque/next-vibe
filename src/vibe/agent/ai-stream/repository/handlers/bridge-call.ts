@@ -18,9 +18,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
+import { compactVideoForVision } from "../../../describe-video/compact-video";
 import type { AgentEnvAvailability } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
 import type { ModelOptionTokenBased } from "../../../models/models";
+import { compactImageForVision } from "../../../shared/compact-vision-image";
 import {
   extractHeaderRequestId,
   extractLanguageModelRequestId,
@@ -145,6 +147,30 @@ Describe everything with maximum fidelity and detail:
 
 Write in structured prose. Do not summarize. Do not omit. The receiving AI must be able to reconstruct a near-perfect mental model of this video from your description alone.`,
 };
+
+/** Decode inline image/file data into a Buffer; null for remote URLs. */
+function inlineDataToBuffer(
+  data: ImagePart["image"] | FilePart["data"],
+): Buffer | null {
+  if (data instanceof URL) {
+    return null;
+  }
+  if (typeof data === "string") {
+    if (/^https?:\/\//i.test(data)) {
+      return null;
+    }
+    const commaIdx = data.startsWith("data:") ? data.indexOf(",") : -1;
+    const base64 = commaIdx >= 0 ? data.slice(commaIdx + 1) : data;
+    return Buffer.from(base64, "base64");
+  }
+  if (data instanceof Uint8Array) {
+    return Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  }
+  if (data instanceof ArrayBuffer) {
+    return Buffer.from(data);
+  }
+  return null;
+}
 
 /**
  * Build a FilePart from a raw part that has either `.data` or `.url`.
@@ -1276,14 +1302,29 @@ export class BridgeCall {
       return bridgeFail("image data unavailable");
     }
 
+    let imageData: FilePart["data"] = part.image;
+    let imageMediaType = part.mediaType ?? "image";
+    const inlineImageBytes = inlineDataToBuffer(part.image);
+    if (inlineImageBytes) {
+      const compacted = await compactImageForVision(
+        inlineImageBytes,
+        imageMediaType,
+        logger,
+      );
+      if (compacted.compacted) {
+        imageData = compacted.bytes;
+        imageMediaType = compacted.mimeType;
+      }
+    }
+
     return runBridgeCall({
       model: visionModel,
       resolveFallback: bridgeFallbackResolver("image", user, availability),
       toolExecutionContext: params.toolExecutionContext,
       contentPart: {
         type: "file",
-        data: part.image,
-        mediaType: part.mediaType ?? "image",
+        data: imageData,
+        mediaType: imageMediaType,
       },
       promptText: BRIDGE_PROMPTS.image,
       abortSignal: params.abortSignal,
@@ -1420,10 +1461,25 @@ export class BridgeCall {
       );
     }
 
-    const fileData = resolveFilePart(part, "video/mp4");
+    let fileData = resolveFilePart(part, "video/mp4");
     if (!fileData) {
       logger.warn("[GapFill] Video FilePart has no data or url, skipping");
       return bridgeFail("video data unavailable");
+    }
+    const inlineVideoBytes = inlineDataToBuffer(fileData.data);
+    if (inlineVideoBytes) {
+      const compacted = await compactVideoForVision(
+        inlineVideoBytes,
+        fileData.mediaType,
+        logger,
+      );
+      if (compacted.compacted) {
+        fileData = {
+          type: "file",
+          data: compacted.bytes,
+          mediaType: compacted.mimeType,
+        };
+      }
     }
 
     return runBridgeCall({
@@ -1521,15 +1577,38 @@ export class BridgeCall {
     }
 
     // Build content parts per modality - separate paths for correct typing
+    let mediaData: FilePart["data"] = base64Data;
+    let mediaType =
+      modality === "image"
+        ? "image/png"
+        : modality === "video"
+          ? "video/mp4"
+          : "audio/mpeg";
+    if (modality === "image") {
+      const compacted = await compactImageForVision(
+        Buffer.from(base64Data, "base64"),
+        mediaType,
+        logger,
+      );
+      if (compacted.compacted) {
+        mediaData = compacted.bytes;
+        mediaType = compacted.mimeType;
+      }
+    } else if (modality === "video") {
+      const compacted = await compactVideoForVision(
+        Buffer.from(base64Data, "base64"),
+        mediaType,
+        logger,
+      );
+      if (compacted.compacted) {
+        mediaData = compacted.bytes;
+        mediaType = compacted.mimeType;
+      }
+    }
     const contentParts: FilePart = {
       type: "file",
-      data: base64Data,
-      mediaType:
-        modality === "image"
-          ? "image/png"
-          : modality === "video"
-            ? "video/mp4"
-            : "audio/mpeg",
+      data: mediaData,
+      mediaType,
     };
 
     // Emit GAP_FILL_STARTED so the frontend can show a status indicator
