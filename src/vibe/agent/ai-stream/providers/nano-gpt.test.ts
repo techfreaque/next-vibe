@@ -1,11 +1,16 @@
-import { generateText, streamText } from "ai";
+import { generateText, streamText, tool } from "ai";
 import { describe, expect, it, jest, mock, spyOn } from "bun:test";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
 
 import { ApiProvider } from "../../models/models";
 import { extractLanguageModelRequestId } from "../../shared/provider-job-id";
-import { createNanoGPT } from "./nano-gpt";
+import { REPEATED_EMPTY_RESPONSE_HEADER } from "./content-refusal-failover";
+import {
+  createNanoGPT,
+  NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
+} from "./nano-gpt";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
   activeProviderAccountHold,
@@ -733,7 +738,8 @@ describe("NanoGPT upstream errors", () => {
     }));
   });
 
-  it("preserves a 502 empty_response cause and logs the provider's error code", async () => {
+  it("stops repeated 502 empty_response for the same shape after 2 attempts and holds the route", async () => {
+    clearRouteStalls();
     const reporter = createEndpointLogger(false, "en-US");
     const error = spyOn(reporter, "error").mockImplementation(() => undefined);
     const providerDetail =
@@ -741,29 +747,43 @@ describe("NanoGPT upstream errors", () => {
     const body = JSON.stringify({
       error: { message: providerDetail, code: "empty_response" },
     });
+    const send = mock(
+      async () =>
+        new Response(body, {
+          status: 502,
+          headers: {
+            "content-type": "application/json",
+            "retry-after-ms": "1",
+          },
+        }),
+    );
     const provider = createNanoGPT(
       reporter,
-      Object.assign(
-        async () =>
-          new Response(body, {
-            status: 502,
-            headers: {
-              "content-type": "application/json",
-              "retry-after-ms": "1",
-            },
-          }),
-        { preconnect: fetch.preconnect },
-      ),
+      Object.assign(send, { preconnect: fetch.preconnect }),
     );
 
     await expect(
       generateText({
-        model: provider.chat("fixture"),
+        model: provider.chat("fixture-empty-repeat"),
         prompt: "Offline fixture",
       }),
     ).rejects.toMatchObject({
-      lastError: { statusCode: 502, responseBody: body },
+      lastError: {
+        statusCode: 502,
+        responseBody: body,
+        isRetryable: false,
+        responseHeaders: expect.objectContaining({
+          [REPEATED_EMPTY_RESPONSE_HEADER]: "1",
+        }),
+      },
     });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(
+      isRouteStalled({
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "fixture-empty-repeat",
+      }),
+    ).toBe(true);
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] API Error",
@@ -771,10 +791,136 @@ describe("NanoGPT upstream errors", () => {
         status: 502,
         upstreamErrorCode: "empty_response",
         recovered: false,
-        retryEvidence: expect.objectContaining({ failedAttempts: 3 }),
+        retryEvidence: expect.objectContaining({ failedAttempts: 2 }),
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(providerDetail);
+    clearRouteStalls();
+  });
+
+  it("caps gpt-6.1-terra max_tokens to 16384 for image+tool payloads and adjusts on empty_response retry", async () => {
+    clearRouteStalls();
+    const reporter = createEndpointLogger(false, "en-US");
+    const error = spyOn(reporter, "error").mockImplementation(() => undefined);
+    const seenMaxTokens: Array<number | undefined> = [];
+    const emptyBody = JSON.stringify({
+      error: {
+        message:
+          "The model returned an empty response despite retries across available sources.",
+        code: "empty_response",
+      },
+    });
+    const maxTokensSchema = z.object({
+      max_tokens: z.number().optional(),
+    });
+    const replayFetch = mock(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const parsed =
+          typeof init?.body === "string"
+            ? maxTokensSchema.safeParse(JSON.parse(init.body)).data
+            : undefined;
+        const maxTokens = parsed?.max_tokens;
+        seenMaxTokens.push(maxTokens);
+        // Replay fixture: upstream lanes return 502 empty_response at 128k,
+        // and answer normally once max_tokens is <= 16384.
+        if (
+          maxTokens !== undefined &&
+          maxTokens > NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS
+        ) {
+          return new Response(emptyBody, {
+            status: 502,
+            headers: {
+              "content-type": "application/json",
+              "retry-after-ms": "1",
+            },
+          });
+        }
+        return completion();
+      },
+    );
+    const model = createNanoGPT(
+      reporter,
+      Object.assign(replayFetch, { preconnect: fetch.preconnect }),
+    ).chat("openai/gpt-6.1-terra");
+
+    // 1. Image + tool + 128k maxOutputTokens: proactively capped to 16384 on attempt 1.
+    const imageToolResult = await generateText({
+      model,
+      maxOutputTokens: 128_000,
+      tools: {
+        lookup: tool({
+          description: "Fixture lookup",
+          inputSchema: z.object({ query: z.string() }),
+        }),
+      },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Inspect this image" },
+            {
+              type: "file",
+              data: Uint8Array.of(0x89, 0x50, 0x4e, 0x47),
+              mediaType: "image/png",
+            },
+          ],
+        },
+      ],
+    });
+    expect(imageToolResult.text).toBe("Complete");
+    expect(seenMaxTokens).toEqual([NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS]);
+    expect(error).not.toHaveBeenCalled();
+
+    // 2. Plain text + 128k: keeps 128000 on attempt 1; on 502 empty_response,
+    //    retries once with max_tokens lowered to 16384 and recovers.
+    seenMaxTokens.length = 0;
+    const textResult = await generateText({
+      model,
+      maxOutputTokens: 128_000,
+      prompt: "Offline plain text fixture",
+    });
+    expect(textResult.text).toBe("Complete");
+    expect(seenMaxTokens).toEqual([
+      128_000,
+      NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
+    ]);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] API Error",
+      expect.objectContaining({
+        status: 502,
+        upstreamErrorCode: "empty_response",
+        recovered: true,
+        retryEvidence: expect.objectContaining({ failedAttempts: 1 }),
+      }),
+    );
+
+    // 3. Smaller caller cap is preserved (never raised to 16384).
+    seenMaxTokens.length = 0;
+    await generateText({
+      model,
+      maxOutputTokens: 2048,
+      tools: {
+        lookup: tool({
+          description: "Fixture lookup",
+          inputSchema: z.object({ query: z.string() }),
+        }),
+      },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Small cap" },
+            {
+              type: "file",
+              data: Uint8Array.of(0x89, 0x50, 0x4e, 0x47),
+              mediaType: "image/png",
+            },
+          ],
+        },
+      ],
+    });
+    expect(seenMaxTokens).toEqual([2048]);
+    clearRouteStalls();
   });
 
   it("counts a content-policy refusal and returns it to the caller", async () => {

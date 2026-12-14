@@ -33,16 +33,27 @@ import {
   readNanoGptRequestId,
   recordNanoGptRequest,
 } from "../provider-costs/nano-gpt-receipts";
-import { parseModelFamilyRestriction } from "./content-refusal-failover";
+import {
+  parseModelFamilyRestriction,
+  REPEATED_EMPTY_RESPONSE_HEADER,
+} from "./content-refusal-failover";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
-import { applyClientCache, isJsonRecord } from "./openrouter/routing";
+import {
+  applyClientCache,
+  isJsonArray,
+  isJsonRecord,
+  type JsonRecord,
+} from "./openrouter/routing";
 import {
   activeProviderAccountHold,
   activeProviderFamilyHold,
+  clearEmptyResponseShape,
+  hasRecordedEmptyResponseShapes,
   PROVIDER_BALANCE_REPROBE_MS,
   PROVIDER_FAMILY_REPROBE_MS,
   type ProviderAccountHold,
   providerAccountHoldRetryAfterSeconds,
+  recordEmptyResponseShape,
   recordProviderAccountHold,
   recordProviderFamilyHold,
   recordRouteStall,
@@ -59,6 +70,70 @@ import {
 } from "./shared/upstream-error";
 
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
+const NANO_GPT_TERRA_PROVIDER_MODEL = "openai/gpt-6.1-terra";
+/**
+ * NanoGPT vendor evidence (2026-12-14, req_6c25ccb7 on openai/gpt-6.1-terra):
+ * all three upstream lanes (2 primary + backup OpenAI Responses) returned
+ * 502 `empty_response` on 1 image + 1 tool + 128k max output ($0 charged,
+ * zero refusals). Capping this shape (and retries after `empty_response`) to
+ * 16,384 output tokens avoids 128k starvation while keeping full 128k output
+ * for plain text requests.
+ */
+export const NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS = 16_384;
+
+function capTerraMaxTokens(
+  body: JsonRecord,
+  retryingAfterEmptyResponse: boolean,
+): boolean {
+  const hasTools = isJsonArray(body.tools) && body.tools.length > 0;
+  const hasImages =
+    isJsonArray(body.messages) &&
+    body.messages.some(
+      (message) =>
+        isJsonRecord(message) &&
+        isJsonArray(message.content) &&
+        message.content.some(
+          (part) => isJsonRecord(part) && part.type === "image_url",
+        ),
+    );
+  if (!(hasImages && hasTools) && !retryingAfterEmptyResponse) {
+    return false;
+  }
+  let changed = false;
+  const fields: readonly string[] = ["max_tokens", "max_completion_tokens"];
+  for (const field of fields) {
+    const value = body[field];
+    if (
+      typeof value === "number" &&
+      value > NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS
+    ) {
+      body[field] = NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function emptyResponseShapeKey(
+  requestModel: string,
+  requestShape: Record<string, string | number | boolean> | null,
+): string {
+  if (!requestShape || requestShape.parsed !== true) {
+    return `${requestModel}|unparsed`;
+  }
+  return [
+    requestModel,
+    `m=${String(requestShape.messages ?? 0)}`,
+    `t=${String(requestShape.tools ?? 0)}`,
+    `tm=${String(requestShape.toolMessages ?? 0)}`,
+    `img=${String(requestShape.images ?? 0)}`,
+    `aud=${String(requestShape.audio ?? 0)}`,
+    `vid=${String(requestShape.video ?? 0)}`,
+    `f=${String(requestShape.files ?? 0)}`,
+    `r=${String(requestShape.reasoning ?? false)}`,
+    `tc=${String(requestShape.toolChoice ?? false)}`,
+  ].join("|");
+}
 
 function nanoGptRetryDelayMs(headers: Headers): number {
   const retryAfterMs = Number.parseFloat(headers.get("retry-after-ms") ?? "");
@@ -103,6 +178,9 @@ function nanoGptRetriesStatus(
   htmlEdgeError: boolean,
   upstreamRateLimited = false,
 ): boolean {
+  if (headers.has(REPEATED_EMPTY_RESPONSE_HEADER)) {
+    return false;
+  }
   if (status !== 429 && status !== 502 && status !== 503) {
     return status === 408 || status === 409 || status >= 500;
   }
@@ -139,6 +217,7 @@ const RETRY_ARRIVAL_GRACE_MS = 65_000;
 /** One failed NanoGPT attempt: its full log row and the part kept per retry. */
 interface FailedAttempt {
   metadata: { [key: string]: LoggerMetadata };
+  shapeKey?: string;
   summary: {
     status: number;
     upstreamErrorCode: string | null;
@@ -596,14 +675,33 @@ export function createNanoGPT(
       init?: RequestInit,
     ): Promise<Response> => {
       let replaceVisibleRequested = false;
-      if (clientCache && typeof init?.body === "string") {
+      const retryingAfterEmptyResponse = heldFailures.some(
+        ({ summary }) => summary.upstreamErrorCode === "empty_response",
+      );
+      if (
+        typeof init?.body === "string" &&
+        (clientCache !== undefined ||
+          requestModel === NANO_GPT_TERRA_PROVIDER_MODEL)
+      ) {
         const parsed = await safeParseJSON({
           text: init.body,
           schema: z.json(),
         });
         if (parsed.success && isJsonRecord(parsed.value)) {
-          applyClientCache(parsed.value, clientCache);
-          init = { ...init, body: JSON.stringify(parsed.value) };
+          let bodyChanged = false;
+          if (clientCache) {
+            applyClientCache(parsed.value, clientCache);
+            bodyChanged = true;
+          }
+          if (
+            requestModel === NANO_GPT_TERRA_PROVIDER_MODEL &&
+            capTerraMaxTokens(parsed.value, retryingAfterEmptyResponse)
+          ) {
+            bodyChanged = true;
+          }
+          if (bodyChanged) {
+            init = { ...init, body: JSON.stringify(parsed.value) };
+          }
         }
       }
       if (init?.headers) {
@@ -937,14 +1035,42 @@ export function createNanoGPT(
           rateLimited &&
           !upstreamError.isHtmlPage &&
           /\btemporarily overloaded\b/i.test(upstreamError.body);
-        const willRetry = nanoGptRetriesStatus(
-          response.status,
-          response.headers,
-          upstreamError.isHtmlPage,
-          upstreamErrorCode === "upstream_rate_limited" ||
-            upstreamErrorCode === "model_overloaded" ||
-            isModelOverloadedText,
-        );
+        const emptyShapeKey =
+          response.status === 502 && upstreamErrorCode === "empty_response"
+            ? emptyResponseShapeKey(requestModel, requestEvidence.requestShape)
+            : undefined;
+        const repeatedEmptyResponse =
+          emptyShapeKey !== undefined &&
+          (recordEmptyResponseShape(ApiProvider.NANO_GPT, emptyShapeKey) ||
+            heldFailures.some(
+              ({ summary }) => summary.upstreamErrorCode === "empty_response",
+            ));
+        const willRetry = repeatedEmptyResponse
+          ? false
+          : nanoGptRetriesStatus(
+              response.status,
+              response.headers,
+              upstreamError.isHtmlPage,
+              upstreamErrorCode === "upstream_rate_limited" ||
+                upstreamErrorCode === "model_overloaded" ||
+                isModelOverloadedText,
+            );
+        if (repeatedEmptyResponse) {
+          const record = recordRouteStall(ApiProvider.NANO_GPT, requestModel, {
+            kind: "upstream-empty-after-retries",
+            providerRequestId: response.headers.get("x-request-id"),
+            attemptElapsedMs,
+          });
+          logger.info(
+            "[NanoGPT] Repeated empty_response for request shape: route held for failover",
+            {
+              model: requestModel,
+              shapeKey: emptyShapeKey,
+              holdMs: record.holdMs,
+              stalls: record.stalls,
+            },
+          );
+        }
         if (
           rateLimited &&
           !willRetry &&
@@ -975,6 +1101,7 @@ export function createNanoGPT(
         }
         holdOrLogFailure(
           {
+            shapeKey: emptyShapeKey,
             summary: {
               status: response.status,
               upstreamErrorCode,
@@ -1039,12 +1166,40 @@ export function createNanoGPT(
           willRetry,
           init?.signal,
         );
-        return upstreamErrorResponse(response, upstreamError);
+        const errorResponse = upstreamErrorResponse(response, upstreamError);
+        if (repeatedEmptyResponse) {
+          const headers = new Headers(errorResponse.headers);
+          headers.set(REPEATED_EMPTY_RESPONSE_HEADER, "1");
+          return new Response(errorResponse.body, {
+            status: errorResponse.status,
+            statusText: errorResponse.statusText,
+            headers,
+          });
+        }
+        return errorResponse;
       }
       const failures = heldFailures;
       const lastHeld = failures.at(-1);
       clearTimeout(retryArrivalTimer);
       heldFailures = [];
+      let clearedShapeKey = false;
+      for (const failure of failures) {
+        if (failure.shapeKey) {
+          clearEmptyResponseShape(ApiProvider.NANO_GPT, failure.shapeKey);
+          clearedShapeKey = true;
+        }
+      }
+      if (
+        !clearedShapeKey &&
+        hasRecordedEmptyResponseShapes() &&
+        typeof init?.body === "string"
+      ) {
+        const succeededEvidence = await describeRequestShape(init.body);
+        clearEmptyResponseShape(
+          ApiProvider.NANO_GPT,
+          emptyResponseShapeKey(requestModel, succeededEvidence.requestShape),
+        );
+      }
       const logRetriedRequest = (
         recovered: boolean,
         replacementReceipt: Record<string, LoggerMetadata>,

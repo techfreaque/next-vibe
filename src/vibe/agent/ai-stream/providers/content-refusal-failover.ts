@@ -51,11 +51,26 @@ const overloadedErrorSchema = z.object({
   }),
 });
 
+const emptyResponseErrorSchema = z.object({
+  error: z.object({
+    code: z.literal("empty_response"),
+  }),
+});
+
+/**
+ * Internal response header stamped by the NanoGPT wrapper when the same
+ * request shape returns `502 empty_response` repeatedly, signalling no
+ * further identical retries on this route and immediate failover to the next
+ * equivalent route.
+ */
+export const REPEATED_EMPTY_RESPONSE_HEADER = "x-vibe-empty-response-repeated";
+
 /** Why a route refused a request before any output. */
 export type RouteRefusalKind =
   | "content-policy"
   | "model-family-restricted"
-  | "upstream-overloaded";
+  | "upstream-overloaded"
+  | "upstream-empty-response";
 
 /** A provider's pause of one model family for our account. */
 export interface ModelFamilyRestriction {
@@ -122,6 +137,19 @@ export function classifyRouteRefusal(
       return overloadedErrorSchema.safeParse(JSON.parse(error.responseBody))
         .success
         ? "upstream-overloaded"
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (
+    error.statusCode === 502 &&
+    error.responseHeaders?.[REPEATED_EMPTY_RESPONSE_HEADER] !== undefined
+  ) {
+    try {
+      return emptyResponseErrorSchema.safeParse(JSON.parse(error.responseBody))
+        .success
+        ? "upstream-empty-response"
         : null;
     } catch {
       return null;

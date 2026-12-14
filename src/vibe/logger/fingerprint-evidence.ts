@@ -170,6 +170,7 @@ const CONTEXT_OVERFLOW_BREAKDOWN =
 const ROUTE_FAILOVER_REPORTS = new Set([
   "[Route failover] Provider overloaded on route",
   "[Route failover] Provider paused the model family",
+  "[Route failover] Provider returned repeated empty responses",
 ]);
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",

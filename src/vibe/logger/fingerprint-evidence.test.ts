@@ -1577,4 +1577,37 @@ it("groups route failover provider errors by provider, route, kind, and recovery
   expect(
     fp("z-ai/glm-5.3-uncensored", true, "recovered", "t-4"),
   ).not.toBe(a);
+  const emptyFp = fingerprintFromEvidence(
+    "error",
+    null,
+    "[Route failover] Provider returned repeated empty responses",
+    [
+      {
+        apiProvider: "nano-gpt",
+        providerModel: "openai/gpt-6.1-terra",
+        kind: "upstream-empty-response",
+        recovered: true,
+        ending: "recovered",
+        providerStepEvidence: { threadId: "t-5" },
+      },
+    ],
+  );
+  expect(emptyFp).toBeDefined();
+  expect(
+    fingerprintFromEvidence(
+      "error",
+      null,
+      "[Route failover] Provider returned repeated empty responses",
+      [
+        {
+          apiProvider: "nano-gpt",
+          providerModel: "openai/gpt-6.1-terra",
+          kind: "upstream-empty-response",
+          recovered: true,
+          ending: "recovered",
+          providerStepEvidence: { threadId: "t-6" },
+        },
+      ],
+    ),
+  ).toBe(emptyFp);
 });

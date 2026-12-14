@@ -391,9 +391,76 @@ export function isRouteStalled(
   return true;
 }
 
+/**
+ * Recent `empty_response` request shapes per provider: a second empty_response
+ * for the same shape stops identical retries and triggers immediate route
+ * failover (NanoGPT vendor evidence 2026-12-14, req_6c25ccb7).
+ */
+const MAX_EMPTY_RESPONSE_SHAPES = 500;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeEmptyResponseShapes: Map<string, number> | undefined;
+}
+
+const emptyResponseShapes: Map<string, number> =
+  (globalThis.__vibeEmptyResponseShapes ??= new Map<string, number>());
+
+function emptyResponseShapeMapKey(
+  apiProvider: string,
+  shapeKey: string,
+): string {
+  return `${apiProvider}\u0000${shapeKey}`;
+}
+
+/**
+ * Record an upstream `empty_response` for one request shape. Returns `true`
+ * when the same shape already returned `empty_response` inside the hold window.
+ */
+export function recordEmptyResponseShape(
+  apiProvider: string,
+  shapeKey: string,
+  now: number = Date.now(),
+): boolean {
+  const key = emptyResponseShapeMapKey(apiProvider, shapeKey);
+  const previous = emptyResponseShapes.get(key);
+  const repeated =
+    previous !== undefined && now - previous < ROUTE_STALL_HOLD_MS;
+  emptyResponseShapes.set(key, now);
+  if (emptyResponseShapes.size > MAX_EMPTY_RESPONSE_SHAPES) {
+    for (const [entryKey, seenAt] of emptyResponseShapes) {
+      if (now - seenAt >= ROUTE_STALL_HOLD_MS) {
+        emptyResponseShapes.delete(entryKey);
+      }
+    }
+    while (emptyResponseShapes.size > MAX_EMPTY_RESPONSE_SHAPES) {
+      const oldest = emptyResponseShapes.keys().next().value;
+      if (oldest === undefined) {
+        break;
+      }
+      emptyResponseShapes.delete(oldest);
+    }
+  }
+  return repeated;
+}
+
+/** Forget a recorded `empty_response` shape once that shape succeeds. */
+export function clearEmptyResponseShape(
+  apiProvider: string,
+  shapeKey: string,
+): void {
+  emptyResponseShapes.delete(emptyResponseShapeMapKey(apiProvider, shapeKey));
+}
+
+/** True when any `empty_response` shape is currently tracked. */
+export function hasRecordedEmptyResponseShapes(): boolean {
+  return emptyResponseShapes.size > 0;
+}
+
 /** Test helper: forget every recorded stall. */
 export function clearRouteStalls(): void {
   stalls.clear();
   accountHolds.clear();
   familyHolds.clear();
+  emptyResponseShapes.clear();
 }

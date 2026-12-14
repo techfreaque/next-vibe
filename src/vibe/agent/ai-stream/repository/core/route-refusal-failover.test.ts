@@ -11,12 +11,13 @@
  * compaction failover with and without another route.
  */
 
-import { generateText, streamText } from "ai";
+import { generateText, streamText, tool } from "ai";
 import { afterAll, afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -29,7 +30,10 @@ import {
   classifyRouteRefusal,
   parseModelFamilyRestriction,
 } from "../../providers/content-refusal-failover";
-import { createNanoGPT } from "../../providers/nano-gpt";
+import {
+  createNanoGPT,
+  NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
+} from "../../providers/nano-gpt";
 import {
   activeProviderFamilyHold,
   clearRouteStalls,
@@ -323,6 +327,123 @@ describe("NanoGPT paused model family", () => {
         kind: "upstream-overloaded",
         source: "chat",
         apiProvider: ApiProvider.NANO_GPT,
+        recovered: true,
+        ending: "recovered",
+      }),
+    );
+  });
+
+  it("routes gpt-6.1-terra to the next equivalent route on repeated 502 empty_response instead of 3 retries and logs ERROR recovered", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const nanoTerra = chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === ChatModelId.GPT_6_1_TERRA &&
+        candidate.apiProvider === ApiProvider.NANO_GPT,
+    );
+    const gabTerra = chatModelOptionsPool.find(
+      (candidate) =>
+        candidate.id === ChatModelId.GPT_6_1_TERRA &&
+        candidate.apiProvider === ApiProvider.GAB_AI,
+    );
+    if (!nanoTerra || !gabTerra) {
+      expect.unreachable("GPT 6.1 Terra NanoGPT and Gab routes are required");
+    }
+    const next = createNanoGPT(
+      logger,
+      fetchOf(() => sseCompletion("Answer from Gab after empty_response.")),
+    );
+    providerFactory.mockReturnValue(next);
+    const served: ApiProvider[] = [];
+    const seenMaxTokens: Array<number | undefined> = [];
+    const maxTokensSchema = z.object({
+      max_tokens: z.number().optional(),
+    });
+    const emptyFetch = Object.assign(
+      mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const parsed =
+          typeof init?.body === "string"
+            ? maxTokensSchema.safeParse(JSON.parse(init.body)).data
+            : undefined;
+        seenMaxTokens.push(parsed?.max_tokens);
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "empty_response",
+              message:
+                "The model returned an empty response despite retries across available sources.",
+            },
+          }),
+          {
+            status: 502,
+            headers: {
+              "content-type": "application/json",
+              "retry-after-ms": "1",
+            },
+          },
+        );
+      }),
+      { preconnect: fetch.preconnect },
+    );
+
+    const model = withRouteRefusalFailover(
+      createNanoGPT(logger, emptyFetch).chat(nanoTerra.providerModel),
+      nanoTerra,
+      {
+        user,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        threadId: null,
+        source: "chat",
+      },
+      (option) => {
+        served.push(option.apiProvider);
+      },
+    );
+    const result = streamText({
+      model,
+      maxOutputTokens: 128_000,
+      tools: {
+        lookup: tool({
+          description: "Fixture lookup",
+          inputSchema: z.object({ query: z.string() }),
+        }),
+      },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Inspect this image" },
+            {
+              type: "file",
+              data: Uint8Array.of(0x89, 0x50, 0x4e, 0x47),
+              mediaType: "image/png",
+            },
+          ],
+        },
+      ],
+    });
+    expect(await result.text).toBe("Answer from Gab after empty_response.");
+    // Stopped after 2 NanoGPT attempts (not 3 fast identical retries),
+    // with max_tokens capped to 16384 for image+tool payloads.
+    expect(emptyFetch).toHaveBeenCalledTimes(2);
+    expect(seenMaxTokens).toEqual([
+      NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
+      NANO_GPT_TERRA_MULTIMODAL_TOOL_MAX_TOKENS,
+    ]);
+    expect(served).toEqual([ApiProvider.GAB_AI]);
+    expect(isRouteStalled(nanoTerra)).toBe(true);
+    expect(providerFactory.mock.calls[0]?.[0]).toMatchObject({
+      apiProvider: ApiProvider.GAB_AI,
+      providerModel: gabTerra.providerModel,
+    });
+    expect(error).toHaveBeenCalledWith(
+      "[Route failover] Provider returned repeated empty responses",
+      expect.objectContaining({
+        kind: "upstream-empty-response",
+        source: "chat",
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: nanoTerra.providerModel,
         recovered: true,
         ending: "recovered",
       }),
