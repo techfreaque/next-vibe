@@ -1115,9 +1115,44 @@ function startDropCheck(logger: EndpointLogger): void {
     if (
       dropDeadlineElapsedMs(disconnectedAt, Date.now()) >= DROP_REPORT_AFTER_MS
     ) {
+      if (holdHiddenOutageForWake(logger, disconnectedAt)) {
+        return;
+      }
       reportDrop(logger, "deadline");
     }
   }, DROP_CHECK_INTERVAL_MS);
+}
+
+/**
+ * The wall deadline passed while the tab is still hidden, every retry ran
+ * hidden, and nobody saw the outage. A background tab's network can fail every
+ * handshake (prod `Qp5Z6PyRCFhabXTj`: five hidden 1006 upgrades about a second
+ * each, `noticeableDownMs: 0`, 53 rows) without saying anything about the
+ * server. Count it, switch the drop to the visible-online clock and let the
+ * wake reconnect with the full budget: an outage that persists while the tab is
+ * visible is still reported as the error it is.
+ */
+function holdHiddenOutageForWake(
+  logger: EndpointLogger,
+  droppedAt: number,
+): boolean {
+  const drop = pendingDrop;
+  if (
+    drop === null ||
+    !drop.hiddenAtClose ||
+    drop.foregroundWakeRecoveryGranted ||
+    isTabVisible() ||
+    currentNoticeableDownMs() >= UNSEEN_OUTAGE_MAX_VISIBLE_MS ||
+    !hasOnlyHiddenFailedRetries()
+  ) {
+    return false;
+  }
+  drop.foregroundWakeRecoveryGranted = true;
+  logger.info(
+    OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
+    dropEvidence(Date.now(), droppedAt),
+  );
+  return true;
 }
 
 function sendToServer(msg: WsClientMessage): void {

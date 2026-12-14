@@ -1,5 +1,6 @@
 import { expect, it, jest, spyOn } from "bun:test";
 
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 /**
@@ -695,16 +696,24 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(getChannelCursor("idle")).toBe(23);
     expect(errors).toHaveLength(errorsBeforeBackgroundWait);
 
-    // A background upgrade that could actually run still reports a
-    // persistent outage using the wall clock.
+    // Background upgrades that ran hidden and all failed pass the wall
+    // deadline without anyone seeing the outage: counted, not reported. The
+    // wake reconnects on the visible-online clock (prod Qp5Z6PyRCFhabXTj).
     preWarmChannel("idle", "en-US", logger);
     hide();
     restartedAtWake?.drop(1006, "");
     jest.advanceTimersByTime(25_000);
-    expect(errors.at(-1)).toMatchObject({
-      message: "[WS Client] Connection did not recover by the outage deadline",
-      context: { dropReportTrigger: "deadline", deadlineClock: "wall" },
-    });
+    expect(infos).toContainEqual(
+      expect.objectContaining({
+        message: OperationalOutcome.WS_BACKGROUND_OUTAGE_HELD,
+      }),
+    );
+    expect(errors).not.toContainEqual(
+      expect.objectContaining({
+        message: "[WS Client] Connection did not recover by the outage deadline",
+        context: expect.objectContaining({ deadlineClock: "wall" }),
+      }),
+    );
     // Recover before testing mobile OS background-network blocking and wake recovery.
     show();
     jest.advanceTimersByTime(200);
