@@ -21,10 +21,7 @@ import {
   cardPaymentBlockDecisions,
   cardPaymentBlockReasons,
 } from "@/payment/risk/card-block/db";
-import {
-  protectiveRefundCases,
-  protectiveRefundMemberships,
-} from "@/payment/risk/protective-refund/db";
+import { protectiveRefundCases, protectiveRefundMemberships } from "@/payment/risk/protective-refund/db";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -82,6 +79,11 @@ export async function retainDeletedAccountFinances(
                   'clusterPrefix', 'clusterFingerprint', 'userId', 'sourceUserId',
                   'sourceUserEmail', 'note']
           - CASE WHEN position(${userId} in ${creditTransactions.metadata}->>'grantKey') > 0
+            OR ${
+              exclusiveLeadIds.length > 0
+                ? sql`${creditTransactions.metadata}->>'grantKey' LIKE 'free:lead:%'`
+                : sql`false`
+            }
             THEN 'grantKey' ELSE '' END`,
       })
       .where(

@@ -1409,6 +1409,8 @@ export class CreditRepository {
             FREE_CREDIT_ALLOWANCE.guest - poolFreeCredits,
           );
 
+    const initialGrantKey = `free:lead:${leadId}:${periodId}:initial`;
+
     try {
       const newWallet = await withTransaction(logger, async (tx) => {
         const [wallet] = await tx
@@ -1416,42 +1418,73 @@ export class CreditRepository {
           .values({
             leadId,
             balance: 0,
-            freeCreditsRemaining: initialCredits,
+            freeCreditsRemaining: 0,
             freePeriodStart: now,
             freePeriodId: periodId,
           })
           .onConflictDoNothing() // Handle race condition with UNIQUE constraint
           .returning();
 
-        if (wallet) {
-          if (initialCredits > 0) {
-            // Create FREE_GRANT transaction atomically with wallet
-            await tx.insert(creditTransactions).values({
-              walletId: wallet.id,
-              amount: initialCredits,
-              balanceAfter: 0, // Pack balance is 0, free credits are separate
-              type: CreditTransactionType.FREE_GRANT,
-              freePeriodId: periodId,
-              metadata: {
-                reason: "initial_grant",
-                tierVersion: FREE_GRANT_TIER_VERSION,
-                tier: "guest",
-                grantKey: `free:lead:${leadId}:${periodId}:initial`,
-                freeCreditsRemaining: initialCredits,
-              },
-            });
-          }
-
-          logger.debug("Created new lead wallet", {
-            leadId,
-            walletId: wallet.id,
-            initialCredits,
-            poolFreeCredits,
-            periodId,
-          });
+        if (!wallet) {
+          return undefined;
         }
 
-        return wallet;
+        let finalWallet = wallet;
+        let grantedCredits = 0;
+        if (initialCredits > 0) {
+          // Probe uq_transactions_grant_key before INSERT so an already-used
+          // period grant (for example an archived pre-deletion wallet for this
+          // lead) neither aborts wallet creation nor emits a PostgreSQL 23505
+          // duplicate-key error.
+          const [existingGrant] = await tx
+            .select({ id: creditTransactions.id })
+            .from(creditTransactions)
+            .where(
+              sql`${creditTransactions.metadata}->>'grantKey' = ${initialGrantKey}`,
+            )
+            .limit(1);
+          if (!existingGrant) {
+            const [grantRow] = await tx
+              .insert(creditTransactions)
+              .values({
+                walletId: wallet.id,
+                amount: initialCredits,
+                balanceAfter: 0, // Pack balance is 0, free credits are separate
+                type: CreditTransactionType.FREE_GRANT,
+                freePeriodId: periodId,
+                metadata: {
+                  reason: "initial_grant",
+                  tierVersion: FREE_GRANT_TIER_VERSION,
+                  tier: "guest",
+                  grantKey: initialGrantKey,
+                  freeCreditsRemaining: initialCredits,
+                },
+              })
+              .onConflictDoNothing()
+              .returning({ id: creditTransactions.id });
+            if (grantRow) {
+              const [funded] = await tx
+                .update(creditWallets)
+                .set({ freeCreditsRemaining: initialCredits })
+                .where(eq(creditWallets.id, wallet.id))
+                .returning();
+              if (funded) {
+                finalWallet = funded;
+              }
+              grantedCredits = initialCredits;
+            }
+          }
+        }
+
+        logger.debug("Created new lead wallet", {
+          leadId,
+          walletId: finalWallet.id,
+          initialCredits: grantedCredits,
+          poolFreeCredits,
+          periodId,
+        });
+
+        return finalWallet;
       });
 
       if (newWallet) {

@@ -9,18 +9,22 @@
 
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { creditPacks, creditTransactions, creditWallets } from "./db";
+import { CreditTransactionType } from "./enum";
 import { scopedTranslation as creditsScopedTranslation } from "./i18n";
 import { CreditRepository } from "./repository";
 
@@ -163,5 +167,177 @@ describe("CreditRepository.addUserCredits idempotency", () => {
     );
     expect(results.every((r) => r.success && r.data.granted)).toBe(true);
     expect(await walletBalance(buyer.user.id)).toBe(before + 30);
+  });
+});
+
+describe("CreditRepository lead wallet creation concurrency and archived grant keys", () => {
+  it("creates a single lead wallet and initial grant under concurrent balance reads", async () => {
+    const [lead] = await db
+      .insert(leads)
+      .values({
+        businessName: "",
+        country: "GLOBAL",
+        language: "en",
+        source: LeadSource.WEBSITE,
+        status: LeadStatus.NEW,
+      })
+      .returning({ id: leads.id });
+    expect(lead).toBeDefined();
+    if (!lead) {
+      return;
+    }
+    const leadLogger = createEndpointLogger(false, defaultLocale);
+    const errorSpy = vi
+      .spyOn(leadLogger, "error")
+      .mockImplementation(() => undefined);
+    const warnSpy = vi
+      .spyOn(leadLogger, "warn")
+      .mockImplementation(() => undefined);
+    try {
+      const guest = {
+        isPublic: true as const,
+        leadId: lead.id,
+        roles: [UserPermissionRole.PUBLIC],
+      };
+      const results = await Promise.all(
+        Array.from({ length: CONCURRENCY }, () =>
+          CreditRepository.getBalance(guest, leadLogger, creditsT, defaultLocale),
+        ),
+      );
+      for (const result of results) {
+        expect(result.success, JSON.stringify(result)).toBe(true);
+      }
+      const wallets = await db
+        .select()
+        .from(creditWallets)
+        .where(eq(creditWallets.leadId, lead.id));
+      expect(wallets).toHaveLength(1);
+      const now = new Date();
+      const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const grantKey = `free:lead:${lead.id}:${periodId}:initial`;
+      const grants = await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .where(
+          sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`,
+        );
+      expect(grants).toHaveLength(1);
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+      const wallets = await db
+        .select({ id: creditWallets.id })
+        .from(creditWallets)
+        .where(eq(creditWallets.leadId, lead.id));
+      if (wallets.length > 0) {
+        await db
+          .delete(creditWallets)
+          .where(inArray(creditWallets.id, wallets.map((w) => w.id)));
+      }
+      await db.delete(leads).where(eq(leads.id, lead.id));
+    }
+  });
+
+  it("recreates a lead wallet cleanly without duplicate-key rollback when an archived wallet still holds the period grantKey", async () => {
+    const created = await createTestUser(
+      `grant-archived-${stamp}@example.com`,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const recreatedUser = created.data;
+    const leadId = recreatedUser.user.leadId;
+    const now = new Date();
+    const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const grantKey = `free:lead:${leadId}:${periodId}:initial`;
+    let archivedWalletId: string | undefined;
+    const poolLogger = createEndpointLogger(false, defaultLocale);
+    const errorSpy = vi
+      .spyOn(poolLogger, "error")
+      .mockImplementation(() => undefined);
+    const warnSpy = vi
+      .spyOn(poolLogger, "warn")
+      .mockImplementation(() => undefined);
+    try {
+      // Remove any wallet created for this lead and simulate a pre-existing
+      // archived lead wallet whose grantKey still occupies uq_transactions_grant_key
+      // (prod 2026-12-14 11:33 UTC incident).
+      await db.delete(creditWallets).where(eq(creditWallets.leadId, leadId));
+      const [archivedWallet] = await db
+        .insert(creditWallets)
+        .values({
+          userId: null,
+          leadId: null,
+          balance: 0,
+          freeCreditsRemaining: 10,
+          freePeriodStart: now,
+          freePeriodId: periodId,
+        })
+        .returning({ id: creditWallets.id });
+      archivedWalletId = archivedWallet?.id;
+      expect(archivedWalletId).toBeDefined();
+      if (!archivedWalletId) {
+        return;
+      }
+      await db.insert(creditTransactions).values({
+        walletId: archivedWalletId,
+        amount: 20,
+        balanceAfter: 0,
+        type: CreditTransactionType.FREE_GRANT,
+        freePeriodId: periodId,
+        metadata: {
+          reason: "initial_grant",
+          grantKey,
+        },
+      });
+      await db
+        .insert(userLeadLinks)
+        .values({
+          userId: recreatedUser.user.id,
+          leadId,
+          linkReason: "signup",
+        })
+        .onConflictDoNothing();
+
+      const results = await Promise.all(
+        Array.from({ length: CONCURRENCY }, () =>
+          CreditRepository.getUserPool(
+            recreatedUser.user.id,
+            poolLogger,
+            creditsT,
+            defaultLocale,
+          ),
+        ),
+      );
+      for (const result of results) {
+        expect(result.success, JSON.stringify(result)).toBe(true);
+        if (result.success) {
+          expect(result.data.leadWallets).toHaveLength(1);
+          expect(result.data.leadWallets[0]?.leadId).toBe(leadId);
+          expect(result.data.leadWallets[0]?.freeCreditsRemaining).toBe(0);
+        }
+      }
+      const grants = await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .where(
+          sql`${creditTransactions.metadata}->>'grantKey' = ${grantKey}`,
+        );
+      expect(grants).toHaveLength(1);
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+      warnSpy.mockRestore();
+      if (archivedWalletId) {
+        await db
+          .delete(creditWallets)
+          .where(eq(creditWallets.id, archivedWalletId));
+      }
+      await deleteTestUser(recreatedUser.user.id);
+    }
   });
 });

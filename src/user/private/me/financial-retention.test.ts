@@ -66,6 +66,21 @@ for (const byAdmin of [false, true]) {
       target: creditWallets.userId,
       set: { balance: 200 },
     }).returning();
+    const [leadWallet] = await db.insert(creditWallets).values({ leadId: user.leadId, balance: 0, freeCreditsRemaining: 20, freePeriodId: "2025-11" }).onConflictDoUpdate({
+      target: creditWallets.leadId,
+      set: { freeCreditsRemaining: 20 },
+    }).returning();
+    const [leadGrant] = await db.insert(creditTransactions).values({
+      walletId: leadWallet.id,
+      amount: 20,
+      balanceAfter: 0,
+      type: CreditTransactionType.FREE_GRANT,
+      freePeriodId: "2025-11",
+      metadata: {
+        reason: "initial_grant",
+        grantKey: `free:lead:${user.leadId}:2025-11:initial`,
+      },
+    }).returning();
     const [pack] = await db.insert(creditPacks).values({
       walletId: wallet.id,
       originalAmount: 250,
@@ -140,6 +155,10 @@ for (const byAdmin of [false, true]) {
     expect(await db.select().from(chatThreads).where(eq(chatThreads.id, thread.id))).toHaveLength(0);
     expect((await db.select().from(leads).where(eq(leads.id, user.leadId)))[0]).toMatchObject({ email: null, contactName: null });
     expect((await db.select().from(creditWallets).where(eq(creditWallets.id, wallet.id)))[0]).toMatchObject({ userId: null, leadId: null, deletedUserRef: userRef });
+    expect((await db.select().from(creditWallets).where(eq(creditWallets.id, leadWallet.id)))[0]).toMatchObject({ userId: null, leadId: null, deletedUserRef: userRef });
+    expect((await db.select().from(creditTransactions).where(eq(creditTransactions.id, leadGrant.id)))[0]).toMatchObject({
+      metadata: { reason: "initial_grant" },
+    });
     expect((await db.select().from(creditPacks).where(eq(creditPacks.id, pack.id)))[0]).toMatchObject({ remaining: 200 });
     expect((await db.select().from(creditTransactions).where(eq(creditTransactions.id, use.id)))[0]).toMatchObject({
       amount: -50,
