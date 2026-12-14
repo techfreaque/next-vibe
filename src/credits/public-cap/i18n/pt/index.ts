@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Gatilho de alta demanda" },
     highDemandDailyLimit: { content: "Limite por alta demanda" },
     highDemandSwitchedAt: { content: "Ativado em" },
+    phaseExhausted: "Esgotada",
+    phaseExhaustedHint: "O uso gratuito volta no reinício das 00:00 UTC",
     phaseNormal: "Normal",
     phaseLimited: "Limitado a {{limit}} por visitante",
     phaseSwitchedAt: "Ativado em {{time}}",
@@ -192,12 +194,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Um dos limites é alto demais para salvar. Digite um valor menor.",
     capUpdated: "Limite diário definido para {{capAmount}} créditos",
+    poolExhausted:
+      "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma acabou. Isso não tem a ver com o seu saldo. Ela reinicia às 00:00 UTC. Os planos pagos não são afetados.",
     capExceeded:
-      "A cota gratuita de hoje não cobre esta solicitação. Tente de novo amanhã ou use créditos pagos.",
+      "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma está quase no fim, e este pedido precisa de mais do que sobrou. Isso não tem a ver com o seu saldo. Um modelo mais leve ainda pode caber. Reinicia às 00:00 UTC. Os planos pagos não são afetados.",
     leadCapExceeded:
       "Limite diário gratuito atingido neste dispositivo ou rede. Seus créditos gratuitos continuam na conta e voltam a funcionar amanhã. Créditos pagos funcionam na hora.",
     highDemandLimit:
-      "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos. Os limites reiniciam às 00:00 UTC. Os planos pagos funcionam na hora.",
+      "Você usou seus {{limit}} créditos gratuitos de hoje. Por causa do alto tráfego, o uso gratuito está limitado a {{limit}} créditos por visitante. Reinicia às 00:00 UTC. Os planos pagos funcionam na hora.",
     reservedByRunningReply:
       "Seus créditos gratuitos ainda cobrem uma resposta em andamento. Espere ela terminar e envie de novo.",
     heldByRunningReply:

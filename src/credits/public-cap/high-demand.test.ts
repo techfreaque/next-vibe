@@ -7,6 +7,15 @@ import {
   publicCapPhase,
 } from "./high-demand";
 
+describe("exhausted phase", () => {
+  it("reports exhausted once the leftover is below 0.1% of the pool", () => {
+    expect(publicCapPhase(22_000, 21_997.62)).toBe("exhausted");
+    expect(publicCapPhase(22_000, 22_000)).toBe("exhausted");
+    expect(publicCapPhase(22_000, 21_970)).toBe("limited");
+    expect(publicCapPhase(22_000, 100)).toBe("normal");
+  });
+});
+
 describe("high-demand daily limit", () => {
   it("activates once 50% of the daily pool is spent", () => {
     expect(HIGH_DEMAND_START_SHARE).toBe(0.5);

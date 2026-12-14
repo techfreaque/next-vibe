@@ -26,6 +26,7 @@ import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
 import { notSignupCarryover } from "../../usage-filter";
 import { publicCapSpenders, publicFreeTierDailyCap } from "../db";
+import { poolExhausted } from "../high-demand";
 import { publicCapAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
@@ -187,6 +188,7 @@ export class PublicCapAlertRepository {
     logger: EndpointLogger,
     t: PublicCapAlertT,
     now = new Date(),
+    options: { poolRefusing?: boolean } = {},
   ): Promise<ResponseType<PublicCapAlertResponse>> {
     if (!isTheaQuotaAlertEnabled()) {
       return success({ alertsSent: 0 });
@@ -214,8 +216,16 @@ export class PublicCapAlertRepository {
       // so an exact crossing of a fractional cap cannot round off the threshold.
       const spend = this.toMicrocredits(cap.spend);
       const limit = this.toMicrocredits(cap.amount);
+      // The pool is used up once spend reaches the cap, once the leftover is
+      // too small to ever serve a request, or once a request was refused for
+      // lack of pool (prod 2026-12-14: 2.38 of 22,000 left, spend never
+      // reached the cap, so the 100% mail never fired).
+      const exhausted =
+        options.poolRefusing === true || poolExhausted(cap.amount, cap.spend);
       const reached = this.thresholds.filter(
-        (threshold) => spend * BigInt(100) >= limit * BigInt(threshold),
+        (threshold) =>
+          spend * BigInt(100) >= limit * BigInt(threshold) ||
+          (threshold === 100 && exhausted),
       );
       if (reached.length === 0) {
         return success({ alertsSent: 0 });

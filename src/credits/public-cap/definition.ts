@@ -100,7 +100,7 @@ const { GET } = createEndpoint({
       phase: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.phase.content" as const,
-        schema: z.enum(["normal", "limited"]),
+        schema: z.enum(["normal", "limited", "exhausted"]),
       }),
       highDemandStartShare: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -14,9 +14,21 @@
  * when the remaining shared pool gets small.
  */
 
-import { HIGH_DEMAND_DAILY_LIMIT, HIGH_DEMAND_START_SHARE } from "./constants";
+import {
+  HIGH_DEMAND_DAILY_LIMIT,
+  HIGH_DEMAND_START_SHARE,
+  POOL_EXHAUSTED_LEFT_SHARE,
+} from "./constants";
 
-export type PublicCapPhase = "normal" | "limited";
+export type PublicCapPhase = "normal" | "limited" | "exhausted";
+
+/** True once what is left of the shared pool is too little to serve a request. */
+export function poolExhausted(capAmount: number, spendToday: number): boolean {
+  return (
+    capAmount > 0 &&
+    capAmount - spendToday < capAmount * POOL_EXHAUSTED_LEFT_SHARE
+  );
+}
 
 /** True once the shared daily pool has reached HIGH_DEMAND_START_SHARE. */
 export function highDemandActive(
@@ -31,6 +43,9 @@ export function publicCapPhase(
   capAmount: number,
   spendToday: number,
 ): PublicCapPhase {
+  if (poolExhausted(capAmount, spendToday)) {
+    return "exhausted";
+  }
   return highDemandActive(capAmount, spendToday) ? "limited" : "normal";
 }
 

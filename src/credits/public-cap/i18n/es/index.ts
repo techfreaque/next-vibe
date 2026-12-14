@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Umbral de alta demanda" },
     highDemandDailyLimit: { content: "Límite por alta demanda" },
     highDemandSwitchedAt: { content: "Activado a las" },
+    phaseExhausted: "Agotada",
+    phaseExhaustedHint:
+      "El uso gratuito vuelve con el reinicio de las 00:00 UTC",
     phaseNormal: "Normal",
     phaseLimited: "Limitado a {{limit}} por visitante",
     phaseSwitchedAt: "Cambiado {{time}}",
@@ -192,12 +195,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Uno de los límites es demasiado alto. Introduce un valor menor.",
     capUpdated: "Juego de tapas diarias a créditos {{capAmount}}",
+    poolExhausted:
+      "Por el alto tráfico, la cuota gratuita de hoy de toda la plataforma se ha agotado. No tiene que ver con tu saldo. Se restablece a las 00:00 UTC. Los planes de pago no se ven afectados.",
     capExceeded:
-      "La cuota gratuita de hoy no alcanza para esta solicitud. Vuelve a intentarlo mañana o usa créditos de pago.",
+      "Por el alto tráfico, la cuota gratuita de hoy de toda la plataforma está casi agotada y esta solicitud necesita más de lo que queda. No tiene que ver con tu saldo. Puede que un modelo más ligero aún quepa. Se restablece a las 00:00 UTC. Los planes de pago no se ven afectados.",
     leadCapExceeded:
       "Has alcanzado el límite gratuito diario en este dispositivo o red. Tus créditos gratuitos siguen en tu cuenta y vuelven a funcionar mañana. Los créditos de pago funcionan al instante.",
     highDemandLimit:
-      "Debido a la alta demanda, el uso gratuito hoy está limitado a {{limit}} créditos. Los límites se reinician a las 00:00 UTC. Los planes de pago funcionan al instante.",
+      "Ya has usado tus {{limit}} créditos gratuitos de hoy. Por el alto tráfico, el uso gratuito se limita a {{limit}} créditos por visitante. Se restablece a las 00:00 UTC. Los planes de pago funcionan al instante.",
     reservedByRunningReply:
       "Tus créditos gratuitos aún cubren una respuesta en curso. Espera a que termine y vuelve a enviar.",
     heldByRunningReply:

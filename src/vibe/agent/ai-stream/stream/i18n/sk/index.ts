@@ -823,6 +823,9 @@ export const translations: typeof enTranslations = {
         "Pre vysoký dopyt je bezplatné používanie dnes obmedzené na {{limit}} kreditov. Limit sa obnoví o 00:00 UTC.",
       whyHighDemandRequest:
         "Pre vysoký dopyt je bezplatné používanie dnes obmedzené na {{limit}} kreditov (obnoví sa o 00:00 UTC). Táto správa potrebuje približne {{required}} kreditov a na dnes ti zostáva {{remaining}}.",
+      poolExhaustedTitle: "Dnešný bezplatný limit je vyčerpaný",
+      whyPoolExhausted:
+        "Pre vysokú návštevnosť je dnešný bezplatný limit celej platformy vyčerpaný. S tvojím vlastným zostatkom to nesúvisí. Obnoví sa o 00:00 UTC. Platené plány to neovplyvní.",
       kept: "Tvoje bezplatné kredity ({{balance}}) ti zostávajú a znova fungujú od {{time}} ({{relative}}).",
       keptNoBalance:
         "Tvoje bezplatné kredity ti zostávajú a znova fungujú od {{time}} ({{relative}}).",

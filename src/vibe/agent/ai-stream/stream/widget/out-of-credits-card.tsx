@@ -250,8 +250,10 @@ function DailyLimitBody({
   const isHighDemand =
     allowance.scope === "highDemand" || allowance.scope === "newcomers";
   const highDemandLimit = formatCreditAmount(HIGH_DEMAND_DAILY_LIMIT, locale);
-  const why =
-    requestedCredits !== undefined
+  const poolExhausted = allowance.poolExhausted === true;
+  const why = poolExhausted
+    ? t("outOfCredits.dailyLimit.whyPoolExhausted")
+    : requestedCredits !== undefined
       ? isHighDemand
         ? t("outOfCredits.dailyLimit.whyHighDemandRequest", {
             limit: highDemandLimit,
@@ -287,9 +289,11 @@ function DailyLimitBody({
       <CardHead
         icon={<Clock className="h-4 w-4" />}
         title={t(
-          requestedCredits === undefined
-            ? "outOfCredits.dailyLimit.title"
-            : "outOfCredits.dailyLimit.requestTitle",
+          poolExhausted
+            ? "outOfCredits.dailyLimit.poolExhaustedTitle"
+            : requestedCredits === undefined
+              ? "outOfCredits.dailyLimit.title"
+              : "outOfCredits.dailyLimit.requestTitle",
         )}
         description={`${why} ${kept}`}
       />

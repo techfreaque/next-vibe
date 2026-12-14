@@ -830,6 +830,9 @@ export const translations: typeof enTranslations = {
         "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui. La limite est réinitialisée à 00:00 UTC.",
       whyHighDemandRequest:
         "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui (réinitialisation à 00:00 UTC). Ce message demande environ {{required}} crédits et il reste {{remaining}} pour aujourd'hui.",
+      poolExhaustedTitle: "Le quota gratuit du jour est épuisé",
+      whyPoolExhausted:
+        "Avec le trafic actuel, le quota gratuit du jour est épuisé pour toute la plateforme. Votre propre solde n'y est pour rien. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
       kept: "Vos {{balance}} crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",
       keptNoBalance:
         "Vos crédits gratuits restent à vous et fonctionnent de nouveau à {{time}} ({{relative}}).",

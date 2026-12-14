@@ -834,6 +834,9 @@ export const translations: typeof enTranslations = {
         "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos. O limite reinicia às 00:00 UTC.",
       whyHighDemandRequest:
         "Por causa da alta demanda, o uso gratuito hoje está limitado a {{limit}} créditos (reinicia às 00:00 UTC). Esta mensagem precisa de cerca de {{required}} créditos e você ainda tem {{remaining}} hoje.",
+      poolExhaustedTitle: "A cota gratuita de hoje acabou",
+      whyPoolExhausted:
+        "Por causa do alto tráfego, a cota gratuita de hoje de toda a plataforma acabou. Isso não tem a ver com o seu saldo. Ela reinicia às 00:00 UTC. Os planos pagos não são afetados.",
       kept: "Você mantém seus {{balance}} créditos grátis e pode voltar a usá-los às {{time}} ({{relative}}).",
       keptNoBalance:
         "Você mantém seus créditos grátis e pode voltar a usá-los às {{time}} ({{relative}}).",

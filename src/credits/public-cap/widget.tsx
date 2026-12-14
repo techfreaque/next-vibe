@@ -138,6 +138,7 @@ export function PublicCapContainer(): JSX.Element {
   }
 
   const percent = Math.min(100, Math.max(0, cap.percentUsed));
+  const isExhausted = cap.phase === "exhausted";
   const isLimited = cap.phase === "limited";
   const sharePercent = Math.round(cap.highDemandStartShare * 100);
   const limitFormatted = credits.format(cap.highDemandDailyLimit);
@@ -145,7 +146,7 @@ export function PublicCapContainer(): JSX.Element {
     cap.capAmount * cap.highDemandStartShare,
   );
   const tone =
-    cap.capExceeded || percent >= 90
+    cap.capExceeded || isExhausted || percent >= 90
       ? "negative"
       : isLimited || percent >= 70
         ? "warning"
@@ -160,7 +161,7 @@ export function PublicCapContainer(): JSX.Element {
   return (
     <WidgetShell layout="page">
       {header}
-      {cap.capExceeded ? (
+      {cap.capExceeded || isExhausted ? (
         <Alert variant="destructive">
           <AlertTitle>{t("get.capExceeded.content")}</AlertTitle>
           <AlertDescription>{t("get.exceededHint")}</AlertDescription>
@@ -192,26 +193,32 @@ export function PublicCapContainer(): JSX.Element {
             </Span>
             <StatusPill
               status={cap.phase}
-              variant={isLimited ? "warning" : "success"}
+              variant={
+                isExhausted ? "danger" : isLimited ? "warning" : "success"
+              }
               label={
-                isLimited
-                  ? t("get.phaseLimited", { limit: limitFormatted })
-                  : t("get.phaseNormal")
+                isExhausted
+                  ? t("get.phaseExhausted")
+                  : isLimited
+                    ? t("get.phaseLimited", { limit: limitFormatted })
+                    : t("get.phaseNormal")
               }
             />
           </Div>
           <Span className="text-xs text-muted-foreground">
-            {isLimited
-              ? cap.highDemandSwitchedAt
-                ? t("get.phaseSwitchedAt", {
-                    time: time.format(new Date(cap.highDemandSwitchedAt)),
-                  })
-                : t("get.phaseLimitedActive", { percent: sharePercent })
-              : t("get.phaseNormalHint", {
-                  limit: limitFormatted,
-                  percent: sharePercent,
-                  threshold: switchThreshold,
-                })}
+            {isExhausted
+              ? t("get.phaseExhaustedHint")
+              : isLimited
+                ? cap.highDemandSwitchedAt
+                  ? t("get.phaseSwitchedAt", {
+                      time: time.format(new Date(cap.highDemandSwitchedAt)),
+                    })
+                  : t("get.phaseLimitedActive", { percent: sharePercent })
+                : t("get.phaseNormalHint", {
+                    limit: limitFormatted,
+                    percent: sharePercent,
+                    threshold: switchThreshold,
+                  })}
           </Span>
         </Div>
       </Div>

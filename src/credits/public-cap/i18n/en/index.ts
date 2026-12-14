@@ -57,6 +57,8 @@ export const translations = {
     highDemandStartShare: { content: "High-demand trigger" },
     highDemandDailyLimit: { content: "High-demand limit" },
     highDemandSwitchedAt: { content: "Switched at" },
+    phaseExhausted: "Used up",
+    phaseExhaustedHint: "Free use resumes at the 00:00 UTC reset",
     phaseNormal: "Normal",
     phaseLimited: "Limited to {{limit}} per visitor",
     phaseSwitchedAt: "Switched {{time}}",
@@ -185,12 +187,14 @@ export const translations = {
     capAmountOverflow:
       "One of the caps is too large to save. Enter a smaller amount.",
     capUpdated: "Daily cap set to {{capAmount}} credits",
+    poolExhausted:
+      "Today's free quota for the whole platform is used up because of high traffic. This is not about your own balance. It resets at 00:00 UTC. Paid plans are not affected.",
     capExceeded:
-      "Today's free allowance can't cover this request. Try again tomorrow or use paid credits.",
+      "Today's free quota for the whole platform is almost used up because of high traffic, and this request needs more than what is left. This is not about your own balance. A lighter model may still fit. It resets at 00:00 UTC. Paid plans are not affected.",
     leadCapExceeded:
       "Daily free limit reached on this device or network. Your free credits stay in your account and work again tomorrow. Paid credits work right away.",
     highDemandLimit:
-      "Free usage is limited to {{limit}} credits today because demand is high. Limits reset at 00:00 UTC. Paid plans work right away.",
+      "You have used your {{limit}} free credits for today. Because of high traffic, free use is capped at {{limit}} credits per visitor. It resets at 00:00 UTC. Paid plans work right away.",
     reservedByRunningReply:
       "Your free credits are still covering a reply in progress. Let it finish, then send again.",
     heldByRunningReply:

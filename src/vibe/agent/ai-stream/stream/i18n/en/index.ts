@@ -818,6 +818,9 @@ export const translations = {
         "Free usage is limited to {{limit}} credits today because demand is high. It resets at 00:00 UTC.",
       whyHighDemandRequest:
         "Free usage is limited to {{limit}} credits today because demand is high (resets at 00:00 UTC). This message needs about {{required}} credits, and you have {{remaining}} left today.",
+      poolExhaustedTitle: "Today's free quota is used up",
+      whyPoolExhausted:
+        "Because of high traffic, today's free quota for the whole platform is used up. This is not about your own balance. It resets at 00:00 UTC. Paid plans are not affected.",
       kept: "Your {{balance}} free credits stay yours and work again at {{time}} ({{relative}}).",
       keptNoBalance:
         "Your free credits stay yours and work again at {{time}} ({{relative}}).",

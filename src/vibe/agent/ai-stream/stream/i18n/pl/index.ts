@@ -811,6 +811,9 @@ export const translations: typeof enTranslations = {
         "Z powodu dużego obciążenia darmowe korzystanie jest dziś ograniczone do {{limit}} kredytów. Limit resetuje się o 00:00 UTC.",
       whyHighDemandRequest:
         "Z powodu dużego obciążenia darmowe korzystanie jest dziś ograniczone do {{limit}} kredytów (reset o 00:00 UTC). Ta wiadomość wymaga około {{required}} kredytów, a na dziś zostało Ci jeszcze {{remaining}}.",
+      poolExhaustedTitle: "Dzisiejsza darmowa pula się skończyła",
+      whyPoolExhausted:
+        "Z powodu dużego ruchu dzisiejsza darmowa pula całej platformy się skończyła. To nie dotyczy Twojego salda. Reset nastąpi o 00:00 UTC. Płatne plany działają bez zmian.",
       kept: "Twoje darmowe kredyty ({{balance}}) zostają na koncie i znów działają od {{time}} ({{relative}}).",
       keptNoBalance:
         "Twoje darmowe kredyty zostają na koncie i znów działają od {{time}} ({{relative}}).",

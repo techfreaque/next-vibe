@@ -827,6 +827,9 @@ export const translations: typeof enTranslations = {
         "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit. Batas diatur ulang pukul 00:00 UTC.",
       whyHighDemandRequest:
         "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit (diatur ulang pukul 00:00 UTC). Pesan ini memerlukan sekitar {{required}} kredit, sedangkan sisa jatah Anda hari ini {{remaining}}.",
+      poolExhaustedTitle: "Jatah gratis hari ini sudah habis",
+      whyPoolExhausted:
+        "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform sudah habis. Ini tidak terkait saldo kamu sendiri. Jatah diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
       kept: "{{balance}} kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",
       keptNoBalance:
         "Kredit gratis tetap milik Anda dan bisa dipakai lagi pukul {{time}} ({{relative}}).",

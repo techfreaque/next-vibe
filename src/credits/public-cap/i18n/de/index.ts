@@ -59,6 +59,9 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Schwelle für Nachfragelimit" },
     highDemandDailyLimit: { content: "Nachfragelimit" },
     highDemandSwitchedAt: { content: "Umgeschaltet um" },
+    phaseExhausted: "Aufgebraucht",
+    phaseExhaustedHint:
+      "Gratis-Nutzung geht nach dem Reset um 00:00 UTC weiter",
     phaseNormal: "Normal",
     phaseLimited: "Begrenzt auf {{limit}} pro Besucher",
     phaseSwitchedAt: "Umgeschaltet {{time}}",
@@ -189,12 +192,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Eines der Limits ist zu hoch. Gib einen niedrigeren Wert ein.",
     capUpdated: "Tageslimit auf {{capAmount}} Credits gesetzt",
+    poolExhausted:
+      "Das Gratiskontingent der gesamten Plattform ist für heute wegen hohem Andrang aufgebraucht. Mit deinem eigenen Guthaben hat das nichts zu tun. Um 00:00 UTC wird es zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
     capExceeded:
-      "Das heutige Gratiskontingent reicht für diese Anfrage nicht aus. Versuch es morgen erneut oder nutze bezahlte Credits.",
+      "Das Gratiskontingent der gesamten Plattform ist für heute wegen hohem Andrang fast aufgebraucht, und diese Anfrage braucht mehr als noch übrig ist. Mit deinem eigenen Guthaben hat das nichts zu tun. Ein günstigeres Modell passt vielleicht noch. Um 00:00 UTC wird zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
     leadCapExceeded:
       "Tageslimit für Gratis-Nutzung auf diesem Gerät oder Netzwerk erreicht. Deine Gratis-Credits bleiben erhalten und funktionieren morgen wieder. Bezahlte Credits gehen sofort.",
     highDemandLimit:
-      "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt. Mit einem bezahlten Tarif geht es sofort weiter.",
+      "Du hast deine {{limit}} Gratis-Credits für heute verbraucht. Wegen hohem Andrang ist die kostenlose Nutzung auf {{limit}} Credits pro Besucher begrenzt. Um 00:00 UTC wird zurückgesetzt. Mit einem bezahlten Tarif geht es sofort weiter.",
     reservedByRunningReply:
       "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
     heldByRunningReply:

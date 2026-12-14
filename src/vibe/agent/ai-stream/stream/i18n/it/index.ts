@@ -840,6 +840,9 @@ export const translations: typeof enTranslations = {
         "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti. Il limite si azzera alle 00:00 UTC.",
       whyHighDemandRequest:
         "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti (si azzera alle 00:00 UTC). Per questo messaggio servono circa {{required}} crediti e oggi te ne restano {{remaining}}.",
+      poolExhaustedTitle: "La quota gratuita di oggi è esaurita",
+      whyPoolExhausted:
+        "Per l'alto traffico, la quota gratuita di oggi per tutta la piattaforma è esaurita. Non dipende dal tuo saldo. Si azzera alle 00:00 UTC. I piani a pagamento non sono coinvolti.",
       kept: "I tuoi {{balance}} crediti gratuiti restano tuoi e tornano attivi alle {{time}} ({{relative}}).",
       keptNoBalance:
         "I tuoi crediti gratuiti restano tuoi e tornano attivi alle {{time}} ({{relative}}).",

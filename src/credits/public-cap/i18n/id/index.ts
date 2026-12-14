@@ -59,6 +59,8 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Ambang permintaan tinggi" },
     highDemandDailyLimit: { content: "Batas permintaan tinggi" },
     highDemandSwitchedAt: { content: "Beralih pada" },
+    phaseExhausted: "Habis",
+    phaseExhaustedHint: "Pemakaian gratis lanjut setelah reset pukul 00:00 UTC",
     phaseNormal: "Normal",
     phaseLimited: "Dibatasi {{limit}} per pengunjung",
     phaseSwitchedAt: "Beralih {{time}}",
@@ -189,12 +191,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Salah satu batas terlalu tinggi untuk disimpan. Masukkan angka yang lebih kecil.",
     capUpdated: "Batas harian diatur ke {{capAmount}} kredit",
+    poolExhausted:
+      "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform sudah habis. Ini tidak terkait saldo kamu sendiri. Jatah diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
     capExceeded:
-      "Jatah gratis hari ini tidak cukup untuk permintaan ini. Coba lagi besok atau gunakan kredit berbayar.",
+      "Karena lalu lintas tinggi, jatah gratis hari ini untuk seluruh platform hampir habis, dan permintaan ini butuh lebih dari sisanya. Ini tidak terkait saldo kamu sendiri. Model yang lebih ringan mungkin masih muat. Diatur ulang pukul 00:00 UTC. Paket berbayar tidak terpengaruh.",
     leadCapExceeded:
       "Batas gratis harian di perangkat atau jaringan ini sudah tercapai. Kredit gratis tetap tersimpan di akun Anda dan bisa dipakai lagi besok. Kredit berbayar bisa langsung dipakai.",
     highDemandLimit:
-      "Karena permintaan sedang tinggi, pemakaian gratis hari ini dibatasi hingga {{limit}} kredit. Batas diatur ulang pukul 00:00 UTC. Paket berbayar langsung bisa dipakai.",
+      "Kamu sudah memakai {{limit}} kredit gratis hari ini. Karena lalu lintas tinggi, pemakaian gratis dibatasi {{limit}} kredit per pengunjung. Diatur ulang pukul 00:00 UTC. Paket berbayar langsung bisa dipakai.",
     reservedByRunningReply:
       "Kredit gratis Anda masih dipakai untuk balasan yang sedang berjalan. Tunggu hingga selesai, lalu kirim lagi.",
     heldByRunningReply:

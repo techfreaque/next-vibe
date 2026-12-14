@@ -287,6 +287,37 @@ describe("PublicCapRepository", () => {
     expect(res.success).toBe(false);
   });
 
+  it("refuses a near-empty pool as platform-wide exhausted, not as the caller's own limit", async () => {
+    // Prod 2026-12-14: 21,997.62 of 22,000 used, 2.38 left, every request needs more.
+    await setRow({ spendToday: 21997.62, capAmount: 22000, perLeadCap: 22000 });
+    const res = await PublicCapRepository.gate(
+      {
+        leadId: lead("near-empty"),
+        ipAddress: undefined,
+        expectedCost: 5,
+        model: "m",
+      },
+      logger,
+      defaultLocale,
+    );
+    assert(!res.success);
+    expect(res.message).toBe(t("repository.poolExhausted"));
+    expect(res.message).toContain("whole platform");
+    expect(res.allowance).toMatchObject({
+      scope: "pool",
+      remaining: 0,
+      poolExhausted: true,
+    });
+    const events = await db
+      .select()
+      .from(publicCapEvents)
+      .where(eq(publicCapEvents.kind, "global-cap"));
+    expect(events.length).toBeGreaterThan(0);
+    const got = await PublicCapRepository.getStatus(logger, t);
+    assert(got.success);
+    expect(got.data.phase).toBe("exhausted");
+  });
+
   it("tapers expensive requests once 80% of the pool is spent", async () => {
     await setRow({ spendToday: 4800, capAmount: 5000, perLeadCap: 5000 });
     // 200 left: the ceiling is 2 credits per request.
@@ -338,6 +369,7 @@ describe("PublicCapRepository", () => {
       scope: "pool",
       remaining: 0.5,
       requestedCredits: 5,
+      poolExhausted: true,
       resetsAt: expect.any(String),
     });
     const ok = await PublicCapRepository.gate(
@@ -404,6 +436,7 @@ describe("PublicCapRepository", () => {
     expect(pooled.allowance).toEqual({
       scope: "pool",
       remaining: 0,
+      poolExhausted: true,
       resetsAt: expect.any(String),
     });
   });

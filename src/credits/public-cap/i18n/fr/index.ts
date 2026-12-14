@@ -61,6 +61,9 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Seuil de forte demande" },
     highDemandDailyLimit: { content: "Limite de forte demande" },
     highDemandSwitchedAt: { content: "Basculé à" },
+    phaseExhausted: "Épuisé",
+    phaseExhaustedHint:
+      "L'usage gratuit reprend à la réinitialisation de 00:00 UTC",
     phaseNormal: "Normale",
     phaseLimited: "Limité à {{limit}} par visiteur",
     phaseSwitchedAt: "Basculé le {{time}}",
@@ -191,12 +194,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "L’un des plafonds est trop élevé. Saisis un montant inférieur.",
     capUpdated: "Plafond quotidien fixé à {{capAmount}} crédits",
+    poolExhausted:
+      "Avec le trafic actuel, le quota gratuit du jour est épuisé pour toute la plateforme. Votre propre solde n'y est pour rien. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
     capExceeded:
-      "Le quota gratuit restant aujourd’hui ne suffit pas pour cette demande. Réessayez demain ou utilisez des crédits payants.",
+      "Avec le trafic actuel, le quota gratuit du jour est presque épuisé pour toute la plateforme, et cette demande demande plus que ce qui reste. Votre propre solde n'y est pour rien. Un modèle plus léger peut encore passer. Réinitialisation à 00:00 UTC. Les forfaits payants ne sont pas touchés.",
     leadCapExceeded:
       "Limite gratuite du jour atteinte sur cet appareil ou ce réseau. Vos crédits gratuits restent sur votre compte et fonctionneront de nouveau demain. Les crédits payants marchent tout de suite.",
     highDemandLimit:
-      "En raison d'une forte demande, l'utilisation gratuite est limitée à {{limit}} crédits aujourd'hui. Les limites sont réinitialisées à 00:00 UTC. Les forfaits payants fonctionnent tout de suite.",
+      "Vous avez utilisé vos {{limit}} crédits gratuits du jour. En raison du trafic élevé, l'usage gratuit est plafonné à {{limit}} crédits par visiteur. Réinitialisation à 00:00 UTC. Les forfaits payants fonctionnent tout de suite.",
     reservedByRunningReply:
       "Vos crédits gratuits couvrent encore une réponse en cours. Attendez qu'elle se termine, puis renvoyez.",
     heldByRunningReply:

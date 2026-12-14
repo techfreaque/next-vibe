@@ -165,7 +165,7 @@ it("claims exact 80% and 100% once each, including overlapping runners", async (
     subject: "[unbottled] Daily free-tier cap reached 80% (5,000 credits)",
   });
 
-  await spend(4999.999999);
+  await spend(4994);
   await PublicCapAlertRepository.check(logger, t, now);
   expect(send).toHaveBeenCalledTimes(1);
 
@@ -185,6 +185,31 @@ it("claims exact 80% and 100% once each, including overlapping runners", async (
     { threshold: 80, utc_day: "2026-12-02", cap_amount: 5000 },
     { threshold: 100, utc_day: "2026-12-02", cap_amount: 5000 },
   ]);
+});
+
+it("fires the 100% alert once per UTC day when the leftover can never serve a request", async () => {
+  // Prod 2026-12-14: 21,997.62 of 22,000 spent; spend never reached the cap.
+  await setCap(22000);
+  await spend(21997.62);
+  expect(await PublicCapAlertRepository.check(logger, t, now)).toMatchObject({
+    success: true,
+    data: { alertsSent: 2 },
+  });
+  await PublicCapAlertRepository.check(logger, t, now);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1]?.[0].subject).toContain("100%");
+
+  // A refused request is also a 100% signal, claimed once per day and cap.
+  send.mockClear();
+  await pg.exec("TRUNCATE public_cap_alert_state");
+  await spend(21900);
+  expect(
+    await PublicCapAlertRepository.check(logger, t, now, {
+      poolRefusing: true,
+    }),
+  ).toMatchObject({ success: true, data: { alertsSent: 2 } });
+  await PublicCapAlertRepository.check(logger, t, now, { poolRefusing: true });
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 it("mails again on a second 80% and 100% crossing after raising the cap mid-day, and only once per cap", async () => {

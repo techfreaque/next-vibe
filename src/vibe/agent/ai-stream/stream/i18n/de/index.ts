@@ -819,6 +819,9 @@ export const translations: typeof enTranslations = {
         "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt. Um 00:00 UTC wird das Limit zurückgesetzt.",
       whyHighDemandRequest:
         "Wegen hoher Nachfrage ist die kostenlose Nutzung heute auf {{limit}} Credits begrenzt (Reset um 00:00 UTC). Diese Nachricht braucht etwa {{required}} Credits, du hast heute noch {{remaining}} übrig.",
+      poolExhaustedTitle: "Das Gratiskontingent für heute ist aufgebraucht",
+      whyPoolExhausted:
+        "Wegen hohem Andrang ist das Gratiskontingent der gesamten Plattform für heute aufgebraucht. Mit deinem eigenen Guthaben hat das nichts zu tun. Um 00:00 UTC wird es zurückgesetzt. Bezahlte Tarife sind nicht betroffen.",
       kept: "Deine {{balance}} Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",
       keptNoBalance:
         "Deine Gratis-Credits bleiben dir und funktionieren wieder ab {{time}} ({{relative}}).",

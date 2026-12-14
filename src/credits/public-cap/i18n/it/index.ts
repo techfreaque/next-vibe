@@ -62,6 +62,8 @@ export const translations: typeof enTranslations = {
     highDemandStartShare: { content: "Soglia alta richiesta" },
     highDemandDailyLimit: { content: "Limite alta richiesta" },
     highDemandSwitchedAt: { content: "Attivata alle" },
+    phaseExhausted: "Esaurita",
+    phaseExhaustedHint: "L'uso gratuito riprende con il reset delle 00:00 UTC",
     phaseNormal: "Normale",
     phaseLimited: "Limitata a {{limit}} per visitatore",
     phaseSwitchedAt: "Attivata {{time}}",
@@ -192,12 +194,14 @@ export const translations: typeof enTranslations = {
     capAmountOverflow:
       "Uno dei limiti è troppo alto. Inserisci un importo più basso.",
     capUpdated: "Tappo giornaliero impostato su crediti {{capAmount}}",
+    poolExhausted:
+      "Per l'alto traffico, la quota gratuita di oggi per tutta la piattaforma è esaurita. Non dipende dal tuo saldo. Si azzera alle 00:00 UTC. I piani a pagamento non sono coinvolti.",
     capExceeded:
-      "La quota gratuita rimasta per oggi non basta per questa richiesta. Riprova domani o usa crediti a pagamento.",
+      "Per l'alto traffico, la quota gratuita di oggi per tutta la piattaforma è quasi esaurita e questa richiesta ne richiede più di quella rimasta. Non dipende dal tuo saldo. Un modello più leggero potrebbe ancora starci. Si azzera alle 00:00 UTC. I piani a pagamento non sono coinvolti.",
     leadCapExceeded:
       "Limite gratuito giornaliero raggiunto su questo dispositivo o rete. I tuoi crediti gratuiti restano nel tuo account e tornano utilizzabili domani. I crediti a pagamento funzionano subito.",
     highDemandLimit:
-      "A causa dell'alta richiesta, l'uso gratuito oggi è limitato a {{limit}} crediti. I limiti si azzerano alle 00:00 UTC. I piani a pagamento funzionano subito.",
+      "Hai usato i tuoi {{limit}} crediti gratuiti di oggi. Per l'alto traffico, l'uso gratuito è limitato a {{limit}} crediti per visitatore. Si azzera alle 00:00 UTC. I piani a pagamento funzionano subito.",
     reservedByRunningReply:
       "I tuoi crediti gratuiti coprono ancora una risposta in corso. Aspetta che finisca, poi invia di nuovo.",
     heldByRunningReply:

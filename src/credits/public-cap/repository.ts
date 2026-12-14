@@ -45,6 +45,7 @@ import type {
 import {
   highDemandActive,
   highDemandCreditsLeft,
+  poolExhausted,
   publicCapPhase,
 } from "./high-demand";
 import type { PublicCapT } from "./i18n";
@@ -732,6 +733,15 @@ export class PublicCapRepository {
         }
       }
 
+      // The last credits never cover a request, so spend may stay just under
+      // the cap: the pool counts as used up once the leftover is negligible.
+      if (
+        !crossedAlertThreshold &&
+        poolExhausted(row.capAmount, row.spendToday) &&
+        !poolExhausted(row.capAmount, row.spendToday - amount)
+      ) {
+        crossedAlertThreshold = true;
+      }
       if (crossedAlertThreshold) {
         const { t: alertT } = alertScopedTranslation.scopedT(defaultLocale);
         await PublicCapAlertRepository.check(logger, alertT, now);
@@ -954,10 +964,13 @@ export class PublicCapRepository {
           },
         };
 
-        if (spendToday >= row.capAmount) {
+        if (
+          spendToday >= row.capAmount ||
+          poolExhausted(row.capAmount, spendToday)
+        ) {
           return {
             ok: false as const,
-            refusal: "capExceeded" as const,
+            refusal: "poolExhausted" as const,
             scope: "pool" as const,
             left: 0,
             event: { kind: "global-cap" as const, ...base },
@@ -1092,6 +1105,18 @@ export class PublicCapRepository {
         if (outcome.event) {
           await PublicCapRepository.recordEvent(outcome.event, logger);
         }
+        if (
+          outcome.event?.kind === "global-cap" ||
+          outcome.event?.kind === "single-request"
+        ) {
+          // The last credits can never serve a request, so spend alone never
+          // reaches the cap: this refusal is the 100% signal. The once-per-UTC-day
+          // claim in the alert repository keeps it to one mail.
+          const { t: alertT } = alertScopedTranslation.scopedT(defaultLocale);
+          await PublicCapAlertRepository.check(logger, alertT, new Date(), {
+            poolRefusing: true,
+          });
+        }
         const message =
           outcome.refusal === "highDemandLimit"
             ? t("repository.highDemandLimit", {
@@ -1115,6 +1140,10 @@ export class PublicCapRepository {
                   ? { requestedCredits: expectedCost }
                   : {}),
                 ...(outcome.event?.kind === "taper" ? { taper: true } : {}),
+                ...(outcome.event?.kind === "global-cap" ||
+                outcome.event?.kind === "single-request"
+                  ? { poolExhausted: true }
+                  : {}),
                 resetsAt: PublicCapRepository.nextReset().toISOString(),
               }
             : undefined,

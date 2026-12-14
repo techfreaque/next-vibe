@@ -407,6 +407,11 @@ export const allowanceRefusalSchema = z.object({
   requestedCredits: z.number().optional(),
   /** True when the planned end-of-day taper refused a heavy request while lighter models fit. */
   taper: z.boolean().optional(),
+  /**
+   * True when the platform-wide free pool is used up (or too small for this
+   * request). Not about the caller's own balance: paid plans are unaffected.
+   */
+  poolExhausted: z.boolean().optional(),
   /** ISO time the allowance resets. */
   resetsAt: z.string(),
 });
